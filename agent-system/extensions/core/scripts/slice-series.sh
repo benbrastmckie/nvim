@@ -6,7 +6,7 @@
 # replay, gh, or glab. Grepping this file for any of those strings (outside this header)
 # returns nothing; the test suite asserts it over the script's non-comment lines.
 #
-# SUBCOMMANDS (exactly three; any other argument, including none, is a named refusal)
+# SUBCOMMANDS (exactly four; any other argument, including none, is a named refusal)
 # -------------------------------------------------------------------------------------
 #   check <document-path|->    Validates a series document without writing anything:
 #                               (a) the target is an ancestor of the work ref; (b) every path
@@ -23,6 +23,13 @@
 #                               refuses by routing through the same validation entry point.
 #   status <document-path|->   Reports, per slice, the local ref and the remote tracking ref
 #                               against the recorded commit, plus the content-based merged test.
+#   next <document-path|->     Reports the single next uncovered slice, selected by
+#                               specs/state.json's roadmap_milestones array order (the declared
+#                               priority signal; no separate ranking heuristic exists or is
+#                               computed here). Coverage is read from the given document's own
+#                               slices[].state: "merged" means covered, nothing else does. Prints
+#                               one line and performs no git resolution and no write -- a pure
+#                               read-only report, like `status`.
 #
 # Every subcommand takes a CANDIDATE-DOCUMENT input: a positional path, or `-` to read the
 # series document from stdin. This is deliberately NOT the durable series path
@@ -81,6 +88,7 @@
 #   slice-series.sh check <document-path|->
 #   slice-series.sh build <document-path|->
 #   slice-series.sh status <document-path|->
+#   slice-series.sh next <document-path|->
 #
 # EXIT CODES
 # ----------
@@ -130,7 +138,7 @@ PROJECT_ROOT="$(common_repo_root "$SCRIPT_DIR" 2)"
 cd "$PROJECT_ROOT" || exit 1
 
 ss_usage() {
-  echo "Usage: $0 {check|build|status} <document-path|->" >&2
+  echo "Usage: $0 {check|build|status|next} <document-path|->" >&2
   exit 2
 }
 
@@ -689,6 +697,48 @@ ss_cmd_status() {
   done
 }
 
+# ss_cmd_next <document-path|-> -- reports the single next uncovered slice, selected by
+# specs/state.json's roadmap_milestones array order and nothing else (no ranking heuristic is
+# computed anywhere in this function). Coverage is read from the given document's own
+# slices[].state: "merged" means covered, nothing else does (D4) -- a stale request_url on an
+# "open" slice is deliberately not treated as coverage. Performs no git resolution (D8: no
+# ss_resolve_commits, no ss_check_ancestor, no ss_check_*) and writes nothing, exactly like
+# ss_cmd_status's own read-only discipline.
+ss_cmd_next() {
+  ss_load_document "$1"
+
+  local state_file="specs/state.json"
+  [ -f "$state_file" ] || return 0
+
+  # The un-head-ed twin of milestone_maturity_candidate in
+  # lib/milestone-maturity-lib.sh -- that function is the single other place this status
+  # literal ("closed") is also spelled. Inlined rather than sourced: sourcing that library
+  # would trip this suite's own static source assertion (Decision D7).
+  local -a milestone_ids
+  mapfile -d '' -t milestone_ids < <(jq -j '
+    (.roadmap_milestones // [])[] | select((.progress.status // "") != "closed") | (.id | tostring) + "\u0000"
+  ' "$state_file" 2>/dev/null)
+
+  local mid
+  for mid in "${milestone_ids[@]}"; do
+    [ -n "$mid" ] || continue
+    local declared slice_state
+    if printf '%s' "$SS_DOC" | jq -e --arg id "$mid" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
+      declared="yes"
+      slice_state="$(printf '%s' "$SS_DOC" | jq -r --arg id "$mid" '.slices[] | select(.id == $id) | .state // ""')"
+    else
+      declared="no"
+      slice_state=""
+    fi
+    if [ "$declared" = "yes" ] && [ "$slice_state" = "merged" ]; then
+      continue
+    fi
+    echo "NEXT ${mid} declared=${declared} state=${slice_state:--}"
+    return 0
+  done
+  return 0
+}
+
 ss_main() {
   local sub="${1:-}"
   case "$sub" in
@@ -707,11 +757,16 @@ ss_main() {
       [ "$#" -ge 1 ] || ss_usage
       ss_cmd_status "$1"
       ;;
+    next)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      ss_cmd_next "$1"
+      ;;
     "")
-      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status"
+      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next"
       ;;
     *)
-      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status"
+      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next"
       ;;
   esac
 }

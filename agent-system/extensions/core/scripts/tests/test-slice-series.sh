@@ -801,6 +801,209 @@ run_ss "$repo" build candidate.json
 assert_union_property "$repo" "$repo/candidate.json" "the union check: target overlaid with every built slice equals the work ref on every assigned path"
 rm -rf "$repo"
 
+# =====================================================================
+# Phase 1 (next): the `next` subcommand and its coverage read.
+# =====================================================================
+
+# write_state_json <repo> <milestones-json-array> -- writes a specs/state.json carrying the
+# given roadmap_milestones array into the sandbox repo. make_repo itself writes none, so every
+# `next` case supplies its own.
+write_state_json() {
+  local repo="$1" milestones="$2"
+  mkdir -p "$repo/specs"
+  jq -n --argjson m "$milestones" '{roadmap_milestones: $m}' >"$repo/specs/state.json"
+}
+
+# -----------------------------------------------------------------------
+# (1) next with no document argument exits 2 (usage_error).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+run_ss "$repo" next
+if [ "$LAST_CODE" -eq 2 ]; then
+  common_test_pass "next with no document argument exits 2 (usage_error)"
+else
+  common_test_fail "next with no document argument" "expected exit 2, got ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (2) next returns the first non-closed milestone with no merged slice, in array order; also
+# covers (7) a milestone with no slice in the document reports declared=no, since sliceA is the
+# only declared id here and milestone m0 (declared=no) sorts before it in array order.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "m0", "progress": {"status": "open"}},
+  {"id": "sliceA", "progress": {"status": "open"}},
+  {"id": "sliceB", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT m0 declared=no state=-" ]; then
+  common_test_pass "next returns the first non-closed milestone in array order, declared=no when no matching slice exists"
+else
+  common_test_fail "next array-order / declared=no" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (3) a closed milestone is skipped.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "m0", "progress": {"status": "closed"}},
+  {"id": "sliceA", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT sliceA declared=yes state=proposed" ]; then
+  common_test_pass "a closed milestone is skipped by next"
+else
+  common_test_fail "closed milestone skipped" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (4) a milestone whose matching slice is merged is skipped and the next one returned.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "merged"')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "sliceA", "progress": {"status": "open"}},
+  {"id": "sliceB", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT sliceB declared=yes state=proposed" ]; then
+  common_test_pass "a milestone whose matching slice is merged is skipped; the next one is returned"
+else
+  common_test_fail "merged milestone skipped" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (5) reordering roadmap_milestones changes next's answer with no other input changed -- the
+# record's own VERIFY BY clause.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "sliceA", "progress": {"status": "open"}},
+  {"id": "sliceB", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+first_answer="$LAST_OUT"
+write_state_json "$repo" '[
+  {"id": "sliceB", "progress": {"status": "open"}},
+  {"id": "sliceA", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+second_answer="$LAST_OUT"
+if [ "$first_answer" = "NEXT sliceA declared=yes state=proposed" ] \
+  && [ "$second_answer" = "NEXT sliceB declared=yes state=proposed" ]; then
+  common_test_pass "reordering roadmap_milestones changes next's answer with no other input changed"
+else
+  common_test_fail "reordering changes next's answer" "first=${first_answer} second=${second_answer}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (6) exhaustion (every milestone closed or covered) prints nothing and exits 0.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "merged" | .slices[1].state = "merged"')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "sliceA", "progress": {"status": "open"}},
+  {"id": "sliceB", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ -z "$LAST_OUT" ]; then
+  common_test_pass "exhaustion (every milestone closed or covered) prints nothing and exits 0"
+else
+  common_test_fail "exhaustion prints nothing" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# missing specs/state.json, and an absent/empty roadmap_milestones, both print nothing and
+# exit 0 (same D5 convention as exhaustion above).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ -z "$LAST_OUT" ]; then
+  common_test_pass "a missing specs/state.json prints nothing and exits 0"
+else
+  common_test_fail "missing specs/state.json" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+write_state_json "$repo" '[]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ -z "$LAST_OUT" ]; then
+  common_test_pass "an empty roadmap_milestones array prints nothing and exits 0"
+else
+  common_test_fail "empty roadmap_milestones" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (8) a slice with a request_url but state: "open" is NOT treated as covered (D4).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "open" | .slices[0].request_url = "https://example.invalid/pr/1"')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "sliceA", "progress": {"status": "open"}},
+  {"id": "sliceB", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT sliceA declared=yes state=open" ]; then
+  common_test_pass "a slice with a request_url but state=open is NOT treated as covered"
+else
+  common_test_fail "request_url without merged state is not covered" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (9) a next run writes nothing durable: the candidate document and specs/state.json are
+# byte-identical before and after, and no new file appears in the repo.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "sliceA", "progress": {"status": "open"}},
+  {"id": "sliceB", "progress": {"status": "open"}}
+]'
+doc_before="$(cat "$repo/candidate.json")"
+state_before="$(cat "$repo/specs/state.json")"
+snapshot_repo "$repo"
+run_ss "$repo" next candidate.json
+doc_after="$(cat "$repo/candidate.json")"
+state_after="$(cat "$repo/specs/state.json")"
+if [ "$doc_before" = "$doc_after" ] && [ "$state_before" = "$state_after" ]; then
+  common_test_pass "a next run writes nothing durable: candidate document and specs/state.json unchanged"
+else
+  common_test_fail "next writes nothing durable" "doc changed=$([ "$doc_before" = "$doc_after" ] && echo no || echo yes); state changed=$([ "$state_before" = "$state_after" ] && echo no || echo yes)"
+fi
+assert_untouched "$repo" "a next run leaves HEAD, the shared index, and the working tree unchanged"
+rm -rf "$repo"
+
+# =====================================================================
+# Static assertion: no scoring, weighting, ranking, fan-out-counting, or topological-sort code
+# was introduced. The array order already carries the priority signal (record's own exclusion).
+# =====================================================================
+ranker_hits="$(grep -nEi 'score|weight|rank|fan.?out|topolog' "$SS" | grep -v '^[0-9]*:#' || true)"
+if [ -z "$ranker_hits" ]; then
+  common_test_pass "static check: slice-series.sh contains no scoring, weighting, ranking, fan-out-counting, or topological-sort code"
+else
+  common_test_fail "static check: found scoring/weighting/ranking/fan-out/topological code" "$ranker_hits"
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 

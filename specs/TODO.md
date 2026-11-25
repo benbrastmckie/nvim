@@ -70,7 +70,7 @@ next_project_number: 724
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
-711 [PLANNED] — Build one slice at a time, in declared roadmap order
+711 [IMPLEMENTING] — Build one slice at a time, in declared roadmap order
   └─ 716 [NOT STARTED] — Exclude specs/ from every slice cut so task artifacts never...
     └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
       └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
@@ -693,7 +693,7 @@ A built slice's body file at specs/.orchestration/slices/<series-id>/<slice-id>.
 ---
 
 ### 711. Build one slice at a time, in declared roadmap order
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 710

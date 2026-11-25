@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/711_build_one_slice_at_a_time/plans/01_build-one-slice-at-a-time.md",
-      "summary": "Four-phase sequential plan adding a `next` subcommand, a `build --only <id>` selector, and a one-push-line /slice STEP 5, then redeploying and verifying end to end."
-    }
-  ],
-  "next_steps": "Run /orchestrate 711 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 4.25,
-  "dependency_waves": [[1], [2], [3], [4]],
-  "memory_candidates": [
-    {
-      "content": "A shell test suite in this codebase resolves its subject via common_test_resolve_subject in deploy-tree-first mode, which prefers the DEPLOYED copy under .claude/ over the source-store original. Running such a suite after a source-store-only edit therefore verifies stale deployed code; it emits a staleness WARNING on stderr but still returns the deployed path. The sanctioned override is CORE_TEST_SUBJECT_MODE=source-store, and a plan for any source-store script change should write that env var into every pre-redeploy phase's verification criteria rather than forcing a per-phase redeploy (which would also make each phase a __WHOLE_TREE__ claimant). Separately, a suite's static source assertion may be narrower than its own pass message: slice-series.sh's asserts sources are limited to lib/common.sh and deploy-root-guard.sh by excluding exactly those two filenames, while the pass message reads 'nothing outside lib/' -- so reusing a sibling lib/ function by sourcing it fails the assertion.",
-      "category": "PATTERN",
-      "source_artifact": "specs/711_build_one_slice_at_a_time/plans/01_build-one-slice-at-a-time.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["test-subject-resolution", "CORE_TEST_SUBJECT_MODE", "source-store-deploy-boundary", "stale-deployed-verification", "static-source-assertion", "plan-authoring"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1795632694_7b4653_711",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1795632694_7b4653",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 5
+  "dispatch_seq": 6
 }

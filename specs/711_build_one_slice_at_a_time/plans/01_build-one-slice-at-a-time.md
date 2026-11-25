@@ -1,7 +1,7 @@
 # Implementation Plan: Task #711
 
 - **Task**: 711 - Build one slice at a time, in declared roadmap order
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.25 hours
 - **Dependencies**: Task 710 (completed)
 - **Research Inputs**: specs/711_build_one_slice_at_a_time/reports/01_build-one-slice-at-a-time.md
@@ -179,48 +179,48 @@ Phases within the same wave can execute in parallel. This plan is fully sequenti
 
 ---
 
-### Phase 1: The `next` Subcommand and Its Coverage Read [NOT STARTED]
+### Phase 1: The `next` Subcommand and Its Coverage Read [COMPLETED]
 
 **Goal**: `slice-series.sh next <document-path|->` names the single next uncovered slice by
 `roadmap_milestones` array order, reading coverage from the document's own `slices[].state`.
 
 **Tasks**:
-- [ ] Add `ss_cmd_next <input_path>`: call `ss_load_document "$input_path"` (reusing its 10/11
+- [x] Add `ss_cmd_next <input_path>`: call `ss_load_document "$input_path"` (reusing its 10/11
       refusals verbatim), then read `specs/state.json` at a fixed relative path — the script
-      already does `cd "$PROJECT_ROOT"` at line 130, so no new CLI argument is introduced.
-- [ ] Inline the non-closed-milestone filter, in array order, as
+      already does `cd "$PROJECT_ROOT"` at line 130, so no new CLI argument is introduced. *(completed)*
+- [x] Inline the non-closed-milestone filter, in array order, as
       `jq -r '(.roadmap_milestones // [])[] | select((.progress.status // "") != "closed") | (.id | tostring)'`
       — the un-`head`-ed twin of `milestone_maturity_candidate`. Add a doc comment naming that
-      function as the single place the status literal is also spelled (D7).
-- [ ] For each id in that order, look up the slice in the loaded document whose `id` equals it.
+      function as the single place the status literal is also spelled (D7). *(completed)*
+- [x] For each id in that order, look up the slice in the loaded document whose `id` equals it.
       Covered means `state == "merged"` and nothing else (D4). The first id that is not covered
-      is the answer.
-- [ ] Print exactly one line for the answer:
+      is the answer. *(completed)*
+- [x] Print exactly one line for the answer:
       `NEXT <id> declared=yes|no state=<slice state|->` — `declared=no state=-` when no slice in
-      the document carries that id (D6).
-- [ ] On exhaustion (every milestone closed or covered), on a missing `specs/state.json`, and on
-      an absent or empty `roadmap_milestones`: print nothing and exit 0 (D5).
-- [ ] Perform no git resolution: do not call `ss_resolve_commits`, `ss_check_ancestor`, or any
+      the document carries that id (D6). *(completed)*
+- [x] On exhaustion (every milestone closed or covered), on a missing `specs/state.json`, and on
+      an absent or empty `roadmap_milestones`: print nothing and exit 0 (D5). *(completed)*
+- [x] Perform no git resolution: do not call `ss_resolve_commits`, `ss_check_ancestor`, or any
       `ss_check_*` (D8). Write nothing — `next` is a pure read-only report, and its doc comment
-      states that discipline explicitly the way `ss_cmd_status`'s already does.
-- [ ] Wire `next` into `ss_main`'s `case` using the identical
-      `shift; [ "$#" -ge 1 ] || ss_usage; ss_cmd_next "$1"` shape the other three arms use.
-- [ ] Update, in the same edit, all four places that enumerate the subcommand set: the
+      states that discipline explicitly the way `ss_cmd_status`'s already does. *(completed)*
+- [x] Wire `next` into `ss_main`'s `case` using the identical
+      `shift; [ "$#" -ge 1 ] || ss_usage; ss_cmd_next "$1"` shape the other three arms use. *(completed)*
+- [x] Update, in the same edit, all four places that enumerate the subcommand set: the
       `SUBCOMMANDS (exactly three; ...)` header block, the `USAGE` header block, `ss_usage`'s
-      string, and both refusal-arm messages in `ss_main`.
-- [ ] Add a `make_repo`-adjacent fixture helper that writes a `specs/state.json` carrying a
-      `roadmap_milestones` array into the sandbox repo (the existing `make_repo` writes none).
-- [ ] Add test cases to `test-slice-series.sh`: (1) `next` with no document argument exits 2;
+      string, and both refusal-arm messages in `ss_main`. *(completed)*
+- [x] Add a `make_repo`-adjacent fixture helper that writes a `specs/state.json` carrying a
+      `roadmap_milestones` array into the sandbox repo (the existing `make_repo` writes none). *(completed)*
+- [x] Add test cases to `test-slice-series.sh`: (1) `next` with no document argument exits 2;
       (2) `next` returns the first non-closed milestone with no merged slice, in array order;
       (3) a `closed` milestone is skipped; (4) a milestone whose matching slice is `merged` is
       skipped and the next one returned; (5) **reordering `roadmap_milestones` changes `next`'s
       answer with no other input changed** (the record's own VERIFY BY clause); (6) exhaustion
       prints nothing and exits 0; (7) a milestone with no slice in the document reports
       `declared=no`; (8) a slice with a `request_url` but `state: "open"` is NOT treated as
-      covered; (9) a `next` run writes nothing durable.
-- [ ] Add a static assertion to the suite: the changed script contains no scoring, weighting, or
+      covered; (9) a `next` run writes nothing durable. *(completed)*
+- [x] Add a static assertion to the suite: the changed script contains no scoring, weighting, or
       fan-out-counting code — `grep -nEi 'score|weight|rank|fan.?out|topolog'` over
-      `slice-series.sh`'s non-comment lines returns nothing.
+      `slice-series.sh`'s non-comment lines returns nothing. *(completed)*
 
 **Timing**: 1.5 hours
 
