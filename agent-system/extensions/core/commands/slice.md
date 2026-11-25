@@ -372,6 +372,12 @@ series exists and resolution found it unambiguous):
    ```
 2. Print one state line per slice from that output (local/remote ref state, `merged`,
    `rebuild_due`).
+
+   To discard this series entirely instead of continuing it, run
+   `bash .claude/scripts/slice-series.sh abandon specs/.orchestration/slices/<series_id>.json`:
+   it deletes the series document and every local ref it records, reporting exactly what it
+   removed, and refuses — deleting nothing at all — if any slice has a pushed remote ref or a
+   recorded `request_url`.
 3. Ask, via `AskUserQuestion`, **only what is due** — omit any bullet below with nothing to act
    on:
    - **A request to open**: for each slice whose remote ref equals its recorded commit

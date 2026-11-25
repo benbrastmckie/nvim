@@ -288,21 +288,21 @@ label changed; `assert_refusal` and `make_repo` must be reused, not forked.
 
 ---
 
-### Phase 3: Name the subcommand where the operator meets an unwanted series [NOT STARTED]
+### Phase 3: Name the subcommand where the operator meets an unwanted series [COMPLETED]
 
 **Goal**: `abandon` is discoverable at the point of need, and the one standards file whose factual
 claims this subcommand falsifies is corrected.
 
 **Tasks**:
-- [ ] Add one short, always-printed line to `commands/slice.md` STEP 6, immediately after point 2's
+- [x] Add one short, always-printed line to `commands/slice.md` STEP 6, immediately after point 2's
       per-slice state lines and before point 3's `AskUserQuestion` list, naming the invocation
       (`bash .claude/scripts/slice-series.sh abandon specs/.orchestration/slices/<series_id>.json`),
       what it removes, that it reports exactly what it removed, and that it refuses without deleting
-      anything if a slice has a pushed remote ref or a recorded `request_url`.
-- [ ] Keep it informational: do **not** add a fifth `AskUserQuestion` bullet and do not change STEP
+      anything if a slice has a pushed remote ref or a recorded `request_url`. *(completed)*
+- [x] Keep it informational: do **not** add a fifth `AskUserQuestion` bullet and do not change STEP
       6's control flow or its closing `**STOP**` sentence. Abandon is an operator-typed invocation,
-      not a yes/no this command drives.
-- [ ] Correct `context/standards/orchestrator-runtime-files.md`'s
+      not a yes/no this command drives. *(completed)*
+- [x] Correct `context/standards/orchestrator-runtime-files.md`'s
       `specs/.orchestration/slices/<series id>.json` row (the row whose Written-by column names
       `slice-series.sh`'s `build`): its Read-by column currently reads "`check`/`build`/`status`" —
       add `next` and `abandon`; its Cleanup column currently reads "Never explicitly cleaned up by
@@ -312,18 +312,18 @@ claims this subcommand falsifies is corrected.
       remote ref or a recorded `request_url`, while a merged series' files are still removed by the
       operator by hand. **The row exists and was read this dispatch**; if the implementer finds the
       row absent or restructured, stop and record it rather than inventing a new row — the correction
-      target is the row, not the file.
-- [ ] Leave the row's Disposition column ("Durable provenance, but untracked") and both fenced
+      target is the row, not the file. *(completed)*
+- [x] Leave the row's Disposition column ("Durable provenance, but untracked") and both fenced
       `gitignore` blocks untouched: `abandon` introduces no new runtime-file path, and
-      `test-runtime-file-tracking.sh` Cases 3 and 7 parse exactly those fenced blocks.
-- [ ] Confirm no other markdown enumerates `slice-series.sh`'s subcommands (measured this dispatch:
+      `test-runtime-file-tracking.sh` Cases 3 and 7 parse exactly those fenced blocks. *(completed)*
+- [x] Confirm no other markdown enumerates `slice-series.sh`'s subcommands (measured this dispatch:
       `grep -rl "slice-series" agent-system --include=*.md` returns exactly `commands/slice.md` and
       `context/standards/orchestrator-runtime-files.md`). Re-run that grep; if a third file has
-      appeared, name it and decide explicitly rather than silently leaving it stale.
-- [ ] Add no task-number reference and no record-versioning language to either file — both land
+      appeared, name it and decide explicitly rather than silently leaving it stale. *(completed)*
+- [x] Add no task-number reference and no record-versioning language to either file — both land
       under `agent-system/**`, where `rules/no-task-references-in-deliverables.md` and
       `rules/no-record-versioning-in-deliverables.md` both apply. In particular the corrected row
-      states the current behavior; it does not narrate that it formerly said otherwise.
+      states the current behavior; it does not narrate that it formerly said otherwise. *(completed)*
 
 **Timing**: 20 minutes
 
