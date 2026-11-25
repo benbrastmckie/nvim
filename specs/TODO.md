@@ -1,5 +1,5 @@
 ---
-next_project_number: 723
+next_project_number: 724
 ---
 
 # TODO
@@ -18,7 +18,7 @@ next_project_number: 723
 | 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,716,720 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,711,719 | core-agent-system, neovim, orchestrator, ... |
 | 4 | 473,501,518,581,595,641,694,714,717,721 | 454,472,492,539,561,580,594,704,716,720 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,596,642,688,715,722 | 501,518,595,641,714,721 | core-agent-system, neovim, orchestrator, ... |
-| 6 | 536 | 524 | agent-system |
+| 6 | 536,723 | 524,715 | core-agent-system, agent-system |
 | 7 | 548 | 536 | agent-system |
 | 8 | 553,598 | 548 | agent-system |
 | 9 | 655,670 | 513,553,717 | orchestrator |
@@ -75,6 +75,7 @@ next_project_number: 723
     └─ 716 [NOT STARTED] — Exclude specs/ from every slice cut so task artifacts never...
       └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
         └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
+          └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
       └─ 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces (see above)
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
@@ -192,6 +193,62 @@ next_project_number: 723
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
 
 ## Tasks
+
+### 723. Add a --plan flag to /slice for a durable, revisable slice division
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 710, Task 711, Task 716, Task 714, Task 715
+
+**Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== THE OBSERVED PROBLEM ===
+
+/slice's proposal (STEP 4) is ephemeral and single-sourced. The candidate series document is drafted in a throwaway location, shown once as a table, and exists durably only after "approve" -- at which point STEP 5 writes it AND builds refs in the same breath. There is no state between "nothing written" and "series in flight". And after the milestone-derived partition (710), the only drafter is roadmap_milestones: a division that is not one-slice-per-milestone has no supported route in.
+
+Measured on a real branch (sf1-engine, integration/work, 2026-11-25): 731 commits and 1,491 files ahead of main, whose milestones (P1, S2, ... N7) do not correspond to the reviewable units. The division that was actually published for review -- nine feature slices -- was hand-authored as a committed file (integration/slice-series-seed.json), validated repeatedly over several days with `slice-series.sh check <file>` (which already accepts an arbitrary document path and writes nothing), cited from an issue, and then had to be put in flight by hand: cp the seed over specs/.orchestration/slices/<series-id>.json and call `slice-series.sh build` directly, bypassing /slice STEP 1-5 entirely. The mechanism (check on any path) already supports a durable plan; the command has no surface for it.
+
+=== THE INTENDED LIFECYCLE THIS CLOSES ===
+
+A work branch accumulates several features -> it matures -> the operator PLANS the division into slices, as a durable artifact that can be read, revised, committed and reviewed over days, with no refs built and no series in flight -> only then is the plan put in flight and submitted one slice at a time. Today the plan stage does not exist as a command surface.
+
+=== WHAT THIS RECORD OWNS ===
+
+(a) `/slice --plan`. Runs STEP 1-4 as now (resolution, target, bar, milestone-derived draft, check, the proposal table), but on approval writes the candidate document to a PLAN path and STOPS: no series document under specs/.orchestration/slices/, no build, no refs, no push line. Re-running `/slice --plan` when a plan exists re-checks it against the current work ref and shows the table with what moved (new unassigned paths, changed counts) rather than re-deriving from scratch and discarding the operator's edits.
+
+(b) `/slice` (no flag) with a plan present for this work-ref/target pair: STEP 4 uses the plan as the proposal source INSTEAD of re-deriving from milestones. It still runs check, still shows the table, still requires the explicit "approve" -- the plan answers "what is the division", never "is it approved". With no plan present, behaviour is exactly as now.
+
+(c) The plan is hand-editable and hand-authorable. The milestone derivation is the default DRAFTER of a plan, not the only admissible source: a plan whose slices are not one-per-milestone is valid if check passes. This does not reopen the partition inversion -- the default draft stays milestone-derived, the diff stays a defect detector, and no feature-detection heuristic returns. It adds one thing: a declared, operator-owned division outranks a derived one.
+
+(d) Staleness is refused by name, not silently absorbed: a plan whose check now fails against the current work ref (path_unassigned after new commits, glob_empty after a removal) blocks the no-flag path with check's own refusal and directs the operator to `/slice --plan`.
+
+=== WHAT TO SETTLE (research and planning decide these; do not pre-decide) ===
+
+1. Where the plan lives. A tracked path the repository declares (sf1-engine chose integration/slice-series-seed.json so the division could be linked from an issue and reviewed) versus a fixed path under specs/. specs/ is gitignored in some deployed repositories and tracked in others, and a plan under specs/ is excluded from every slice by the specs/ exclusion (716) -- which may be exactly right or exactly wrong depending on whether the plan is itself a deliverable. If declared, reuse the .claude-extensions.json surface that already carries integration_branch; coordinate with other open records targeting that file.
+
+2. Whether a plan needs any schema beyond the series document's own. Prefer NONE: sf1-engine's seed is a plain series document with empty commit fields and every slice at state "proposed", and check accepts it as-is. A second schema is a second thing to drift.
+
+3. How the no-flag path finds a plan and what it does with one whose series_id collides with an in-flight series document (observed: the seed and a stale in-flight document shared an id, and the stale one silently won). Coordinate with abandon (715).
+
+4. Whether `--plan` should also accept a path argument to check an operator-authored file, or whether that is just `slice-series.sh check <path>` and needs only a line of documentation.
+
+=== CONSTRAINTS THAT KEEP THIS SMALL ===
+
+NO NEW OUTWARD-FACING CAPABILITY. --plan writes one local file and stops. slice-series.sh's static assertion (no push, checkout, merge, or forge invocation) must still pass; ideally slice-series.sh needs no change at all, since check already takes an arbitrary path.
+
+NO SECOND SOURCE OF TRUTH FOR MILESTONES. A plan records paths and slice identity, as a series document does. It does not transcribe milestone prose, rosters, or generated counts (primary_goals forbids transcribing a generated count).
+
+THE APPROVE GATE IS UNCHANGED. A plan never substitutes for the explicit approve at prompt 2, and /slice remains user-only.
+
+=== ORDERING ===
+
+After the whole cut batch: shares commands/slice.md (and possibly scripts/slice-series.sh) with partition (710), one-at-a-time build (711), specs exclusion (716), request body (714) and abandon (715), and serializes at width 1 behind them. It needs 710's STEP 4 as the default drafter, 711's `next`/`build --only` so a plan put in flight is submitted one slice at a time, and 715 for the id-collision case in item 3.
+
+=== VERIFY BY ===
+
+`/slice --plan` on a branch with ready milestones leaving a plan file and NO series document, NO slice refs; a hand-edit to that plan (regrouping two slices) surviving a second `/slice --plan` and appearing in the no-flag proposal table; `/slice` with no plan present behaving byte-identically to before; a plan made stale by a new commit refused by name on the no-flag path; sf1-engine's existing nine-slice seed accepted as a plan unmodified; the script's static no-push/no-forge assertion still passing.
+
+---
 
 ### 722. Port retained tests, verify, and retire the himalaya tree
 - **Status**: [NOT STARTED]
