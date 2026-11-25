@@ -238,34 +238,50 @@ suite that actually exercises the declared key's single reader.
 
 ---
 
-### Phase 2: Extract the member done-ness rule into one shared library [NOT STARTED]
+### Phase 2: Extract the member done-ness rule into one shared library [COMPLETED]
 
 **Goal**: Give the done-ness rule exactly one home, and repoint every existing copy at it without
 changing any rendered output.
 
 **Tasks**:
-- [ ] Enumerate every live copy before editing: `grep -rn "archived_projects" \
+- [x] Enumerate every live copy before editing: `grep -rn "archived_projects" \
       agent-system/extensions/core/scripts --include='*.sh'`, then confirm which hits are the
       done-ness rule itself rather than an unrelated archive read. Fold every copy found.
-- [ ] Create `agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh`. Follow
+      *(completed: found exactly the two copies the Scope Hypothesis predicted --
+      roadmap-integration.sh:283 and milestone-review-handoff.sh:124)*
+- [x] Create `agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh`. Follow
       `scripts/lib/roadmap-entries-lib.sh`'s established contract exactly: sourced never executed,
       sets no shell options, never calls `exit`, internal helpers prefixed `_mml_`, and the jq
       exported as a defs **string** so a consumer already running one large jq program prepends it
-      instead of shelling out twice.
-- [ ] Export `MILESTONE_MATURITY_JQ_DEFS` holding one def that takes the archive object and the
+      instead of shelling out twice. *(completed)*
+- [x] Export `MILESTONE_MATURITY_JQ_DEFS` holding one def that takes the archive object and the
       terminal-status array and returns `{done, open}` with the renderer's exact semantics: `done`
       = terminal in `active_projects`, or absent from `active_projects` and present in the sibling
       archive's `archived_projects`/`completed_projects`/`abandoned_projects`; `open` = non-terminal
       in `active_projects`. State the rule once, in that def's own comment, and nowhere else.
-- [ ] Rewire `agent-system/extensions/core/scripts/roadmap-integration.sh`: source the new library,
+      *(completed: `milestone_maturity_done_open($archive_obj; $active; $terminal)` also returns
+      `archived`, since the renderer's title-lookup reduce needs that flattened array too)*
+- [x] Rewire `agent-system/extensions/core/scripts/roadmap-integration.sh`: source the new library,
       prepend `${MILESTONE_MATURITY_JQ_DEFS}` into `MS_RENDER_JQ`, and replace the inline
       derivation at lines 281-287 with a call to the shared def. Replace the rule's restatement in
-      the `MS_RENDER_JQ` header comment with a pointer to the library.
-- [ ] Rewire `agent-system/extensions/core/scripts/milestone-review-handoff.sh`: source the new
+      the `MS_RENDER_JQ` header comment with a pointer to the library. *(completed)*
+- [x] Rewire `agent-system/extensions/core/scripts/milestone-review-handoff.sh`: source the new
       library, prepend the defs into `DERIVE_JQ`, and replace its copied `$done` derivation with a
       call to the shared def. **Leave its own narrower `open` derivation untouched** — it is a
       different quantity from the renderer's `open` and the difference is load-bearing.
-- [ ] Confirm no task number and no record-versioning phrasing entered any touched file.
+      *(completed)*
+- [x] Confirm no task number and no record-versioning phrasing entered any touched file.
+      *(completed: check-task-references.sh --quiet and check-record-versioning.sh --quiet both
+      clean (0 blocking) over agent-system/extensions/core)*
+- [x] *(deviation: altered — register the new library in
+      `agent-system/extensions/core/manifest.json`'s `provides.scripts` list, required for
+      `deploy-headless.sh` to actually copy it; not named in Files to modify but covered by
+      `__WHOLE_TREE__`)*
+- [x] *(deviation: altered — repair three test suites' own isolated `.claude/scripts` fixture
+      builders (`test-roadmap-generation.sh`, `test-orchestrate-conclusion-roadmap.sh`,
+      `test-migrate-roadmap-to-milestones.sh`) to copy the new library file; not named in Files
+      to modify but required for those suites to pass post-extraction, covered by
+      `__WHOLE_TREE__`)*
 
 **Timing**: 1.75 hours
 

@@ -12,6 +12,9 @@
     ]
   },
   "proposed_file_scope": [
-    ".claude-extensions.json"
+    ".claude-extensions.json",
+    "agent-system/extensions/core/scripts/tests/test-migrate-roadmap-to-milestones.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh"
   ]
 }

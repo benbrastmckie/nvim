@@ -146,6 +146,7 @@
       "lib/git-corpus-enum-lib.sh",
       "lib/lint-corpus-scan-lib.sh",
       "lib/manifest-routing-lib.sh",
+      "lib/milestone-maturity-lib.sh",
       "lib/phase-heading-patterns.sh",
       "lib/phase-heartbeat-lib.sh",
       "lib/plan-status-line.sh",

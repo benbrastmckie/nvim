@@ -99,7 +99,7 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 0
 fi
 
-for lib in task-lookup-lib.sh runtime-file-patterns.sh batch-admission-lib.sh; do
+for lib in task-lookup-lib.sh runtime-file-patterns.sh batch-admission-lib.sh milestone-maturity-lib.sh; do
   if [ ! -f "${SCRIPT_DIR}/lib/${lib}" ]; then
     echo "WARNING: [milestone-review-handoff] required library lib/${lib} is missing; nothing prepared." >&2
     exit 0
@@ -111,20 +111,24 @@ source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"
 source "${SCRIPT_DIR}/lib/runtime-file-patterns.sh"
 # shellcheck source=lib/batch-admission-lib.sh disable=SC1091
 source "${SCRIPT_DIR}/lib/batch-admission-lib.sh"
+# shellcheck source=lib/milestone-maturity-lib.sh disable=SC1091
+source "${SCRIPT_DIR}/lib/milestone-maturity-lib.sh"
 
 archive_arg="specs/archive/state.json"
 [ -f "$ARCHIVE_STATE_FILE" ] || archive_arg="/dev/null"
 
-# DERIVE_JQ: the same "done" definition roadmap-integration.sh's MS_RENDER_JQ uses, restricted to
-# the fields this script needs (milestone id, review.state, and each batch's done/open split).
-DERIVE_JQ='
+# DERIVE_JQ: the same "done" definition roadmap-integration.sh's MS_RENDER_JQ uses (now
+# lib/milestone-maturity-lib.sh's `milestone_maturity_done_open`, called rather than restated),
+# restricted to the fields this script needs (milestone id, review.state, and each batch's
+# done/open split). This script's own per-batch `open` ("ids not in done") is a narrower,
+# deliberately different quantity from the renderer's `open` and is NOT replaced by the shared
+# def's `open` field.
+DERIVE_JQ="${MILESTONE_MATURITY_JQ_DEFS}"'
 def terminal: ["completed","abandoned","expanded"];
 ($arch[0] // {}) as $a
 | (.active_projects // []) as $ap
-| [ ($a.archived_projects // [])[], ($a.completed_projects // [])[], ($a.abandoned_projects // [])[] ] as $archived
-| [$ap[].project_number] as $apnums
-| ( [$ap[] | select(.status | IN(terminal[])) | .project_number]
-    + [$archived[].project_number | select(IN($apnums[]) | not)] | unique ) as $done
+| milestone_maturity_done_open($a; $ap; terminal) as $mm
+| $mm.done as $done
 | [ (.roadmap_milestones // [])[]
     | . as $m
     | [ ($m.batches // [])[] | (.task_ids // []) as $ids

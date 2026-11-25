@@ -57,6 +57,10 @@ source "${SCRIPT_DIR}/lib/roadmap-preflight-lib.sh"
 # roadmap-entries-lib.sh answers "which batches are open" and "where does the roadmap render to"
 # for both store shapes; this script keeps no jq of its own for either question.
 source "${SCRIPT_DIR}/lib/roadmap-entries-lib.sh"
+# milestone-maturity-lib.sh is the single home of the member done-ness rule (terminal in
+# active_projects, or absent from active_projects and present in the archive); this script no
+# longer derives it inline. See that file's header for the shared def's contract.
+source "${SCRIPT_DIR}/lib/milestone-maturity-lib.sh"
 
 ROADMAP_PATH="${PROJECT_ROOT}/specs/ROADMAP.md"
 ROADMAP_PATH_EXPLICIT=0
@@ -220,11 +224,11 @@ token_rank() {
 #   BS / BE                start / end of a block of task rows (sorted by token rank, then number)
 #   O<US>num               an open task row: its token comes from status_token()
 #   X<US>num<US>tok<US>d   a task row whose token is already decided (`done`, `missing`)
-# A member counts as done when it is terminal in active_projects, or absent from active_projects
-# and present in the sibling archive/state.json. Counts are derived here on every render and are
-# never stored.
+# The member done-ness rule itself lives in lib/milestone-maturity-lib.sh's
+# `milestone_maturity_done_open` (sourced above); this program calls it rather than restating
+# it. Counts are derived here on every render and are never stored.
 # shellcheck disable=SC2016  # $-prefixed names below are jq variables, not shell expansions
-MS_RENDER_JQ='
+MS_RENDER_JQ="${MILESTONE_MATURITY_JQ_DEFS}"'
 def clean: tostring | gsub("[\t\n\r\u001f]+"; " ");
 def cell: clean | gsub("\\|"; "\\|");
 def anchor: "milestone-" + (ascii_downcase | gsub("[^a-z0-9_-]"; "-"));
@@ -280,11 +284,10 @@ def msection($titles):
 
 ($arch[0] // {}) as $a
 | (.active_projects // []) as $ap
-| [ ($a.archived_projects // [])[], ($a.completed_projects // [])[], ($a.abandoned_projects // [])[] ] as $archived
-| [$ap[].project_number] as $apnums
-| ( [$ap[] | select(.status | IN($terminal[])) | .project_number]
-    + [$archived[].project_number | select(IN($apnums[]) | not)] | unique ) as $done
-| [$ap[] | select(.status | IN($terminal[]) | not) | .project_number] as $open
+| milestone_maturity_done_open($a; $ap; $terminal) as $mm
+| $mm.archived as $archived
+| $mm.done as $done
+| $mm.open as $open
 | ( reduce ($ap[], $archived[]) as $t ({};
       ($t.project_number | tostring) as $k
       | if has($k) then . else .[$k] = ($t.title // $t.project_name // "") end) ) as $titles
