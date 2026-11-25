@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Planned the milestone-derived slice request body in three phases: Phase 1 rewrites ss_write_pr_body_if_absent in slice-series.sh with three inlined jq lookups (milestone title/aim/gate by slice id, two-source member titles, closing_gate with its documented fallback), keeping the write-only-if-absent guard and a byte-identical degrade-to-stub path; Phase 2 adds the suite's first coverage of body content, the no-task-reference constraint, and the write-once contract; Phase 3 verifies, redeploys via deploy-headless.sh, and defers the complete gate set to the orchestration close. Every premise line extracted by the dispatch's Carried-Figure block was re-checked against live state and all four confirm the description unchanged. One measured deviation is recorded as decision D2: per-member entries use the member's title, not an excerpt of its description, because descriptions are dense with task-number cross-references and the repository has detection only, no stripping function.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/714_slice_request_body_from_milestone/plans/01_slice-request-body-from-milestone.md",
+      "summary": "Three-phase implementation plan: body assembly, suite coverage, verify-and-redeploy."
+    }
+  ],
+  "dispatch_seq": 5
+}
