@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "dispatch_seq": 5,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase sequential plan for per-slice selection in slice-series.sh. Phase 1 adds a `next` subcommand selecting by roadmap_milestones array order with coverage read from the series document's own slices[].state; Phase 2 adds `build --only <id>` plus exit code 31 only_slice_unknown; Phase 3 narrows /slice STEP 5 to one next + build --only + exactly one push line, and STEP 6's rebuild-due bullet to build --only; Phase 4 redeploys and observes all four VERIFY BY clauses. Nine plan-time decisions settle the four questions research left open, including building-one-slice rather than build-all-print-one, and inlining the milestone filter instead of sourcing milestone-maturity-lib.sh (which would fail the suite's static source assertion).",
+  "summary": "Implemented all four plan phases: added a `next` subcommand to slice-series.sh (coverage-aware, roadmap_milestones array order, no git resolution, writes nothing), a `build --only <id>` selector with exit 31 only_slice_unknown, and narrowed /slice STEP 5/6 to build and print exactly one push line per invocation. Redeployed via deploy-headless.sh and verified all four record VERIFY BY clauses directly against the real series document and a sandbox. test-slice-series.sh is 64/64 green pre- and post-redeploy. Phase 4 closed [COMPLETED WITH EXCLUSIONS]: the scoped touched-path check widened to 118 suites due to other concurrent batch tasks' dirty working-tree state; two unrelated suites failed for environmental/concurrency reasons (unrelated to this task's 3 edited files, documented with a full Reasoned Exclusions record).",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/711_build_one_slice_at_a_time/plans/01_build-one-slice-at-a-time.md",
-      "summary": "Four-phase sequential plan: `next` subcommand, `build --only <id>` selector, one-push-line /slice STEP 5, redeploy and end-to-end verification."
+      "summary": "Four-phase plan, all phases closed: `next` subcommand, `build --only <id>` selector, one-push-line /slice STEP 5/6, redeploy and end-to-end verification with a Reasoned Exclusions record on Phase 4."
+    },
+    {
+      "type": "summary",
+      "path": "specs/711_build_one_slice_at_a_time/summaries/01_build-one-slice-at-a-time-summary.md",
+      "summary": "Implementation summary covering all four phases, deviations, verification, and follow-ups."
     }
   ]
 }

@@ -1,10 +1,100 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/711_build_one_slice_at_a_time/summaries/01_build-one-slice-at-a-time-summary.md",
+      "summary": "All four plan phases completed: a next subcommand, a build --only <id> selector, /slice STEP 5 narrowed to one push line, and a verified redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a `next` subcommand and a `build --only <id>` selector to slice-series.sh, narrowed /slice STEP 5/6 to build and print exactly one slice per invocation, and verified the redeployed mechanism end to end against the real series document and a sandbox. All 4 plan phases closed ([COMPLETED] x3, [COMPLETED WITH EXCLUSIONS] x1 for two environmentally-failed, unrelated suites in the batch's shared working tree)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/commands/slice.md",
+    "agent-system/extensions/core/scripts/slice-series.sh",
+    "agent-system/extensions/core/scripts/tests/test-slice-series.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "git's ref-pattern glob does not cross the '/' separator: `git for-each-ref 'refs/heads/slice/*'` matches NOTHING against a ref like `refs/heads/slice/s1/sliceA` -- only `refs/heads/slice/s1/*` (scoped one level) or `refs/heads/slice/**` matches. A test asserting a ref was created by counting for-each-ref matches must scope the glob to the known prefix depth, not assume shell-glob semantics (where a single `*` also would not cross `/`, but for a different reason -- shell globbing vs. git's own wildmatch).",
+      "category": "PATTERN",
+      "source_artifact": "specs/711_build_one_slice_at_a_time/summaries/01_build-one-slice-at-a-time-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["git-for-each-ref", "ref-glob", "wildmatch", "test-fixture-bug", "slice-series"]
+    },
+    {
+      "content": "`verify-touched.sh` with NO arguments derives its touched-path set from the entire shared working tree's dirty state (git status, not scoped to one task), not from the invoking task's own declared file_scope. Under a concurrent multi-task /orchestrate batch, this can balloon the selected suite count into the hundreds, pulling in sibling tasks' uncommitted artifacts as 'touched paths'. This is expected behavior, not a defect: check whether the suite covering YOUR OWN edited files passed, and treat unrelated suite failures (especially TIMEOUTs under load, or fixtures asserting exclusive access to a live shared file like specs/events.jsonl) as environmental/concurrency artifacts worth a Reasoned Exclusions record rather than blocking the phase.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/711_build_one_slice_at_a_time/summaries/01_build-one-slice-at-a-time-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched.sh", "batch-orchestration", "scope-widening", "reasoned-exclusions", "concurrent-dispatch"]
+    },
+    {
+      "content": "When a local verification command auto-backgrounds (harness default ~120s or ~180s even with a higher Bash-tool timeout parameter set), the bounded-build-waiter idiom (capture pid via `&`+`$!`, `kill -0` liveness loop, outer `timeout`, redirect to a LOG FILE rather than piping through `| tail`) still works correctly: the detached child process and its log file are unaffected by the wrapper call itself being moved to background, and the harness's own background-task completion notification reliably delivers the final result. Piping through `| tail -N` instead of redirecting to a file is a trap: tail buffers all input until EOF, so interim Reads of the task's own captured-output file show nothing until the whole command finishes.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/711_build_one_slice_at_a_time/summaries/01_build-one-slice-at-a-time-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["bounded-build-waiter", "background-task", "harness-auto-background", "tail-buffering", "local-wait-discipline"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git for-each-ref glob matching",
+      "predicate": "finding is",
+      "value": "git's ref-pattern glob does not cross the '/' path separator: 'refs/heads/slice/*' matches nothing against 'refs/heads/slice/s1/sliceA'; only a prefix-scoped glob like 'refs/heads/slice/s1/*' matches. Confirmed by direct reproduction in an empty sandbox repo.",
+      "ko_type": "fact",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-slice-series.sh (build --only single-ref-isolation case)"
+    },
+    {
+      "subject": "verify-touched.sh no-argument scoping",
+      "predicate": "finding is",
+      "value": "verify-touched.sh with no arguments derives touched paths from the entire shared git working tree's dirty state, not from the invoking task's own file_scope. Under a concurrent multi-task /orchestrate batch this pulled in 15 of 18 'touched' paths belonging to unrelated sibling tasks and widened the suite selection to 118 suites.",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": ".claude/scripts/verify-touched.sh (invoked with no arguments during task 711 Phase 4)"
+    },
+    {
+      "subject": "strict slice serialization and depends_on",
+      "predicate": "decision is",
+      "value": "Under strict one-slice-per-invocation serialization (next + build --only), a dependent slice's sole dependency is always already merged by the time next reaches it, because next's own coverage check (state == merged) would otherwise have returned that dependency first. This makes depends_on collapse from an enforced build gate into a pure ordering hint, by construction, with no code change needed to implement or exploit it -- it falls out of next's own logic once slice ids are built in the same array order as roadmap_milestones.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/slice-series.sh (ss_cmd_next, ss_cmd_build)"
+    },
+    {
+      "subject": "test fixture assuming exclusive repo access",
+      "predicate": "correction is",
+      "value": "A test suite's fixture-containment assertion that a live, shared file (specs/events.jsonl) does not change during the fixture's own run window is not a safe assumption inside an actively-running multi-task /orchestrate batch session: routine phase/status/heartbeat side effects from any concurrently dispatched task (including the test-runner's own task) append to that file continuously. This produced a false-positive failure in test-git-commit-scoped.sh unrelated to the actual commit-scoping logic under test (92 of 93 sub-cases in that same run passed).",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/tests/test-git-commit-scoped.sh (Fixture containment assertion, AA8/AA9/AA10)"
+    },
+    {
+      "subject": "harness Bash tool auto-backgrounding",
+      "predicate": "finding is",
+      "value": "A Bash tool call can still be auto-backgrounded by the harness after roughly 120-180 seconds even when its own 'timeout' parameter is explicitly raised well above that (e.g. 570000ms), when the call's shell body itself blocks on a kill -0 liveness loop. The detached child process started with '&' inside that same call, and anything it writes to a log file, are unaffected by this backgrounding -- only the wrapper call's own foreground connection is interrupted, and the harness's background-task notification still delivers the eventual result.",
+      "ko_type": "fact",
+      "confidence": 0.8,
+      "source_loc": "task 711 Phase 4 (verify-touched.sh scoped check, backgrounded as tasks bvpsc2ios then b5lnuvn1w)"
+    },
+    {
+      "subject": "deploy-headless.sh built-in verification",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh runs a full verify-deploy.sh pass automatically as part of a successful deploy (observed: 41 checks, 0 failures), distinct from and not a substitute for a later, once-per-batch-invocation full gate run referenced by a dispatch's own Batch Gate Deferral directive.",
+      "ko_type": "fact",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh (task 711 Phase 4 redeploy)"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795632694_7b4653",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 6
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }
