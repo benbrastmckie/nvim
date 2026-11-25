@@ -185,13 +185,13 @@ the resolved target line directly and skip the question.
 ### STEP 3: The bar line (printed, no question)
 
 **EXECUTE NOW**: This record ships only the shipped default — `1,500` added lines and `30`
-files — printed as `default, unmeasured`. (The series schema also accepts `declared` and
+files — printed as `default`. (The series schema also accepts `declared` and
 `measured` sources for a future successor that populates them; this command never produces
 either.)
 
 Print:
 ```
-bar        1,500 added lines / 30 files   default, unmeasured
+bar        1,500 added lines / 30 files   default
 ```
 
 **IMMEDIATELY CONTINUE** to STEP 4.

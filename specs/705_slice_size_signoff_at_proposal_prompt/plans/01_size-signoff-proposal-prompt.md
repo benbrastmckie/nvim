@@ -1,7 +1,7 @@
 # Implementation Plan: Task #705
 
 - **Task**: 705 - Interactive size sign-off at the proposal prompt
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: 699, 709
 - **Research Inputs**: specs/705_slice_size_signoff_at_proposal_prompt/reports/01_bar-signoff-at-proposal-prompt.md
@@ -139,26 +139,26 @@ so no roadmap review/regenerate phases are included.
 Phases within the same wave can execute in parallel. Phases 1 and 2 edit disjoint regions of the
 same file and are deliberately serialized rather than parallelized.
 
-### Phase 1: Drop `unmeasured` from STEP 3's source label [NOT STARTED]
+### Phase 1: Drop `unmeasured` from STEP 3's source label [COMPLETED]
 
 **Goal**: STEP 3's printed bar line and its own narrative sentence both read the source label as
 `default`, with no `unmeasured` qualifier anywhere, while STEP 3 remains a print and not a
 question.
 
 **Tasks**:
-- [ ] In `agent-system/extensions/core/commands/slice.md`, change STEP 3's narrative sentence from
-      "printed as `default, unmeasured`" to "printed as `default`".
-- [ ] In the same step's print block, change
+- [x] In `agent-system/extensions/core/commands/slice.md`, change STEP 3's narrative sentence from
+      "printed as `default, unmeasured`" to "printed as `default`". *(completed)*
+- [x] In the same step's print block, change
       `bar        1,500 added lines / 30 files   default, unmeasured` to
-      `bar        1,500 added lines / 30 files   default` (keep the existing column alignment).
-- [ ] Leave the step's parenthetical about the schema also accepting `declared` and `measured`
+      `bar        1,500 added lines / 30 files   default` (keep the existing column alignment). *(completed)*
+- [x] Leave the step's parenthetical about the schema also accepting `declared` and `measured`
       "for a future successor that populates them; this command never produces either" **exactly
       as written** — it is still accurate and it is what keeps the schema's two unused source
-      values in place.
-- [ ] Leave the step heading `### STEP 3: The bar line (printed, no question)` and the closing
-      `**IMMEDIATELY CONTINUE** to STEP 4` unchanged; no `AskUserQuestion` is added here.
-- [ ] Introduce no record-versioning language ("no longer", "previously", "formerly") when
-      describing the label; state the current label only.
+      values in place. *(completed)*
+- [x] Leave the step heading `### STEP 3: The bar line (printed, no question)` and the closing
+      `**IMMEDIATELY CONTINUE** to STEP 4` unchanged; no `AskUserQuestion` is added here. *(completed)*
+- [x] Introduce no record-versioning language ("no longer", "previously", "formerly") when
+      describing the label; state the current label only. *(completed)*
 
 **Timing**: 0.3 hours
 
