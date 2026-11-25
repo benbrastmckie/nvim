@@ -71,7 +71,7 @@ next_project_number: 727
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
-715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
+715 [RESEARCHED] — Add an abandon subcommand for a discarded slice series
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
 726 [NOT STARTED] — META TASK. Source store resolved from...
@@ -756,10 +756,11 @@ Flipping the .gitignore is part of the work, not a precondition someone else doe
 ---
 
 ### 715. Add an abandon subcommand for a discarded slice series
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 711, Task 714
+- **Research**: [715_slice_series_abandon_subcommand/reports/01_abandon-subcommand-design.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795641649_a0c3c1_715",
+  "dispatch_seq": 7,
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/715_slice_series_abandon_subcommand/reports/01_abandon-subcommand-design.md",
+      "summary": "Full design for scripts/slice-series.sh's new abandon <document-path> subcommand: two new exit codes (32 abandon_stdin_unsupported, 33 abandon_open_request), a two-pass validate-then-delete ss_cmd_abandon function body, ss_main case arm, header/usage edits, and the commands/slice.md STEP 6 discoverability line -- all against the agent-system/extensions/core source store."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "slice-series.sh's refusal convention groups semantically-related triggering conditions under one exit code (e.g. target_unresolvable covers remote/branch/commit all failing; the abandon design groups 'remote ref exists' and 'request_url recorded' under one abandon_open_request code) rather than minting a new code per condition -- useful precedent when adding a refusal class to this script family.",
+      "category": "PATTERN",
+      "source_artifact": "specs/715_slice_series_abandon_subcommand/reports/01_abandon-subcommand-design.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["slice-series", "refusal-convention", "exit-codes", "ss_refuse"]
+    },
+    {
+      "content": "For a multi-item destructive bash operation that must refuse-and-delete-nothing on any qualifying item (not just stop after partial deletion), use two explicit passes over the same id list: pass 1 is read-only and exits on the first qualifying refusal, pass 2 (reached only if pass 1 completed clean) performs every deletion. A single combined check-then-delete-per-item loop would leave earlier items deleted before a later item's refusal is discovered.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/715_slice_series_abandon_subcommand/reports/01_abandon-subcommand-design.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["two-pass", "validate-before-mutate", "destructive-operation", "bash", "atomicity"]
+    },
+    {
+      "content": "slice-series.sh's static no-push/no-checkout/no-merge/no-forge self-assertion (test-slice-series.sh) is a grep over a fixed verb regex excluding comment lines and the header's own 'NEVER CALLS' line -- it has no notion of documentation sync, so the header's hand-maintained subcommand list/usage block/exit-code table can silently drift from the actual ss_main case arms and ss_refuse call sites with nothing catching it. Any new subcommand added to this script must have its header/usage/exit-code documentation updated by hand in the same edit.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/715_slice_series_abandon_subcommand/reports/01_abandon-subcommand-design.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["slice-series", "static-assertion", "documentation-drift", "header-comment"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 715 to create implementation plan"
+}
