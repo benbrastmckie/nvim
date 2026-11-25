@@ -338,33 +338,54 @@ assertion was disturbed and the hypothesis is wrong.
 
 ---
 
-### Phase 3: Verify the mechanical constraints, redeploy, and close the gate [NOT STARTED]
+### Phase 3: Verify the mechanical constraints, redeploy, and close the gate [COMPLETED]
 
 **Goal**: confirm the dispatch's VERIFY BY clause end to end, regenerate the deployed tree from
 the source store, and defer the complete gate set to the orchestration close.
 
 **Tasks**:
-- [ ] Run the suite directly from the source store:
+- [x] Run the suite directly from the source store:
       `bash agent-system/extensions/core/scripts/tests/test-slice-series.sh` — 0 failed
-- [ ] Grep the changed code for any agent dispatch, model call, or summarization step on the body
+      *(completed: 76 passed, 0 failed, under `CORE_TEST_SUBJECT_MODE=source-store` -- required
+      pre-redeploy because `common_test_resolve_subject` otherwise resolves the then-stale
+      deployed copy first, per the issue-log entry recorded in Phase 2)*
+- [x] Grep the changed code for any agent dispatch, model call, or summarization step on the body
       path (`Agent`, `Task(`, `claude`, `dispatch`, `summar`) and confirm none: the path is jq and
-      `printf` only
-- [ ] Confirm no `source`/`.` line was added beyond `lib/common.sh` and `deploy-root-guard.sh`,
-      by running the same grep the suite's static assertion uses
-- [ ] Inspect a built body produced against live `specs/state.json` and confirm it contains the
+      `printf` only *(completed: the only hits are disclaiming header-comment prose and the
+      literal `.claude-extensions.json`/`.claude/scripts/verify-deploy.sh` paths; no agent
+      dispatch and no model call)*
+- [x] Confirm no `source`/`.` line was added beyond `lib/common.sh` and `deploy-root-guard.sh`,
+      by running the same grep the suite's static assertion uses *(completed: exactly those two
+      lines)*
+- [x] Inspect a built body produced against live `specs/state.json` and confirm it contains the
       milestone's title, aim, gate, one entry per member, no `task N`-shaped substring, and no
-      bare slice/series id above the trailing provenance line
-- [ ] Redeploy the source store with the bounded-wait idiom:
+      bare slice/series id above the trailing provenance line *(completed: a scratch build
+      against this repository's real `specs/state.json`/`specs/archive/state.json`, slice id
+      `M9` (this task's own milestone), rendered the milestone's title/aim/gate, one entry per
+      member -- including this task's own title, "Derive the slice request body from its
+      milestone" -- with no task-number reference and no bare `M9`/series-id occurrence above
+      the trailing provenance line)*
+- [x] Redeploy the source store with the bounded-wait idiom:
       `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh` at a Bash tool
-      timeout of 600000 (`context/patterns/external-process-wait.md` Rule 1)
-- [ ] Separate any `deploy-headless.sh` fast-gate finding that is NEW (introduced by this task's
+      timeout of 600000 (`context/patterns/external-process-wait.md` Rule 1) *(completed:
+      `RESULT=landed_verify_clean`, `verify-deploy PASS -- 41 check(s), 0 failure(s)`; the
+      deployed `slice-series.sh` and `test-slice-series.sh` now diff-clean against the
+      source-store copies)*
+- [x] Separate any `deploy-headless.sh` fast-gate finding that is NEW (introduced by this task's
       edits) from findings already present before this task; report the former, do not silently
-      absorb them into the latter
-- [ ] Run the scoped touched-path check over both files this task changed:
+      absorb them into the latter *(completed: the deploy reported 0 failures total, so there is
+      nothing to separate)*
+- [x] Run the scoped touched-path check over both files this task changed:
       `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/slice-series.sh agent-system/extensions/core/scripts/tests/test-slice-series.sh`
-- [ ] Record in the phase's verification notes that the complete gate set is deferred to the
+      *(completed: 1 suite selected (`test-slice-series.sh`), 1 passed, 0 failed, 0 owed, 0
+      no-suite-by-class)*
+- [x] Record in the phase's verification notes that the complete gate set is deferred to the
       orchestration close (`context/contracts/batch-gate-stage.md`), not independently run in
-      this dispatch
+      this dispatch *(completed: per this dispatch's own Batch Gate Deferral directive, this
+      phase's `**Verification Tier**: full` obligation was discharged against the scoped
+      `verify-touched.sh` narrowing above rather than an independent full gate sweep; the
+      complete gate set still runs exactly once, at the orchestration close, and its result is
+      attributed back to this task by its own `modified_files`)*
 
 **Timing**: 25 minutes
 
@@ -390,20 +411,20 @@ the source store, and defer the complete gate set to the orchestration close.
 
 ## Testing & Validation
 
-- [ ] A built body at `specs/.orchestration/slices/<series-id>/<slice-id>.md` contains the
+- [x] A built body at `specs/.orchestration/slices/<series-id>/<slice-id>.md` contains the
       milestone's title, its aim, its gate, and one entry per member task
-- [ ] That body contains no `task N`-shaped reference, asserted against
+- [x] That body contains no `task N`-shaped reference, asserted against
       `scripts/lib/task-reference-patterns.sh`'s own pattern over the rendered string
-- [ ] That body contains no bare slice id or series id above the single trailing provenance line
-- [ ] An existing hand-edited body survives a rebuild byte-for-byte
-- [ ] A build with no resolvable milestone (no `specs/state.json`, or a non-matching slice id)
+- [x] That body contains no bare slice id or series id above the single trailing provenance line
+- [x] An existing hand-edited body survives a rebuild byte-for-byte
+- [x] A build with no resolvable milestone (no `specs/state.json`, or a non-matching slice id)
       produces today's exact three-line stub
-- [ ] A member resolvable only from `specs/archive/state.json` still renders an entry
-- [ ] The how-to-check line names the resolved gate command, with the documented fallback
+- [x] A member resolvable only from `specs/archive/state.json` still renders an entry
+- [x] The how-to-check line names the resolved gate command, with the documented fallback
       rendering when `verification_scope` is absent
-- [ ] A grep of the changed code finds no agent dispatch and no model call on the body path
-- [ ] `slice-series.sh` still sources nothing beyond `lib/common.sh` and `deploy-root-guard.sh`
-- [ ] `bash agent-system/extensions/core/scripts/tests/test-slice-series.sh` reports 0 failed
+- [x] A grep of the changed code finds no agent dispatch and no model call on the body path
+- [x] `slice-series.sh` still sources nothing beyond `lib/common.sh` and `deploy-root-guard.sh`
+- [x] `bash agent-system/extensions/core/scripts/tests/test-slice-series.sh` reports 0 failed
 
 ## Artifacts & Outputs
 
