@@ -3,8 +3,8 @@
 - **Task**: 699 - slice_command_build
 - **Status**: [COMPLETED]
 - **Started**: 2026-11-24T13:30:00Z
-- **Completed**: 2026-11-24T19:15:00Z
-- **Effort**: ~6 hours
+- **Completed**: 2026-11-25T02:04:27Z
+- **Effort**: ~6 hours build + operator push/open/merge
 - **Dependencies**: None
 - **Artifacts**: plans/01_slice-command-build.md
 - **Standards**: summary-format.md, status-markers.md, artifact-management.md, tasks.md,
@@ -18,12 +18,19 @@ All six implementation phases are complete: a `/slice` command over one script
 point) and one series-file schema, built, tested (45 passing cases including the static
 no-push/no-forge assertion, the repo-agnosticism assertion, and the union check), registered
 (`manifest.json`, `suite-classification.data`, the extension `README.md`, and a new row in
-`context/standards/orchestrator-runtime-files.md`), and redeployed clean. **The record itself is
-not closed.** Per `rules/pr-prohibition.md`, an agent can neither push nor open a pull request —
-this dispatch built, tested, and redeployed the mechanism and stops there, exactly as the
-dispatch instructed. The task does not transition to a fully-closed state; it awaits the
-operator running `/slice`, typing the printed `/please push` line(s), and opening the resulting
-pull request.
+`context/standards/orchestrator-runtime-files.md`), and redeployed clean.
+
+**The record's acceptance bar is now met.** Per `rules/pr-prohibition.md`, an agent can neither
+push nor open a pull request, so the implementing dispatch built, tested, and redeployed the
+mechanism and stopped there, exactly as the dispatch instructed. The operator has since run
+`/slice`, typed the printed `/please push` line, and opened the resulting pull request: one real
+slice (`specs/.orchestration/slices/master-origin.json`, slice `a`, covering `agent-system/**`)
+was pushed to `refs/heads/slice/master-origin/a`, opened as a pull request, and merged into the
+remote default branch — confirmed live by `git log` over the remote branch showing the merge
+commit, and by the series document's own `state: "merged"` and recorded `request_url`. This
+closing dispatch is bookkeeping only: it re-verified the suite is still green from both the
+source store and the deployed tree (45/45 passing), confirmed the merge commit is reachable from
+the remote branch, and confirms no further build work is owed.
 
 ## What Changed
 
@@ -133,25 +140,24 @@ pull request.
   skill, or lifecycle script can invoke it.
 - The series-file family (`specs/.orchestration/slices/**`) is now a documented runtime-file
   class with a settled disposition, closing a gap the registration task identified.
-- This record's acceptance bar is explicitly not yet met: no pull request has been opened by
-  this mechanism. The task record stays open until the operator completes that step.
+- This record's acceptance bar — one real slice of a real difference, pushed by a typed grant
+  and opened as a pull request by the operator typing `/slice` — is now met. The mechanism has
+  demonstrated itself once, end to end, in this repository.
+- Successor records ordered after this one (deleting the prior inference route, narrowing the
+  handoff, removing the superseded command, binding the push grant to the pushed ref, and the
+  doc-parity/operator-runbook successor) are now unblocked on their own stated precondition.
 
 ## Follow-ups
 
-- **Operator action required to close this record.** Run `/slice` from this repository's
-  `master` branch. Resolution will confirm `origin/master` as an ancestor of the work ref with a
-  real, non-empty difference (re-measured fresh during Phase 6: 4 commits ahead, 18 files
-  changed). Approve a proposal; for each slice `build` produces, type the printed
-  `/please push origin slice/<series_id>/<id>` line (one at a time — only one push grant is
-  live at once); then run `/slice` again to open the pull request(s). The series file's
-  `request_url` field records the result once opened. **No agent can perform this step** —
-  `rules/pr-prohibition.md` is absolute.
 - Three sibling records this task deliberately did not touch remain outstanding, per the
   ruling's "Successors" table: deleting `review-stack-prepare.sh` and its suite, narrowing the
   handoff/removing `/merge`, binding the push grant to the pushed ref, and the doc-parity /
   operator-runbook successor.
 - The declared `slice_bar` key and the measured 75th-percentile bar remain a different record's
   territory, per this record's own Non-Goals.
+- The doc-parity/operator-runbook successor can now also demonstrate the mechanism in a second
+  repository, since the one-real-pull-request precondition it reads is satisfied here for the
+  first time.
 
 ## References
 
