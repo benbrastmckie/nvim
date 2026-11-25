@@ -1,0 +1,17 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Wrote a four-phase implementation plan for slice-series.sh's abandon <document-path> subcommand: Phase 1 adds the two-pass validate-then-delete function, exit codes 32/33, the ss_main arm, and all five header/usage documentation sites; Phase 2 adds seven fixture cases to test-slice-series.sh (including refusal cases that assert nothing was deleted, with the offending slice placed second so the two-pass discipline is actually exercised); Phase 3 adds the commands/slice.md STEP 6 discoverability line and corrects context/standards/orchestrator-runtime-files.md's series-document row, whose 'Never explicitly cleaned up by the script' claim this subcommand falsifies; Phase 4 redeploys and closes the gate. Premise re-validation found one stale description figure: ss_main dispatches four subcommands (check, build, status, next), not three, so every count and list goes four -> five. Plan passes validate-artifact.sh --strict with 0 warnings.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/715_slice_series_abandon_subcommand/plans/01_abandon-subcommand.md",
+      "summary": "Four-phase plan: subcommand + exit codes, suite coverage, discoverability and runtime-files row correction, redeploy and gate close."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 4,
+  "blockers": [],
+  "next_action_hint": "Dispatch the implement phase against plans/01_abandon-subcommand.md; Phase 1 is wave 1 with no dependencies, and every pre-redeploy suite run must set CORE_TEST_SUBJECT_MODE=source-store.",
+  "dispatch_seq": 8
+}

@@ -242,7 +242,7 @@
       "project_number": 715,
       "project_name": "slice_series_abandon_subcommand",
       "title": "Add an abandon subcommand for a discarded slice series",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -252,11 +252,14 @@
         714
       ],
       "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/commands/slice.md",
+        "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
         "agent-system/extensions/core/scripts/slice-series.sh",
-        "agent-system/extensions/core/commands/slice.md"
+        "agent-system/extensions/core/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-11-25T15:33:02Z",
-      "last_updated": "2026-11-25T22:51:57Z",
+      "last_updated": "2026-11-25T23:00:57Z",
       "audit_override": "Same boilerplate-driven false-positive flood as the sibling request-body record: every duplicate-of-open verdict carries mechanical_class=none with scores tracking the shared SOURCE-STORE/REDEPLOY preamble, not subject matter. Verified by direct search of ss_main's dispatch and of commands/slice.md that no abandon, discard, or stale-series handling exists anywhere today and no open or archived record proposes any.",
       "session_id": "sess_1795641649_a0c3c1",
       "artifacts": [
@@ -264,6 +267,11 @@
           "path": "specs/715_slice_series_abandon_subcommand/reports/01_abandon-subcommand-design.md",
           "type": "report",
           "summary": "Full design for scripts/slice-series.sh's new abandon <document-path> subcommand: two new exit codes (32 abandon_stdin_unsupported, 33 abandon_open_request), a two-pass validate-then-delete ss_cmd_abandon function body, ss_main case arm, header/usage edits, and the commands/slice.md STEP 6 discoverability line -- all against the agent-system/extensions/core source store."
+        },
+        {
+          "path": "specs/715_slice_series_abandon_subcommand/plans/01_abandon-subcommand.md",
+          "type": "plan",
+          "summary": "Four-phase plan: subcommand + exit codes, suite coverage, discoverability and runtime-files row correction, redeploy and gate close."
         }
       ],
       "next_artifact_number": 2

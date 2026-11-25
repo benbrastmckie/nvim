@@ -1,39 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795641649_a0c3c1_715",
-  "dispatch_seq": 7,
-  "findings_count": 7,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/715_slice_series_abandon_subcommand/reports/01_abandon-subcommand-design.md",
-      "summary": "Full design for scripts/slice-series.sh's new abandon <document-path> subcommand: two new exit codes (32 abandon_stdin_unsupported, 33 abandon_open_request), a two-pass validate-then-delete ss_cmd_abandon function body, ss_main case arm, header/usage edits, and the commands/slice.md STEP 6 discoverability line -- all against the agent-system/extensions/core source store."
+      "type": "plan",
+      "path": "specs/715_slice_series_abandon_subcommand/plans/01_abandon-subcommand.md",
+      "summary": "Four-phase plan adding slice-series.sh's abandon <document-path> subcommand (two-pass validate-then-delete, exit codes 32/33), its seven suite cases, the commands/slice.md STEP 6 discoverability line, the orchestrator-runtime-files.md row correction, and the redeploy/gate close."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1795641649_a0c3c1_715",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 2.25,
+    "dependency_waves": 3
+  },
   "memory_candidates": [
     {
-      "content": "slice-series.sh's refusal convention groups semantically-related triggering conditions under one exit code (e.g. target_unresolvable covers remote/branch/commit all failing; the abandon design groups 'remote ref exists' and 'request_url recorded' under one abandon_open_request code) rather than minting a new code per condition -- useful precedent when adding a refusal class to this script family.",
-      "category": "PATTERN",
-      "source_artifact": "specs/715_slice_series_abandon_subcommand/reports/01_abandon-subcommand-design.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["slice-series", "refusal-convention", "exit-codes", "ss_refuse"]
-    },
-    {
-      "content": "For a multi-item destructive bash operation that must refuse-and-delete-nothing on any qualifying item (not just stop after partial deletion), use two explicit passes over the same id list: pass 1 is read-only and exits on the first qualifying refusal, pass 2 (reached only if pass 1 completed clean) performs every deletion. A single combined check-then-delete-per-item loop would leave earlier items deleted before a later item's refusal is discovered.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/715_slice_series_abandon_subcommand/reports/01_abandon-subcommand-design.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["two-pass", "validate-before-mutate", "destructive-operation", "bash", "atomicity"]
-    },
-    {
-      "content": "slice-series.sh's static no-push/no-checkout/no-merge/no-forge self-assertion (test-slice-series.sh) is a grep over a fixed verb regex excluding comment lines and the header's own 'NEVER CALLS' line -- it has no notion of documentation sync, so the header's hand-maintained subcommand list/usage block/exit-code table can silently drift from the actual ss_main case arms and ss_refuse call sites with nothing catching it. Any new subcommand added to this script must have its header/usage/exit-code documentation updated by hand in the same edit.",
+      "content": "context/standards/orchestrator-runtime-files.md's per-runtime-file table carries Written-by, Read-by, Cleanup, and Disposition columns whose PROSE has no mechanical consumer -- its only test (test-runtime-file-tracking.sh, Cases 3 and 7) parses exclusively the file's fenced gitignore/gitignore-specs-tree-ignore blocks. So any feature that adds a reader, or adds an explicit cleanup path, to a file this table covers silently falsifies that row with nothing catching the drift. Observed: adding an abandon subcommand to slice-series.sh made the series-document row's 'Never explicitly cleaned up by the script' claim false, and its Read-by column was already stale by one subcommand. Plan-authoring checklist item: when a change adds a reader or a deleter for a runtime file, grep that table for the file's own row and declare it as a touched path.",
       "category": "INSIGHT",
-      "source_artifact": "specs/715_slice_series_abandon_subcommand/reports/01_abandon-subcommand-design.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["slice-series", "static-assertion", "documentation-drift", "header-comment"]
+      "source_artifact": "specs/715_slice_series_abandon_subcommand/plans/01_abandon-subcommand.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["orchestrator-runtime-files", "doc-drift", "runtime-file-table", "plan-authoring", "coupled-surface"]
     }
   ],
-  "next_steps": "Run /orchestrate 715 to create implementation plan"
+  "next_steps": "Run /orchestrate 715 to execute the plan",
+  "dispatch_seq": 8
 }
