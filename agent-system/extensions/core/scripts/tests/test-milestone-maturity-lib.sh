@@ -1,0 +1,303 @@
+#!/usr/bin/env bash
+# test-milestone-maturity-lib.sh - Regression suite for scripts/lib/milestone-maturity-lib.sh:
+# the shared member done-ness rule, the candidate resolver, and the "ready to cut" maturity
+# predicate.
+#
+# Follows this directory's house convention: common_test_pass/_fail/_info from lib/common.sh,
+# PASSED/FAILED counters, a mktemp -d workdir with a trap EXIT cleanup. No git repository is
+# needed -- every case is a pair of scratch state.json/archive.json fixture files read directly
+# by the library's functions.
+#
+# Fixture entities are referred to as "member N" throughout (never "task N"): these are
+# synthetic active_projects/roadmap_milestones rows, unrelated to this repository's own
+# task-management numbering.
+#
+# Exit codes: 0 -- all cases PASS; 1 -- at least one case FAILED (or a required file is missing,
+# reported loudly rather than silently skipped).
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../lib/common.sh"
+SRC_SCRIPTS_DIR="$SCRIPT_DIR/.."
+
+PASSED=0
+FAILED=0
+
+LIB_PATH="$SRC_SCRIPTS_DIR/lib/milestone-maturity-lib.sh"
+if [ ! -f "$LIB_PATH" ]; then
+  echo "ERROR: test-milestone-maturity-lib.sh cannot run -- missing required file: $LIB_PATH" >&2
+  exit 1
+fi
+if ! command -v jq >/dev/null 2>&1; then
+  echo "ERROR: test-milestone-maturity-lib.sh cannot run -- missing required tool: jq" >&2
+  exit 1
+fi
+
+# shellcheck disable=SC1090
+source "$LIB_PATH"
+
+TOP_WORKDIR="$(mktemp -d)"
+cleanup() { [ -n "${TOP_WORKDIR:-}" ] && [ -d "$TOP_WORKDIR" ] && rm -rf "$TOP_WORKDIR"; }
+trap cleanup EXIT
+
+# write_fixture <name> <state_json> [<archive_json>] -- writes the two scratch files under a
+# fresh case directory and echoes "state_path archive_path".
+write_fixture() {
+  local name="$1" state_json="$2" archive_json="${3:-}" dir
+  dir="$(mktemp -d -p "$TOP_WORKDIR")"
+  printf '%s' "$state_json" > "$dir/state.json"
+  if [ -n "$archive_json" ]; then
+    printf '%s' "$archive_json" > "$dir/archive.json"
+  fi
+  printf '%s %s\n' "$dir/state.json" "$dir/archive.json"
+}
+
+pass() { common_test_pass "$1"; PASSED=$((PASSED + 1)); }
+fail() { common_test_fail "$1"; FAILED=$((FAILED + 1)); }
+info() { common_test_info "$1"; }
+
+# ─── Case group 1: milestone_maturity_candidate -- array order, closed skipped ────────────────
+info "=== Case group 1: candidate resolver ==="
+
+STATE_1='{
+  "roadmap_milestones": [
+    {"id": "M0", "progress": {"status": "closed"}, "batches": []},
+    {"id": "M1", "progress": {"status": "active"}, "batches": [{"task_ids": [10, 11]}]},
+    {"id": "M2", "progress": {"status": "planned"}, "batches": [{"task_ids": [12]}]}
+  ]
+}'
+read -r S1 A1 < <(write_fixture case1 "$STATE_1")
+
+cand="$(milestone_maturity_candidate "$S1")"
+if [ "$cand" = "M1" ]; then
+  pass "candidate resolver: skips the closed first entry and returns the next in array order"
+else
+  fail "candidate resolver: expected 'M1', got '$cand'"
+fi
+
+cand_missing="$(milestone_maturity_candidate "$TOP_WORKDIR/does-not-exist.json")"
+if [ -z "$cand_missing" ]; then
+  pass "candidate resolver: a missing state file prints nothing"
+else
+  fail "candidate resolver: expected empty output for a missing file, got '$cand_missing'"
+fi
+
+STATE_ALL_CLOSED='{"roadmap_milestones": [{"id": "M0", "progress": {"status": "closed"}, "batches": []}]}'
+read -r S_AC A_AC < <(write_fixture case1b "$STATE_ALL_CLOSED")
+cand_closed="$(milestone_maturity_candidate "$S_AC")"
+if [ -z "$cand_closed" ]; then
+  pass "candidate resolver: every milestone closed prints nothing (no ranking fallback)"
+else
+  fail "candidate resolver: expected empty output when every milestone is closed, got '$cand_closed'"
+fi
+
+# ─── Case group 2: milestone_not_found ─────────────────────────────────────────────────────────
+info "=== Case group 2: milestone_not_found ==="
+
+milestone_maturity_evaluate "$S1" "$A1" "Mnone"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "milestone_not_found" ]; then
+  pass "evaluate: an id matching no entry refuses milestone_not_found"
+else
+  fail "evaluate: expected refuse/milestone_not_found, got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE"
+fi
+
+milestone_maturity_evaluate "$TOP_WORKDIR/does-not-exist.json" "$A1" "M1"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "milestone_not_found" ] && [ -n "$MILESTONE_MATURITY_MESSAGE" ]; then
+  pass "evaluate: a missing state file degrades to refuse/milestone_not_found with a named message, caller stays alive"
+else
+  fail "evaluate: expected a degraded refuse/milestone_not_found for a missing state file"
+fi
+
+# ─── Case group 3: no_declared_members (D1's vacuity guard) ────────────────────────────────────
+info "=== Case group 3: no_declared_members ==="
+
+STATE_3='{
+  "roadmap_milestones": [
+    {"id": "M_EMPTY", "progress": {"status": "closed"}, "batches": [{"task_ids": []}]}
+  ]
+}'
+read -r S3 A3 < <(write_fixture case3 "$STATE_3")
+milestone_maturity_evaluate "$S3" "$A3" "M_EMPTY"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "no_declared_members" ]; then
+  pass "evaluate: an empty declared-member union refuses no_declared_members (vacuity guard holds even when closed)"
+else
+  fail "evaluate: expected refuse/no_declared_members, got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE"
+fi
+
+# ─── Case group 4: member_partial_or_blocked ───────────────────────────────────────────────────
+info "=== Case group 4: member_partial_or_blocked ==="
+
+STATE_4='{
+  "active_projects": [
+    {"project_number": 20, "status": "partial"},
+    {"project_number": 21, "status": "completed"}
+  ],
+  "roadmap_milestones": [
+    {"id": "M4", "progress": {"status": "active"}, "batches": [{"task_ids": [20, 21]}]}
+  ]
+}'
+read -r S4 A4 < <(write_fixture case4 "$STATE_4")
+milestone_maturity_evaluate "$S4" "$A4" "M4"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "member_partial_or_blocked" ] \
+   && printf '%s' "$MILESTONE_MATURITY_MESSAGE" | grep -q "20"; then
+  pass "evaluate: a partial member refuses member_partial_or_blocked, naming that member"
+else
+  fail "evaluate: expected refuse/member_partial_or_blocked naming member 20, got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE: $MILESTONE_MATURITY_MESSAGE"
+fi
+
+STATE_4B='{
+  "active_projects": [
+    {"project_number": 22, "status": "blocked"}
+  ],
+  "roadmap_milestones": [
+    {"id": "M4B", "progress": {"status": "active"}, "batches": [{"task_ids": [22]}]}
+  ]
+}'
+read -r S4B A4B < <(write_fixture case4b "$STATE_4B")
+milestone_maturity_evaluate "$S4B" "$A4B" "M4B"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "member_partial_or_blocked" ] \
+   && printf '%s' "$MILESTONE_MATURITY_MESSAGE" | grep -q "22"; then
+  pass "evaluate: a blocked member refuses member_partial_or_blocked, naming that member"
+else
+  fail "evaluate: expected refuse/member_partial_or_blocked naming member 22, got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE: $MILESTONE_MATURITY_MESSAGE"
+fi
+
+# ─── Case group 5: member_not_done, including the done-by-archive case ────────────────────────
+info "=== Case group 5: member_not_done (including done-by-archive) ==="
+
+STATE_5='{
+  "active_projects": [
+    {"project_number": 30, "status": "implementing"}
+  ],
+  "roadmap_milestones": [
+    {"id": "M5", "progress": {"status": "active"}, "batches": [{"task_ids": [30]}]}
+  ]
+}'
+read -r S5 A5 < <(write_fixture case5 "$STATE_5")
+milestone_maturity_evaluate "$S5" "$A5" "M5"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "member_not_done" ] \
+   && printf '%s' "$MILESTONE_MATURITY_MESSAGE" | grep -q "30"; then
+  pass "evaluate: a non-terminal, non-partial/blocked member refuses member_not_done, naming that member"
+else
+  fail "evaluate: expected refuse/member_not_done naming member 30, got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE: $MILESTONE_MATURITY_MESSAGE"
+fi
+
+# Done-by-archive: a member absent from active_projects entirely but present in the archive's
+# completed_projects -- the shared rule's second clause, and the exact case a fresh
+# reimplementation would be likeliest to miss.
+STATE_5B='{
+  "active_projects": [],
+  "roadmap_milestones": [
+    {"id": "M5B", "progress": {"status": "active"}, "batches": [{"task_ids": [31]}]}
+  ]
+}'
+ARCHIVE_5B='{"completed_projects": [{"project_number": 31, "status": "completed"}], "archived_projects": [], "abandoned_projects": []}'
+read -r S5B A5B < <(write_fixture case5b "$STATE_5B" "$ARCHIVE_5B")
+milestone_maturity_evaluate "$S5B" "$A5B" "M5B"
+if [ "$MILESTONE_MATURITY_VERDICT" = "ready" ]; then
+  pass "evaluate: a member absent from active_projects and done in the archive counts as done (ready)"
+else
+  fail "evaluate: expected ready for a done-by-archive-only member, got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE: $MILESTONE_MATURITY_MESSAGE"
+fi
+
+# ─── Case group 6: milestone_not_dispatched -- reached only when every member is done ─────────
+info "=== Case group 6: milestone_not_dispatched ==="
+
+STATE_6='{
+  "active_projects": [
+    {"project_number": 40, "status": "completed"}
+  ],
+  "roadmap_milestones": [
+    {"id": "M6", "progress": {"status": "planned"}, "batches": [{"task_ids": [40]}]}
+  ]
+}'
+read -r S6 A6 < <(write_fixture case6 "$STATE_6")
+milestone_maturity_evaluate "$S6" "$A6" "M6"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "milestone_not_dispatched" ]; then
+  pass "evaluate: every member done but progress.status planned refuses milestone_not_dispatched"
+else
+  fail "evaluate: expected refuse/milestone_not_dispatched, got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE"
+fi
+
+# Clause-ladder ordering: a planned milestone with an UNDONE member refuses member_not_done, not
+# milestone_not_dispatched -- milestone_not_dispatched sits last in the ladder, not first. This
+# is the record's own VERIFY BY shape: a milestone whose only declared member is itself, still
+# planned, refuses naming the member rather than the weaker "not dispatched" fact.
+STATE_6B='{
+  "active_projects": [
+    {"project_number": 41, "status": "not_started"}
+  ],
+  "roadmap_milestones": [
+    {"id": "M6B", "progress": {"status": "planned"}, "batches": [{"task_ids": [41]}]}
+  ]
+}'
+read -r S6B A6B < <(write_fixture case6b "$STATE_6B")
+milestone_maturity_evaluate "$S6B" "$A6B" "M6B"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "member_not_done" ]; then
+  pass "evaluate: clause ladder order -- a planned milestone with an undone member refuses member_not_done, not milestone_not_dispatched"
+else
+  fail "evaluate: expected member_not_done to win over milestone_not_dispatched, got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE"
+fi
+
+# ─── Case group 7: the ready case ──────────────────────────────────────────────────────────────
+info "=== Case group 7: ready ==="
+
+STATE_7='{
+  "active_projects": [
+    {"project_number": 50, "status": "completed"},
+    {"project_number": 51, "status": "abandoned"}
+  ],
+  "roadmap_milestones": [
+    {"id": "M7", "progress": {"status": "active"}, "batches": [{"task_ids": [50, 51]}]}
+  ]
+}'
+read -r S7 A7 < <(write_fixture case7 "$STATE_7")
+milestone_maturity_evaluate "$S7" "$A7" "M7"
+if [ "$MILESTONE_MATURITY_VERDICT" = "ready" ] && [ -z "$MILESTONE_MATURITY_CLAUSE" ] && [ -z "$MILESTONE_MATURITY_MESSAGE" ]; then
+  pass "evaluate: every member terminal, dispatched (not planned) -> ready, clause and message both empty"
+else
+  fail "evaluate: expected ready with empty clause/message, got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE: $MILESTONE_MATURITY_MESSAGE"
+fi
+
+# ─── Case group 8: safety under set -euo pipefail, missing/unparseable archive ─────────────────
+info "=== Case group 8: safety and degradation ==="
+
+(
+  set -euo pipefail
+  # shellcheck disable=SC1090
+  source "$LIB_PATH"
+  milestone_maturity_evaluate "$S7" "$TOP_WORKDIR/no-archive-here.json" "M7"
+  [ "$MILESTONE_MATURITY_VERDICT" = "ready" ]
+)
+if [ $? -eq 0 ]; then
+  pass "evaluate: a missing archive file is treated as empty and the caller survives set -euo pipefail"
+else
+  fail "evaluate: a missing archive file should not kill a caller under set -euo pipefail"
+fi
+
+printf 'not valid json{{{' > "$TOP_WORKDIR/bad.json"
+(
+  set -euo pipefail
+  # shellcheck disable=SC1090
+  source "$LIB_PATH"
+  milestone_maturity_evaluate "$TOP_WORKDIR/bad.json" "$A7" "M7"
+  [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "milestone_not_found" ]
+)
+if [ $? -eq 0 ]; then
+  pass "evaluate: an unparseable state file degrades to refuse/milestone_not_found, caller survives set -euo pipefail"
+else
+  fail "evaluate: an unparseable state file should degrade gracefully, not kill the caller"
+fi
+
+echo
+echo "========================================"
+echo "test-milestone-maturity-lib.sh Summary"
+echo "========================================"
+echo "Passed: $PASSED"
+echo "Failed: $FAILED"
+
+if [ "$FAILED" -gt 0 ]; then
+  exit 1
+fi
+exit 0

@@ -327,21 +327,21 @@ copy the grep actually finds rather than the three asserted here.
 
 ---
 
-### Phase 3: Add the maturity predicate and its suite [NOT STARTED]
+### Phase 3: Add the maturity predicate and its suite [COMPLETED]
 
 **Goal**: Add the admission predicate and the candidate resolver to the shared library, with a
 paired suite that pins the closed clause enum.
 
 **Tasks**:
-- [ ] Add `milestone_maturity_candidate <state_file>` to the library: prints the `id` of the first
+- [x] Add `milestone_maturity_candidate <state_file>` to the library: prints the `id` of the first
       `roadmap_milestones` entry in array order whose `progress.status` is not `closed`; prints
-      nothing when there is none. No ranking, no scoring (D3).
-- [ ] Add `milestone_maturity_evaluate <state_file> <archive_file> <milestone_id>`, mirroring
+      nothing when there is none. No ranking, no scoring (D3). *(completed)*
+- [x] Add `milestone_maturity_evaluate <state_file> <archive_file> <milestone_id>`, mirroring
       `batch_admission_evaluate`'s established result-variable contract:
       `MILESTONE_MATURITY_VERDICT` (`ready` | `refuse`), `MILESTONE_MATURITY_CLAUSE` (empty on
       `ready`), `MILESTONE_MATURITY_MESSAGE` (empty on `ready`). Return 0 always; never `exit`;
-      write nothing to stdout.
-- [ ] Implement the clause ladder, each step reached only when the one before did not decide, so
+      write nothing to stdout. *(completed)*
+- [x] Implement the clause ladder, each step reached only when the one before did not decide, so
       the substantive obstruction is always the one named:
       1. `milestone_not_found` — the id names no entry.
       2. `no_declared_members` — the union of its `batches[].task_ids` is empty (the vacuity guard
@@ -352,16 +352,24 @@ paired suite that pins the closed clause enum.
          names that member.
       5. `milestone_not_dispatched` — `progress.status` is `planned`.
       Use `scripts/lib/status-vocabulary.sh` for the status values rather than inlining literals.
-- [ ] Document D1 in the library header: what the predicate verifies (the declared work is done)
+      *(completed: milestone-maturity-lib.sh sources status-vocabulary.sh and gates the
+      partial/blocked/planned literals through `status_vocabulary_is_valid` before use, so a
+      future enum change degrades the clause test rather than silently comparing a stale string)*
+- [x] Document D1 in the library header: what the predicate verifies (the declared work is done)
       and what it explicitly does not (that the `gate` prose is semantically satisfied). No stored
-      verdict, no percentage, no write-back.
-- [ ] Create `agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh`
+      verdict, no percentage, no write-back. *(completed)*
+- [x] Create `agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh`
       covering: each of the five clauses; the `ready` case; the done-by-archive case (a member
       absent from `active_projects` and present in the archive) — the clause the shared rule's
       second half exists for; the candidate resolver skipping a `closed` entry; and a missing or
-      unparseable state file degrading without killing the caller.
-- [ ] Add the suite's row to `agent-system/extensions/core/scripts/tests/suite-classification.data`
+      unparseable state file degrading without killing the caller. *(completed: 30/30 passing)*
+- [x] Add the suite's row to `agent-system/extensions/core/scripts/tests/suite-classification.data`
       (TAB-separated `basename<TAB>class<TAB>reason`), in the same phase as the suite itself.
+      *(completed)*
+- [x] *(deviation: altered — added `# shellcheck disable=SC2034` comments on the three
+      ready-path result-variable assignments, matching `batch-admission-lib.sh`'s own
+      precedent for the identical pattern; required for the deploy's shellcheck fast-gate to
+      pass, not an explicit plan step)*
 - [ ] Confirm no task number and no record-versioning phrasing entered any touched file.
 
 **Timing**: 1.75 hours
