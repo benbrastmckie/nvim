@@ -22,11 +22,11 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 <a id="milestone-m9"></a>
 ## M9: Cut slices from milestones one at a time, verified, until the branch is covered
 
-Make the cut real: a slice is a roadmap milestone rather than a diff partition, built and pushed one at a time, verified in its own worktree before its push line prints, and tracked by a ledger that says when the work branch is done.
+Make the cut real: a slice is a roadmap milestone rather than a diff partition, admitted only against a work branch declared mature, built and pushed one at a time in declared roadmap order, and carrying a request body a reviewer can act on -- with a supported way back from a wrong cut.
 
 - **Progress**: planned -- 0/3 batches, 0/5 tasks done -- Nothing dispatched; the head waits only on the forced close of the built /slice, now in flight.
 - **Review**: none
-- **Gate**: /slice refuses to propose against a work branch failing a state-computable maturity predicate; a proposed slice is one milestone whose file set is its members' union, with a path belonging to no task reported as a defect; next and build --only act on one slice; a failing slice's push line is withheld; and status reports coverage plus the branch's declared disposition at completion.
+- **Gate**: /slice refuses to propose against a work branch failing a state-computable maturity predicate; a slice is one milestone whose file set is its members' union, with an unattributable path reported as a defect; next and build --only act on one slice, chosen in roadmap array order past merged milestones; its request body derives from its milestone; and a discarded series can be abandoned locally.
 
 **Batch 1** -- Declare the work branch and a maturity predicate, so the cut has an admission check at all
 
@@ -40,15 +40,15 @@ Make the cut real: a slice is a roadmap milestone rather than a diff partition, 
 ```
 /orchestrate 710, 711
 710 blocked:705,709 Partition slices from roadmap milestones, not from the diff
-711 blocked:710     Build one slice at a time instead of the whole series
+711 blocked:710     Build one slice at a time, in declared roadmap order
 ```
 
-**Batch 3** -- Then make a printed push line trustworthy: verify in a worktree, and terminate on real coverage
+**Batch 3** -- Make a built slice reviewable and a wrong cut reversible: derived request body, then abandon
 
 ```
-/orchestrate 712, 713
-712 blocked:711     Verify a slice in a worktree before printing its push line
-713 blocked:712     Slice coverage ledger and work-branch retirement
+/orchestrate 714, 715
+714 blocked:710,711 Derive the slice request body from its milestone
+715 blocked:711,714 Add an abandon subcommand for a discarded slice series
 ```
 
 <a id="milestone-m5"></a>
