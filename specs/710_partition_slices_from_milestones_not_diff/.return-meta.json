@@ -1,0 +1,35 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/710_partition_slices_from_milestones_not_diff/reports/01_milestone-derived-partition.md",
+      "summary": "Research on inverting /slice STEP 4's proposal source from diff-partitioned to milestone-membership-derived (union of member tasks' file_scope, diff as defect detector) and demoting slice-series.sh's over_bar_no_reason refusal to an advisory sign-off; identifies that both changes directly reverse explicit rulings in specs/decisions/slice-command-one-path-to-review.md, requiring a dated amendment note, and that file_scope (not modified_files) is the only union source that survives task archival."
+    }
+  ],
+  "dispatch_seq": 1,
+  "next_steps": "Run /orchestrate 710 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1795632694_7b4653_710",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "findings_count": 7,
+  "memory_candidates": [
+    {
+      "content": "In this agent-system repo, a task's modified_files/files_touched field (set in specs/{N}_{slug}/.return-meta.json during implementation) does NOT survive task archival -- the task directory itself is deleted from disk once archived (measured: specs/45_* does not exist, only 72 of ~650 completed/archived task directories remain on disk). Only file_scope persists, because it is mirrored into specs/state.json's active_projects and then into specs/archive/state.json's completed_projects/archived_projects. Any cross-task aggregation that must work for archived members (not just currently-active ones) must read file_scope, never modified_files.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/710_partition_slices_from_milestones_not_diff/reports/01_milestone-derived-partition.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["file_scope", "modified_files", "archival", "state.json", "persistence"]
+    },
+    {
+      "content": "specs/decisions/*.md decision records in this repo use a '**Amended by** <record>, <date>:' convention to record that a later task reverses or narrows an earlier ruling, in-place under the section being amended, rather than deleting/rewriting the original ruling text. A later task whose work reverses a prior decision record's explicit ruling should add this marker to that record as part of its own deliverable, not merely diverge from it silently in code.",
+      "category": "PATTERN",
+      "source_artifact": "specs/710_partition_slices_from_milestones_not_diff/reports/01_milestone-derived-partition.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["decision-record", "amendment", "specs/decisions", "record-versioning", "ruling-reversal"]
+    }
+  ]
+}
