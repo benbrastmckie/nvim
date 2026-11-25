@@ -1,7 +1,7 @@
 # Implementation Plan: Task #714
 
 - **Task**: 714 - Derive the slice request body from its milestone
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.75 hours
 - **Dependencies**: 710 (completed), 711 (completed), 716 (completed)
 - **Research Inputs**: specs/714_slice_request_body_from_milestone/reports/01_slice-request-body-from-milestone.md

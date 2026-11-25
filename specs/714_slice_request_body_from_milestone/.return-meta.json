@@ -1,10 +1,92 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/714_slice_request_body_from_milestone/summaries/01_slice-request-body-from-milestone-summary.md",
+      "summary": "All 3 phases completed: ss_write_pr_body_if_absent now derives the pull-request body from its roadmap milestone (title, aim, gate, member titles, resolved gate command), with the write-once guard and a byte-identical degrade path preserved; 8 new suite assertions added; redeployed and verified against live state."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Rewrote ss_write_pr_body_if_absent in slice-series.sh to assemble the pull-request body mechanically from the slice's roadmap milestone (title, aim, gate, one entry per member task's title, and the resolved closing-gate command), collapsing the slice/series ids to one trailing provenance line and preserving the byte-identical degrade path and write-once guard. Added 8 new suite assertions (content, no-task-reference, no-bare-id, how-to-check, write-once, degrade-path) to test-slice-series.sh, bringing it to 76 passed, 0 failed. Redeployed via deploy-headless.sh (landed_verify_clean) and confirmed against live specs/state.json."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/slice-series.sh",
+    "agent-system/extensions/core/scripts/tests/test-slice-series.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When testing a change made only in a source-store script that also has a deployed .claude/ counterpart, a plain suite run can silently test the STALE deployed copy instead of the edit: common_test_resolve_subject (scripts/lib/common.sh) defaults to deploy-tree-first, preferring the deployed file when it exists. Set CORE_TEST_SUBJECT_MODE=source-store to force resolution of the source-store edit before redeploying. This is deliberate (it is the signal the Inter-Cycle Redeploy Checkpoint relies on), not a bug -- but it is easy to mistake a stale-copy all-pass run for a verified edit.",
+      "category": "PATTERN",
+      "source_artifact": "specs/714_slice_request_body_from_milestone/summaries/01_slice-request-body-from-milestone-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["source-store", "deploy-tree-first", "CORE_TEST_SUBJECT_MODE", "common_test_resolve_subject", "test-slice-series"]
+    },
+    {
+      "content": "To resolve a milestone member's display text safely for a deliverable read outside specs/** (no task-number citations allowed), prefer the member task's `title` field over `description`/`rationale`. Measured across this repository's corpus: 0 of 141 live active_projects[].title strings matched the task-reference pattern, while description/rationale fields densely cross-reference task numbers. Title is also a reasonable one-line summary of what a task owns, making it fit for a per-member entry without re-summarization.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/714_slice_request_body_from_milestone/summaries/01_slice-request-body-from-milestone-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["task-reference-patterns", "no-task-references-in-deliverables", "milestone", "title-vs-description"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "common_test_resolve_subject default resolution order",
+      "value": "Defaults to deploy-tree-first: it resolves the already-deployed .claude/scripts/<name>.sh copy when present, falling back to the source-store copy only when no deployed copy exists. A suite run against a freshly source-store-edited script, before redeploy, silently tests the stale deployed copy unless CORE_TEST_SUBJECT_MODE=source-store is set.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/common.sh:common_test_resolve_subject"
+    },
+    {
+      "subject": "Member-title corpus measurement for task-reference safety",
+      "value": "Across this repository's state.json, 0 of 141 live active_projects[].title strings match the task-number-citation pattern (scripts/lib/task-reference-patterns.sh), while description/rationale fields densely cross-reference task numbers. title is the only member field verified safe to quote unfiltered into a deliverable read outside specs/**.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/state.json"
+    },
+    {
+      "subject": "This repository's .claude-extensions.json verification_scope declaration",
+      "value": "This repository currently declares no verification_scope key at all, so verification_scope_closing_gate's documented fallback (bash .claude/scripts/verify-deploy.sh) is the gate command that actually renders in any body/output deriving from that field today.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": ".claude-extensions.json"
+    },
+    {
+      "subject": ".claude/ tree tracking in this repository",
+      "value": ".claude/ is gitignored at the repository root (.gitignore:6, pattern /.claude/), confirmed via git check-ignore. deploy-headless.sh regenerating it therefore produces zero git-trackable diff; a redeploy step reporting \"nothing to commit\" for .claude/ is the expected, correct outcome, not a sign the redeploy did nothing.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": ".gitignore"
+    },
+    {
+      "subject": "Write-once guard tests do not validate content-generation logic",
+      "value": "A write-once-contract test that pre-seeds the target file before build necessarily short-circuits before any content-generation code runs (the function returns early once the file exists). Such a test proves the absence guard, never the generator's correctness, and must be paired with a separate, non-pre-seeded build to validate rendered content.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-slice-series.sh"
+    },
+    {
+      "subject": "slice-series.sh ss_write_pr_body_if_absent body template",
+      "value": "The pull-request body a built slice writes is now assembled from its roadmap milestone's title, aim, and gate, plus one entry per member task's title and a resolved closing-gate command, with the slice id and series id collapsed to a single trailing provenance line (\"Slice <id> of series <series-id>\"). Resolution is a milestone-id lookup keyed on the slice's own id (a slice id already equals its milestone id by construction), with no new schema field.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/slice-series.sh:ss_write_pr_body_if_absent"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795641649_a0c3c1",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }
