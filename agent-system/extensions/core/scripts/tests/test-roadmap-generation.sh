@@ -11,14 +11,17 @@
 # RESOLUTION ORDER: the script under test, roadmap-integration.sh, is resolved
 # SOURCE-STORE-FIRST (agent-system/extensions/core/scripts/roadmap-integration.sh), falling
 # back to the deployed copy only if the source-store copy is absent -- this is the file this
-# task edits, and the suite must be meaningful on that edit alone, before any deploy runs. Its
-# unchanged dependencies (deploy-root-guard.sh, lib/common.sh,
+# task edits, and the suite must be meaningful on that edit alone, before any deploy runs.
+# lib/milestone-maturity-lib.sh -- roadmap-integration.sh's own new dependency, also edited by
+# this task -- is resolved the same way, SOURCE-STORE-FIRST. Its other, unchanged dependencies
+# (deploy-root-guard.sh, lib/common.sh,
 # lib/status-vocabulary.sh, lib/roadmap-preflight-lib.sh, lib/roadmap-entries-lib.sh) are resolved DEPLOY-TREE-FIRST, as every other suite in this
 # directory does for an unchanged dependency.
 #
 # ISOLATION CONTRACT: every case builds a fresh scratch project root under mktemp -d with its
 # own <scratch>/.claude/scripts/{roadmap-integration.sh,deploy-root-guard.sh,
-# lib/{common.sh,status-vocabulary.sh,roadmap-preflight-lib.sh,roadmap-entries-lib.sh}} and
+# lib/{common.sh,status-vocabulary.sh,roadmap-preflight-lib.sh,roadmap-entries-lib.sh,
+# milestone-maturity-lib.sh}} and
 # <scratch>/specs/
 # {state.json,ROADMAP.md}, and drives roadmap-integration.sh exclusively via
 # --roadmap/--state pointed at the scratch tree. The suite never reads or writes the real
@@ -45,6 +48,12 @@ SOURCE_STORE_SCRIPTS="$REPO_ROOT/agent-system/extensions/core/scripts"
 RI_SRC="$(common_test_resolve_subject "roadmap-integration.sh" "source-store" \
   "$DEPLOY_SCRIPTS_SRC/roadmap-integration.sh" "$SOURCE_STORE_SCRIPTS/roadmap-integration.sh")" || exit 2
 common_test_declare_subject "$RI_SRC"
+# milestone-maturity-lib.sh is also edited by this task (it is roadmap-integration.sh's own new
+# dependency), so it is resolved source-store-first alongside the file under test, not
+# deploy-tree-first like the unchanged dependencies below.
+MATURITY_SRC="$(common_test_resolve_subject "lib/milestone-maturity-lib.sh" "source-store" \
+  "$DEPLOY_SCRIPTS_SRC/lib/milestone-maturity-lib.sh" "$SOURCE_STORE_SCRIPTS/lib/milestone-maturity-lib.sh")" || exit 2
+common_test_declare_subject "$MATURITY_SRC"
 
 # --- mode=deploy-tree-first resolution for unchanged dependencies ---
 GUARD_SRC="$(common_test_resolve_subject "deploy-root-guard.sh" "deploy-tree-first" \
@@ -67,6 +76,7 @@ PASSED=0
 FAILED=0
 
 common_test_info "Under test (source-store-first): $RI_SRC"
+common_test_info "Dependency (source-store-first): $MATURITY_SRC"
 common_test_info "Dependency (deploy-first): $GUARD_SRC"
 common_test_info "Dependency (deploy-first): $COMMON_SRC"
 common_test_info "Dependency (deploy-first): $STATUSVOC_SRC"
@@ -95,6 +105,7 @@ build_scratch() {
   scratch="$(mktemp -d -p "$TOP_WORKDIR")"
   mkdir -p "$scratch/.claude/scripts/lib" "$scratch/specs"
   cp "$RI_SRC" "$scratch/.claude/scripts/roadmap-integration.sh"
+  cp "$MATURITY_SRC" "$scratch/.claude/scripts/lib/milestone-maturity-lib.sh"
   cp "$GUARD_SRC" "$scratch/.claude/scripts/deploy-root-guard.sh"
   cp "$COMMON_SRC" "$scratch/.claude/scripts/lib/common.sh"
   cp "$STATUSVOC_SRC" "$scratch/.claude/scripts/lib/status-vocabulary.sh"

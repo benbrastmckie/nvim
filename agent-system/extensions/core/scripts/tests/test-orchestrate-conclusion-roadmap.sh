@@ -15,7 +15,7 @@
 # generate-task-order.sh,deploy-root-guard.sh,events-append.sh,issue-record.sh,
 # git-commit-scoped.sh,lint/lint-roadmap-batch-proposals.sh,lib/{common.sh,task-lookup-lib.sh,
 # runtime-file-patterns.sh,roadmap-preflight-lib.sh,status-vocabulary.sh,roadmap-entries-lib.sh,
-# file-scope-overlap.sh}} and a real
+# file-scope-overlap.sh,milestone-maturity-lib.sh}} and a real
 # <scratch>/.git repo. The suite never reads or writes the real specs/ROADMAP.md,
 # specs/events.jsonl, or specs/state.json -- a checksum guard at the end confirms all three are
 # byte-identical to how this suite found them.
@@ -61,6 +61,8 @@ SCOPE_OVERLAP_SRC="$(resolve "lib/file-scope-overlap.sh" "lib/file-scope-overlap
 common_test_declare_subject "$SCOPE_OVERLAP_SRC"
 ROADMAP_INTEGRATION_SRC="$(resolve "roadmap-integration.sh" "roadmap-integration.sh")" || exit 2
 common_test_declare_subject "$ROADMAP_INTEGRATION_SRC"
+MATURITY_SRC="$(resolve "lib/milestone-maturity-lib.sh" "lib/milestone-maturity-lib.sh")" || exit 2
+common_test_declare_subject "$MATURITY_SRC"
 GTO_SRC="$(resolve "generate-task-order.sh" "generate-task-order.sh")" || exit 2
 common_test_declare_subject "$GTO_SRC"
 LINT_SRC="$(resolve "lint/lint-roadmap-batch-proposals.sh" "lint/lint-roadmap-batch-proposals.sh")" || exit 2
@@ -117,6 +119,7 @@ build_sandbox() {
   cp "$ENTRIES_SRC" "$scratch/.claude/scripts/lib/roadmap-entries-lib.sh"
   cp "$SCOPE_OVERLAP_SRC" "$scratch/.claude/scripts/lib/file-scope-overlap.sh"
   cp "$ROADMAP_INTEGRATION_SRC" "$scratch/.claude/scripts/roadmap-integration.sh"
+  cp "$MATURITY_SRC" "$scratch/.claude/scripts/lib/milestone-maturity-lib.sh"
   cp "$GTO_SRC" "$scratch/.claude/scripts/generate-task-order.sh"
   cp "$LINT_SRC" "$scratch/.claude/scripts/lint/lint-roadmap-batch-proposals.sh"
   cp "$EVENTS_SRC" "$scratch/.claude/scripts/events-append.sh"
