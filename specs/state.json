@@ -19964,7 +19964,7 @@
     {
       "project_number": 716,
       "project_name": "exclude_specs_from_every_slice_cut",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "Track specs/ on the work branch while excluding it from every slice",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json; it is /home/benjamin/.config/nvim/agent-system/extensions/core on this filesystem). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== THE REQUIREMENT (OWNER-STATED) ===\n\nspecs/ must be TRACKED on the work branch, and excluded from every slice submitted as a pull\nrequest. Those are two different states of the same tree, and the task is to make both hold at\nonce. Stated by the owner on 2026-11-25: \"I want specs/ to be tracked in my working branch, but\nuntracked in any slice I submit as a PR. Until this is implemented, I will keep specs/ untracked.\"\n\n=== CURRENT STATE, AND WHY THE OBVIOUS FIX IS WRONG ===\n\nAs an interim measure the whole directory is untracked: the root .gitignore carries a /specs/\nblock, so nothing under specs/ reaches the difference against main at all. That interim state is\nthe owner's deliberate stop-gap, not the target.\n\nThe consequence to design around: while specs/ is untracked, a not_landing glob naming specs/**\nmatches ZERO paths of the difference, and slice-series.sh check refuses exactly that condition\n(exit 25, glob_empty: \"not_landing glob 'specs/**' matches zero paths of the difference\"). This was\nhit live on 2026-11-25 -- it refused a build of an in-flight series and had to be cleared from both\nthe committed seed and the live series document before the series could progress. So simply\ndeclaring specs/** in not_landing is NOT the implementation: under the interim state it is a hard\nrefusal, and under the target state it would be load-bearing.\n\nThe implementation therefore has to handle both orders, and the transition between them:\n  - specs/ tracked (target state): the paths DO appear in the difference and must be held back\n    from every slice, with not_landing or an equivalent mechanism, so no pull request carries task\n    artifacts.\n  - specs/ untracked (interim state): the paths do not appear at all, nothing needs holding back,\n    and a glob that names them must not be a refusal.\nA zero-match not_landing glob that names a path the repository is known to ignore should arguably\ndegrade to a no-op with a reported note rather than refusing the whole document -- decide this\nexplicitly, since the refusal is currently total and blocks build as well as check.\n\nFlipping the .gitignore is part of the work, not a precondition someone else does first.\n",
@@ -19978,9 +19978,15 @@
         "agent-system/extensions/core/commands/slice.md",
         "agent-system/extensions/core/scripts/tests/test-slice-series.sh"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/716_exclude_specs_from_every_slice_cut/reports/01_specs-exclusion-not-landing.md",
+          "type": "report",
+          "summary": "Research report: glob_empty refusal mechanism, specs-ignore-lib.sh reuse plan, and the current-state discrepancy evidence."
+        }
+      ],
       "created": "2026-11-25T18:22:16Z",
-      "last_updated": "2026-11-25",
+      "last_updated": "2026-11-25T21:31:55Z",
       "audit_verdict": {
         "proposal": {
           "id": "exclude_specs_from_every_slice_cut",
@@ -20206,7 +20212,9 @@
           "semantic": true
         },
         "degradations_count": 46
-      }
+      },
+      "session_id": "sess_1795641649_a0c3c1",
+      "next_artifact_number": 2
     },
     {
       "project_number": 717,
