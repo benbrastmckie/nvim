@@ -65,7 +65,7 @@ next_project_number: 716
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
-709 [NOT STARTED] — Declare the work branch and its maturity predicate
+709 [RESEARCHED] — Declare the work branch and its maturity predicate
   └─ 705 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
     └─ 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
       └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -423,10 +423,11 @@ rather than exit 28; and the exit table naming 28 as retained-but-unemitted.
 ---
 
 ### 709. Declare the work branch and its maturity predicate
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 699
+- **Research**: [709_declare_work_branch_and_maturity_predicate/reports/01_work-branch-and-maturity-predicate.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

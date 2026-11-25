@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795621920_4b02a7_709",
+  "dispatch_seq": 1,
+  "findings_count": 6,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/709_declare_work_branch_and_maturity_predicate/reports/01_work-branch-and-maturity-predicate.md",
+      "summary": "Finds part (a) of the task description (declare integration_branch's field/shape/reader) is stale: that mechanism is already fully built per decision ruling R4, living in .claude-extensions.json and scripts/lib/batch-admission-lib.sh, not specs/state.json; only the value is undeclared. Confirms part (b) (the maturity predicate) is a real gap, identifies the existing done-ness rule in roadmap-integration.sh to reuse via extraction, and surfaces that no computable 'gate green' signal exists today, laying out two concrete options for planning to rule on."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this nvim config repo's agent system, repo-level per-repository declarations (integration_branch, worktree_isolation, review_base, derived_artifact_probes, coupled_generated_surfaces, verification_scope) all live as hand-authored sibling top-level keys in .claude-extensions.json, never in specs/state.json -- documented in context/standards/repo-level-declarations.md and explicitly justified by the loader's Lua read/write path round-tripping the whole top-level table without stripping unknown keys. A task description that says 'declare X in specs/state.json' for one of these concepts should be checked against this doc before implementing, since it may already be live elsewhere.",
+      "category": "PATTERN",
+      "source_artifact": "specs/709_declare_work_branch_and_maturity_predicate/reports/01_work-branch-and-maturity-predicate.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["integration_branch", "claude-extensions.json", "repo-level-declarations", "batch-admission-lib", "declaration-surface"]
+    },
+    {
+      "content": "roadmap_milestones[].gate in specs/state.json is free-text prose only (the closing criterion itself, max 400 chars) with no paired boolean/enum verdict field anywhere in the schema. The only existing signal tied to 'gate met' is progress.status flipping active->closed, which is a pure human/roadmap-agent judgment call (roadmap-agent.md), not a mechanical check -- and closing a milestone also triggers dropping completed members' task_ids from its batches, which conflicts with using status==closed as an input to any later completeness check over those same batches.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/709_declare_work_branch_and_maturity_predicate/reports/01_work-branch-and-maturity-predicate.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["roadmap-milestones", "gate", "progress.status", "roadmap-agent", "closing-convention"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 709 to create implementation plan"
+}
