@@ -902,6 +902,121 @@ fi
 rm -rf "$repo"
 
 # =====================================================================
+# abandon: deletes a discarded series' document plus every local ref it records, printing each
+# removal; refuses and deletes nothing at all when a slice is not purely local. The per-slice
+# body files under specs/.orchestration/slices/<series_id>/ are deliberately left in place by
+# abandon -- their survival here is not a bug, just outside this record's scope.
+# =====================================================================
+
+# -----------------------------------------------------------------------
+# a built, local-only two-slice series: every ref plus the document are removed
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+run_ss "$repo" abandon candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q "removed ref=refs/heads/slice/s1/sliceA" \
+  && printf '%s' "$LAST_OUT" | grep -q "removed ref=refs/heads/slice/s1/sliceB" \
+  && printf '%s' "$LAST_OUT" | grep -q "ABANDON document removed path=candidate.json" \
+  && ! git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceA >/dev/null 2>&1 \
+  && ! git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceB >/dev/null 2>&1 \
+  && [ ! -f "$repo/candidate.json" ]; then
+  common_test_pass "abandon on a built local-only series removes every ref plus the document, printing each removal"
+else
+  common_test_fail "built local-only abandon case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a never-built series: each slice is reported "no local ref to remove", not silently skipped
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" abandon candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q "ABANDON sliceA no local ref to remove" \
+  && printf '%s' "$LAST_OUT" | grep -q "ABANDON sliceB no local ref to remove" \
+  && [ ! -f "$repo/candidate.json" ]; then
+  common_test_pass "abandon on a never-built series reports 'no local ref to remove' per slice and still removes the document"
+else
+  common_test_fail "never-built abandon case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a recorded request_url on the SECOND slice refuses and deletes nothing at all -- proving the
+# two-pass discipline rather than a lucky ordering (the first slice's ref must survive a
+# refusal discovered after it).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+jq '.slices |= map(if .id == "sliceB" then .request_url = "https://forge.example/pr/1" else . end)' \
+  "$repo/candidate.json" >"$repo/candidate.json.tmp"
+mv "$repo/candidate.json.tmp" "$repo/candidate.json"
+run_ss "$repo" abandon candidate.json
+assert_refusal "a recorded request_url on the second slice refuses abandon_open_request (33)" 33 abandon_open_request
+if printf '%s' "$LAST_OUT" | grep -q "sliceB" \
+  && git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceA >/dev/null 2>&1 \
+  && git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceB >/dev/null 2>&1 \
+  && [ -f "$repo/candidate.json" ]; then
+  common_test_pass "the request_url refusal names sliceB and leaves both refs plus the document intact"
+else
+  common_test_fail "request_url refusal survival case" "out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a remote ref in the local ref database refuses and deletes nothing at all (no network, no
+# push -- the remote-tracking ref is seeded directly, as the status cases above do).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(doc_with_remote)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+built_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+git -C "$repo" update-ref "refs/remotes/${REMOTE_NAME}/slice/s1/sliceA" "$built_commit"
+run_ss "$repo" abandon candidate.json
+assert_refusal "a remote ref in the local ref database refuses abandon_open_request (33)" 33 abandon_open_request
+if printf '%s' "$LAST_OUT" | grep -q "sliceA" \
+  && printf '%s' "$LAST_OUT" | grep -q "refs/remotes/${REMOTE_NAME}/slice/s1/sliceA" \
+  && git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceA >/dev/null 2>&1 \
+  && git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceB >/dev/null 2>&1 \
+  && [ -f "$repo/candidate.json" ]; then
+  common_test_pass "the remote-ref refusal names sliceA and the ref, leaving both local refs plus the document intact"
+else
+  common_test_fail "remote-ref refusal survival case" "out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# abandon - refuses before loading anything; no document argument is a usage error; a missing
+# document path refuses document_unreadable (the reused ss_load_document path).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+run_ss_stdin "$repo" "$(base_doc)" abandon
+assert_refusal "abandon - refuses abandon_stdin_unsupported (32) before loading anything" 32 abandon_stdin_unsupported
+rm -rf "$repo"
+
+repo="$(make_repo)"
+run_ss "$repo" abandon
+if [ "$LAST_CODE" -eq 2 ]; then
+  common_test_pass "abandon with no document argument exits 2 (usage) rather than defaulting"
+else
+  common_test_fail "abandon with no document argument" "expected exit 2, got ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo)"
+run_ss "$repo" abandon /no/such/document.json
+assert_refusal "abandon /no/such/document.json refuses document_unreadable (11)" 11 document_unreadable
+rm -rf "$repo"
+
+# =====================================================================
 # Static assertion: no literal default remote name and no literal default branch name.
 # =====================================================================
 default_name_hits="$(grep -nE '\borigin\b|\bmain\b|\bmaster\b' "$SS" || true)"

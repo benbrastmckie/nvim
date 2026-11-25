@@ -222,42 +222,42 @@ proceeding.
 
 ---
 
-### Phase 2: Cover `abandon` in the suite [NOT STARTED]
+### Phase 2: Cover `abandon` in the suite [COMPLETED]
 
 **Goal**: every VERIFY BY behavior is a fixture-driven case in `test-slice-series.sh`, with the
 refusal cases asserting that nothing was deleted rather than only that the exit code was 33.
 
 **Tasks**:
-- [ ] Add a new section banner in the file's existing `# ====` style, placed after the last
+- [x] Add a new section banner in the file's existing `# ====` style, placed after the last
       `status` section, introducing the `abandon` cases and noting in one comment line that the
       per-slice body files under `specs/.orchestration/slices/<series_id>/` are deliberately left
-      in place by `abandon` (so a future reader does not read their survival as a bug).
-- [ ] Case: a built, local-only two-slice series. `build candidate.json`, then `abandon
+      in place by `abandon` (so a future reader does not read their survival as a bug). *(completed)*
+- [x] Case: a built, local-only two-slice series. `build candidate.json`, then `abandon
       candidate.json` exits 0, its output contains `removed ref=refs/heads/slice/s1/sliceA` and the
       same for `sliceB`, contains `ABANDON document removed path=candidate.json`, and afterwards
-      `git rev-parse -q --verify` resolves neither ref and `candidate.json` no longer exists.
-- [ ] Case: a never-built series. `abandon candidate.json` exits 0 and its output contains `no
+      `git rev-parse -q --verify` resolves neither ref and `candidate.json` no longer exists. *(completed)*
+- [x] Case: a never-built series. `abandon candidate.json` exits 0 and its output contains `no
       local ref to remove` for each slice — the reported-not-silently-skipped behavior — and the
-      document is still removed.
-- [ ] Case: a recorded `request_url` refuses and deletes nothing. Build, then write a
+      document is still removed. *(completed)*
+- [x] Case: a recorded `request_url` refuses and deletes nothing. Build, then write a
       `request_url` onto one slice with `jq`, then `abandon`: exit 33, `REFUSED: slice-series.sh:
       abandon_open_request:` with that slice's id in the message, **and** both refs still resolve
       and `candidate.json` still exists. Put the `request_url` on the *second* slice so the
-      assertion proves the first slice's ref survived a refusal discovered after it.
-- [ ] Case: a remote ref refuses and deletes nothing. Build, then create
+      assertion proves the first slice's ref survived a refusal discovered after it. *(completed)*
+- [x] Case: a remote ref refuses and deletes nothing. Build, then create
       `refs/remotes/<remote>/slice/s1/sliceA` locally with `git update-ref` (no network, no push) on
       a fixture whose `target.remote` is non-empty, then `abandon`: exit 33, the message names
-      `sliceA` and the ref, and both local refs plus the document survive.
-- [ ] Case: `abandon -` refuses with exit 32 `abandon_stdin_unsupported` before loading anything,
-      via the suite's existing `run_ss_stdin` helper.
-- [ ] Case: `abandon` with no document argument exits 2 (usage), matching the shape of the existing
-      "check with no document argument" case.
-- [ ] Case: `abandon /no/such/document.json` refuses `11 document_unreadable` — the reused
+      `sliceA` and the ref, and both local refs plus the document survive. *(completed)*
+- [x] Case: `abandon -` refuses with exit 32 `abandon_stdin_unsupported` before loading anything,
+      via the suite's existing `run_ss_stdin` helper. *(completed)*
+- [x] Case: `abandon` with no document argument exits 2 (usage), matching the shape of the existing
+      "check with no document argument" case. *(completed)*
+- [x] Case: `abandon /no/such/document.json` refuses `11 document_unreadable` — the reused
       `ss_load_document` path, asserted so a future refactor cannot silently turn a missing
-      document into a successful no-op delete.
-- [ ] Use the suite's existing helpers throughout (`make_repo`, `base_doc`, `run_ss`,
+      document into a successful no-op delete. *(completed)*
+- [x] Use the suite's existing helpers throughout (`make_repo`, `base_doc`, `run_ss`,
       `run_ss_stdin`, `assert_refusal`, `common_test_pass`/`common_test_fail`) and `rm -rf "$repo"`
-      after each case, matching the file's existing per-case teardown.
+      after each case, matching the file's existing per-case teardown. *(completed)*
 
 **Timing**: 40 minutes
 
