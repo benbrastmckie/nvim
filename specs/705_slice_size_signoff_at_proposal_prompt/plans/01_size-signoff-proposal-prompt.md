@@ -317,20 +317,20 @@ the run output rather than trusting the numbering.
 
 ## Testing & Validation
 
-- [ ] `unmeasured` appears nowhere in the source-store or deployed `commands/slice.md`.
-- [ ] STEP 3 is still a print with no `AskUserQuestion`, and still names `declared` and `measured`
-      as schema-accepted values this command never produces.
-- [ ] STEP 4's options array holds four options in the order `approve`, `adjust bar`, `revise`,
-      `cancel`, with `multiSelect: false`.
-- [ ] The printed table footer and the options array enumerate the same four choices.
-- [ ] The `adjust bar` handler names `check`, records `chosen at prompt`, loops to the top of
-      STEP 4, and writes nothing.
-- [ ] `revise`'s free-text examples, including its bar example, are unchanged.
-- [ ] `bash agent-system/extensions/core/scripts/tests/test-slice-series.sh` reports 0 failures.
-- [ ] `verify-deploy.sh --skip-slow --only-gate 3,4 <repo_root>` is clean post-redeploy.
-- [ ] No `slice_bar` key, no percentile measurement, and no forge invocation anywhere.
-- [ ] No task-number reference and no record-versioning language in any file landing under
-      `agent-system/**`.
+- [x] `unmeasured` appears nowhere in the source-store or deployed `commands/slice.md`. *(completed)*
+- [x] STEP 3 is still a print with no `AskUserQuestion`, and still names `declared` and `measured`
+      as schema-accepted values this command never produces. *(completed)*
+- [x] STEP 4's options array holds four options in the order `approve`, `adjust bar`, `revise`,
+      `cancel`, with `multiSelect: false`. *(completed)*
+- [x] The printed table footer and the options array enumerate the same four choices. *(completed)*
+- [x] The `adjust bar` handler names `check`, records `chosen at prompt`, loops to the top of
+      STEP 4, and writes nothing. *(completed)*
+- [x] `revise`'s free-text examples, including its bar example, are unchanged. *(completed)*
+- [x] `bash agent-system/extensions/core/scripts/tests/test-slice-series.sh` reports 0 failures. *(completed: 45 passed, 0 failed)*
+- [x] `verify-deploy.sh --skip-slow --only-gate 3,4 <repo_root>` is clean post-redeploy. *(completed)*
+- [x] No `slice_bar` key, no percentile measurement, and no forge invocation anywhere. *(completed)*
+- [x] No task-number reference and no record-versioning language in any file landing under
+      `agent-system/**`. *(completed)*
 
 ## Artifacts & Outputs
 

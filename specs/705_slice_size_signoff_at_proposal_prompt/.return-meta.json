@@ -1,10 +1,91 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/705_slice_size_signoff_at_proposal_prompt/summaries/01_size-signoff-proposal-prompt-summary.md",
+      "summary": "Added adjust bar option to STEP 4 of /slice, dropped unmeasured from STEP 3's label, redeployed and verified."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Folded an 'adjust bar' option into /slice's STEP 4 proposal prompt (between approve and revise, recording chosen at prompt) and dropped the contrastless unmeasured qualifier from STEP 3's printed label in agent-system/extensions/core/commands/slice.md, then redeployed and verified via the suite (45 passed, 0 failed) and the doc/task-reference gate subset."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/commands/slice.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "For a prose-only command-file edit where suite_selection_select returns __FULL_SWEEP__ (no suite maps to the touched file), plan-format.md's Verification Tier sub-case (b) resolves to a named gate subset (e.g. verify-deploy.sh --skip-slow --only-gate N,M) run alongside a diff read-through, rather than a full battery or a suite invocation.",
+      "category": "PATTERN",
+      "source_artifact": "specs/705_slice_size_signoff_at_proposal_prompt/summaries/01_size-signoff-proposal-prompt-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verification-tier", "full-sweep", "gate-subset", "plan-format", "prose-only-edit"]
+    },
+    {
+      "content": "git-commit-phase.sh's Containment Self-Check unconditionally refuses to deposit any .claude/** path into a task's proposed_file_scope, even when the path was legitimately touched by a redeploy -- it emits a second, distinct warning beyond the generic drop-and-warn, because a deployed-tree path is never a legitimate file_scope member (rules/source-store-deploy-boundary.md). Confirmed live: redeploying and then phase-committing left .claude/commands/slice.md dropped with no proposed_file_scope entry added.",
+      "category": "CONFIG",
+      "source_artifact": "specs/705_slice_size_signoff_at_proposal_prompt/summaries/01_size-signoff-proposal-prompt-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["git-commit-phase", "deploy-boundary", "proposed_file_scope", "containment-check", "deployed-tree"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "/slice command STEP 4 proposal prompt",
+      "value": "Added an 'adjust bar' option between approve and revise that re-runs check under a new lines/files pair and records the bar as chosen at prompt -- the identical recorded outcome the pre-existing revise free-text path already produced, just more discoverable.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/commands/slice.md STEP 4"
+    },
+    {
+      "subject": "slice-command-one-path-to-review.md ruling",
+      "value": "The declared slice_bar object and the 75th-percentile measurement were deliberately not built, per a dated amendment to the ruling: the measured bar in this repository (52 lines, 1 file) would refuse every slice of the operator's own work, and an interactive sign-off satisfies the ruling's approval requirement directly where a measurement the operator must override does not.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "specs/decisions/slice-command-one-path-to-review.md"
+    },
+    {
+      "subject": "deployed .claude/ tree and git tracking",
+      "value": "The deployed .claude/ mirror is fully gitignored: redeploying via deploy-headless.sh and regenerating .claude/commands/slice.md produced zero lines in git status --porcelain for that path, even though its on-disk content changed to carry the new prose. Confirmed live during this task's Phase 3.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core (deploy-headless.sh run)"
+    },
+    {
+      "subject": "verify-touched.sh deployed-mirror resolution",
+      "value": "verify-touched.sh resolves run-all.sh from the deployed .claude/ mirror in preference to the source store, so running it pre-redeploy would silently test stale code for a source-store-only edit. The correct genuine pre-redeploy check is to invoke the suite file directly against the source store path.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-slice-series.sh"
+    },
+    {
+      "subject": "check-extension-docs.sh and check-task-references.sh coverage of commands/",
+      "value": "Gate 3 (doc-lint, check-extension-docs.sh) content-drift checks cover scripts/ and rules/ only, not commands/; gate 4 (task-reference lint) scans the whole repo excluding specs/** so it sees a source-store commands/ edit immediately pre-redeploy. Neither gate directly confirms new command-file prose -- both ran clean as regression coverage, not direct confirmation.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/verify-deploy.sh gates 3,4"
+    },
+    {
+      "subject": "test-slice-series.sh baseline",
+      "value": "The suite reported 45 passed, 0 failed when run directly against the source store on 2026-11-25, confirming the prior research-reported hypothesis exactly, with no regression introduced by the STEP 3/STEP 4 prose edits.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-slice-series.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795621920_4b02a7",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }
