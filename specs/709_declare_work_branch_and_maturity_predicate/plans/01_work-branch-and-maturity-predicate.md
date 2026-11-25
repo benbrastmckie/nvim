@@ -403,33 +403,43 @@ suite this phase adds, which the resolver will only return once it exists.
 
 ---
 
-### Phase 4: Wire the admission check into `/slice` [NOT STARTED]
+### Phase 4: Wire the admission check into `/slice` [COMPLETED]
 
 **Goal**: Make `/slice` refuse before any proposal when the candidate milestone fails the
 predicate, naming the one unmet clause.
 
 **Tasks**:
-- [ ] Confirm the siting assumptions by grep before inserting (see Scope Hypothesis).
-- [ ] At the **head** of `### STEP 1: Resolution` in
+- [x] Confirm the siting assumptions by grep before inserting (see Scope Hypothesis).
+      *(completed: `grep -n "integration_branch\|milestone\|roadmap"` returns exactly line 308,
+      the integration_branch mention, confirming the Scope Hypothesis)*
+- [x] At the **head** of `### STEP 1: Resolution` in
       `agent-system/extensions/core/commands/slice.md`, before the existing `work_ref` block, add
       one bash block that sources `.claude/scripts/lib/milestone-maturity-lib.sh` (the same
       `.claude/scripts/lib/...` form `commands/review.md` and `commands/todo.md` already use),
       resolves the candidate via `milestone_maturity_candidate`, and evaluates
-      `milestone_maturity_evaluate`.
-- [ ] Specify the refusal in prose beside the block: on `refuse`, print
+      `milestone_maturity_evaluate`. *(completed)*
+- [x] Specify the refusal in prose beside the block: on `refuse`, print
       `MILESTONE_MATURITY_MESSAGE` as a single line and **STOP** — never a partial proposal, never
       a continuation to STEP 2. On `ready`, print one resolution line naming the candidate
       milestone and continue to STEP 2. On no candidate at all (every milestone closed, or no
-      milestone layer), print one named line and STOP.
-- [ ] Add the integration-branch half of admission in the same block: compare the checked-out
+      milestone layer), print one named line and STOP. *(completed)*
+- [x] Add the integration-branch half of admission in the same block: compare the checked-out
       branch against `batch_admission_integration_branch`, and on a mismatch print a named refusal
       naming both branches and STOP. Undeclared stays fail-open with one advisory, matching the
-      declaration's documented guarantee.
-- [ ] Keep every refusal message free of task numbers — `commands/slice.md` is read outside
+      declaration's documented guarantee. *(completed)*
+- [x] Keep every refusal message free of task numbers — `commands/slice.md` is read outside
       `specs/**`. Name the member by its number only where that number is the operator's own
       handle in a runtime-printed message derived from state, never as a prose citation in the
-      command body.
-- [ ] Confirm no record-versioning phrasing entered the file.
+      command body. *(completed: check-task-references.sh --quiet clean over the file)*
+- [x] Confirm no record-versioning phrasing entered the file. *(completed: check-record-versioning.sh
+      --quiet reports 0 BLOCKING; the file's 1 pre-existing advisory finding, at line 336, is
+      unrelated content this phase did not touch)*
+- [x] *(deviation: altered — registered `tests/test-milestone-maturity-lib.sh` (added in Phase
+      3) in `manifest.json` via `sync-manifest-scripts.sh --write`, caught by this phase's
+      deploy's doc-lint rather than at Phase 3 close; covered by `__WHOLE_TREE__`)*
+- [x] *(deviation: altered — fixed two shellcheck SC2034 findings in Phase 3's
+      `test-milestone-maturity-lib.sh` (an unused `write_fixture` parameter and an unused `read`
+      capture), surfaced only once this phase's deploy ran the shellcheck fast-gate)*
 
 **Timing**: 1 hour
 

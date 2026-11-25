@@ -439,6 +439,7 @@
       "tests/test-measure-gate-costs.sh",
       "tests/test-migrate-roadmap-next-to-state.sh",
       "tests/test-migrate-roadmap-to-milestones.sh",
+      "tests/test-milestone-maturity-lib.sh",
       "tests/test-milestone-review-handoff.sh",
       "tests/test-mint-dispatch-seq.sh",
       "tests/test-notification-matcher-parity.sh",

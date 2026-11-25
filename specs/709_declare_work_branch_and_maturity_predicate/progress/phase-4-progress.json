@@ -1,0 +1,35 @@
+{
+  "phase": 4,
+  "phase_name": "Wire the admission check into /slice",
+  "started_at": "2026-11-25T17:10:00Z",
+  "last_updated": "2026-11-25T17:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "Confirm siting assumptions by grep before inserting", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Insert admission block at head of STEP 1", "status": "done", "files_touched": ["agent-system/extensions/core/commands/slice.md"]},
+    {"id": 3, "description": "Specify refusal/ready/no-candidate prose beside block", "status": "done", "files_touched": ["agent-system/extensions/core/commands/slice.md"]},
+    {"id": 4, "description": "Add integration-branch half of admission in same block", "status": "done", "files_touched": ["agent-system/extensions/core/commands/slice.md"]},
+    {"id": 5, "description": "Keep refusal messages free of task numbers", "status": "done", "files_touched": []},
+    {"id": 6, "description": "Confirm no record-versioning phrasing entered the file", "status": "done", "files_touched": []},
+    {"id": 7, "description": "Register new test file in manifest.json provides.scripts (sync-manifest-scripts.sh --write)", "status": "done", "files_touched": ["agent-system/extensions/core/manifest.json"]},
+    {"id": 8, "description": "Fix shellcheck SC2034 findings in new test suite", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh"]}
+  ],
+  "current_objective": 8,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "4.7",
+      "description": "Register tests/test-milestone-maturity-lib.sh in manifest.json via sync-manifest-scripts.sh --write",
+      "type": "altered",
+      "reason": "Phase 3's manifest registration only covered the new lib file; the new test file (added in Phase 3) was also undeclared, caught by this deploy's doc-lint (check-extension-docs.sh) rather than at Phase 3 close. Fixed mechanically via the repair script the lint itself names.",
+      "annotation": "*(deviation: altered -- registered tests/test-milestone-maturity-lib.sh in manifest.json via sync-manifest-scripts.sh --write; covered by __WHOLE_TREE__)*"
+    },
+    {
+      "task_id": "4.8",
+      "description": "Fix two SC2034 shellcheck findings in test-milestone-maturity-lib.sh (unused write_fixture name param, unused A_AC capture)",
+      "type": "altered",
+      "reason": "deploy-headless.sh's shellcheck fast-gate flagged both; fixed by dropping the unused local and using a throwaway read target.",
+      "annotation": "*(deviation: altered -- fixed two shellcheck SC2034 findings in the Phase 3 test suite, surfaced only once this phase's deploy ran; not an explicit plan step)*"
+    }
+  ]
+}

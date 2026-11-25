@@ -44,7 +44,9 @@ trap cleanup EXIT
 # write_fixture <name> <state_json> [<archive_json>] -- writes the two scratch files under a
 # fresh case directory and echoes "state_path archive_path".
 write_fixture() {
-  local name="$1" state_json="$2" archive_json="${3:-}" dir
+  # $1 (a human-readable case name) is intentionally unused inside the function; it exists only
+  # for call-site readability.
+  local state_json="$2" archive_json="${3:-}" dir
   dir="$(mktemp -d -p "$TOP_WORKDIR")"
   printf '%s' "$state_json" > "$dir/state.json"
   if [ -n "$archive_json" ]; then
@@ -84,7 +86,7 @@ else
 fi
 
 STATE_ALL_CLOSED='{"roadmap_milestones": [{"id": "M0", "progress": {"status": "closed"}, "batches": []}]}'
-read -r S_AC A_AC < <(write_fixture case1b "$STATE_ALL_CLOSED")
+read -r S_AC _ < <(write_fixture case1b "$STATE_ALL_CLOSED")
 cand_closed="$(milestone_maturity_candidate "$S_AC")"
 if [ -z "$cand_closed" ]; then
   pass "candidate resolver: every milestone closed prints nothing (no ranking fallback)"

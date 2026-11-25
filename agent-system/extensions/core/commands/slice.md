@@ -51,7 +51,38 @@ actually perform each step.
 
 ### STEP 1: Resolution (printed, no question)
 
-**EXECUTE NOW**:
+**EXECUTE NOW, before anything else in this step**: the admission check. A work branch that is
+not declared mature, or that is not even the declared `integration_branch`, is refused here,
+before any target is resolved or any proposal is shown.
+
+```bash
+source .claude/scripts/lib/batch-admission-lib.sh
+source .claude/scripts/lib/milestone-maturity-lib.sh
+declared_branch="$(batch_admission_integration_branch .)"
+current_branch="$(git symbolic-ref -q --short HEAD 2>/dev/null || true)"
+state_file="specs/state.json"
+archive_file="specs/archive/state.json"
+[ -f "$archive_file" ] || archive_file="/dev/null"
+candidate="$(milestone_maturity_candidate "$state_file")"
+```
+
+- **Integration-branch half**: if `declared_branch` is non-empty and differs from
+  `current_branch` (including a detached HEAD, which reads as empty), print one line naming
+  both — `Refused: the work tree is on '<current_branch or "a detached HEAD">', but
+  .claude-extensions.json declares integration_branch '<declared_branch>'. Switch to
+  '<declared_branch>' before running /slice.` — and **STOP**. If `declared_branch` is empty
+  (undeclared), this half stays fail-open: print one advisory line (`ADVISORY: integration_branch
+  is not declared; the branch half of admission is not tested.`) and continue — matching the
+  declaration's own documented undeclared-fallback guarantee.
+- **No candidate at all**: if `candidate` is empty (every `roadmap_milestones` entry is `closed`,
+  or no milestone layer exists), print one line — `No open milestone to resolve as the cut
+  candidate; nothing is ready to propose.` — and **STOP**.
+- **Maturity half**: otherwise, run `milestone_maturity_evaluate "$state_file" "$archive_file"
+  "$candidate"`.
+  - On `refuse`: print `$MILESTONE_MATURITY_MESSAGE` as a single line and **STOP** — never a
+    partial proposal, never a continuation to STEP 2.
+  - On `ready`: print one resolution line — `milestone   <candidate> is ready to cut` — and
+    **IMMEDIATELY CONTINUE** into the rest of this step below.
 
 ```bash
 work_ref="$(git branch --show-current)"
