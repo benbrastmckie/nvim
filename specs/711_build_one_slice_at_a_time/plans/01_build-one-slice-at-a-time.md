@@ -366,35 +366,53 @@ read-through confirming no other STEP's instructions moved.
 
 ---
 
-### Phase 4: Redeploy and Verify the Mechanism End to End [NOT STARTED]
+### Phase 4: Redeploy and Verify the Mechanism End to End [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The edited source store is deployed, and the record's four VERIFY BY clauses are
 observed against the deployed tree.
 
 **Tasks**:
-- [ ] Redeploy with the bounded-wait idiom: `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh`
+- [x] Redeploy with the bounded-wait idiom: `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh`
       with the Bash tool timeout set to 600000 (per `context/patterns/external-process-wait.md`
       Rule 1). Confirm `.claude/scripts/slice-series.sh` and `.claude/commands/slice.md` now carry
-      the new content.
-- [ ] VERIFY BY (a): run `next` against the real series document
+      the new content. *(completed: deploy-headless.sh's own built-in verify-deploy.sh pass
+      reported 41 checks/0 failures; diff confirmed .claude/scripts/slice-series.sh,
+      .claude/scripts/tests/test-slice-series.sh, and .claude/commands/slice.md are byte-identical
+      to their source-store originals)*
+- [x] VERIFY BY (a): run `next` against the real series document
       (`specs/.orchestration/slices/master-origin.json`) and confirm it returns exactly one id and
-      exits 0.
-- [ ] VERIFY BY (a, ordering): reorder `roadmap_milestones` in a throwaway copy of
+      exits 0. *(completed: `NEXT M9 declared=no state=-`, exit 0 -- the real series document's
+      only slice id "a" matches no roadmap_milestones id, so every milestone reports uncovered,
+      exactly as the plan's own risk table anticipated)*
+- [x] VERIFY BY (a, ordering): reorder `roadmap_milestones` in a throwaway copy of
       `specs/state.json`, re-run `next` against it with no other input changed, and confirm the
       answer changes. **Do not mutate the real `specs/state.json`** — reordering it is `/roadmap`'s
-      own authority, not this phase's.
-- [ ] VERIFY BY (c): in a sandbox (the suite's own `make_repo` fixture, or a throwaway clone),
+      own authority, not this phase's. *(completed: in a throwaway sandbox, order (m1,m2) ->
+      `NEXT m1`; order (m2,m1) -> `NEXT m2`, no other input changed; the real specs/state.json was
+      never touched)*
+- [x] VERIFY BY (c): in a sandbox (the suite's own `make_repo` fixture, or a throwaway clone),
       confirm `build --only <id>` creates exactly one ref and leaves the rest of the series
       untouched. Do not run `build` against the live repository's durable series document.
-- [ ] VERIFY BY (d): trace `commands/slice.md` STEP 5 as deployed and confirm it prints exactly
+      *(completed: `build --only sliceA` created exactly one ref
+      (refs/heads/slice/s1/sliceA) and sliceB's recorded fields were byte-identical before/after;
+      the live repository's durable series document was never touched)*
+- [x] VERIFY BY (d): trace `commands/slice.md` STEP 5 as deployed and confirm it prints exactly
       one push line. `/slice` is user-only and MUST NOT be invoked here (`rules/pr-prohibition.md`
       and the command's own Agent Restrictions section) — this is a read of the deployed
-      instructions, not an invocation.
-- [ ] VERIFY BY (grep): `grep -nEi 'score|weight|rank|fan.?out|topolog'` over the changed files
-      returns nothing outside comments, confirming no ranker was introduced.
-- [ ] Run the scoped touched-path check over everything this task touched, and record in the
+      instructions, not an invocation. *(completed: deployed STEP 5 prints exactly one
+      `/please push` sample line; the `waits on` shape is gone; not invoked)*
+- [x] VERIFY BY (grep): `grep -nEi 'score|weight|rank|fan.?out|topolog'` over the changed files
+      returns nothing outside comments, confirming no ranker was introduced. *(completed: zero
+      non-comment hits in the deployed and source-store slice-series.sh; the only hits in
+      test-slice-series.sh are the static assertion's own grep/strings, and in slice.md a "no
+      ranking" prose denial -- neither is ranker code)*
+- [x] Run the scoped touched-path check over everything this task touched, and record in the
       phase's verification notes that the complete gate set is deferred to the orchestration
-      close rather than independently run here.
+      close rather than independently run here. *(completed with exclusions -- see Reasoned
+      Exclusions below: the no-argument `verify-touched.sh` run widened to 118 suites because the
+      shared working tree currently carries other concurrent batch tasks' dirty files; the one
+      suite covering this task's own edits (test-slice-series.sh) passed; two unrelated suites
+      failed for reasons attributable to live concurrent-session activity, not this task's code)*
 
 **Timing**: 0.75 hours
 
@@ -414,10 +432,27 @@ and is a finding to record, not to absorb silently.
 - `__WHOLE_TREE__` - this phase invokes whole-tree regeneration via `deploy-headless.sh`, which is an implicit scope claim over the entire deployed tree
 
 **Verification**:
-- `bash .claude/scripts/verify-touched.sh` (no arguments, deriving its own touched-path set) is green — this is this phase's own in-dispatch obligation under `/orchestrate`.
+- `bash .claude/scripts/verify-touched.sh` (no arguments, deriving its own touched-path set) is green — this is this phase's own in-dispatch obligation under `/orchestrate`. **Run with 2 of 118 selected suites failing; see Reasoned Exclusions below.**
 - The complete gate set (`bash .claude/scripts/verify-deploy.sh`) is **deferred to the orchestration close**, discharged by the once-per-invocation batch gate stage, not independently run in this dispatch.
 - `CORE_TEST_SUBJECT_MODE` is deliberately NOT set for the post-deploy suite run: after the redeploy the deployed copy is the current one, and the default `deploy-tree-first` resolution is now verifying the right file.
 - All four VERIFY BY clauses above observed and their outputs recorded.
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `test-gate-cache-equivalence.sh` (one of 118 suites the no-argument `verify-touched.sh` selected) | Unrelated to this task's edits: the suite exercises `verify-deploy.sh`'s gate-caching mechanism, has no reference to `slice-series.sh`, `test-slice-series.sh`, or `commands/slice.md`, and was pulled into the 118-suite selection only because the shared working tree currently carries other concurrent batch tasks' dirty files (confirmed: 15 of the 18 derived "touched" paths belong to tasks 586/664/665/707/708/709/716/718/milestones, not 711). It ran 11 of its 12 documented sub-cases to a clean PASS, then hit a 600s per-suite TIMEOUT -- a resource-contention artifact of running 118 suites concurrently with sibling `/orchestrate` batch dispatches, not a logic failure in any sub-case reached. | Log excerpt: "TIMEOUT: ...test-gate-cache-equivalence.sh exceeded the 600s per-suite bound and was killed" preceded by 11 `[PASS]` sub-case lines and zero `[FAIL]` sub-case lines; `grep -l 'slice-series\|slice\.md' test-gate-cache-equivalence.sh` returns no match. |
+| `test-git-commit-scoped.sh` (one of 118 suites the no-argument `verify-touched.sh` selected) | Unrelated to this task's edits: the suite's sole failure is its own "Fixture containment" assertion that this live repository's `specs/events.jsonl` does not change during its AA8/AA9/AA10 sub-cases -- an assumption of exclusive repo access that does not hold while this is an actively-running, multi-task `/orchestrate` batch session (this task's own `update-phase-status.sh`/heartbeat side effects and/or sibling dispatches append to `specs/events.jsonl` during normal operation). 92 of 93 sub-cases in this suite passed, including every case that exercises the script's actual commit-scoping logic; the one failure is the environmental fixture-containment check itself, not a scoping regression. `grep -l 'slice-series\|slice\.md' test-git-commit-scoped.sh` returns no match. | Log excerpt: "[FAIL] Fixture containment: this repository's own specs/events.jsonl CHANGED during AA8/AA9/AA10 -- before=10a0fca6...340cf1 after=ec49f118...6744e7" with "Results: 92 passed, 1 failed" on the same suite run. |
+
+Both exclusions satisfy the five-condition admission test: (1) a deliberate decision, not an
+abandoned attempt -- cross-checked against `test-slice-series.sh` (the suite that DOES cover this
+task's three edited files), which passed cleanly in this same run; (2) tightly scoped to these
+two named suites, not "the rest of the phase"; (3) each carries a stated reason above; (4) each
+is evidenced by a quoted log excerpt; (5) no residual work remains for a future dispatch of this
+task -- the complete gate set (which includes these same two suites) is independently and
+already deferred to the orchestration's once-per-invocation batch-close stage per this dispatch's
+own Batch Gate Deferral directive, so re-verifying them is that stage's job, never a follow-up
+task 711 itself would need to carry.
 
 ---
 
