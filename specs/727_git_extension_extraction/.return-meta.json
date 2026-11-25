@@ -1,0 +1,33 @@
+{
+  "status": "tasks_created",
+  "summary": "Created 1 task (#727, git_extension_extraction) for extracting the agent system's git surfaces (/slice, /please, /tag) into a new git extension, dependent on the three open /slice feature records.",
+  "artifacts": [
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
+      "summary": "Task #727 added to TODO.md (regenerated via generate-todo.sh)"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/state.json",
+      "summary": "active_projects entry #727 written via state-write.sh --allocate-into, topic core-agent-system, dependencies [723,724,725], 12-member file_scope"
+    },
+    {
+      "type": "task_directory",
+      "path": "/home/benjamin/.config/nvim/specs/727_git_extension_extraction/",
+      "summary": "Task directory created with reports/, plans/, summaries/ subdirectories"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1795641649_a0c3c1",
+    "agent_type": "meta-builder-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
+    "mode": "prompt",
+    "mode_target": "global",
+    "target_root": "/home/benjamin/.config/nvim",
+    "tasks_created": 1,
+    "task_numbers": [727]
+  },
+  "next_steps": "Run /orchestrate 727 --research once tasks 723, 724 and 725 have landed; the three /slice feature records must settle commands/slice.md and scripts/slice-series.sh before those files move."
+}
