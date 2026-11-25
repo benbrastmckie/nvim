@@ -251,41 +251,52 @@ library.
 
 ---
 
-### Phase 2: Demote the over-bar refusal to an advisory [NOT STARTED]
+### Phase 2: Demote the over-bar refusal to an advisory [COMPLETED]
 
 **Goal**: `check` and `build` both report an over-bar row carrying no accepted `over_bar_reason`
 per-row and proceed; exit 28 is retained in the documented exit table as a code nothing emits.
 
 **Tasks**:
-- [ ] Run `bash agent-system/extensions/core/scripts/tests/test-slice-series.sh` and record the
-      pre-edit baseline (expected: 45 passed, 0 failed).
-- [ ] In `ss_check_bar()`, remove the `ss_refuse 28 over_bar_no_reason ...` call from the `case`
+- [x] Run `bash agent-system/extensions/core/scripts/tests/test-slice-series.sh` and record the
+      pre-edit baseline (expected: 45 passed, 0 failed). *(completed: confirmed live at 45
+      passed, 0 failed)*
+- [x] In `ss_check_bar()`, remove the `ss_refuse 28 over_bar_no_reason ...` call from the `case`
       default arm. With the arm's only statement gone, the whole `case` block has no remaining
       effect — delete it rather than leaving an empty-armed `case`. Keep `over="yes"` and the
       unconditional `echo "SLICE ${id} files=... over=... reason=${reason:--}"` line exactly as
       they are; that line is already everything the proposal table needs to render the marker.
-- [ ] Update `ss_check_bar()`'s own doc comment: it currently ends "Refuses 28." Replace that
+      *(completed)*
+- [x] Update `ss_check_bar()`'s own doc comment: it currently ends "Refuses 28." Replace that
       with a statement that the function refuses nothing and reports the over-bar condition
-      per-row, carrying any declared `over_bar_reason` through unchanged.
-- [ ] Update the script's `EXIT CODES` header table entry for `28 over_bar_no_reason`: retain the
+      per-row, carrying any declared `over_bar_reason` through unchanged. *(completed)*
+- [x] Update the script's `EXIT CODES` header table entry for `28 over_bar_no_reason`: retain the
       code and the identifier at their existing numbers (do not renumber, so the suite and any
       caller reading the table stay valid) and state in the table that no code path emits it.
-- [ ] Leave `ss_cmd_build()` unchanged. Its existing `ss_check_bar` call inherits the
+      *(completed)*
+- [x] Leave `ss_cmd_build()` unchanged. Its existing `ss_check_bar` call inherits the
       now-non-refusing behavior; the only reason it called the function was the refusal side
-      effect, and an over-bar row now builds exactly as any other row does.
-- [ ] Rewrite the assertion labelled "a slice over the bar with no over_bar_reason refuses with
+      effect, and an over-bar row now builds exactly as any other row does. *(completed:
+      ss_cmd_build left untouched, confirmed by diff read-through)*
+- [x] Rewrite the assertion labelled "a slice over the bar with no over_bar_reason refuses with
       over_bar_no_reason, exit 28" to assert the advisory outcome instead: exit 0, `OK` on stdout,
-      and a `SLICE ... over=yes reason=-` line for the over-bar slice.
-- [ ] Rewrite the assertion labelled "an over_bar_reason outside the two accepted values still
+      and a `SLICE ... over=yes reason=-` line for the over-bar slice. *(completed)*
+- [x] Rewrite the assertion labelled "an over_bar_reason outside the two accepted values still
       refuses with over_bar_no_reason, exit 28" the same way, asserting that the unrecognized
       reason string is carried through verbatim on the `SLICE ...` line and refuses nothing (per
-      the fifth plan Decision above).
-- [ ] Leave the two accepted-reason passing cases (`single_file`, `generated_tree`) untouched —
-      they already expect exit 0 and continue to.
-- [ ] Add one new case asserting `build`, not only `check`, completes for a document whose
+      the fifth plan Decision above). *(completed)*
+- [x] Leave the two accepted-reason passing cases (`single_file`, `generated_tree`) untouched —
+      they already expect exit 0 and continue to. *(completed: both left byte-identical)*
+- [x] Add one new case asserting `build`, not only `check`, completes for a document whose
       over-bar slice declares no reason, so the suite verifies the "there is no longer a
       build-everything-else-anyway gap" claim directly rather than only the removal of a refusal.
-- [ ] Re-run the full suite.
+      *(completed)*
+- [x] Re-run the full suite. *(completed: 46 passed, 0 failed under
+      `CORE_TEST_SUBJECT_MODE=source-store` — see verification notes below for why this suite,
+      unlike Phase 1's, must be re-run against the source store explicitly: its subject
+      resolution defaults to `deploy-tree-first`, so a plain re-run before Phase 5's redeploy
+      resolves the stale deployed copy and still shows the old refusing behavior. This is
+      expected per `common_test_resolve_subject`'s own documented Inter-Cycle Redeploy
+      Checkpoint design, not a regression.)*
 
 **Timing**: 0.75 hours
 

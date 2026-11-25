@@ -248,13 +248,19 @@ assert_refusal "a depends_on cycle refuses with depends_on_cycle, exit 27" 27 de
 rm -rf "$repo"
 
 # =====================================================================
-# over_bar_no_reason / accepted reasons
+# over_bar_no_reason is now advisory (exit 28 retained, emitted by nothing) / accepted reasons
 # =====================================================================
 repo="$(make_repo)"
-# push sliceA over a tiny bar with no reason.
+# push sliceA and sliceB over a tiny bar with no reason -- advisory, not a refusal.
 doc="$(base_doc | jq '.bar.lines = 0 | .bar.files = 0')"
 run_ss_stdin "$repo" "$doc" check
-assert_refusal "a slice over the bar with no over_bar_reason refuses with over_bar_no_reason, exit 28" 28 over_bar_no_reason
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA .*over=yes reason=-$'; then
+  common_test_pass "a slice over the bar with no over_bar_reason is advisory: exit 0, OK, and an over=yes reason=- SLICE line"
+else
+  common_test_fail "advisory over-bar-no-reason case" "expected exit 0, OK, and a 'SLICE sliceA ... over=yes reason=-' line, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
 rm -rf "$repo"
 
 repo="$(make_repo)"
@@ -264,6 +270,23 @@ if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^OK$'; then
   common_test_pass "a slice over the bar with an accepted over_bar_reason (single_file) is not refused"
 else
   common_test_fail "accepted over_bar_reason case" "expected exit 0 with OK, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# build also proceeds (not just check) for a document whose over-bar slice declares no reason --
+# there is no longer a build-everything-else-anyway gap. Inlined field reads here (rather than
+# the doc_field helper) because that helper is defined later in this file, after Phase 2's build
+# cases.
+repo="$(make_repo)"
+doc="$(base_doc | jq '.bar.lines = 0 | .bar.files = 0')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+sliceA_state="$(jq -r '.slices[] | select(.id == "sliceA") | .state // ""' "$repo/candidate.json")"
+sliceB_state="$(jq -r '.slices[] | select(.id == "sliceB") | .state // ""' "$repo/candidate.json")"
+if [ "$LAST_CODE" -eq 0 ] && [ "$sliceA_state" = "built" ] && [ "$sliceB_state" = "built" ]; then
+  common_test_pass "build completes (not only check) for a document whose over-bar slice declares no over_bar_reason"
+else
+  common_test_fail "build with advisory over-bar-no-reason" "expected exit 0 with both slices built, got exit ${LAST_CODE} sliceA=${sliceA_state} sliceB=${sliceB_state}: ${LAST_OUT}"
 fi
 rm -rf "$repo"
 
@@ -280,7 +303,13 @@ rm -rf "$repo"
 repo="$(make_repo)"
 doc="$(base_doc | jq '.bar.lines = 0 | .bar.files = 0 | .slices[0].over_bar_reason = "because i said so" | .slices[1].over_bar_reason = "single_file"')"
 run_ss_stdin "$repo" "$doc" check
-assert_refusal "an over_bar_reason outside the two accepted values still refuses with over_bar_no_reason, exit 28" 28 over_bar_no_reason
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA .*over=yes reason=because i said so$'; then
+  common_test_pass "an over_bar_reason outside the two accepted values is advisory too: carried through verbatim on the SLICE line, refusing nothing"
+else
+  common_test_fail "unrecognized over_bar_reason case" "expected exit 0, OK, and a 'SLICE sliceA ... over=yes reason=because i said so' line, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
 rm -rf "$repo"
 
 # =====================================================================

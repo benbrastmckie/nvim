@@ -103,8 +103,11 @@
 #                                   paths of the difference
 #  26   depends_on_unknown          a depends_on entry names a slice id that is not declared
 #  27   depends_on_cycle            the depends_on edge set contains a cycle
-#  28   over_bar_no_reason         a slice is over the bar and carries no accepted
-#                                   over_bar_reason
+#  28   over_bar_no_reason         RETAINED, EMITTED BY NOTHING. A slice over the bar with no
+#                                   accepted over_bar_reason is reported per-row (see
+#                                   ss_check_bar's own doc comment) rather than refusing. The code
+#                                   and identifier are kept at this number, unrenumbered, so this
+#                                   table and any caller matching on it stay valid.
 #  30   ref_compare_and_swap_conflict   build's three-argument `git update-ref` found the ref
 #                                   had moved since it was read
 #
@@ -327,9 +330,11 @@ ss_check_depends_on() {
   done
 }
 
-# ss_check_bar -- validates (e): every slice is at or under the bar, or carries one of the two
-# accepted over_bar_reason values ("single_file" | "generated_tree"). Prints one "SLICE ..."
-# line per slice with its measured files/lines. Refuses 28.
+# ss_check_bar -- measures (e): whether every slice is at or under the bar. Refuses nothing: an
+# over-bar slice is reported per-row via the printed "SLICE ..." line (over=yes), carrying any
+# declared over_bar_reason ("single_file" | "generated_tree") through unchanged, and both check
+# and build proceed past it. The proposal prompt is where an unannotated over-bar row is signed
+# off, not here.
 ss_check_bar() {
   local bar_lines bar_files
   bar_lines="$(printf '%s' "$SS_DOC" | jq -r '.bar.lines // 0')"
@@ -365,10 +370,6 @@ ss_check_bar() {
       .slices[] | select(.id == $id) | (.over_bar_reason // "")')"
     if [ "$files" -gt "$bar_files" ] || [ "$lines" -gt "$bar_lines" ]; then
       over="yes"
-      case "$reason" in
-        single_file | generated_tree) : ;;
-        *) ss_refuse 28 over_bar_no_reason "slice '${id}' is over the bar (files=${files} lines=${lines}, bar files=${bar_files} lines=${bar_lines}) and carries no accepted over_bar_reason" ;;
-      esac
     fi
     echo "SLICE ${id} files=${files} lines=${lines} bar_files=${bar_files} bar_lines=${bar_lines} over=${over} reason=${reason:--}"
   done
