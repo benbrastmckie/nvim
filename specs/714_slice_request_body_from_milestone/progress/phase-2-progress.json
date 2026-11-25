@@ -1,0 +1,27 @@
+{
+  "phase": 2,
+  "phase_name": "Cover the derived body and the write-once contract in the suite",
+  "started_at": "2026-11-25T22:35:00Z",
+  "last_updated": "2026-11-25T23:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Add milestone-seeding fixture helper (state.json + archive/state.json)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-slice-series.sh"]},
+    {"id": 2, "description": "Add base_doc variant with slice id = milestone id", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-slice-series.sh"]},
+    {"id": 3, "description": "Assert body contains milestone title/aim/gate", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-slice-series.sh"]},
+    {"id": 4, "description": "Assert body contains one line per member title incl. archive member", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-slice-series.sh"]},
+    {"id": 5, "description": "Assert body matches no task-reference pattern (sourced lib)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-slice-series.sh"]},
+    {"id": 6, "description": "Assert no bare slice/series id above provenance line", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-slice-series.sh"]},
+    {"id": 7, "description": "Assert how-to-check line names D4 fallback gate command", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-slice-series.sh"]},
+    {"id": 8, "description": "Assert write-once contract (pre-seeded body survives rebuild)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-slice-series.sh"]},
+    {"id": 9, "description": "Assert D5 degrade path literal three-line stub", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-slice-series.sh"]}
+  ],
+  "current_objective": 9,
+  "approaches_tried": [
+    {
+      "approach": "Ran the suite plainly first",
+      "result": "misleading",
+      "reason": "common_test_resolve_subject defaults to deploy-tree-first, so a plain run resolves the stale deployed .claude/scripts/slice-series.sh (pre-Phase-1 behavior) rather than the source-store edit, making the new content assertions fail even though the source-store code is correct. CORE_TEST_SUBJECT_MODE=source-store forces resolution of the edited source-store copy; with it set, 76 passed (up from 68 by exactly the 8 new cases), 0 failed."
+    }
+  ],
+  "deviations": [],
+  "handoff_count": 0
+}

@@ -96,6 +96,54 @@ base_doc() {
 EOF
 }
 
+# install_milestone_fixture <repo> -- seeds <repo>/specs/state.json with one roadmap_milestones
+# entry (id "bodytest") carrying a distinctive title, aim, and gate, plus two declared members
+# in batches[].task_ids order (501, 502); seeds active_projects with member 501's title only, and
+# <repo>/specs/archive/state.json with member 502's title under archived_projects -- so a build
+# against this fixture exercises both the active and the archived member-title lookup source in
+# one pass. No file here mentions "bodytest", "s1", or any task-number-shaped substring, so a
+# content assertion against these strings cannot be satisfied by the stub or by the ids alone.
+install_milestone_fixture() {
+  local d="$1"
+  mkdir -p "$d/specs" "$d/specs/archive"
+  cat >"$d/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 501, "title": "Active fixture member handles the active half", "status": "completed"}
+  ],
+  "roadmap_milestones": [
+    {
+      "id": "bodytest",
+      "title": "Fixture Milestone Title For Body Generation",
+      "aim": "Prove the generated request body carries this milestone's own declared aim text.",
+      "gate": "The fixture gate text must appear verbatim in the rendered request body.",
+      "batches": [
+        {"task_ids": [501, 502]}
+      ]
+    }
+  ]
+}
+EOF
+  cat >"$d/specs/archive/state.json" <<'EOF'
+{
+  "archived_projects": [
+    {"project_number": 502, "title": "Archived fixture member handles the archived half"}
+  ]
+}
+EOF
+}
+
+# milestone_doc -- base_doc's one-slice shape (the same shape the existing "one-slice build"
+# case above uses), with the slice id set to install_milestone_fixture's milestone id so
+# ss_write_pr_body_if_absent's milestone lookup resolves it.
+milestone_doc() {
+  base_doc | jq '
+    .slices[0].id = "bodytest"
+    | del(.slices[1])
+    | .not_landing += ["sliceB/*"]
+  '
+}
+
 run_ss() {
   local repo="$1"
   shift
@@ -1238,6 +1286,103 @@ if [ -z "$ranker_hits" ]; then
 else
   common_test_fail "static check: found scoring/weighting/ranking/fan-out/topological code" "$ranker_hits"
 fi
+
+# =====================================================================
+# Milestone-derived request body: content, no-task-reference, no-bare-id, write-once, and
+# degrade-path coverage. New cases only -- every existing assertion above stays unmodified.
+# =====================================================================
+
+# shellcheck source=../lib/task-reference-patterns.sh disable=SC1091
+source "$LIBDIR/task-reference-patterns.sh"
+
+repo="$(make_repo)"
+install_milestone_fixture "$repo"
+doc="$(milestone_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+body_path="$repo/specs/.orchestration/slices/s1/bodytest.md"
+if [ "$LAST_CODE" -eq 0 ] && [ -f "$body_path" ]; then
+  body="$(cat "$body_path")"
+else
+  body=""
+fi
+
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$body" | grep -qF "Fixture Milestone Title For Body Generation" \
+  && printf '%s' "$body" | grep -qF "Prove the generated request body carries this milestone's own declared aim text." \
+  && printf '%s' "$body" | grep -qF "The fixture gate text must appear verbatim in the rendered request body."; then
+  common_test_pass "a milestone-derived build's body contains the milestone's title, aim, and gate"
+else
+  common_test_fail "milestone-derived body content (title/aim/gate)" "exit=${LAST_CODE} body=[${body}]"
+fi
+
+if printf '%s' "$body" | grep -qF "Active fixture member handles the active half" \
+  && printf '%s' "$body" | grep -qF "Archived fixture member handles the archived half"; then
+  common_test_pass "the body contains one entry per member title, including the archive-resolved member"
+else
+  common_test_fail "milestone-derived body member entries" "body=[${body}]"
+fi
+
+if printf '%s' "$body" | grep -iqE "$TASK_PATTERN"; then
+  common_test_fail "the rendered body matches no task-number reference pattern" "body=[${body}]"
+else
+  common_test_pass "the rendered body matches no task-number reference pattern (scripts/lib/task-reference-patterns.sh)"
+fi
+
+above_provenance="$(printf '%s' "$body" | awk '/^---$/{exit} {print}')"
+if printf '%s' "$above_provenance" | grep -qE '\b(bodytest|s1)\b'; then
+  common_test_fail "no bare slice id and no bare series id above the trailing provenance line" "above=[${above_provenance}]"
+else
+  common_test_pass "no bare slice id and no bare series id appears above the trailing provenance line"
+fi
+
+if printf '%s' "$body" | tail -2 | grep -qF "Slice bodytest of series s1"; then
+  common_test_pass "the trailing provenance line names the slice id and the series id"
+else
+  common_test_fail "trailing provenance line" "body=[${body}]"
+fi
+
+if printf '%s' "$body" | grep -qF 'bash .claude/scripts/verify-deploy.sh' \
+  && printf '%s' "$body" | grep -qF 'own close asserts over the merged result.' \
+  && printf '%s' "$body" | grep -qF 'No per-slice check ran:' \
+  && printf '%s' "$body" | grep -qF 'was not built or tested in isolation.'; then
+  common_test_pass "the how-to-check line names D4's resolved gate command, fallback path (no verification_scope declared)"
+else
+  common_test_fail "how-to-check line" "body=[${body}]"
+fi
+rm -rf "$repo"
+
+# write-once contract: a pre-seeded hand-written body survives a rebuild byte-for-byte.
+repo="$(make_repo)"
+install_milestone_fixture "$repo"
+doc="$(milestone_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+mkdir -p "$repo/specs/.orchestration/slices/s1"
+printf 'HAND-WRITTEN BODY, NOT GENERATED\n' >"$repo/specs/.orchestration/slices/s1/bodytest.md"
+pre_body="$(cat "$repo/specs/.orchestration/slices/s1/bodytest.md")"
+run_ss "$repo" build candidate.json
+post_body="$(cat "$repo/specs/.orchestration/slices/s1/bodytest.md" 2>/dev/null)"
+if [ "$LAST_CODE" -eq 0 ] && [ "$pre_body" = "$post_body" ]; then
+  common_test_pass "an existing hand-edited body survives a rebuild byte-for-byte (write-once contract)"
+else
+  common_test_fail "write-once contract" "exit=${LAST_CODE} pre=[${pre_body}] post=[${post_body}]"
+fi
+rm -rf "$repo"
+
+# D5 degrade path: no specs/state.json at all (the existing fixture's default shape) produces
+# the exact three-line stub, compared against a literal expected string.
+repo="$(make_repo)"
+doc="$(base_doc | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+expected_stub=$'# A\n\nSlice: sliceA\nSeries: s1'
+actual_stub="$(cat "$repo/specs/.orchestration/slices/s1/sliceA.md" 2>/dev/null)"
+if [ "$LAST_CODE" -eq 0 ] && [ "$actual_stub" = "$expected_stub" ]; then
+  common_test_pass "D5: a build with no resolvable milestone produces the exact three-line stub, compared literally"
+else
+  common_test_fail "D5 degrade-path literal stub" "exit=${LAST_CODE} actual=[${actual_stub}] expected=[${expected_stub}]"
+fi
+rm -rf "$repo"
 
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"

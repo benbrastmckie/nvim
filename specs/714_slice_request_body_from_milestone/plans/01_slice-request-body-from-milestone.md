@@ -265,38 +265,45 @@ wrong.
 
 ---
 
-### Phase 2: Cover the derived body and the write-once contract in the suite [NOT STARTED]
+### Phase 2: Cover the derived body and the write-once contract in the suite [COMPLETED]
 
 **Goal**: the suite asserts the body's content, its freedom from task-number references and bare
 internal ids, the write-once contract, and the degrade path — four assertions that do not exist
 today.
 
 **Tasks**:
-- [ ] Add a fixture helper beside `make_repo` that seeds `specs/state.json` with one
+- [x] Add a fixture helper beside `make_repo` that seeds `specs/state.json` with one
       `roadmap_milestones` entry carrying a distinctive `id`, `title`, `aim`, `gate`, and a
       `batches[].task_ids` list, plus matching `active_projects` members; and seeds
       `specs/archive/state.json` with one further member so both lookup sources are exercised in
-      a single build
-- [ ] Add a `base_doc` variant whose slice `id` equals that milestone id, leaving the existing
+      a single build *(completed: `install_milestone_fixture`, milestone id "bodytest", member
+      501 in `active_projects`, member 502 in `specs/archive/state.json`'s `archived_projects`)*
+- [x] Add a `base_doc` variant whose slice `id` equals that milestone id, leaving the existing
       `sliceA`/`sliceB` document untouched (those ids deliberately cannot match a milestone id
-      and are what keeps the degrade path covered)
-- [ ] Assert the built body contains the milestone's title, its aim, and its gate
-- [ ] Assert the built body contains one line per member title, including the archive-resolved
-      member
-- [ ] Assert the rendered body string matches no task-reference pattern, sourcing
+      and are what keeps the degrade path covered) *(completed: `milestone_doc`)*
+- [x] Assert the built body contains the milestone's title, its aim, and its gate *(completed)*
+- [x] Assert the built body contains one line per member title, including the archive-resolved
+      member *(completed)*
+- [x] Assert the rendered body string matches no task-reference pattern, sourcing
       `scripts/lib/task-reference-patterns.sh`'s own pattern rather than hand-writing a regex
-- [ ] Assert no bare slice id and no bare series id appears anywhere above the trailing
-      provenance line
-- [ ] Assert the how-to-check line names D4's resolved gate command, with the fixture declaring
-      no `verification_scope` so the fallback path is what gets asserted
-- [ ] Assert the write-once contract: pre-seed
+      *(completed: sources `$LIBDIR/task-reference-patterns.sh` and asserts against
+      `$TASK_PATTERN`)*
+- [x] Assert no bare slice id and no bare series id appears anywhere above the trailing
+      provenance line *(completed)*
+- [x] Assert the how-to-check line names D4's resolved gate command, with the fixture declaring
+      no `verification_scope` so the fallback path is what gets asserted *(completed)*
+- [x] Assert the write-once contract: pre-seed
       `specs/.orchestration/slices/<series>/<id>.md` with hand-written content, run `build`, and
-      compare the file byte-for-byte before and after
-- [ ] Assert D5's degrade path explicitly: a build in the no-`specs/state.json` fixture produces
+      compare the file byte-for-byte before and after *(completed)*
+- [x] Assert D5's degrade path explicitly: a build in the no-`specs/state.json` fixture produces
       the exact three-line stub, compared against a literal expected string rather than inferred
-      from the suite merely passing
-- [ ] Leave every existing assertion unmodified, including the static source-count check at line
+      from the suite merely passing *(completed)*
+- [x] Leave every existing assertion unmodified, including the static source-count check at line
       879 and the existing `-f .../sliceA.md` existence check — the new cases are additive
+      *(completed: confirmed by the passed-count delta — 76 passed vs. the prior 68, exactly the
+      8 new cases added, 0 failed, under `CORE_TEST_SUBJECT_MODE=source-store`; see this phase's
+      verification notes for why that env var is required to exercise the source-store edit
+      before Phase 3's redeploy)*
 
 **Timing**: 40 minutes
 
