@@ -100,7 +100,8 @@
           "summary": "3-phase prose-only plan for the adjust-bar option at STEP 4 plus the STEP 3 label change, with redeploy and gate 3/4 verification."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "roadmap_annotation": "folds the sign-off into STEP 4's own prompt, so the bar is judged with the per-slice column visible"
     },
     {
       "project_number": 704,
@@ -373,7 +374,8 @@
         700,
         702,
         703
-      ]
+      ],
+      "roadmap_annotation": "removes /merge, after the precondition that /slice has opened one real request is checked"
     },
     {
       "project_number": 703,
@@ -624,9 +626,11 @@
         "degradations_count": 46
       },
       "dependencies": [
+        646,
         702,
         709
-      ]
+      ],
+      "roadmap_annotation": "deletes the review-base inference route: builder A, the flag and its four refusals"
     },
     {
       "project_number": 702,
@@ -872,7 +876,8 @@
       "dependencies": [
         699,
         705
-      ]
+      ],
+      "roadmap_annotation": "narrows milestone-review-handoff.sh to print /slice instead of composing the review-stack call"
     },
     {
       "project_number": 699,
@@ -18454,7 +18459,7 @@
         "degradations_count": 43
       },
       "title": "Declare generated paths so they collapse in review",
-      "roadmap_annotation": "until this lands the size bar miscounts wherever generated files ride in a slice"
+      "roadmap_annotation": "513 and 553 are themselves blocked (479; 548 <- 536 <- 524), so nothing in this chain is ready"
     },
     {
       "project_number": 664,
@@ -19760,8 +19765,8 @@
       "aim": "Make the cut real: a slice is a roadmap milestone rather than a diff partition, admitted only against a work branch declared mature, built and pushed one at a time in declared roadmap order, and carrying a request body a reviewer can act on -- with a supported way back from a wrong cut.",
       "gate": "/slice refuses to propose against a work branch failing a state-computable maturity predicate; a slice is one milestone whose file set is its members' union, with an unattributable path reported as a defect; next and build --only act on one slice, chosen in roadmap array order past merged milestones; its request body derives from its milestone; and a discarded series can be abandoned locally.",
       "progress": {
-        "status": "planned",
-        "note": "Nothing dispatched; the head waits only on the forced close of the built /slice, now in flight."
+        "status": "active",
+        "note": "The admission check landed; the cut itself waits only on the size sign-off now in flight."
       },
       "batches": [
         {
@@ -19774,18 +19779,12 @@
         {
           "task_ids": [
             710,
-            711
-          ],
-          "description": "Invert the partition to milestone-derived, then build one slice at a time: the cut itself",
-          "rationale": "THE KEYSTONE PAIR. 710 inverts the proposal source (the roadmap milestone becomes the declared request boundary; the diff demotes to a defect detector that surfaces paths attributable to no task) and, in the same record, demotes the over-bar-without-reason refusal to an advisory sign-off. 711 then adds `next` and `build --only <id>`, makes /slice print exactly one push line, and settles HOW the next slice is chosen: the first milestone in roadmap_milestones array order with no merged request. They are one unit: serialization is what makes a milestone-derived slice a real, buildable state rather than a synthetic tree, so the inversion without the serializer leaves the central claim untested.\n\nORDERED, NOT PARALLEL. 711 depends on 710 and both claim commands/slice.md and scripts/slice-series.sh. Width 1, as both records' own BATCH TERRITORY sections state.\n\nOUT-OF-BATCH PREDECESSOR, RECORDED SO IT IS NOT MISREAD AS A GAP. 710 also depends on 705 (M5, batch 5), which lands the proposal-prompt sign-off affordance this record then stops withholding approval behind. That is an ordering constraint on when the batch can be dispatched, never grounds to drop 710 from it.\n\nNO --hard FLAG, CONSIDERED AND DECLINED. 710 is the kind of inversion that would normally earn one, but its ruling is already fully recorded in its own description -- what remains is implementation against a settled decision, not a decision. M5's own batches carry no --hard either, including the /slice build itself. Revisit only if a research pass reopens the partition question.\n\nMACHINERY DELETED, NOT ADDED. 710's own record notes that the inversion removes the feature-detection heuristics over the diff and collapses most of the inter-slice depends_on apparatus. That makes this batch count toward the net-deletion goal as well as the cut.\n\nSELECTION IS THE DECLARED ARRAY ORDER, AND THAT IS A CONSTRAINT ON DISPATCH. 711 defines no ranking heuristic of its own: roadmap_milestones is already the ordered priority signal /roadmap maintains, and a second ranker would be a silently divergent one. The operator's supported move for a different next slice is to reorder the array via /roadmap. 711 carries exactly ONE coverage fact to make that computable -- per milestone, whether it has a merged request, read from the series document's own per-slice state plus request_url. No ledger, no status rework beyond that, no work-branch terminal state. A research or plan pass that reintroduces a scorer, or widens coverage into a ledger, has overrun the record."
-        },
-        {
-          "task_ids": [
+            711,
             714,
             715
           ],
-          "description": "Make a built slice reviewable and a wrong cut reversible: derived request body, then abandon",
-          "rationale": "WHAT THE REVIEWER AND THE OPERATOR MEET AFTER THE CUT. 714 replaces ss_write_pr_body_if_absent's three-line stub -- `# <title>`, `Slice: <id>`, `Series: <series-id>`, two of the three lines being the mechanism's own non-durable internal identifiers -- with a body derived from the milestone the slice IS: its title, its aim, its gate stated as the claim the request makes, one short entry per member, and a how-to-check line naming the repository's declared gate command. 715 adds the missing way back: ss_main dispatches only {check,build,status}, so a wrong cut must be hand-unwound (STEP 5's durable document plus the built refs), and STEP 6 resumes whenever 'exactly one in-flight series exists', so a series abandoned in practice silently captures the next invocation.\n\nWHY ONE BATCH. Both are gaps in the already-built ss_* surface rather than new stages; both declare exactly the same two files; and both only become meaningful once a slice IS a milestone built one at a time -- a derived body has no milestone to derive FROM before the inversion, and a do-over matters most in the first few series cut under the new scheme. 714 leads because it is priority=high and the reviewability the entire cut exists to produce is gated on it; 715 is priority=medium insurance.\n\nORDERED AT WIDTH 1, VIA TWO EDGES FROM MEASURED UNORDERED OVERLAPS (not from co-membership). 714 and 711 declared identical file_scope (scripts/slice-series.sh, commands/slice.md) and shared a dependency wave with no transitive path between them; 714 and 715 had no path between them either, on the same identical pair. Both edges were written serializer-first: 714 depends on 711, and 715 on 714. The whole slice surface is now one chain 699 -> 709 -> 705 -> 710 -> 711 -> 714 -> 715.\n\nOUT-OF-BATCH PREDECESSOR, RECORDED SO IT IS NOT MISREAD AS A GAP. 711 sits in the preceding batch, so this batch is dispatchable only once that one lands. That is an ordering constraint on timing, never grounds to drop a member.\n\nBOUNDS TO HONOUR AT DISPATCH TIME. 714 stays a mechanical template fill -- no agent dispatch and no model call on the body path -- preserves ss_write_pr_body_if_absent's write-only-when-absent rule so a hand-edited body survives a rebuild, and emits no task numbers (the body is a deliverable read outside specs/**, and member descriptions are full of them). 715 stays a purely local ref+file delete that REFUSES, deleting nothing, for a slice with a remote ref or a recorded request_url; no archive, no tombstone, no all-series sweep, and the script's existing static assertion that it contains no push, checkout, merge or forge invocation must still pass."
+          "description": "Invert the partition to milestone-derived, then build, review and reverse one slice at a time",
+          "rationale": "ONE BATCH, SERIALIZED TO WIDTH 1 BY ITS OWN EDGES. All four members declare BOTH commands/slice.md and scripts/slice-series.sh -- two narrow paths, neither a registration manifest nor a repo-root gate script, so batch-orchestration-guardrails.md rule 1 makes them territory-mandatory together even though the edge chain 710 -> 711 -> 714 -> 715 collapses the batch to width 1. The earlier split into [710,711] and [714,715] bought no concurrency (the chain is linear either way) and cost cross-batch collision visibility on exactly the two files every member rewrites. Four members is under MAX_TASKS, so the split-into-consecutive-batches fallback does not apply.\n\nTHE FIFTH SLICE.MD CLAIMANT IS NOT AN EXCLUSION. 705 also claims commands/slice.md and is the member territory would otherwise demand. It is deliberately elsewhere: it carries M5's own gate clause (the size sign-off at the proposal prompt), a batch sits under exactly one milestone, and the overlap is ALREADY ORDERED -- 710 depends on 705, so /orchestrate refuses 710 while 705 is open and the pair can never share a wave. An ordered overlap carried by an edge, not a bare exclusion.\n\nSTATUS MOVED TO ACTIVE. The milestone's first batch (709) is complete: integration_branch is declared in .claude-extensions.json, milestone-maturity-lib.sh carries the predicate and the candidate resolver, and /slice STEP 1 runs the admission check. The head of this batch unblocks the moment 705 closes; nothing in the milestone waits on anything outside it."
         }
       ]
     },
@@ -19796,7 +19795,7 @@
       "gate": "/slice exists with check, build and status; an oversized slice is signed off at the proposal prompt; one real slice has been pushed by a typed grant and opened as a pull request on a chosen target whose CI deploys from a fresh checkout; the inference route and /merge are deleted; and the handoff, the branch docs and the operator runbook name /slice.",
       "progress": {
         "status": "active",
-        "note": "Built and one slice merged as a request; the build is still PARTIAL, CI cannot deploy a clone, and the cut itself is now M9's."
+        "note": "Two routes still to delete, CI still deploys absolute paths, and the size sign-off is in flight."
       },
       "review": {
         "state": "prepared",
@@ -19836,37 +19835,24 @@
             707
           ],
           "description": "Make a slice request reviewable: CI that deploys a fresh checkout, and an honest push summary",
-          "rationale": "Both members are defects the first real slice exposed in the push-and-open path. Both are wave 1 with no predecessor and their territory is disjoint: 708 claims the repo-root .claude-extensions.json plus scripts/deploy-headless.sh, 707 claims commands/please.md alone. Neither touches commands/slice.md, hooks/please-grant.sh, scripts/git-push-granted.sh or scripts/lib/push-grant-lib.sh, so this batch collides with nothing in the chain above or below it.\n\n708 IS WHY THIS BATCH IS SITED HERE RATHER THAN IN A MILESTONE OF ITS OWN. Re-measured this pass: gh run list reports eight consecutive Full Gate Suite failures, and one of them ran on headBranch slice/master-origin/a -- the branch of this milestone's own acceptance pull request. git show HEAD:.claude-extensions.json declares all 8 of 8 extensions' source_dir as absolute paths under the authoring machine's home (core resolves to /home/benjamin/.config/nvim/agent-system/extensions/core), so the workflow's deploy step cannot resolve core in any checkout at a different path and dies with 'Extension not found: core'. A slice request that opens with a red deploy step is not a reviewable request, and reviewable requests are this milestone's whole subject -- which is why the gate now names a fresh-checkout deploy. It is not its own milestone because a single-task milestone is a bucket, and its subject is this milestone's own output rather than a separate reviewable stage.\n\n707 rides along rather than waiting a cycle. Its defect was observed live while pushing a slice ref: the pre-push summary printed 'Remote SHA: origin/slice/<series>/<id>' where the absent-ref fallback should have fired, because git rev-parse echoes its own argument and exits 0 on an unknown name. That summary is the confirmation screen the operator reads immediately before every /slice push, so it belongs to this milestone and not to a general-hygiene one.\n\nNO EDGE 708 -> 707, considered and refused. 707's verify criteria name 'deploy-headless.sh reporting a clean verify' and 708 rewrites that script's source_dir resolution, but EVERY source-store record redeploys, so promoting that relation to an edge would make 708 a predecessor of most of the backlog -- a serialization rationale wearing a semantic one's clothes. 708's own verify explicitly requires no regression for the authoring machine's absolute-path layout, and the deploy lock serializes the two deploys. They run concurrently."
+          "rationale": "BOTH READY, AND THE ORDERING IS NOW HONEST. Each member carries its own M5 gate clause -- CI that deploys from a fresh checkout (708) and the typed-grant push whose summary must be true (707) -- and each is the SOLE open claimant of its files: 708 owns .claude-extensions.json and deploy-headless.sh, 707 owns commands/please.md. Measured 2026-11-25: neither has any unordered territory overlap with any open task, so the pair widens wave 1 at no collision cost.\n\nNO EDGE ONTO 709. 708 edits the same .claude-extensions.json that 709 wrote integration_branch into, but 709 is COMPLETED -- the write landed, so there is no concurrent writer and nothing to serialize. An edge here would park a dispatchable, high-priority task behind finished work.\n\nTRANSIENT CONCURRENCY, NOT A GRAPH EDGE. While 705 is in flight its final phase runs deploy-headless.sh, which reads the file 708 edits. That is a scheduling fact for whoever dispatches, not durable sequencing: 708's fix (absolute source_dir paths break a fresh-checkout deploy) is not presupposed by 705's work and does not presuppose it, so no edge is recorded for it. Do not dispatch this batch while the 705 redeploy is live."
         },
         {
           "task_ids": [
             705
           ],
-          "description": "Settle the /slice command surface: the size sign-off plus five further findings in one record",
-          "rationale": "SPLIT OUT ALONE THIS PASS. 702 moved down into the deletion chain it actually serializes with (702 -> 703 -> 704), leaving 705 its own priority slot. The grounds are prioritization, not territory: 705 is now the single unblocker standing between the built /slice and the whole milestone-derived cut, since 710 depends on it directly. Pairing it with 702 hid that, because the pair's rendered line read as handoff work.\n\n705'S SCOPE IS WIDER THAN ITS OWN DESCRIPTION STATES. A separate revision pass is absorbing five further command-surface findings into it beyond the size sign-off: the STEP 2 target-selection rule, series_id derivation with a collision refusal, explicit series-document state ownership, a positional target argument, and a cross-task glob advisory. Re-read the description before dispatching; the sign-off is one finding among six, which is why this description says 'command surface' rather than naming the sign-off alone.\n\nEDGE ADDED THIS PASS: 705 now depends on 709. Both claimed commands/slice.md and both read dependencies [699] only, so they were unordered and would have written that file in the same wave. Direction toward 709 because 709's admission check runs before the proposal prompt 705 reshapes, and because 709 heads the prioritized cut work. Consequence: this batch is no longer runnable the instant 699 closes -- 709 lands first.\n\nNOT PROMOTED ABOVE THE CI BATCH, CONSIDERED AND DECLINED. Moving 705 ahead of [708, 707] was weighed and rejected: 705 is blocked until 699 closes while both CI-side records are ready now, and 708 is what stops every opened request from going red. Promoting a blocked batch over two ready ones would have expressed an intent /orchestrate could not act on.\n\nThe abandoned bar record stays out of task_ids: its subject was overturned, not delivered, and listing it would report an abandoned record inside the milestone's done-count."
+          "description": "Settle the size sign-off at the proposal prompt, where the operator judges the bar",
+          "rationale": "DESCRIPTION CORRECTED AGAINST THE RECORD'S OWN CONTENT. The previous description claimed 'the size sign-off plus five further findings in one record'. Read 2026-11-25, the record carries ONE 'WHAT THIS RECORD OWNS' section -- interactive size sign-off at the proposal prompt -- with three enumerated changes and an explicit 'WHAT IS EXPLICITLY NOT BUILT' list. A five-findings description over a membership of one unifying concern was stale.\n\nALONE, AND IN FLIGHT. Verified at implementing on 2026-11-25, in a live dispatch editing commands/slice.md with a deploy-headless.sh redeploy in its final phase. It stays its own batch rather than joining either slice.md group: every other slice.md claimant is edge-ordered behind it (710, 711, 714, 715 in M9; 702 and its chain here), so the serialization is in the graph and needs no shared batch to be visible."
         },
         {
           "task_ids": [
             702,
             703,
-            704
-          ],
-          "description": "Narrow the handoff, then delete both routes it replaces -- the request /merge waited on now exists",
-          "rationale": "MERGED THIS PASS. 702 joined the former [703, 704] batch. The three are a single fully serialized chain (703 depends on 702; 704 depends on 702 and 703) and they are one subject: narrow the milestone handoff to print the /slice line, then delete the two routes that line replaces. Keeping 702 paired with 705 split that subject across two batches and obscured that the handoff narrowing is the first step of the retirement, not of the command-surface work.\n\nIN-BATCH TERRITORY IS ORDERED, NOT CONCURRENT. 703 and 704 share context/standards/git-workflow-narrative.md, and 702 and 704 share context/contracts/conclusion-stage.md. Every pair is ordered by a declared edge, so no two members share a wave. Nothing here is a parallel fan-out; dispatch it as a width-1 sequence.\n\nEDGE ADDED THIS PASS: 703 now depends on 709. Both claim context/standards/repo-level-declarations.md, unordered. This revives, under a live id, the second ordering reason 703 used to carry and lost: it was ordered against the withdrawn bar record for exactly that file, and the ruling's amendment dropped the edge when that record was abandoned. 709 is the new claimant, so the overlap is real again. Order is now build, then the cut's admission declaration, then handoff, then deletion, then /merge.\n\nTHE HUMAN GATE ON 704 IS MET. specs/.orchestration/slices/master-origin.json carries slice a at state merged with a request_url, which is exactly the precondition 704's first step probes, so it will not return BLOCKED on that probe. Its grant-binding edge is satisfied -- that record is terminal. What orders it is the graph alone.\n\n703 stays after 702 on the ruling's amendment, which the tree confirms: milestone-review-handoff.sh resolves review-stack-prepare.sh, runs cut --milestone and show --stack-id, prints a script_missing refusal, and its suite copies the script into its fixture. Deleting the script while that caller stands turns every milestone handoff into the refusal arm.\n\nBoth deletion members re-enumerate their own work list at research time. The /merge search returned 27 files from a single pattern and is flagged ENUMERATION-UNVERIFIED; two of those files are deleted by 703 and four more edited by 702, so 704 builds its list from what remains.\n\nNo edge onto the stale-command-reference sweep (M8's first batch), considered and refused: it shares context/contracts/conclusion-stage.md with 704 and extends a lint that enumerates valid commands at run time, but neither order breaks the other. The duty is to re-read, not to wait."
-        },
-        {
-          "task_ids": [
-            655
-          ],
-          "description": "Declare generated paths, so a slice diff reads and its size bar counts hand-written lines",
-          "rationale": "The generated-path declaration that makes the size bar's count honest, sited after the deletions because the graph puts it there. Its annotation states the live cost: until it lands the bar miscounts wherever generated files ride in a slice.\n\nRe-measured this pass against generate-task-order.sh --print: 655 sits at wave 9, blocked by 513 and 553 -- the deepest member of this milestone, and the reason M4, whose chain carries both, is ranked directly behind this milestone. Its stored dependencies still list the abandoned bar record among [513, 517, 553, 654, 657, 701]; 517 has completed and the bar record is abandoned, so both are inert and the renderer filters them. The edge cannot be removed -- update-task-status.sh carries --depends-on-add with no removal flag -- so it is recorded here as a known dangling edge rather than treated as a live predecessor. Nothing about this record waits on the bar any more: the bar shipped as a printed default with an interactive sign-off, and this record wires its exclusion list into the single named place that default leaves for it.\n\nIt also claims context/standards/git-workflow-narrative.md with both members of the batch above. No edge: at wave 9 against waves 4 and 5 the pair never shares a wave, and neither record's text presupposes the other. Whichever lands second re-reads the passage."
-        },
-        {
-          "task_ids": [
+            704,
             694
           ],
-          "description": "Last: doc parity, redeploy and the runbook, proven by a slice opened in a second repo",
-          "rationale": "Last, and every blocker it names is now a real record rather than a dangling edge. Its dependencies read [691, 695, 699, 700, 701, 702, 703, 704]: 691, 695 and 700 are terminal, the abandoned bar record is inert, and the four build records that remain are the chain above. With the 702 -> 705 edge added this pass it renders one wave deeper than before, which changes nothing about its position: it was already last.\n\nIt stays last on its own acceptance rather than on its edges. Doc parity and the operator runbook are only proven by one real slice pushed and opened as a pull request in a SECOND repository, which could not be attempted before /slice had worked once here -- it now has, so the acceptance is reachable for the first time. It shares four files with 704 (merge-sources/claudemd.md, docs/guides/user-guide.md, README.md, index-entries.json) and is already ordered after it, so the /merge rename lands there and the runbook here."
+          "description": "Narrow the handoff, delete both routes it replaces, then prove doc parity in a second repo",
+          "rationale": "ONE SEQUENCE, 702 -> 703 -> 704 -> 694, ALREADY FULLY EDGE-ORDERED. 694 is folded in from its own trailing batch rather than run apart: its only OPEN predecessors are 702, 703 and 704 (691, 695, 699, 700 completed and 701 abandoned, all resolvable in specs/archive/state.json), so rule 3's 'always include a dependent whose prerequisites are already in the batch' applies, and it shares the doc-parity surfaces -- README.md, docs/guides/user-guide.md, merge-sources/claudemd.md -- with 704. Running it apart left those overlaps invisible to every in-batch admission layer for no gain.\n\nOPERATOR ACCEPTANCE IS A TAIL CONDITION, NOT A BATCH BOUNDARY. 694's acceptance is one real slice pushed and opened in a second repository, which only the operator can perform through /slice. That makes it last IN this sequence; it is not a reason to split the sequence.\n\nONE NARROW OUTSIDE OVERLAP, NOW SERIALIZED. 703 and 646 both claim scripts/tests/suite-classification.data with no ordering between them -- 703 removes the deleted inference route's rows, 646 adds a row for its new status-vocabulary library. A serializing edge was added so 703 depends on 646 (646 runs first); 646 is wave 1 and dispatchable now while 703 already sat at wave 3, so the edge costs this chain nothing.\n\nEVERY OTHER OUTSIDE OVERLAP IS COARSE. The rest run through index-entries.json, manifest.json, state-management-schema.md, user-guide.md or the __WHOLE_TREE__ sentinel -- the registration/repo-wide class the narrowness qualifier exempts from triggering mandatory grouping. Serializing on index-entries.json alone would tie six open records into one nominal group.\n\n702's milestone-review-handoff.sh overlap with 709 is CLOSED, not unordered: 709 is completed and 702 is the only remaining open claimant of that script."
         }
       ]
     },
@@ -19926,7 +19912,7 @@
       "gate": "The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; the phase-commit boundary detector takes an expected-ref parameter; and the generated-path declaration behind the slice size bar has no open dependency left.",
       "progress": {
         "status": "active",
-        "note": "The chain's open end is 553 and 513, the two open predecessors of the generated-path declaration under the slice size bar."
+        "note": "553 and 513 are the open predecessors of the generated-path declaration, now sited here as the last batch."
       },
       "review": {
         "state": "none"
@@ -19988,6 +19974,13 @@
           ],
           "description": "Make a phase closing without its commit detectable, on a landing target it can name",
           "rationale": "The second predecessor line of 670: 513 supplies the expected-ref parameter the two-root work makes per tree, and it waits on the landing-target contract (479) and the edge-rationale record (438). Three waves deep and off the critical path, so sited after the commit-script chain."
+        },
+        {
+          "task_ids": [
+            655
+          ],
+          "description": "Declare generated paths, so a slice diff reads and its size bar counts hand-written lines",
+          "rationale": "RE-SITED FROM M5 TO M4, WHERE BOTH ITS CLAUSE AND ITS BLOCKERS LIVE. M5's gate names no generated-path clause; M4's gate does ('the generated-path declaration behind the slice size bar has no open dependency left'). Its two live blockers are the tails of M4's own last two batches -- 553 (itself behind 548 <- 536 <- 524) and 513 (behind 479) -- so siting it as M4's last batch makes the ordering legible, instead of printing a permanently blocked /orchestrate line inside the milestone whose other batches are dispatchable now.\n\nTHE DEPENDENCY SET IS NOT DANGLING. 655 declares [513, 517, 553, 654, 657, 701]. Measured 2026-11-25: 517 ('Require a phase commit to regenerate and stage the derived surfaces it stales'), 654 and 657 are completed and 701 is abandoned -- all four resolvable in specs/archive/state.json, none missing a referent. Only 513 and 553 are open, and neither is itself ready.\n\nWHY IT IS NOT BATCHED WITH ITS OVERLAPS. 655's remaining unordered overlaps (472, 501, 514, 519, 551, 577, 598, 609, 670, 686, 688) run through git-commit-scoped.sh, git-commit-phase.sh, orchestrate-cycle-plan.sh, orchestrate-cycle-postflight.sh and git-staging-scope.md -- repo-root gate scripts and a widely-edited standard, the coarse class the narrowness qualifier exempts. A literal mandatory group there would be eleven records, well past MAX_TASKS, and every one of them would be parked behind a chain that cannot start."
         }
       ]
     },
