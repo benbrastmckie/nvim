@@ -1,5 +1,5 @@
 ---
-next_project_number: 714
+next_project_number: 716
 ---
 
 # TODO
@@ -17,8 +17,8 @@ next_project_number: 714
 | 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,706,709 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,684,699 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,472,480,492,513,561,576,588,590,594,609,674,705 | 439,479,491,509,512,533,552,556,570,577,593,664,706,709 | core-agent-system, orchestrator, agent-system |
 | 4 | 473,501,518,581,595,641,702,710 | 454,472,492,539,561,580,594,705 | core-agent-system, file-scope-lifecycle, orchestrator, ... |
-| 5 | 524,571,596,642,665,688,703,711 | 501,518,595,641,702,710 | core-agent-system, orchestrator, agent-system |
-| 6 | 536,704 | 524,703 | core-agent-system, agent-system |
+| 5 | 524,571,596,642,665,688,703,711,714 | 501,518,595,641,702,710 | core-agent-system, orchestrator, agent-system |
+| 6 | 536,704,715 | 524,703,711 | core-agent-system, agent-system |
 | 7 | 548,694 | 536,704 | orchestrator, agent-system |
 | 8 | 553,598 | 548 | agent-system |
 | 9 | 655,670 | 513,553 | orchestrator |
@@ -70,7 +70,9 @@ next_project_number: 714
         └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
           └─ 704 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
       └─ 710 [NOT STARTED] — Partition slices from roadmap milestones, not from the diff
-        └─ 711 [NOT STARTED] — Build one slice at a time instead of the whole series
+        └─ 711 [NOT STARTED] — Build one slice at a time, in declared roadmap order
+          └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
+        └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
@@ -185,7 +187,106 @@ next_project_number: 714
 
 ## Tasks
 
-### 711. Build one slice at a time instead of the whole series
+### 715. Add an abandon subcommand for a discarded slice series
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 711
+
+**Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== THE OBSERVED PROBLEM ===
+
+scripts/slice-series.sh's ss_main dispatches exactly three subcommands: check, build, status. A search of both the script and commands/slice.md for abandon, discard, or stale-series handling returns nothing. There is no supported way to discard a series once its document has been written.
+
+That leaves two measured consequences:
+
+(a) NO WAY BACK FROM A WRONG CUT. commands/slice.md STEP 5 writes the series document to specs/.orchestration/slices/<series-id>.json as "the first durable write of this invocation" and then builds refs under slice/<series-id>/*. If the partition turns out to be wrong, the operator has to hand-delete the document and the refs with no guidance and no accounting of what was removed.
+
+(b) A STALE DOCUMENT CAPTURES THE NEXT INVOCATION. STEP 6 is reached "either from STEP 2's continue choice or because exactly one in-flight series exists and resolution found it unambiguous". An abandoned-in-practice series is still exactly one in-flight series, so the next /slice silently resumes it rather than offering a fresh cut.
+
+This matters more immediately than it would have before the partition inversion: changing the proposal source means the first several series cut under the new scheme are precisely when a do-over is most likely.
+
+=== WHAT THIS RECORD OWNS ===
+
+(a) An `abandon <document>` subcommand on scripts/slice-series.sh that deletes the series document and the local slice refs it records, and reports exactly what it removed -- each ref name and the document path -- rather than succeeding silently.
+
+(b) Refusal rather than silent partial action in the one case that is not purely local: a slice whose remote ref exists, or which carries a request_url, is NOT deleted. Name it and refuse the abandon, directing the operator to close the request first. Deleting a local ref whose request is open would leave a request nothing can rebuild.
+
+(c) A line in commands/slice.md naming the subcommand where the operator meets a series they no longer want -- STEP 6's due-work list -- so it is discoverable at the point of need and not only in the script's usage string.
+
+=== CONSTRAINTS THAT KEEP THIS SMALL ===
+
+PURELY LOCAL, AND NO NEW OUTWARD-FACING CAPABILITY. This adds a local ref delete and a file delete, and nothing else. scripts/slice-series.sh "contains no push, checkout, merge, or forge invocation (its own suite asserts this statically)" -- that assertion must still hold afterward, so the refusal in (b) is how an open request is handled, never a forge call to close it.
+
+NO ARCHIVE, NO TOMBSTONE, NO HISTORY. The document is deleted, not moved to an archive directory or marked with an abandoned state. A discarded cut has no downstream reader, and a retained tombstone would re-create the stale-document capture in (b) under a different name.
+
+NO ALL-SERIES SWEEP. One named document per invocation. No glob form, no --all, no interactive multi-select.
+
+=== VERIFY BY ===
+
+abandon on a series with only local refs removing every recorded ref plus the document and printing each removal; a following /slice reaching a fresh cut rather than resuming the discarded series; abandon refusing, and deleting nothing at all, for a series with a pushed ref or a recorded request_url, naming the offending slice; and the script's existing static assertion that it contains no push, checkout, merge, or forge invocation still passing.
+
+---
+
+### 714. Derive the slice request body from its milestone
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 710
+
+**Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== THE OBSERVED PROBLEM ===
+
+scripts/slice-series.sh's ss_write_pr_body_if_absent is the function that writes the pull-request body commands/slice.md STEP 7 then hands to `gh pr create --body-file`. Measured, the entire body it writes is:
+
+  # <title>
+
+  Slice: <id>
+  Series: <series-id>
+
+Three lines, two of which are the mechanism's own internal identifiers -- a single-letter slice id and a derived series id -- which are meaningless to any reviewer and are explicitly non-durable (the series id is "short, stable, derived from the work ref and target -- never a task number"). The body states nothing about what the request changes, why, what it belongs to, or how to check it. This is the surface a human actually reads, and it is the one surface in the whole cut mechanism with no content behind it.
+
+=== WHY THIS IS THE GAP WORTH CLOSING ===
+
+The declared purpose of the cut is a REVIEWABLE request. Partitioning, selection and serialization all serve that end, and every one of them is landed or planned -- but a correctly partitioned, correctly serialized slice carrying a three-line body naming its own slice id is still not reviewable. The product's value is gated here.
+
+It is also the cheapest remaining improvement, because the content already exists in declared state. Once a slice is a roadmap milestone whose file set is the union of its members' scope, the body generator is sitting on top of: the milestone's title and its aim, the milestone's declared gate, and each member task's own description. Nothing has to be researched, inferred from the diff, or heuristically summarized.
+
+=== WHAT THIS RECORD OWNS ===
+
+Derive the request body from the milestone the slice IS, replacing the stub:
+
+(a) Title: the milestone's own title, not a slice id.
+
+(b) Body: the milestone's aim; its declared gate stated as what this request is claiming to satisfy; and one short entry per member task -- what it owns, drawn from the member's own description, not re-summarized by a model at render time.
+
+(c) A how-to-check line naming the repository's declared gate command, so the reviewer knows what CI is asserting.
+
+(d) The internal slice id and series id drop out of the body entirely, or survive only as one trailing provenance line. They are not review content.
+
+=== CONSTRAINTS THAT KEEP THIS SMALL ===
+
+MECHANICAL, NOT GENERATIVE. The body is assembled from declared fields by the script. No agent dispatch, no model call, and no summarization step at build time -- the member descriptions are already written prose and are quoted or excerpted, not rewritten. This is a template fill, and it must stay one.
+
+PRESERVE THE EXISTING EDITABILITY CONTRACT. ss_write_pr_body_if_absent writes only when the file is absent and leaves an existing body untouched, because the body is editable until the request is opened. Keep that exactly; this record changes what the GENERATED body contains, never the write-once rule.
+
+NO TASK NUMBERS IN THE BODY. The body is a deliverable read outside specs/**, so rules/no-task-references-in-deliverables.md applies to it: cite member work by what it does and by durable anchors (file paths, headings, the milestone title), never as "task N". This is a real constraint on (b), not a formality -- member descriptions are full of task numbers and must not be pasted through unfiltered.
+
+NO SECOND SOURCE OF TRUTH. Read the milestone and its members from specs/state.json at build time. Do not copy milestone prose into the series document, and do not transcribe generated counts (primary_goals forbids transcribing a generated count or roster).
+
+=== ORDERING ===
+
+Depends on the milestone-derived partition: before a slice IS a milestone, there is no milestone for the body to be derived FROM, and the generator would have nothing better than the slice id it already uses. Shares both file_scope paths with the rest of the cut work and serializes at width 1 with it.
+
+=== VERIFY BY ===
+
+A built slice's body file at specs/.orchestration/slices/<series-id>/<slice-id>.md containing the milestone's title, its aim, its gate, and one entry per member task; that body containing no "task N" reference and no bare slice/series id outside an optional trailing provenance line; an existing hand-edited body surviving a rebuild untouched; and a grep of the changed code finding no agent dispatch or model call on the body path.
+
+---
+
+### 711. Build one slice at a time, in declared roadmap order
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
@@ -209,11 +310,19 @@ scripts/slice-series.sh is {check|build|status} <document> at DOCUMENT level onl
 
 Add per-slice selection and make strict serialization the normal mode:
 
-(a) A `next` subcommand returning the single next unblocked slice. Ranking, in order: platform and gate infrastructure first (the slices other slices need in place to be verifiable at all), then high-fan-out unblockers, then topological depth.
+(a) A `next` subcommand returning the single next uncovered slice, selected by ROADMAP ARRAY ORDER. Once a slice is a milestone, roadmap_milestones is already an ordered array whose order IS the declared priority signal that /roadmap exists to maintain; `next` returns the first milestone in that array with no merged request. No separate ranking heuristic is defined, scored, or tuned anywhere -- re-deriving an order that is already declared would create a second, silently divergent priority signal. If the operator wants a different slice next, the supported move is to reorder roadmap_milestones via /roadmap, not to tune a ranker.
 
-(b) A `build --only <id>` selector that materializes exactly that one slice.
+(b) The minimal coverage fact `next` requires, and nothing beyond it: for each milestone, whether it has a merged request. `next` cannot answer "the next uncovered slice" without this, so it is this record's own work rather than a separate stage. Read it from the series document's existing per-slice state plus request_url -- do NOT introduce a second ledger, and do NOT transcribe milestone counts or rosters into the series document (primary_goals forbids transcribing a generated count; the generated ROADMAP.md remains the one place coverage is displayed).
 
-(c) /slice STEP 5 prints exactly ONE push line -- the next slice -- never a stack of them.
+(c) A `build --only <id>` selector that materializes exactly that one slice.
+
+(d) /slice STEP 5 prints exactly ONE push line -- the next slice -- never a stack of them.
+
+=== DELIBERATE EXCLUSIONS ===
+
+No three-tier ranker ("infrastructure first, then high-fan-out unblockers, then topological depth"). The array order already carries it, and a ranker would need its own tuning, its own tests, and its own explanation of why it disagreed with the operator's declared order. Do not let a research or plan pass reintroduce one.
+
+No coverage ledger, no `status` rework beyond what (b) needs, and no work-branch disposition or terminal state. Those were considered as a separate stage and declined as duplicating the generated roadmap; the branch's end-of-life decision is a one-time operator judgment, not a declared field.
 
 === CONSEQUENCE WORTH RECORDING ===
 
@@ -221,7 +330,7 @@ Under strict serialization, depends_on between slices collapses from a gate into
 
 === VERIFY BY ===
 
-`next` on a real series returning one id, with the ranking rule's effect visible (an infrastructure slice chosen ahead of a deeper one); `build --only <id>` creating exactly one ref and leaving the rest of the series untouched; a /slice run printing a single push line.
+`next` on a real series returning one id, and returning the FIRST uncovered milestone in roadmap_milestones order (reordering that array via /roadmap changes what `next` returns, with no other input changed); `build --only <id>` creating exactly one ref and leaving the rest of the series untouched; a /slice run printing a single push line; and a grep of the changed files finding no scoring, weighting, or fan-out-counting code.
 
 ---
 
@@ -349,6 +458,14 @@ scripts/validate-state.sh is NOT in this record's file_scope and must not be add
 === VERIFY BY ===
 
 A /slice invocation against a repository whose candidate milestone has a [PARTIAL] member refusing at the admission check and naming that member; the same invocation proceeding once the member is [COMPLETED]; the integration_branch field documented in the repo-level declarations standard with its reader named.
+
+=== REUSE, DO NOT REDEFINE: THE DONE-NESS RULE ===
+
+The "every member is complete" half of the predicate is ALREADY computed. scripts/roadmap-integration.sh states the rule in its own header -- "A member counts as done when it is terminal in active_projects, or absent from active_projects and present in the sibling archive/state.json" -- and derives the per-milestone fraction the generated roadmap renders (the 6/15 column) from it on every render, storing nothing. That rule is the authority.
+
+This record MUST reuse it rather than write a second done-ness test. Two tests would silently disagree the first time a member is archived rather than marked terminal in place -- exactly the case the existing rule's second clause exists to handle, and exactly the case a fresh implementation would miss. Extract the rule to a shared helper and call it from both sites, or have the predicate call the existing computation; do not copy the jq, and do not restate the rule in prose beside a reimplementation of it. The predicate's own additions over that rule are narrow: no member [PARTIAL] or [BLOCKED], and the milestone's declared gate green.
+
+Keep the predicate at that size. It is an admission check, not a reporting surface: it returns a verdict plus the one unmet clause to name in a refusal, and nothing else. No score, no readiness percentage, no cached field written back to state.
 
 ---
 
