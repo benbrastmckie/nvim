@@ -7,10 +7,10 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | active | 1/5 | none |
-| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 7/14 | prepared |
+| [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | active | 1/6 | none |
+| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 8/14 | prepared |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 0/10 | none |
-| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 9/22 | none |
+| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 9/23 | none |
 | [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 0/6 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 6/22 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 5/6 | none |
@@ -24,20 +24,21 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Make the cut real: a slice is a roadmap milestone rather than a diff partition, admitted only against a work branch declared mature, built and pushed one at a time in declared roadmap order, and carrying a request body a reviewer can act on -- with a supported way back from a wrong cut.
 
-- **Progress**: active -- 1/2 batches, 1/5 tasks done -- The admission check landed; the cut itself waits only on the size sign-off now in flight.
+- **Progress**: active -- 1/2 batches, 1/6 tasks done -- The size sign-off landed, so the cut is dispatchable now: 710 -> 711 -> 716 -> 714 -> 715, one chain at width 1.
 - **Review**: none
-- **Gate**: /slice refuses to propose against a work branch failing a state-computable maturity predicate; a slice is one milestone whose file set is its members' union, with an unattributable path reported as a defect; next and build --only act on one slice, chosen in roadmap array order past merged milestones; its request body derives from its milestone; and a discarded series can be abandoned locally.
+- **Gate**: /slice refuses a work branch failing a state-computable maturity predicate; a slice is one milestone whose file set is its members' union minus specs/, with any other unattributable path reported as a defect; next and build --only act on one slice in roadmap array order past merged milestones; its request body derives from its milestone; and a discarded series can be abandoned locally.
 
 **Batch 1** (done) -- Declare the work branch and a maturity predicate, so the cut has an admission check at all
 
-**Batch 2** -- Invert the partition to milestone-derived, then build, review and reverse one slice at a time
+**Batch 2** -- Invert the partition to milestone-derived, exclude specs/, then build, review and reverse a slice
 
 ```
-/orchestrate 710, 711, 714, 715
-710 blocked:705     Partition slices from roadmap milestones, not from the diff
+/orchestrate 710, 711, 716, 714, 715
 711 blocked:710     Build one slice at a time, in declared roadmap order
-714 blocked:710,711 Derive the slice request body from its milestone
+714 blocked:710,711,716  Derive the slice request body from its milestone
 715 blocked:711,714 Add an abandon subcommand for a discarded slice series
+716 blocked:710,711 Exclude specs/ from every slice cut so task artifacts never reach a pull request
+710 ready           Partition slices from roadmap milestones, not from the diff
 ```
 
 <a id="milestone-m5"></a>
@@ -45,7 +46,7 @@ Make the cut real: a slice is a roadmap milestone rather than a diff partition, 
 
 Make /slice the single user-invoked path from a work-branch tip to a reviewable stack of pull requests on a chosen target, with an oversized slice signed off at the proposal prompt, and delete every other route to review.
 
-- **Progress**: active -- 3/6 batches, 7/14 tasks done -- Two routes still to delete, CI still deploys absolute paths, and the size sign-off is in flight.
+- **Progress**: active -- 4/6 batches, 8/14 tasks done -- Two routes still to delete and CI still deploys absolute source paths; the size sign-off landed.
 - **Review**: prepared on `refs/heads/master` (updated 2026-11-24)
 - **Gate**: /slice exists with check, build and status; an oversized slice is signed off at the proposal prompt; one real slice has been pushed by a typed grant and opened as a pull request on a chosen target whose CI deploys from a fresh checkout; the inference route and /merge are deleted; and the handoff, the branch docs and the operator runbook name /slice.
 
@@ -63,21 +64,16 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 708 ready           CI deploy fails because .claude-extensions.json declares absolute source_dir ...   <- CI's deploy step has failed eight consecutive runs, the slice branch among them, so every request opens red
 ```
 
-**Batch 5** -- Settle the size sign-off at the proposal prompt, where the operator judges the bar
-
-```
-/orchestrate 705
-705 IN FLIGHT       slice_size_signoff_at_proposal_prompt   <- folds the sign-off into STEP 4's own prompt, so the bar is judged with the per-slice column visible
-```
+**Batch 5** (done) -- Settle the size sign-off at the proposal prompt, where the operator judges the bar
 
 **Batch 6** -- Narrow the handoff, delete both routes it replaces, then prove doc parity in a second repo
 
 ```
 /orchestrate 702, 703, 704, 694
 694 blocked:702,703,704  stack_pr_redeploy_and_second_repo_demo   <- acceptance is one real slice pushed and opened in a second repository, so it stays last
-702 blocked:705     narrow_handoff_to_print_slice   <- narrows milestone-review-handoff.sh to print /slice instead of composing the review-stack call
 703 blocked:646,702 delete_review_stack_inference_route   <- deletes the review-base inference route: builder A, the flag and its four refusals
 704 blocked:702,703 remove_merge_command   <- removes /merge, after the precondition that /slice has opened one real request is checked
+702 ready           narrow_handoff_to_print_slice   <- narrows milestone-review-handoff.sh to print /slice instead of composing the review-stack call
 ```
 
 <a id="milestone-m8"></a>
@@ -128,9 +124,9 @@ Remove the surfaces the operator has ruled out and the residue the system leaves
 
 Settle which paths a phase commit may drop and from which root, and land the phase-commit boundary detector, so the generated-path declaration that the slice size bar counts through has no open predecessor left.
 
-- **Progress**: active -- 3/7 batches, 9/22 tasks done -- 553 and 513 are the open predecessors of the generated-path declaration, now sited here as the last batch.
+- **Progress**: active -- 3/8 batches, 9/23 tasks done -- The generated-path declaration now waits on three open predecessors: the git-management ruling, 553 and 513.
 - **Review**: none
-- **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; the phase-commit boundary detector takes an expected-ref parameter; and the generated-path declaration behind the slice size bar has no open dependency left.
+- **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; the phase-commit boundary detector takes an expected-ref parameter; the git-management surfaces carry one consolidated contract with a ruling on the records that claim them; and the generated-path declaration behind the slice size bar has no open dependency left.
 
 **Batch 1** (done) -- Measure the harness against an external worktree before any of the topology is built
 
@@ -168,11 +164,18 @@ Settle which paths a phase commit may drop and from which root, and land the pha
 438 ready           Dependency edges conflate semantic and serialization rationale, and a semanti...
 ```
 
-**Batch 7** -- Declare generated paths, so a slice diff reads and its size bar counts hand-written lines
+**Batch 7** -- Consolidate the git-management doc surfaces and rule on the records that claim them
+
+```
+/orchestrate 717
+717 blocked:704,716 Audit and consolidate the agent system's git-management surfaces   <- terminus is a plan plus edge proposals, not script edits
+```
+
+**Batch 8** -- Declare generated paths, so a slice diff reads and its size bar counts hand-written lines
 
 ```
 /orchestrate 655
-655 blocked:513,553 Declare generated paths so they collapse in review   <- 513 and 553 are themselves blocked (479; 548 <- 536 <- 524), so nothing in this chain is ready
+655 blocked:513,553,717  Declare generated paths so they collapse in review   <- all three blockers are themselves blocked (479; 548 <- 536 <- 524; 704 <- 716), so nothing in this chain is ready
 ```
 
 <a id="milestone-m6"></a>
@@ -507,7 +510,7 @@ Run each batch in its own worktree off its own batch branch so concurrent dispat
 
 - **Agent-system defects get filed here.** A fix in a consuming repo's `.claude/` is wiped on reload.
 - **`.claude/**` is a deploy artifact.** Edit `agent-system/extensions/**`, then resync. `settings.json` and `settings.local.json` are **install-once** — copied only when absent; put hook registrations in a fragment surface (decision 18).
-- **`/slice` is the one path to review.** A slice is a roadmap milestone cut from the work-branch tip; its file set is the union of its members' scope, and a path belonging to no task is a reported defect, never a synthetic slice. The target is chosen at the prompt. There is no review base.
+- **`/slice` is the one path to review.** A slice is a roadmap milestone cut from the work-branch tip; its file set is its members' scope minus `specs/`, and any other path belonging to no task is a reported defect, never a synthetic slice. Target chosen at the prompt; no review base.
 - **`TODO.md` is generated from `state.json`.** Edit `description` via `state-write.sh`, then `generate-todo.sh`. Same for this file's counts and rosters — generate them.
 - **Propose, then apply, across repos.**
 - **Verify by execution, not by reading.** Re-measure before acting. *CARRIED-UNVERIFIED* figures must be re-derived.

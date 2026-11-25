@@ -15,13 +15,13 @@ next_project_number: 718
 |------|-------|------------|--------|
 | 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,707,708,710 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,711 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,646,684,702,710 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,714,716 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,711 | core-agent-system, orchestrator, agent-system |
-| 4 | 473,501,518,581,595,641,694,715,717 | 454,472,492,539,561,580,594,704,714,716 | core-agent-system, file-scope-lifecycle, orchestrator, ... |
-| 5 | 524,571,596,642,688 | 501,518,595,641 | core-agent-system, orchestrator, agent-system |
+| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,716 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,711 | core-agent-system, orchestrator, agent-system |
+| 4 | 473,501,518,581,595,641,694,714,717 | 454,472,492,539,561,580,594,704,716 | core-agent-system, file-scope-lifecycle, orchestrator, ... |
+| 5 | 524,571,596,642,688,715 | 501,518,595,641,714 | core-agent-system, orchestrator, agent-system |
 | 6 | 536 | 524 | agent-system |
 | 7 | 548 | 536 | agent-system |
 | 8 | 553,598 | 548 | agent-system |
-| 9 | 655,670 | 513,553 | orchestrator |
+| 9 | 655,670 | 513,553,717 | orchestrator |
 | 10 | 672 | 670 | orchestrator |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -61,6 +61,7 @@ next_project_number: 718
 646 [NOT STARTED] — Decide and implement how .return-meta.json's status...
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
     └─ 704 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+      └─ 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
 680 [NOT STARTED] — Fix gate-cache-lib.sh so verify-deploy.sh --skip-unchanged...
 684 [NOT STARTED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
@@ -71,10 +72,10 @@ next_project_number: 718
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
 710 [NOT STARTED] — Partition slices from roadmap milestones, not from the diff
   └─ 711 [NOT STARTED] — Build one slice at a time, in declared roadmap order
-    └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
-      └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
     └─ 716 [NOT STARTED] — Exclude specs/ from every slice cut so task artifacts never...
-      └─ 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
+      └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
+        └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
+      └─ 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces (see above)
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -191,7 +192,7 @@ next_project_number: 718
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 716
+- **Dependencies**: Task 704, Task 716
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -311,7 +312,7 @@ abandon on a series with only local refs removing every recorded ref plus the do
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 710, Task 711
+- **Dependencies**: Task 710, Task 711, Task 716
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -1476,7 +1477,7 @@ DONE WHEN. No load, unload, reload or resync path can write .claude-extensions.j
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 513, Task 517, Task 553, Task 654, Task 657, Task 701
+- **Dependencies**: Task 513, Task 517, Task 553, Task 654, Task 657, Task 701, Task 717
 
 **Description**: RE-GROUNDED 2026-11-24 ON THE /slice RULING. specs/decisions/slice-command-one-path-to-review.md gives this record's generated-path declaration a second consumer and overturns the ground it was last given ("Verdict on each open record", this record's row). A slice is a declared set of paths cut from the work-branch tip, and it is refused when it is over a size bar ("The size bar"). That bar counts added lines over the slice's paths, and "What is counted" in the same section excludes paths declared generated from the line count while still listing them. The declaration of generated paths is this record's. Until it exists every path counts toward the bar and the /slice proposal prompt says so, which makes the bar wrong, on the high side, in any repository that commits generated files: the ruling calls this a hard edge from the accuracy of the bar onto this record, not from the bar's existence.
 
