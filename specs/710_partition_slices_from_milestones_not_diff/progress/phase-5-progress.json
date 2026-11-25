@@ -1,0 +1,29 @@
+{
+  "phase": 5,
+  "phase_name": "Redeploy and verify the inversion end to end",
+  "started_at": "2026-11-25T20:45:00Z",
+  "last_updated": "2026-11-25T20:52:00Z",
+  "objectives": [
+    {"id": 1, "description": "Redeploy via deploy-headless.sh", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Draft real candidate series document from live repository", "status": "done", "files_touched": []},
+    {"id": 3, "description": "Pipe to slice-series.sh check and confirm union/defect mechanics", "status": "done", "files_touched": []},
+    {"id": 4, "description": "Confirm advisory outcome on real over-bar row (check+build)", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Grep deployed+source for no heuristic / exit 28 retained-but-unemitted", "status": "done", "files_touched": []},
+    {"id": 6, "description": "Re-run both suites against deployed/default resolution", "status": "done", "files_touched": []},
+    {"id": 7, "description": "Run scoped verify-touched.sh and distinguish findings", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 7,
+  "approaches_tried": [
+    {"approach": "Foreground bash call with shell timeout", "result": "failed", "reason": "Harness auto-backgrounds any call running past ~180s regardless of Bash tool timeout parameter requested"}
+  ],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "5.2",
+      "description": "Draft a candidate series document against the live repository from the deployed STEP 4 procedure, enumerating the contiguous ready run",
+      "type": "altered",
+      "reason": "The live contiguous-ready-run is currently empty: M9 (the only non-closed milestone) refuses member_not_done naming task 710 itself, since this task's own status only flips to completed at this dispatch's postflight. Demonstrated the union/defect/advisory-bar mechanism directly against M9's real file_scope union and a real git diff instead, which is the only way to exercise real data at this point in this task's own lifecycle without faking the mechanism this plan actually changed.",
+      "annotation": "*(completed, with a necessary adaptation -- see Phase 5 verification notes)*"
+    }
+  ]
+}

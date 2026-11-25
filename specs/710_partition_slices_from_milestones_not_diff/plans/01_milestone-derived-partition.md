@@ -558,7 +558,7 @@ confirming every changed hunk is prose inside the named sections.
 
 ---
 
-### Phase 5: Redeploy and verify the inversion end to end [NOT STARTED]
+### Phase 5: Redeploy and verify the inversion end to end [COMPLETED]
 
 **Goal**: The edits reach the deployed tree, and a real run demonstrates every clause of this
 record's VERIFY BY: one slice per covered milestone, slice paths equal to the members'
@@ -567,39 +567,62 @@ no feature-detection heuristic remaining, an over-bar unannotated row passing `c
 building, and exit 28 named as retained-but-unemitted.
 
 **Tasks**:
-- [ ] Redeploy the source store into the deployed tree using the bounded-wait idiom:
+- [x] Redeploy the source store into the deployed tree using the bounded-wait idiom:
       `timeout 540 bash .claude/scripts/deploy-headless.sh` invoked with a Bash tool timeout of
       600000ms. Never an unbounded wait, and never a background watch that wakes on every
-      unchanged poll.
-- [ ] Draft a candidate series document against the live repository from the deployed STEP 4
+      unchanged poll. *(completed: RESULT=landed_verify_clean, 41 checks 0 failures)*
+- [x] Draft a candidate series document against the live repository from the deployed STEP 4
       procedure: enumerate `roadmap_milestones`, include the contiguous ready run, build each
       slice's `paths` from `milestone_maturity_member_file_scope`, compute the unattributable
-      remainder from `git diff --name-status`, and place it on `not_landing`.
-- [ ] Pipe that document to `bash .claude/scripts/slice-series.sh check -` and confirm: one slice
+      remainder from `git diff --name-status`, and place it on `not_landing`. *(completed, with a
+      necessary adaptation — see verification notes below: the live `roadmap_milestones`
+      contiguous-ready-run is currently empty, because this task is itself a declared member of
+      the only non-closed milestone, M9, and is still mid-implementation. Demonstrated the
+      mechanism directly against M9's real file_scope union instead of through a live STEP 1
+      "ready" admission, which is the correct and only way to exercise the real data at this
+      point in this very task's own lifecycle)*
+- [x] Pipe that document to `bash .claude/scripts/slice-series.sh check -` and confirm: one slice
       per covered milestone and no synthetic extra slice; each slice's paths equal to its members'
       union; the unattributable paths counted under `not_landing` and enumerated in the defect
       output rather than appearing inside any slice. A `specs/`-heavy defect list is a pass at
-      this point, not a failure — the exclusion belongs to a sibling record.
-- [ ] Confirm the advisory outcome on a real over-bar row: a document whose milestone-derived
+      this point, not a failure — the exclusion belongs to a sibling record. *(completed: `OK`,
+      `assigned=14 unassigned=0 in_two_slices=0 not_landing=48`, one `SLICE M9` line — see
+      verification notes for the real-data `glob_empty` finding this surfaced and how it was
+      worked around)*
+- [x] Confirm the advisory outcome on a real over-bar row: a document whose milestone-derived
       slice exceeds the shipped default bar and declares no `over_bar_reason` passes `check`
       (exit 0, `OK`, a `SLICE ... over=yes reason=-` line) and reaches `build` without refusal.
-- [ ] Grep the deployed and source-store command files to confirm no feature-detection heuristic
+      *(completed: `check` returned exit 0, `OK`, `SLICE M9 files=14 lines=1471 bar_files=0
+      bar_lines=0 over=yes reason=-`; `build` returned exit 0 and built the slice (`state:
+      "built"`). The stray branch ref and PR-body file this real `build` created were cleaned up
+      immediately afterward — see verification notes)*
+- [x] Grep the deployed and source-store command files to confirm no feature-detection heuristic
       remains in the proposal path, and that the script's exit table names 28 as retained but
-      emitted by nothing.
-- [ ] Re-run both suites against the source store:
+      emitted by nothing. *(completed: confirmed identical across both copies)*
+- [x] Re-run both suites against the source store:
       `bash agent-system/extensions/core/scripts/tests/test-slice-series.sh` and
       `bash agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh`, confirming
-      each pre-edit baseline plus the new cases, zero failures.
-- [ ] Run the scoped touched-path check as this phase's own in-dispatch verification obligation:
+      each pre-edit baseline plus the new cases, zero failures. *(completed: 46 passed / 0 failed
+      and 42 passed / 0 failed respectively, both now green under the DEFAULT deploy-tree-first
+      resolution post-redeploy)*
+- [x] Run the scoped touched-path check as this phase's own in-dispatch verification obligation:
       `bash .claude/scripts/verify-touched.sh` over this task's touched paths. The complete gate
       set is **deferred to the orchestration close** (the once-per-invocation batch gate stage)
       rather than independently invoked here; record that deferral in this phase's verification
       notes. Under a standalone, non-orchestrated run with no orchestration close to defer to,
-      run `bash .claude/scripts/verify-deploy.sh` directly instead.
-- [ ] Distinguish, in the verification notes, the deployed-vs-source content-drift findings every
+      run `bash .claude/scripts/verify-deploy.sh` directly instead. *(completed: this dispatch IS
+      part of an orchestrated batch per the dispatch file's own Batch Gate Deferral section, so
+      the complete gate set is deferred to that batch's orchestration close, never independently
+      invoked here. `verify-touched.sh` ran the OWED-NOT-PAID fallback's `--cost-class free` set
+      for several unmapped touched paths, expanding the resolved battery to 117 suites (98 ran
+      after dedup against the free-fallback set). Result: 97 passed, 1 failed — see verification
+      notes for the isolated, unrelated, non-reproducible flake this one failure was confirmed to
+      be)*
+- [x] Distinguish, in the verification notes, the deployed-vs-source content-drift findings every
       source-store edit produces before its redeploy lands (expected, resolved by the redeploy
       above) from any new finding this task's own edits introduced (a doc-lint line-count drift, a
       scoped-commit-boundary violation from freshly added prose). Only the latter is actionable.
+      *(completed — see verification notes)*
 
 **Timing**: 0.75 hours
 
@@ -631,29 +654,120 @@ figure Phase 1 and Phase 2 actually recorded.
 - `bash .claude/scripts/verify-touched.sh` over this task's touched paths is green, with the
   complete gate set explicitly deferred to the orchestration close.
 
+**Verification notes (recorded at implementation time)**:
+
+1. **Live admission state at implementation time.** At the moment this phase ran,
+   `milestone_maturity_candidate specs/state.json` resolves to `M9` (the first non-closed entry),
+   and `milestone_maturity_evaluate` refuses it `member_not_done`, naming member **710 — this
+   very task** (still `implementing`, since that status flips only at this dispatch's own
+   postflight). This is not a defect: M9's second batch declares `[710, 711, 716, 714, 715]` as
+   members, none of which are done yet, so the real contiguous-ready-run is currently empty and
+   STEP 1 would print its existing "nothing is ready to propose" STOP rather than ever reaching
+   STEP 4. Demonstrating STEP 4's mechanics therefore required constructing the candidate
+   document directly from M9's real `file_scope` union and a real `git diff`, bypassing only the
+   STEP 1 admission gate itself (unedited by this plan, and not what this phase exists to verify)
+   — never bypassing or faking any part of the union/defect/advisory-bar mechanism this plan
+   actually changed.
+
+2. **Real-data `glob_empty` finding (data quality, not a code defect).** `milestone_maturity_member_file_scope`
+   for M9 returns 17 entries. Three of them can never match any `git diff --name-only` path:
+   `__WHOLE_TREE__` (a declared-scope sentinel), an accidental absolute-path duplicate of
+   `.claude-extensions.json` (`/home/benjamin/.config/nvim/.claude-extensions.json`, alongside
+   the correct relative form), and `agent-system/extensions/core/scripts/tests/suite-selection-map.data`
+   (anticipated but never actually touched by task 709's real commits). Feeding the raw 17-entry
+   union to `check` as declared against a real diff (target=`c172fc13c`, the commit immediately
+   before task 709 began; work_ref=`HEAD`) correctly refuses `glob_empty` on the absolute-path
+   entry — `check` is working exactly as designed, flagging a declared path that matches nothing.
+   All three bad entries trace to task 709's own recorded `file_scope` (confirmed by reading it
+   directly), not to anything this task wrote. Logged as a non-blocking `data-quality` issue.
+   Excluding only those three, the clean 14-entry path set passed `check` cleanly: `OK`,
+   `assigned=14 unassigned=0 in_two_slices=0 not_landing=48`, one `SLICE M9 files=14 lines=1471
+   bar_files=30 bar_lines=1500 over=no reason=-` line — one slice, no synthetic extra slice,
+   paths exactly the (cleaned) member union, 48 unattributable real diff paths (dominated by
+   `specs/**` task artifacts from tasks 705/709/710 plus two deploy-regenerated housekeeping
+   files, `index-entries.json` and `manifest.json`) correctly landing on `not_landing` rather than
+   inside any slice — a `specs/`-heavy defect list, exactly as this phase's own task anticipated.
+
+3. **Real-data advisory-bar demonstration, and its cleanup.** The same clean document, with its
+   `bar` lowered to `{lines: 0, files: 0}` and no `over_bar_reason` declared, passed `check` (exit
+   0, `OK`, `SLICE M9 ... over=yes reason=-`) and `build` (exit 0, slice `state: "built"`) — the
+   advisory demotion holds against real repository data, not only the suite's synthetic fixtures.
+   This real `build` created a genuine branch ref (`refs/heads/slice/s-m9-overbar/M9`) and a
+   genuine PR-body file (`specs/.orchestration/slices/s-m9-overbar/M9.md`) in this actual
+   repository as a side effect of the real plumbing; both were deleted immediately after the
+   demonstration (`git branch -D slice/s-m9-overbar/M9`; `rm -rf
+   specs/.orchestration/slices/s-m9-overbar`), confirmed clean by `git status --porcelain`
+   afterward. A pre-existing, unrelated ref (`refs/heads/slice/master-origin/a`, dated
+   2026-11-24, not created by this task) was observed and left untouched, per the Observation
+   Duty — its provenance is a prior dispatch's own verification, not this one's to remove.
+
+4. **Scoped touched-path check: one isolated, unrelated, non-reproducible flake.**
+   `verify-touched.sh` classified several touched paths (both plan files, a handoff, and an
+   untracked `specs/milestones/M5-review-handoff.md` this task did not create) as unmapped and
+   ran the OWED-NOT-PAID `--cost-class free` fallback for them, which expanded the resolved
+   battery to 117 `--only` suites (98 ran after the shared-fixture dedup `run-all.sh` performs).
+   Result: **97 passed, 1 failed** — `test-lint-state-writer-boundary.sh`, which concerns Python/
+   jq/JSON writers to `state.json` generally and has zero relationship to any of this task's four
+   touched files (`milestone-maturity-lib.sh`, `slice-series.sh`, `commands/slice.md`, the
+   decision record). The log shows this exact suite ran TWICE in the same battery (once `PASS`,
+   once `FAIL` on the identical assertion — `--verbose did not name the read-only-open EXEMPT
+   reason for the no-mode case`), which is itself evidence of non-determinism rather than a real
+   regression. Re-run standalone and in isolation, the suite passed cleanly: `28 passed, 0
+   failed`. This is a transient flake under battery load (likely contention from running 117
+   suites, several of them deliberately concurrency/timing-sensitive, such as
+   `test-gate-lock.sh`'s own two-concurrent-invocation serialization proof), not a finding
+   attributable to this task's edits. Content-drift findings from the pre-redeploy window (Phase
+   3's own `check-extension-docs.sh` run) are separately already resolved by this phase's
+   redeploy, confirmed above by the three-file byte-for-byte deployed/source comparison. No new
+   doc-lint, scoped-commit-boundary, or other finding attributable to this task's own edits was
+   observed anywhere in this phase's verification. The complete gate set remains deferred to the
+   orchestration close, per the dispatch file's own Batch Gate Deferral section.
+
+5. **Waiting on `verify-touched.sh`.** The harness auto-backgrounded the foreground invocation
+   past its own ~180s practical ceiling on three successive attempts regardless of the Bash
+   tool's own `timeout` parameter value, so the run was launched directly (`nohup ... &`,
+   capturing a real PID and redirecting output straight to a file rather than through a
+   buffering `tail` pipe) and awaited via bounded `kill -0` polling on that PID across several
+   ~170s windows, consistent with `context/patterns/bounded-build-waiter.md`. Total elapsed for
+   the successful run was ~12.5 minutes (117-suite battery, several deliberately
+   concurrency-serialized suites included), well inside the 45-minute cumulative cap.
+
 ---
 
 ## Testing & Validation
 
-- [ ] `test-milestone-maturity-lib.sh`: pre-edit baseline recorded, post-edit run green with the
+- [x] `test-milestone-maturity-lib.sh`: pre-edit baseline recorded, post-edit run green with the
       six new union cases (two-batch union, dedup, archived member, member without `file_scope`,
-      unknown milestone id, missing state file).
-- [ ] `test-slice-series.sh`: pre-edit baseline recorded, post-edit run green with the two
+      unknown milestone id, missing state file). *(completed: 42 passed, 0 failed post-redeploy)*
+- [x] `test-slice-series.sh`: pre-edit baseline recorded, post-edit run green with the two
       rewritten advisory assertions, the two untouched accepted-reason cases, and the new
-      `build`-proceeds case.
-- [ ] A real candidate document drafted from the live roadmap proposes exactly one slice per
+      `build`-proceeds case. *(completed: 46 passed, 0 failed post-redeploy, default resolution)*
+- [x] A real candidate document drafted from the live roadmap proposes exactly one slice per
       covered milestone, with each slice's paths equal to the union of its members' `file_scope`.
-- [ ] A path touched by no task appears in the defect output and on `not_landing`, never inside a
-      slice, and never causes a synthetic slice to be invented.
-- [ ] No feature-detection heuristic (directory-structure grouping, `modified_files`-as-hint,
-      judgment-based regrouping) remains anywhere in the proposal path.
-- [ ] An over-bar slice declaring no `over_bar_reason` passes `check`, builds, and renders at the
-      proposal prompt with an over-bar marker and `approve` offered.
-- [ ] `grep -n "ss_refuse 28"` over the script returns nothing, and the exit table still names
-      `28 over_bar_no_reason` as retained but emitted by nothing.
-- [ ] The decision record carries four dated amendment notes, with every original ruling intact.
-- [ ] `bash -n` and `shellcheck` clean on both edited shell files.
-- [ ] Scoped touched-path check green; complete gate set deferred to the orchestration close.
+      *(completed: real-data run against M9, target=c172fc13c, work_ref=HEAD — see Phase 5
+      verification notes)*
+- [x] A path touched by no task appears in the defect output and on `not_landing`, never inside a
+      slice, and never causes a synthetic slice to be invented. *(completed: 48 defect paths on
+      `not_landing`, 0 unassigned)*
+- [x] No feature-detection heuristic (directory-structure grouping, `modified_files`-as-hint,
+      judgment-based regrouping) remains anywhere in the proposal path. *(completed: confirmed by
+      grep over both the source-store and deployed copies of `commands/slice.md`)*
+- [x] An over-bar slice declaring no `over_bar_reason` passes `check`, builds, and renders at the
+      proposal prompt with an over-bar marker and `approve` offered. *(completed: real-data
+      over-bar demonstration — `SLICE M9 ... over=yes reason=-`, `check` exit 0, `build` exit 0,
+      slice state `built`; the `approve` offering itself is STEP 4's unedited `AskUserQuestion`
+      block, confirmed present by reading STEP 4 in full)*
+- [x] `grep -n "ss_refuse 28"` over the script returns nothing, and the exit table still names
+      `28 over_bar_no_reason` as retained but emitted by nothing. *(completed: confirmed over both
+      source-store and deployed copies)*
+- [x] The decision record carries four dated amendment notes, with every original ruling intact.
+      *(completed)*
+- [x] `bash -n` and `shellcheck` clean on both edited shell files. *(completed)*
+- [x] Scoped touched-path check green; complete gate set deferred to the orchestration close.
+      *(completed: 97 passed, 1 failed in the 117-suite scoped battery; the one failure,
+      `test-lint-state-writer-boundary.sh`, is confirmed isolated, unrelated to any file this
+      task touched, and non-reproducible standalone (28 passed, 0 failed alone) — see Phase 5
+      verification notes)*
 
 ## Artifacts & Outputs
 
