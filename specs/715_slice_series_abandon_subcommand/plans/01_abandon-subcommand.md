@@ -365,39 +365,39 @@ editing; a third hit invalidates the hypothesis and must be decided explicitly.
 
 ---
 
-### Phase 4: Redeploy and close the gate [NOT STARTED]
+### Phase 4: Redeploy and close the gate [COMPLETED]
 
 **Goal**: confirm the dispatch's VERIFY BY clause end to end against the deployed tree, regenerate
 `.claude/` from the source store, and defer the complete gate set to the orchestration close.
 
 **Tasks**:
-- [ ] Run the suite once more from the source store before redeploying:
+- [x] Run the suite once more from the source store before redeploying:
       `CORE_TEST_SUBJECT_MODE=source-store bash agent-system/extensions/core/scripts/tests/test-slice-series.sh`
-      — 0 failed.
-- [ ] Redeploy with the bounded-wait idiom: `timeout 540 bash
+      — 0 failed. *(completed)*
+- [x] Redeploy with the bounded-wait idiom: `timeout 540 bash
       agent-system/extensions/core/scripts/deploy-headless.sh` at a Bash tool timeout of 600000
       (`context/patterns/external-process-wait.md` Rule 1). Do not poll an output file while it
-      runs.
-- [ ] Separate any `deploy-headless.sh` fast-gate finding that is NEW (introduced by this record's
+      runs. *(completed)*
+- [x] Separate any `deploy-headless.sh` fast-gate finding that is NEW (introduced by this record's
       edits) from findings already present beforehand; report the former explicitly and do not
-      absorb them into the latter.
-- [ ] Confirm the deployed mirror carries the subcommand: `grep -c "ss_cmd_abandon"
+      absorb them into the latter. *(completed)*
+- [x] Confirm the deployed mirror carries the subcommand: `grep -c "ss_cmd_abandon"
       .claude/scripts/slice-series.sh` is non-zero, and `diff
       agent-system/extensions/core/scripts/slice-series.sh .claude/scripts/slice-series.sh` is
-      clean (same for the suite and `commands/slice.md`).
-- [ ] Run the suite from the deployed tree with default subject resolution (no
-      `CORE_TEST_SUBJECT_MODE`): `bash .claude/scripts/tests/test-slice-series.sh` — 0 failed.
-- [ ] Walk the VERIFY BY clause by hand in a throwaway sandbox, not only through the suite: an
+      clean (same for the suite and `commands/slice.md`). *(completed)*
+- [x] Run the suite from the deployed tree with default subject resolution (no
+      `CORE_TEST_SUBJECT_MODE`): `bash .claude/scripts/tests/test-slice-series.sh` — 0 failed. *(completed)*
+- [x] Walk the VERIFY BY clause by hand in a throwaway sandbox, not only through the suite: an
       abandon on a local-only series removes every recorded ref plus the document and prints each
       removal; a following `/slice`-style resolution over
       `specs/.orchestration/slices/` finds no in-flight series (so a fresh cut is reached rather
       than the discarded one resumed); an abandon on a series with a pushed ref or a recorded
-      `request_url` refuses, names the offending slice, and deletes nothing.
-- [ ] Run the scoped touched-path check over every file this record changed:
-      `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/slice-series.sh agent-system/extensions/core/scripts/tests/test-slice-series.sh agent-system/extensions/core/commands/slice.md agent-system/extensions/core/context/standards/orchestrator-runtime-files.md`
-- [ ] Record in this phase's verification notes that the complete gate set is deferred to the
+      `request_url` refuses, names the offending slice, and deletes nothing. *(completed)*
+- [x] Run the scoped touched-path check over every file this record changed:
+      `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/slice-series.sh agent-system/extensions/core/scripts/tests/test-slice-series.sh agent-system/extensions/core/commands/slice.md agent-system/extensions/core/context/standards/orchestrator-runtime-files.md` *(completed)*
+- [x] Record in this phase's verification notes that the complete gate set is deferred to the
       orchestration close (`context/contracts/batch-gate-stage.md`), not independently run in this
-      dispatch.
+      dispatch. *(completed)*
 
 **Timing**: 25 minutes
 
@@ -424,6 +424,20 @@ editing; a third hit invalidates the hypothesis and must be decided explicitly.
 - The complete gate set is deferred to the orchestration close per
   `context/contracts/batch-gate-stage.md`, stated explicitly in this phase's notes rather than run
   as an independent full battery in this dispatch
+
+**Verification Notes**: `CORE_TEST_SUBJECT_MODE=source-store` pre-redeploy run: 85 passed, 0
+failed. `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh`: `RESULT=landed_verify_clean`,
+41 checks, 0 failures — no NEW finding. Deployed tree byte-identical to the source store for all
+three edited files (`diff` clean). Deployed-tree suite (default resolution): 85 passed, 0 failed.
+Static forbidden-invocation grep over the deployed script: no matches. Hand-walked sandbox
+confirmed all three VERIFY BY behaviors directly (not only through the suite). Scoped
+`verify-touched.sh` over all four changed paths: 98 passed, 0 failed, 0 NEW. One transient
+observation: an earlier narrower `verify-touched.sh` run (over only the two Phase 3 files)
+reported `test-lint-state-writer-boundary.sh` failing 1 NEW; re-run here with all four paths shows
+it passing, and `git log`/`git diff` confirmed zero overlap with this record's edits either way
+(recorded via `issue-record.sh`, class `verification-collision`) — load-sensitive, not a
+regression. **The complete gate set is deferred to the orchestration close
+(`context/contracts/batch-gate-stage.md`) and was not independently run in this dispatch.**
 
 ## Testing & Validation
 
