@@ -251,32 +251,32 @@ contradiction — record it rather than working around it.
 
 ---
 
-### Phase 2: The `build --only <id>` Selector [NOT STARTED]
+### Phase 2: The `build --only <id>` Selector [COMPLETED]
 
 **Goal**: `build --only <id>` materializes exactly that one slice and leaves every other slice's
 recorded fields byte-identical.
 
 **Tasks**:
-- [ ] Parse `--only <id>` in `ss_main`'s `build` arm before the document positional, setting a
-      single variable passed to `ss_cmd_build`. `--only` with no value exits 2 via `ss_usage`.
-- [ ] Inside `ss_cmd_build`'s existing `for id in "${ids[@]}"` loop, add one early `continue`
+- [x] Parse `--only <id>` in `ss_main`'s `build` arm before the document positional, setting a
+      single variable passed to `ss_cmd_build`. `--only` with no value exits 2 via `ss_usage`. *(completed)*
+- [x] Inside `ss_cmd_build`'s existing `for id in "${ids[@]}"` loop, add one early `continue`
       when the filter is set and `$id` does not match it. Leave parent resolution,
       `ss_overlay_slice_tree`, `git commit-tree`, the compare-and-swap, the per-slice jq document
-      update, and `ss_write_pr_body_if_absent` exactly as they are.
-- [ ] Before the loop, when a filter is set, verify the id is declared in the document; if it is
-      not, `ss_refuse 31 only_slice_unknown "..."` and write nothing (D3).
-- [ ] A filtered id that is already `merged` keeps the existing
+      update, and `ss_write_pr_body_if_absent` exactly as they are. *(completed)*
+- [x] Before the loop, when a filter is set, verify the id is declared in the document; if it is
+      not, `ss_refuse 31 only_slice_unknown "..."` and write nothing (D3). *(completed)*
+- [x] A filtered id that is already `merged` keeps the existing
       `SLICE <id> already merged; skipped` line and exit 0; one waiting on two or more unmerged
-      dependencies keeps its existing waiting line and exit 0.
-- [ ] Update the `EXIT CODES` header table with `31 only_slice_unknown`, and the `SUBCOMMANDS`
-      and `USAGE` header blocks plus `ss_usage` with the `build [--only <id>]` form.
-- [ ] Add test cases: (1) `build --only <id>` creates exactly one ref and every other slice's
+      dependencies keeps its existing waiting line and exit 0. *(completed)*
+- [x] Update the `EXIT CODES` header table with `31 only_slice_unknown`, and the `SUBCOMMANDS`
+      and `USAGE` header blocks plus `ss_usage` with the `build [--only <id>]` form. *(completed)*
+- [x] Add test cases: (1) `build --only <id>` creates exactly one ref and every other slice's
       `commit`/`ref`/`base_commit`/`state` in the rewritten document are byte-identical to their
       pre-run values; (2) `build --only <unknown-id>` refuses with exit 31 and the document is
       byte-identical afterward; (3) `build --only <already-merged-id>` prints the merged-skip line
       and exits 0 with the document unchanged; (4) plain `build` with no `--only` still builds
       every buildable slice (regression against the existing two-slice and dependent-slice
-      cases); (5) `build --only` with no id value exits 2.
+      cases); (5) `build --only` with no id value exits 2. *(completed)*
 
 **Timing**: 1 hour
 

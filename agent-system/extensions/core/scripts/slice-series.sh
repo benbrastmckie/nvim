@@ -17,10 +17,14 @@
 #                               order); (e) every slice is at or under the bar or carries one of
 #                               the two accepted over_bar_reason values. Prints the counts a
 #                               caller's proposal table needs.
-#   build <document-path|->    Turns an approved series document into one commit per buildable
-#                               slice (private index overlay, write-tree, commit-tree) and moves
-#                               each slice's ref by compare-and-swap. Refuses whatever `check`
-#                               refuses by routing through the same validation entry point.
+#   build [--only <id>] <document-path|->   Turns an approved series document into one commit
+#                               per buildable slice (private index overlay, write-tree,
+#                               commit-tree) and moves each slice's ref by compare-and-swap.
+#                               Refuses whatever `check` refuses by routing through the same
+#                               validation entry point. With `--only <id>`, materializes exactly
+#                               that one slice and leaves every other slice's recorded fields
+#                               byte-identical; an id not declared in the document is a named
+#                               refusal (31) that writes nothing.
 #   status <document-path|->   Reports, per slice, the local ref and the remote tracking ref
 #                               against the recorded commit, plus the content-based merged test.
 #   next <document-path|->     Reports the single next uncovered slice, selected by
@@ -86,7 +90,7 @@
 # USAGE
 # -----
 #   slice-series.sh check <document-path|->
-#   slice-series.sh build <document-path|->
+#   slice-series.sh build [--only <id>] <document-path|->
 #   slice-series.sh status <document-path|->
 #   slice-series.sh next <document-path|->
 #
@@ -118,6 +122,8 @@
 #                                   table and any caller matching on it stay valid.
 #  30   ref_compare_and_swap_conflict   build's three-argument `git update-ref` found the ref
 #                                   had moved since it was read
+#  31   only_slice_unknown         `build --only <id>` named an id not declared in the given
+#                                   document; writes nothing
 #
 # REFUSAL CONVENTION (decision: one named reason, one exit code, per class above)
 # -----------------------------------------------------------------------------------
@@ -138,7 +144,8 @@ PROJECT_ROOT="$(common_repo_root "$SCRIPT_DIR" 2)"
 cd "$PROJECT_ROOT" || exit 1
 
 ss_usage() {
-  echo "Usage: $0 {check|build|status|next} <document-path|->" >&2
+  echo "Usage: $0 {check|status|next} <document-path|->" >&2
+  echo "       $0 build [--only <id>] <document-path|->" >&2
   exit 2
 }
 
@@ -464,11 +471,18 @@ ss_write_pr_body_if_absent() {
   fi
 }
 
-# ss_cmd_build <document-path|-> -- turns an approved series document into one commit per
-# buildable slice and moves each slice's ref by compare-and-swap. Refuses whatever `check`
+# ss_cmd_build <document-path|-> [only-id] -- turns an approved series document into one commit
+# per buildable slice and moves each slice's ref by compare-and-swap. Refuses whatever `check`
 # refuses by calling the exact same validation functions `check` uses, never a duplicated
 # reimplementation. Processes slices in document order; "re-derive, never rebase" means every
 # non-merged slice is freshly overlaid every invocation, with no three-way merge anywhere.
+#
+# With a non-empty [only-id] (the `--only <id>` selector), materializes exactly that one slice:
+# every other slice is skipped by one early `continue` inside the loop below, so parent
+# resolution, the overlay, compare-and-swap, the per-slice jq document update, and
+# ss_write_pr_body_if_absent are all untouched for them -- their recorded fields stay
+# byte-identical. An [only-id] not declared in the document is a named refusal (31,
+# only_slice_unknown) before the loop runs, writing nothing (D3).
 #
 # TEST HOOK (used only by the suite): if SS_TEST_PRE_SWAP_HOOK names an executable, it is run
 # with the ref name as its one argument immediately after the compare-and-swap "old" value is
@@ -476,6 +490,7 @@ ss_write_pr_body_if_absent() {
 # simulate a ref moved concurrently between read and write. Unset in ordinary use.
 ss_cmd_build() {
   local input_path="$1"
+  local only_id="${2:-}"
   ss_load_document "$input_path"
   ss_resolve_commits
   ss_check_ancestor
@@ -485,6 +500,12 @@ ss_cmd_build() {
 
   local series_id
   series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id')"
+
+  if [ -n "$only_id" ]; then
+    if ! printf '%s' "$SS_DOC" | jq -e --arg id "$only_id" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
+      ss_refuse 31 only_slice_unknown "--only '${only_id}' is not declared in the given document"
+    fi
+  fi
 
   SS_OUT_DOC="$SS_DOC"
 
@@ -496,6 +517,9 @@ ss_cmd_build() {
   local id
   for id in "${ids[@]}"; do
     [ -n "$id" ] || continue
+    if [ -n "$only_id" ] && [ "$id" != "$only_id" ]; then
+      continue
+    fi
     local state
     state="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .state // ""')"
     if [ "$state" = "merged" ]; then
@@ -749,8 +773,15 @@ ss_main() {
       ;;
     build)
       shift
+      local only_id=""
+      if [ "${1:-}" = "--only" ]; then
+        shift
+        [ "$#" -ge 1 ] || ss_usage
+        only_id="$1"
+        shift
+      fi
       [ "$#" -ge 1 ] || ss_usage
-      ss_cmd_build "$1"
+      ss_cmd_build "$1" "$only_id"
       ;;
     status)
       shift

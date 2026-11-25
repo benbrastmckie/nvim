@@ -802,6 +802,115 @@ assert_union_property "$repo" "$repo/candidate.json" "the union check: target ov
 rm -rf "$repo"
 
 # =====================================================================
+# Phase 2 (build --only): the per-slice build selector.
+# =====================================================================
+
+# -----------------------------------------------------------------------
+# (1) build --only <id> creates exactly one ref and every other slice's commit/ref/base_commit/
+# state in the rewritten document are byte-identical to their pre-run values.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')" # sliceA and sliceB, independent, both assigned
+printf '%s' "$doc" >"$repo/candidate.json"
+sliceB_before="$(jq -c '.slices[] | select(.id == "sliceB")' "$repo/candidate.json")"
+run_ss "$repo" build --only sliceA candidate.json
+sliceB_after="$(jq -c '.slices[] | select(.id == "sliceB")' "$repo/candidate.json")"
+sliceA_ref_count="$(git -C "$repo" for-each-ref 'refs/heads/slice/s1/*' | wc -l | tr -d ' ')"
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA built commit=' \
+  && ! printf '%s' "$LAST_OUT" | grep -qE '^SLICE sliceB (built|waiting|already merged)' \
+  && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "built" ] \
+  && [ "$sliceB_before" = "$sliceB_after" ] \
+  && [ "$sliceA_ref_count" = "1" ]; then
+  common_test_pass "build --only <id> creates exactly one ref; every other slice's recorded fields are byte-identical"
+else
+  common_test_fail "build --only <id> single-ref isolation" "exit=${LAST_CODE} out=${LAST_OUT} sliceB_before=${sliceB_before} sliceB_after=${sliceB_after} ref_count=${sliceA_ref_count}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (2) build --only <unknown-id> refuses with exit 31 and the document is byte-identical
+# afterward.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+doc_before="$(cat "$repo/candidate.json")"
+run_ss "$repo" build --only no-such-slice candidate.json
+doc_after="$(cat "$repo/candidate.json")"
+if [ "$LAST_CODE" -eq 31 ] \
+  && printf '%s' "$LAST_OUT" | grep -q "REFUSED: slice-series.sh: only_slice_unknown:" \
+  && [ "$doc_before" = "$doc_after" ]; then
+  common_test_pass "build --only <unknown-id> refuses with exit 31 only_slice_unknown, writing nothing"
+else
+  common_test_fail "build --only <unknown-id>" "exit=${LAST_CODE} out=${LAST_OUT} doc_changed=$([ "$doc_before" = "$doc_after" ] && echo no || echo yes)"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (3) build --only <already-merged-id> prints the merged-skip line and exits 0 with the
+# document unchanged.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "merged"')"
+printf '%s' "$doc" >"$repo/candidate.json"
+doc_before="$(cat "$repo/candidate.json")"
+run_ss "$repo" build --only sliceA candidate.json
+doc_after="$(cat "$repo/candidate.json")"
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -qF 'SLICE sliceA already merged; skipped' \
+  && [ "$doc_before" = "$doc_after" ]; then
+  common_test_pass "build --only <already-merged-id> prints the merged-skip line, exit 0, document unchanged"
+else
+  common_test_fail "build --only <already-merged-id>" "exit=${LAST_CODE} out=${LAST_OUT} doc_changed=$([ "$doc_before" = "$doc_after" ] && echo no || echo yes)"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (4) plain build with no --only still builds every buildable slice (regression against the
+# existing independent two-slice and dependent-slice cases).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "built" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceB state)" = "built" ]; then
+  common_test_pass "plain build with no --only still builds every buildable slice (regression)"
+else
+  common_test_fail "plain build regression" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc)" # sliceB depends_on sliceA, both proposed
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "built" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceB state)" = "built" ]; then
+  common_test_pass "plain build with no --only still builds a dependent slice chain (regression)"
+else
+  common_test_fail "plain build dependent-chain regression" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (5) build --only with no id value exits 2 (usage_error).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build --only
+if [ "$LAST_CODE" -eq 2 ]; then
+  common_test_pass "build --only with no id value exits 2 (usage_error)"
+else
+  common_test_fail "build --only with no id value" "expected exit 2, got ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# =====================================================================
 # Phase 1 (next): the `next` subcommand and its coverage read.
 # =====================================================================
 
