@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "dispatch_seq": 5,
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a four-phase sequential plan for per-slice selection in slice-series.sh. Phase 1 adds a `next` subcommand selecting by roadmap_milestones array order with coverage read from the series document's own slices[].state; Phase 2 adds `build --only <id>` plus exit code 31 only_slice_unknown; Phase 3 narrows /slice STEP 5 to one next + build --only + exactly one push line, and STEP 6's rebuild-due bullet to build --only; Phase 4 redeploys and observes all four VERIFY BY clauses. Nine plan-time decisions settle the four questions research left open, including building-one-slice rather than build-all-print-one, and inlining the milestone filter instead of sourcing milestone-maturity-lib.sh (which would fail the suite's static source assertion).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/711_build_one_slice_at_a_time/plans/01_build-one-slice-at-a-time.md",
+      "summary": "Four-phase sequential plan: `next` subcommand, `build --only <id>` selector, one-push-line /slice STEP 5, redeploy and end-to-end verification."
+    }
+  ]
+}
