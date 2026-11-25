@@ -19626,7 +19626,7 @@
     {
       "project_number": 711,
       "project_name": "build_one_slice_at_a_time",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "Build one slice at a time, in declared roadmap order",
       "description": "SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== WHY THIS WORK EXISTS (shared across this batch) ===\n\nThe intended lifecycle is: declare goals and milestones in specs/state.json -> build toward them on a long-lived work branch, committing freely and never pushing -> when the branch is a mature collection of features, cut it into FEATURE-shaped pull requests -> submit them one at a time until every piece of the branch's work is covered. Stages 1-3 are measured to exist and work today (primary_goals/roadmap_milestones/roadmap_context plus /roadmap and the generated ROADMAP.md; /orchestrate plus orchestrate-suggest-next-batch.sh --next-batch; pr-prohibition.md plus /please). The gap is entirely stage 4 (the cut) and stage 5 (coverage and termination). This record owns one piece of that gap and nothing in stages 1-3.\n\n=== BATCH TERRITORY ===\n\nEvery member of this batch claims commands/slice.md and/or scripts/slice-series.sh. The overlap is heavy and deliberate: the batch is ONE batch serialized at width 1 by the internal edges each record declares, never a parallel fan-out (context/patterns/batch-orchestration-guardrails.md, \"Batching Is the Default\"). A dispatch that runs two members concurrently has misread the batch.\n\n=== THE OBSERVED PROBLEM ===\n\nscripts/slice-series.sh is {check|build|status} <document> at DOCUMENT level only, with no per-slice selector. build therefore materializes every buildable slice in the series in one invocation: a real run produced 44 branches from a single call. There is no way to ask for, or act on, one slice.\n\n=== WHAT THIS RECORD OWNS ===\n\nAdd per-slice selection and make strict serialization the normal mode:\n\n(a) A `next` subcommand returning the single next uncovered slice, selected by ROADMAP ARRAY ORDER. Once a slice is a milestone, roadmap_milestones is already an ordered array whose order IS the declared priority signal that /roadmap exists to maintain; `next` returns the first milestone in that array with no merged request. No separate ranking heuristic is defined, scored, or tuned anywhere -- re-deriving an order that is already declared would create a second, silently divergent priority signal. If the operator wants a different slice next, the supported move is to reorder roadmap_milestones via /roadmap, not to tune a ranker.\n\n(b) The minimal coverage fact `next` requires, and nothing beyond it: for each milestone, whether it has a merged request. `next` cannot answer \"the next uncovered slice\" without this, so it is this record's own work rather than a separate stage. Read it from the series document's existing per-slice state plus request_url -- do NOT introduce a second ledger, and do NOT transcribe milestone counts or rosters into the series document (primary_goals forbids transcribing a generated count; the generated ROADMAP.md remains the one place coverage is displayed).\n\n(c) A `build --only <id>` selector that materializes exactly that one slice.\n\n(d) /slice STEP 5 prints exactly ONE push line -- the next slice -- never a stack of them.\n\n=== DELIBERATE EXCLUSIONS ===\n\nNo three-tier ranker (\"infrastructure first, then high-fan-out unblockers, then topological depth\"). The array order already carries it, and a ranker would need its own tuning, its own tests, and its own explanation of why it disagreed with the operator's declared order. Do not let a research or plan pass reintroduce one.\n\nNo coverage ledger, no `status` rework beyond what (b) needs, and no work-branch disposition or terminal state. Those were considered as a separate stage and declined as duplicating the generated roadmap; the branch's end-of-life decision is a one-time operator judgment, not a declared field.\n\n=== CONSEQUENCE WORTH RECORDING ===\n\nUnder strict serialization, depends_on between slices collapses from a gate into an ordering hint. Each slice's base is the real current target with every prior slice already merged into it, so there is no unmerged predecessor for a gate to guard against. The ordering still matters for choosing what to cut next; the enforcement does not.\n\n=== VERIFY BY ===\n\n`next` on a real series returning one id, and returning the FIRST uncovered milestone in roadmap_milestones order (reordering that array via /roadmap changes what `next` returns, with no other input changed); `build --only <id>` creating exactly one ref and leaving the rest of the series untouched; a /slice run printing a single push line; and a grep of the changed files finding no scoring, weighting, or fan-out-counting code.",
@@ -19639,9 +19639,15 @@
         "agent-system/extensions/core/scripts/slice-series.sh",
         "agent-system/extensions/core/commands/slice.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/711_build_one_slice_at_a_time/reports/01_build-one-slice-at-a-time.md",
+          "type": "report",
+          "summary": "Locates the next/build --only gap in scripts/slice-series.sh and commands/slice.md STEP 5/6, confirms coverage should read the series document's own slices[].state/request_url (not roadmap_milestones[].review.state, a distinct field owned by milestone-review-handoff.sh), and flags the STEP 5 build-scope-vs-print-scope ambiguity for the planner."
+        }
+      ],
       "created": "2026-11-25T07:49:48Z",
-      "last_updated": "2026-11-25T15:29:23Z",
+      "last_updated": "2026-11-25T20:13:56Z",
       "audit_verdict": {
         "proposal": {
           "id": "build_one_slice_at_a_time",
@@ -19731,7 +19737,9 @@
           "semantic": true
         },
         "degradations_count": 48
-      }
+      },
+      "session_id": "sess_1795632694_7b4653",
+      "next_artifact_number": 2
     },
     {
       "project_number": 716,

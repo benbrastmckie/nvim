@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795632694_7b4653_711",
+  "dispatch_seq": 4,
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/711_build_one_slice_at_a_time/reports/01_build-one-slice-at-a-time.md",
+      "summary": "Locates the next/build --only gap in scripts/slice-series.sh and commands/slice.md STEP 5/6, confirms coverage should read the series document's own slices[].state/request_url (not roadmap_milestones[].review.state, a distinct field owned by milestone-review-handoff.sh), and flags the STEP 5 build-scope-vs-print-scope ambiguity for the planner."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this codebase's /slice mechanism, roadmap_milestones[].review.state (none/prepared/in_review/changes_requested/approved/merged, written only by milestone-review-handoff.sh's none->prepared transition) is a distinct, unrelated state machine from a slice-series document's own per-slice state/request_url fields (owned by commands/slice.md + scripts/slice-series.sh). No cross-reference exists between them in the codebase; a 'merged request' coverage fact for /slice's own purposes should be read from the series document's slices[].state == \"merged\", never from roadmap_milestones[].review.state, even though the latter also has a \"merged\" value.",
+      "category": "PATTERN",
+      "source_artifact": "specs/711_build_one_slice_at_a_time/reports/01_build-one-slice-at-a-time.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["slice-series", "roadmap_milestones", "review.state", "coverage", "ledger"]
+    },
+    {
+      "content": "scripts/lib/milestone-maturity-lib.sh's milestone_maturity_candidate() already implements 'first non-closed entry in roadmap_milestones array order' and milestone_maturity_evaluate() implements the full ready-to-cut predicate; any new 'next uncovered item in declared roadmap order' feature should layer on these rather than re-deriving ordering/maturity logic, since both already exist as sourced (never executed) bash functions returning via named result variables.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/711_build_one_slice_at_a_time/reports/01_build-one-slice-at-a-time.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["milestone-maturity-lib", "roadmap order", "ready to cut", "bash library pattern"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 711 to create implementation plan"
+}

@@ -70,7 +70,7 @@ next_project_number: 724
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
-711 [NOT STARTED] — Build one slice at a time, in declared roadmap order
+711 [RESEARCHED] — Build one slice at a time, in declared roadmap order
   └─ 716 [NOT STARTED] — Exclude specs/ from every slice cut so task artifacts never...
     └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
       └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
@@ -693,10 +693,11 @@ A built slice's body file at specs/.orchestration/slices/<series-id>/<slice-id>.
 ---
 
 ### 711. Build one slice at a time, in declared roadmap order
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 710
+- **Research**: [711_build_one_slice_at_a_time/reports/01_build-one-slice-at-a-time.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
