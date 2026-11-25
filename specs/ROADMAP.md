@@ -7,7 +7,7 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 6/13 | prepared |
+| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 6/15 | prepared |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 0/10 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 9/21 | none |
 | [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 0/6 | none |
@@ -23,31 +23,39 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Make /slice the single user-invoked path from a work-branch tip to a reviewable stack of pull requests on a chosen target, refuse a slice too large to review, and delete every other route to review.
 
-- **Progress**: active -- 2/7 batches, 6/13 tasks done -- slice.md is still absent and the build is partial; the size bar is now an interactive sign-off, not a measured declaration.
+- **Progress**: active -- 2/8 batches, 6/15 tasks done -- The command and series script are built and one slice merged as a request; the build is still PARTIAL and CI cannot deploy a clone.
 - **Review**: prepared on `refs/heads/master` (updated 2026-11-24)
-- **Gate**: /slice exists with check, build and status; an oversized slice is signed off or refused at the proposal prompt; one real slice has been pushed by a typed grant and opened as a pull request on a chosen target; the inference route and /merge are deleted; and the handoff, the branch docs and the operator runbook name /slice.
+- **Gate**: /slice exists with check, build and status; an oversized slice is signed off or refused at the proposal prompt; one real slice has been pushed by a typed grant and opened as a pull request on a chosen target whose CI deploys from a fresh checkout; the inference route and /merge are deleted; and the handoff, the branch docs and the operator runbook name /slice.
 
 **Batch 1** (done) -- Landed: integration-branch admission, one reviewable commit per task, and the branch docs
 
 **Batch 2** (done) -- Closed: the retired ref-land script's deletion, and the handoff task that closed unrevised
 
-**Batch 3** -- Build /slice and bind the push grant; the build closes only on an operator-opened request (1/2 done)
+**Batch 3** -- Close the built /slice: the work is merged, so this is a forced close, not fresh work (1/2 done)
 
 ```
-/orchestrate 699
-699 PARTIAL         slice_command_build
+/orchestrate 699 --implement
+699 PARTIAL         slice_command_build   <- built, pushed and merged as a request; what is owed is the status close, not more build
 700 done            bind_push_grant_to_pushed_ref
 ```
 
-**Batch 4** -- Then the interactive size sign-off and the handoff that prints /slice, both behind the build
+**Batch 4** -- Make a slice request reviewable: CI that deploys a fresh checkout, and an honest push summary
+
+```
+/orchestrate 708, 707
+707 ready           Fix the remote-ref probe in the /please confirmation summary   <- the absent-ref fallback never fires, so the pre-push summary shows a meaningless remote SHA
+708 ready           CI deploy fails because .claude-extensions.json declares absolute source_dir ...   <- CI's deploy step has failed eight consecutive runs, the slice branch among them, so every request opens red
+```
+
+**Batch 5** -- Settle the command surface first, then narrow the handoff to print the line it names
 
 ```
 /orchestrate 705, 702
-702 blocked:699     narrow_handoff_to_print_slice
+702 blocked:699,705 narrow_handoff_to_print_slice
 705 blocked:699     slice_size_signoff_at_proposal_prompt
 ```
 
-**Batch 5** -- Delete the inference route, then /merge -- only once /slice has opened a real request
+**Batch 6** -- Delete the inference route, then /merge -- the request /merge waited on now exists
 
 ```
 /orchestrate 703, 704
@@ -55,14 +63,14 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 704 blocked:699,702,703  remove_merge_command
 ```
 
-**Batch 6** -- Declare generated paths, so a slice diff reads and its size bar counts hand-written lines
+**Batch 7** -- Declare generated paths, so a slice diff reads and its size bar counts hand-written lines
 
 ```
 /orchestrate 655
 655 blocked:513,553 Declare generated paths so they collapse in review   <- until this lands the size bar miscounts wherever generated files ride in a slice
 ```
 
-**Batch 7** -- Last: doc parity, redeploy and the runbook, proven by a slice opened in a second repo
+**Batch 8** -- Last: doc parity, redeploy and the runbook, proven by a slice opened in a second repo
 
 ```
 /orchestrate 694
@@ -505,7 +513,7 @@ Run each batch in its own worktree off its own batch branch so concurrent dispat
 - `validate-state.sh --deep` — measure before your work too; today's baseline is 0 failed, 10 warnings (2026-11-24).
 - `verify-deploy.sh --skip-slow` — before and after, and compare. **Never concurrently with the battery.** A standing red is not permission to ignore a new one.
 - To tell a working dispatch from a stranded one, read artifact mtimes and live child processes. Absent `.orchestrator-handoff.json` is NOT a stall signal — research never writes one.
-- Edges go through `state-write.sh`, acyclicity confirmed afterwards by `validate-state.sh --deep`. `--depends-on-add` cannot reach a `not_started` task, and there is no edge-removal flag at all.
+- Edges go through `update-task-status.sh preflight <N> edge_only $SID --depends-on-add="[M]"` -- array form, and the `edge_only` arm resolves to `not_started`, so it fits exactly a `not_started` task. Confirm acyclicity after with `validate-state.sh --deep`. No edge-removal flag exists.
 - If a dead owner holds `specs/.gate-lock`, release it by its own token (`task-lock.sh gate-release <token>`). Gate 8 now traps `INT`/`TERM`/`HUP`, so only `SIGKILL` leaks it, self-healing after 1800 s.
 - **Batch of one.** One engine; single-task is a batch of one. Team mode deleted; hard mode kept, per-invocation.
 - **The orchestrator never asks and never decides.** Only an agent-surfaced `user_decision` reaches the user, once, at cycle end. `blocking: false` proceeds on the agent's recommendation.
