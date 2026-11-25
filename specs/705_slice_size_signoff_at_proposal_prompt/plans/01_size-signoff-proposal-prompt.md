@@ -258,32 +258,32 @@ enumeration exists; if one does, update it in this same phase rather than deferr
 
 ---
 
-### Phase 3: Redeploy and verify end to end [NOT STARTED]
+### Phase 3: Redeploy and verify end to end [COMPLETED]
 
 **Goal**: The deployed `.claude/commands/slice.md` carries both edits, the command suite is green
 against the source store, and the doc/task-reference gate subset passes against a freshly
 deployed tree.
 
 **Tasks**:
-- [ ] Re-run the command suite directly against the source store, bypassing
+- [x] Re-run the command suite directly against the source store, bypassing
       `verify-touched.sh`'s deployed-mirror resolution entirely:
-      `bash agent-system/extensions/core/scripts/tests/test-slice-series.sh`.
-- [ ] Redeploy using the bounded-wait idiom (`context/patterns/external-process-wait.md` Rule 1):
+      `bash agent-system/extensions/core/scripts/tests/test-slice-series.sh`. *(completed: 45 passed, 0 failed)*
+- [x] Redeploy using the bounded-wait idiom (`context/patterns/external-process-wait.md` Rule 1):
       `timeout 540 bash .claude/scripts/deploy-headless.sh`, with the Bash tool timeout set to
-      600000.
-- [ ] Confirm the deployed copy actually carries the change — the deploy is not trusted on sight:
+      600000. *(completed: exit 0, RESULT=landed_verify_clean)*
+- [x] Confirm the deployed copy actually carries the change — the deploy is not trusted on sight:
       `grep -c unmeasured .claude/commands/slice.md` returns 0, and
       `grep -n "adjust bar" .claude/commands/slice.md` shows the inserted option, handler, and
-      footer.
-- [ ] Run the scoped touched-path check, which is this phase's own in-dispatch obligation under
+      footer. *(completed)*
+- [x] Run the scoped touched-path check, which is this phase's own in-dispatch obligation under
       `/orchestrate`:
       `bash /home/benjamin/.config/nvim/.claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`.
       `TARGET` must be the repository root (the directory holding `.claude-extensions.json`) and
       never `<source_dir>`, which has no `.claude/` subdirectory and would make gate 0 exit 2
-      before gate selection is consulted.
-- [ ] Record in the phase's verification notes that the **complete** gate set is deferred to the
+      before gate selection is consulted. *(completed: both gates ran, not SKIPped, clean)*
+- [x] Record in the phase's verification notes that the **complete** gate set is deferred to the
       orchestration close (`context/contracts/batch-gate-stage.md`) and was not independently run
-      here.
+      here. *(completed: recorded in progress/phase-3-progress.json verification_notes)*
 
 **Timing**: 0.5 hours
 

@@ -1,0 +1,17 @@
+{
+  "phase": 3,
+  "phase_name": "Redeploy and verify end to end",
+  "started_at": "2026-11-25T17:56:00Z",
+  "last_updated": "2026-11-25T18:05:00Z",
+  "objectives": [
+    {"id": 1, "description": "Run command suite directly against the source store (bypass verify-touched.sh mirror resolution)", "status": "done", "files_touched": [], "note": "45 passed, 0 failed, matching plan hypothesis exactly"},
+    {"id": 2, "description": "Redeploy via deploy-headless.sh with bounded-wait idiom", "status": "done", "files_touched": [], "note": "deploy-headless.sh exit 0, RESULT=landed_verify_clean, within 540s bound"},
+    {"id": 3, "description": "Confirm deployed copy carries both edits (unmeasured=0, adjust bar present)", "status": "done", "files_touched": [".claude/commands/slice.md"], "note": "deployed copy is a regenerated artifact, not hand-edited; confirmed via grep"},
+    {"id": 4, "description": "Run scoped touched-path gate subset (verify-deploy.sh --only-gate 3,4)", "status": "done", "files_touched": [], "note": "both gates ran (not SKIPped) and passed clean post-redeploy"},
+    {"id": 5, "description": "Record full gate set deferral to batch close in verification notes", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 5,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "verification_notes": "Batch Gate Deferral directive (dispatch .dispatch/6.md) applies to this phase, which declares Verification Tier: full. Discharged against the scoped tier (verify-deploy.sh --only-gate 3,4 --skip-slow) instead of running the complete gate set independently in this dispatch. The complete gate set is deferred to the once-per-invocation batch-level stage at orchestration close, per context/formats/plan-format.md's Batch-aware deferral subsection and context/contracts/phase-closure.md's no-promotion-without-evidence carve-out. test-slice-series.sh (45 passed, 0 failed) was run directly against the source store, not deferred, since it is this phase's own command-suite regression check, not a repo-wide gate."
+}
