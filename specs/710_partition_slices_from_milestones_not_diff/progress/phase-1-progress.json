@@ -1,0 +1,18 @@
+{
+  "phase": 1,
+  "phase_name": "Milestone member file-scope union helper",
+  "started_at": "2026-11-25T19:30:00Z",
+  "last_updated": "2026-11-25T19:40:00Z",
+  "objectives": [
+    {"id": 1, "description": "Run pre-edit baseline for test-milestone-maturity-lib.sh", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Add milestone_maturity_member_file_scope to milestone-maturity-lib.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh"]},
+    {"id": 3, "description": "Mirror degradation contract (missing/unparseable inputs degrade to empty output, zero return)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh"]},
+    {"id": 4, "description": "Guard empty-string-under-set -u hazard (no ${1:?} form)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh"]},
+    {"id": 5, "description": "Extend header API block with the new function's contract", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh"]},
+    {"id": 6, "description": "Add six union test cases to test-milestone-maturity-lib.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh"]},
+    {"id": 7, "description": "Re-run suite, confirm pre-existing cases plus new cases pass", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 7,
+  "approaches_tried": [],
+  "handoff_count": 0
+}

@@ -292,6 +292,99 @@ else
   fail "evaluate: an unparseable state file should degrade gracefully, not kill the caller"
 fi
 
+# ─── Case group 9: milestone_maturity_member_file_scope -- the union helper ───────────────────
+info "=== Case group 9: milestone_maturity_member_file_scope ==="
+
+# Union across two batches of one milestone, each batch contributing a distinct member.
+STATE_9='{
+  "active_projects": [
+    {"project_number": 60, "status": "completed", "file_scope": ["a.sh", "b.sh"]},
+    {"project_number": 61, "status": "completed", "file_scope": ["c.sh"]}
+  ],
+  "roadmap_milestones": [
+    {"id": "M9A", "progress": {"status": "active"},
+     "batches": [{"task_ids": [60]}, {"task_ids": [61]}]}
+  ]
+}'
+read -r S9 A9 < <(write_fixture case9 "$STATE_9")
+fs9="$(milestone_maturity_member_file_scope "$S9" "$A9" "M9A" | tr '\n' ' ')"
+if [ "$fs9" = "a.sh b.sh c.sh " ]; then
+  pass "member_file_scope: unions file_scope across two batches' members, sorted"
+else
+  fail "member_file_scope: expected 'a.sh b.sh c.sh ', got '$fs9'"
+fi
+
+# Deduplication of a path declared by two members.
+STATE_9B='{
+  "active_projects": [
+    {"project_number": 62, "status": "completed", "file_scope": ["shared.sh", "only62.sh"]},
+    {"project_number": 63, "status": "completed", "file_scope": ["shared.sh"]}
+  ],
+  "roadmap_milestones": [
+    {"id": "M9B", "progress": {"status": "active"}, "batches": [{"task_ids": [62, 63]}]}
+  ]
+}'
+read -r S9B A9B < <(write_fixture case9b "$STATE_9B")
+fs9b="$(milestone_maturity_member_file_scope "$S9B" "$A9B" "M9B" | tr '\n' ' ')"
+if [ "$fs9b" = "only62.sh shared.sh " ]; then
+  pass "member_file_scope: deduplicates a path declared by two members"
+else
+  fail "member_file_scope: expected deduped 'only62.sh shared.sh ', got '$fs9b'"
+fi
+
+# An archived member (absent from active_projects) still contributes its file_scope.
+STATE_9C='{
+  "active_projects": [],
+  "roadmap_milestones": [
+    {"id": "M9C", "progress": {"status": "active"}, "batches": [{"task_ids": [64]}]}
+  ]
+}'
+ARCHIVE_9C='{"completed_projects": [{"project_number": 64, "status": "completed", "file_scope": ["archived.sh"]}], "archived_projects": [], "abandoned_projects": []}'
+read -r S9C A9C < <(write_fixture case9c "$STATE_9C" "$ARCHIVE_9C")
+fs9c="$(milestone_maturity_member_file_scope "$S9C" "$A9C" "M9C" | tr '\n' ' ')"
+if [ "$fs9c" = "archived.sh " ]; then
+  pass "member_file_scope: an archived member (absent from active_projects) contributes its file_scope"
+else
+  fail "member_file_scope: expected 'archived.sh ' from the archived member, got '$fs9c'"
+fi
+
+# A member with absent or empty file_scope contributes nothing (no error, no null entry).
+STATE_9D='{
+  "active_projects": [
+    {"project_number": 65, "status": "completed"},
+    {"project_number": 66, "status": "completed", "file_scope": []},
+    {"project_number": 67, "status": "completed", "file_scope": ["d.sh"]}
+  ],
+  "roadmap_milestones": [
+    {"id": "M9D", "progress": {"status": "active"}, "batches": [{"task_ids": [65, 66, 67]}]}
+  ]
+}'
+read -r S9D A9D < <(write_fixture case9d "$STATE_9D")
+fs9d="$(milestone_maturity_member_file_scope "$S9D" "$A9D" "M9D" | tr '\n' ' ')"
+if [ "$fs9d" = "d.sh " ]; then
+  pass "member_file_scope: a member with absent or empty file_scope contributes nothing"
+else
+  fail "member_file_scope: expected only 'd.sh ' from the one member with a non-empty file_scope, got '$fs9d'"
+fi
+
+# An unknown milestone id yields empty output and exit 0.
+out9e="$(milestone_maturity_member_file_scope "$S9D" "$A9D" "M_UNKNOWN")"
+rc9e=$?
+if [ -z "$out9e" ] && [ "$rc9e" -eq 0 ]; then
+  pass "member_file_scope: an unknown milestone id yields empty output and exit 0"
+else
+  fail "member_file_scope: expected empty output and exit 0 for an unknown milestone id, got '$out9e' (rc=$rc9e)"
+fi
+
+# A missing state file yields empty output and exit 0.
+out9f="$(milestone_maturity_member_file_scope "$TOP_WORKDIR/does-not-exist.json" "$A9D" "M9D")"
+rc9f=$?
+if [ -z "$out9f" ] && [ "$rc9f" -eq 0 ]; then
+  pass "member_file_scope: a missing state file yields empty output and exit 0"
+else
+  fail "member_file_scope: expected empty output and exit 0 for a missing state file, got '$out9f' (rc=$rc9f)"
+fi
+
 echo
 echo "========================================"
 echo "test-milestone-maturity-lib.sh Summary"

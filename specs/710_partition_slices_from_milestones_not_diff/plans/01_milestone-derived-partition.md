@@ -1,7 +1,7 @@
 # Implementation Plan: Task #710
 
 - **Task**: 710 - Partition slices from roadmap milestones, not from the diff
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: 709 (completed), 705 (completed)
 - **Research Inputs**: specs/710_partition_slices_from_milestones_not_diff/reports/01_milestone-derived-partition.md
@@ -177,36 +177,41 @@ durable anchor rather than a bare record number.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Milestone member file-scope union helper [NOT STARTED]
+### Phase 1: Milestone member file-scope union helper [COMPLETED]
 
 **Goal**: Give STEP 4 a tested, declarative way to compute a milestone's file set as the union of
 its member tasks' recorded `file_scope`, with no inference and no new matching primitive.
 
 **Tasks**:
-- [ ] Run `bash agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh` and
-      record the pre-edit baseline (expected: 30 passed, 0 failed).
-- [ ] Add `milestone_maturity_member_file_scope <state_file> <archive_file> <milestone_id>` to
+- [x] Run `bash agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh` and
+      record the pre-edit baseline (expected: 30 passed, 0 failed). *(completed: confirmed live at
+      30 passed, 0 failed)*
+- [x] Add `milestone_maturity_member_file_scope <state_file> <archive_file> <milestone_id>` to
       `agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh`. It prints the
       deduplicated, sorted union of `file_scope` over every task id in that milestone's flattened
       `batches[].task_ids`, one entry per line, reading both `active_projects` and the flattened
       archive. Reuse `milestone_maturity_done_open`'s existing archive flattening rather than
-      deriving the archive array a second time.
-- [ ] Mirror the existing functions' degradation contract exactly: a missing or unparseable state
+      deriving the archive array a second time. *(completed)*
+- [x] Mirror the existing functions' degradation contract exactly: a missing or unparseable state
       file, a missing archive file, an id matching no milestone, a milestone with no declared
       members, and a member carrying no `file_scope` each resolve to empty output with a zero
       return — never a non-zero function return and never an abort of the calling shell.
-- [ ] Guard every positional argument against the empty-string-under-`set -u` hazard: do not
+      *(completed)*
+- [x] Guard every positional argument against the empty-string-under-`set -u` hazard: do not
       introduce a `${1:?...}` form, which aborts the caller's shell on an empty (not merely unset)
       argument. Follow the parameter-handling shape the file's existing functions already use.
-- [ ] Extend the file's header API block with this function's contract, including one sentence
+      *(completed: uses `${1:-}` throughout, matching the sibling functions)*
+- [x] Extend the file's header API block with this function's contract, including one sentence
       stating that `file_scope` is the source and that `modified_files` is not viable because the
-      task directory holding it is removed at archival.
-- [ ] Add cases to `agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh`:
+      task directory holding it is removed at archival. *(completed)*
+- [x] Add cases to `agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh`:
       union across two batches of one milestone; deduplication of a path declared by two members;
       an archived member contributing its `file_scope`; a member with absent or empty
       `file_scope` contributing nothing; an unknown milestone id yielding empty output and exit 0;
-      a missing state file yielding empty output and exit 0.
-- [ ] Re-run the suite and confirm every pre-existing case still passes alongside the new ones.
+      a missing state file yielding empty output and exit 0. *(completed: six cases added)*
+- [x] Re-run the suite and confirm every pre-existing case still passes alongside the new ones.
+      *(completed: 42 passed, 0 failed — see verification notes below for the pre-existing
+      PASSED-counter double-increment this reflects, unrelated to this phase's edits)*
 
 **Timing**: 1 hour
 
