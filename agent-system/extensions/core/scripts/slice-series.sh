@@ -6,7 +6,7 @@
 # replay, gh, or glab. Grepping this file for any of those strings (outside this header)
 # returns nothing; the test suite asserts it over the script's non-comment lines.
 #
-# SUBCOMMANDS (exactly four; any other argument, including none, is a named refusal)
+# SUBCOMMANDS (exactly five; any other argument, including none, is a named refusal)
 # -------------------------------------------------------------------------------------
 #   check <document-path|->    Validates a series document without writing anything:
 #                               (a) the target is an ancestor of the work ref; (b) every path
@@ -38,6 +38,14 @@
 #                               slices[].state: "merged" means covered, nothing else does. Prints
 #                               one line and performs no git resolution and no write -- a pure
 #                               read-only report, like `status`.
+#   abandon <document-path>    Deletes the series document and every local ref it records,
+#                               printing one line per removal (each ref name, then the document
+#                               path). Refuses (33) and deletes nothing at all if any slice has a
+#                               remote ref in the local ref database or a recorded request_url --
+#                               that case is not purely local, and closing the open request is the
+#                               operator's job, never this script's. Does not accept `-` (32):
+#                               there is no durable path to delete for a document that only ever
+#                               existed on stdin.
 #
 # Every subcommand takes a CANDIDATE-DOCUMENT input: a positional path, or `-` to read the
 # series document from stdin. This is deliberately NOT the durable series path
@@ -102,7 +110,8 @@
 #
 # The pull-request body for slice <id> of series <series id> lives beside the series document
 # at specs/.orchestration/slices/<series id>/<id>.md -- this script never writes outside that
-# directory and the durable series-document path a caller gives it.
+# directory and the durable series-document path a caller gives it, and the only deletion it
+# ever performs (abandon) is confined to that same document path plus the local refs it records.
 #
 # USAGE
 # -----
@@ -110,6 +119,7 @@
 #   slice-series.sh build [--only <id>] <document-path|->
 #   slice-series.sh status <document-path|->
 #   slice-series.sh next <document-path|->
+#   slice-series.sh abandon <document-path>
 #
 # EXIT CODES
 # ----------
@@ -142,6 +152,9 @@
 #                                   had moved since it was read
 #  31   only_slice_unknown         `build --only <id>` named an id not declared in the given
 #                                   document; writes nothing
+#  32   abandon_stdin_unsupported  abandon was given `-`; stdin has nothing on disk to delete
+#  33   abandon_open_request       a slice has a remote ref in the local ref database or a
+#                                   recorded request_url; abandon refuses and deletes nothing
 #
 # REFUSAL CONVENTION (decision: one named reason, one exit code, per class above)
 # -----------------------------------------------------------------------------------
@@ -179,6 +192,7 @@ cd "$PROJECT_ROOT" || exit 1
 ss_usage() {
   echo "Usage: $0 {check|status|next} <document-path|->" >&2
   echo "       $0 build [--only <id>] <document-path|->" >&2
+  echo "       $0 abandon <document-path>" >&2
   exit 2
 }
 
@@ -955,6 +969,60 @@ ss_cmd_next() {
   return 0
 }
 
+# ss_cmd_abandon <document-path> -- deletes a discarded series: every local ref the document
+# records, then the document itself, printing one line per removal. Two explicit passes over
+# the same slice-id list, not one combined check-and-delete loop: pass 1 is read-only and
+# refuses on the first slice carrying an open request (a resolvable remote ref, or a recorded
+# request_url); pass 2 runs only if pass 1 completed clean, so a refusal never leaves an earlier
+# slice's ref deleted out from under a request that is still open. `-` is rejected before
+# anything is loaded -- there is no durable path to delete for a document that only ever existed
+# on stdin. Closing an open request is the operator's job; this script only refuses and names
+# the offending slice, never calls out to a forge.
+ss_cmd_abandon() {
+  local input_path="$1"
+  [ "$input_path" != "-" ] || ss_refuse 32 abandon_stdin_unsupported "abandon requires a document path on disk, not stdin"
+
+  ss_load_document "$input_path"
+
+  local series_id remote
+  series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id')"
+  remote="$(printf '%s' "$SS_DOC" | jq -r '.target.remote // empty')"
+
+  local -a ids
+  mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
+
+  # Pass 1: read-only. Refuses on the first slice that is not purely local.
+  local id
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    local request_url
+    request_url="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .request_url // ""')"
+    if [ -n "$request_url" ]; then
+      ss_refuse 33 abandon_open_request "slice '${id}' has a recorded request_url (${request_url}); close the request before abandoning"
+    fi
+    if [ -n "$remote" ] && git rev-parse -q --verify "refs/remotes/${remote}/slice/${series_id}/${id}" >/dev/null 2>&1; then
+      ss_refuse 33 abandon_open_request "slice '${id}' has a remote ref refs/remotes/${remote}/slice/${series_id}/${id}; close the request before abandoning"
+    fi
+  done
+
+  # Pass 2: every slice cleared pass 1 -- safe to delete.
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    local ref
+    ref="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .ref // ""')"
+    [ -n "$ref" ] || ref="refs/heads/slice/${series_id}/${id}"
+    if git rev-parse -q --verify "$ref" >/dev/null 2>&1; then
+      git update-ref -d "$ref"
+      echo "ABANDON ${id} removed ref=${ref}"
+    else
+      echo "ABANDON ${id} no local ref to remove (${ref})"
+    fi
+  done
+
+  rm -f "$input_path"
+  echo "ABANDON document removed path=${input_path}"
+}
+
 ss_main() {
   local sub="${1:-}"
   case "$sub" in
@@ -985,11 +1053,16 @@ ss_main() {
       [ "$#" -ge 1 ] || ss_usage
       ss_cmd_next "$1"
       ;;
+    abandon)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      ss_cmd_abandon "$1"
+      ;;
     "")
-      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next"
+      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next, abandon"
       ;;
     *)
-      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next"
+      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next, abandon"
       ;;
   esac
 }

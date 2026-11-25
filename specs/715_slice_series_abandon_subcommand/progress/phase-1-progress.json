@@ -1,0 +1,48 @@
+{
+  "phase": 1,
+  "phase_name": "Add the abandon subcommand to slice-series.sh",
+  "started_at": "2026-11-25T23:10:00Z",
+  "last_updated": "2026-11-25T23:20:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Add abandon_stdin_unsupported (32) and abandon_open_request (33) exit-code rows to the header EXIT CODES table",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]
+    },
+    {
+      "id": 2,
+      "description": "Change subcommand count to exactly five and add the abandon bullet",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]
+    },
+    {
+      "id": 3,
+      "description": "Add abandon to the USAGE block and ss_usage() text",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]
+    },
+    {
+      "id": 4,
+      "description": "Extend the never-writes-outside sentence to cover the abandon deletion",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]
+    },
+    {
+      "id": 5,
+      "description": "Add ss_cmd_abandon() with the two-pass discipline (refuse on open request, then delete refs and document)",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]
+    },
+    {
+      "id": 6,
+      "description": "Add the fifth ss_main case arm and update both usage-error messages",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]
+    }
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

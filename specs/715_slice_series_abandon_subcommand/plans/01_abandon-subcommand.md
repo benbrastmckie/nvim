@@ -1,7 +1,7 @@
 # Implementation Plan: Task #715
 
 - **Task**: 715 - Add an abandon subcommand for a discarded slice series
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.25 hours
 - **Dependencies**: 711 (completed), 714 (completed)
 - **Research Inputs**: specs/715_slice_series_abandon_subcommand/reports/01_abandon-subcommand-design.md
@@ -136,32 +136,32 @@ is completed, so this plan's Phase 2 claim on that file has no other open claima
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Add the `abandon` subcommand to `slice-series.sh` [NOT STARTED]
+### Phase 1: Add the `abandon` subcommand to `slice-series.sh` [COMPLETED]
 
 **Goal**: `abandon <document-path>` exists, deletes the document plus every local ref the document
 records while printing each removal, refuses with a named reason and a dedicated exit code in the
 two not-purely-local cases, and leaves the script's header documentation accurate.
 
 **Tasks**:
-- [ ] Add two rows to the header's `EXIT CODES` table, after `31 only_slice_unknown`, keeping the
+- [x] Add two rows to the header's `EXIT CODES` table, after `31 only_slice_unknown`, keeping the
       existing column alignment: `32 abandon_stdin_unsupported` (abandon was given `-`; stdin has
       nothing on disk to delete) and `33 abandon_open_request` (a slice has a remote ref or a
-      recorded `request_url`; abandon refuses and deletes nothing).
-- [ ] Change the header's `SUBCOMMANDS (exactly four; any other argument, including none, is a
+      recorded `request_url`; abandon refuses and deletes nothing). *(completed)*
+- [x] Change the header's `SUBCOMMANDS (exactly four; any other argument, including none, is a
       named refusal)` line to `exactly five`, and add a fifth bullet in the same style as the
       existing four describing `abandon <document-path>`: what it deletes, that it reports each
       removal, that it refuses (33) and deletes nothing if any slice's remote ref exists or carries
-      a `request_url`, and that it does not accept `-` (32).
-- [ ] Add `#   slice-series.sh abandon <document-path>` to the header's `USAGE` block — no `|-`,
-      since stdin is refused.
-- [ ] Extend `ss_usage()`'s printed text with a line for `abandon <document-path>`. Keep the
+      a `request_url`, and that it does not accept `-` (32). *(completed)*
+- [x] Add `#   slice-series.sh abandon <document-path>` to the header's `USAGE` block — no `|-`,
+      since stdin is refused. *(completed)*
+- [x] Extend `ss_usage()`'s printed text with a line for `abandon <document-path>`. Keep the
       existing two-line shape rather than folding `abandon` into the `{check|status|next}`
-      alternation, because `abandon` takes no `-` form.
-- [ ] Re-read the header's "this script never writes outside that directory and the durable
+      alternation, because `abandon` takes no `-` form. *(completed)*
+- [x] Re-read the header's "this script never writes outside that directory and the durable
       series-document path a caller gives it" sentence and confirm it still reads true now that the
       caller-given path can also be deleted; if the implementer judges "writes" misleading for a
-      deletion, extend that one sentence rather than restructuring the paragraph.
-- [ ] Add `ss_cmd_abandon()` after `ss_cmd_next` and before `ss_main`, with a doc comment stating
+      deletion, extend that one sentence rather than restructuring the paragraph. *(completed)*
+- [x] Add `ss_cmd_abandon()` after `ss_cmd_next` and before `ss_main`, with a doc comment stating
       the two-pass discipline and why it is two passes (nothing is removed before every slice has
       cleared the check), that `-` is rejected before anything is loaded, and that an open request
       is the operator's job to close and never this script's. Body per the research report's
@@ -172,18 +172,18 @@ two not-purely-local cases, and leaves the script's header documentation accurat
       a resolvable `refs/remotes/${remote}/slice/${series_id}/${id}`; pass 2 deletes each resolvable
       ref with `git update-ref -d` printing `ABANDON <id> removed ref=<ref>`, prints `ABANDON <id>
       no local ref to remove (<ref>)` when the ref does not resolve, then `rm -f "$input_path"` and
-      `ABANDON document removed path=<path>`.
-- [ ] Compute each slice's ref in pass 2 the same way `build` and `status` do — the document's own
+      `ABANDON document removed path=<path>`. *(completed)*
+- [x] Compute each slice's ref in pass 2 the same way `build` and `status` do — the document's own
       `.slices[].ref`, falling back to `refs/heads/slice/${series_id}/${id}` when empty — so a slice
-      that was never built reports "no local ref to remove" rather than being silently skipped.
-- [ ] Guard the remote probe on a non-empty `target.remote`: a document with `"remote": ""` (the
-      suite's own fixture shape) must reach pass 2, not probe `refs/remotes//slice/...`.
-- [ ] Add the fifth `ss_main` case arm (`abandon) shift; [ "$#" -ge 1 ] || ss_usage;
+      that was never built reports "no local ref to remove" rather than being silently skipped. *(completed)*
+- [x] Guard the remote probe on a non-empty `target.remote`: a document with `"remote": ""` (the
+      suite's own fixture shape) must reach pass 2, not probe `refs/remotes//slice/...`. *(completed)*
+- [x] Add the fifth `ss_main` case arm (`abandon) shift; [ "$#" -ge 1 ] || ss_usage;
       ss_cmd_abandon "$1" ;;`) and update **both** usage-error messages — the `""` arm and the `*)`
-      arm — from `check, build, status, next` to `check, build, status, next, abandon`.
-- [ ] Record, non-fatally, any deviation from the report's recommended body (`issue-record.sh
+      arm — from `check, build, status, next` to `check, build, status, next, abandon`. *(completed)*
+- [x] Record, non-fatally, any deviation from the report's recommended body (`issue-record.sh
       --kind issue --class design-deviation`), so a later reader sees why the shipped function
-      differs from the designed one.
+      differs from the designed one. *(completed)*
 
 **Timing**: 45 minutes
 

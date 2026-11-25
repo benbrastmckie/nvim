@@ -1,5 +1,5 @@
 {
-  "status": "planned",
+  "status": "in_progress",
   "artifacts": [
     {
       "type": "plan",
@@ -8,23 +8,10 @@
     }
   ],
   "metadata": {
-    "session_id": "sess_1795641649_a0c3c1_715",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 2.25,
-    "dependency_waves": 3
+    "session_id": "sess_1795641649_a0c3c1",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "memory_candidates": [
-    {
-      "content": "context/standards/orchestrator-runtime-files.md's per-runtime-file table carries Written-by, Read-by, Cleanup, and Disposition columns whose PROSE has no mechanical consumer -- its only test (test-runtime-file-tracking.sh, Cases 3 and 7) parses exclusively the file's fenced gitignore/gitignore-specs-tree-ignore blocks. So any feature that adds a reader, or adds an explicit cleanup path, to a file this table covers silently falsifies that row with nothing catching the drift. Observed: adding an abandon subcommand to slice-series.sh made the series-document row's 'Never explicitly cleaned up by the script' claim false, and its Read-by column was already stale by one subcommand. Plan-authoring checklist item: when a change adds a reader or a deleter for a runtime file, grep that table for the file's own row and declare it as a touched path.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/715_slice_series_abandon_subcommand/plans/01_abandon-subcommand.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["orchestrator-runtime-files", "doc-drift", "runtime-file-table", "plan-authoring", "coupled-surface"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 715 to execute the plan",
-  "dispatch_seq": 8
+  "dispatch_seq": 9
 }

@@ -72,7 +72,7 @@ next_project_number: 728
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
-715 [PLANNED] — Add an abandon subcommand for a discarded slice series
+715 [IMPLEMENTING] — Add an abandon subcommand for a discarded slice series
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
     └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
@@ -817,7 +817,7 @@ Flipping the .gitignore is part of the work, not a precondition someone else doe
 ---
 
 ### 715. Add an abandon subcommand for a discarded slice series
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 711, Task 714
