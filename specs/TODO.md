@@ -337,6 +337,57 @@ The inversion also DELETES machinery rather than adding it. Feature-detection he
 
 A check run on a real series proposing exactly one slice per covered milestone, with the slice's file set equal to the union of its members' recorded scope; a path touched by no task appearing in the output as a named defect rather than inside any slice; no feature-detection heuristic remaining in the proposal path.
 
+=== ALSO OWNED: DEMOTE THE OVER-BAR REFUSAL TO AN ADVISORY SIGN-OFF ===
+
+This item is owned here rather than by 705 because the inversion above is what makes the refusal
+wrong, and because both affected files are already in this record's file_scope. 705 builds the
+interactive sign-off affordance at the proposal prompt and carries no refusal premise of its own;
+it needs no change. The edge 710 -> 705 orders them correctly: the affordance lands first, then
+this record removes the refusal that would make the affordance moot.
+
+THE DEFECT. An over-bar slice carrying no declared over_bar_reason currently refuses, and the
+refusal is document-wide rather than row-scoped:
+
+  - scripts/slice-series.sh, the over_bar_no_reason arm of the bar check: ss_refuse with exit
+    code 28, which aborts the WHOLE document from both check and build -- there is no
+    "build everything else anyway" outcome.
+  - commands/slice.md, STEP 4's refusal-reason list: states that a row over the bar with no
+    reason "blocks approval entirely until resolved", renders it as OVER, NO REASON: will not
+    build, and withholds the approve option until the operator has revised it away.
+
+Under a path-shaped partition that was defensible: the operator chose the grouping, so an
+unannotated oversized group was an authoring mistake worth blocking on. Under the
+milestone-derived partition this record lands, it is not. The milestone declares the boundary
+before any measurement exists, so a milestone whose member tasks legitimately include a generated
+tree with no declared reason makes the ENTIRE work branch uncuttable until someone annotates it.
+A measured run of the path-shaped partition produced exactly this shape: a single generated-tree
+row carrying 320,892 added lines across 975 files.
+
+WHAT CHANGES. The over-bar-without-reason condition becomes advisory, not refusing:
+
+1. The bar check stops refusing on this condition. Exit code 28 and its over_bar_no_reason
+   identifier are retained in the script's documented exit table as a no-longer-emitted code
+   rather than renumbered, so the suite and any caller reading the table stay valid; state in the
+   header that nothing emits it.
+2. check and build both report the condition per-row and proceed. An over-bar row with no
+   declared reason builds exactly as any other row does.
+3. The proposal prompt surfaces it for sign-off instead of withholding approval. The row renders
+   with its measured figures and an explicit over-bar marker, and the operator signs off through
+   the same STEP 4 affordance 705 lands -- never a separate prompt, and never a withheld approve
+   option.
+4. The over_bar_reason vocabulary (single_file, generated_tree) is retained as the declared
+   justification a row carries INTO the sign-off, documenting why a row is large. It stops being
+   an exemption from a refusal, because there is no longer a refusal to be exempt from.
+
+NOT IN SCOPE HERE. No change to 705's file_scope and no change to 705 itself. No new bar source
+and no measurement -- the bar stays the shipped default. The bar's own numbers are not changed by
+this record.
+
+VERIFY BY. A series document whose milestone-derived row is over the bar and declares no
+over_bar_reason passing check, building, and reaching the proposal prompt with the row marked for
+sign-off; the suite's existing over_bar_no_reason coverage updated to assert the advisory outcome
+rather than exit 28; and the exit table naming 28 as retained-but-unemitted.
+
 ---
 
 ### 709. Declare the work branch and its maturity predicate
