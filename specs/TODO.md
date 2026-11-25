@@ -1,5 +1,5 @@
 ---
-next_project_number: 707
+next_project_number: 709
 ---
 
 # TODO
@@ -13,9 +13,9 @@ next_project_number: 707
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,590,599,613,618,629,631,632,640,646,663,664,665,671,674,679,680,684,686,689,696,699 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,702,705,706 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,684,699 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,588,594,609,703 | 439,479,491,509,533,552,556,570,577,593,702 | core-agent-system, orchestrator, agent-system |
+| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,699,707,708 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,702,705,706 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,684,699 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,472,480,492,513,561,576,588,590,594,609,665,674,703 | 439,479,491,509,512,533,552,556,570,577,593,664,702,706 | core-agent-system, orchestrator, agent-system |
 | 4 | 473,501,518,581,595,641,704 | 454,472,492,539,561,580,594,703 | core-agent-system, file-scope-lifecycle, orchestrator, ... |
 | 5 | 524,571,596,642,688,694 | 501,518,595,641,704 | core-agent-system, orchestrator, agent-system |
 | 6 | 536 | 524 | agent-system |
@@ -55,19 +55,21 @@ next_project_number: 707
   └─ 581 [NOT STARTED] — Extract one shared AskUserQuestion option renderer and adopt... (see above)
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
-590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
+  └─ 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
 613 [NOT STARTED] — Make session liveness distinguish a dead same-process session...
 618 [NOT STARTED] — Determine what leaves files in the working tree and give...
 646 [NOT STARTED] — Decide and implement how .return-meta.json's status...
-664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
 680 [NOT STARTED] — Fix gate-cache-lib.sh so verify-deploy.sh --skip-unchanged...
 684 [NOT STARTED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
+    └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 699 [PARTIAL] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
     └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
       └─ 704 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 705 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
+708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -111,9 +113,7 @@ next_project_number: 707
 ### Orchestrator
 
 514 [NOT STARTED] — Convergence guard blind to zero-dispatch cycles
-665 [NOT STARTED] — Record the last dispatching orchestration batch in a...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
-674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 689 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 696 [NOT STARTED] — Narrow the orchestration batch-gate stage's own verify-deploy...
@@ -123,6 +123,8 @@ next_project_number: 707
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
   └─ 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
     └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
+665 [NOT STARTED] — Record the last dispatching orchestration batch in a...
+674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 688 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 694 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 
@@ -179,6 +181,94 @@ next_project_number: 707
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
 
 ## Tasks
+
+### 708. CI deploy fails because .claude-extensions.json declares absolute source_dir paths
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). NOTE THE EXCEPTION THIS RECORD CARRIES: <project-root>/.claude-extensions.json is itself a tracked, committed, repo-root declaration file, NOT part of the deploy artifact and NOT under agent-system/**; it is a legitimate direct edit target. REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== THE OBSERVED FAILURE ===
+
+The full-gate-suite GitHub Actions workflow has failed on six consecutive runs. Its "Deploy .claude/ from the source store" step runs:
+
+  bash agent-system/extensions/core/scripts/deploy-headless.sh --minimal-init "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE"
+
+and fails in under 12 seconds with:
+
+  [deploy-headless] deploy-lock: acquired (this invocation, pid NNNN)
+  ERROR: headless deploy failed.
+  DEPLOY_ERROR bootstrap: Extension not found: core
+  [deploy-headless] RESULT=not_landed
+  ##[error]Process completed with exit code 2.
+
+The failure is present at the current remote default-branch tip and is NOT caused by any recently merged work; it reproduces identically on an ordinary branch run and on a pull-request run.
+
+=== ROOT CAUSE, VERIFIED ===
+
+The tracked, committed .claude-extensions.json declares every extension's source_dir as an ABSOLUTE path rooted at the operator's own home directory. Measured against the repository as committed, all eight declared extensions (core, nvim, approvals, sapience, email, nix, lean, literature) carry a source_dir of the form:
+
+  /home/benjamin/.config/nvim/agent-system/extensions/<name>
+
+A GitHub Actions runner checks the repository out at /home/runner/work/<repo>/<repo>, where no such path exists. The bootstrap therefore resolves core's source_dir to a nonexistent directory and reports "Extension not found: core" -- the first extension it needs. Every other declared extension would fail the same way; core is simply reached first. This makes the declaration file unusable in ANY checkout whose path differs from the authoring machine's, which is every CI runner, every fresh clone at a different path, and every second working tree.
+
+=== WHAT THIS RECORD OWNS ===
+
+Make extension source_dir resolution independent of the absolute path the repository happens to be checked out at, so a fresh checkout at an arbitrary path deploys cleanly. Two shapes are available and the plan must choose ONE and record why, rather than building both:
+
+(a) Store source_dir repo-root-relative in the declaration (e.g. agent-system/extensions/core) and have the resolver join it against the project root it is already given. This changes the declaration's own schema and every consumer that reads source_dir.
+
+(b) Keep the declaration's existing field shape but have the resolver accept and normalise a relative form, treating an absolute path as a legacy input that still resolves when it exists. This is additive at the resolver and avoids touching consumers.
+
+Shape (b) is the smaller change and is the suggested starting point, but the choice belongs to the plan after it has enumerated the consumers.
+
+ENUMERATE THE CONSUMERS BEFORE CHOOSING. source_dir is read in more places than deploy-headless.sh: the source-store/deploy-boundary rule's own resolution procedure instructs agents to read .extensions.<name>.source_dir, and rules plus context standards document that procedure in prose. The plan must build the consumer list mechanically (search the source store for source_dir and for .claude-extensions.json) and state which consumers each shape would require editing. The 2026-11-24 observation that the field is absolute in all eight extensions is to be re-measured by this record's own research, not carried.
+
+A SECOND, SEPARATE OBSERVATION -- DO NOT FIX IT HERE. The working tree's uncommitted .claude-extensions.json differs from the committed copy by 1748 insertions and 1747 deletions on a 3495-line file: a near-total reflow with almost no semantic change, consistent with a machine regeneration that does not preserve key ordering. That churn pollutes every future diff and review slice of this file. It is a real problem and it is NOT this record's work; note it for a separate record rather than folding it in, since fixing generation-order stability is a different change in a different place from fixing path resolution.
+
+=== VERIFY BY ===
+
+deploy-headless.sh --minimal-init succeeding against a checkout at a path that is NOT the authoring machine's -- demonstrated by deploying into a temporary clone or worktree at an unrelated path, not merely by reasoning about it; the full-gate-suite workflow reaching a green deploy step on a real run (the gate suite's own subsequent results are outside this record, which owns only the deploy step's success); deploy-headless.sh reporting a clean verify in the ordinary local case, confirming no regression for the authoring machine's own absolute-path layout.
+
+---
+
+### 707. Fix the remote-ref probe in the /please confirmation summary
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== WHAT THIS RECORD OWNS: THE REMOTE-SHA PROBE IN /please's PRE-PUSH SUMMARY ===
+
+commands/please.md's STEP 2 ("Show the Exact Command and Its Effect") carries a copyable bash snippet that computes the state shown to the operator immediately before an irreversible push. One line of it is wrong:
+
+  remote_sha="$(git rev-parse "${remote}/${ref}" 2>/dev/null || echo "(does not exist on remote)")"
+
+When the remote ref does NOT exist, `git rev-parse <name>` echoes its own argument and exits 0, so the `|| echo` fallback never fires and the summary displays the literal ref name in the Remote SHA field. Observed live: pushing a newly built slice ref printed `Remote SHA:   origin/slice/<series>/<id>` where it should have printed the stated not-on-remote fallback. The operator was shown a plausible-looking but meaningless SHA field in the one surface whose entire purpose is to let them check an irreversible action before confirming it.
+
+THE FIX. Use the verify form, which exits non-zero and prints nothing when the ref is absent:
+
+  remote_sha="$(git rev-parse -q --verify "${remote}/${ref}" 2>/dev/null || echo "(does not exist on remote)")"
+
+THE SECOND, COUPLED DEFECT IN THE SAME SNIPPET. The commits-ahead line immediately below it:
+
+  commit_count="$(git rev-list --count "${remote}/${ref}..${ref}" 2>/dev/null || echo unknown)"
+
+degrades to the bare word `unknown` in exactly the same absent-remote-ref case, which is the COMMON case for a first push of a new branch -- not an error condition. `unknown` reads as a failure when the truth is simply "this branch is new". State a proper new-branch case instead: when the remote ref is absent, report the count against the push's own base (for a slice, its recorded base_commit; in general, the merge-base or the configured upstream) and label it as a new branch, or print an explicit new-branch line in place of the ahead-count. Decide which in the plan; the requirement is that a first push never shows the word `unknown` where a true, useful figure is available.
+
+VERIFY BOTH DIRECTIONS. A fix that only exercises the absent case is half-tested. The research/plan must establish, and the implementation must demonstrate, correct output for BOTH: (a) a ref absent on the remote (new branch), and (b) a ref present on the remote (ordinary subsequent push, including the force-with-lease path). Case (b) is where `-q --verify` must be confirmed NOT to have changed existing behaviour.
+
+SCOPE DISCIPLINE. This is a doc-only correction to one snippet in one command file. It does NOT touch hooks/please-grant.sh, scripts/git-push-granted.sh, scripts/lib/push-grant-lib.sh, or any suite asserting grant minting or consumption -- those surfaces are correct and are owned by other records. Do not widen into them. Whether commands/please.md's line count moves enough to require an index-entries.json reconciliation is a question for research: include that file in territory only if generate-context-line-counts.sh --check actually reports drift, and note that index-entries.json is shared territory with other open records, so adding it needs a sequencing edge rather than a silent claim.
+
+=== VERIFY BY ===
+
+A reading of the corrected snippet confirming the fallback fires on an absent ref and that no first push can display `unknown` as its ahead-count; the doc/task-reference gate subset clean (confirm the current gate numbering in research rather than trusting a carried number); generate-context-line-counts.sh --check clean; deploy-headless.sh reporting a clean verify. Note that verify-touched.sh resolves run-all.sh from the deployed .claude/ mirror in preference to the source store, so a pre-redeploy gate run silently tests stale code -- redeploy first, or run suite files directly against the source store.
+
+---
 
 ### 706. Delete memory extension and repoint refs
 - **Status**: [NOT STARTED]
@@ -751,7 +841,7 @@ What this changes here, and what it does not:
 - **Held**: 2026-11-23
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 673
+- **Dependencies**: Task 664, Task 673
 
 **Description**: Build batch worktree cleanup, retention on partial batches, and orphan reporting in /refresh
 
@@ -871,7 +961,7 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 697
+- **Dependencies**: Task 697, Task 702
 
 **Description**: Record the last dispatching orchestration batch in a displaced "Previous work" section of the generated roadmap
 
@@ -942,7 +1032,7 @@ A dispatching /orchestrate invocation that completes a task leaves exactly one "
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 586
 
 **Description**: Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test litter
 
@@ -2494,7 +2584,7 @@ RE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-lay
 - **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 512, Task 706
 - **Parent**: Task 587
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
