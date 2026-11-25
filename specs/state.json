@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 709,
+  "next_project_number": 714,
   "active_projects": [
     {
       "project_number": 706,
@@ -19080,6 +19080,831 @@
       "project_number": 708,
       "audit_override": "Backlog reconciliation was run upstream by skill-meta via scripts/audit-task-proposals.sh over both proposals before this write; its verdict document was relayed to this writer as a prose summary rather than as the NDJSON --audit-verdict schema, so it is recorded here verbatim as an explicit override instead of being re-synthesized into verdict objects. Summary as relayed: Proposal please_confirm_remote_ref_probe: 0 overlaps-open, 0 shared paths, verdict counts {scope-blind:47, duplicate-of-open:7, covered-by-closed:43}; no duplicate scored >= 0.50 semantic. Proposal ci_absolute_source_dir_breaks_deploy: 0 overlaps-open, 0 shared paths, verdict counts {duplicate-of-open:62, scope-blind:45, covered-by-closed:156}; 27 duplicate-of-open verdicts scored >= 0.50 semantic but ALL carry shared_paths=none, indicating diffuse semantic similarity across a large corpus rather than real duplication. The two closest were read in full and rejected as non-duplicates: migrate_mis_sited_agent_system_tasks (0.688) moves task records between repositories and shares no file; repo_specific_content_in_shared_source_store (0.542) concerns repo-specific CONTEXT DOCUMENTS leaking into the formal/lean extensions, with file_scope limited to formal/lean context docs plus plan-file-scope-harvest.sh and no overlap with .claude-extensions.json or deploy-headless.sh. Both proposals are genuinely new.",
       "roadmap_annotation": "CI's deploy step has failed eight consecutive runs, the slice branch among them, so every request opens red"
+    },
+    {
+      "project_number": 709,
+      "project_name": "declare_work_branch_and_maturity_predicate",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Declare the work branch and its maturity predicate",
+      "description": "SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== WHY THIS WORK EXISTS (shared across this batch) ===\n\nThe intended lifecycle is: declare goals and milestones in specs/state.json -> build toward them on a long-lived work branch, committing freely and never pushing -> when the branch is a mature collection of features, cut it into FEATURE-shaped pull requests -> submit them one at a time until every piece of the branch's work is covered. Stages 1-3 are measured to exist and work today (primary_goals/roadmap_milestones/roadmap_context plus /roadmap and the generated ROADMAP.md; /orchestrate plus orchestrate-suggest-next-batch.sh --next-batch; pr-prohibition.md plus /please). The gap is entirely stage 4 (the cut) and stage 5 (coverage and termination). This record owns one piece of that gap and nothing in stages 1-3.\n\n=== BATCH TERRITORY ===\n\nEvery member of this batch claims commands/slice.md and/or scripts/slice-series.sh. The overlap is heavy and deliberate: the batch is ONE batch serialized at width 1 by the internal edges each record declares, never a parallel fan-out (context/patterns/batch-orchestration-guardrails.md, \"Batching Is the Default\"). A dispatch that runs two members concurrently has misread the batch.\n\n=== WHAT THIS RECORD OWNS ===\n\nDeclare the work branch and a computable maturity predicate for it, so /slice has an admission check and will refuse to propose a series at all against a branch that is not ready to cut.\n\nTwo declarations land in specs/state.json:\n\n(a) integration_branch -- the repository's long-lived work branch by name. commands/slice.md ALREADY references \"a repository that declares integration_branch\", so half of this vocabulary is landed in prose with nothing behind it. Close that gap: define the field, its shape, and its single reader.\n\n(b) A \"ready to cut\" maturity predicate, computable from state.json alone, holding when every member task of the candidate milestone is [COMPLETED], none is [PARTIAL] or [BLOCKED], and the milestone's declared gate is green. The predicate is a function of declared state, not of the diff and not of a heuristic; a reader must be able to evaluate it without running git.\n\n/slice consumes the predicate as an admission check at proposal time: predicate false -> refuse with the specific unmet clause named, never a partial proposal.\n\n=== DELIBERATE EXCLUSION ===\n\nscripts/validate-state.sh is NOT in this record's file_scope and must not be added to it. The maturity predicate belongs where /slice reads it, not in the state validator; siting it in the validator was the sole cause of territory collisions with two unrelated open records and buys nothing, since the validator has no part in slice admission.\n\n=== VERIFY BY ===\n\nA /slice invocation against a repository whose candidate milestone has a [PARTIAL] member refusing at the admission check and naming that member; the same invocation proceeding once the member is [COMPLETED]; the integration_branch field documented in the repo-level declarations standard with its reader named.",
+      "topic": "core-agent-system",
+      "priority": "high",
+      "dependencies": [
+        699
+      ],
+      "file_scope": [
+        "agent-system/extensions/core/commands/slice.md",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+      ],
+      "artifacts": [],
+      "created": "2026-11-25T07:49:48Z",
+      "last_updated": "2026-11-25T07:49:48Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "declare_work_branch_and_maturity_predicate",
+          "project_number": null,
+          "title": "Declare the work branch and its maturity predicate"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 134,
+          "duplicate-of-open": 36,
+          "overlaps-open": 4,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 706,
+            "project_name": "delete_memory_extension_and_repoint_refs",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.41025641025641024
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 705,
+            "project_name": "slice_size_signoff_at_proposal_prompt",
+            "shared_paths": [
+              "agent-system/extensions/core/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.358974358974359
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 703,
+            "project_name": "delete_review_stack_inference_route",
+            "shared_paths": [
+              "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.23076923076923078
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 699,
+            "project_name": "slice_command_build",
+            "shared_paths": [
+              "agent-system/extensions/core/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.48717948717948717
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 694,
+            "project_name": "stack_pr_redeploy_and_second_repo_demo",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4358974358974359
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 646,
+            "project_name": "return_meta_terminal_status_vocabulary",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.41025641025641024
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 618,
+            "project_name": "working_tree_residue_disposition_policy",
+            "shared_paths": null,
+            "mechanical_class": "scope-blind",
+            "semantic_score": 0.41025641025641024
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 390,
+            "project_name": "migrate_mis_sited_agent_system_tasks",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.6923076923076923
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 438,
+            "project_name": "dependency_edge_rationale_semantic_check",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5384615384615384
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 452,
+            "project_name": "baseline_relative_gate_criteria",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5384615384615384
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 454,
+            "project_name": "same_turn_gate_runs_foreground",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.48717948717948717
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 472,
+            "project_name": "handoff_validator_crash_and_defect_record_gap",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.41025641025641024
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 480,
+            "project_name": "stranded_research_task_detector",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/validate-state.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.28205128205128205
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 481,
+            "project_name": "migrate_mis_sited_agent_system_task_delta",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5641025641025641
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 501,
+            "project_name": "cycle_postflight_containment_parity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5128205128205128
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 506,
+            "project_name": "bounded_waiter_hook_fires_on_documenting_prose",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.41025641025641024
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 508,
+            "project_name": "shared_extension_metadata_commit_containment",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5641025641025641
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 509,
+            "project_name": "redeploy_phase_declaration_and_gate_criterion",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5384615384615384
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 513,
+            "project_name": "phase_commit_boundary_mechanical_check",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5384615384615384
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 518,
+            "project_name": "handoff_blockers_admission_contract_at_authoring_sites",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.48717948717948717
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 523,
+            "project_name": "gate27_missing_declaration_call_site_counting",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.48717948717948717
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 524,
+            "project_name": "scoped_commit_staged_vs_worktree_divergence",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5384615384615384
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 533,
+            "project_name": "lake_build_guard_stale_replay_env_lean_file",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.41025641025641024
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 539,
+            "project_name": "lean_plan_challenge_block_authoring_contract",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.48717948717948717
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 540,
+            "project_name": "lean_decide_authoring_and_probe_guard_facts",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.46153846153846156
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      }
+    },
+    {
+      "project_number": 710,
+      "project_name": "partition_slices_from_milestones_not_diff",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Partition slices from roadmap milestones, not from the diff",
+      "description": "SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== WHY THIS WORK EXISTS (shared across this batch) ===\n\nThe intended lifecycle is: declare goals and milestones in specs/state.json -> build toward them on a long-lived work branch, committing freely and never pushing -> when the branch is a mature collection of features, cut it into FEATURE-shaped pull requests -> submit them one at a time until every piece of the branch's work is covered. Stages 1-3 are measured to exist and work today (primary_goals/roadmap_milestones/roadmap_context plus /roadmap and the generated ROADMAP.md; /orchestrate plus orchestrate-suggest-next-batch.sh --next-batch; pr-prohibition.md plus /please). The gap is entirely stage 4 (the cut) and stage 5 (coverage and termination). This record owns one piece of that gap and nothing in stages 1-3.\n\n=== BATCH TERRITORY ===\n\nEvery member of this batch claims commands/slice.md and/or scripts/slice-series.sh. The overlap is heavy and deliberate: the batch is ONE batch serialized at width 1 by the internal edges each record declares, never a parallel fan-out (context/patterns/batch-orchestration-guardrails.md, \"Batching Is the Default\"). A dispatch that runs two members concurrently has misread the batch.\n\n=== WHAT THIS RECORD OWNS (KEYSTONE OF THE BATCH) ===\n\nInvert the proposal source in /slice STEP 4. Today it drafts candidate groupings from the target-to-work_ref diff plus directory structure, and explicitly states that completed tasks' modified_files are \"only a hint -- never a source of truth\". That inverts the real authority relation: the roadmap milestone is the DECLARED pull-request boundary, and member tasks accrete files into it.\n\nAfter this record:\n\n(a) One request per milestone. A slice is a milestone, feature-shaped rather than path-shaped. Its file set is the union of its member tasks' recorded file scope.\n\n(b) The diff becomes a defect detector, not a partition source. It is used ONLY to surface paths attributable to no task. Such paths are a REPORTED DEFECT -- work done outside the task system -- surfaced to the operator, never silently regrouped into a synthetic slice.\n\n=== WHY, RECORDED SO IT IS NOT RE-LITIGATED ===\n\nA path-partitioned slice is a synthetic tree that never existed at any point in the branch's history, so it cannot be built, tested, or reviewed in isolation; nothing in the repository ever held that state. A milestone-derived slice, taken in series order, is a real state: it is what the repository actually looked like when that milestone's work landed. Only the second kind can be verified.\n\nThe inversion also DELETES machinery rather than adding it. Feature-detection heuristics over the diff become unnecessary, and most of the depends_on apparatus between slices becomes unnecessary, because a milestone-derived slice already carries its source, its tests, its gate wiring, and its documentation together -- the dependency the apparatus existed to express is internal to the slice.\n\n=== VERIFY BY ===\n\nA check run on a real series proposing exactly one slice per covered milestone, with the slice's file set equal to the union of its members' recorded scope; a path touched by no task appearing in the output as a named defect rather than inside any slice; no feature-detection heuristic remaining in the proposal path.",
+      "topic": "core-agent-system",
+      "priority": "high",
+      "dependencies": [
+        709,
+        705
+      ],
+      "file_scope": [
+        "agent-system/extensions/core/commands/slice.md",
+        "agent-system/extensions/core/scripts/slice-series.sh"
+      ],
+      "artifacts": [],
+      "created": "2026-11-25T07:49:48Z",
+      "last_updated": "2026-11-25T07:49:48Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "partition_slices_from_milestones_not_diff",
+          "project_number": null,
+          "title": "Partition slices from roadmap milestones, not from the diff"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 33,
+          "duplicate-of-open": 10,
+          "overlaps-open": 1,
+          "scope-blind": 47,
+          "subset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 705,
+            "project_name": "slice_size_signoff_at_proposal_prompt",
+            "shared_paths": [
+              "agent-system/extensions/core/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.2916666666666667
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 699,
+            "project_name": "slice_command_build",
+            "shared_paths": [
+              "agent-system/extensions/core/commands/slice.md",
+              "agent-system/extensions/core/scripts/slice-series.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.4583333333333333
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 618,
+            "project_name": "working_tree_residue_disposition_policy",
+            "shared_paths": null,
+            "mechanical_class": "scope-blind",
+            "semantic_score": 0.4166666666666667
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 390,
+            "project_name": "migrate_mis_sited_agent_system_tasks",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5625
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 481,
+            "project_name": "migrate_mis_sited_agent_system_task_delta",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4375
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 501,
+            "project_name": "cycle_postflight_containment_parity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4583333333333333
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 540,
+            "project_name": "lean_decide_authoring_and_probe_guard_facts",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4375
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 542,
+            "project_name": "bounded_waiter_detach_form_pid_fidelity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4375
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 548,
+            "project_name": "plan_contingency_file_scope_and_containment_drop",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4583333333333333
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 556,
+            "project_name": "validate_handoff_crash_and_blockers_shape",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4583333333333333
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 559,
+            "project_name": "backlog_audit_duplicate_predicate_component7",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4375
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 665,
+            "project_name": "previous_work_section_in_generated_roadmap",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4583333333333333
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 47
+      }
+    },
+    {
+      "project_number": 711,
+      "project_name": "build_one_slice_at_a_time",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Build one slice at a time instead of the whole series",
+      "description": "SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== WHY THIS WORK EXISTS (shared across this batch) ===\n\nThe intended lifecycle is: declare goals and milestones in specs/state.json -> build toward them on a long-lived work branch, committing freely and never pushing -> when the branch is a mature collection of features, cut it into FEATURE-shaped pull requests -> submit them one at a time until every piece of the branch's work is covered. Stages 1-3 are measured to exist and work today (primary_goals/roadmap_milestones/roadmap_context plus /roadmap and the generated ROADMAP.md; /orchestrate plus orchestrate-suggest-next-batch.sh --next-batch; pr-prohibition.md plus /please). The gap is entirely stage 4 (the cut) and stage 5 (coverage and termination). This record owns one piece of that gap and nothing in stages 1-3.\n\n=== BATCH TERRITORY ===\n\nEvery member of this batch claims commands/slice.md and/or scripts/slice-series.sh. The overlap is heavy and deliberate: the batch is ONE batch serialized at width 1 by the internal edges each record declares, never a parallel fan-out (context/patterns/batch-orchestration-guardrails.md, \"Batching Is the Default\"). A dispatch that runs two members concurrently has misread the batch.\n\n=== THE OBSERVED PROBLEM ===\n\nscripts/slice-series.sh is {check|build|status} <document> at DOCUMENT level only, with no per-slice selector. build therefore materializes every buildable slice in the series in one invocation: a real run produced 44 branches from a single call. There is no way to ask for, or act on, one slice.\n\n=== WHAT THIS RECORD OWNS ===\n\nAdd per-slice selection and make strict serialization the normal mode:\n\n(a) A `next` subcommand returning the single next unblocked slice. Ranking, in order: platform and gate infrastructure first (the slices other slices need in place to be verifiable at all), then high-fan-out unblockers, then topological depth.\n\n(b) A `build --only <id>` selector that materializes exactly that one slice.\n\n(c) /slice STEP 5 prints exactly ONE push line -- the next slice -- never a stack of them.\n\n=== CONSEQUENCE WORTH RECORDING ===\n\nUnder strict serialization, depends_on between slices collapses from a gate into an ordering hint. Each slice's base is the real current target with every prior slice already merged into it, so there is no unmerged predecessor for a gate to guard against. The ordering still matters for choosing what to cut next; the enforcement does not.\n\n=== VERIFY BY ===\n\n`next` on a real series returning one id, with the ranking rule's effect visible (an infrastructure slice chosen ahead of a deeper one); `build --only <id>` creating exactly one ref and leaving the rest of the series untouched; a /slice run printing a single push line.",
+      "topic": "core-agent-system",
+      "priority": "high",
+      "dependencies": [
+        710
+      ],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/slice-series.sh",
+        "agent-system/extensions/core/commands/slice.md"
+      ],
+      "artifacts": [],
+      "created": "2026-11-25T07:49:48Z",
+      "last_updated": "2026-11-25T07:49:48Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "build_one_slice_at_a_time",
+          "project_number": null,
+          "title": "Build one slice at a time instead of the whole series"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 39,
+          "duplicate-of-open": 6,
+          "overlaps-open": 1,
+          "scope-blind": 48,
+          "subset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 705,
+            "project_name": "slice_size_signoff_at_proposal_prompt",
+            "shared_paths": [
+              "agent-system/extensions/core/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.325
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 699,
+            "project_name": "slice_command_build",
+            "shared_paths": [
+              "agent-system/extensions/core/commands/slice.md",
+              "agent-system/extensions/core/scripts/slice-series.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.4
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 390,
+            "project_name": "migrate_mis_sited_agent_system_tasks",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.425
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 452,
+            "project_name": "baseline_relative_gate_criteria",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 542,
+            "project_name": "bounded_waiter_detach_form_pid_fidelity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 553,
+            "project_name": "git_commit_scoped_gate_refusal_diagnostic",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 561,
+            "project_name": "bounded_waiter_load_sizing_and_output_capture",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.425
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 665,
+            "project_name": "previous_work_section_in_generated_roadmap",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 48
+      }
+    },
+    {
+      "project_number": 712,
+      "project_name": "verify_slice_before_push_line",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Verify a slice in a worktree before printing its push line",
+      "description": "SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== WHY THIS WORK EXISTS (shared across this batch) ===\n\nThe intended lifecycle is: declare goals and milestones in specs/state.json -> build toward them on a long-lived work branch, committing freely and never pushing -> when the branch is a mature collection of features, cut it into FEATURE-shaped pull requests -> submit them one at a time until every piece of the branch's work is covered. Stages 1-3 are measured to exist and work today (primary_goals/roadmap_milestones/roadmap_context plus /roadmap and the generated ROADMAP.md; /orchestrate plus orchestrate-suggest-next-batch.sh --next-batch; pr-prohibition.md plus /please). The gap is entirely stage 4 (the cut) and stage 5 (coverage and termination). This record owns one piece of that gap and nothing in stages 1-3.\n\n=== BATCH TERRITORY ===\n\nEvery member of this batch claims commands/slice.md and/or scripts/slice-series.sh. The overlap is heavy and deliberate: the batch is ONE batch serialized at width 1 by the internal edges each record declares, never a parallel fan-out (context/patterns/batch-orchestration-guardrails.md, \"Batching Is the Default\"). A dispatch that runs two members concurrently has misread the batch.\n\n=== THE STANDING DISCLAIMER THIS RECORD CLOSES ===\n\n/slice currently carries its own admission that \"nothing here proves one slice builds or passes without another\". A push line printed for an unverified slice invites a pull request that opens red, and a request that opens red is not reviewable.\n\n=== WHAT THIS RECORD OWNS ===\n\nVerify a built slice before its push line is printed:\n\n(a) Materialize the built slice ref in a `git worktree` at a path of its own.\n(b) Run the repository's own declared gate, or its declared typecheck where no gate is declared, inside that worktree.\n(c) Record pass/fail, with the command run and its exit status, in the series document against that slice.\n(d) REFUSE to print the `/please push ...` line for a failing slice, naming the failing check instead.\n\nUse the bounded-wait idiom for the gate run (context/patterns/external-process-wait.md Rule 1); a gate that hangs must not hang /slice.\n\n=== ORDERING ===\n\nOnly meaningful once one-slice-at-a-time serialization is in place: serialization is what makes a slice's tree a real, testable state rather than a synthetic one. Verifying a synthetic tree would report a result about a state that never existed.\n\n=== VERIFY BY ===\n\nA deliberately broken slice having its failure recorded in the series document and its push line withheld with the failing check named; a sound slice verifying green and printing its push line; the worktree removed on both paths, including on gate failure and on interrupt.",
+      "topic": "core-agent-system",
+      "priority": "medium",
+      "dependencies": [
+        711
+      ],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/slice-series.sh",
+        "agent-system/extensions/core/commands/slice.md"
+      ],
+      "artifacts": [],
+      "created": "2026-11-25T07:49:48Z",
+      "last_updated": "2026-11-25T07:49:48Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "verify_slice_before_push_line",
+          "project_number": null,
+          "title": "Verify a slice in a worktree before printing its push line"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 100,
+          "duplicate-of-open": 31,
+          "overlaps-open": 1,
+          "scope-blind": 45,
+          "subset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 705,
+            "project_name": "slice_size_signoff_at_proposal_prompt",
+            "shared_paths": [
+              "agent-system/extensions/core/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.37777777777777777
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 704,
+            "project_name": "remove_merge_command",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4222222222222222
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 699,
+            "project_name": "slice_command_build",
+            "shared_paths": [
+              "agent-system/extensions/core/commands/slice.md",
+              "agent-system/extensions/core/scripts/slice-series.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.4444444444444444
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 696,
+            "project_name": "narrow_batch_gate_stage_verify_deploy_invocation",
+            "shared_paths": null,
+            "mechanical_class": "scope-blind",
+            "semantic_score": 0.4
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 694,
+            "project_name": "stack_pr_redeploy_and_second_repo_demo",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4444444444444444
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 684,
+            "project_name": "sweep_stale_command_and_submode_references",
+            "shared_paths": null,
+            "mechanical_class": "scope-blind",
+            "semantic_score": 0.4
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 641,
+            "project_name": "reground_foreground_wait_cap_and_idiom",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4222222222222222
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 390,
+            "project_name": "migrate_mis_sited_agent_system_tasks",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4666666666666667
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 452,
+            "project_name": "baseline_relative_gate_criteria",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.6
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 453,
+            "project_name": "degraded_retrieval_zero_result_directive",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 472,
+            "project_name": "handoff_validator_crash_and_defect_record_gap",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5111111111111111
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 481,
+            "project_name": "migrate_mis_sited_agent_system_task_delta",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4666666666666667
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 501,
+            "project_name": "cycle_postflight_containment_parity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4666666666666667
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 508,
+            "project_name": "shared_extension_metadata_commit_containment",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4444444444444444
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 509,
+            "project_name": "redeploy_phase_declaration_and_gate_criterion",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 513,
+            "project_name": "phase_commit_boundary_mechanical_check",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4666666666666667
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 516,
+            "project_name": "lean_compliance_check_end_state_goal_polarity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4444444444444444
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 524,
+            "project_name": "scoped_commit_staged_vs_worktree_divergence",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4444444444444444
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 533,
+            "project_name": "lake_build_guard_stale_replay_env_lean_file",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4222222222222222
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 539,
+            "project_name": "lean_plan_challenge_block_authoring_contract",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4222222222222222
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 542,
+            "project_name": "bounded_waiter_detach_form_pid_fidelity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5333333333333333
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 544,
+            "project_name": "fixture_dependent_challenge_statement_pinning",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4666666666666667
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 548,
+            "project_name": "plan_contingency_file_scope_and_containment_drop",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4888888888888889
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 556,
+            "project_name": "validate_handoff_crash_and_blockers_shape",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 559,
+            "project_name": "backlog_audit_duplicate_predicate_component7",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4222222222222222
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      }
+    },
+    {
+      "project_number": 713,
+      "project_name": "slice_coverage_ledger_and_branch_retirement",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Slice coverage ledger and work-branch retirement",
+      "description": "SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== WHY THIS WORK EXISTS (shared across this batch) ===\n\nThe intended lifecycle is: declare goals and milestones in specs/state.json -> build toward them on a long-lived work branch, committing freely and never pushing -> when the branch is a mature collection of features, cut it into FEATURE-shaped pull requests -> submit them one at a time until every piece of the branch's work is covered. Stages 1-3 are measured to exist and work today (primary_goals/roadmap_milestones/roadmap_context plus /roadmap and the generated ROADMAP.md; /orchestrate plus orchestrate-suggest-next-batch.sh --next-batch; pr-prohibition.md plus /please). The gap is entirely stage 4 (the cut) and stage 5 (coverage and termination). This record owns one piece of that gap and nothing in stages 1-3.\n\n=== BATCH TERRITORY ===\n\nEvery member of this batch claims commands/slice.md and/or scripts/slice-series.sh. The overlap is heavy and deliberate: the batch is ONE batch serialized at width 1 by the internal edges each record declares, never a parallel fan-out (context/patterns/batch-orchestration-guardrails.md, \"Batching Is the Default\"). A dispatch that runs two members concurrently has misread the batch.\n\n=== WHAT THIS RECORD OWNS (STAGE 5: COVERAGE AND TERMINATION) ===\n\nAnswer \"until all of the work on the working branch has been covered\", and define when the work branch is done:\n\n(a) A coverage ledger in the series document: which milestones have a merged request (with its url), which remain uncovered, and -- since the previous record in this batch makes unattributable paths a reported defect -- what work on the branch belongs to no milestone and is therefore outside the ledger's reach.\n\n(b) `status` reporting coverage as the primary fact, not slice count.\n\n(c) A terminal state reached when every milestone on the work branch has landed, plus the declared disposition of the branch at that point: retired, or reset onto the new target for the next round of work. State which, and state what happens to a branch carrying unattributable work -- it must not be able to reach the terminal state silently.\n\n=== VERIFY BY ===\n\n`status` on a partially merged real series naming covered and uncovered milestones with request urls for the covered ones; the terminal state reached only when coverage is complete; a series carrying an unattributable path refusing the terminal state and naming that path.",
+      "topic": "core-agent-system",
+      "priority": "medium",
+      "dependencies": [
+        712
+      ],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/slice-series.sh",
+        "agent-system/extensions/core/commands/slice.md"
+      ],
+      "artifacts": [],
+      "created": "2026-11-25T07:49:48Z",
+      "last_updated": "2026-11-25T07:49:48Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "slice_coverage_ledger_and_branch_retirement",
+          "project_number": null,
+          "title": "Slice coverage ledger and work-branch retirement"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 11,
+          "duplicate-of-open": 2,
+          "overlaps-open": 1,
+          "scope-blind": 47,
+          "subset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 705,
+            "project_name": "slice_size_signoff_at_proposal_prompt",
+            "shared_paths": [
+              "agent-system/extensions/core/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.13043478260869565
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 699,
+            "project_name": "slice_command_build",
+            "shared_paths": [
+              "agent-system/extensions/core/commands/slice.md",
+              "agent-system/extensions/core/scripts/slice-series.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.34782608695652173
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 618,
+            "project_name": "working_tree_residue_disposition_policy",
+            "shared_paths": null,
+            "mechanical_class": "scope-blind",
+            "semantic_score": 0.43478260869565216
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 501,
+            "project_name": "cycle_postflight_containment_parity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.43478260869565216
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 47
+      }
     }
   ],
   "completed_projects": [],
