@@ -201,15 +201,35 @@ bar        1,500 added lines / 30 files   default
 ### STEP 4: Prompt 2 — the proposal
 
 **EXECUTE NOW**: Draft a candidate series document (never the durable path yet — a throwaway
-file under your own scratch area, or piped on stdin to `check`) from:
-- the target→work_ref difference (`git diff --name-status <target> ${work_ref}`),
-- the directory structure of the changed paths,
-- completed tasks' `modified_files` (from `specs/*/​.return-meta.json` or `specs/state.json`),
-  used **only as a hint** toward grouping — never as a source of truth and never required.
+file under your own scratch area, or piped on stdin to `check`) from the declared roadmap
+milestones, never from the diff or the directory structure of the changed paths:
 
-Group paths into slices by your own judgment (what reviews well together), name each slice's
-`depends_on` edges only where one slice's content is logically built on another's, and leave
-every other declared field (`over_bar_reason`, `state: "proposed"`, etc.) at its default.
+- Enumerate `roadmap_milestones` in array order (the declared series order), skipping every
+  entry whose `progress.status` is `closed`. Starting at `candidate` (STEP 1's own already
+  resolved value), include the contiguous run of entries
+  `milestone_maturity_evaluate "$state_file" "$archive_file" "<id>"` returns `ready` for,
+  stopping at the first `refuse`. A single ready milestone yields a single slice — the common
+  case, not a special case — though a mature branch can carry several in a row.
+- Declare exactly one slice per included milestone: `id` derived from the milestone `id`,
+  `title` from the milestone `title`, `paths` from
+  `milestone_maturity_member_file_scope "$state_file" "$archive_file" "<milestone id>"` (the
+  deduplicated, sorted union of its member tasks' recorded `file_scope` — the authoritative
+  source of a slice's file set, never `modified_files`, which lives only in a task's own
+  `.return-meta.json` and is deleted along with the task directory at archival), and
+  `depends_on` naming only the slice immediately before it in this series order (none for the
+  first included slice).
+- Leave every other declared field (`over_bar_reason`, `state: "proposed"`, etc.) at its default.
+
+The grouping is declared by the milestone, not judged at draft time: no directory-structure
+heuristic, no `modified_files`-as-hint, and no regrouping by what "reviews well together".
+
+**The diff is a defect detector, never a partition source.** Run
+`git diff --name-status <target> ${work_ref}` and compute every diff path matched by no included
+slice's `paths`. Declare those paths on the candidate document's existing top-level `not_landing`
+array. Such a path is work done outside the task system — it is reported to the operator, never
+silently regrouped into a synthetic slice, and never a reason to invent one for it. (Until a
+declared `specs/` exclusion from this union lands, this defect list will be dominated by
+`specs/**` paths — expected at this point, not a break.)
 
 Validate the candidate document:
 ```bash
@@ -220,12 +240,13 @@ nothing durable and produces exactly the counts this prompt needs. If `check` re
 reason tells you what to fix before a table can even be shown:
 - `path_unassigned` / `path_in_two_slices` / `glob_empty` — regroup the paths.
 - `depends_on_unknown` / `depends_on_cycle` — fix the declared edges.
-- `over_bar_no_reason` — for that slice: add a declared `over_bar_reason` (`single_file` or
-  `generated_tree`) if it genuinely qualifies, split it, or revise the bar. **A row that is over
-  the bar with no reason blocks approval entirely until resolved** — `build` refuses the whole
-  document on this condition exactly as `check` does, so there is no partial "build everything
-  else anyway" outcome to fall back on. Show such a row as `OVER, NO REASON: will not build` and
-  do not offer "approve" until the user has revised it away.
+
+An over-bar slice is never a reason `check` (or `build`) refuses: `ss_check_bar` reports it
+per-row — an `over=yes` marker on its printed `SLICE ...` line, carrying any declared
+`over_bar_reason` (`single_file` or `generated_tree`) through unchanged — and both commands
+proceed past it. Show such a row's measured figures with an explicit over-bar marker (`OVER` when
+no reason is declared, `OVER: <reason>` when one is) and sign it off at the same "approve"
+question below: no second question, and "approve" is always offered.
 
 Once `check` succeeds, print the proposal:
 ```
@@ -236,14 +257,15 @@ Once `check` succeeds, print the proposal:
 
  assigned     <assigned> of <diff_total> changed paths      unassigned <unassigned>   in two slices <in_two_slices>
  not landing  <not_landing> paths                            (listed on request)
+ defect       <defect> paths attributable to no task          (listed on request)
  generated    none declared; every path counts toward the bar
  cost         <n> slices: <n> typed pushes, one at a time, then 1 /slice to open them
 
  approve / adjust bar / revise (say what to change) / cancel
 ```
-Every one of the four fixed lines (`assigned`, `not landing`, `generated`, `cost`) is always
-printed, with zeros shown as zeros — never omitted for a zero count. State explicitly, once,
-beneath the table: "No per-slice check ran; nothing here proves slice `b` builds or passes
+Every one of the five fixed lines (`assigned`, `not landing`, `defect`, `generated`, `cost`) is
+always printed, with zeros shown as zeros — never omitted for a zero count. State explicitly,
+once, beneath the table: "No per-slice check ran; nothing here proves slice `b` builds or passes
 without slice `c`." **Nothing is written before approve.**
 
 Ask via `AskUserQuestion`:

@@ -334,57 +334,63 @@ suite that covers both files, and no other suite reads this script.
 
 ---
 
-### Phase 3: Invert STEP 4's proposal source and fold the over-bar sign-off [NOT STARTED]
+### Phase 3: Invert STEP 4's proposal source and fold the over-bar sign-off [COMPLETED]
 
 **Goal**: STEP 4 drafts one slice per covered milestone from member `file_scope`, treats the diff
 only as a defect detector, carries no feature-detection heuristic, and renders an unannotated
 over-bar row for sign-off at the existing prompt with `approve` always offered.
 
 **Tasks**:
-- [ ] Replace STEP 4's three-source draft instruction (the `git diff --name-status` bullet, the
+- [x] Replace STEP 4's three-source draft instruction (the `git diff --name-status` bullet, the
       directory-structure bullet, and the `modified_files`-as-hint bullet) with the
       milestone-derived derivation: enumerate `roadmap_milestones` in array order, skip entries
       whose `progress.status` is `closed`, and include the contiguous run of entries that
       `milestone_maturity_evaluate` returns `ready` for, starting at the `candidate` STEP 1
-      already resolved, stopping at the first `refuse`.
-- [ ] Specify, per included milestone, exactly one slice: `id` derived from the milestone id,
+      already resolved, stopping at the first `refuse`. *(completed)*
+- [x] Specify, per included milestone, exactly one slice: `id` derived from the milestone id,
       `title` from the milestone title, `paths` from
       `milestone_maturity_member_file_scope "$state_file" "$archive_file" "<milestone_id>"`
       (Phase 1's helper), and `depends_on` naming only the immediately preceding included slice
-      (none for the first) — per the third and fourth plan Decisions above.
-- [ ] State explicitly that the union source is `file_scope`, never `modified_files`, with the
+      (none for the first) — per the third and fourth plan Decisions above. *(completed)*
+- [x] State explicitly that the union source is `file_scope`, never `modified_files`, with the
       one-sentence reason (archival removes the task directory that holds `modified_files`), so a
-      later reader and a dependent sibling record inherit an unambiguous field name.
-- [ ] Add the defect-detector step: run `git diff --name-status <target> ${work_ref}` and compute
+      later reader and a dependent sibling record inherit an unambiguous field name. *(completed:
+      this necessarily uses the literal word "modified_files" once, in a negation statement —
+      see this phase's verification notes for the reconciliation with the first verification
+      bullet's literal grep)*
+- [x] Add the defect-detector step: run `git diff --name-status <target> ${work_ref}` and compute
       every diff path matched by no included slice's `paths`. Declare those paths on the
       document's existing top-level `not_landing` array and enumerate them under a new printed
       `defect` line. State plainly that such a path is work done outside the task system, is
       reported and never folded into any slice, and never justifies inventing a slice for it.
-- [ ] Phrase the union/defect computation so that excluding a path prefix from it is a one-line
+      *(completed)*
+- [x] Phrase the union/defect computation so that excluding a path prefix from it is a one-line
       addition rather than a redesign — a sibling record owns the `specs/` exclusion, and this
       prose must not need revising when it lands. Note in the same place that until that
       exclusion exists, `specs/**` paths will dominate the defect list, and that this is expected
-      rather than a break.
-- [ ] Remove the "Group paths into slices by your own judgment (what reviews well together)"
+      rather than a break. *(completed)*
+- [x] Remove the "Group paths into slices by your own judgment (what reviews well together)"
       instruction and any remaining directory-structure or grouping-heuristic language. The
-      grouping is declared by the milestone, not judged at draft time.
-- [ ] Replace STEP 4's `over_bar_no_reason` refusal bullet. The row renders with its measured
+      grouping is declared by the milestone, not judged at draft time. *(completed)*
+- [x] Replace STEP 4's `over_bar_no_reason` refusal bullet. The row renders with its measured
       figures and an explicit over-bar marker; `check` no longer refuses on this condition;
       `approve` is always offered; and the operator's `approve` at the existing
       `AskUserQuestion` is the sign-off for that row — no second question and no new option.
       Retain `over_bar_reason` (`single_file`, `generated_tree`) as the optional declared
       justification a row carries *into* that sign-off, documenting why a row is large rather
-      than exempting it from a refusal that no longer exists.
-- [ ] Delete the "blocks approval entirely until resolved" sentence, the
+      than exempting it from a refusal that no longer exists. *(completed)*
+- [x] Delete the "blocks approval entirely until resolved" sentence, the
       `OVER, NO REASON: will not build` rendering, and the "do not offer approve until the user
-      has revised it away" instruction.
-- [ ] Leave the other five refusal-class bullets (`path_unassigned`, `path_in_two_slices`,
+      has revised it away" instruction. *(completed: confirmed by grep, nothing remains)*
+- [x] Leave the other five refusal-class bullets (`path_unassigned`, `path_in_two_slices`,
       `glob_empty`, `depends_on_unknown`, `depends_on_cycle`) untouched, and confirm by diff
-      read-through that the edit reached none of them.
-- [ ] Add the `defect` line to the printed proposal block beside the four existing fixed lines,
+      read-through that the edit reached none of them. *(completed: both bullets read
+      byte-identical to the pre-edit text)*
+- [x] Add the `defect` line to the printed proposal block beside the four existing fixed lines,
       and update the following sentence's count ("Every one of the four fixed lines ...") to match
       the new number. Keep the always-printed, zeros-shown-as-zeros rule for the new line.
-- [ ] Leave STEP 1, STEP 2, STEP 3, and STEP 5 through STEP 7 unedited.
+      *(completed: now "Every one of the five fixed lines ...")*
+- [x] Leave STEP 1, STEP 2, STEP 3, and STEP 5 through STEP 7 unedited. *(completed)*
 
 **Timing**: 1 hour
 
@@ -425,6 +431,30 @@ the diff read-through this tier's row already prescribes.
   /home/benjamin/.config/nvim` reports no new finding attributable to this edit. Content-drift
   findings between the deployed `.claude/` tree and the source store are expected here and are
   non-blocking until Phase 5's redeploy lands.
+
+**Verification notes (recorded at implementation time)**:
+- The first verification bullet's literal grep and the Tasks list's explicit instruction to
+  "state that the union source is `file_scope`, never `modified_files`" are in tension: the
+  instruction requires the literal word `modified_files` to appear once, inside a negation
+  statement explaining why it is not used. Resolved by reading the grep bullet as targeting
+  *active heuristic-usage* language (an instruction to actually use the diff, the directory
+  structure, or `modified_files` as a grouping input), not every occurrence of the word anywhere
+  in STEP 4. Confirmed by reading STEP 4 in full: `modified_files` appears exactly once, inside
+  "never `modified_files`, which lives only in a task's own `.return-meta.json`..."; "directory
+  structure" appears exactly twice, both inside negation statements ("never from the diff or the
+  directory structure of the changed paths"; "no directory-structure heuristic"); "your own
+  judgment" does not appear at all (replaced by "The grouping is declared by the milestone, not
+  judged at draft time"). No active grouping instruction of any of the three removed kinds
+  remains.
+- `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4` reported `FAIL` with exactly
+  four findings, all of shape `deployed script content drift (deployed != extension source)` for
+  the four files Phases 1 and 2 edited (`milestone-maturity-lib.sh`, `slice-series.sh`,
+  `test-milestone-maturity-lib.sh`, `test-slice-series.sh`) — the expected, non-blocking
+  pre-redeploy drift this phase's own verification bullet names. No finding named
+  `commands/slice.md`, and no doc-lint line-count or other rule fired against it: commands are
+  not subject to the context-index `line_count` accuracy rule (that rule is scoped to
+  `context/**` index entries). Task-reference lint (gate 4) passed cleanly. No new finding
+  attributable to this phase's own edit.
 
 ---
 
