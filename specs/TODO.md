@@ -1,5 +1,5 @@
 ---
-next_project_number: 727
+next_project_number: 728
 ---
 
 # TODO
@@ -18,7 +18,7 @@ next_project_number: 727
 | 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,720 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,719 | core-agent-system, neovim, orchestrator, ... |
 | 4 | 473,501,518,581,595,641,694,717,721 | 454,472,492,539,561,580,594,704,720 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,596,642,688,722,725 | 501,518,581,595,641,721 | core-agent-system, neovim, orchestrator, ... |
-| 6 | 536 | 524 | agent-system |
+| 6 | 536,727 | 524,723,724,725 | core-agent-system, agent-system |
 | 7 | 548 | 536 | agent-system |
 | 8 | 553,598 | 548 | agent-system |
 | 9 | 655,670 | 513,553,717 | orchestrator |
@@ -42,6 +42,7 @@ next_project_number: 727
   └─ 492 [NOT STARTED] — Make backlog-audit corroboration computable and gate the...
     └─ 581 [NOT STARTED] — Extract one shared AskUserQuestion option renderer and adopt...
       └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request
+        └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 519 [NOT STARTED] — Infra exempt transport error dispatch deaths
@@ -73,7 +74,9 @@ next_project_number: 727
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
 715 [PLANNED] — Add an abandon subcommand for a discarded slice series
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
+    └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
+  └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
 726 [NOT STARTED] — META TASK. Source store resolved from...
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
@@ -191,6 +194,64 @@ next_project_number: 727
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
 
 ## Tasks
+
+### 727. Extract the agent system's git surfaces into a git extension
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 723, Task 724, Task 725
+
+**Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md; resolve the edit target by reading .extensions.core.source_dir from <project-root>/.claude-extensions.json and editing the mirrored path under it, never hand-authoring under .claude/**). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== AIM ===
+
+Extract the git-related functionality that does not belong in the core agent system into a new `git` extension, so that core carries only the git machinery its own task lifecycle depends on. RESEARCH-FIRST: the extraction boundary must be determined by research, never assumed from the candidate list below.
+
+=== CANDIDATE MEMBERS (to be confirmed, not assumed) ===
+
+- `/slice` -- `commands/slice.md`, `scripts/slice-series.sh`, `scripts/tests/test-slice-series.sh`
+- `/please` -- `commands/please.md`, `scripts/git-push-granted.sh`, `scripts/lib/push-grant-lib.sh`, `hooks/please-grant.sh`, `hooks/guard-git-push.sh`
+- `/tag` -- `commands/tag.md`, `skills/skill-tag`
+
+=== STRONG CANDIDATES TO STAY IN CORE ===
+
+`skills/skill-git-workflow`, `scripts/git-commit-scoped.sh`, `scripts/git-commit-phase.sh`, `scripts/git-snapshot.sh`, `scripts/commit-source-store-path.sh`, and `scripts/task-landing-verify.sh` are load-bearing for every task's postflight commit (`scripts/orchestrate-cycle-postflight.sh` calls into them on every phase transition, for every task type). Research must confirm or refute each one individually rather than accepting this list. `hooks/guard-destructive-git.sh` is genuinely ambiguous -- it guards the commit path core depends on as well as the push path that would move -- and needs its own verdict.
+
+=== EXPLICITLY OUT OF MEMBERSHIP ===
+
+`commands/merge.md` is NOT moved. The accepted ruling specs/decisions/slice-command-one-path-to-review.md deletes that command outright rather than keeping it, and the open record `remove_merge_command` owns the removal along with the `merge` minting branch of `hooks/please-grant.sh`. Leave the file in core for that record to delete. Do not declare a dependency edge onto it: excluding the file is what keeps these two records out of each other's way, and that record carries an operator precondition (one real pull request opened by `/slice`) that must not be inherited here.
+
+=== WHAT THE DESIGN MUST SETTLE ===
+
+1. Per-surface verdicts: for every candidate above and every core-side script named, state whether it moves or stays, with the reason. Report honestly where a surface is not separable; do not move something merely to make the extension look complete.
+
+2. The reference direction. A moved surface must be referenceable without creating a core-to-extension dependency. State the mechanism concretely, and show that core does not import, source, or hard-path any extension file.
+
+3. The merged CLAUDE.md sections. `.claude/CLAUDE.md` is generated from loaded extensions' merge sources. Decide which of core's existing git-related sections (the `/slice`, `/please`, `/merge`, `/tag` rows of the Command Reference table, and any Git Commit Conventions prose) move to the new extension's own `merge-sources/claudemd.md` and which stay.
+
+4. Rule disposition. `rules/pr-prohibition.md` (`paths: "**/*"`) and `rules/git-workflow.md` are auto-loaded natively by the harness whenever a touched path matches their own YAML `paths:` frontmatter glob -- a mechanism completely independent of the CLAUDE.md `@`-import list. Rule on whether each rule moves, stays, or splits, and account for what an unloaded extension does to the prohibition's coverage. A push prohibition that silently stops applying when an extension is unloaded is a failure mode the design must name and prevent.
+
+5. Deploy and verification wiring: `manifest.json` `provides` entries, `index-entries.json`, the `deploy-headless.sh` path, and whatever `verify-deploy.sh` gates assert about the moved files.
+
+6. The unload test, as an explicit acceptance criterion: with the `git` extension NOT loaded, core must deploy clean and every task type's research/plan/implement lifecycle must still commit normally through its postflight.
+
+=== TERRITORY NOTES (no dependency edges) ===
+
+The records `please_confirm_remote_ref_probe` and `tag_version_gate_unpassable_for_private_manifest` edit `/please` and `/tag` surfaces that would move; coordinate at research time rather than declaring edges. The open research-first record `audit_and_consolidate_git_management_surfaces` rules on whether the seven git-management scripts need to stay separate -- read its report if it has landed by then, but this record does its own boundary research and is deliberately not ordered behind it.
+
+=== ORDERING ===
+
+Behind the three open `/slice` feature records (`slice_plan_flag_durable_division`, `slice_greenness_check_repo_agnostic`, `slice_reviewer_selection`), declared as dependencies so the `/slice` files are settled before they move.
+
+=== VERIFY BY ===
+
+`deploy-headless.sh` reporting a clean verify with the `git` extension loaded AND again with it unloaded; `test-slice-series.sh` passing from its new home; the push-grant suite passing; a typed `/please`, `/tag` and `/slice` each resolving with the extension loaded and being absent with it unloaded; `generate-context-line-counts.sh --check` clean; and a full `/orchestrate` phase transition committing normally with the extension unloaded.
+
+=== BACKLOG AUDIT (audit-task-proposals.sh, 2026-11-25) ===
+
+208 `covered-by-closed`, 45 `scope-blind`, 17 `duplicate-of-open`, 8 `overlaps-open`, 3 `superset-of-open`. The real overlaps are the three open `/slice` feature records (`slice_plan_flag_durable_division`, `slice_greenness_check_repo_agnostic`, `slice_reviewer_selection`), addressed by the dependency edges onto all three so the `/slice` files are settled before they move; `remove_merge_command` at 0.44, addressed by excluding `commands/merge.md` from membership; and `audit_and_consolidate_git_management_surfaces` at 0.43, a related but distinct audit, addressed by citation. The remaining high-score verdicts carried zero shared paths and are the known weak-predicate false-positive class.
+
+---
 
 ### 726. Populate suite selection map for narrowing
 - **Status**: [NOT STARTED]
