@@ -1,7 +1,7 @@
 # Implementation Plan: Task #710
 
 - **Task**: 710 - Partition slices from roadmap milestones, not from the diff
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: 709 (completed), 705 (completed)
 - **Research Inputs**: specs/710_partition_slices_from_milestones_not_diff/reports/01_milestone-derived-partition.md

@@ -1,10 +1,124 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/710_partition_slices_from_milestones_not_diff/summaries/01_milestone-derived-partition-summary.md",
+      "summary": "All 5 phases completed: inverted /slice STEP 4's proposal source to milestone-membership-derived (file_scope union, diff demoted to defect detector) and demoted slice-series.sh's over_bar_no_reason refusal to a per-row advisory; amended the governing decision record at 4 sites; redeployed and verified end to end against real repository data."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Inverted /slice STEP 4's proposal source from a diff/directory-structure heuristic to a milestone-membership-derived partition (one slice per covered milestone, paths = union of member tasks' file_scope, diff demoted to a reported defect detector), and demoted slice-series.sh's over_bar_no_reason document-wide refusal (exit 28) to a per-row advisory signed off at the existing proposal prompt. Amended the governing decision record at all 4 reversed-ruling sites. Redeployed and verified end to end against real repository data (real check/build run, both suites green, scoped touched-path check green with one confirmed-unrelated flake)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/commands/slice.md",
+    "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+    "agent-system/extensions/core/scripts/slice-series.sh",
+    "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-slice-series.sh",
+    "specs/decisions/slice-command-one-path-to-review.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a verification/test suite resolves its own subject file via a 'deploy-tree-first, else source-store' preference (e.g. common_test_resolve_subject in scripts/lib/common.sh), re-running that suite plainly BEFORE a redeploy lands will silently exercise the stale deployed copy and can show old (pre-edit) behavior that looks like a regression but isn't. The environment override (here CORE_TEST_SUBJECT_MODE=source-store) is the correct pre-redeploy verification tool; checking which resolution mode a given suite uses (some suites, like a lib-sourcing suite that does `source \"$SCRIPT_DIR/../lib/foo.sh\"` directly against the source store, have no such ambiguity at all) is a necessary first step before trusting a suite's result as evidence a source-store edit is correct.",
+      "category": "PATTERN",
+      "source_artifact": "specs/710_partition_slices_from_milestones_not_diff/summaries/01_milestone-derived-partition-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "test-subject-resolution",
+        "deploy-tree-first",
+        "source-store-verification",
+        "pre-redeploy-testing",
+        "common_test_resolve_subject"
+      ]
+    },
+    {
+      "content": "This harness auto-backgrounds a foreground Bash call once it runs past roughly 180 seconds of wall time, REGARDLESS of the Bash tool's own `timeout` parameter value requested (observed across three separate attempts with timeout set as high as 590000ms). The documented remedy of simply raising that parameter does not prevent the auto-background in practice here. The working alternative: launch the command directly with `nohup cmd > logfile 2>&1 & pid=$!`, capture the real PID, and poll its liveness with bounded `kill -0 \"$pid\"` loops (never piping the launch through `tail`, which buffers all output until the underlying process closes and makes a 'is it still running' check on file growth useless).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/710_partition_slices_from_milestones_not_diff/summaries/01_milestone-derived-partition-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "bounded-build-waiter",
+        "harness-auto-background",
+        "nohup-pid-capture",
+        "kill-0-polling",
+        "tail-buffering-trap"
+      ]
+    },
+    {
+      "content": "A task-declared `file_scope` array is 'anticipated, not filesystem-validated' (per state-management.md), so it can and does accumulate entries that can never match a real `git diff --name-only` path: a declared sentinel like `__WHOLE_TREE__`, an accidental absolute-path duplicate of an otherwise-correct relative path, or a genuinely anticipated-but-never-touched file. Any downstream consumer that treats file_scope entries as literal glob pathspecs against a real diff (e.g. slice-series.sh's ss_check_assignment_and_globs, which refuses glob_empty when ANY one declared path matches zero diff paths) will surface these as refusals on real data even though the consuming code is working exactly as designed. This is a real, recurring data-quality class worth checking for before trusting a 'this path never matched anything' refusal as a code defect.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/710_partition_slices_from_milestones_not_diff/summaries/01_milestone-derived-partition-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "file_scope-data-quality",
+        "glob_empty",
+        "anticipated-not-validated",
+        "sentinel-paths",
+        "declared-scope-vs-real-diff"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "slice-series.sh test subject resolution",
+      "value": "test-slice-series.sh resolves its subject via common_test_resolve_subject in deploy-tree-first mode by default; before a source-store edit's redeploy lands, a plain re-run of this suite silently exercises the stale deployed copy. CORE_TEST_SUBJECT_MODE=source-store overrides this for pre-redeploy verification. test-milestone-maturity-lib.sh has no such ambiguity -- it sources the source-store library directly.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-slice-series.sh:17-29"
+    },
+    {
+      "subject": "Bash tool auto-backgrounding ceiling",
+      "value": "In this environment, a foreground Bash call running past roughly 180 seconds of wall time is auto-backgrounded by the harness regardless of the Bash tool's own requested timeout parameter (observed up to 590000ms with no effect). The working remedy is launching with nohup+& and a captured PID, then bounded kill -0 polling, writing output directly to a file rather than through a tail pipe (which buffers until the process closes).",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8
+    },
+    {
+      "subject": "file_scope data quality as a literal glob source",
+      "value": "A task's declared file_scope array is anticipated, not filesystem-validated, so it can carry entries (a __WHOLE_TREE__ sentinel, an accidental absolute-path duplicate, an anticipated-but-never-touched file) that can never match a real git diff path. Any consumer treating file_scope entries as literal glob pathspecs against a real diff will correctly refuse on these, which is a data-quality signal, not a code defect in the consumer.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/state.json (task 709's file_scope)"
+    },
+    {
+      "subject": "test-lint-state-writer-boundary.sh flakiness under battery load",
+      "value": "Running test-lint-state-writer-boundary.sh inside a large (117-suite) parallel run-all.sh battery produced one FAIL (on the --verbose read-only-open EXEMPT-reason assertion) after the identical suite had already PASSed earlier in the same battery log. Standalone, the suite passes cleanly (28/0). This is a transient, load-induced flake, not a real regression, and is unrelated to milestone-maturity-lib.sh, slice-series.sh, commands/slice.md, or the decision record edited in this task.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-state-writer-boundary.sh"
+    },
+    {
+      "subject": "Decision: milestone_maturity_member_file_scope reuses existing archive flattening",
+      "value": "The new milestone_maturity_member_file_scope helper in milestone-maturity-lib.sh deliberately reuses milestone_maturity_done_open's existing archive-flattening logic (via MILESTONE_MATURITY_JQ_DEFS) rather than re-deriving the flattened archive array a second time, per the implementing plan's explicit instruction and the file's own single-source-of-truth convention for the archive shape.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh"
+    },
+    {
+      "subject": "ss_check_bar advisory demotion covers both absent and invalid over_bar_reason",
+      "value": "The demotion of slice-series.sh's over_bar_no_reason condition from a refusal to an advisory covers both an absent over_bar_reason and an over_bar_reason outside the two accepted values (single_file, generated_tree) as a single branch, matching the pre-existing case single_file | generated_tree) : ;; *) structure -- a typo'd reason and an omitted one are treated identically, both advisory.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/slice-series.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795632694_7b4653",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
   }
 }
