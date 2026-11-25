@@ -1,29 +1,17 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/709_declare_work_branch_and_maturity_predicate/plans/01_work-branch-and-maturity-predicate.md",
-      "summary": "Five-phase, 5.5-hour plan: declare integration_branch's value, extract the member done-ness rule into one shared library consumed by three call sites, add the maturity predicate plus candidate resolver and paired suite, wire a pre-proposal admission check into /slice STEP 1, then document, redeploy and verify."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 3,
   "metadata": {
-    "session_id": "sess_1795621920_4b02a7_709",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 5.5,
-    "dependency_waves": 4
+    "session_id": "sess_1795621920_4b02a7",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ]
   },
-  "memory_candidates": [
-    {
-      "content": "A description that instructs a declaration to land in specs/state.json may name a concept whose field, shape, reader and documentation are already fixed elsewhere by a decision record. In this codebase integration_branch is fixed by ruling R4 of specs/decisions/branch-topology-and-landing-strategy.md as a top-level string key in .claude-extensions.json, documented in context/standards/repo-level-declarations.md and read by batch_admission_integration_branch in scripts/lib/batch-admission-lib.sh. The repo-level declarations file is the home for per-repository declarations (alongside derived_artifact_probes, coupled_generated_surfaces, verification_scope, worktree_isolation, review_base); specs/state.json is not. Before building a declaration field, grep the decision records and that standard: the gap is often that the key's VALUE was never declared, not that the mechanism is missing.",
-      "category": "PATTERN",
-      "source_artifact": "specs/709_declare_work_branch_and_maturity_predicate/plans/01_work-branch-and-maturity-predicate.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["integration_branch", "repo-level-declarations", "declaration-surface", "batch-admission", "decision-record-ruling"]
-    }
-  ],
-  "dispatch_seq": 2
+  "proposed_file_scope": [
+    ".claude-extensions.json"
+  ]
 }

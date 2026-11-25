@@ -1,7 +1,7 @@
 # Implementation Plan: Task #709
 
 - **Task**: 709 - Declare the work branch and its maturity predicate
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.5 hours
 - **Dependencies**: 699 (landed, `[COMPLETED]`)
 - **Research Inputs**: specs/709_declare_work_branch_and_maturity_predicate/reports/01_work-branch-and-maturity-predicate.md
@@ -192,26 +192,27 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Declare the integration branch [NOT STARTED]
+### Phase 1: Declare the integration branch [IN PROGRESS]
 
 **Goal**: Give this repository's already-built `integration_branch` reader a value to read, arming
 the two admission refusals it implements.
 
 **Tasks**:
-- [ ] Re-confirm the key is absent and the branch is as measured: `jq -r 'keys[]'
+- [x] Re-confirm the key is absent and the branch is as measured: `jq -r 'keys[]'
       /home/benjamin/.config/nvim/.claude-extensions.json` prints exactly `extensions` and
       `version`; `git rev-parse --abbrev-ref HEAD` prints `master`; `git symbolic-ref -q
-      refs/remotes/origin/HEAD` prints `refs/remotes/origin/master`.
-- [ ] Add the top-level key `"integration_branch": "master"` to
+      refs/remotes/origin/HEAD` prints `refs/remotes/origin/master`. *(completed)*
+- [x] Add the top-level key `"integration_branch": "master"` to
       `/home/benjamin/.config/nvim/.claude-extensions.json`, beside `version`, preserving the
       file's existing formatting (edit in place; do not pipe the whole file through `jq`, which
-      reflows unrelated records).
-- [ ] Confirm the reader sees it: source
+      reflows unrelated records). *(completed)*
+- [x] Confirm the reader sees it: source
       `agent-system/extensions/core/scripts/lib/batch-admission-lib.sh` and check
       `batch_admission_integration_branch /home/benjamin/.config/nvim` prints `master`.
-- [ ] Confirm admission is not newly refused on the current tree: `batch_admission_evaluate` with
+      *(completed)*
+- [x] Confirm admission is not newly refused on the current tree: `batch_admission_evaluate` with
       `dry_run=true` yields `BATCH_ADMISSION_VERDICT=admit` (the dirty test excludes `specs/`,
-      `.claude-extensions.json` and `.memory/`, and untracked paths never refuse).
+      `.claude-extensions.json` and `.memory/`, and untracked paths never refuse). *(completed)*
 
 **Timing**: 0.5 hours
 

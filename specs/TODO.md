@@ -65,7 +65,7 @@ next_project_number: 716
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
-709 [PLANNED] — Declare the work branch and its maturity predicate
+709 [IMPLEMENTING] — Declare the work branch and its maturity predicate
   └─ 705 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
     └─ 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
       └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -423,7 +423,7 @@ rather than exit 28; and the exit table naming 28 as retained-but-unemitted.
 ---
 
 ### 709. Declare the work branch and its maturity predicate
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 699
