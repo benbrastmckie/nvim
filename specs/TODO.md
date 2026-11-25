@@ -71,7 +71,7 @@ next_project_number: 727
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
-714 [PLANNED] — Derive the slice request body from its milestone
+714 [IMPLEMENTING] — Derive the slice request body from its milestone
   └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
     └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
@@ -799,7 +799,7 @@ abandon on a series with only local refs removing every recorded ref plus the do
 ---
 
 ### 714. Derive the slice request body from its milestone
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 710, Task 711, Task 716

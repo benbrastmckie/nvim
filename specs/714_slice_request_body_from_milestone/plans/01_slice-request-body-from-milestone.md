@@ -1,7 +1,7 @@
 # Implementation Plan: Task #714
 
 - **Task**: 714 - Derive the slice request body from its milestone
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.75 hours
 - **Dependencies**: 710 (completed), 711 (completed), 716 (completed)
 - **Research Inputs**: specs/714_slice_request_body_from_milestone/reports/01_slice-request-body-from-milestone.md
@@ -182,45 +182,54 @@ letter-id series working unchanged.
 Phases within the same wave can execute in parallel. This plan is a strict chain: the suite
 cases in Phase 2 assert behavior Phase 1 introduces, and Phase 3 verifies and redeploys both.
 
-### Phase 1: Derive the body from the milestone in `ss_write_pr_body_if_absent` [NOT STARTED]
+### Phase 1: Derive the body from the milestone in `ss_write_pr_body_if_absent` [COMPLETED]
 
 **Goal**: `ss_write_pr_body_if_absent` assembles D1's body from declared state at build time,
 keeping the absence guard byte-identical and degrading to today's exact stub per D5.
 
 **Tasks**:
-- [ ] Read the current function at `slice-series.sh:554-568` and its one call site at line 698
+- [x] Read the current function at `slice-series.sh:554-568` and its one call site at line 698
       before editing; confirm the four `ss_write_pr_body_if_absent` occurrences are the header
       comment (554), the definition (558), a mention inside `ss_cmd_build`'s docstring (577), and
-      that single call (698)
-- [ ] Add the milestone-by-id lookup: an inlined jq read of `specs/state.json` selecting
+      that single call (698) *(completed: confirmed exactly four occurrences before editing)*
+- [x] Add the milestone-by-id lookup: an inlined jq read of `specs/state.json` selecting
       `(.roadmap_milestones // [])[] | select((.id | tostring) == $id)` and emitting `title`,
       `aim`, and `gate`. Carry a pointer comment naming `lib/milestone-maturity-lib.sh` as the
       library this twins and the static source assertion as the reason it is inlined, in the same
-      shape `ss_cmd_next`'s existing comment uses
-- [ ] Add the member-title lookup: flatten the matched milestone's `batches[].task_ids` in
+      shape `ss_cmd_next`'s existing comment uses *(completed)*
+- [x] Add the member-title lookup: flatten the matched milestone's `batches[].task_ids` in
       declared order, resolve each id to a `title` from `active_projects` first and from the
       flattened archive (`specs/archive/state.json`) second, de-duplicating without re-sorting,
       and skipping any id that resolves to nothing. Mirror
       `milestone_maturity_member_file_scope`'s two-source `--slurpfile`/`/dev/null` shape with
-      `.title` in place of `.file_scope[]`
-- [ ] Add the gate-command lookup per D4: an inlined jq read of `.claude-extensions.json`'s
+      `.title` in place of `.file_scope[]` *(completed)*
+- [x] Add the gate-command lookup per D4: an inlined jq read of `.claude-extensions.json`'s
       `verification_scope.closing_gate`, with the `bash .claude/scripts/verify-deploy.sh`
-      fallback for absent, empty, or non-string
-- [ ] Rewrite the body assembly to render D1's template, including D3's disclosure line and the
-      single trailing provenance line
-- [ ] Leave `if [ ! -f "$path" ]` and the `mkdir -p "$dir"` beneath it exactly as written; the
-      only change inside that branch is what gets printed
-- [ ] Resolve the now-redundant `$title` parameter one way and keep the definition, the header
+      fallback for absent, empty, or non-string *(completed)*
+- [x] Rewrite the body assembly to render D1's template, including D3's disclosure line and the
+      single trailing provenance line *(completed: visually confirmed against a real milestone id
+      in a scratch repo)*
+- [x] Leave `if [ ! -f "$path" ]` and the `mkdir -p "$dir"` beneath it exactly as written; the
+      only change inside that branch is what gets printed *(deviation: altered — restructured the
+      `if [ ! -f "$path" ]; then ... fi` wrapper into an early `[ -f "$path" ] && return 0` guard
+      immediately followed by the same `mkdir -p "$dir"`, to avoid nesting the much larger
+      lookup/assembly block inside one `if`; the write-only-if-absent guard itself is unchanged and
+      the full suite, including the pre-existing write-once-adjacent build assertions, stays
+      green)*
+- [x] Resolve the now-redundant `$title` parameter one way and keep the definition, the header
       comment, and the single call site consistent: either drop the third argument at both ends,
       or keep it and use it only as the degrade path's title. Do not leave a parameter the
       function reads in one branch and silently ignores in the other without saying so in the
-      header comment
-- [ ] Implement D5's degrade path emitting the current
-      `printf '# %s\n\nSlice: %s\nSeries: %s\n'` output unchanged
-- [ ] Update the function's header comment to describe the derived body, the degrade path, and
+      header comment *(completed: kept the third argument, used only on the D5 degrade path,
+      documented explicitly in the header comment)*
+- [x] Implement D5's degrade path emitting the current
+      `printf '# %s\n\nSlice: %s\nSeries: %s\n'` output unchanged *(completed: byte-identical,
+      confirmed by the full existing suite staying green with no fixture seeding
+      specs/state.json)*
+- [x] Update the function's header comment to describe the derived body, the degrade path, and
       the preserved write-once rule. No task-number reference and no record-versioning language
       (`rules/no-task-references-in-deliverables.md`,
-      `rules/no-record-versioning-in-deliverables.md` both apply to this file)
+      `rules/no-record-versioning-in-deliverables.md` both apply to this file) *(completed)*
 
 **Timing**: 45 minutes
 

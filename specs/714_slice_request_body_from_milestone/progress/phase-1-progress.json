@@ -1,0 +1,29 @@
+{
+  "phase": 1,
+  "phase_name": "Derive the body from the milestone in ss_write_pr_body_if_absent",
+  "started_at": "2026-11-25T00:00:00Z",
+  "last_updated": "2026-11-25T00:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "Confirm four ss_write_pr_body_if_absent occurrences", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Add milestone-by-id jq lookup (title/aim/gate)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]},
+    {"id": 3, "description": "Add member-title lookup (two-source, ordered, dedup)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]},
+    {"id": 4, "description": "Add gate-command lookup (verification_scope.closing_gate + fallback)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]},
+    {"id": 5, "description": "Rewrite body assembly per D1 template", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]},
+    {"id": 6, "description": "Preserve absence guard and mkdir -p", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]},
+    {"id": 7, "description": "Resolve redundant $title parameter consistently", "status": "done", "note": "Kept the third argument; used only on the degrade path, documented in the header comment.", "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]},
+    {"id": 8, "description": "Implement D5 degrade path (byte-identical stub)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]},
+    {"id": 9, "description": "Update header comment", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-series.sh"]}
+  ],
+  "current_objective": 9,
+  "approaches_tried": [],
+  "deviations": [
+    {
+      "task_id": "1.6",
+      "description": "Leave if [ ! -f \"$path\" ] and the mkdir -p beneath it exactly as written; the only change inside that branch is what gets printed",
+      "type": "altered",
+      "reason": "Restructured the if/fi wrapper into an early [ -f \"$path\" ] && return 0 guard immediately followed by the same mkdir -p, to avoid nesting the much larger lookup/assembly block inside one if. The write-only-if-absent guard behavior itself is unchanged.",
+      "annotation": "*(deviation: altered — restructured the if [ ! -f \"$path\" ]; then ... fi wrapper into an early [ -f \"$path\" ] && return 0 guard immediately followed by the same mkdir -p \"$dir\", to avoid nesting the much larger lookup/assembly block inside one if; the write-only-if-absent guard itself is unchanged and the full suite, including the pre-existing write-once-adjacent build assertions, stays green)*"
+    }
+  ],
+  "handoff_count": 0
+}

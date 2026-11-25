@@ -551,18 +551,114 @@ ss_overlay_slice_tree() {
   printf '%s' "$tree"
 }
 
-# ss_write_pr_body_if_absent <series-id> <slice-id> <title> -- writes a minimal pull-request
-# body beside the series document at specs/.orchestration/slices/<series-id>/<slice-id>.md,
-# only if the file is absent. An existing body is left untouched (it is editable until the
-# request is opened).
+# ss_write_pr_body_if_absent <series-id> <slice-id> <title> -- writes the pull-request body
+# beside the series document at specs/.orchestration/slices/<series-id>/<slice-id>.md, only if
+# the file is absent. An existing body is left untouched (it is editable until the request is
+# opened) -- that write-once guard is unchanged by anything below.
+#
+# The body is assembled mechanically (jq reads plus printf; no agent dispatch, no model call, no
+# summarization) from the roadmap milestone the slice id names in specs/state.json: the
+# milestone's own title, aim, and gate; one entry per member task's own title (title, not
+# description -- description is long unfiltered prose that is not safe to quote into a
+# deliverable read outside specs/**); and the repository's declared closing-gate command. The
+# slice id and series id collapse to a single trailing provenance line rather than being the
+# body's only content. $title is read only on the degrade path below; the derived body never
+# uses it, since the milestone carries its own richer title.
+#
+# Degrades to the original three-line stub, byte-identical, when no milestone resolves for this
+# slice id: a missing/unparseable specs/state.json, no roadmap_milestones entry matching the id,
+# or a matched milestone with no resolvable members. This keeps a legacy letter-id series (and
+# the suite's own base fixture, whose ids can never match a milestone) working unchanged.
 ss_write_pr_body_if_absent() {
   local series_id="$1" id="$2" title="$3"
   local dir="specs/.orchestration/slices/${series_id}"
   local path="${dir}/${id}.md"
-  if [ ! -f "$path" ]; then
-    mkdir -p "$dir"
-    printf '# %s\n\nSlice: %s\nSeries: %s\n' "$title" "$id" "$series_id" >"$path"
+  [ -f "$path" ] && return 0
+  mkdir -p "$dir"
+
+  local state_file="specs/state.json"
+  local archive_file="specs/archive/state.json"
+  local m_title="" m_aim="" m_gate=""
+
+  if [ -f "$state_file" ] && jq -e 'type == "object"' "$state_file" >/dev/null 2>&1; then
+    # The un-headed twin of milestone_maturity_candidate's milestone-by-id lookup in
+    # lib/milestone-maturity-lib.sh -- inlined rather than sourced because sourcing that library
+    # would trip this suite's own static source assertion (Decision D7, same precedent as
+    # ss_cmd_next's own inlined milestone read above).
+    m_title="$(jq -r --arg id "$id" '(.roadmap_milestones // [])[] | select((.id | tostring) == $id) | .title // ""' "$state_file" 2>/dev/null)"
   fi
+
+  local -a member_titles=()
+  if [ -n "$m_title" ]; then
+    m_aim="$(jq -r --arg id "$id" '(.roadmap_milestones // [])[] | select((.id | tostring) == $id) | .aim // ""' "$state_file" 2>/dev/null)"
+    m_gate="$(jq -r --arg id "$id" '(.roadmap_milestones // [])[] | select((.id | tostring) == $id) | .gate // ""' "$state_file" 2>/dev/null)"
+
+    local arch_arg="/dev/null"
+    if [ -f "$archive_file" ] && jq -e 'type == "object"' "$archive_file" >/dev/null 2>&1; then
+      arch_arg="$archive_file"
+    fi
+
+    # Member titles, in the milestone's own declared batches[].task_ids order, de-duplicated
+    # without re-sorting -- unlike milestone_maturity_member_file_scope's `unique | sort`, member
+    # order here is the milestone's declared order, not an alphabetized union. Each id is
+    # resolved from active_projects first and the flattened archive second, mirroring
+    # milestone_maturity_member_file_scope's own two-source shape with .title in place of
+    # .file_scope[]; an id resolving to nothing is skipped rather than rendered as a bare number.
+    mapfile -d '' -t member_titles < <(jq -j --arg id "$id" --slurpfile arch "$arch_arg" '
+      ($arch[0] // {}) as $a
+      | [ ($a.archived_projects // [])[], ($a.completed_projects // [])[], ($a.abandoned_projects // [])[] ] as $archived
+      | (.active_projects // []) as $ap
+      | ( (.roadmap_milestones // []) | map(select((.id | tostring) == $id)) | .[0] ) as $m
+      | ( [ ($m.batches // [])[] | (.task_ids // [])[] ] ) as $mids
+      | ( reduce $mids[] as $mid ([]; if any(.[]; . == $mid) then . else . + [$mid] end) ) as $ordered
+      | $ordered[] as $mid
+      | first( ($ap[] | select(.project_number == $mid) | .title),
+               ($archived[] | select(.project_number == $mid) | .title) )
+      | . + "\u0000"
+    ' "$state_file" 2>/dev/null)
+  fi
+
+  if [ -z "$m_title" ] || [ "${#member_titles[@]}" -eq 0 ]; then
+    printf '# %s\n\nSlice: %s\nSeries: %s\n' "$title" "$id" "$series_id" >"$path"
+    return 0
+  fi
+
+  # D4: the repository's declared closing-gate command, read the same way
+  # verification_scope_closing_gate (lib/verification-scope-lib.sh) reads it -- inlined for the
+  # same static-source-assertion reason as the lookups above -- falling back to that function's
+  # own documented default when the declaration is absent, empty, or not a string.
+  local ext_file=".claude-extensions.json"
+  local gate_cmd=""
+  if [ -f "$ext_file" ]; then
+    gate_cmd="$(jq -r 'if (.verification_scope.closing_gate | type) == "string" then .verification_scope.closing_gate else "" end' "$ext_file" 2>/dev/null)"
+  fi
+  [ -n "$gate_cmd" ] || gate_cmd="bash .claude/scripts/verify-deploy.sh"
+
+  local -a lines=(
+    "# ${m_title}"
+    ""
+    "${m_aim}"
+    ""
+    "**Gate this request claims to satisfy**: ${m_gate}"
+    ""
+    "## What this request carries"
+    ""
+  )
+  local mt
+  for mt in "${member_titles[@]}"; do
+    lines+=("- ${mt}")
+  done
+  lines+=(
+    ""
+    "## How to check it"
+    ""
+    "\`${gate_cmd}\` is what this repository's own close asserts over the merged result."
+    "No per-slice check ran: this request's commit was not built or tested in isolation."
+    ""
+    "---"
+    "Slice ${id} of series ${series_id}"
+  )
+  printf '%s\n' "${lines[@]}" >"$path"
 }
 
 # ss_cmd_build <document-path|-> [only-id] -- turns an approved series document into one commit
