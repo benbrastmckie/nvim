@@ -293,9 +293,15 @@
           "path": "specs/714_slice_request_body_from_milestone/plans/01_slice-request-body-from-milestone.md",
           "type": "plan",
           "summary": "Three-phase implementation plan: body assembly, suite coverage, verify-and-redeploy."
+        },
+        {
+          "path": "specs/714_slice_request_body_from_milestone/summaries/01_slice-request-body-from-milestone-summary.md",
+          "type": "summary",
+          "summary": "All 3 phases completed: milestone-derived pull-request body, suite coverage, verify-and-redeploy."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Rewrote ss_write_pr_body_if_absent in slice-series.sh to assemble the pull-request body mechanically from the slice's roadmap milestone (title, aim, gate, one entry per member task's title, and the resolved closing-gate command), collapsing the slice/series ids to one trailing provenance line and preserving the byte-identical degrade path and write-once guard. Added 8 new suite assertions (content, no-task-reference, no-bare-id, how-to-check, write-once, degrade-path) to test-slice-series.sh, bringing it to 76 passed, 0 failed. Redeployed via deploy-headless.sh (landed_verify_clean) and confirmed against live specs/state.json."
     },
     {
       "project_number": 706,

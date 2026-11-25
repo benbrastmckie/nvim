@@ -804,6 +804,7 @@ abandon on a series with only local refs removing every recorded ref plus the do
 - **Dependencies**: Task 710, Task 711, Task 716
 - **Research**: [714_slice_request_body_from_milestone/reports/01_slice-request-body-from-milestone.md]
 - **Plan**: [714_slice_request_body_from_milestone/plans/01_slice-request-body-from-milestone.md]
+- **Summary**: [714_slice_request_body_from_milestone/summaries/01_slice-request-body-from-milestone-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
