@@ -192,7 +192,7 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Declare the integration branch [IN PROGRESS]
+### Phase 1: Declare the integration branch [COMPLETED]
 
 **Goal**: Give this repository's already-built `integration_branch` reader a value to read, arming
 the two admission refusals it implements.
