@@ -13,12 +13,12 @@ next_project_number: 716
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,707,708,709 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,705,706 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,684,709 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,702,710 | 439,479,491,509,512,533,552,556,570,577,593,664,705,706 | core-agent-system, orchestrator, agent-system |
-| 4 | 473,501,518,581,595,641,665,703,711 | 454,472,492,539,561,580,594,702,710 | core-agent-system, file-scope-lifecycle, orchestrator, ... |
-| 5 | 524,571,596,642,688,704,714 | 501,518,595,641,703,711 | core-agent-system, orchestrator, agent-system |
-| 6 | 536,694,715 | 524,704,714 | core-agent-system, orchestrator, agent-system |
+| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,705,707,708 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,702,706,710 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,684,705 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,472,480,492,513,561,576,588,590,594,609,665,674,703,711 | 439,479,491,509,512,533,552,556,570,577,593,664,702,706,710 | core-agent-system, orchestrator, agent-system |
+| 4 | 473,501,518,581,595,641,704,714 | 454,472,492,539,561,580,594,703,711 | core-agent-system, file-scope-lifecycle, orchestrator, ... |
+| 5 | 524,571,596,642,688,694,715 | 501,518,595,641,704,714 | core-agent-system, orchestrator, agent-system |
+| 6 | 536 | 524 | agent-system |
 | 7 | 548 | 536 | agent-system |
 | 8 | 553,598 | 548 | agent-system |
 | 9 | 655,670 | 513,553 | orchestrator |
@@ -63,17 +63,16 @@ next_project_number: 716
 684 [NOT STARTED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
+705 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+  └─ 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+    └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+      └─ 704 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+  └─ 710 [NOT STARTED] — Partition slices from roadmap milestones, not from the diff
+    └─ 711 [NOT STARTED] — Build one slice at a time, in declared roadmap order
+      └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
+        └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
-709 [IMPLEMENTING] — Declare the work branch and its maturity predicate
-  └─ 705 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-    └─ 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-      └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-        └─ 704 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-    └─ 710 [NOT STARTED] — Partition slices from roadmap milestones, not from the diff
-      └─ 711 [NOT STARTED] — Build one slice at a time, in declared roadmap order
-        └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
-          └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -423,7 +422,7 @@ rather than exit 28; and the exit table naming 28 as retained-but-unemitted.
 ---
 
 ### 709. Declare the work branch and its maturity predicate
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 699
