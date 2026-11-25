@@ -11,8 +11,10 @@
 #   check <document-path|->    Validates a series document without writing anything:
 #                               (a) the target is an ancestor of the work ref; (b) every path
 #                               in the target->work-ref difference is in exactly one slice or
-#                               matched by not_landing; (c) no declared glob matches zero paths
-#                               of the difference; (d) every depends_on entry names a declared
+#                               matched by not_landing; (c) no declared SLICE glob matches zero
+#                               paths of the difference (a zero-hit not_landing glob is a
+#                               reported no-op instead -- see ss_print_degraded_notes and the
+#                               not_landing schema key below); (d) every depends_on entry names a declared
 #                               slice and the edge set has no cycle (bounded DFS, no persisted
 #                               order); (e) every slice is at or under the bar or carries one of
 #                               the two accepted over_bar_reason values. Prints the counts a
@@ -66,7 +68,12 @@
 #     n                  number, optional; the sample size backing a "measured" source.
 #   }
 #   not_landing          array of path globs (shell-style wildcards); a diff path matching one
-#                         of these, and no slice's paths, does not land in this series.
+#                         of these, and no slice's paths, does not land in this series. A
+#                         declared not_landing glob matching zero difference paths is a reported
+#                         no-op (ss_print_degraded_notes' not_landing_degraded= line), never a
+#                         refusal -- any path it fails to hold back still trips the
+#                         path_unassigned backstop (23), which is a more specific diagnosis than
+#                         a zero-hit refusal would have been.
 #   slices               array of objects, each:
 #     id                 string, unique within this document.
 #     title              string.
@@ -111,8 +118,9 @@
 #  23   path_unassigned             a difference path matches no slice's paths and no
 #                                   not_landing glob
 #  24   path_in_two_slices          a difference path matches more than one slice's paths
-#  25   glob_empty                  a declared glob (a slice's own, or not_landing) matches zero
-#                                   paths of the difference
+#  25   glob_empty                  a declared SLICE glob matches zero paths of the difference.
+#                                   (A zero-hit not_landing glob is no longer a refusal -- it is
+#                                   a reported no-op; see the not_landing_degraded= line below.)
 #  26   depends_on_unknown          a depends_on entry names a slice id that is not declared
 #  27   depends_on_cycle            the depends_on edge set contains a cycle
 #  28   over_bar_no_reason         RETAINED, EMITTED BY NOTHING. A slice over the bar with no
@@ -137,6 +145,21 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/common.sh disable=SC1091
 source "${SCRIPT_DIR}/lib/common.sh"
+
+# Guarded source of the shared gitignore predicate (same pattern as git-commit-scoped.sh's own
+# V13 classification gate: a guarded `source ... 2>/dev/null`, an availability flag, and a
+# `declare -F` check on the function actually landing). Used ONLY to classify a degraded
+# not_landing note's reason below (never to decide whether the degrade happens -- see
+# ss_print_degraded_notes). A failed source, or a missing path_is_gitignored even after a
+# successful one, leaves SS_SPECS_IGNORE_LIB_AVAILABLE empty and every classification below
+# falls through to "no matching difference path" unchanged -- fail-open on the note's wording
+# only, never on the script's behavior.
+SS_SPECS_IGNORE_LIB_AVAILABLE=""
+# shellcheck disable=SC1091
+if source "${SCRIPT_DIR}/lib/specs-ignore-lib.sh" 2>/dev/null && declare -F path_is_gitignored >/dev/null 2>&1; then
+  SS_SPECS_IGNORE_LIB_AVAILABLE="1"
+fi
+
 PROJECT_ROOT="$(common_repo_root "$SCRIPT_DIR" 2)"
 # shellcheck source=deploy-root-guard.sh disable=SC1091
 . "${SCRIPT_DIR}/deploy-root-guard.sh" || exit 1
@@ -241,6 +264,11 @@ SS_UNASSIGNED=0
 SS_TWO=0
 SS_NOTLAND=0
 SS_DIFF_TOTAL=0
+# SS_NOTLAND_DEGRADED -- one entry per not_landing glob matching zero difference paths this
+# invocation, formatted "<pattern>\x1f<reason>" (reason: "gitignored" or "no matching difference
+# path"). Populated here, printed by ss_print_degraded_notes. A slice's own glob matching zero
+# difference paths is unaffected by this array -- it still refuses with glob_empty (25).
+SS_NOTLAND_DEGRADED=()
 ss_check_assignment_and_globs() {
   local -a diff_paths
   mapfile -d '' -t diff_paths < <(git diff --name-only -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT")
@@ -297,9 +325,27 @@ ss_check_assignment_and_globs() {
       if [ "${g_kind[j]}" = "slice" ]; then
         ss_refuse 25 glob_empty "slice '${g_owner[j]}' glob '${g_pattern[j]}' matches zero paths of the difference"
       else
-        ss_refuse 25 glob_empty "not_landing glob '${g_pattern[j]}' matches zero paths of the difference"
+        local nl_reason="no matching difference path"
+        if [ -n "$SS_SPECS_IGNORE_LIB_AVAILABLE" ] && path_is_gitignored "$PROJECT_ROOT" "${g_pattern[j]}"; then
+          nl_reason="gitignored"
+        fi
+        SS_NOTLAND_DEGRADED+=("${g_pattern[j]}"$'\x1f'"${nl_reason}")
       fi
     fi
+  done
+}
+
+# ss_print_degraded_notes -- prints one line per SS_NOTLAND_DEGRADED entry (populated by
+# ss_check_assignment_and_globs above): a declared not_landing glob matching zero difference
+# paths is a reported no-op, never a refusal -- any path the glob failed to hold back still
+# trips the path_unassigned backstop (23). Called from both ss_cmd_check and ss_cmd_build so the
+# note is disclosed on every run that reaches validation. Prints nothing when the array is empty.
+ss_print_degraded_notes() {
+  local entry pattern reason
+  for entry in "${SS_NOTLAND_DEGRADED[@]:-}"; do
+    [ -n "$entry" ] || continue
+    IFS=$'\x1f' read -r pattern reason <<<"$entry"
+    echo "not_landing_degraded=${pattern} (${reason}; zero matches treated as a no-op)"
   done
 }
 
@@ -402,6 +448,7 @@ ss_cmd_check() {
   echo "target=${SS_TARGET_COMMIT} work_ref=${SS_WORK_COMMIT}"
   echo "diff_total=${SS_DIFF_TOTAL}"
   echo "assigned=${SS_ASSIGNED} unassigned=${SS_UNASSIGNED} in_two_slices=${SS_TWO} not_landing=${SS_NOTLAND}"
+  ss_print_degraded_notes
   echo "not_landing_generated=none declared; every path counts toward the bar"
   ss_check_bar
 }
@@ -495,6 +542,7 @@ ss_cmd_build() {
   ss_resolve_commits
   ss_check_ancestor
   ss_check_assignment_and_globs
+  ss_print_degraded_notes
   ss_check_depends_on
   ss_check_bar
 

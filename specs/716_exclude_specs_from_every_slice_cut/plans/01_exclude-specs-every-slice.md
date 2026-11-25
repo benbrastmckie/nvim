@@ -1,7 +1,7 @@
 # Implementation Plan: Task #716
 
 - **Task**: 716 - Exclude specs/ from every slice cut
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.75 hours
 - **Dependencies**: 710 (partition slices from milestones), 711 (`next` / `build --only`) — both landed
 - **Research Inputs**: specs/716_exclude_specs_from_every_slice_cut/reports/01_specs-exclusion-not-landing.md
@@ -170,39 +170,39 @@ Phase 3 documents what Phases 1 and 2 actually landed; Phase 4 verifies and rede
 
 ---
 
-### Phase 1: Degrade a zero-hit `not_landing` glob to a reported no-op [NOT STARTED]
+### Phase 1: Degrade a zero-hit `not_landing` glob to a reported no-op [COMPLETED]
 
 **Goal**: A declared `not_landing` glob matching zero difference paths prints a note and
 continues; a slice's own glob still refuses with `glob_empty` (25).
 
 **Tasks**:
 
-- [ ] In `ss_check_assignment_and_globs`'s zero-hit loop (currently lines ~295-303), split the two
+- [x] In `ss_check_assignment_and_globs`'s zero-hit loop (currently lines ~295-303), split the two
       branches: keep `ss_refuse 25 glob_empty "slice '<id>' glob ... matches zero paths of the
       difference"` for `g_kind == slice`, and for `g_kind == notland` append the pattern plus a
       classified reason to a new `SS_NOTLAND_DEGRADED` array instead of refusing.
-- [ ] Add a guarded source of `scripts/lib/specs-ignore-lib.sh` near the existing `lib/common.sh`
+- [x] Add a guarded source of `scripts/lib/specs-ignore-lib.sh` near the existing `lib/common.sh`
       source, mirroring `git-commit-scoped.sh`'s V13 pattern exactly (`source ... 2>/dev/null`
       plus an availability flag plus a `declare -F` check). Use it ONLY to classify the note's
       reason: `gitignored` when `path_is_gitignored "$PROJECT_ROOT" "<pattern>"` returns 0,
       `no matching difference path` otherwise or when the library is unavailable.
-- [ ] Add `ss_print_degraded_notes`, emitting one stdout line per entry:
+- [x] Add `ss_print_degraded_notes`, emitting one stdout line per entry:
       `not_landing_degraded=<pattern> (<reason>; zero matches treated as a no-op)`. Call it from
       `ss_cmd_check` immediately after the `not_landing=` counts line, and from `build`'s
       validation path (the `ss_check_assignment_and_globs` call at ~line 497) so both subcommands
       disclose it.
-- [ ] Update the script header: exit-code table entry 25 narrows to "a declared **slice** glob
+- [x] Update the script header: exit-code table entry 25 narrows to "a declared **slice** glob
       matches zero paths of the difference"; the `check` subcommand's clause (c) and the
       `not_landing` schema key description both state that a zero-hit `not_landing` glob is a
       reported no-op and why (the `path_unassigned` backstop).
-- [ ] Invert the existing suite case at `test-slice-series.sh` ~lines 230-232: a `not_landing`
+- [x] Invert the existing suite case at `test-slice-series.sh` ~lines 230-232: a `not_landing`
       glob matching zero difference paths now exits 0 and prints a `not_landing_degraded=` line
       naming the pattern. Keep the slice-glob case immediately above it refusing with
       `glob_empty`, exit 25, byte-unchanged.
-- [ ] Add a scratch-repo case whose `.gitignore` actually ignores the probed `not_landing` path,
+- [x] Add a scratch-repo case whose `.gitignore` actually ignores the probed `not_landing` path,
       asserting exit 0 and a `not_landing_degraded=` note whose reason reads `gitignored` — the
       case that exercises the `specs-ignore-lib.sh` classification branch.
-- [ ] Add a case asserting the degrade also fires under `build` (not only `check`), so the
+- [x] Add a case asserting the degrade also fires under `build` (not only `check`), so the
       shared-validation claim is tested rather than assumed.
 
 **Timing**: 1.5 hours

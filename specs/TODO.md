@@ -71,7 +71,7 @@ next_project_number: 727
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
-716 [PLANNED] — Track specs/ on the work branch while excluding it from every...
+716 [IMPLEMENTING] — Track specs/ on the work branch while excluding it from every...
   └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
     └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
       └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
@@ -713,7 +713,7 @@ Highest real overlap is branch_aware_orchestration_and_squash_landing at 3 share
 ---
 
 ### 716. Track specs/ on the work branch while excluding it from every slice
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 710, Task 711

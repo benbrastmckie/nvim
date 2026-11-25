@@ -1,29 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/716_exclude_specs_from_every_slice_cut/plans/01_exclude-specs-every-slice.md",
-      "summary": "Four-phase plan excluding specs/ from every slice cut: a standing specs/** holdback plus a kind-scoped not_landing glob_empty degrade in slice-series.sh, slice.md documentation, and posture verification with redeploy."
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1795641649_a0c3c1_716",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 4.75,
-    "dependency_waves": 4
+    "session_id": "sess_1795641649_a0c3c1",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "memory_candidates": [
-    {
-      "content": "When a mechanism must tolerate a path being absent from a git difference, 'gitignored' and 'untracked' are distinct states and a gitignore-keyed predicate (git check-ignore / specs-ignore-lib.sh's path_is_gitignored) covers only the first. A tree kept out of the index by never being git add-ed is absent from every diff while check-ignore correctly reports it NOT ignored, because check-ignore is index-aware by design. A third case reaches the same zero-match outcome: a tracked, unchanged tree between the two endpoints. A declaration-validity check that refuses on 'this glob matched zero paths' therefore cannot be made safe by consulting gitignore state; the durable fix is to decide whether the declaration class has an independent backstop (a holdback list does: any path it fails to hold back still trips the unassigned-path check) and degrade unconditionally for that class only, keeping the ignore predicate for explanatory note text where its fail-open posture can degrade wording instead of behavior.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/716_exclude_specs_from_every_slice_cut/plans/01_exclude-specs-every-slice.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["gitignore", "untracked", "check-ignore", "glob-empty", "declaration-backstop", "fail-open"]
-    }
-  ],
-  "dispatch_seq": 2
+  "dispatch_seq": 3
 }

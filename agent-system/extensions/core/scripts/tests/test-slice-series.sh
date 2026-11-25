@@ -229,7 +229,71 @@ rm -rf "$repo"
 repo="$(make_repo)"
 doc="$(base_doc | jq '.not_landing = ["notland/*", "nowhere/*"]')"
 run_ss_stdin "$repo" "$doc" check
-assert_refusal "a not_landing glob matching zero difference paths refuses with glob_empty, exit 25" 25 glob_empty
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_degraded=nowhere/* (no matching difference path; zero matches treated as a no-op)'; then
+  common_test_pass "a not_landing glob matching zero difference paths degrades to a reported no-op, exit 0, under check"
+else
+  common_test_fail "not_landing zero-hit degrade case" "expected exit 0, OK, and a not_landing_degraded= note, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# The degrade also fires under `build`, not only `check` -- the shared-validation claim
+# (ss_cmd_build routes through the same ss_check_assignment_and_globs / ss_print_degraded_notes
+# pair) is tested rather than assumed.
+repo="$(make_repo)"
+doc="$(base_doc | jq '.not_landing = ["notland/*", "nowhere/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_degraded=nowhere/* (no matching difference path; zero matches treated as a no-op)'; then
+  common_test_pass "a not_landing glob matching zero difference paths degrades to a reported no-op under build too"
+else
+  common_test_fail "not_landing zero-hit degrade case under build" "expected exit 0 and a not_landing_degraded= note, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# make_repo_gitignored -- same shape as make_repo, but the base (common-ancestor) commit also
+# carries a .gitignore ignoring "ignoredglob/". Placed in the BASE commit (not a later one on
+# either branch) so it never appears in the target->work_ref difference itself -- the case below
+# exercises only the NOTE's classification, never an extra diff path.
+make_repo_gitignored() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  printf '/ignoredglob/\n' >"$d/.gitignore"
+  git -C "$d" add README.md .gitignore >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA" "$d/sliceB" "$d/notland"
+  echo one >"$d/sliceA/f1.txt"
+  echo one >"$d/sliceA/f2.txt"
+  echo one >"$d/sliceB/f1.txt"
+  echo one >"$d/notland/ignored.txt"
+  git -C "$d" add sliceA sliceB notland >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+# The degrade's reason is "gitignored" (rather than "no matching difference path") when the
+# zero-hit not_landing pattern names a path this repository's own .gitignore actually ignores --
+# the case exercising specs-ignore-lib.sh's classification branch (never its decision to
+# degrade, which is unconditional for not_landing-kind globs).
+repo="$(make_repo_gitignored)"
+doc="$(base_doc | jq '.not_landing += ["ignoredglob/*"]')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_degraded=ignoredglob/* (gitignored; zero matches treated as a no-op)'; then
+  common_test_pass "a zero-hit not_landing glob naming a gitignored path degrades with reason=gitignored"
+else
+  common_test_fail "gitignored-reason degrade case" "expected exit 0 and a 'gitignored' not_landing_degraded= note, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
 rm -rf "$repo"
 
 # =====================================================================
