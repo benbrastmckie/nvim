@@ -1,5 +1,5 @@
 ---
-next_project_number: 716
+next_project_number: 718
 ---
 
 # TODO
@@ -15,8 +15,8 @@ next_project_number: 716
 |------|-------|------------|--------|
 | 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,707,708,710 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,711 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,646,684,702,710 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,714 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,711 | core-agent-system, orchestrator, agent-system |
-| 4 | 473,501,518,581,595,641,694,715 | 454,472,492,539,561,580,594,704,714 | core-agent-system, file-scope-lifecycle, orchestrator, ... |
+| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,714,716 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,711 | core-agent-system, orchestrator, agent-system |
+| 4 | 473,501,518,581,595,641,694,715,717 | 454,472,492,539,561,580,594,704,714,716 | core-agent-system, file-scope-lifecycle, orchestrator, ... |
 | 5 | 524,571,596,642,688 | 501,518,595,641 | core-agent-system, orchestrator, agent-system |
 | 6 | 536 | 524 | agent-system |
 | 7 | 548 | 536 | agent-system |
@@ -73,6 +73,8 @@ next_project_number: 716
   └─ 711 [NOT STARTED] — Build one slice at a time, in declared roadmap order
     └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
       └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
+    └─ 716 [NOT STARTED] — Exclude specs/ from every slice cut so task artifacts never...
+      └─ 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -184,6 +186,84 @@ next_project_number: 716
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
 
 ## Tasks
+
+### 717. Audit and consolidate the agent system's git-management surfaces
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 716
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== AIM ===
+
+Streamline, simplify and otherwise improve git management across the agent system. RESEARCH-FIRST, and its terminus is a PLAN plus dependency-edge proposals -- not a speculative rewrite of the scripts it audits.
+
+=== SUBJECT MATTER, READ-ONLY ===
+
+These are inputs to the audit, deliberately NOT in file_scope: the seven git-management scripts scripts/commit-source-store-path.sh, scripts/git-commit-phase.sh, scripts/git-commit-scoped.sh, scripts/git-push-granted.sh, scripts/git-snapshot.sh, scripts/slice-series.sh, scripts/task-landing-verify.sh; plus skills/skill-git-workflow, commands/please.md and commands/slice.md.
+
+=== WHAT TO PRODUCE ===
+
+1. For each of the seven scripts, a verdict on whether it genuinely needs to stay separate or collapses into another. Report findings honestly -- do NOT merge scripts just to reduce the count, and say so plainly where separation is correct.
+
+2. A reconciliation against the open git-management backlog, which is dense and partly overlapping. Cross-check these records by name and report, for each, whether it is already redundant, still needed, or needs a dependency edge: task_landing_target_requirement; shared_extension_metadata_commit_containment; enumeration_grep_sweeps_gitignored_venv; phase_commit_boundary_mechanical_check; scoped_commit_staged_vs_worktree_divergence; source_store_commit_and_registration_review; git_commit_scoped_gate_refusal_diagnostic; stall_signal_counts_unattributed_commits; branch_aware_orchestration_and_squash_landing; and the held two_root_contract_dispatch_and_commit_scripts.
+
+3. Any missing dependency edges among those records, proposed with a direction and a reason.
+
+4. Doc consolidation where the rules and standards files in this record's file_scope duplicate or contradict each other.
+
+=== CONSTRAINTS ===
+
+Must not break the landing-verification chain or the phase-commit boundary detector. This record edits documentation surfaces only; any script change it concludes is warranted becomes a proposed successor record, not work done here.
+
+=== BACKLOG AUDIT (audit-task-proposals.sh, 2026-11-25) ===
+
+Highest real overlap is branch_aware_orchestration_and_squash_landing at 3 shared paths, plus single-shared-path overlaps with cycle_postflight_containment_parity, scoped_commit_staged_vs_worktree_divergence, plan_contingency_file_scope_and_containment_drop, git_commit_scoped_gate_refusal_diagnostic and v10_containment_remedy_for_coupled_pair_paths. Addressed by construction: this record's file_scope was deliberately narrowed to the three documentation surfaces so it does not claim those records' script territory, and those records are its read-only subject matter rather than its edit target. The remaining 40-55% verdicts in the audit carried zero shared paths and are the known weak-predicate false-positive class.
+
+---
+
+### 716. Exclude specs/ from every slice cut so task artifacts never reach a pull request
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 710, Task 711
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json; it is /home/benjamin/.config/nvim/agent-system/extensions/core on this filesystem). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== AIM ===
+
+specs/ stays tracked on the work branch so task artifacts are durable and recoverable, but no specs/ path may ever enter a slice's file set and reach a review pull request.
+
+=== MEASURED PREMISE (verified 2026-11-25, branch master) ===
+
+specs/ IS tracked: `git ls-files specs/ | wc -l` = 12369. Only narrow leaves are gitignored (/specs/tmp/, specs/literature binaries and .literature.db, the deploy ledger, the gate cache), and specs/events.jsonl plus specs/errors.json are deliberately NOT ignored.
+
+NO specs/ exclusion exists anywhere in the slice path. A grep over commands/slice.md finds specs/ only as INPUT paths (state_file, archive_file, specs/.orchestration/slices/<series id>.json, and completed tasks' modified_files read from specs/*/.return-meta.json). A grep over scripts/slice-series.sh finds no `exclude`, no :(exclude) pathspec, and no specs/ reference in its partition or path-set logic at all. A slice cut today would carry task artifacts into a pull request.
+
+=== WHAT TO SETTLE (research and planning decide these; do not pre-decide) ===
+
+1. Where the exclusion is sited so it cannot be forgotten: slice-series.sh's path-set computation (mechanical, suite-assertable, applies to every caller) versus commands/slice.md's partition prose (operator-visible but bypassable). Prefer the mechanical site, and prefer a refusal diagnostic that NAMES any specs/ path reaching the cut over silent filtering.
+
+2. Whether the rule is a hardcoded specs/ prefix or a declared never-slice path set; if declared, whether it belongs in .claude-extensions.json alongside integration_branch or in state. Note that an open record already targets .claude-extensions.json for absolute source_dir paths, so coordinate rather than collide.
+
+3. ORDERING CONSTRAINT, load-bearing: a slice's file set is its members' union drawn from completed tasks' modified_files, and an unattributable path is reported as a defect. The specs/ exclusion MUST apply BEFORE that defect check runs, or every slice will report specs/ artifacts as unattributable defects. This is the reason this record depends on the milestone-derived partition work.
+
+4. Check what the generated-path declaration work in the branch-aware/squash-landing record already provides, and REUSE that declaration surface rather than defining a second competing one.
+
+=== CONSTRAINTS ===
+
+Must not break the landing-verification chain (scripts/task-landing-verify.sh) or the phase-commit boundary detector, both load-bearing in orchestrate postflight. Extend scripts/tests/test-slice-series.sh with an assertion that a specs/ path offered to the cut is refused by name.
+
+=== VERIFY BY ===
+
+A slice cut on this repo's real state, with completed tasks whose modified_files include specs/ artifacts, produces a file set containing no specs/ path, and the refusal diagnostic names the excluded paths rather than dropping them silently.
+
+=== BACKLOG AUDIT (audit-task-proposals.sh, 2026-11-25) ===
+
+Superset-of-open against 710 (partition_slices_from_milestones_not_diff), 714 (slice_request_body_from_milestone) and 715 (slice_series_abandon_subcommand), 2 shared paths each (commands/slice.md, scripts/slice-series.sh). Resolved by the declared dependencies on 710 and 711 -- this record is deliberately sequenced after that territory, not concurrent with it. Remaining verdicts in the audit were scope-blind weak-predicate matches with zero shared paths.
+
+---
 
 ### 715. Add an abandon subcommand for a discarded slice series
 - **Status**: [NOT STARTED]
