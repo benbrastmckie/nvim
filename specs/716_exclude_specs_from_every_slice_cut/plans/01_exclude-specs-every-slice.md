@@ -1,7 +1,7 @@
 # Implementation Plan: Task #716
 
 - **Task**: 716 - Exclude specs/ from every slice cut
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.75 hours
 - **Dependencies**: 710 (partition slices from milestones), 711 (`next` / `build --only`) — both landed
 - **Research Inputs**: specs/716_exclude_specs_from_every_slice_cut/reports/01_specs-exclusion-not-landing.md

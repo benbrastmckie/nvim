@@ -25,14 +25,27 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/716_exclude_specs_from_every_slice_cut/summaries/01_exclude-specs-every-slice-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["test-fixture", "gitignore", "scratch-repo", "git-diff", "common-ancestor", "slice-series"]
+      "suggested_keywords": [
+        "test-fixture",
+        "gitignore",
+        "scratch-repo",
+        "git-diff",
+        "common-ancestor",
+        "slice-series"
+      ]
     },
     {
       "content": "A standing, non-configurable holdback set (consulted only as the last resort in a per-path classification's final else branch, after every more-specific match has already been ruled out) is a clean way to make an exclusion structural rather than declaration-dependent, while still letting an explicit, more-specific declaration (a slice's own glob) override it. The key design property that makes an UNCONDITIONAL degrade of a validation failure safe is the existence of an independent backstop: here, any path the standing set or a declared not_landing glob fails to account for still trips a separate, more specific refusal (path_unassigned), so demoting an empty-match outcome to a no-op cannot silently hide a real authoring defect -- it can only ever be caught, more specifically, elsewhere.",
       "category": "PATTERN",
       "source_artifact": "specs/716_exclude_specs_from_every_slice_cut/summaries/01_exclude-specs-every-slice-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["standing-exclusion", "backstop", "fail-open", "validation-degrade", "precedence"]
+      "suggested_keywords": [
+        "standing-exclusion",
+        "backstop",
+        "fail-open",
+        "validation-degrade",
+        "precedence"
+      ]
     }
   ],
   "sapience_notes": [
@@ -81,7 +94,11 @@
     "session_id": "sess_1795641649_a0c3c1",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }
