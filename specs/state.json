@@ -70,7 +70,7 @@
     {
       "project_number": 705,
       "project_name": "slice_size_signoff_at_proposal_prompt",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nRULING: specs/decisions/slice-command-one-path-to-review.md, \"The size bar\". That section's \"Where the number comes from, in order\" offered three bar sources; the operator has since ruled that only the shipped default plus an interactive sign-off are wanted, and that the declared `slice_bar` object and the 75th-percentile measurement are not to be built. The ruling carries a dated amendment note recording this. Re-measure any figure below against the source store rather than carrying it.\n\n=== WHAT THIS RECORD OWNS: INTERACTIVE SIZE SIGN-OFF AT THE PROPOSAL PROMPT ===\n\nThe bar today is printed and never asked about. commands/slice.md's STEP 3 is titled \"The bar line (printed, no question)\" and prints `bar 1,500 added lines / 30 files   default, unmeasured`, then falls through to STEP 4's proposal prompt, whose three options are approve / revise / cancel. The bar can only be changed by choosing \"revise\" and saying so in free text, which is recorded as `chosen at prompt`.\n\nWHAT CHANGES. Fold an explicit size sign-off into STEP 4's own AskUserQuestion rather than adding a separate prompt, so the operator judges the bar with the per-slice `lines / bar` column visible instead of signing off blind before any slice exists:\n\n1. Add a fourth option to STEP 4's question, between \"approve\" and \"revise\": `adjust bar`, described as setting a different bar and redrawing the table. Its response handler asks for the new lines/files pair as free text, re-runs `check` against the candidate document with the new bar, and returns to the top of STEP 4. A bar set this way is recorded as `chosen at prompt`, exactly as the existing revise path already records it -- this is a more discoverable route to the same recorded outcome, not a new schema value.\n2. Keep STEP 3's printed bar line, but drop `unmeasured` from its source label: with the measurement abandoned there is no measured alternative for it to contrast against, so the label is just `default`. STEP 3 stays a print, not a question.\n3. Leave the series schema's `declared` and `measured` source values in place. They are forward-compatible and unused; removing them is churn that buys nothing and would need a suite change.\n\nWHAT IS EXPLICITLY NOT BUILT. No `slice_bar` object in .claude-extensions.json. No percentile measurement, nearest-rank or otherwise. No forge call anywhere -- the script contains no forge invocation and that constraint is unchanged. context/standards/repo-level-declarations.md is NOT edited; it is absent from this record's file_scope on purpose.\n\nWHY THE MEASUREMENT IS NOT WANTED. The ruling's own \"The user approves it\" paragraph records that the measured bar in this repository is 52 lines and 1 file, drawn from small outside contributions, and \"would refuse every slice of the operator's own work\". The same paragraph states that E5 requires the user to approve the bar; an interactive sign-off satisfies that requirement directly, where a measurement the operator must then override does not. The ruling's \"Not verified\" paragraph states that whether the 75th percentile is the right opening offer \"is a preference the operator can change at no cost before the successor that builds the measurement runs\", which is the window this record is created in.\n\n=== VERIFICATION ===\n\nThe suite for the command surface is scripts/tests/test-slice-series.sh. A command-file change needs the doc/task-reference gate subset (verify-deploy.sh --only-gate 3,4) plus a redeploy; confirm the current gate numbering in research rather than trusting those two numbers. Note that verify-touched.sh resolves run-all.sh from the deployed .claude/ mirror in preference to the source store, so a pre-redeploy gate run silently tests stale code -- run suite files directly against the source store for genuine pre-redeploy verification, or redeploy first.",
       "topic": "core-agent-system",
@@ -85,7 +85,7 @@
         "agent-system/extensions/core/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-11-24T19:32:01Z",
-      "last_updated": "2026-11-25T17:45:05Z",
+      "last_updated": "2026-11-25T17:58:20Z",
       "audit_override": "Operator ruled the percentile measurement and declared slice_bar out of scope; this record replaces the abandoned bar-measurement task with an interactive sign-off. The three duplicate-of-open verdicts share only index-entries.json, the generated context index every task regenerates, which is not real territory. The subset-of-open verdict against slice_command_build is accurate but benign: this record edits files that record created, and its build work is complete with only the operator pull-request step outstanding.",
       "session_id": "sess_1795621920_4b02a7",
       "artifacts": [
@@ -98,10 +98,16 @@
           "path": "specs/705_slice_size_signoff_at_proposal_prompt/plans/01_size-signoff-proposal-prompt.md",
           "type": "plan",
           "summary": "3-phase prose-only plan for the adjust-bar option at STEP 4 plus the STEP 3 label change, with redeploy and gate 3/4 verification."
+        },
+        {
+          "path": "specs/705_slice_size_signoff_at_proposal_prompt/summaries/01_size-signoff-proposal-prompt-summary.md",
+          "type": "summary",
+          "summary": "Added adjust bar option to STEP 4 of /slice, dropped unmeasured from STEP 3's label, redeployed and verified."
         }
       ],
       "next_artifact_number": 2,
-      "roadmap_annotation": "folds the sign-off into STEP 4's own prompt, so the bar is judged with the per-slice column visible"
+      "roadmap_annotation": "folds the sign-off into STEP 4's own prompt, so the bar is judged with the per-slice column visible",
+      "completion_summary": "Folded an 'adjust bar' option into /slice's STEP 4 proposal prompt (between approve and revise, recording chosen at prompt) and dropped the contrastless unmeasured qualifier from STEP 3's printed label in agent-system/extensions/core/commands/slice.md, then redeployed and verified via the suite (45 passed, 0 failed) and the doc/task-reference gate subset."
     },
     {
       "project_number": 704,

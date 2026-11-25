@@ -20,14 +20,26 @@
       "category": "PATTERN",
       "source_artifact": "specs/705_slice_size_signoff_at_proposal_prompt/summaries/01_size-signoff-proposal-prompt-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verification-tier", "full-sweep", "gate-subset", "plan-format", "prose-only-edit"]
+      "suggested_keywords": [
+        "verification-tier",
+        "full-sweep",
+        "gate-subset",
+        "plan-format",
+        "prose-only-edit"
+      ]
     },
     {
       "content": "git-commit-phase.sh's Containment Self-Check unconditionally refuses to deposit any .claude/** path into a task's proposed_file_scope, even when the path was legitimately touched by a redeploy -- it emits a second, distinct warning beyond the generic drop-and-warn, because a deployed-tree path is never a legitimate file_scope member (rules/source-store-deploy-boundary.md). Confirmed live: redeploying and then phase-committing left .claude/commands/slice.md dropped with no proposed_file_scope entry added.",
       "category": "CONFIG",
       "source_artifact": "specs/705_slice_size_signoff_at_proposal_prompt/summaries/01_size-signoff-proposal-prompt-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["git-commit-phase", "deploy-boundary", "proposed_file_scope", "containment-check", "deployed-tree"]
+      "suggested_keywords": [
+        "git-commit-phase",
+        "deploy-boundary",
+        "proposed_file_scope",
+        "containment-check",
+        "deployed-tree"
+      ]
     }
   ],
   "sapience_notes": [
@@ -84,7 +96,11 @@
     "session_id": "sess_1795621920_4b02a7",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 3
   }
