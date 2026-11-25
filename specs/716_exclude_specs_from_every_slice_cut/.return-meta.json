@@ -1,43 +1,29 @@
 {
-  "status": "researched",
-  "summary": "Researched the glob_empty (exit 25) refusal in slice-series.sh's ss_check_assignment_and_globs for a not_landing glob naming specs/**. Found a directly reusable primitive (scripts/lib/specs-ignore-lib.sh's path_is_gitignored, already consumed by git-commit-scoped.sh's V13 gate) that lets a zero-hit not_landing glob degrade to a no-op note instead of a hard refusal exactly when the glob names a known-ignored path. Also found and documented a material discrepancy: the dispatch's claimed current state (root .gitignore blanket-ignoring specs/) does not match the live repository, which is verified tracked with no such gitignore block in history on any branch.",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/716_exclude_specs_from_every_slice_cut/reports/01_specs-exclusion-not-landing.md",
-      "summary": "Research report: glob_empty refusal mechanism, specs-ignore-lib.sh reuse plan, and the current-state discrepancy evidence."
+      "type": "plan",
+      "path": "specs/716_exclude_specs_from_every_slice_cut/plans/01_exclude-specs-every-slice.md",
+      "summary": "Four-phase plan excluding specs/ from every slice cut: a standing specs/** holdback plus a kind-scoped not_landing glob_empty degrade in slice-series.sh, slice.md documentation, and posture verification with redeploy."
     }
   ],
   "metadata": {
     "session_id": "sess_1795641649_a0c3c1_716",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 7
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 4.75,
+    "dependency_waves": 4
   },
-  "dispatch_seq": 1,
   "memory_candidates": [
     {
-      "content": "slice-series.sh's ss_check_assignment_and_globs (agent-system/extensions/core/scripts/slice-series.sh) refuses glob_empty (exit 25) unconditionally for any zero-hit glob, slice-owned or not_landing. The repo already has a reusable ignore-awareness primitive, scripts/lib/specs-ignore-lib.sh's path_is_gitignored(repo_root, path)/specs_tree_is_gitignored(repo_root), index-aware git-check-ignore wrappers already consumed by git-commit-scoped.sh's V13 gate for the identical 'is this path's absence from a diff/pathspec expected because it's gitignored' question. The transplantable integration pattern: guarded `source ... 2>/dev/null` plus an availability flag, call only in the not_landing branch (never for a slice's own glob), never silently drop -- print a note instead of refusing.",
-      "category": "PATTERN",
-      "source_artifact": "specs/716_exclude_specs_from_every_slice_cut/reports/01_specs-exclusion-not-landing.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["slice-series.sh", "glob_empty", "specs-ignore-lib.sh", "path_is_gitignored", "not_landing"]
-    },
-    {
-      "content": "git check-ignore treats a glob-suffixed candidate string like 'specs/**' as an ordinary literal path, not a shell glob to expand, and correctly resolves it against a parent-directory ignore rule (e.g. '/specs/') because the candidate textually falls under that directory. Verified live: `git check-ignore -v -- 'specs/**'` behaves identically to `git check-ignore -v -- specs` for ignore-status purposes. This means a path_is_gitignored-style predicate can be called directly on a stored not_landing/paths glob pattern with no suffix-stripping or normalization step.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/716_exclude_specs_from_every_slice_cut/reports/01_specs-exclusion-not-landing.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["git check-ignore", "glob pattern", "gitignore", "path matching"]
-    },
-    {
-      "content": "This agent-system's consumer repositories split into two documented specs/-tracking postures (agent-system/extensions/core/context/standards/orchestrator-runtime-files.md, 'Fresh-Repo Default' section): a repo with nothing ever tracked under specs/ gets a root-level `/specs/` gitignore block automatically from init-specs.sh (observed live in other consumer repos: sf1-engine, sapience-app, BimodalLogic, Theory -- confirmed via specs/central-errors.jsonl entries describing 'this repository's .gitignore blankets the entire specs/ tree ... a deliberate, documented fresh-repo-default posture'); a repo that already tracked anything under specs/ before that policy existed is never touched and stays the reference tracked case -- this nvim config repo is explicitly named as that reference case and never receives the block. Any feature touching specs/-vs-diff behavior (e.g. a slice/PR-cut tool's not_landing exclusion) must be designed against both postures, not just the one visible in the repo currently being worked in.",
+      "content": "When a mechanism must tolerate a path being absent from a git difference, 'gitignored' and 'untracked' are distinct states and a gitignore-keyed predicate (git check-ignore / specs-ignore-lib.sh's path_is_gitignored) covers only the first. A tree kept out of the index by never being git add-ed is absent from every diff while check-ignore correctly reports it NOT ignored, because check-ignore is index-aware by design. A third case reaches the same zero-match outcome: a tracked, unchanged tree between the two endpoints. A declaration-validity check that refuses on 'this glob matched zero paths' therefore cannot be made safe by consulting gitignore state; the durable fix is to decide whether the declaration class has an independent backstop (a holdback list does: any path it fails to hold back still trips the unassigned-path check) and degrade unconditionally for that class only, keeping the ignore predicate for explanatory note text where its fail-open posture can degrade wording instead of behavior.",
       "category": "INSIGHT",
-      "source_artifact": "specs/716_exclude_specs_from_every_slice_cut/reports/01_specs-exclusion-not-landing.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["specs tracking posture", "fresh-repo-default", "orchestrator-runtime-files.md", "consumer repos", "gitignore"]
+      "source_artifact": "specs/716_exclude_specs_from_every_slice_cut/plans/01_exclude-specs-every-slice.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["gitignore", "untracked", "check-ignore", "glob-empty", "declaration-backstop", "fail-open"]
     }
   ],
-  "next_steps": "Run /orchestrate 716 to create an implementation plan"
+  "dispatch_seq": 2
 }

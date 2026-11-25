@@ -71,7 +71,7 @@ next_project_number: 727
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
-716 [RESEARCHED] — Track specs/ on the work branch while excluding it from every...
+716 [PLANNED] — Track specs/ on the work branch while excluding it from every...
   └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
     └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
       └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
@@ -713,11 +713,12 @@ Highest real overlap is branch_aware_orchestration_and_squash_landing at 3 share
 ---
 
 ### 716. Track specs/ on the work branch while excluding it from every slice
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 710, Task 711
 - **Research**: [716_exclude_specs_from_every_slice_cut/reports/01_specs-exclusion-not-landing.md]
+- **Plan**: [716_exclude_specs_from_every_slice_cut/plans/01_exclude-specs-every-slice.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json; it is /home/benjamin/.config/nvim/agent-system/extensions/core on this filesystem). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

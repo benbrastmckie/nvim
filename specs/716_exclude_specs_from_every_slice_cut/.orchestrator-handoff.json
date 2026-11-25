@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a four-phase implementation plan. Phase 1 degrades a zero-hit not_landing glob to a reported no-op (kind-scoped: a slice's own glob still refuses glob_empty/25); Phase 2 adds a standing specs/** holdback to slice-series.sh's path classification so task artifacts are held back from every slice without any document declaring them; Phase 3 updates commands/slice.md; Phase 4 verifies the specs/ posture, redeploys, and defers the full gate to the orchestration close. The plan departs deliberately from the research report's gitignore-keyed degrade gate, because specs/ is verified tracked-and-not-ignored at plan time and a gitignore predicate cannot cover the untracked-but-not-ignored interim posture.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/716_exclude_specs_from_every_slice_cut/plans/01_exclude-specs-every-slice.md",
+      "summary": "Four-phase plan: standing specs/** holdback plus kind-scoped not_landing glob_empty degrade in slice-series.sh, slice.md documentation, posture verification and redeploy."
+    }
+  ],
+  "dispatch_seq": 2
+}
