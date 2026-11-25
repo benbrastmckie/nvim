@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "dispatch_seq": 2,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a 5-phase, ~4h plan inverting /slice STEP 4's proposal source from diff-partitioned to milestone-membership-derived, with the diff demoted to a defect detector carried by the series schema's existing not_landing key plus a new printed defect line, and demoting slice-series.sh's over_bar_no_reason refusal (exit 28) to a per-row advisory signed off through the approve option 705 already built. Waves: (1,2) a tested milestone_maturity_member_file_scope union helper and the advisory demotion plus suite rewrite, (3) the slice.md STEP 4 inversion, (4) a required four-site amendment to specs/decisions/slice-command-one-path-to-review.md, (5) redeploy and end-to-end verification on a real series. Re-validated every carried figure live: test-slice-series.sh is 45 passed/0 failed, test-milestone-maturity-lib.sh 30/0, the three over_bar_no_reason touch-point files and STEP 4's three draft sources all confirmed, and the research report's siting of the proposal-source ruling under the decision record's '## Basis' section corrected to '## The mechanism' (plus two further repetitions it did not name).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/710_partition_slices_from_milestones_not_diff/plans/01_milestone-derived-partition.md",
+      "summary": "5-phase milestone-derived partition and advisory over-bar sign-off plan; validates clean against validate-artifact.sh with zero warnings."
+    }
+  ]
+}
