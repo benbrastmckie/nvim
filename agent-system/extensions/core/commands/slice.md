@@ -227,9 +227,12 @@ heuristic, no `modified_files`-as-hint, and no regrouping by what "reviews well 
 `git diff --name-status <target> ${work_ref}` and compute every diff path matched by no included
 slice's `paths`. Declare those paths on the candidate document's existing top-level `not_landing`
 array. Such a path is work done outside the task system — it is reported to the operator, never
-silently regrouped into a synthetic slice, and never a reason to invent one for it. (Until a
-declared `specs/` exclusion from this union lands, this defect list will be dominated by
-`specs/**` paths — expected at this point, not a break.)
+silently regrouped into a synthetic slice, and never a reason to invent one for it. `specs/**` is
+held back from this union automatically by `slice-series.sh`'s own standing exclusion (task
+artifacts are never part of a reviewable slice) — it must therefore be neither enumerated into
+`not_landing` by this draft step nor reported as a defect; the sanctioned way to land a `specs/`
+path in a slice regardless is to declare it in that slice's own `paths`, which always wins over
+the standing holdback.
 
 Validate the candidate document:
 ```bash
@@ -238,7 +241,9 @@ bash .claude/scripts/slice-series.sh check <candidate-path-or- "-" with the docu
 This is the validation-only run the schema's candidate-document input exists for: it writes
 nothing durable and produces exactly the counts this prompt needs. If `check` refuses, the
 reason tells you what to fix before a table can even be shown:
-- `path_unassigned` / `path_in_two_slices` / `glob_empty` — regroup the paths.
+- `path_unassigned` / `path_in_two_slices` — regroup the paths.
+- `glob_empty` — now names a declared **slice** glob only: a zero-hit `not_landing` glob no
+  longer refuses here, it prints a `not_landing_degraded=` note and the run continues.
 - `depends_on_unknown` / `depends_on_cycle` — fix the declared edges.
 
 An over-bar slice is never a reason `check` (or `build`) refuses: `ss_check_bar` reports it
@@ -257,16 +262,19 @@ Once `check` succeeds, print the proposal:
 
  assigned     <assigned> of <diff_total> changed paths      unassigned <unassigned>   in two slices <in_two_slices>
  not landing  <not_landing> paths                            (listed on request)
+ specs excluded  <standing_hits> paths (standing; task artifacts never land in a slice)
  defect       <defect> paths attributable to no task          (listed on request)
  generated    none declared; every path counts toward the bar
  cost         <n> slices: <n> typed pushes, one at a time, then 1 /slice to open them
 
  approve / adjust bar / revise (say what to change) / cancel
 ```
-Every one of the five fixed lines (`assigned`, `not landing`, `defect`, `generated`, `cost`) is
-always printed, with zeros shown as zeros — never omitted for a zero count. State explicitly,
-once, beneath the table: "No per-slice check ran; nothing here proves slice `b` builds or passes
-without slice `c`." **Nothing is written before approve.**
+Every one of the six fixed lines (`assigned`, `not landing`, `specs excluded`, `defect`,
+`generated`, `cost`) is always printed, with zeros shown as zeros — never omitted for a zero
+count. `specs excluded` is `slice-series.sh`'s own standing `not_landing_standing=` count,
+reported here even when `<standing_hits>` is `0`. State explicitly, once, beneath the table: "No
+per-slice check ran; nothing here proves slice `b` builds or passes without slice `c`."
+**Nothing is written before approve.**
 
 Ask via `AskUserQuestion`:
 ```json

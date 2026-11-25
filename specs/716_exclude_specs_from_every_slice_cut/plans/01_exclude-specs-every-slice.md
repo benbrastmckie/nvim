@@ -310,29 +310,33 @@ other call site classifies a difference path, and that `build`'s tree constructi
 
 ---
 
-### Phase 3: Document both behaviors in `/slice`'s own command definition [NOT STARTED]
+### Phase 3: Document both behaviors in `/slice`'s own command definition [COMPLETED]
 
 **Goal**: An operator reading `commands/slice.md` sees that `specs/**` is standing-excluded, that
 `glob_empty` now applies to slice globs only, and what the two new printed lines mean.
 
 **Tasks**:
 
-- [ ] In STEP 4's "The diff is a defect detector, never a partition source" paragraph, remove the
+- [x] In STEP 4's "The diff is a defect detector, never a partition source" paragraph, remove the
       parenthetical "(Until a declared `specs/` exclusion from this union lands, this defect list
       will be dominated by `specs/**` paths — expected at this point, not a break.)" and replace
       it with a statement that `specs/**` is held back by `slice-series.sh`'s standing exclusion
       and must therefore be neither enumerated into `not_landing` nor reported as a defect.
-- [ ] Update the refusal bullet list under the `check` invocation: `glob_empty` now names a
+      *(completed)*
+- [x] Update the refusal bullet list under the `check` invocation: `glob_empty` now names a
       slice's own glob only, and a zero-hit `not_landing` entry is reported as
-      `not_landing_degraded=` rather than refusing.
-- [ ] Add the standing-exclusion line to the printed proposal block so the table an operator
+      `not_landing_degraded=` rather than refusing. *(completed)*
+- [x] Add the standing-exclusion line to the printed proposal block so the table an operator
       approves discloses it, and update the "Every one of the five fixed lines (`assigned`,
       `not landing`, `defect`, `generated`, `cost`)" sentence to match the new count and name.
-- [ ] State, once, that the sanctioned way to land a `specs/` path in a slice is to declare it in
+      *(completed: added a "specs excluded" row; sentence now reads six fixed lines)*
+- [x] State, once, that the sanctioned way to land a `specs/` path in a slice is to declare it in
       that slice's own `paths` — the standing holdback never outranks an explicit slice claim.
-- [ ] Re-read the edited STEP 4 end to end for internal consistency: the defect computation, the
+      *(completed)*
+- [x] Re-read the edited STEP 4 end to end for internal consistency: the defect computation, the
       table block, the fixed-line sentence, and the refusal list must all agree on where a
-      `specs/` path goes.
+      `specs/` path goes. *(completed: confirmed consistent, no stray specs/** enumeration
+      instruction remains)*
 
 **Timing**: 1 hour
 
