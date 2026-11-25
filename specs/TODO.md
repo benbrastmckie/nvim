@@ -14,12 +14,12 @@ next_project_number: 714
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,699,707,708 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,705,706,709 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,684,699 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,702,710 | 439,479,491,509,512,533,552,556,570,577,593,664,705,706,709 | core-agent-system, orchestrator, agent-system |
-| 4 | 473,501,518,581,595,641,665,703,711 | 454,472,492,539,561,580,594,702,710 | core-agent-system, file-scope-lifecycle, orchestrator, ... |
-| 5 | 524,571,596,642,688,704,712 | 501,518,595,641,703,711 | core-agent-system, orchestrator, agent-system |
-| 6 | 536,694,713 | 524,704,712 | core-agent-system, orchestrator, agent-system |
-| 7 | 548 | 536 | agent-system |
+| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,706,709 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,684,699 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,705 | 439,479,491,509,512,533,552,556,570,577,593,664,706,709 | core-agent-system, orchestrator, agent-system |
+| 4 | 473,501,518,581,595,641,702,710 | 454,472,492,539,561,580,594,705 | core-agent-system, file-scope-lifecycle, orchestrator, ... |
+| 5 | 524,571,596,642,665,688,703,711 | 501,518,595,641,702,710 | core-agent-system, orchestrator, agent-system |
+| 6 | 536,704 | 524,703 | core-agent-system, agent-system |
+| 7 | 548,694 | 536,704 | orchestrator, agent-system |
 | 8 | 553,598 | 548 | agent-system |
 | 9 | 655,670 | 513,553 | orchestrator |
 | 10 | 672 | 670 | orchestrator |
@@ -64,16 +64,13 @@ next_project_number: 714
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 699 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
-  └─ 705 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-    └─ 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-      └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-        └─ 704 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-    └─ 710 [NOT STARTED] — Partition slices from roadmap milestones, not from the diff
-      └─ 711 [NOT STARTED] — Build one slice at a time instead of the whole series
-        └─ 712 [NOT STARTED] — Verify a slice in a worktree before printing its push line
-          └─ 713 [NOT STARTED] — Slice coverage ledger and work-branch retirement
   └─ 709 [NOT STARTED] — Declare the work branch and its maturity predicate
-    └─ 710 [NOT STARTED] — Partition slices from roadmap milestones, not from the diff (see above)
+    └─ 705 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+      └─ 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+        └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+          └─ 704 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+      └─ 710 [NOT STARTED] — Partition slices from roadmap milestones, not from the diff
+        └─ 711 [NOT STARTED] — Build one slice at a time instead of the whole series
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
@@ -187,79 +184,6 @@ next_project_number: 714
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
 
 ## Tasks
-
-### 713. Slice coverage ledger and work-branch retirement
-- **Status**: [NOT STARTED]
-- **Task Type**: meta
-- **Topic**: core-agent-system
-- **Dependencies**: Task 712
-
-**Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
-
-=== WHY THIS WORK EXISTS (shared across this batch) ===
-
-The intended lifecycle is: declare goals and milestones in specs/state.json -> build toward them on a long-lived work branch, committing freely and never pushing -> when the branch is a mature collection of features, cut it into FEATURE-shaped pull requests -> submit them one at a time until every piece of the branch's work is covered. Stages 1-3 are measured to exist and work today (primary_goals/roadmap_milestones/roadmap_context plus /roadmap and the generated ROADMAP.md; /orchestrate plus orchestrate-suggest-next-batch.sh --next-batch; pr-prohibition.md plus /please). The gap is entirely stage 4 (the cut) and stage 5 (coverage and termination). This record owns one piece of that gap and nothing in stages 1-3.
-
-=== BATCH TERRITORY ===
-
-Every member of this batch claims commands/slice.md and/or scripts/slice-series.sh. The overlap is heavy and deliberate: the batch is ONE batch serialized at width 1 by the internal edges each record declares, never a parallel fan-out (context/patterns/batch-orchestration-guardrails.md, "Batching Is the Default"). A dispatch that runs two members concurrently has misread the batch.
-
-=== WHAT THIS RECORD OWNS (STAGE 5: COVERAGE AND TERMINATION) ===
-
-Answer "until all of the work on the working branch has been covered", and define when the work branch is done:
-
-(a) A coverage ledger in the series document: which milestones have a merged request (with its url), which remain uncovered, and -- since the previous record in this batch makes unattributable paths a reported defect -- what work on the branch belongs to no milestone and is therefore outside the ledger's reach.
-
-(b) `status` reporting coverage as the primary fact, not slice count.
-
-(c) A terminal state reached when every milestone on the work branch has landed, plus the declared disposition of the branch at that point: retired, or reset onto the new target for the next round of work. State which, and state what happens to a branch carrying unattributable work -- it must not be able to reach the terminal state silently.
-
-=== VERIFY BY ===
-
-`status` on a partially merged real series naming covered and uncovered milestones with request urls for the covered ones; the terminal state reached only when coverage is complete; a series carrying an unattributable path refusing the terminal state and naming that path.
-
----
-
-### 712. Verify a slice in a worktree before printing its push line
-- **Status**: [NOT STARTED]
-- **Task Type**: meta
-- **Topic**: core-agent-system
-- **Dependencies**: Task 711
-
-**Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
-
-=== WHY THIS WORK EXISTS (shared across this batch) ===
-
-The intended lifecycle is: declare goals and milestones in specs/state.json -> build toward them on a long-lived work branch, committing freely and never pushing -> when the branch is a mature collection of features, cut it into FEATURE-shaped pull requests -> submit them one at a time until every piece of the branch's work is covered. Stages 1-3 are measured to exist and work today (primary_goals/roadmap_milestones/roadmap_context plus /roadmap and the generated ROADMAP.md; /orchestrate plus orchestrate-suggest-next-batch.sh --next-batch; pr-prohibition.md plus /please). The gap is entirely stage 4 (the cut) and stage 5 (coverage and termination). This record owns one piece of that gap and nothing in stages 1-3.
-
-=== BATCH TERRITORY ===
-
-Every member of this batch claims commands/slice.md and/or scripts/slice-series.sh. The overlap is heavy and deliberate: the batch is ONE batch serialized at width 1 by the internal edges each record declares, never a parallel fan-out (context/patterns/batch-orchestration-guardrails.md, "Batching Is the Default"). A dispatch that runs two members concurrently has misread the batch.
-
-=== THE STANDING DISCLAIMER THIS RECORD CLOSES ===
-
-/slice currently carries its own admission that "nothing here proves one slice builds or passes without another". A push line printed for an unverified slice invites a pull request that opens red, and a request that opens red is not reviewable.
-
-=== WHAT THIS RECORD OWNS ===
-
-Verify a built slice before its push line is printed:
-
-(a) Materialize the built slice ref in a `git worktree` at a path of its own.
-(b) Run the repository's own declared gate, or its declared typecheck where no gate is declared, inside that worktree.
-(c) Record pass/fail, with the command run and its exit status, in the series document against that slice.
-(d) REFUSE to print the `/please push ...` line for a failing slice, naming the failing check instead.
-
-Use the bounded-wait idiom for the gate run (context/patterns/external-process-wait.md Rule 1); a gate that hangs must not hang /slice.
-
-=== ORDERING ===
-
-Only meaningful once one-slice-at-a-time serialization is in place: serialization is what makes a slice's tree a real, testable state rather than a synthetic one. Verifying a synthetic tree would report a result about a state that never existed.
-
-=== VERIFY BY ===
-
-A deliberately broken slice having its failure recorded in the series document and its push line withheld with the failing check named; a sound slice verifying green and printing its push line; the worktree removed on both paths, including on gate failure and on interrupt.
-
----
 
 ### 711. Build one slice at a time instead of the whole series
 - **Status**: [NOT STARTED]
@@ -579,7 +503,7 @@ scripts/sweep-invalidated-claims.sh's header comment (around line 27) describes 
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 699
+- **Dependencies**: Task 699, Task 709
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -643,7 +567,7 @@ The ruling's search, and a second differently shaped one, returning no file that
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 702
+- **Dependencies**: Task 702, Task 709
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**. Sibling records are named below by slug, never by number.
 
