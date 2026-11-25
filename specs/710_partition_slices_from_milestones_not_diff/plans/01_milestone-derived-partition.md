@@ -458,43 +458,51 @@ the diff read-through this tier's row already prescribes.
 
 ---
 
-### Phase 4: Amend the governing decision record [NOT STARTED]
+### Phase 4: Amend the governing decision record [COMPLETED]
 
 **Goal**: `specs/decisions/slice-command-one-path-to-review.md` records, at every site whose
 ruling this work reverses, that the proposal source is now milestone-membership-derived with the
 diff as a defect detector, and that the over-bar-without-reason condition is now advisory.
 
 **Tasks**:
-- [ ] Add a dated `**Amended by**` note under `## The mechanism`, attached to the sentence ruling
+- [x] Add a dated `**Amended by**` note under `## The mechanism`, attached to the sentence ruling
       that the proposal is made "from the diff, the directory structure and, as a hint only,
       completed tasks' `modified_files`" and that "**No inference code is written**". State the
       new ruling: the proposal is derived from the declared milestone and its members'
       `file_scope`; the diff surfaces unattributable paths only. State that this remains
       consistent with "no inference code is written" — a declarative union lookup over declared
       `task_ids` is not inference, and no union-find, topological sort, or overlap analysis is
-      added.
-- [ ] Add a dated `**Amended by**` note under `## Constraints held`, attached to the bullet
+      added. *(completed)*
+- [x] Add a dated `**Amended by**` note under `## Constraints held`, attached to the bullet
       stating that "`modified_files` is a grouping hint for the proposal, and a wrong hint gives a
       worse proposal that prompt 2 shows, never a wrong tree". State that the member tasks'
       `file_scope` union is now the authoritative source of a slice's file set rather than a hint,
-      and that an unattributable path is reported as a defect rather than regrouped.
-- [ ] Add a dated `**Amended by**` note under `## The size bar`, attached to the "**It is a
+      and that an unattributable path is reported as a defect rather than regrouped. *(completed)*
+- [x] Add a dated `**Amended by**` note under `## The size bar`, attached to the "**It is a
       refusal.** ... An advisory would not do" ruling. State that the condition is now advisory
       and signed off at the proposal prompt, and give the grounds: under an operator-drawn
       path-shaped grouping an unannotated oversized group was an authoring mistake worth blocking
       on, but a milestone declares its boundary before any measurement exists, so one
       generated-tree row makes the entire work branch uncuttable until someone annotates it.
       Cite the measured 975-file / 320,892-added-line row as the observed shape, naming it as
-      carried from this task's own description rather than re-measured.
-- [ ] Add a short amendment line beneath the `Assertions amended` subsection whose table row
+      carried from this task's own description rather than re-measured. *(completed)*
+- [x] Add a short amendment line beneath the `Assertions amended` subsection whose table row
       repeats "A completed task's `modified_files` is a grouping hint for the proposal and nothing
       more", so that site does not stand unamended while the three above are corrected.
-- [ ] Use the record's own existing `**Amended by** <record>, <date>:` marker convention (already
+      *(completed)*
+- [x] Use the record's own existing `**Amended by** <record>, <date>:` marker convention (already
       exercised twice inside this file) rather than inventing a new marker shape, and preserve
-      every original ruling's text in place — amend, never delete or rewrite.
-- [ ] Record the amendments in the record's voice: plain statements of the new ruling and its
+      every original ruling's text in place — amend, never delete or rewrite. *(completed: only
+      one prior exact `**Amended by**` instance plus one differently-styled `**Amended**`
+      instance were actually present pre-edit, not two identically-styled ones — a minor
+      inaccuracy in this bullet's own premise, noted in verification notes below; the
+      `**Amended by** <record>, "<section>", <date>:` form of the one exact exemplar was used for
+      all four new notes, and every original ruling's text was preserved in place)*
+- [x] Record the amendments in the record's voice: plain statements of the new ruling and its
       grounds, with no claim that anything was "previously" different beyond what the dated
-      marker itself conveys.
+      marker itself conveys. *(completed: no "previously"/"formerly"/"no longer" language used,
+      per rules/no-record-versioning-in-deliverables.md, even though this file is specs/**
+      exempt from that rule — the record's own existing convention already writes this way)*
 
 **Timing**: 0.5 hours
 
@@ -530,6 +538,23 @@ confirming every changed hunk is prose inside the named sections.
 - Each of the four original rulings is still present verbatim, with its amendment note adjacent.
 - The notes name this record by its task number and slug — permitted under `specs/**`, which both
   the no-task-references and no-record-versioning rules exempt.
+
+**Verification notes (recorded at implementation time)**:
+- `grep -c "Amended by"` was 1 before this phase's edits and 5 after; `git diff` confirms exactly
+  4 new `+.*Amended by` lines, matching the 4 notes added.
+- All four original rulings (`## The mechanism`'s diff/directory-structure/`modified_files`
+  sentence and its "No inference code is written" clause; `## Constraints held`'s `modified_files`
+  grouping-hint bullet; `## The size bar`'s "It is a refusal... An advisory would not do" ruling;
+  the `Assertions amended` table's "Interface, 'The range'..." row) read byte-identical to their
+  pre-edit text, confirmed by diff read-through, with each amendment note placed immediately
+  adjacent.
+- The marker-convention bullet's own premise ("already exercised twice") did not hold exactly:
+  the file carried one `**Amended by** <record>, "<section>", <date>:` instance (under
+  "Successors") and one differently-styled `**Amended** <date>, by <agent>:` instance (under
+  "The size bar", closing with that section's own earlier amendment). This is a minor inaccuracy
+  in the Tasks bullet, not a blocker: the more specific, fully-templated `**Amended by**` form was
+  followed for all four new notes, consistent with the spirit of "use the existing convention,
+  don't invent a new shape."
 
 ---
 

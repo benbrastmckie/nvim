@@ -421,6 +421,16 @@ as a hint only, completed tasks' `modified_files`. The script validates and buil
 approved. **No inference code is written**: no union-find, no topological sort, no overlap
 analysis. A bad proposal is caught by the counts in prompt 2 and by the person reading it.
 
+**Amended by** task 710 (partition_slices_from_milestones_not_diff), 2026-11-25: the proposal is
+no longer made from the diff, the directory structure, or `modified_files` as a hint. It is
+derived from the declared roadmap milestone and the union of its member tasks' recorded
+`file_scope` — one slice per covered milestone, with `paths` equal to that union. The diff is
+read only to compute the remainder: every diff path matched by no included slice's `paths` is
+reported to the operator as a defect (work done outside the task system), never folded into any
+slice. This remains consistent with "no inference code is written": a declarative union lookup
+over declared `task_ids` is not inference, and no union-find, topological sort, or overlap
+analysis is added.
+
 **Order of opening.** The default is that a dependent slice is built and opened only after its
 dependencies have merged. Under the default every slice is one commit on the target's tip, is
 pushed once, and is never force-pushed. A **visible stack** (opening a dependent slice early,
@@ -513,6 +523,18 @@ and `/slice` does not read it: the work ref is whatever is checked out.
   mechanical tree landing alone. An advisory would not do: size is the one failure the evidence
   shows (E4), and an advisory is what the builders that produced no merged work already have
   (E3, `size_report`).
+
+  **Amended by** task 710 (partition_slices_from_milestones_not_diff), 2026-11-25: the
+  over-bar-without-reason condition is now advisory, not a refusal — `check` and `build` both
+  report it per-row and proceed, and the operator signs it off at the proposal prompt's existing
+  `approve` option. The grounds: under the operator-drawn, path-shaped grouping this ruling was
+  written for, an unannotated oversized group was an authoring mistake worth blocking on. Under
+  the milestone-derived partition, it is not — a milestone declares its boundary before any
+  measurement exists, so a milestone whose member tasks legitimately include a generated tree
+  with no declared reason would otherwise make the entire work branch uncuttable until someone
+  annotated it. A measured run of the path-shaped partition (carried from this amending task's
+  own description, not re-measured here) produced exactly this shape: a single generated-tree
+  row of 320,892 added lines across 975 files.
 - **Where the number comes from, in order.** (1) A declared `slice_bar` object, `{lines,
   files}`, in `.claude-extensions.json`. (2) Otherwise the 75th percentile, nearest-rank, of
   added lines and of changed files over merged pull requests on the chosen target, when there
@@ -639,6 +661,13 @@ is complete without them.
   the work ref's committed tree, not from any task's commits, so it is correct whether or not
   commits were scoped correctly. The one edge is soft: `modified_files` is a grouping hint for
   the proposal, and a wrong hint gives a worse proposal that prompt 2 shows, never a wrong tree.
+
+  **Amended by** task 710 (partition_slices_from_milestones_not_diff), 2026-11-25: the member
+  tasks' `file_scope` union is the authoritative source of a slice's file set, not a hint —
+  `file_scope` is mirrored into `specs/state.json` and the archive and survives archival, unlike
+  `modified_files`, which is deleted along with a task's own directory. A path attributable to
+  no task is reported as a defect rather than regrouped, so a wrong or missing `file_scope` still
+  surfaces as a visible defect count at prompt 2, never a silently wrong tree.
 
 ## Rejected alternatives
 
@@ -885,6 +914,13 @@ Each row reads as it stands after both this record and the slices record.
 | Interface, "How one commit per task is built" | The blob overlay, with tree equality as the check | The same overlay and the same check, applied to declared path sets taken at the tip |
 | Interface, "The stated limit" | Per entangled task the review step chooses between accepting, naming or merging | Does not arise: a file is in exactly one slice |
 | Interface, "Tasks with no proof" | Attribution by V2 is the fallback | Not needed; nothing is attributed |
+
+**Amended by** task 710 (partition_slices_from_milestones_not_diff), 2026-11-25: the "Interface,
+'The range'..." row above ("A completed task's `modified_files` is a grouping hint for the
+proposal and nothing more") is superseded in the same way as "## The mechanism" and
+"## Constraints held" above — a slice's `paths` is now the union of its member tasks' recorded
+`file_scope`, the authoritative source, not a hint; an unattributable path is reported as a
+defect rather than regrouped.
 
 L1, L2, L5, the landing predicate V1 to V5, the landing proof and the retirement order are not
 amended. L5's retirement is completed by the deletion ruled here.
