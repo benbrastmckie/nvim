@@ -292,6 +292,54 @@ naming the key, this declarations file and the checked-out branch it falls back 
 refusal is armed, and the checked-out branch is recorded in the batch record with
 `integration_branch_declared: false`.
 
+**Second reader: `/slice`'s admission check.** `commands/slice.md`'s STEP 1 reads this same
+declaration, at the head of the step, before any target is resolved or proposal shown. It
+compares the checked-out branch against `batch_admission_integration_branch`'s resolved value
+and refuses, naming both branches, on a mismatch; an undeclared key stays fail-open with one
+advisory, matching the guarantee above. This is a second, independent reader of the same value,
+not a second declaration surface — the key, its shape and its orchestration-admission reader
+stay exactly as documented above.
+
+## The Maturity Predicate
+
+`/slice`'s admission check reads a second, separate signal before it reads `integration_branch`
+at all: whether the candidate milestone it would cut is "ready to cut" — every declared member
+done, none `partial` or `blocked`, and dispatched rather than merely planned. This is computed
+entirely from `specs/state.json` (plus the sibling archive), never from `git` and never from a
+heuristic.
+
+**Library home and single caller.** `scripts/lib/milestone-maturity-lib.sh` holds the whole
+predicate: the member done-ness rule shared with the roadmap renderer
+(`milestone_maturity_done_open`), the candidate resolver (`milestone_maturity_candidate` — the
+first `roadmap_milestones` entry in array order whose `progress.status` is not `closed`; no
+ranking, no scoring), and the predicate itself (`milestone_maturity_evaluate`). `commands/slice.md`'s
+STEP 1 is its only caller today.
+
+**The closed five-value clause enum**, each reached only when the one before it did not decide:
+
+| Clause | Meaning |
+|--------|---------|
+| `milestone_not_found` | the candidate id names no `roadmap_milestones` entry |
+| `no_declared_members` | the union of the milestone's `batches[].task_ids` is empty |
+| `member_partial_or_blocked` | a declared member's `active_projects` status is `partial` or `blocked` |
+| `member_not_done` | a declared member is not done by the shared done-ness rule |
+| `milestone_not_dispatched` | `progress.status` is `planned` |
+
+`milestone_not_dispatched` is checked LAST, not first: a `planned` milestone whose only problem
+is an unfinished member refuses naming that member, not the weaker "not dispatched" fact. The
+predicate returns a verdict (`ready`/`refuse`) plus, on refusal, the one clause and a one-line
+operator-facing message naming the specific member or status that decided it — nothing else. No
+score, no readiness percentage, and nothing is ever written back to `specs/state.json`.
+
+**What "ready" means here (D1's ruling), and what it deliberately does not mean.** "Ready to
+cut" is read as "dispatched, with all declared work done" — never as "the milestone has
+closed". A milestone is cut into a slice *before* it closes; the closing convention
+(`agents/roadmap-agent.md`'s "Completed members stay while a milestone is open" bullet) drops a
+closed milestone's completed members' batches once it closes, which would make the member clause
+vacuously true for whatever remained if `closed` were required here instead. The predicate
+verifies that the declared work is done; it never verifies that the free-prose `gate` field is
+semantically satisfied, and nothing here mechanically checks that prose against anything.
+
 ## The `worktree_isolation` Declaration
 
 ```json

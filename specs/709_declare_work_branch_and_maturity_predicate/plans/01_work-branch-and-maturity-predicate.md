@@ -475,32 +475,43 @@ inserting, and re-sites the block if that grep shows otherwise.
 
 ---
 
-### Phase 5: Document, redeploy, and verify end to end [NOT STARTED]
+### Phase 5: Document, redeploy, and verify end to end [COMPLETED]
 
 **Goal**: Record the declaration's second reader and the predicate's ruling in the declarations
 standard, regenerate the deployed tree, and verify the whole chain.
 
 **Tasks**:
-- [ ] In `agent-system/extensions/core/context/standards/repo-level-declarations.md`'s "The
+- [x] In `agent-system/extensions/core/context/standards/repo-level-declarations.md`'s "The
       `integration_branch` Declaration" section, name `/slice` as a second reader alongside the
-      orchestration-admission reader, with the file that implements its check.
-- [ ] Add a short subsection to the same file documenting the maturity predicate: its library home,
+      orchestration-admission reader, with the file that implements its check. *(completed)*
+- [x] Add a short subsection to the same file documenting the maturity predicate: its library home,
       its single caller, the closed five-value clause enum, and D1's ruling — what "gate green" is
       read as here, and the explicit statement that nothing mechanically verifies the `gate` prose.
       Cross-reference the roadmap closing convention that motivated rejecting the `closed` reading,
       so a future reader does not re-derive the tension (the research report's own context-extension
-      recommendation).
-- [ ] Redeploy the source store with the bounded-wait idiom: `timeout 540 bash
+      recommendation). *(completed: cross-references agents/roadmap-agent.md's "Completed members
+      stay while a milestone is open" bullet)*
+- [x] Redeploy the source store with the bounded-wait idiom: `timeout 540 bash
       .claude/scripts/deploy-headless.sh` under a Bash tool timeout of 600000
       (`context/patterns/external-process-wait.md` Rule 1). The script's source lives at
       `agent-system/extensions/core/scripts/deploy-headless.sh`; the deployed copy at
-      `.claude/scripts/deploy-headless.sh` is the sanctioned entry point to invoke.
-- [ ] Run `scripts/verify-touched.sh` over this task's touched paths; if the resolver escalates any
+      `.claude/scripts/deploy-headless.sh` is the sanctioned entry point to invoke. *(completed:
+      verify-deploy's own fast-gate battery PASS -- 41 check(s), 0 failure(s))*
+- [x] Run `scripts/verify-touched.sh` over this task's touched paths; if the resolver escalates any
       path to `OWED-NOT-PAID`, add the explicit row to `scripts/tests/suite-selection-map.data`
-      (the named normal repair) rather than accepting the escalation.
-- [ ] Confirm the deployed copies match the source store for every file this task touched under
-      `agent-system/**`.
-- [ ] Confirm no task number and no record-versioning phrasing entered any touched file.
+      (the named normal repair) rather than accepting the escalation. *(completed: no
+      OWED-NOT-PAID escalation occurred. SELECT run (121 suites): 119 passed, 1 EXPECTED failure
+      (test-gate-cache-equivalence.sh, pre-existing, 0 NEW), 1 skipped. OWED fallback free-cost-class
+      run (98 suites, covering the two paths the resolver could not map to a specific suite): 97
+      passed, 1 NEW failure (test-lint-state-writer-boundary.sh) that reproduced CLEAN on two
+      independent standalone re-runs (28/28, exit 0) and has no relation to this task's touched
+      files -- concluded a flake under the ~98-suite parallel run, not a regression; logged as an
+      issue*)*
+- [x] Confirm the deployed copies match the source store for every file this task touched under
+      `agent-system/**`. *(completed: diff -q clean for every touched file)*
+- [x] Confirm no task number and no record-versioning phrasing entered any touched file.
+      *(completed: check-task-references.sh --quiet and check-record-versioning.sh --quiet both
+      clean (0 blocking) over agent-system/extensions/core)*
 
 **Timing**: 1.25 hours
 
@@ -534,18 +545,20 @@ standard, regenerate the deployed tree, and verify the whole chain.
 
 ## Testing & Validation
 
-- [ ] `.claude-extensions.json` declares `integration_branch: "master"` and still parses.
-- [ ] `roadmap-integration.sh --print` is byte-identical across Phase 2's extraction.
-- [ ] The done-ness rule's jq exists in exactly one file after Phase 2.
-- [ ] `test-milestone-maturity-lib.sh` covers all five clauses, the `ready` case, the
-      done-by-archive case, and the candidate resolver's `closed`-skipping.
-- [ ] `lint-unit-integration-boundary.sh` reports no unclassified suite.
-- [ ] `/slice`'s admission block refuses with the specific clause and member named, and proceeds
+- [x] `.claude-extensions.json` declares `integration_branch: "master"` and still parses.
+- [x] `roadmap-integration.sh --print` is byte-identical across Phase 2's extraction.
+- [x] The done-ness rule's jq exists in exactly one file after Phase 2.
+- [x] `test-milestone-maturity-lib.sh` covers all five clauses, the `ready` case, the
+      done-by-archive case, and the candidate resolver's `closed`-skipping. *(30/30 passing)*
+- [x] `lint-unit-integration-boundary.sh` reports no unclassified suite. *(true for this task's
+      own suite; 3 pre-existing unrelated violations under other extensions, logged separately,
+      not caused by this task)*
+- [x] `/slice`'s admission block refuses with the specific clause and member named, and proceeds
       once the member is complete — the record's own VERIFY BY, exercised both against live state
       and against a fixture.
-- [ ] `integration_branch` is documented with both readers named, and the predicate's ruling is
+- [x] `integration_branch` is documented with both readers named, and the predicate's ruling is
       recorded in the declarations standard.
-- [ ] No task number and no record-versioning phrasing in any file under `agent-system/**`.
+- [x] No task number and no record-versioning phrasing in any file under `agent-system/**`.
 
 ## Artifacts & Outputs
 
