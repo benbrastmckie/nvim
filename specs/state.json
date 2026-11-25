@@ -263,7 +263,7 @@
       "project_number": 714,
       "project_name": "slice_request_body_from_milestone",
       "title": "Derive the slice request body from its milestone",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "priority": "high",
       "topic": "core-agent-system",
@@ -278,8 +278,17 @@
         "agent-system/extensions/core/commands/slice.md"
       ],
       "created": "2026-11-25T15:32:17Z",
-      "last_updated": "2026-11-25T15:32:17Z",
-      "audit_override": "Audit returned 29 duplicate-of-open and 51 covered-by-closed verdicts, every one with mechanical_class=none and semantic_score 0.45-0.58; top scorers (consent_gated_git_push, bounded_waiter_detach_form_pid_fidelity, phase_commit_drops_own_plan_artifact) are unrelated to the slice request body, so the scores track the SOURCE-STORE/REDEPLOY boilerplate preamble shared by every agent-system record rather than subject matter. Verified by direct search that no open or archived record owns the request-body generator: the only records mentioning body-file are the built-/slice record itself and its expanded parent, neither of which derives body content from a milestone."
+      "last_updated": "2026-11-25T22:12:29Z",
+      "audit_override": "Audit returned 29 duplicate-of-open and 51 covered-by-closed verdicts, every one with mechanical_class=none and semantic_score 0.45-0.58; top scorers (consent_gated_git_push, bounded_waiter_detach_form_pid_fidelity, phase_commit_drops_own_plan_artifact) are unrelated to the slice request body, so the scores track the SOURCE-STORE/REDEPLOY boilerplate preamble shared by every agent-system record rather than subject matter. Verified by direct search that no open or archived record owns the request-body generator: the only records mentioning body-file are the built-/slice record itself and its expanded parent, neither of which derives body content from a milestone.",
+      "session_id": "sess_1795641649_a0c3c1",
+      "artifacts": [
+        {
+          "path": "specs/714_slice_request_body_from_milestone/reports/01_slice-request-body-from-milestone.md",
+          "type": "report",
+          "summary": "Research into deriving the /slice pull-request body from its milestone: confirms slice id already equals milestone id (no schema change needed), identifies the D7 inlining precedent for new jq lookups, the closing_gate declaration for the how-to-check line, and flags the member-description-vs-title open design question with corpus measurements."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 706,

@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795641649_a0c3c1_714",
+  "dispatch_seq": 4,
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/714_slice_request_body_from_milestone/reports/01_slice-request-body-from-milestone.md",
+      "summary": "Research into deriving the /slice pull-request body from its milestone: confirms slice id already equals milestone id (no schema change needed), identifies the D7 inlining precedent for new jq lookups, the closing_gate declaration for the how-to-check line, and flags the member-description-vs-title open design question with corpus measurements."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In agent-system/extensions/core/scripts/slice-series.sh, a static test (test-slice-series.sh ~line 877-879) asserts the script sources ONLY lib/common.sh and deploy-root-guard.sh. Task 711's 'Decision D7' established the precedent: when a needed lookup lives in another lib (e.g. milestone-maturity-lib.sh), inline the jq filter directly with a pointer comment rather than source the library or widen the test. Reuse this precedent for any future slice-series.sh change needing data from a sibling lib (e.g. verification-scope-lib.sh's closing_gate).",
+      "category": "PATTERN",
+      "source_artifact": "specs/714_slice_request_body_from_milestone/reports/01_slice-request-body-from-milestone.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["slice-series.sh", "static source test", "Decision D7", "inline jq", "milestone-maturity-lib"]
+    },
+    {
+      "content": "When generating reviewer-facing content (a PR body/title) from this repo's task metadata, prefer a task's `title` field over its `description`: measured live, 0 of 141 active_projects titles and 0 of roadmap_milestones aim/gate strings match the task-number-reference pattern, while descriptions routinely cross-reference other task numbers and carry no mechanical stripping function (task-reference-patterns.sh only detects, never strips). rules/no-task-references-in-deliverables.md's specs/** path exemption does not protect content rendered OUTSIDE the repo (e.g. a GitHub PR body) even when the source file lives under specs/**.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/714_slice_request_body_from_milestone/reports/01_slice-request-body-from-milestone.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["task-references", "PR body generation", "title vs description", "no-task-references-in-deliverables", "specs exemption scope"]
+    },
+    {
+      "content": "The repository's declared CI/gate command is read via verification_scope_closing_gate() in verification-scope-lib.sh, which reads .claude-extensions.json's verification_scope.closing_gate (string, optional), falling back to 'verify-deploy.sh --findings' when absent/empty/non-string (documented in context/standards/repo-level-declarations.md). This repo's own .claude-extensions.json currently declares no verification_scope at all, so the live fallback is the documented default.",
+      "category": "CONFIG",
+      "source_artifact": "specs/714_slice_request_body_from_milestone/reports/01_slice-request-body-from-milestone.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["closing_gate", "verification_scope", ".claude-extensions.json", "verify-deploy.sh", "repo-level-declarations"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 714 to create implementation plan"
+}
