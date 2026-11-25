@@ -1,5 +1,5 @@
 ---
-next_project_number: 724
+next_project_number: 726
 ---
 
 # TODO
@@ -14,10 +14,10 @@ next_project_number: 724
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,707,708,711,718 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,716,719 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,646,684,702,711,718 | core-agent-system, extensions, neovim, ... |
+| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,716,719,724 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,646,684,702,711,718 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,714,720 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,716,719 | core-agent-system, neovim, orchestrator, ... |
 | 4 | 473,501,518,581,595,641,694,715,717,721 | 454,472,492,539,561,580,594,704,714,716,720 | core-agent-system, neovim, file-scope-lifecycle, ... |
-| 5 | 524,571,596,642,688,722,723 | 501,518,595,641,715,721 | core-agent-system, neovim, orchestrator, ... |
+| 5 | 524,571,596,642,688,722,723,725 | 501,518,581,595,641,711,715,721 | core-agent-system, neovim, orchestrator, ... |
 | 6 | 536 | 524 | agent-system |
 | 7 | 548 | 536 | agent-system |
 | 8 | 553,598 | 548 | agent-system |
@@ -41,6 +41,7 @@ next_project_number: 724
 491 [NOT STARTED] — Fix the Pass-2 semantic scorer whose normalization inflates...
   └─ 492 [NOT STARTED] — Make backlog-audit corroboration computable and gate the...
     └─ 581 [NOT STARTED] — Extract one shared AskUserQuestion option renderer and adopt...
+      └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 519 [NOT STARTED] — Infra exempt transport error dispatch deaths
@@ -71,11 +72,13 @@ next_project_number: 724
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
 711 [IMPLEMENTING] — Build one slice at a time, in declared roadmap order
-  └─ 716 [NOT STARTED] — Exclude specs/ from every slice cut so task artifacts never...
+  └─ 716 [NOT STARTED] — Track specs/ on the work branch while excluding it from every...
     └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
       └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
         └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
     └─ 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces (see above)
+  └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
+  └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -192,6 +195,128 @@ next_project_number: 724
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
 
 ## Tasks
+
+### 725. Offer reviewers when /slice opens a request
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 711, Task 581
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json; it is /home/benjamin/.config/nvim/agent-system/extensions/core on this filesystem). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== THE OBSERVED PROBLEM ===
+
+/slice opens a pull request with nobody assigned to review it. The command record has no reviewer
+step anywhere: STEP 7 calls `gh pr create --base <target> --head <branch> --title <title>
+--body-file <path>` (and the glab equivalent) and never requests a review. There is no reviewer
+field in the series document schema either, so a reviewer assigned by hand afterwards is not
+recorded and does not survive into any later /slice invocation's status report.
+
+Observed live on 2026-11-25: the first real slice series opened PR #60 in sf1-engine with an empty
+reviewRequests list. A maintainer had to be attached by hand afterwards
+(`gh pr edit 60 --add-reviewer <login>`), outside the command entirely.
+
+=== THE INTENDED OUTCOME ===
+
+/slice offers reviewer selection when it opens a request, sourced live from the forge, and records
+the choice in the series document beside request_url.
+
+The candidate set must be assembled from MULTIPLE sources, because the obvious one is not
+sufficient. Measured in sf1-engine: `gh api repos/<owner>/<repo>/collaborators` returned exactly
+one login (the repository owner, who is the person running the command and therefore the one
+candidate who should NOT be offered), and `gh api orgs/<org>/members` returned empty. The actual
+active contributor -- author of a dozen recent pull requests including every one merged into main
+in the preceding weeks -- appeared in NEITHER. They were visible only via `gh pr list` author data
+and `git log` authorship. A reviewer picker built on the collaborators endpoint alone would have
+offered nobody usable on the very first repository it ran in.
+
+So: union the collaborators/maintainers endpoint, recent pull-request authors, and recent commit
+authorship on the target branch; exclude the invoking user; and always offer free entry as the
+last option, since none of the three sources is guaranteed non-empty or complete.
+
+Repo-agnostic across forges, detecting the platform the same way the open step already does:
+`gh pr edit <n> --add-reviewer <login>` on GitHub, `glab mr update <n> --reviewer <login>` on
+GitLab. A forge whose CLI is unavailable or unauthenticated must degrade to printing the typed
+line for the operator, never fail the open that already succeeded -- the request is open at that
+point and a failed reviewer attach must not leave the series document inconsistent with the forge.
+
+COORDINATION: this adds another AskUserQuestion selection surface. It must adopt the shared option
+renderer rather than hand-rolling a sixth one, and must respect the real four-option ceiling --
+a reviewer list will exceed four candidates immediately, so the ceiling is load-bearing here, not
+theoretical.
+
+---
+
+### 724. Make the per-slice greenness check repo-agnostic and agent-system-provided
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 711
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json; it is /home/benjamin/.config/nvim/agent-system/extensions/core on this filesystem). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== THE OBSERVED PROBLEM ===
+
+/slice can build and open slices, but nothing can tell whether a slice is green on its own tree.
+The command record states this itself, beneath its own proposal table: "No per-slice check ran;
+nothing here proves slice b builds or passes without slice c."
+
+The capability exists, but only as a repo-local tool in one consuming repository, and it is
+currently unrunnable. In sf1-engine, integration/tools/build-pr-slices.sh owns check4_one_slice,
+which: (a) runs the diagnostics entry script once on the real tree and caches the set of checks it
+reports FAIL (check4_load_reference); (b) runs the project test suite once for the same purpose
+(check4_load_runtests_reference); (c) runs each slice's archived tree and classifies every failure
+as known-failing-baseline vs a NEW regression that slice introduces. That classification -- "does
+this slice break anything that was not already broken" -- is the question a slice gate must answer,
+because the baseline is not green and will not be.
+
+Measured live in sf1-engine on 2026-11-25:
+  - `bash integration/tools/build-pr-slices.sh --list` aborts immediately:
+    "ERROR: [build-pr-slices] could not find section 3's slice table header (expected exactly:
+    | # | Slice | Paths | Files | Lines | Closes | Depends on | State |) in vision/pr-series.md".
+    That table was replaced by the JSON seed plus slice-series.sh; the tool parses a document shape
+    that no longer exists.
+  - The tool builds refs/heads/pr/<id>; slice-series.sh builds refs/heads/slice/<series>/<id>.
+    `git for-each-ref refs/heads/pr/` returns 0 refs. The two mechanisms do not meet.
+  - The baseline it would classify against is substantially red and declared as such in
+    integration/base-gate-green.md: diagnose.sh reports 30 checks / 26 pass / 2 standing fails
+    (c3-switchlint, c7-gatecoverage) / 2 deferred, and a live run-tests.sh measurement recorded
+    57 suites at 31 PASS / 26 FAIL with no single shared root cause.
+
+There is also a CI bootstrap inversion that makes the local check load-bearing rather than a
+convenience: origin/main carries no .github/ at all (0 files), and the only workflow
+(.github/workflows/diagnostics.yml) is itself carried by a slice (f4-measurement-gate) that is
+dependency-blocked behind two other slices. PR #60 confirms the consequence --
+`gh pr checks 60` returns "no checks reported on the ... branch". Every slice that merges before
+the gate slice lands merges with nothing run against it.
+
+=== THE INTENDED OUTCOME ===
+
+The greenness capability becomes a repo-agnostic facility of the core extension, driven by
+slice-series.sh and the series JSON, not by a markdown table in one repository.
+
+Per-repo entry points must come from declarations rather than hardcoded paths. <project-root>/
+.claude-extensions.json ALREADY declares verification_scope with the fields this needs --
+project_suite_roots, closing_gate, project_gates, tree_roots (verified present in sf1-engine's
+own declaration) -- and that is the natural source for the per-repo test and gate commands,
+instead of the hardcoded diagnose.sh / run-tests.sh pair the repo-local tool assumes. A repository
+that declares no verification_scope must get an explicit skipped-no-command report, never a
+false green.
+
+The reference-run-once, classify-per-slice structure is the part worth preserving: a slice gate
+that re-measured the baseline per slice would be unaffordable (the run-tests reference alone was
+clocked at 2m08s under a 900s timeout) and would also mis-attribute standing failures.
+
+Decide, and record, the fate of the consuming repo's now-superseded tools:
+integration/tools/build-pr-slices.sh and its sibling integration/tools/negctrl-pr-slices.sh --
+repair, retire, or supersede. Note that sf1-engine's vision/pr-series.md previously named
+`build-pr-slices.sh --check1-only` as its exhaustiveness audit command; that reference has already
+been repointed at `slice-series.sh check`, whose assigned / unassigned / in_two_slices output
+covers the same ground. The greenness leg (check4) has no replacement yet. Both tools are new in
+that repository's difference against main and ship via its f9-release-pipeline slice, so retiring
+them is still cheap -- they have never existed on main.
+
+---
 
 ### 723. Add a --plan flag to /slice for a durable, revisable slice division
 - **Status**: [NOT STARTED]
@@ -551,7 +676,7 @@ Highest real overlap is branch_aware_orchestration_and_squash_landing at 3 share
 
 ---
 
-### 716. Exclude specs/ from every slice cut so task artifacts never reach a pull request
+### 716. Track specs/ on the work branch while excluding it from every slice
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
@@ -559,37 +684,38 @@ Highest real overlap is branch_aware_orchestration_and_squash_landing at 3 share
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json; it is /home/benjamin/.config/nvim/agent-system/extensions/core on this filesystem). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
-=== AIM ===
+=== THE REQUIREMENT (OWNER-STATED) ===
 
-specs/ stays tracked on the work branch so task artifacts are durable and recoverable, but no specs/ path may ever enter a slice's file set and reach a review pull request.
+specs/ must be TRACKED on the work branch, and excluded from every slice submitted as a pull
+request. Those are two different states of the same tree, and the task is to make both hold at
+once. Stated by the owner on 2026-11-25: "I want specs/ to be tracked in my working branch, but
+untracked in any slice I submit as a PR. Until this is implemented, I will keep specs/ untracked."
 
-=== MEASURED PREMISE (verified 2026-11-25, branch master) ===
+=== CURRENT STATE, AND WHY THE OBVIOUS FIX IS WRONG ===
 
-specs/ IS tracked: `git ls-files specs/ | wc -l` = 12369. Only narrow leaves are gitignored (/specs/tmp/, specs/literature binaries and .literature.db, the deploy ledger, the gate cache), and specs/events.jsonl plus specs/errors.json are deliberately NOT ignored.
+As an interim measure the whole directory is untracked: the root .gitignore carries a /specs/
+block, so nothing under specs/ reaches the difference against main at all. That interim state is
+the owner's deliberate stop-gap, not the target.
 
-NO specs/ exclusion exists anywhere in the slice path. A grep over commands/slice.md finds specs/ only as INPUT paths (state_file, archive_file, specs/.orchestration/slices/<series id>.json, and completed tasks' modified_files read from specs/*/.return-meta.json). A grep over scripts/slice-series.sh finds no `exclude`, no :(exclude) pathspec, and no specs/ reference in its partition or path-set logic at all. A slice cut today would carry task artifacts into a pull request.
+The consequence to design around: while specs/ is untracked, a not_landing glob naming specs/**
+matches ZERO paths of the difference, and slice-series.sh check refuses exactly that condition
+(exit 25, glob_empty: "not_landing glob 'specs/**' matches zero paths of the difference"). This was
+hit live on 2026-11-25 -- it refused a build of an in-flight series and had to be cleared from both
+the committed seed and the live series document before the series could progress. So simply
+declaring specs/** in not_landing is NOT the implementation: under the interim state it is a hard
+refusal, and under the target state it would be load-bearing.
 
-=== WHAT TO SETTLE (research and planning decide these; do not pre-decide) ===
+The implementation therefore has to handle both orders, and the transition between them:
+  - specs/ tracked (target state): the paths DO appear in the difference and must be held back
+    from every slice, with not_landing or an equivalent mechanism, so no pull request carries task
+    artifacts.
+  - specs/ untracked (interim state): the paths do not appear at all, nothing needs holding back,
+    and a glob that names them must not be a refusal.
+A zero-match not_landing glob that names a path the repository is known to ignore should arguably
+degrade to a no-op with a reported note rather than refusing the whole document -- decide this
+explicitly, since the refusal is currently total and blocks build as well as check.
 
-1. Where the exclusion is sited so it cannot be forgotten: slice-series.sh's path-set computation (mechanical, suite-assertable, applies to every caller) versus commands/slice.md's partition prose (operator-visible but bypassable). Prefer the mechanical site, and prefer a refusal diagnostic that NAMES any specs/ path reaching the cut over silent filtering.
-
-2. Whether the rule is a hardcoded specs/ prefix or a declared never-slice path set; if declared, whether it belongs in .claude-extensions.json alongside integration_branch or in state. Note that an open record already targets .claude-extensions.json for absolute source_dir paths, so coordinate rather than collide.
-
-3. ORDERING CONSTRAINT, load-bearing: a slice's file set is its members' union drawn from completed tasks' modified_files, and an unattributable path is reported as a defect. The specs/ exclusion MUST apply BEFORE that defect check runs, or every slice will report specs/ artifacts as unattributable defects. This is the reason this record depends on the milestone-derived partition work.
-
-4. Check what the generated-path declaration work in the branch-aware/squash-landing record already provides, and REUSE that declaration surface rather than defining a second competing one.
-
-=== CONSTRAINTS ===
-
-Must not break the landing-verification chain (scripts/task-landing-verify.sh) or the phase-commit boundary detector, both load-bearing in orchestrate postflight. Extend scripts/tests/test-slice-series.sh with an assertion that a specs/ path offered to the cut is refused by name.
-
-=== VERIFY BY ===
-
-A slice cut on this repo's real state, with completed tasks whose modified_files include specs/ artifacts, produces a file set containing no specs/ path, and the refusal diagnostic names the excluded paths rather than dropping them silently.
-
-=== BACKLOG AUDIT (audit-task-proposals.sh, 2026-11-25) ===
-
-Superset-of-open against 710 (partition_slices_from_milestones_not_diff), 714 (slice_request_body_from_milestone) and 715 (slice_series_abandon_subcommand), 2 shared paths each (commands/slice.md, scripts/slice-series.sh). Resolved by the declared dependencies on 710 and 711 -- this record is deliberately sequenced after that territory, not concurrent with it. Remaining verdicts in the audit were scope-blind weak-predicate matches with zero shared paths.
+Flipping the .gitignore is part of the work, not a precondition someone else does first.
 
 ---
 
