@@ -1,17 +1,22 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Wrote a four-phase implementation plan for slice-series.sh's abandon <document-path> subcommand: Phase 1 adds the two-pass validate-then-delete function, exit codes 32/33, the ss_main arm, and all five header/usage documentation sites; Phase 2 adds seven fixture cases to test-slice-series.sh (including refusal cases that assert nothing was deleted, with the offending slice placed second so the two-pass discipline is actually exercised); Phase 3 adds the commands/slice.md STEP 6 discoverability line and corrects context/standards/orchestrator-runtime-files.md's series-document row, whose 'Never explicitly cleaned up by the script' claim this subcommand falsifies; Phase 4 redeploys and closes the gate. Premise re-validation found one stale description figure: ss_main dispatches four subcommands (check, build, status, next), not three, so every count and list goes four -> five. Plan passes validate-artifact.sh --strict with 0 warnings.",
+  "status": "implemented",
+  "phase": "implement",
+  "summary": "Implemented all four plan phases for slice-series.sh's abandon <document-path> subcommand: added ss_cmd_abandon() with a two-pass refuse-then-delete discipline (exit codes 32 abandon_stdin_unsupported, 33 abandon_open_request), the fifth ss_main arm, and full header/usage documentation; added seven fixture-driven suite cases (two carry a second survival assertion, not just the exit code); added the commands/slice.md STEP 6 discoverability line and corrected orchestrator-runtime-files.md's series-document row; redeployed cleanly with a byte-identical deployed mirror and hand-walked the VERIFY BY clause in a throwaway sandbox. 98 passed/0 failed/0 NEW on the final scoped verify-touched.sh run across all four changed paths. The complete gate set is deferred to the orchestration close per this dispatch's Batch Gate Deferral directive.",
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/715_slice_series_abandon_subcommand/plans/01_abandon-subcommand.md",
-      "summary": "Four-phase plan: subcommand + exit codes, suite coverage, discoverability and runtime-files row correction, redeploy and gate close."
+      "summary": "Four-phase plan: subcommand + exit codes, suite coverage, discoverability and runtime-files row correction, redeploy and gate close. All four phases COMPLETED."
+    },
+    {
+      "type": "summary",
+      "path": "specs/715_slice_series_abandon_subcommand/summaries/01_abandon-subcommand-summary.md",
+      "summary": "Implementation summary covering all four phases, verification evidence, and follow-ups (orphaned per-slice body directories as an accepted residual; a transient, non-reproducing lint-suite flake unrelated to this record's edits)."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 4,
   "phases_total": 4,
   "blockers": [],
-  "next_action_hint": "Dispatch the implement phase against plans/01_abandon-subcommand.md; Phase 1 is wave 1 with no dependencies, and every pre-redeploy suite run must set CORE_TEST_SUBJECT_MODE=source-store.",
-  "dispatch_seq": 8
+  "next_action_hint": "No further implementation action needed for this record; proceed to postflight/completion.",
+  "dispatch_seq": 9
 }

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #715
 
 - **Task**: 715 - Add an abandon subcommand for a discarded slice series
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.25 hours
 - **Dependencies**: 711 (completed), 714 (completed)
 - **Research Inputs**: specs/715_slice_series_abandon_subcommand/reports/01_abandon-subcommand-design.md

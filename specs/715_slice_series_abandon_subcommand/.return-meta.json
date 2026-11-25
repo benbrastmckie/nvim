@@ -1,17 +1,107 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/715_slice_series_abandon_subcommand/plans/01_abandon-subcommand.md",
       "summary": "Four-phase plan adding slice-series.sh's abandon <document-path> subcommand (two-pass validate-then-delete, exit codes 32/33), its seven suite cases, the commands/slice.md STEP 6 discoverability line, the orchestrator-runtime-files.md row correction, and the redeploy/gate close."
+    },
+    {
+      "type": "summary",
+      "path": "specs/715_slice_series_abandon_subcommand/summaries/01_abandon-subcommand-summary.md",
+      "summary": "All four phases completed: ss_cmd_abandon() added with a two-pass refuse-then-delete discipline (exit codes 32/33), seven suite cases, a commands/slice.md STEP 6 discoverability line, the orchestrator-runtime-files.md row correction, and a verified clean redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added slice-series.sh's fifth subcommand, abandon <document-path>, which deletes a discarded series' document and every local ref it records (printing each removal) and refuses, deleting nothing at all, when any slice has a remote ref or a recorded request_url. Covered all seven VERIFY BY behaviors in the suite, added a commands/slice.md STEP 6 discoverability line, corrected orchestrator-runtime-files.md's series-document row, and redeployed with a clean, byte-identical deployed mirror."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/slice-series.sh",
+    "agent-system/extensions/core/scripts/tests/test-slice-series.sh",
+    "agent-system/extensions/core/commands/slice.md",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "slice-series.sh's abandon subcommand pattern for 'refuse without any partial action': split a single check-then-delete loop into two explicit passes over the same id list -- pass 1 is read-only and refuses on the first disqualifying item, pass 2 (which only runs if pass 1 completed clean) performs every deletion. A combined per-item loop would delete an earlier item's state before discovering a later item's refusal condition, breaking a 'deletes nothing at all' guarantee. Verified by temporarily combining the passes and confirming the request_url-on-second-slice case fails, then reverting (diff-confirmed restore) before committing.",
+      "category": "PATTERN",
+      "source_artifact": "specs/715_slice_series_abandon_subcommand/summaries/01_abandon-subcommand-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "two-pass",
+        "refuse-then-delete",
+        "atomic-refusal",
+        "slice-series",
+        "validate-then-mutate"
+      ]
+    },
+    {
+      "content": "git-commit-phase.sh's Phase-Commit Containment Self-Check strips any file_scope entry that is a .claude/** path (never a legitimate declaration, per source-store-deploy-boundary.md) and warns when it does. A phase whose work legitimately regenerates the ENTIRE deployed .claude/ tree (e.g. a deploy-headless.sh redeploy phase) should declare file_scope with the literal __WHOLE_TREE__ sentinel, not a .claude/ path, to make that whole-tree claim without tripping the strip. Separately confirmed: the deployed .claude/ tree is fully gitignored in this repo, so a redeploy phase's git-commit-phase.sh call legitimately finds nothing new to stage from the deploy itself (git status --porcelain shows no .claude/ entries after a full deploy-headless.sh run) -- a phase-4-style redeploy phase's own files_touched can be an empty array without that being a sign of a missed commit.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/715_slice_series_abandon_subcommand/summaries/01_abandon-subcommand-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "__WHOLE_TREE__",
+        "file_scope",
+        "git-commit-phase",
+        "gitignored",
+        "deploy-headless"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "slice-series.sh abandon subcommand",
+      "value": "Implements a two-pass refuse-then-delete discipline: a read-only pass over all slice ids refuses on the first slice with a recorded request_url or a resolvable remote ref, and only if that pass completes clean does a second pass delete every local ref plus the series document. This guarantees 'deletes nothing at all' on refusal even when the disqualifying slice is not first in document order.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/slice-series.sh:ss_cmd_abandon"
+    },
+    {
+      "subject": "nvim config repo's deployed .claude/ tree",
+      "value": "Confirmed fully gitignored: after a complete deploy-headless.sh redeploy that regenerates the whole deployed tree, git status --porcelain shows zero .claude/ entries. A redeploy-only implementation phase therefore has nothing new to stage from the deploy itself, and the task's file_scope for such a phase should use the __WHOLE_TREE__ sentinel (never a .claude/** literal, which git-commit-phase.sh's Containment Self-Check strips as illegitimate) to declare the whole-tree claim.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "test-lint-state-writer-boundary.sh",
+      "value": "Observed failing once ('--verbose did not name the read-only-open EXEMPT reason for the no-mode case') during a verify-touched.sh run scoped to only two touched markdown files, then passing on an immediate re-run scoped to all four touched files from the same working tree with no intervening edit to either the lint or its test. Confirmed via git log/git diff that this suite has zero overlap with the triggering record's own commits either way -- a load-sensitive flake, not a regression attributable to the edits that triggered the run.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-state-writer-boundary.sh"
+    },
+    {
+      "subject": "slice-series.sh subcommand count premise",
+      "value": "A task description's claim that ss_main dispatches exactly three subcommands (check, build, status) was already stale by one subcommand (next had landed) before this record's own fifth subcommand (abandon) was added. Every count and enumerated list touching this script's subcommand set needs re-verification against the live file rather than trusted from a task description, since this script accretes subcommands across separate records in the same milestone.",
+      "predicate": "correction is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/slice-series.sh"
+    },
+    {
+      "subject": "orchestrator-runtime-files.md per-runtime-file table",
+      "value": "The table's Written-by/Read-by/Cleanup/Disposition prose columns have no mechanical consumer other than test-runtime-file-tracking.sh's Cases 3 and 7, which parse exclusively the file's fenced gitignore blocks -- never the prose cells. A feature that adds a reader or an explicit cleanup path to a file this table covers silently falsifies that row with nothing catching the drift unless the implementing task explicitly greps for and corrects the row, as this record did for the series-document row's Cleanup column.",
+      "predicate": "constraint is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"
     }
   ],
   "metadata": {
     "session_id": "sess_1795641649_a0c3c1",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   },
   "dispatch_seq": 9
 }
