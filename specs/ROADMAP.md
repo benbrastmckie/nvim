@@ -35,7 +35,7 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 
 ```
 /orchestrate 699 --implement
-699 PARTIAL         slice_command_build   <- built, pushed and merged as a request; what is owed is the status close, not more build
+699 IN FLIGHT       slice_command_build   <- built, pushed and merged as a request; what is owed is the status close, not more build
 700 done            bind_push_grant_to_pushed_ref
 ```
 
