@@ -275,7 +275,7 @@ Ask via `AskUserQuestion`:
   "header": "Confirm Slices",
   "multiSelect": false,
   "options": [
-    {"label": "approve", "description": "Write the series file and build every slice that can be built"},
+    {"label": "approve", "description": "Write the series file and build the next slice"},
     {"label": "adjust bar", "description": "Set a different lines/files bar and redraw the table"},
     {"label": "revise", "description": "Say what to change (regrouping, a different bar, dependencies, over_bar_reason)"},
     {"label": "cancel", "description": "Abort. Nothing is written."}
@@ -307,33 +307,49 @@ Ask via `AskUserQuestion`:
    number) and write the approved candidate document to the durable path
    `specs/.orchestration/slices/<series_id>.json`. This is the first durable write of this
    invocation.
-2. Run the build:
+2. Ask which slice is next:
    ```bash
-   bash .claude/scripts/slice-series.sh build specs/.orchestration/slices/<series_id>.json
+   bash .claude/scripts/slice-series.sh next specs/.orchestration/slices/<series_id>.json
    ```
-   Because `check` already succeeded against this exact document in STEP 4 and nothing about
-   the repository changed since, `build` refuses nothing structural here; its only per-slice
-   outcome is a slice **waiting** on two or more unmerged dependencies (never a bar refusal,
-   which was already resolved before approval was possible — see STEP 4).
+   This is a pure read: it selects the single next uncovered slice by
+   `roadmap_milestones` array order and reads coverage from the document's own `slices[].state`
+   — no ranking, no second input. Branch on its output:
+   - **`declared=yes`**: build exactly that one slice —
+     ```bash
+     bash .claude/scripts/slice-series.sh build --only <id> specs/.orchestration/slices/<series_id>.json
+     ```
+     Because `check` already succeeded against this exact document in STEP 4 and nothing about
+     the repository changed since, `build --only` refuses nothing structural here for a
+     declared id; it cannot report **waiting** either, since a milestone `next` names is only
+     ever the series' own next-in-order slice, never one still blocked on an unmerged
+     predecessor two or more deep.
+   - **`declared=no`**: print one line naming the milestone `next` reported with no matching
+     slice in this series, and **stop without building** — this series has run out of declared
+     slices for the roadmap's current order; a fresh STEP 4 draft is what continuing needs.
+   - **`next` prints nothing** (every milestone closed or covered): print one line stating
+     nothing is left to cut, and **stop**.
 3. The union — the target's tree overlaid with every built slice equals the work ref's tree on
    every assigned path — needs no separate runtime check here: STEP 4's `check` already proved
    every difference path is assigned to exactly one slice, and the overlay primitive `build`
    uses is the same one the script's own suite statically proves preserves that assignment.
-4. Print one line per slice, from `build`'s own output:
+4. On the `declared=yes` path, print exactly one line, from `build --only`'s own output,
+   followed by the always-printed closing line:
    ```
    a  built  <short sha>   /please push <remote> slice/<series_id>/a
-   b  waits on a
    then: /slice
    ```
    `<short sha>` is the first 7-12 characters of the slice's built commit. The exact
    `/please push <remote> slice/<series_id>/<id>` line is what the operator types next — this
-   command never pushes it itself. The closing `then: /slice` line is always printed.
+   command never pushes it itself. There is never a second slice to report in the same
+   invocation under `--only`, so no `waits on` line is ever printed here. The closing
+   `then: /slice` line is always printed, on every one of the three branches in item 2.
 5. **Do not push. Do not invoke the forge CLI here. Do not create a pull request.** This step
-   ends with the operator holding typed lines, not with anything sent anywhere.
+   ends with the operator holding one typed line, not with anything sent anywhere.
 
-**STOP** here for this invocation — the operator now runs the printed `/please push ...` lines
-(one at a time; only one push grant is live at once) and returns later with `/slice` to
-continue.
+**STOP** here for this invocation. On the `declared=yes` path, the operator now runs the one
+printed `/please push ...` line (only one push grant is live at once) and returns later with
+`/slice` to continue. On `declared=no` or exhaustion, there is nothing to push yet; the operator
+acts on the printed line instead (drafting the next STEP 4 proposal, or nothing further).
 
 ---
 
@@ -357,10 +373,10 @@ series exists and resolution found it unambiguous):
    - **A merged marking**: for each slice `status` reports `merged=yes`, mark its `state` as
      `merged` in the series document (a content test result, so a squash merge is recognised —
      no question needed, this is a factual update).
-   - **A rebuild due**: for each slice `status` reports `rebuild_due=yes`, re-run `build` for
-     that slice's series (re-derive, never rebase — a fresh overlay against the current base,
-     never a restack or a three-way merge) and print the push line again: a plain
-     `/please push <remote> slice/<series_id>/<id>` if it was never pushed, or
+   - **A rebuild due**: for each slice `status` reports `rebuild_due=yes`, re-run
+     `build --only <id>` for that one slice (re-derive, never rebase — a fresh overlay against
+     the current base, never a restack or a three-way merge) and print the push line again: a
+     plain `/please push <remote> slice/<series_id>/<id>` if it was never pushed, or
      `/please push <remote> slice/<series_id>/<id> --force-with-lease` if it was.
    - **A stale target**: if the target is no longer an ancestor of the work ref, print one line
      naming the merge-up needed and nothing else — `/slice` never merges and performs no further

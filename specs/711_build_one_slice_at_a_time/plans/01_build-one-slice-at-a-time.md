@@ -306,35 +306,39 @@ to record and re-scope against, not something to patch around silently.
 
 ---
 
-### Phase 3: `/slice` STEP 5 Prints Exactly One Push Line [NOT STARTED]
+### Phase 3: `/slice` STEP 5 Prints Exactly One Push Line [COMPLETED]
 
 **Goal**: `commands/slice.md` builds and prints one slice per invocation, never a stack.
 
 **Tasks**:
-- [ ] In STEP 5, between the durable write (item 1) and the build (item 2), insert a `next` call:
-      `bash .claude/scripts/slice-series.sh next specs/.orchestration/slices/<series_id>.json`.
-- [ ] Branch on its output: when it reports `declared=yes`, run
+- [x] In STEP 5, between the durable write (item 1) and the build (item 2), insert a `next` call:
+      `bash .claude/scripts/slice-series.sh next specs/.orchestration/slices/<series_id>.json`. *(completed)*
+- [x] Branch on its output: when it reports `declared=yes`, run
       `bash .claude/scripts/slice-series.sh build --only <id> specs/.orchestration/slices/<series_id>.json`
       and print exactly one line, `<id>  built  <short sha>   /please push <remote> slice/<series_id>/<id>`,
       followed by the existing always-printed `then: /slice` line. When it reports `declared=no`,
       print one line naming the milestone that has no slice in this series and stop without
       building — a fresh STEP 4 draft is what that case needs. When `next` prints nothing, print
-      one line stating nothing is left to cut and stop.
-- [ ] Delete the multi-line sample block that shows `a built ...` / `b waits on a` together, and
+      one line stating nothing is left to cut and stop. *(completed)*
+- [x] Delete the multi-line sample block that shows `a built ...` / `b waits on a` together, and
       replace STEP 5's "Print one line per slice, from `build`'s own output" instruction with the
       single-line instruction above. The `waits on` shape disappears from STEP 5 entirely:
-      under `--only` there is never a second slice in the same invocation to report on.
-- [ ] Amend STEP 5's item 2 prose, which currently explains that `build`'s only per-slice outcome
+      under `--only` there is never a second slice in the same invocation to report on. *(completed)*
+- [x] Amend STEP 5's item 2 prose, which currently explains that `build`'s only per-slice outcome
       here is a slice waiting on two or more unmerged dependencies, so it describes the
-      single-slice invocation instead.
-- [ ] In STEP 6, change the rebuild-due bullet's "re-run `build` for that slice's series" to
+      single-slice invocation instead. *(completed)*
+- [x] In STEP 6, change the rebuild-due bullet's "re-run `build` for that slice's series" to
       `build --only <id>` for that one slice (D2). Change nothing else in STEP 6: the
-      open-request, merged-marking, and stale-target bullets stay exactly as written.
-- [ ] Leave the `allowed-tools` frontmatter unchanged — `Bash(.claude/scripts/slice-series.sh:*)`
-      already covers both new invocation shapes — and leave the `description:` line unchanged (D9).
-- [ ] Re-read STEP 4's cost line (`cost <n> slices: <n> typed pushes, one at a time, then 1
+      open-request, merged-marking, and stale-target bullets stay exactly as written. *(completed)*
+- [x] Leave the `allowed-tools` frontmatter unchanged — `Bash(.claude/scripts/slice-series.sh:*)`
+      already covers both new invocation shapes — and leave the `description:` line unchanged (D9). *(completed)*
+- [x] Re-read STEP 4's cost line (`cost <n> slices: <n> typed pushes, one at a time, then 1
       /slice to open them`) and confirm it is still accurate under the narrowed STEP 5; adjust the
-      wording only if it now mis-describes what approval causes.
+      wording only if it now mis-describes what approval causes. *(completed: cost line itself
+      needed no change -- it describes the whole series' aggregate push/open cost, which is
+      unaffected by per-invocation scoping; deviation: altered -- the adjacent "approve"
+      AskUserQuestion option description also described what approval causes and was
+      self-contradictory under D1, so it was corrected too, beyond the literal checklist item)*
 
 **Timing**: 1 hour
 
