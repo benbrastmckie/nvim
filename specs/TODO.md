@@ -13,13 +13,13 @@ next_project_number: 716
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,699,707,708 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,706,709 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,684,699 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,705 | 439,479,491,509,512,533,552,556,570,577,593,664,706,709 | core-agent-system, orchestrator, agent-system |
-| 4 | 473,501,518,581,595,641,702,710 | 454,472,492,539,561,580,594,705 | core-agent-system, file-scope-lifecycle, orchestrator, ... |
-| 5 | 524,571,596,642,665,688,703,711,714 | 501,518,595,641,702,710 | core-agent-system, orchestrator, agent-system |
-| 6 | 536,704,715 | 524,703,711 | core-agent-system, agent-system |
-| 7 | 548,694 | 536,704 | orchestrator, agent-system |
+| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,707,708,709 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,705,706 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,684,709 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,702,710 | 439,479,491,509,512,533,552,556,570,577,593,664,705,706 | core-agent-system, orchestrator, agent-system |
+| 4 | 473,501,518,581,595,641,665,703,711 | 454,472,492,539,561,580,594,702,710 | core-agent-system, file-scope-lifecycle, orchestrator, ... |
+| 5 | 524,571,596,642,688,704,714 | 501,518,595,641,703,711 | core-agent-system, orchestrator, agent-system |
+| 6 | 536,694,715 | 524,704,714 | core-agent-system, orchestrator, agent-system |
+| 7 | 548 | 536 | agent-system |
 | 8 | 553,598 | 548 | agent-system |
 | 9 | 655,670 | 513,553 | orchestrator |
 | 10 | 672 | 670 | orchestrator |
@@ -63,18 +63,17 @@ next_project_number: 716
 684 [NOT STARTED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
-699 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
-  └─ 709 [NOT STARTED] — Declare the work branch and its maturity predicate
-    └─ 705 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-      └─ 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-        └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-          └─ 704 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-      └─ 710 [NOT STARTED] — Partition slices from roadmap milestones, not from the diff
-        └─ 711 [NOT STARTED] — Build one slice at a time, in declared roadmap order
-          └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
-        └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
 707 [NOT STARTED] — Fix the remote-ref probe in the /please confirmation summary
 708 [NOT STARTED] — CI deploy fails because .claude-extensions.json declares...
+709 [NOT STARTED] — Declare the work branch and its maturity predicate
+  └─ 705 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+    └─ 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+      └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+        └─ 704 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+    └─ 710 [NOT STARTED] — Partition slices from roadmap milestones, not from the diff
+      └─ 711 [NOT STARTED] — Build one slice at a time, in declared roadmap order
+        └─ 714 [NOT STARTED] — Derive the slice request body from its milestone
+          └─ 715 [NOT STARTED] — Add an abandon subcommand for a discarded slice series
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -191,7 +190,7 @@ next_project_number: 716
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 711
+- **Dependencies**: Task 711, Task 714
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -233,7 +232,7 @@ abandon on a series with only local refs removing every recorded ref plus the do
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 710
+- **Dependencies**: Task 710, Task 711
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -743,7 +742,7 @@ Both suites green; a search of the handoff for review-stack-prepare, review.ref,
 ---
 
 ### 699. Slice command build
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None

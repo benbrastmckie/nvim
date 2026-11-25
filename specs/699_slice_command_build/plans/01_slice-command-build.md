@@ -1,7 +1,7 @@
 # Implementation Plan: Task #699
 
 - **Task**: 699 - slice_command_build
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 10 hours
 - **Dependencies**: None (the ruling's "Successors" table, row 1: ordered after nothing)
 - **Research Inputs**: specs/699_slice_command_build/reports/01_slice-command-build.md
