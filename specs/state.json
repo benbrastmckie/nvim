@@ -19138,6 +19138,7 @@
         699
       ],
       "file_scope": [
+        ".claude-extensions.json",
         "/home/benjamin/.config/nvim/.claude-extensions.json",
         "__WHOLE_TREE__",
         "agent-system/extensions/core/commands/slice.md",
@@ -19147,7 +19148,10 @@
         "agent-system/extensions/core/scripts/roadmap-integration.sh",
         "agent-system/extensions/core/scripts/tests/suite-classification.data",
         "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
-        "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh"
+        "agent-system/extensions/core/scripts/tests/test-migrate-roadmap-to-milestones.sh",
+        "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+        "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh"
       ],
       "artifacts": [
         {
@@ -19159,6 +19163,11 @@
           "path": "specs/709_declare_work_branch_and_maturity_predicate/plans/01_work-branch-and-maturity-predicate.md",
           "type": "plan",
           "summary": "Five-phase plan: declare integration_branch; extract the done-ness rule into one shared library and repoint three call sites; add the maturity predicate plus its suite and classification row; wire the admission check into /slice STEP 1; document, redeploy and verify."
+        },
+        {
+          "path": "specs/709_declare_work_branch_and_maturity_predicate/summaries/01_work-branch-and-maturity-predicate-summary.md",
+          "type": "summary",
+          "summary": "All 5 plan phases completed, each independently committed, with live and fixture verification of the maturity predicate and /slice admission block."
         }
       ],
       "created": "2026-11-25T07:49:48Z",
@@ -19392,7 +19401,8 @@
         "degradations_count": 45
       },
       "session_id": "sess_1795621920_4b02a7",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Declared integration_branch (master) in .claude-extensions.json; extracted the duplicated member done-ness rule into a new shared library (milestone-maturity-lib.sh) consumed by roadmap-integration.sh and milestone-review-handoff.sh; added the maturity predicate (candidate resolver plus a five-clause admission evaluator) with a 30-case paired suite; wired the admission check into commands/slice.md's STEP 1; and documented both the declaration's second reader and the predicate's ruling in repo-level-declarations.md."
     },
     {
       "project_number": 710,

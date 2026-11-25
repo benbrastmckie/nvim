@@ -1,21 +1,20 @@
 {
-  "status": "planned",
-  "dispatch_seq": 2,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Wrote a 5-phase plan (5.5h). Part (a) is reduced to declaring integration_branch's value in .claude-extensions.json, since ruling R4 already fixes its field, shape, reader and documentation; no specs/state.json field is created. Part (b) extracts the existing member done-ness rule into one new shared library, repoints every live copy at it, adds the maturity predicate plus candidate resolver and a paired suite, and wires a pre-proposal admission check into commands/slice.md STEP 1. Three plan-level rulings settle the questions research left open: how gate-green is read, where the predicate lives, and how the candidate milestone is resolved.",
+  "summary": "Implemented all 5 plan phases: declared integration_branch (master) in .claude-extensions.json; extracted the duplicated member done-ness rule into a new shared library (milestone-maturity-lib.sh) consumed by roadmap-integration.sh and milestone-review-handoff.sh, with byte-identical renderer output verified; added the maturity predicate (candidate resolver plus a five-clause admission evaluator) with a 30-case paired suite; wired the admission check into commands/slice.md's STEP 1, live-verified against this repository's real state to refuse member_not_done naming member 709 (the record's own VERIFY BY case); and documented both the declaration's second reader and the predicate's ruling in repo-level-declarations.md. Redeployed and confirmed every source-store file matches its deployed copy.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/709_declare_work_branch_and_maturity_predicate/plans/01_work-branch-and-maturity-predicate.md",
-      "summary": "Five-phase plan: declare integration_branch; extract the done-ness rule into one shared library and repoint three call sites; add the maturity predicate plus its suite and classification row; wire the admission check into /slice STEP 1; document, redeploy and verify."
+      "type": "summary",
+      "path": "specs/709_declare_work_branch_and_maturity_predicate/summaries/01_work-branch-and-maturity-predicate-summary.md",
+      "summary": "All 5 plan phases completed, each independently committed, with live and fixture verification of the maturity predicate and /slice admission block."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/709_declare_work_branch_and_maturity_predicate/handoffs/phase-5-handoff-20261125T172720Z.md",
+      "summary": "Final phase-end handoff recording the end-to-end verification results and the three unordered territory overlaps still needing dependency edges."
     }
   ],
-  "blockers": [],
-  "notes": [
-    "Scope widened beyond the record's declared file_scope by design, and the plan declares every added path: scripts/lib/milestone-maturity-lib.sh (new), scripts/roadmap-integration.sh, scripts/milestone-review-handoff.sh, scripts/tests/test-milestone-maturity-lib.sh (new), scripts/tests/suite-classification.data, and the repo-root .claude-extensions.json. scripts/validate-state.sh stays excluded as the record requires.",
-    "THREE UNORDERED TERRITORY OVERLAPS NEED EDGES BEFORE THOSE RECORDS DISPATCH: 702 claims scripts/milestone-review-handoff.sh; 665 claims scripts/roadmap-integration.sh; 646 claims scripts/tests/suite-classification.data (703 already depends on 709, so its claim on that file and on repo-level-declarations.md is already ordered). Each should be ordered after 709 via update-task-status.sh --depends-on-add rather than excluded from this plan's scope.",
-    "Research correction found at plan time: a second live copy of the done-ness rule exists in scripts/milestone-review-handoff.sh's DERIVE_JQ, so the extraction has three call sites, not the two the report described.",
-    "Measured consequence recorded in the plan, not a defect: roadmap_milestones[0] is M9 whose only declared member is 709 itself, so the first /slice invocation after this lands refuses with member_not_done naming 709. The plan uses that as a live test of the refusal path."
-  ]
+  "blockers": []
 }
