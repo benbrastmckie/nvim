@@ -387,11 +387,73 @@ if [ "$LAST_CODE" -eq 0 ] \
   && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
   && printf '%s' "$LAST_OUT" | grep -q '^diff_total=4$' \
   && printf '%s' "$LAST_OUT" | grep -q '^assigned=3 unassigned=0 in_two_slices=0 not_landing=1$' \
+  && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_standing=specs/** hits=0 (standing exclusion; task artifacts never land in a slice)' \
   && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA files=2 lines=2 ' \
   && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceB files=1 lines=1 '; then
-  common_test_pass "check on a valid candidate-document PATH prints the counts prompt 2 needs"
+  common_test_pass "check on a valid candidate-document PATH prints the counts prompt 2 needs, plus the standing line with hits=0 (no specs/ paths present)"
 else
   common_test_fail "valid candidate-document path case" "$LAST_OUT"
+fi
+rm -rf "$repo"
+
+# =====================================================================
+# Standing specs/** holdback: a specs/ difference path claimed by no slice and declared in no
+# not_landing entry is held back (not_landing++, standing hits++), never refused; a slice's own
+# claim on such a path still wins over the standing set. The pre-existing path_unassigned case
+# above already pins that a non-specs/ unassigned path still refuses with exit 23 unchanged --
+# the standing set is specs/**-scoped only, so it is not re-asserted here.
+# =====================================================================
+
+# make_repo_with_specs -- same shape as make_repo, plus one specs/ path in the work commit (no
+# slice declares it, no not_landing entry declares it), so the standing holdback is exercised
+# without touching the shared make_repo fixture or its own pinned happy-path counts.
+make_repo_with_specs() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  git -C "$d" add README.md >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA" "$d/sliceB" "$d/notland" "$d/specs/716_x"
+  echo one >"$d/sliceA/f1.txt"
+  echo one >"$d/sliceA/f2.txt"
+  echo one >"$d/sliceB/f1.txt"
+  echo one >"$d/notland/ignored.txt"
+  echo one >"$d/specs/716_x/plan.md"
+  git -C "$d" add sliceA sliceB notland specs >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+repo="$(make_repo_with_specs)"
+doc="$(base_doc)"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^assigned=3 unassigned=0 in_two_slices=0 not_landing=2$' \
+  && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_standing=specs/** hits=1 (standing exclusion; task artifacts never land in a slice)'; then
+  common_test_pass "a specs/ difference path claimed by no slice and declared in no not_landing entry is held back by the standing set, exit 0, not refused"
+else
+  common_test_fail "standing specs/** holdback case" "expected exit 0, not_landing=2, and standing hits=1, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo_with_specs)"
+doc="$(base_doc | jq '.slices[0].paths += ["specs/**"]')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^assigned=4 unassigned=0 in_two_slices=0 not_landing=1$' \
+  && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_standing=specs/** hits=0 (standing exclusion; task artifacts never land in a slice)'; then
+  common_test_pass "a slice whose own paths claims a specs/ path wins over the standing holdback: assigned, standing hits=0"
+else
+  common_test_fail "slice-claims-specs/ precedence case" "expected exit 0, assigned=4, and standing hits=0, got exit ${LAST_CODE}: ${LAST_OUT}"
 fi
 rm -rf "$repo"
 

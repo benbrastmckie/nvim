@@ -235,7 +235,7 @@ number, since Phase 1's own edits shift every later line.
 
 ---
 
-### Phase 2: Hold `specs/**` back from every slice, standing [NOT STARTED]
+### Phase 2: Hold `specs/**` back from every slice, standing [COMPLETED]
 
 **Goal**: A `specs/**` difference path is classified as not-landing without any document
 declaring it, a slice's own claim on such a path still wins, and the standing holdback is
@@ -243,36 +243,38 @@ disclosed on every run.
 
 **Tasks**:
 
-- [ ] Add a named constant beside the other top-level state in `slice-series.sh`:
+- [x] Add a named constant beside the other top-level state in `slice-series.sh`:
       `SS_STANDING_NOT_LANDING=("specs/**")`, with a header-style comment stating what it is (the
       patterns held back from every slice of every series whether or not a document declares
       them), why `specs/` is on it (task-management artifacts are never part of a reviewable
       slice), and what the sanctioned override is (a slice claiming the path in its own `paths`).
-- [ ] In `ss_check_assignment_and_globs`'s per-path classification, extend only the final `else`
+- [x] In `ss_check_assignment_and_globs`'s per-path classification, extend only the final `else`
       branch — the one that currently calls `ss_refuse 23 path_unassigned`. Before refusing, test
       the path against each `SS_STANDING_NOT_LANDING` pattern with the same unquoted-RHS
       `[[ "$p" == $pattern ]]` form the existing glob loop uses (keeping its
       `# shellcheck disable=SC2053` annotation). On a match: increment `SS_NOTLAND` and a new
       `SS_STANDING_HITS`, do not increment `SS_UNASSIGNED`, and continue. On no match, refuse 23
       exactly as today.
-- [ ] Leave the `slice_hits` and declared-`not_landing` branches ahead of it untouched, so
+- [x] Leave the `slice_hits` and declared-`not_landing` branches ahead of it untouched, so
       precedence is structural: a slice's own glob already wins before the standing test is
       reached, and a declared `not_landing` entry still counts as a declared hit (keeping its glob
       non-empty and its note unprinted).
-- [ ] Add `SS_STANDING_HITS=0` to the initialized counter block and print, from `ss_cmd_check`
+- [x] Add `SS_STANDING_HITS=0` to the initialized counter block and print, from `ss_cmd_check`
       after the counts line and from `build`'s validation path, one always-present line:
       `not_landing_standing=specs/** hits=<n> (standing exclusion; task artifacts never land in a
       slice)` — with zeros shown as zeros.
-- [ ] Update the script header: the `not_landing` schema key notes that the standing set augments
+- [x] Update the script header: the `not_landing` schema key notes that the standing set augments
       whatever a document declares, and the `check` subcommand's clause (b) states that an
       unassigned path matching the standing set is held back rather than refused.
-- [ ] Add suite cases to `test-slice-series.sh`: (i) a `specs/` path in the difference, claimed by
+- [x] Add suite cases to `test-slice-series.sh`: (i) a `specs/` path in the difference, claimed by
       no slice and declared in no `not_landing` entry, exits 0 and counts toward `not_landing`
       rather than refusing 23; (ii) a slice whose own `paths` claims that `specs/` path takes
       precedence — the path is `assigned`, and `hits=0` on the standing line; (iii) the standing
       line is printed with `hits=0` on the existing happy path (no `specs/` paths present at all);
       (iv) a non-`specs/` unassigned path still refuses with `path_unassigned`, exit 23.
-- [ ] Extend the fixture only as far as (i)-(ii) need: `make_repo` gains `specs/` content, or the
+      *(completed: (i)-(iii) are new cases via `make_repo_with_specs`; (iv) is already pinned
+      unchanged by the pre-existing `path_unassigned` case above, which claims no `specs/` path)*
+- [x] Extend the fixture only as far as (i)-(ii) need: `make_repo` gains `specs/` content, or the
       new cases build their own scratch repo, whichever leaves the existing `diff_total=4` /
       `assigned=3 ... not_landing=1` assertions at ~line 325 unchanged.
 

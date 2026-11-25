@@ -10,8 +10,10 @@
 # -------------------------------------------------------------------------------------
 #   check <document-path|->    Validates a series document without writing anything:
 #                               (a) the target is an ancestor of the work ref; (b) every path
-#                               in the target->work-ref difference is in exactly one slice or
-#                               matched by not_landing; (c) no declared SLICE glob matches zero
+#                               in the target->work-ref difference is in exactly one slice,
+#                               matched by not_landing, or matched by the standing
+#                               SS_STANDING_NOT_LANDING set (held back rather than refused; see
+#                               the not_landing schema key below); (c) no declared SLICE glob matches zero
 #                               paths of the difference (a zero-hit not_landing glob is a
 #                               reported no-op instead -- see ss_print_degraded_notes and the
 #                               not_landing schema key below); (d) every depends_on entry names a declared
@@ -73,7 +75,15 @@
 #                         no-op (ss_print_degraded_notes' not_landing_degraded= line), never a
 #                         refusal -- any path it fails to hold back still trips the
 #                         path_unassigned backstop (23), which is a more specific diagnosis than
-#                         a zero-hit refusal would have been.
+#                         a zero-hit refusal would have been. SS_STANDING_NOT_LANDING (currently
+#                         just "specs/**") augments whatever this document declares: a path
+#                         matching neither a slice's own paths nor a declared not_landing glob is
+#                         still held back, not refused, when it matches the standing set --
+#                         disclosed on every run via the always-present not_landing_standing=
+#                         line (ss_print_standing_line), zeros shown as zeros. A slice's own
+#                         glob always wins first; the standing set is consulted only in the
+#                         per-path classification's final else branch, after both a slice hit and
+#                         a declared not_landing hit have already been ruled out.
 #   slices               array of objects, each:
 #     id                 string, unique within this document.
 #     title              string.
@@ -183,6 +193,15 @@ ss_refuse() {
 SS_DOC=""
 SS_OUT_DOC=""
 
+# SS_STANDING_NOT_LANDING -- the patterns held back from every slice of every series whether or
+# not a document declares them. `specs/**` is on this list because task-management artifacts are
+# never part of a reviewable slice, under either a tracked or an untracked `specs/` posture. The
+# sanctioned override is a slice claiming the path in its own `paths`: a slice's own glob is
+# tested first in ss_check_assignment_and_globs's per-path loop and always wins before this
+# standing set is ever consulted. Not configurable (no env override, no per-document opt-out) --
+# see the script's own header for the full rationale.
+SS_STANDING_NOT_LANDING=("specs/**")
+
 # ss_load_document <path|-> -- sets SS_DOC to the document's raw JSON text, or refuses.
 ss_load_document() {
   local path="$1"
@@ -264,6 +283,11 @@ SS_UNASSIGNED=0
 SS_TWO=0
 SS_NOTLAND=0
 SS_DIFF_TOTAL=0
+# SS_STANDING_HITS -- count of difference paths held back by SS_STANDING_NOT_LANDING alone (no
+# slice claimed them, no document not_landing entry declared them). Included in SS_NOTLAND too;
+# tracked separately only so the always-printed not_landing_standing= line can report its own
+# count, with zeros shown as zeros.
+SS_STANDING_HITS=0
 # SS_NOTLAND_DEGRADED -- one entry per not_landing glob matching zero difference paths this
 # invocation, formatted "<pattern>\x1f<reason>" (reason: "gitignored" or "no matching difference
 # path"). Populated here, printed by ss_print_degraded_notes. A slice's own glob matching zero
@@ -315,8 +339,22 @@ ss_check_assignment_and_globs() {
     elif [ "$nl_hit" -eq 1 ]; then
       SS_NOTLAND=$((SS_NOTLAND + 1))
     else
-      SS_UNASSIGNED=$((SS_UNASSIGNED + 1))
-      ss_refuse 23 path_unassigned "path '${p}' is not assigned to any slice and does not match not_landing"
+      local standing_hit=0
+      local standing_pattern
+      for standing_pattern in "${SS_STANDING_NOT_LANDING[@]}"; do
+        # shellcheck disable=SC2053 # intentional unquoted RHS: shell glob match, not literal
+        if [[ "$p" == $standing_pattern ]]; then
+          standing_hit=1
+          break
+        fi
+      done
+      if [ "$standing_hit" -eq 1 ]; then
+        SS_NOTLAND=$((SS_NOTLAND + 1))
+        SS_STANDING_HITS=$((SS_STANDING_HITS + 1))
+      else
+        SS_UNASSIGNED=$((SS_UNASSIGNED + 1))
+        ss_refuse 23 path_unassigned "path '${p}' is not assigned to any slice and does not match not_landing"
+      fi
     fi
   done
 
@@ -347,6 +385,14 @@ ss_print_degraded_notes() {
     IFS=$'\x1f' read -r pattern reason <<<"$entry"
     echo "not_landing_degraded=${pattern} (${reason}; zero matches treated as a no-op)"
   done
+}
+
+# ss_print_standing_line -- always-present disclosure of the SS_STANDING_NOT_LANDING holdback's
+# hit count (SS_STANDING_HITS, set by ss_check_assignment_and_globs above), zeros shown as zeros
+# so an operator reading the proposal table sees the standing exclusion is in force even when it
+# held nothing back this run. Called from both ss_cmd_check and ss_cmd_build.
+ss_print_standing_line() {
+  echo "not_landing_standing=specs/** hits=${SS_STANDING_HITS} (standing exclusion; task artifacts never land in a slice)"
 }
 
 # ss_check_depends_on -- validates (d): every depends_on entry names a declared slice id, and
@@ -449,6 +495,7 @@ ss_cmd_check() {
   echo "diff_total=${SS_DIFF_TOTAL}"
   echo "assigned=${SS_ASSIGNED} unassigned=${SS_UNASSIGNED} in_two_slices=${SS_TWO} not_landing=${SS_NOTLAND}"
   ss_print_degraded_notes
+  ss_print_standing_line
   echo "not_landing_generated=none declared; every path counts toward the bar"
   ss_check_bar
 }
@@ -543,6 +590,7 @@ ss_cmd_build() {
   ss_check_ancestor
   ss_check_assignment_and_globs
   ss_print_degraded_notes
+  ss_print_standing_line
   ss_check_depends_on
   ss_check_bar
 
