@@ -1,5 +1,5 @@
 ---
-next_project_number: 726
+next_project_number: 727
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 726
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,707,708,716,718,724 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,707,708,716,718,724,726 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,714,719 | 383,390,399,410,431,438,452,453,511,519,539,542,551,563,586,599,629,646,684,702,716,718 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,715,720 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,714,719 | core-agent-system, neovim, orchestrator, ... |
 | 4 | 473,501,518,581,595,641,694,717,721,723 | 454,472,492,539,561,580,594,704,715,716,720 | core-agent-system, neovim, file-scope-lifecycle, ... |
@@ -77,6 +77,7 @@ next_project_number: 726
       └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
   └─ 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces (see above)
 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
+726 [NOT STARTED] — META TASK. Source store resolved from...
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -193,6 +194,43 @@ next_project_number: 726
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
 
 ## Tasks
+
+### 726. Populate suite selection map for narrowing
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: META TASK. Source store resolved from .claude-extensions.json: all edits land under agent-system/extensions/core/, never under .claude/** (a hand-authored file there is silently wiped by the next regeneration -- see rules/source-store-deploy-boundary.md). Re-derive source_dir per-extension from .extensions.<name>.source_dir rather than trusting any path quoted here, then REDEPLOY via deploy-headless.sh.
+
+SUBJECT. scripts/verify-touched.sh and its supporting libraries are built, conformant and working as designed, but the two data files that tell them what to narrow TO are effectively empty. The mechanism therefore degenerates into a near-full battery on almost any real edit. This record populates the declaration data; it does not change the entry point, the resolver interface, or the fallback classification logic, all of which are correct as they stand.
+
+MEASURED, this repository, 2026-11-25, session sess_1795632694_7b4653.
+
+1. Mapping coverage. scripts/tests/suite-selection-map.data carries 7 real rows (comments and blanks excluded); scripts/tests/suite-selection-noclass.data carries 2. Against them sit 184 test-*.sh suites on disk. The 7 map rows cover only the verification machinery's own files: lib/verification-scope-lib.sh, lib/suite-resolver-lib.sh, lib/unmapped-fallback-lib.sh, verify-touched.sh, report-suite-coverage.sh, and the two data files themselves. Nothing else in the tree has a row.
+
+2. No specs/ row exists. `grep '^specs' ` over both data files returns nothing. Every touched path under specs/ is therefore classified OWED by lib/unmapped-fallback-lib.sh and runs the whole UNMAPPED_FALLBACK_COST_CLASS set (default `free`, 156 suites in scripts/tests/suite-cost-hints.txt). Task artifacts -- reports/, plans/, summaries/, .return-meta.json, issues.jsonl, metrics.jsonl -- cannot change any suite's own PASS/FAIL outcome, which is precisely the condition noclass.data exists to declare.
+
+3. Input width compounds it. verify-touched.sh's default derivation is the documented union of the working tree (`git diff --name-only HEAD` plus untracked-not-ignored) and everything committed since the merge-base with the default branch. Measured live: 18 paths from the working tree, 86 from merge-base(origin/master, HEAD)..HEAD, roughly 100 after de-duplication. Around 70 of those are specs/ task artifacts belonging to OTHER tasks, because the shared tree carries concurrent batch members' dirt and because the committed half grows monotonically while master is unpushed. Not one of the ~100 has a mapping row.
+
+4. Observed consequence. A no-argument verify-touched.sh invocation during an implement phase whose own edits were three files widened to 118 suites and had to be closed [COMPLETED WITH EXCLUSIONS] rather than green. The widening was caused entirely by unrelated paths, not by the phase's own work.
+
+REMEDY TO DESIGN, in rising cost. Decide explicitly and record the rejected alternatives; do not apply all of these by reflex.
+  (a) Add a specs/** class row (or a small family of rows) to noclass.data. Use the row's `lints` field rather than declaring zero suites: specs/state.json, specs/TODO.md and specs/ROADMAP.md genuinely ARE read by registry-scanning and state-lint suites, so a blanket zero-suite declaration would be wrong and would hide a real regression class. Artifact subpaths (reports/, plans/, summaries/, handoffs/, records/, and the dot-files) are the ones that legitimately pair with no suite. Cheapest change, largest measured effect.
+  (b) Populate map.data for the hot source directories, starting with scripts/ and scripts/lib/. Before writing rows by hand, establish whether the default resolver backend `suite_selection_select` already performs test-<thing>.sh <-> <thing>.sh basename pairing; if it does, only the pairs it misses need explicit rows, and a row that merely restates a working pairing is maintenance debt. Confirm this before authoring, not after.
+  (c) Reconsider UNMAPPED_FALLBACK_COST_CLASS's default. A 156-suite `free` fallback is a weak deterrent against leaving paths unmapped, because the cost is paid by whoever next touches an unmapped path rather than by whoever left it unmapped. Weigh a narrower default against the OWED-NOT-PAID record's own purpose, which is to make the debt visible rather than to make it cheap.
+  (d) Report coverage as a first-class number. scripts/report-suite-coverage.sh already exists and already has a map.data row; if it does not currently print "N of M suites reachable from a declared row", that is the one-line signal that would have surfaced a 7-row map long before it cost a phase closure.
+
+NON-NEGOTIABLE INVARIANT. A narrowed pass must never be rendered as a full-battery pass, in output or in any durable record. verify-touched.sh's distinct verdict strings already enforce this and must keep doing so: adding rows makes narrowing EFFECTIVE, and must not make it look broader than it is. Equally, a path that genuinely needs a suite must not be moved into noclass.data to buy speed -- that converts a slow check into a silent one.
+
+TERRITORY, three adjacent records. Read all three before designing; duplicate none.
+  touched_path_verify_entry_and_unmapped_fallback (#650, closed) BUILT verify-touched.sh, lib/unmapped-fallback-lib.sh, lib/suite-resolver-lib.sh and lib/verification-scope-lib.sh, and authored the initial rows in both data files. This record is its unfinished data half, not a revision of its mechanism. Read its summary first; if it deliberately deferred population, honor the reason it gave or state why it no longer holds.
+  narrow_batch_gate_stage_verify_deploy_invocation (#696, not_started) owns the orchestration batch-gate stage's OWN verify-deploy.sh invocation at close time -- its trigger predicate, cache reuse and wall-clock bound. Its remedy (c) routes gates 8 and 31 through lib/suite-selection-lib.sh's suite_selection_select, which is the SAME selection path this record's rows feed. Keep the surfaces distinct: that record chooses the invocation, this one supplies the data the invocation resolves against. A serializing dependency edge is owed if the two end up editing suite-selection-lib.sh or the data files together.
+  batch_gate_deferral_narrowing_for_project_sources (#599, not_started) owns the dispatch-time '## Batch Gate Deferral' directive composed by scripts/orchestrate-build-dispatch.sh -- what a dispatched implement agent is told to run. Whatever repository-level declaration surface that record chooses must serve this record's rows too, rather than standing up a second declaration of the same thing.
+
+VERIFICATION. State the acceptance criterion against this repository's standing pre-existing findings, not against an absolute clean gate: tests/test-gate-lock.sh and tests/test-lint-unit-integration-boundary.sh are currently red for unrelated reasons and must not be read as this record's regressions. Required evidence: verify-touched.sh's own preflight still passes (it refuses on a data row naming a suite absent from disk, which is the mechanical guard against a typo'd row); a no-argument invocation on a tree dirty with specs/ artifacts alone resolves to a materially smaller suite set than 118, with the number stated; and no path that previously resolved to a real suite now resolves to none. Extend scripts/tests/ coverage for the data files' own shape if a suite for that does not already exist.
+
+---
 
 ### 725. Offer reviewers when /slice opens a request
 - **Status**: [NOT STARTED]
@@ -1363,6 +1401,19 @@ TERRITORY, two adjacent live records. Read both before designing; duplicate neit
   Task 599 (batch-gate-deferral narrowing form, status not_started) owns a DIFFERENT surface: the "## Batch Gate Deferral" directive composed by scripts/orchestrate-build-dispatch.sh, which tells a dispatched implement agent what narrowing to run when the gate defers. That is dispatch-time guidance to an agent; this record is the close-time invocation the stage makes itself. Keep the two distinct, and make whatever repository-level declaration surface 599 chooses for narrowing forms serve this record too rather than standing up a second declaration.
 
 VERIFICATION. Extend scripts/tests/test-orchestrate-batch-gate.sh (or create it if absent) with a specs-only-batch case asserting the stage no-ops, and a deploy-tree-touching case asserting the full battery still runs once. Per the baseline-relative criterion rule, state the acceptance criterion against this repository's standing pre-existing findings rather than against an absolute clean gate: tests/test-gate-lock.sh and tests/test-lint-unit-integration-boundary.sh are currently red for unrelated reasons and must not be read as this record's regressions.
+
+ADDITIONAL EVIDENCE 2026-11-25, session sess_1795632694_7b4653 (recorded against this record's cause 2, "the invocation declines every narrowing verify-deploy offers", and remedy (c)).
+
+A five-task meta batch measured the same class of waste from the OTHER end -- not the close-time stage invocation this record owns, but the data the narrowing it would pass resolves against. Both halves of remedy (c) depend on that data, so the figures belong here:
+
+- scripts/tests/suite-selection-map.data carries 7 real rows and suite-selection-noclass.data carries 2, against 184 test-*.sh suites on disk. The 7 map rows cover only the verification machinery's own files.
+- No row in either file matches specs/**. Every touched path under specs/ is therefore classified OWED by lib/unmapped-fallback-lib.sh and runs the whole UNMAPPED_FALLBACK_COST_CLASS set (default `free`, 156 suites).
+- Measured input width for a mid-batch invocation: 18 working-tree paths plus 86 from merge-base(origin/master, HEAD)..HEAD, roughly 100 de-duplicated, of which about 70 are OTHER tasks' specs/ artifacts. The committed half grows monotonically while master is unpushed.
+- Observed consequence: an implement phase whose own edits were three files saw a no-argument verify-touched.sh widen to 118 suites, closing [COMPLETED WITH EXCLUSIONS] rather than green. Repeated in a second task in the same batch.
+
+CONSEQUENCE FOR REMEDY (c) AS WRITTEN. Routing gates 8 and 31 through suite_selection_select with the batch's union of invocation_modified_files does NOT by itself narrow a specs-only batch to the empty set, because specs/ paths resolve to OWED rather than to nothing -- they currently select the 156-suite fallback. Remedy (a), the no-op on a non-intersecting modified_files set, does not have this problem and is unaffected. Either (c) is sequenced after the data rows exist, or it must state what it expects an unmapped path to resolve to.
+
+TERRITORY EDGE OWED. populate_suite_selection_map_for_narrowing (#726, not_started, created from this measurement) owns the two data files plus lib/unmapped-fallback-lib.sh and report-suite-coverage.sh. It supplies the declarations; this record chooses the invocation. A serializing edge is owed if both end up editing lib/suite-selection-lib.sh or the data files.
 
 ---
 
@@ -2754,6 +2805,16 @@ TERRITORY EDGES ADDED 2026-11-18:
 - 650 (touched_path_verify_entry_and_unmapped_fallback) adds a single scoped-verification entry point that takes its tree root and deploy-root set from a repository-level declaration. That declaration must be THIS record's surface, not a second one.
 - 651 (orchestration_close_owns_full_battery) makes the batch gate stage run the consumer repository's own declared closing gate. Whatever this record chooses for the narrowing form should therefore declare two things per repository: the narrowing form and the closing gate.
 - Second measured consumer: sf1-engine verifies a copied core tree under extensions/core/** through its own three-root harness (integration/tools/run-core-suite-three-roots.sh), which neither named narrowing form reaches.
+
+ADDITIONAL EVIDENCE 2026-11-25, session sess_1795632694_7b4653 (a THIRD measured consumer of the gap this record names, from this repository rather than a migrated one).
+
+Two implement dispatches in a five-task meta batch read the composed '## Batch Gate Deferral' directive and, finding no narrowing form that reached what they had touched, ran the UNNARROWED no-argument scripts/verify-touched.sh instead -- each reporting that this was the invocation the directive mandates verbatim. One widened to 118 suites and closed its final phase [COMPLETED WITH EXCLUSIONS] on unrelated failures; the other did the same. Both edited only agent-system/extensions/core/** files, so unlike the migrated BimodalLogic measurement above, the touched paths were INSIDE the deploy tree and a narrowing form should have applied.
+
+This sharpens the fault. The pre-existing measurements showed the directive failing when touched paths lay outside the deploy tree. Here the paths were inside it, both named narrowing forms were in principle applicable, and the agents still reached for the unnarrowed entry point -- which means the directive's text is not steering a reader to its own scoped forms even in the case it was written for. Whether that is a wording problem, a resolution problem, or the agents correctly concluding that verify-touched.sh supersedes the two named forms is the thing to establish before designing; all three have different remedies, and the third would mean the directive needs a THIRD named form rather than clearer prose.
+
+Worth checking during design: verify-touched.sh postdates the two forms the directive names, takes explicit PATH arguments that override its own default derivation entirely, and is the natural narrowing entry point a reader finds by searching. If it is the right third form, the directive should name it WITH the task's own modified_files as arguments -- the no-argument invocation is what produced the 118-suite widening, because its default derivation is the union of the working tree and everything committed since the default branch, not the dispatch's own edits.
+
+TERRITORY EDGE OWED. populate_suite_selection_map_for_narrowing (#726, not_started, created from the same measurement) owns suite-selection-map.data and suite-selection-noclass.data. Whatever repository-level declaration surface this record chooses for narrowing forms must serve those rows rather than standing up a second declaration of the same thing.
 
 ---
 
