@@ -22,21 +22,39 @@
       "category": "PATTERN",
       "source_artifact": "specs/711_build_one_slice_at_a_time/summaries/01_build-one-slice-at-a-time-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["git-for-each-ref", "ref-glob", "wildmatch", "test-fixture-bug", "slice-series"]
+      "suggested_keywords": [
+        "git-for-each-ref",
+        "ref-glob",
+        "wildmatch",
+        "test-fixture-bug",
+        "slice-series"
+      ]
     },
     {
       "content": "`verify-touched.sh` with NO arguments derives its touched-path set from the entire shared working tree's dirty state (git status, not scoped to one task), not from the invoking task's own declared file_scope. Under a concurrent multi-task /orchestrate batch, this can balloon the selected suite count into the hundreds, pulling in sibling tasks' uncommitted artifacts as 'touched paths'. This is expected behavior, not a defect: check whether the suite covering YOUR OWN edited files passed, and treat unrelated suite failures (especially TIMEOUTs under load, or fixtures asserting exclusive access to a live shared file like specs/events.jsonl) as environmental/concurrency artifacts worth a Reasoned Exclusions record rather than blocking the phase.",
       "category": "WORKFLOW",
       "source_artifact": "specs/711_build_one_slice_at_a_time/summaries/01_build-one-slice-at-a-time-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verify-touched.sh", "batch-orchestration", "scope-widening", "reasoned-exclusions", "concurrent-dispatch"]
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "batch-orchestration",
+        "scope-widening",
+        "reasoned-exclusions",
+        "concurrent-dispatch"
+      ]
     },
     {
       "content": "When a local verification command auto-backgrounds (harness default ~120s or ~180s even with a higher Bash-tool timeout parameter set), the bounded-build-waiter idiom (capture pid via `&`+`$!`, `kill -0` liveness loop, outer `timeout`, redirect to a LOG FILE rather than piping through `| tail`) still works correctly: the detached child process and its log file are unaffected by the wrapper call itself being moved to background, and the harness's own background-task completion notification reliably delivers the final result. Piping through `| tail -N` instead of redirecting to a file is a trap: tail buffers all input until EOF, so interim Reads of the task's own captured-output file show nothing until the whole command finishes.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/711_build_one_slice_at_a_time/summaries/01_build-one-slice-at-a-time-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["bounded-build-waiter", "background-task", "harness-auto-background", "tail-buffering", "local-wait-discipline"]
+      "suggested_keywords": [
+        "bounded-build-waiter",
+        "background-task",
+        "harness-auto-background",
+        "tail-buffering",
+        "local-wait-discipline"
+      ]
     }
   ],
   "sapience_notes": [
@@ -93,7 +111,11 @@
     "session_id": "sess_1795632694_7b4653",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }
