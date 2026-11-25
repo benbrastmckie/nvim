@@ -19128,7 +19128,7 @@
     {
       "project_number": 709,
       "project_name": "declare_work_branch_and_maturity_predicate",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Declare the work branch and its maturity predicate",
       "description": "SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== WHY THIS WORK EXISTS (shared across this batch) ===\n\nThe intended lifecycle is: declare goals and milestones in specs/state.json -> build toward them on a long-lived work branch, committing freely and never pushing -> when the branch is a mature collection of features, cut it into FEATURE-shaped pull requests -> submit them one at a time until every piece of the branch's work is covered. Stages 1-3 are measured to exist and work today (primary_goals/roadmap_milestones/roadmap_context plus /roadmap and the generated ROADMAP.md; /orchestrate plus orchestrate-suggest-next-batch.sh --next-batch; pr-prohibition.md plus /please). The gap is entirely stage 4 (the cut) and stage 5 (coverage and termination). This record owns one piece of that gap and nothing in stages 1-3.\n\n=== BATCH TERRITORY ===\n\nEvery member of this batch claims commands/slice.md and/or scripts/slice-series.sh. The overlap is heavy and deliberate: the batch is ONE batch serialized at width 1 by the internal edges each record declares, never a parallel fan-out (context/patterns/batch-orchestration-guardrails.md, \"Batching Is the Default\"). A dispatch that runs two members concurrently has misread the batch.\n\n=== WHAT THIS RECORD OWNS ===\n\nDeclare the work branch and a computable maturity predicate for it, so /slice has an admission check and will refuse to propose a series at all against a branch that is not ready to cut.\n\nTwo declarations land in specs/state.json:\n\n(a) integration_branch -- the repository's long-lived work branch by name. commands/slice.md ALREADY references \"a repository that declares integration_branch\", so half of this vocabulary is landed in prose with nothing behind it. Close that gap: define the field, its shape, and its single reader.\n\n(b) A \"ready to cut\" maturity predicate, computable from state.json alone, holding when every member task of the candidate milestone is [COMPLETED], none is [PARTIAL] or [BLOCKED], and the milestone's declared gate is green. The predicate is a function of declared state, not of the diff and not of a heuristic; a reader must be able to evaluate it without running git.\n\n/slice consumes the predicate as an admission check at proposal time: predicate false -> refuse with the specific unmet clause named, never a partial proposal.\n\n=== DELIBERATE EXCLUSION ===\n\nscripts/validate-state.sh is NOT in this record's file_scope and must not be added to it. The maturity predicate belongs where /slice reads it, not in the state validator; siting it in the validator was the sole cause of territory collisions with two unrelated open records and buys nothing, since the validator has no part in slice admission.\n\n=== VERIFY BY ===\n\nA /slice invocation against a repository whose candidate milestone has a [PARTIAL] member refusing at the admission check and naming that member; the same invocation proceeding once the member is [COMPLETED]; the integration_branch field documented in the repo-level declarations standard with its reader named.\n\n=== REUSE, DO NOT REDEFINE: THE DONE-NESS RULE ===\n\nThe \"every member is complete\" half of the predicate is ALREADY computed. scripts/roadmap-integration.sh states the rule in its own header -- \"A member counts as done when it is terminal in active_projects, or absent from active_projects and present in the sibling archive/state.json\" -- and derives the per-milestone fraction the generated roadmap renders (the 6/15 column) from it on every render, storing nothing. That rule is the authority.\n\nThis record MUST reuse it rather than write a second done-ness test. Two tests would silently disagree the first time a member is archived rather than marked terminal in place -- exactly the case the existing rule's second clause exists to handle, and exactly the case a fresh implementation would miss. Extract the rule to a shared helper and call it from both sites, or have the predicate call the existing computation; do not copy the jq, and do not restate the rule in prose beside a reimplementation of it. The predicate's own additions over that rule are narrow: no member [PARTIAL] or [BLOCKED], and the milestone's declared gate green.\n\nKeep the predicate at that size. It is an admission check, not a reporting surface: it returns a verdict plus the one unmet clause to name in a refusal, and nothing else. No score, no readiness percentage, no cached field written back to state.",
@@ -19138,18 +19138,31 @@
         699
       ],
       "file_scope": [
+        "/home/benjamin/.config/nvim/.claude-extensions.json",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/commands/slice.md",
-        "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+        "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
+        "agent-system/extensions/core/scripts/roadmap-integration.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
+        "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh"
       ],
       "artifacts": [
         {
           "path": "specs/709_declare_work_branch_and_maturity_predicate/reports/01_work-branch-and-maturity-predicate.md",
           "type": "report",
           "summary": "Finds part (a) of the task description (declare integration_branch's field/shape/reader) is stale: that mechanism is already fully built per decision ruling R4, living in .claude-extensions.json and scripts/lib/batch-admission-lib.sh, not specs/state.json; only the value is undeclared. Confirms part (b) (the maturity predicate) is a real gap, identifies the existing done-ness rule in roadmap-integration.sh to reuse via extraction, and surfaces that no computable 'gate green' signal exists today, laying out two concrete options for planning to rule on."
+        },
+        {
+          "path": "specs/709_declare_work_branch_and_maturity_predicate/plans/01_work-branch-and-maturity-predicate.md",
+          "type": "plan",
+          "summary": "Five-phase plan: declare integration_branch; extract the done-ness rule into one shared library and repoint three call sites; add the maturity predicate plus its suite and classification row; wire the admission check into /slice STEP 1; document, redeploy and verify."
         }
       ],
       "created": "2026-11-25T07:49:48Z",
-      "last_updated": "2026-11-25T15:59:20Z",
+      "last_updated": "2026-11-25T16:12:45Z",
       "audit_verdict": {
         "proposal": {
           "id": "declare_work_branch_and_maturity_predicate",
