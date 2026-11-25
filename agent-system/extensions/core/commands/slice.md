@@ -239,7 +239,7 @@ Once `check` succeeds, print the proposal:
  generated    none declared; every path counts toward the bar
  cost         <n> slices: <n> typed pushes, one at a time, then 1 /slice to open them
 
- approve / revise (say what to change) / cancel
+ approve / adjust bar / revise (say what to change) / cancel
 ```
 Every one of the four fixed lines (`assigned`, `not landing`, `generated`, `cost`) is always
 printed, with zeros shown as zeros — never omitted for a zero count. State explicitly, once,
@@ -254,6 +254,7 @@ Ask via `AskUserQuestion`:
   "multiSelect": false,
   "options": [
     {"label": "approve", "description": "Write the series file and build every slice that can be built"},
+    {"label": "adjust bar", "description": "Set a different lines/files bar and redraw the table"},
     {"label": "revise", "description": "Say what to change (regrouping, a different bar, dependencies, over_bar_reason)"},
     {"label": "cancel", "description": "Abort. Nothing is written."}
   ]
@@ -262,6 +263,12 @@ Ask via `AskUserQuestion`:
 
 **Response handling**:
 - **"approve"**: **IMMEDIATELY CONTINUE** to STEP 5.
+- **"adjust bar"**: ask for the new lines/files pair as free text, substitute `lines` and `files`
+  into the candidate document's `bar` object with `source` recorded as `chosen at prompt`,
+  re-run `bash .claude/scripts/slice-series.sh check` against the candidate document, and return
+  to the top of this step. This records the identical `chosen at prompt` outcome the `revise`
+  path already records — a more discoverable route to the same outcome, not a new schema value.
+  Writes nothing, matching `revise`.
 - **"revise"**: ask what to change (free text — e.g. "split c by directory", "bar 2,000 / 40",
   "c over_bar_reason single_file"), re-draft the candidate document accordingly, and return to
   the top of this step. The bar, if replaced here, is recorded as `chosen at prompt` in the

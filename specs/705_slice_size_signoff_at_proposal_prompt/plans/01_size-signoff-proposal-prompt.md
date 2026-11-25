@@ -192,34 +192,34 @@ STEP 3, stop and judge it on its own terms rather than editing it blind.
 
 ---
 
-### Phase 2: Add the `adjust bar` option and handler to STEP 4 [NOT STARTED]
+### Phase 2: Add the `adjust bar` option and handler to STEP 4 [COMPLETED]
 
 **Goal**: STEP 4 offers a fourth, single-purpose `adjust bar` option between `approve` and
 `revise`, with a handler that loops back through `check` under the new bar; all three places that
 enumerate the choice set agree; a bar set this way is recorded as `chosen at prompt`.
 
 **Tasks**:
-- [ ] Insert an `adjust bar` option object into STEP 4's `AskUserQuestion` options array,
+- [x] Insert an `adjust bar` option object into STEP 4's `AskUserQuestion` options array,
       positioned **between** `approve` and `revise`, described as setting a different lines/files
-      bar and redrawing the table.
-- [ ] Add a `**"adjust bar"**` bullet to the **Response handling** list, positioned between the
+      bar and redrawing the table. *(completed)*
+- [x] Add a `**"adjust bar"**` bullet to the **Response handling** list, positioned between the
       existing `"approve"` and `"revise"` bullets. It must say: ask for the new lines/files pair
       as free text; substitute `lines` and `files` into the candidate document's `bar` object with
       `source` recorded as `chosen at prompt`; re-run
       `bash .claude/scripts/slice-series.sh check` against the candidate document; return to the
-      top of STEP 4. State that it writes nothing, matching `revise`.
-- [ ] State in that bullet, explicitly, that this records the **identical** `chosen at prompt`
+      top of STEP 4. State that it writes nothing, matching `revise`. *(completed)*
+- [x] State in that bullet, explicitly, that this records the **identical** `chosen at prompt`
       outcome the `revise` path already records — a more discoverable route to the same outcome,
-      not a new schema value.
-- [ ] Update the printed proposal table's footer line from
+      not a new schema value. *(completed)*
+- [x] Update the printed proposal table's footer line from
       ` approve / revise (say what to change) / cancel` so it enumerates the fourth option too,
-      keeping the printed table and the prompt in agreement.
-- [ ] Leave `revise`'s own free-text example list (including its `"bar 2,000 / 40"` example)
-      unchanged — `revise` is not narrowed, and the two routes are not mutually exclusive.
-- [ ] Leave the `over_bar_no_reason` paragraph's "or revise the bar" wording consistent with the
-      new option if it reads as naming the only route; do not otherwise reshape that paragraph.
-- [ ] Introduce no `slice_bar` key, no percentile or measurement language, no forge invocation, no
-      task-number reference, and no record-versioning language.
+      keeping the printed table and the prompt in agreement. *(completed)*
+- [x] Leave `revise`'s own free-text example list (including its `"bar 2,000 / 40"` example)
+      unchanged — `revise` is not narrowed, and the two routes are not mutually exclusive. *(completed: verified unchanged by diff read-through)*
+- [x] Leave the `over_bar_no_reason` paragraph's "or revise the bar" wording consistent with the
+      new option if it reads as naming the only route; do not otherwise reshape that paragraph. *(completed: paragraph reads as a remedy list, not an exclusive-route claim, so left unchanged)*
+- [x] Introduce no `slice_bar` key, no percentile or measurement language, no forge invocation, no
+      task-number reference, and no record-versioning language. *(completed: verified via diff grep)*
 
 **Timing**: 0.7 hours
 
