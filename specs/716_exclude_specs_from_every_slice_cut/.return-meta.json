@@ -1,10 +1,88 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/716_exclude_specs_from_every_slice_cut/summaries/01_exclude-specs-every-slice-summary.md",
+      "summary": "Completed all four plan phases: a standing specs/** holdback and a kind-scoped not_landing glob_empty degrade in slice-series.sh, matching slice.md documentation updates, and posture verification plus redeploy. 68/68 suite cases pass against both source-store and redeployed copies."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Excluded specs/ from every /slice cut by adding a standing specs/** holdback (unassigned specs/ paths are held back rather than refused) and degrading a zero-hit not_landing glob to a reported no-op (a slice's own glob still refuses) in slice-series.sh, updated commands/slice.md's STEP 4 to describe both new disclosure lines, and redeployed the source store. All four plan phases closed [COMPLETED] with the regression suite green (68 passed, 0 failed) against both the source-store and redeployed copies, and a manual check against the live master-origin.json document confirms the previously-blocking specs/** not_landing entry no longer refuses."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/slice-series.sh",
+    "agent-system/extensions/core/scripts/tests/test-slice-series.sh",
+    "agent-system/extensions/core/commands/slice.md",
+    ".claude/scripts/slice-series.sh",
+    ".claude/scripts/tests/test-slice-series.sh",
+    ".claude/commands/slice.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a scratch-repo test fixture needs a .gitignore (or other content) to exercise gitignore-aware behavior over a target->work_ref git diff, put that content in the COMMON-ANCESTOR base commit, never a later commit added to either branch after they diverge. A later commit on either branch makes the new file itself (e.g. .gitignore) appear as an extra, unaccounted diff entry, which can spuriously trip an unrelated per-path validation (e.g. a path_unassigned refusal) that was never meant to see it. Putting it in the base commit means both branches already have it identically, so it never appears in their diff, while still being present in the checked-out working tree for an index-aware check like `git check-ignore` to read.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/716_exclude_specs_from_every_slice_cut/summaries/01_exclude-specs-every-slice-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["test-fixture", "gitignore", "scratch-repo", "git-diff", "common-ancestor", "slice-series"]
+    },
+    {
+      "content": "A standing, non-configurable holdback set (consulted only as the last resort in a per-path classification's final else branch, after every more-specific match has already been ruled out) is a clean way to make an exclusion structural rather than declaration-dependent, while still letting an explicit, more-specific declaration (a slice's own glob) override it. The key design property that makes an UNCONDITIONAL degrade of a validation failure safe is the existence of an independent backstop: here, any path the standing set or a declared not_landing glob fails to account for still trips a separate, more specific refusal (path_unassigned), so demoting an empty-match outcome to a no-op cannot silently hide a real authoring defect -- it can only ever be caught, more specifically, elsewhere.",
+      "category": "PATTERN",
+      "source_artifact": "specs/716_exclude_specs_from_every_slice_cut/summaries/01_exclude-specs-every-slice-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["standing-exclusion", "backstop", "fail-open", "validation-degrade", "precedence"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "slice-series.sh's not_landing zero-hit degrade",
+      "predicate": "decision is",
+      "value": "The degrade from glob_empty refusal to a reported no-op is made UNCONDITIONAL for not_landing-kind globs (never gated on whether the zero-hit pattern names a gitignored path), because any path the glob fails to hold back still trips the more specific path_unassigned backstop (exit 23). A slice's own glob keeps refusing unchanged. This departs deliberately from the originating research report's gitignore-keyed gate, which was shown insufficient on two independent counts: an untracked-but-not-gitignored posture, and a tracked-and-unchanged posture, both of which legitimately produce a zero-hit without the pattern being gitignored.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/slice-series.sh"
+    },
+    {
+      "subject": "git check-ignore against a literal glob-shaped pathname",
+      "predicate": "finding is",
+      "value": "git check-ignore -q -- 'ignoredglob/*' returns rc 0 (ignored) when .gitignore contains a directory rule '/ignoredglob/', because the literal argument string is treated as a pathname under that directory and directory-ignore rules cover their contents. This was verified empirically (not assumed) before relying on it in a test case, since check-ignore does not glob-expand its own argument.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-slice-series.sh"
+    },
+    {
+      "subject": "this repository's specs/ tracking posture, 2026-11-25",
+      "predicate": "finding is",
+      "value": "specs/ is tracked (12414+ files via git ls-files) and not ignored (git check-ignore -v -- specs 'specs/**' returns rc 1) in this repository, both at plan time and reconfirmed at implementation time. The task description's premise that the root .gitignore carries a blanket /specs/ block was refuted independently by both the research report and the plan, and reconfirmed unchanged during implementation -- no .gitignore edit was needed or made.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/716_exclude_specs_from_every_slice_cut/plans/01_exclude-specs-every-slice.md"
+    },
+    {
+      "subject": "deploy-root-guard.sh's structural check on a direct source-store invocation",
+      "predicate": "finding is",
+      "value": "Running a core script directly from the agent-system source store (rather than the deployed .claude/ tree) is refused by deploy-root-guard.sh's default structural check, because the script's own ../.. root-resolution expression is only correct two levels under a deploy tree. DEPLOY_ROOT_GUARD_SELF_CORRECT=1 opts into a self-correcting path that tries `git rev-parse --show-toplevel` and accepts the result only if the candidate root has agent-system/extensions directly under it, or a .claude-extensions.json whose extensions.core.source_dir resolves to an existing directory. Useful for a manual, one-off check against a repository's live state without building a deployed-shape sandbox.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-root-guard.sh"
+    },
+    {
+      "subject": "verify-touched.sh's OWED classification for an unmapped markdown path",
+      "predicate": "finding is",
+      "value": "A pure-guidance markdown file with no executable surface (e.g. a command definition) classifies as OWED under verify-touched.sh and triggers a full suite-battery sweep (__FULL_SWEEP__) rather than being skipped or mapped to a lightweight check. This is the intended, documented behavior (confirmed by the plan's own Tier Justification), but it is costly to trigger twice in one multi-phase dispatch when the same unmapped path is checked again in a later phase -- under a multi-task /orchestrate batch, each such sweep serializes behind Gate 8's specs/.gate-lock mutex and stalls sibling dispatches. Worth caching an already-green full-sweep result (or using verify-deploy.sh --only-gate N --skip-unchanged) rather than re-invoking the same unmapped-path check a second time.",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "specs/716_exclude_specs_from_every_slice_cut/progress/phase-4-progress.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795641649_a0c3c1",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 3
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }

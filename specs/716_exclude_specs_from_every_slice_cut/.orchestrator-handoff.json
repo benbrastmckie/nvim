@@ -1,15 +1,15 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase implementation plan. Phase 1 degrades a zero-hit not_landing glob to a reported no-op (kind-scoped: a slice's own glob still refuses glob_empty/25); Phase 2 adds a standing specs/** holdback to slice-series.sh's path classification so task artifacts are held back from every slice without any document declaring them; Phase 3 updates commands/slice.md; Phase 4 verifies the specs/ posture, redeploys, and defers the full gate to the orchestration close. The plan departs deliberately from the research report's gitignore-keyed degrade gate, because specs/ is verified tracked-and-not-ignored at plan time and a gitignore predicate cannot cover the untracked-but-not-ignored interim posture.",
+  "summary": "Implemented all four plan phases for excluding specs/ from every /slice cut: slice-series.sh gained a standing specs/** holdback (an otherwise-unassigned specs/ path is held back rather than refused, unless a slice's own paths claims it) and a kind-scoped degrade of a zero-hit not_landing glob to a reported no-op (a slice's own glob still refuses with glob_empty, 25). commands/slice.md's STEP 4 was updated to match, and the source store was redeployed. The regression suite passes 68/68 against both the source-store and redeployed copies, and a manual check against the live master-origin.json document confirms its previously-blocking specs/** not_landing entry no longer refuses.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/716_exclude_specs_from_every_slice_cut/plans/01_exclude-specs-every-slice.md",
-      "summary": "Four-phase plan: standing specs/** holdback plus kind-scoped not_landing glob_empty degrade in slice-series.sh, slice.md documentation, posture verification and redeploy."
+      "type": "summary",
+      "path": "specs/716_exclude_specs_from_every_slice_cut/summaries/01_exclude-specs-every-slice-summary.md",
+      "summary": "Completed all four plan phases: standing specs/** holdback and kind-scoped not_landing glob_empty degrade in slice-series.sh, matching slice.md documentation, posture verification and redeploy."
     }
-  ],
-  "dispatch_seq": 2
+  ]
 }

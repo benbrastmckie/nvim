@@ -359,31 +359,37 @@ other call site classifies a difference path, and that `build`'s tree constructi
 
 ---
 
-### Phase 4: Verify the posture, redeploy, and close the gate [NOT STARTED]
+### Phase 4: Verify the posture, redeploy, and close the gate [COMPLETED]
 
 **Goal**: The `specs/` posture this task targets is confirmed in force, the source-store edits are
 deployed, and the gate obligation is discharged.
 
 **Tasks**:
 
-- [ ] Re-verify the live posture and record the result in the summary: `git ls-files specs/ | wc
+- [x] Re-verify the live posture and record the result in the summary: `git ls-files specs/ | wc
       -l` is non-zero (tracked), `git check-ignore -v -- specs 'specs/**'` returns rc 1 (not
       ignored), and `grep -n '^/*specs/*$' .gitignore` finds no blanket block. If — and only if —
       a blanket `/specs/` block has appeared since plan time, remove it (that is the "flip" the
       task description anticipated), since the target state is `specs/` tracked.
-- [ ] Do not add a `/specs/` block, and do not untrack anything under `specs/`: the exclusion this
-      task delivers is posture-independent and the owner's stated target is tracked.
-- [ ] Redeploy the source store with `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh`
+      *(completed: tracked=12414 files, check-ignore rc=1 (not ignored), no blanket block found
+      -- target posture confirmed unchanged from plan time)*
+- [x] Do not add a `/specs/` block, and do not untrack anything under `specs/`: the exclusion this
+      task delivers is posture-independent and the owner's stated target is tracked. *(completed:
+      no .gitignore edit made)*
+- [x] Redeploy the source store with `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh`
       under the bounded-wait idiom (Bash tool timeout 600000, per
       `context/patterns/external-process-wait.md` Rule 1), and confirm the deployed
       `.claude/scripts/slice-series.sh`, `.claude/scripts/tests/test-slice-series.sh`, and
-      `.claude/commands/slice.md` carry this task's changes.
-- [ ] Re-run the suite against the deployed tree (`bash .claude/scripts/tests/test-slice-series.sh`)
+      `.claude/commands/slice.md` carry this task's changes. *(completed: RESULT=landed_verify_clean;
+      all three deployed files confirmed byte-identical to their source-store copies via diff -q)*
+- [x] Re-run the suite against the deployed tree (`bash .claude/scripts/tests/test-slice-series.sh`)
       so the deploy-tree-first subject resolution exercises the deployed copy, not only the
-      source-store one.
-- [ ] Separate any `deploy-headless.sh` fast-gate finding that is NEW (introduced by this task's
+      source-store one. *(completed: 68 passed, 0 failed, no stale-copy warning)*
+- [x] Separate any `deploy-headless.sh` fast-gate finding that is NEW (introduced by this task's
       own edits) from the expected deployed-vs-source content drift every source-store edit
       produces until the redeploy lands; fix the former, report the latter as expected.
+      *(completed: deploy-headless.sh's own 41-check fast-gate battery reported PASS with 0
+      failures and no drift findings -- nothing to separate)*
 
 **Timing**: 0.75 hours
 
