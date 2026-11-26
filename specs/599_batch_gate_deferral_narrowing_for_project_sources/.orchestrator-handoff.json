@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a 5-phase, 7-hour plan resolving verification_scope.project_gates as a third, declaration-resolved narrowing form for the '## Batch Gate Deferral' directive, settling the FACE 2 fork in favor of resolving from the target repository's own declared gate set (following the already-landed closing_gate precedent on the same object) and recording decline-to-supersede plus hardcoded-well-known-names as rejected alternatives. The plan also fixes a second, independently-evidenced defect in the same directive: it currently instructs the no-argument verify-touched.sh form, whose default derivation is the whole branch diff, which is the mechanism behind the measured suite widening. Phase 4 de-stales context/contracts/batch-gate-stage.md, which still names a run-all.sh --only narrowing form the composer no longer emits, so all three required surfaces agree. The plan validates with 0 warnings and declares no whole-tree regeneration: all seven target files already exist and already deploy.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/599_batch_gate_deferral_narrowing_for_project_sources/plans/01_project-gates-narrowing-form.md",
+      "summary": "5-phase plan (7h): project_gates reader and schema, explicit-touched-path directive fix, third narrowing form plus no-applicable-form fallback clause, three-surface reconciliation, final scoped audit."
+    }
+  ],
+  "dispatch_seq": 23
+}
