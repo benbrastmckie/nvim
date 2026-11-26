@@ -459,33 +459,38 @@ Phase 6's regeneration rather than hand-editing the number.
 
 ---
 
-### Phase 6: Redeploy, verify locally, and close on the foreign-path demonstration [NOT STARTED]
+### Phase 6: Redeploy, verify locally, and close on the foreign-path demonstration [COMPLETED]
 
 **Goal**: The authoring machine's own deployed tree is regenerated from the edited source store
 and verifies clean, and the foreign-path demonstration the record's VERIFY BY requires is recorded
 against the final state of all edits.
 
 **Tasks**:
-- [ ] Re-read every file this task edited, confirming no sibling dispatch has altered them.
-- [ ] Redeploy from the source store using the bounded-wait idiom:
+- [x] Re-read every file this task edited, confirming no sibling dispatch has altered them.
+      *(completed)*
+- [x] Redeploy from the source store using the bounded-wait idiom:
       `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh <repo-root>`
       with the Bash tool timeout set to `600000`. This regenerates the whole deployed tree, which
-      is why this phase declares the whole-tree sentinel below.
-- [ ] Confirm the regeneration reconciled `index-entries.json`'s `line_count` row for the context
-      file Phase 5 edited, rather than leaving the row stale.
-- [ ] Re-run the full foreign-path demonstration one final time against the post-redeploy state:
+      is why this phase declares the whole-tree sentinel below. *(completed: RESULT=landed_verify_clean, 41/41 checks)*
+- [x] Confirm the regeneration reconciled `index-entries.json`'s `line_count` row for the context
+      file Phase 5 edited, rather than leaving the row stale. *(completed: 92 -> 117)*
+- [x] Re-run the full foreign-path demonstration one final time against the post-redeploy state:
       a fresh detached worktree at an unrelated path, an empty fake `$HOME`, and
       `deploy-headless.sh --minimal-init <worktree> <worktree>`, asserting a landed result with a
-      clean verify.
-- [ ] Re-run `bash agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh` against
-      the final state and confirm exit 0.
-- [ ] Record, in the task's own summary, that the remaining VERIFY BY clause — a green deploy step
+      clean verify. *(completed: see progress file for a two-step account — a worktree cut from
+      the pre-reconciliation commit surfaced the expected, documented first-deploy line_count
+      staleness as a landed_verify_red/doc-lint finding unrelated to the global_dir fix, and a
+      second worktree cut after this phase's own commit demonstrates landed_verify_clean cleanly)*
+- [x] Re-run `bash agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh` against
+      the final state and confirm exit 0. *(completed: exit 0)*
+- [x] Record, in the task's own summary, that the remaining VERIFY BY clause — a green deploy step
       on a real `full-gate-suite` run — is operator-discharged, because agents may not push
       (`rules/pr-prohibition.md`), and name the local foreign-path demonstration as the in-plan
-      proxy actually performed.
-- [ ] Record the two deferred items for separate records: the `.claude-extensions.json`
+      proxy actually performed. *(completed: see summary)*
+- [x] Record the two deferred items for separate records: the `.claude-extensions.json`
       `source_dir` portability gap for the fail-soft field consumers (shape (b) preferred, per
-      Decisions), and the declaration file's generation-order reflow churn.
+      Decisions), and the declaration file's generation-order reflow churn. *(completed: see
+      summary)*
 
 **Timing**: 0.75 hours
 

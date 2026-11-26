@@ -3564,7 +3564,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "CI recipe: .claude/ is gitignored so CI must deploy before any gate runs; the single shared aggregator is verify-deploy.sh; the minimal-init hatch avoids a lazy.nvim bootstrap",
-      "line_count": 92,
+      "line_count": 117,
       "keywords": [
         "ci",
         "github-actions",

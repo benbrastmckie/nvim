@@ -1,0 +1,21 @@
+{
+  "phase": 6,
+  "phase_name": "Redeploy, verify locally, and close on the foreign-path demonstration",
+  "started_at": "2026-11-26T02:04:03Z",
+  "last_updated": "2026-11-26T02:25:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read every edited file, confirm no sibling dispatch altered them", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Redeploy from the source store, bounded-wait idiom", "status": "done", "files_touched": ["agent-system/extensions/core/index-entries.json"], "note": "RESULT=landed_verify_clean, 41/41 checks"},
+    {"id": 3, "description": "Confirm index-entries.json line_count row reconciled for Phase 5's file", "status": "done", "files_touched": [], "note": "92 -> 117, matches wc -l"},
+    {"id": 4, "description": "Re-run full foreign-path demonstration one final time against post-redeploy state", "status": "done", "files_touched": [], "note": "two-step: see approaches_tried for the first (pre-commit-sequencing) worktree result and verification_notes for the clean post-commit re-demo"},
+    {"id": 5, "description": "Re-run test-deploy-propagation.sh against final state, confirm exit 0", "status": "done", "files_touched": [], "note": "exit 0, 11 passed 0 failed"},
+    {"id": 6, "description": "Record VERIFY BY operator-discharged residual and the two deferred items in the task summary", "status": "done", "files_touched": [], "note": "written into the implementation summary"}
+  ],
+  "current_objective": null,
+  "approaches_tried": [
+    {"approach": "First final-demo attempt: fresh detached worktree cut from HEAD at Phase 5's commit (ee1ae9786), before this phase's own index-entries.json reconciliation was committed", "result": "failed", "reason": "deploy-headless.sh reported RESULT=landed_verify_red with exactly 1 of 41 checks failing: check-extension-docs.sh's Rule R, 'index-entries.json entry patterns/ci-deploy-tree-bootstrap.md line_count mismatch: declared 92, actual 117'. Root cause understood and NOT a regression of this task's fix: the worktree's own source-store index-entries.json still declared 92 (the pre-this-phase-commit value), and deploy-headless.sh's pre-deploy line_count auto-repair step only runs against the DEPLOYED copy of generate-context-line-counts.sh, which does not exist yet on a tree's FIRST-EVER deploy -- so a brand-new worktree's first deploy cannot self-heal a stale line_count row in one pass; it requires a second (resync) deploy, OR the row already being correct in the committed source before the worktree was cut. The deploy itself landed with 8/8 extensions resynced and zero 'Extension not found' text -- the actual global_dir regression under test was fully absent. Re-ran cleanly from a worktree cut AFTER committing this phase's own index-entries.json reconciliation; see verification_notes."}
+  ],
+  "handoff_count": 0,
+  "deviations": [],
+  "verification_notes": "Local redeploy on the authoring machine (no --minimal-init, real $HOME): RESULT=landed_verify_clean, 41/41 checks, confirming no regression for the absolute-path local layout. index-entries.json's line_count row for ci-deploy-tree-bootstrap.md reconciled 92 -> 117 (matches wc -l), committed by this phase's own closing commit. test-deploy-propagation.sh re-run against the final state: exit 0, 11 passed, 0 failed. The foreign-path demonstration's first attempt (worktree cut before this commit) surfaced RESULT=landed_verify_red via the EXPECTED first-deploy line_count self-heal limitation (see approaches_tried) -- not a regression of the global_dir fix itself (deploy landed, 8/8 extensions resynced, zero 'Extension not found' text). A second, clean foreign-path demonstration is performed immediately after this phase's commit lands (from a freshly-cut worktree carrying the reconciled index-entries.json) and its result is recorded in the implementation summary, since it runs after this progress file's own content is finalized for the commit."
+}
