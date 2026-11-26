@@ -13,8 +13,8 @@ next_project_number: 738
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,665,671,679,680,684,686,689,696,718,726,730,732,734,736 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,703,706,719,723,728,731 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,718,730,734,736 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,665,671,679,680,684,686,689,696,718,726,730,732,736 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,703,706,719,723,728,731 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,718,730,736 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,720,724,729 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,595,641,694,717,721,733 | 454,472,492,539,561,580,594,704,720,724 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,596,642,688,722,725,735 | 501,518,577,581,595,641,721,733 | core-agent-system, neovim, orchestrator, ... |
@@ -94,9 +94,8 @@ next_project_number: 738
 498 [HOLD] — Replace the email preference harvest tally substrate
 522 [NOT STARTED] — Fix report/summary heading-skeleton conformance across agents
 563 [NOT STARTED] — Make the extension repo registry usable for deploy...
-734 [IMPLEMENTING] — Add a generic copyright-header authorship rule to the lean...
-  └─ 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
-    └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
+728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
+  └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
 ### Literature
 
@@ -381,7 +380,7 @@ Observed live in orchestrate session sess_1795662456_de6235 on 2026-11-26 while 
 ---
 
 ### 734. Add a generic copyright-header authorship rule to the lean extension's shared rules so the convention reaches every deploy.
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
