@@ -68,7 +68,7 @@ next_project_number: 738
 684 [NOT STARTED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
-702 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET:...
+702 [PLANNED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
 726 [NOT STARTED] — META TASK. Source store resolved from...
 732 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -96,7 +96,7 @@ next_project_number: 738
 498 [HOLD] — Replace the email preference harvest tally substrate
 522 [NOT STARTED] — Fix report/summary heading-skeleton conformance across agents
 563 [NOT STARTED] — Make the extension repo registry usable for deploy...
-734 [RESEARCHED] — Add a generic copyright-header authorship rule to the lean...
+734 [PLANNING] — Add a generic copyright-header authorship rule to the lean...
   └─ 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
     └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -383,7 +383,7 @@ Observed live in orchestrate session sess_1795662456_de6235 on 2026-11-26 while 
 ---
 
 ### 734. Add a generic copyright-header authorship rule to the lean extension's shared rules so the convention reaches every deploy.
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
@@ -1874,11 +1874,12 @@ A search of the source store for the script's name, for review_base and for --re
 ---
 
 ### 702. Narrow handoff to print slice
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 699, Task 705
 - **Research**: [702_narrow_handoff_to_print_slice/reports/01_narrow-handoff-print-slice.md]
+- **Plan**: [702_narrow_handoff_to_print_slice/plans/01_narrow-handoff-print-slice.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**. Sibling records are named below by slug, never by number.
 

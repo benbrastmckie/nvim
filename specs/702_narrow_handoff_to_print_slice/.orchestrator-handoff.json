@@ -1,0 +1,19 @@
+{
+  "status": "planned",
+  "task_number": 702,
+  "phase": "plan",
+  "session_id": "sess_1795676325_ca0835_702",
+  "dispatch_seq": 3,
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a three-phase implementation plan narrowing scripts/milestone-review-handoff.sh to one unconditional /slice line: Phase 1 (atomic-batch) removes the review-stack-prepare.sh resolution and call pair, both fork arms, the review.ref state write and its dry-run text, and the review_ref/head_bind_line assignments, while retargeting test-milestone-review-handoff.sh (Cases 1/3/7, deleting Case 3b and make_success_fixture_repo, adding the four-string static search) and Case H of test-orchestrate-conclusion-roadmap.sh in the same batch, because splitting them would leave every sub-step red. Phase 2 corrects the conclusion-stage.md handoff paragraph; Phase 3 redeploys, reconciles the index-entries.json line count, and defers the complete gate set to the orchestration close. Recorded three planning decisions: the HEAD-binding stderr line is dropped, the will-not-run line is kept verbatim, and roadmap-format.md / roadmap-entry-template.md get no prose edit since review.ref remains valid optional schema. Re-measured the handoff at 370 lines, not the 366 carried in the description.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/702_narrow_handoff_to_print_slice/plans/01_narrow-handoff-print-slice.md",
+      "summary": "Three-phase plan: narrow the handoff plus both suites as one atomic batch, correct the conclusion-stage contract, then redeploy and reconcile line counts."
+    }
+  ],
+  "blockers": [],
+  "next_steps": "Run /orchestrate 702 to execute the plan"
+}
