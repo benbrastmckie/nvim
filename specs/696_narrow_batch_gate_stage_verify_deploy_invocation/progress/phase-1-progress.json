@@ -1,0 +1,17 @@
+{
+  "phase": 1,
+  "phase_name": "Deploy-tree predicate and corpus-matched narrowed tier",
+  "started_at": "2026-11-26T18:00:00Z",
+  "last_updated": "2026-11-26T18:40:00Z",
+  "objectives": [
+    {"id": 1, "description": "Deploy-tree overlap predicate (scopes_overlap against union of invocation_modified_files)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"]},
+    {"id": 2, "description": "BATCH_GATE_NARROWED_ONLY_GATES constant + --only-gate pass-through to Capture/Confirm", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"]},
+    {"id": 3, "description": "scope/narrowed_reason fields on batch_gate record; scope-gated owed-sweep and close-obligation discharge", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"]},
+    {"id": 4, "description": "Test suite: args-logging stub + 5 new cases (29, 30, 31, 32, 33)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh"]},
+    {"id": 5, "description": "shellcheck clean on both files", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 5,
+  "approaches_tried": [],
+  "deviations": [],
+  "handoff_count": 0
+}

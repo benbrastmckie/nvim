@@ -1,7 +1,7 @@
 # Implementation Plan: Task #696
 
 - **Task**: 696 - Narrow the orchestration batch-gate stage's own verify-deploy invocation
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None blocking. Serializing edges owed only if the implementation ends up
   editing `scripts/verify-deploy.sh` or `lib/deploy-baseline-lib.sh` (task 586) or
@@ -147,50 +147,50 @@ script, Phase 3 documents what both landed, and Phase 4 deploys and verifies all
 
 ---
 
-### Phase 1: Deploy-tree predicate and corpus-matched narrowed tier [NOT STARTED]
+### Phase 1: Deploy-tree predicate and corpus-matched narrowed tier [COMPLETED]
 
 **Goal**: The stage consults what the batch actually touched and substitutes a corpus-matched
 narrowed gate selection for the full battery when nothing under the deploy tree changed, without
 ever presenting that narrowed run as a full-battery pass and without stranding the pending marker.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-batch-gate.sh` immediately before
-      editing (concurrent sibling on the same tree).
-- [ ] Source `lib/file-scope-overlap.sh` using the same deploy-tree-first / source-store-fallback
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-batch-gate.sh` immediately before
+      editing (concurrent sibling on the same tree). *(completed)*
+- [x] Source `lib/file-scope-overlap.sh` using the same deploy-tree-first / source-store-fallback
       candidate-list resolution `update-task-status.sh`'s deploy-check block already uses,
       including the `if ! . "$LIB"; then` guard (a bare source aborts under `set -e` because of
-      the library's `read -r -d ''` heredoc).
-- [ ] Compute the batch's union of `.invocation_modified_files[]` across every entry (not only
-      `.task_numbers`), as a JSON array.
-- [ ] Decide the scope with `scopes_overlap "$union_json" '["agent-system", ".claude"]'`: a
+      the library's `read -r -d ''` heredoc). *(completed)*
+- [x] Compute the batch's union of `.invocation_modified_files[]` across every entry (not only
+      `.task_numbers`), as a JSON array. *(completed)*
+- [x] Decide the scope with `scopes_overlap "$union_json" '["agent-system", ".claude"]'`: a
       non-empty result means `scope=full` (today's behavior, byte-for-byte); an empty result means
       `scope=narrowed`. Treat an **absent or empty** union as `scope=full` — inconclusive input
       must never buy a narrowed run, mirroring the deploy-check block's own
-      inconclusive-passes-through posture.
-- [ ] Introduce one named constant for the narrowed tier's gate selection, defaulting to `10`,
+      inconclusive-passes-through posture. *(completed)*
+- [x] Introduce one named constant for the narrowed tier's gate selection, defaulting to `10`,
       overridable via `BATCH_GATE_NARROWED_ONLY_GATES` following this codebase's existing env-var
       override convention. Comment it with its derivation (gate 10's declared `input_corpus` in
       `gate-registry.data` is exactly `specs/state.json,specs/TODO.md`, and gate 10 is the only
       lifecycle-reachable `validate-state.sh --deep` caller) and its re-verification trigger (a
-      new or changed `input_corpus` row that matches a non-deploy-tree path).
-- [ ] Under `scope=narrowed`, pass `--only-gate "$BATCH_GATE_NARROWED_ONLY_GATES"` through to both
+      new or changed `input_corpus` row that matches a non-deploy-tree path). *(completed)*
+- [x] Under `scope=narrowed`, pass `--only-gate "$BATCH_GATE_NARROWED_ONLY_GATES"` through to both
       the Capture and the Confirm call. Keep the Capture/Confirm pair, the flaky-drop logic, and
-      the attribution step unchanged. Under `scope=full`, pass nothing new.
-- [ ] Emit a distinct, loud stderr line for the narrowed case naming the scope, the gate
+      the attribution step unchanged. Under `scope=full`, pass nothing new. *(completed)*
+- [x] Emit a distinct, loud stderr line for the narrowed case naming the scope, the gate
       selection, and the reason (no deploy-tree intersection), so an operator can tell a narrowed
-      run from a full one in the log alone.
-- [ ] Add `scope` (`"full"` | `"narrowed"`) and `narrowed_reason` (null under `full`) to the
-      `batch_gate` record built by the closing `jq -n`.
-- [ ] Gate the owed-sweep discharge on `scope = "full"` in addition to its existing
+      run from a full one in the log alone. *(completed)*
+- [x] Add `scope` (`"full"` | `"narrowed"`) and `narrowed_reason` (null under `full`) to the
+      `batch_gate` record built by the closing `jq -n`. *(completed)*
+- [x] Gate the owed-sweep discharge on `scope = "full"` in addition to its existing
       `gate_exit_code -eq 0` and not-`--dry-run` conditions. Under `scope=narrowed`, take the
-      existing else-branch that reports rows as still open.
-- [ ] Gate the Open Close Obligations discharge (stale-marker removal and
-      `close-battery-red.jsonl` stamping) on `scope = "full"` the same way.
-- [ ] Leave the Red-Close Per-Task Record write ungated on scope: a narrowed run's *own* confirmed
-      findings are real findings and are recorded normally.
-- [ ] Confirm the narrowed path flows through to the script tail so the batch-gate-pending marker
-      is removed exactly as on a full run. Do **not** add an early `exit 0` for the narrowed case.
-- [ ] Extend `agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh`: add an
+      existing else-branch that reports rows as still open. *(completed)*
+- [x] Gate the Open Close Obligations discharge (stale-marker removal and
+      `close-battery-red.jsonl` stamping) on `scope = "full"` the same way. *(completed)*
+- [x] Leave the Red-Close Per-Task Record write ungated on scope: a narrowed run's *own* confirmed
+      findings are real findings and are recorded normally. *(completed)*
+- [x] Confirm the narrowed path flows through to the script tail so the batch-gate-pending marker
+      is removed exactly as on a full run. Do **not** add an early `exit 0` for the narrowed case. *(completed)*
+- [x] Extend `agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh`: add an
       args-logging verify-deploy stub variant (the existing `write_fake_verify_two_call` does not
       record argv) and cases asserting — (i) a specs-only batch's stub receives
       `--only-gate 10` on both calls, the record carries `scope: "narrowed"`, and the marker file
@@ -199,8 +199,8 @@ ever presenting that narrowed run as a full-battery pass and without stranding t
       record carries `scope: "full"`; (iii) a narrowed clean run leaves an open
       `full-sweep-owed.jsonl` row undischarged and reports it as still open; (iv) a full clean run
       still discharges it (regression guard on the existing behavior); (v) an empty/absent
-      `invocation_modified_files` map yields `scope: "full"`.
-- [ ] Run `shellcheck` on both changed files and fix any new finding.
+      `invocation_modified_files` map yields `scope: "full"`. *(completed)*
+- [x] Run `shellcheck` on both changed files and fix any new finding. *(completed)*
 
 **Timing**: 1.75 hours
 
@@ -234,19 +234,19 @@ another row now matches, add its id to the default constant and say so in the co
 
 ---
 
-### Phase 2: Internal wall-clock bound on each Capture/Confirm invocation [NOT STARTED]
+### Phase 2: Internal wall-clock bound on each Capture/Confirm invocation [COMPLETED]
 
 **Goal**: A runaway battery surfaces as a loud, blocking, batch-level finding rather than as
 unbounded detached wall clock — implemented internally to this script, since no caller-side wait
 for this stage exists to change.
 
 **Tasks**:
-- [ ] Re-read `orchestrate-batch-gate.sh` immediately before editing.
-- [ ] Introduce `BATCH_GATE_BATTERY_TIMEOUT_SEC` (default `1800`, env-overridable) with a comment
+- [x] Re-read `orchestrate-batch-gate.sh` immediately before editing. *(completed)*
+- [x] Introduce `BATCH_GATE_BATTERY_TIMEOUT_SEC` (default `1800`, env-overridable) with a comment
       deriving the figure: the contract's own record of a two-pass battery running past 28 minutes
       against roughly 210 suite files, so a per-snapshot bound of 30 minutes leaves headroom
-      while keeping the stage's worst case bounded and known.
-- [ ] Wrap each of the two `deploy_findings_snapshot` invocations in `timeout
+      while keeping the stage's worst case bounded and known. *(completed)*
+- [x] Wrap each of the two `deploy_findings_snapshot` invocations in `timeout
       "$BATCH_GATE_BATTERY_TIMEOUT_SEC" bash -c '...'`, sourcing `lib/common.sh` and
       `lib/deploy-baseline-lib.sh` in the child shell and forwarding the verify-deploy path, the
       project root, and any narrowed `--only-gate` argument from Phase 1 as positional parameters.
@@ -256,24 +256,33 @@ for this stage exists to change.
       instead: run the snapshot in a backgrounded subshell writing to a temp file and bound it with
       the hard-timeout / `kill -0`-on-captured-pid waiter from
       `context/patterns/bounded-build-waiter.md` (never `ps | grep`, never `pgrep -f`, one waiter
-      per log).
-- [ ] Apply the same bound to the `_bg_closing_gate_snapshot` branch, so a declared `closing_gate`
+      per log). *(deviation: altered — neither the primary child-shell-sourcing form nor the
+      documented bounded-waiter fallback was used; `export -f` makes the target function
+      (`deploy_findings_snapshot` or `_bg_closing_gate_snapshot`, both self-contained with no
+      dependency on any OTHER sourced library function) directly callable by name in the
+      `timeout ... bash -c` child with no re-sourcing step at all, which sidesteps the
+      `read -d ''`-heredoc-under-`set -e` hazard entirely rather than routing around it.
+      Confirmed working by direct test before landing, per this task's own instruction, with the
+      additional confirmation that the exact same label-stable FINDING line must be emitted on
+      timeout regardless of which call expired, so the Confirm step's own exact-line-match
+      reproduction check does not silently drop a persistently-timing-out finding as flaky.)*
+- [x] Apply the same bound to the `_bg_closing_gate_snapshot` branch, so a declared `closing_gate`
       command is bounded identically — a repository's own closing gate is exactly as capable of
-      running away.
-- [ ] On timeout (exit 124 from `timeout`, or the waiter's expiry branch), synthesize a
+      running away. *(completed)*
+- [x] On timeout (exit 124 from `timeout`, or the waiter's expiry branch), synthesize a
       `FINDING gate0 [CLOSE-BATTERY-TIMEOUT] ...` line naming the bound and which snapshot
       (Capture or Confirm) expired, modelled on `_bg_closing_gate_snapshot`'s existing
       `[CLOSING-GATE-UNUSABLE]` pattern. The line carries no task identifier, so it lands in the
-      unattributed set and stays blocking — never dropped, never assigned to one arbitrary task.
-- [ ] Confirm the timeout path still releases the `specs/.gate-lock` mutex (the release block sits
-      after the Capture/Confirm region on every path; verify no new early exit bypasses it).
-- [ ] Confirm the timeout path does not discharge owed-sweep or close obligations: a timeout
+      unattributed set and stays blocking — never dropped, never assigned to one arbitrary task. *(completed)*
+- [x] Confirm the timeout path still releases the `specs/.gate-lock` mutex (the release block sits
+      after the Capture/Confirm region on every path; verify no new early exit bypasses it). *(completed)*
+- [x] Confirm the timeout path does not discharge owed-sweep or close obligations: a timeout
       produces a finding, so `gate_exit_code` is nonzero and the existing gates already hold —
-      assert this rather than assuming it.
-- [ ] Add test cases: a stub that sleeps past a tiny `BATCH_GATE_BATTERY_TIMEOUT_SEC` produces the
+      assert this rather than assuming it. *(completed)*
+- [x] Add test cases: a stub that sleeps past a tiny `BATCH_GATE_BATTERY_TIMEOUT_SEC` produces the
       `[CLOSE-BATTERY-TIMEOUT]` finding in the unattributed set, exits nonzero, discharges nothing,
-      and leaves no gate-lock directory behind.
-- [ ] Run `shellcheck` on both changed files.
+      and leaves no gate-lock directory behind. *(completed)*
+- [x] Run `shellcheck` on both changed files. *(completed)*
 
 **Timing**: 1.25 hours
 

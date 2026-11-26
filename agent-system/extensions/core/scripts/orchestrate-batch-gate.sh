@@ -74,6 +74,10 @@ source "${SCRIPT_DIR}/lib/verification-scope-lib.sh"
 # as green, which is worse than a loud, attributed failure a human can act on. A nonzero exit
 # that DOES carry at least one `^FINDING ` line is read normally (the command's own genuine
 # findings), exactly like a `verify-deploy.sh` run that failed gates and reported them.
+#
+# Invoked only INDIRECTLY, by name, through _bg_bounded_snapshot's `export -f "$fn"` dispatch
+# below -- shellcheck's static analysis cannot trace that, hence the disable immediately below.
+# shellcheck disable=SC2329
 _bg_closing_gate_snapshot() {
   local _bgcg_cmd="$1"
   local _bgcg_root="$2"
@@ -87,6 +91,55 @@ _bg_closing_gate_snapshot() {
     return 0
   fi
   printf '%s\n' "$_bgcg_findings"
+  return 0
+}
+
+# BATCH_GATE_BATTERY_TIMEOUT_SEC (gate-ceiling-fit internal wall-clock bound): default 1800
+# (30 minutes), env-overridable. Derivation: this stage's own contract records a two-pass
+# battery running past 28 minutes against roughly 210 suite files, so a per-snapshot bound of 30
+# minutes leaves headroom while keeping the stage's worst case bounded and known. A runaway
+# snapshot surfaces as a loud, blocking, unattributed [CLOSE-BATTERY-TIMEOUT] finding instead of
+# as unbounded detached wall clock -- this bound is internal to this script because its own Move
+# 4 launch is fire-and-forget and never awaited by any caller (see this file's own header);
+# there is no caller-side wait to bound instead.
+BATCH_GATE_BATTERY_TIMEOUT_SEC="${BATCH_GATE_BATTERY_TIMEOUT_SEC:-1800}"
+
+# _bg_bounded_snapshot <label> <snapshot_function> [args...] -- wraps either
+# deploy_findings_snapshot or _bg_closing_gate_snapshot in `timeout
+# $BATCH_GATE_BATTERY_TIMEOUT_SEC`. Both candidate functions are self-contained (neither calls
+# into any OTHER sourced library function), so this exports the named function via `export -f`
+# and calls it directly in the child shell -- hermetic by construction, with no re-sourcing step
+# that could interact with a library's own top-level `read -d ''` heredoc under `set -e` (the
+# hazard this approach was chosen specifically to route around; confirmed by direct test before
+# this landed). On timeout (rc 124 from `timeout`), synthesizes an identifier-free
+# `[CLOSE-BATTERY-TIMEOUT]` FINDING naming the bound -- carries no task identifier, so it lands
+# in the unattributed set and stays blocking. The FINDING line's own text is deliberately
+# IDENTICAL regardless of <label> (Capture or Confirm): the Confirm step downstream intersects
+# the Capture and Confirm snapshots by exact line match (deploy_baseline_confirm_new_findings),
+# so a persistently runaway battery must reproduce the SAME line on both calls to be confirmed
+# rather than dropped as flaky -- a label-varying line would never match itself across the two
+# calls and would silently vanish instead of blocking. <label> is used for the stderr notice
+# only, modelled on _bg_closing_gate_snapshot's own `[CLOSING-GATE-UNUSABLE]` pattern above.
+_bg_bounded_snapshot() {
+  local _bgbs_label="$1" _bgbs_fn="$2"
+  shift 2
+  # shellcheck disable=SC2163  # `export -f "$_bgbs_fn"` IS the intended indirection: $_bgbs_fn
+  # expands to the function's own name string before `-f` tells export to treat it as one;
+  # confirmed working at runtime (export -f accepts the expanded name correctly; shellcheck's
+  # warning is a known false positive for this exact "export -f over a variable" shape).
+  export -f "$_bgbs_fn" >/dev/null 2>&1
+  local _bgbs_rc=0
+  local _bgbs_out
+  # shellcheck disable=SC2016  # the single-quoted bash -c script body is deliberate: it must
+  # NOT expand $_bgbs_inner_fn/$@ in THIS (outer) shell's quoting context -- they are the CHILD
+  # shell's own positional parameters, substituted only after bash -c starts the child.
+  _bgbs_out="$(timeout "$BATCH_GATE_BATTERY_TIMEOUT_SEC" bash -c '_bgbs_inner_fn="$1"; shift; "$_bgbs_inner_fn" "$@"' _ "$_bgbs_fn" "$@" 2>/dev/null)" || _bgbs_rc=$?
+  if [ "$_bgbs_rc" -eq 124 ]; then
+    echo "[orchestrate-batch-gate] the ${_bgbs_label} snapshot exceeded BATCH_GATE_BATTERY_TIMEOUT_SEC=${BATCH_GATE_BATTERY_TIMEOUT_SEC}s and was terminated" >&2
+    echo "FINDING gate0 [CLOSE-BATTERY-TIMEOUT] shared gate battery snapshot exceeded BATCH_GATE_BATTERY_TIMEOUT_SEC=${BATCH_GATE_BATTERY_TIMEOUT_SEC}s and was terminated"
+    return 0
+  fi
+  printf '%s\n' "$_bgbs_out"
   return 0
 }
 
@@ -141,14 +194,85 @@ if [ "$implement_count" -eq 0 ]; then
   exit 0
 fi
 
+# ─── Deploy-tree scope predicate: decide whether this invocation's shared battery runs the
+# complete gate set (scope=full) or substitutes a corpus-matched narrowed gate selection
+# (scope=narrowed) for the verify-deploy.sh default path. Reuses the existing scopes_overlap()
+# predicate (scripts/lib/file-scope-overlap.sh) against the batch's own union of
+# invocation_modified_files, mirroring update-task-status.sh's deploy-check block's own
+# deploy-tree-first / source-store-fallback resolution and inconclusive-passes-through posture:
+# an absent, empty, or unresolvable union never buys a narrowed run -- it stays full.
+bg_scope="full"
+bg_narrowed_reason=""
+# BATCH_GATE_NARROWED_ONLY_GATES default derivation: gate-registry.data's gate 10 declares
+# input_corpus "specs/state.json,specs/TODO.md" -- the only lifecycle-reachable deep state
+# validation (validate-state.sh --deep; no per-task postflight runs it) and the one gate whose
+# declared corpus actually matches a specs-only batch's own edits. Re-verification trigger: a
+# new or changed input_corpus row in gate-registry.data that matches a non-deploy-tree path.
+BATCH_GATE_NARROWED_ONLY_GATES="${BATCH_GATE_NARROWED_ONLY_GATES:-10}"
+
+bg_modified_union="$(echo "$mt_json" | jq -c '[(.invocation_modified_files // {}) | to_entries[] | .value[]?] | unique' 2>/dev/null)"
+case "$bg_modified_union" in ''|null) bg_modified_union="[]" ;; esac
+bg_modified_count="$(echo "$bg_modified_union" | jq 'length' 2>/dev/null)"
+case "$bg_modified_count" in ''|*[!0-9]*) bg_modified_count=0 ;; esac
+
+BG_OVERLAP_LIB_CANDIDATES=(
+  "${PROJECT_ROOT}/.claude/scripts/lib/file-scope-overlap.sh"
+  "${PROJECT_ROOT}/agent-system/extensions/core/scripts/lib/file-scope-overlap.sh"
+)
+BG_OVERLAP_LIB=""
+for _bg_ov_candidate in "${BG_OVERLAP_LIB_CANDIDATES[@]}"; do
+  if [ -f "$_bg_ov_candidate" ]; then
+    BG_OVERLAP_LIB="$_bg_ov_candidate"
+    break
+  fi
+done
+
+# shellcheck disable=SC1090  # BG_OVERLAP_LIB is resolved at runtime from the candidate list
+# above (source-store vs deployed path); not a constant shellcheck can follow.
+if [ -z "$BG_OVERLAP_LIB" ]; then
+  echo "[orchestrate-batch-gate] Note: shared library file-scope-overlap.sh not found -- inconclusive, scope stays full." >&2
+elif [ "$bg_modified_count" -eq 0 ]; then
+  : # absent/empty invocation_modified_files union -- inconclusive input never buys a narrowed
+    # run; scope stays full (the safe default already initialized above).
+# `if ! . "$BG_OVERLAP_LIB" ...; then` (not a bare source) is required: file-scope-overlap.sh's
+# own FILE_SCOPE_OVERLAP_JQ_DEFS assignment uses `read -r -d '' ... <<'JQDEFS'`, which returns
+# exit 1 at heredoc EOF even on a fully successful read -- under this script's own `set -euo
+# pipefail`, a bare source would abort the whole script right here. Mirrors task-lock.sh's own
+# ensure_file_scope_overlap_lib and update-task-status.sh's deploy-check block, same reason.
+elif ! . "$BG_OVERLAP_LIB" 2>/dev/null; then
+  echo "[orchestrate-batch-gate] Note: shared library file-scope-overlap.sh failed to source -- inconclusive, scope stays full." >&2
+else
+  bg_overlap_hit="$(scopes_overlap "$bg_modified_union" '["agent-system", ".claude"]')"
+  if [ -z "$bg_overlap_hit" ]; then
+    bg_scope="narrowed"
+    bg_narrowed_reason="no task's own invocation_modified_files this invocation intersects the deploy tree (agent-system/** or .claude/**)"
+  fi
+fi
+
 # ─── Resolve the closing gate: a repository-declared `closing_gate` command if one exists for
 # the resolved project root, else verify-deploy.sh (today's behavior, byte-for-byte, when
 # nothing is declared). See context/standards/repo-level-declarations.md's "Decisions Settled"
 # section and scripts/lib/verification-scope-lib.sh's verification_scope_closing_gate header.
 closing_gate_cmd="$(verification_scope_closing_gate "$PROJECT_ROOT" 2>/dev/null)"
+
+# A declared closing_gate command has its own CLI, unrelated to verify-deploy.sh's --only-gate --
+# the narrowed tier substitutes a verify-deploy.sh gate selection and has no meaning against an
+# arbitrary repository-declared command, so it never applies here: force scope=full whenever a
+# closing_gate command is declared, regardless of what the deploy-tree predicate above decided.
+if [ -n "$closing_gate_cmd" ] && [ "$bg_scope" = "narrowed" ]; then
+  bg_scope="full"
+  bg_narrowed_reason=""
+fi
+
+bg_only_gate_args=()
+if [ "$bg_scope" = "narrowed" ]; then
+  bg_only_gate_args=(--only-gate "$BATCH_GATE_NARROWED_ONLY_GATES")
+  echo "[orchestrate-batch-gate] NARROWED: scope=narrowed, gate selection=--only-gate ${BATCH_GATE_NARROWED_ONLY_GATES}, reason: ${bg_narrowed_reason}" >&2
+fi
+
 if [ -n "$closing_gate_cmd" ]; then
   echo "[orchestrate-batch-gate] running this repository's own declared closing gate once for this invocation's batch: ${closing_gate_cmd}" >&2
-else
+elif [ "$bg_scope" = "full" ]; then
   echo "[orchestrate-batch-gate] running the complete verify-deploy.sh gate set once for this invocation's batch..." >&2
 fi
 
@@ -191,9 +315,9 @@ fi
 # verify-deploy.sh branch; a declared closing_gate command has its own CLI and is invoked
 # through _bg_closing_gate_snapshot instead (see that function's own header above).
 if [ -n "$closing_gate_cmd" ]; then
-  first_findings="$(_bg_closing_gate_snapshot "$closing_gate_cmd" "$PROJECT_ROOT")"
+  first_findings="$(_bg_bounded_snapshot "Capture" _bg_closing_gate_snapshot "$closing_gate_cmd" "$PROJECT_ROOT")"
 else
-  first_findings="$(deploy_findings_snapshot "$VERIFY_DEPLOY_PATH" "$PROJECT_ROOT")"
+  first_findings="$(_bg_bounded_snapshot "Capture" deploy_findings_snapshot "$VERIFY_DEPLOY_PATH" "$PROJECT_ROOT" "${bg_only_gate_args[@]}")"
 fi
 first_exit=0
 printf '%s\n' "$first_findings" | grep -q '\[SENTINEL\]' && first_exit=2
@@ -207,9 +331,9 @@ else
   # ─── Confirm: a second fresh snapshot; drop candidates that did not reproduce (flaky under
   # the ambient load this very capture just added). ────────────────────────────────────────────
   if [ -n "$closing_gate_cmd" ]; then
-    confirm_snapshot="$(_bg_closing_gate_snapshot "$closing_gate_cmd" "$PROJECT_ROOT")"
+    confirm_snapshot="$(_bg_bounded_snapshot "Confirm" _bg_closing_gate_snapshot "$closing_gate_cmd" "$PROJECT_ROOT")"
   else
-    confirm_snapshot="$(deploy_findings_snapshot "$VERIFY_DEPLOY_PATH" "$PROJECT_ROOT")"
+    confirm_snapshot="$(_bg_bounded_snapshot "Confirm" deploy_findings_snapshot "$VERIFY_DEPLOY_PATH" "$PROJECT_ROOT" "${bg_only_gate_args[@]}")"
   fi
   confirmed_findings="$(deploy_baseline_confirm_new_findings "$first_findings" "$confirm_snapshot")"
   flaky_findings="$(comm -23 <(printf '%s\n' "$first_findings" | sort -u) <(printf '%s\n' "$confirmed_findings" | sort -u) 2>/dev/null || true)"
@@ -358,7 +482,7 @@ while IFS= read -r _bg_t; do
   case "$_bg_open_before" in ''|*[!0-9]*) _bg_open_before=0 ;; esac
   [ "$_bg_open_before" -eq 0 ] && continue
 
-  if [ "$gate_exit_code" -eq 0 ] && [ "$dry_run" != "true" ]; then
+  if [ "$gate_exit_code" -eq 0 ] && [ "$dry_run" != "true" ] && [ "$bg_scope" = "full" ]; then
     jq -c --arg ts "$owed_discharge_ts" \
       'if .discharged_ts == null then .discharged_ts = $ts else . end' \
       "$_bg_owed_file" > "${_bg_owed_file}.tmp" && mv "${_bg_owed_file}.tmp" "$_bg_owed_file"
@@ -396,7 +520,7 @@ close_obl_stale_json="$(echo "$close_obl_roster_json" | jq -c '[.[] | select(.st
 close_obl_stale_count="$(echo "$close_obl_stale_json" | jq 'length' 2>/dev/null)"
 case "$close_obl_stale_count" in ''|*[!0-9]*) close_obl_stale_count=0 ;; esac
 
-if [ "$gate_exit_code" -eq 0 ] && [ "$dry_run" != "true" ]; then
+if [ "$gate_exit_code" -eq 0 ] && [ "$dry_run" != "true" ] && [ "$bg_scope" = "full" ]; then
   # Union of task numbers to discharge close-battery-red.jsonl rows for: this invocation's own
   # .task_numbers, plus every stale marker's own declared task_numbers (a crashed session's
   # implicated tasks, now covered by this invocation's clean, unnarrowed run).
@@ -430,6 +554,7 @@ fi
 
 echo "[orchestrate-batch-gate] open close obligations: stale_markers_found=${close_obl_stale_count} markers_discharged=${close_obl_markers_removed} close_red_rows_discharged=${close_obl_red_discharged}" >&2
 
+bg_narrowed_reason_arg="$bg_narrowed_reason"
 batch_gate_record="$(jq -n -c \
   --argjson exit_code "$gate_exit_code" \
   --arg findings "$confirmed_findings" \
@@ -443,6 +568,8 @@ batch_gate_record="$(jq -n -c \
   --argjson close_obl_stale_count "$close_obl_stale_count" \
   --argjson close_obl_markers_discharged "$close_obl_markers_removed" \
   --argjson close_obl_red_discharged "$close_obl_red_discharged" \
+  --arg scope "$bg_scope" \
+  --arg narrowed_reason "$bg_narrowed_reason_arg" \
   --arg ts "$(common_timestamp_iso 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)" \
   '{
     ran_at: $ts,
@@ -457,7 +584,9 @@ batch_gate_record="$(jq -n -c \
     close_red_roster: $close_red_roster,
     close_obligations_found_count: $close_obl_stale_count,
     close_obligations_markers_discharged_count: $close_obl_markers_discharged,
-    close_obligations_red_rows_discharged_count: $close_obl_red_discharged
+    close_obligations_red_rows_discharged_count: $close_obl_red_discharged,
+    scope: $scope,
+    narrowed_reason: (if $narrowed_reason == "" then null else $narrowed_reason end)
   }')"
 
 # dry-run early exit: returns before the state-file write below, so it deliberately never

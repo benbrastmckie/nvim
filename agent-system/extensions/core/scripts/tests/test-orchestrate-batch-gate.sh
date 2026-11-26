@@ -55,6 +55,7 @@ setup_sandbox() {
   cp "$CORE_DIR/lib/deploy-baseline-lib.sh" "$WORKDIR/sandbox/.claude/scripts/lib/deploy-baseline-lib.sh"
   cp "$CORE_DIR/lib/batch-gate-marker-lib.sh" "$WORKDIR/sandbox/.claude/scripts/lib/batch-gate-marker-lib.sh"
   cp "$CORE_DIR/lib/verification-scope-lib.sh" "$WORKDIR/sandbox/.claude/scripts/lib/verification-scope-lib.sh"
+  cp "$CORE_DIR/lib/file-scope-overlap.sh" "$WORKDIR/sandbox/.claude/scripts/lib/file-scope-overlap.sh"
   chmod +x "$WORKDIR/sandbox/.claude/scripts/orchestrate-batch-gate.sh"
   SUT="$WORKDIR/sandbox/.claude/scripts/orchestrate-batch-gate.sh"
   VERIFY_STUB="$WORKDIR/sandbox/.claude/scripts/verify-deploy.sh"
@@ -1098,6 +1099,244 @@ if jq -e '.batch_gate.gate_exit_code == 0' "$STATE_FILE" >/dev/null 2>&1; then
   common_test_pass "Case 28: the battery still ran and recorded a clean result despite the unserialized fallback"
 else
   common_test_fail "Case 28: expected the battery to still run and record cleanly: $(cat "$STATE_FILE")"
+fi
+
+# write_fake_verify_two_call_argslog <rc> <call1_line_or_empty> <call2_line_or_empty> <argv_log>
+# Same call-counting contract as write_fake_verify_two_call above, PLUS: appends this
+# invocation's own argv (one space-joined line per call) to <argv_log>, so a case can assert
+# exactly what flags (e.g. `--only-gate 10`) a narrowed vs. full run actually passed through --
+# the existing write_fake_verify_two_call does not record argv at all.
+write_fake_verify_two_call_argslog() {
+  local rc="$1" l1="$2" l2="$3" argv_log="$4"
+  local marker="${VERIFY_STUB}.callcount"
+  rm -f "$marker"
+  cat > "$VERIFY_STUB" <<EOF
+#!/usr/bin/env bash
+echo "\$@" >> "$argv_log"
+marker="$marker"
+count=0
+[ -f "\$marker" ] && count=\$(cat "\$marker")
+count=\$((count + 1))
+echo "\$count" > "\$marker"
+if [ "\$count" -eq 1 ]; then
+cat <<'L1EOF'
+$l1
+L1EOF
+fi
+if [ "\$count" -ge 2 ]; then
+cat <<'L2EOF'
+$l2
+L2EOF
+fi
+exit $rc
+EOF
+  chmod +x "$VERIFY_STUB"
+}
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 29: a specs-only batch (no task's own invocation_modified_files intersects the deploy
+# tree) narrows to scope=narrowed, passing `--only-gate 10` on BOTH the Capture and Confirm
+# calls, and still removes the batch-gate-pending marker (marker/commit synchrony preserved).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 29: a specs-only batch narrows to scope=narrowed with --only-gate 10 on both calls"
+setup_sandbox
+write_state <<'EOF'
+{
+  "task_numbers": [970],
+  "implement_agents": {"970": "general-implementation-agent"},
+  "invocation_modified_files": {"970": ["specs/970_foo/plans/01_foo.md"]}
+}
+EOF
+argv_log_29="$WORKDIR/sandbox/argv-29.log"
+rm -f "$argv_log_29"
+write_fake_verify_two_call_argslog 1 \
+  "FINDING gate10 specs state schema violation" \
+  "FINDING gate10 specs state schema violation" \
+  "$argv_log_29"
+marker_file_29="$WORKDIR/sandbox/specs/.orchestration/batch-gate-pending-sess_test.json"
+jq -n -c --arg sid "sess_test" --argjson pid 11112 --arg wa "2026-01-01T00:00:00Z" \
+  --argjson tn '[970]' --argjson ds '{"970": 1}' \
+  '{session_id: $sid, pid: $pid, written_at: $wa, task_numbers: $tn, dispatch_seq: $ds}' \
+  > "$marker_file_29"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ -f "$argv_log_29" ] && [ "$(grep -c -- '--only-gate 10' "$argv_log_29")" -eq 2 ]; then
+  common_test_pass "Case 29: --only-gate 10 was passed on both the Capture and Confirm calls"
+else
+  common_test_fail "Case 29: expected --only-gate 10 on both calls: $(cat "$argv_log_29" 2>/dev/null || echo MISSING)"
+fi
+if jq -e '.batch_gate.scope == "narrowed"' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 29: the batch_gate record carries scope: \"narrowed\""
+else
+  common_test_fail "Case 29: expected scope: narrowed: $(cat "$STATE_FILE")"
+fi
+if [ ! -f "$marker_file_29" ]; then
+  common_test_pass "Case 29: the batch-gate-pending marker is still removed on a narrowed run"
+else
+  common_test_fail "Case 29: marker was stranded by a narrowed run"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 30: a batch whose invocation_modified_files include an agent-system/... path stays
+# scope=full, with NO `--only-gate` on either call (exactly twice, byte-for-byte today's
+# behavior).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 30: a deploy-tree-touching batch stays scope=full with no --only-gate, exactly twice"
+setup_sandbox
+write_state <<'EOF'
+{
+  "task_numbers": [971],
+  "implement_agents": {"971": "general-implementation-agent"},
+  "invocation_modified_files": {"971": ["agent-system/extensions/core/scripts/foo3.sh"]}
+}
+EOF
+argv_log_30="$WORKDIR/sandbox/argv-30.log"
+rm -f "$argv_log_30"
+write_fake_verify_two_call_argslog 1 \
+  "FINDING gate8 test-foo3.sh failure referencing agent-system/extensions/core/scripts/foo3.sh" \
+  "FINDING gate8 test-foo3.sh failure referencing agent-system/extensions/core/scripts/foo3.sh" \
+  "$argv_log_30"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ -f "$argv_log_30" ] && [ "$(wc -l < "$argv_log_30")" -eq 2 ] && ! grep -q -- '--only-gate' "$argv_log_30"; then
+  common_test_pass "Case 30: verify-deploy.sh was called exactly twice with no --only-gate on either call"
+else
+  common_test_fail "Case 30: expected exactly two unnarrowed calls: $(cat "$argv_log_30" 2>/dev/null || echo MISSING)"
+fi
+if jq -e '.batch_gate.scope == "full"' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 30: the batch_gate record carries scope: \"full\""
+else
+  common_test_fail "Case 30: expected scope: full: $(cat "$STATE_FILE")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 31: a clean NARROWED run leaves an open full-sweep-owed.jsonl row undischarged and
+# reports it as still open -- the full-sweep obligation is deferred, never forgiven.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 31: a clean narrowed run leaves full-sweep-owed.jsonl undischarged"
+setup_sandbox
+mkdir -p "$WORKDIR/sandbox/specs/972_owed/records"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "path": "specs/some/path.md"}' \
+  > "$WORKDIR/sandbox/specs/972_owed/records/full-sweep-owed.jsonl"
+write_state <<'EOF'
+{
+  "task_numbers": [972],
+  "implement_agents": {"972": "general-implementation-agent"},
+  "invocation_modified_files": {"972": ["specs/972_owed/plans/01_owed.md"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE"
+if jq -e '.discharged_ts == null' "$WORKDIR/sandbox/specs/972_owed/records/full-sweep-owed.jsonl" >/dev/null 2>&1; then
+  common_test_pass "Case 31: the open full-sweep-owed.jsonl row stays undischarged after a clean narrowed run"
+else
+  common_test_fail "Case 31: expected the owed row to stay open: $(cat "$WORKDIR/sandbox/specs/972_owed/records/full-sweep-owed.jsonl")"
+fi
+if jq -e '.batch_gate.owed_discharged_count == 0 and .batch_gate.owed_open_count == 1 and .batch_gate.scope == "narrowed"' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 31: batch_gate record reports owed_discharged_count=0, owed_open_count=1, scope=narrowed"
+else
+  common_test_fail "Case 31: unexpected owed-sweep/scope fields: $(cat "$STATE_FILE")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 32: a clean FULL run still discharges an open full-sweep-owed.jsonl row (regression guard
+# on the existing, pre-scope behavior).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 32: a clean full run still discharges full-sweep-owed.jsonl (regression guard)"
+setup_sandbox
+mkdir -p "$WORKDIR/sandbox/specs/973_owed2/records"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "path": "specs/some/other.md"}' \
+  > "$WORKDIR/sandbox/specs/973_owed2/records/full-sweep-owed.jsonl"
+write_state <<'EOF'
+{
+  "task_numbers": [973],
+  "implement_agents": {"973": "general-implementation-agent"},
+  "invocation_modified_files": {"973": ["agent-system/extensions/core/scripts/owed2.sh"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE"
+if jq -e '.discharged_ts != null' "$WORKDIR/sandbox/specs/973_owed2/records/full-sweep-owed.jsonl" >/dev/null 2>&1; then
+  common_test_pass "Case 32: the open full-sweep-owed.jsonl row is discharged after a clean full run"
+else
+  common_test_fail "Case 32: expected the owed row discharged: $(cat "$WORKDIR/sandbox/specs/973_owed2/records/full-sweep-owed.jsonl")"
+fi
+if jq -e '.batch_gate.owed_discharged_count == 1 and .batch_gate.owed_open_count == 0 and .batch_gate.scope == "full"' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 32: batch_gate record reports owed_discharged_count=1, owed_open_count=0, scope=full"
+else
+  common_test_fail "Case 32: unexpected owed-sweep/scope fields: $(cat "$STATE_FILE")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 33: an empty/absent invocation_modified_files map yields scope=full -- inconclusive input
+# never buys a narrowed run.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 33: an empty invocation_modified_files map yields scope=full"
+setup_sandbox
+write_state <<'EOF'
+{
+  "task_numbers": [974],
+  "implement_agents": {"974": "general-implementation-agent"},
+  "invocation_modified_files": {}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE"
+if jq -e '.batch_gate.scope == "full"' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 33: an empty invocation_modified_files map yields scope=full"
+else
+  common_test_fail "Case 33: expected scope: full for an empty invocation_modified_files map: $(cat "$STATE_FILE")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 34: a snapshot exceeding BATCH_GATE_BATTERY_TIMEOUT_SEC yields an unattributed
+# [CLOSE-BATTERY-TIMEOUT] finding, a nonzero gate_exit_code, no owed/close-obligation discharge,
+# and no leaked specs/.gate-lock directory.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 34: a battery exceeding the wall-clock bound yields an unattributed timeout finding"
+setup_sandbox
+mkdir -p "$WORKDIR/sandbox/specs/975_slow/records"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "path": "specs/some/slow.md"}' \
+  > "$WORKDIR/sandbox/specs/975_slow/records/full-sweep-owed.jsonl"
+write_state <<'EOF'
+{
+  "task_numbers": [975],
+  "implement_agents": {"975": "general-implementation-agent"},
+  "invocation_modified_files": {"975": ["agent-system/extensions/core/scripts/slow.sh"]}
+}
+EOF
+cat > "$VERIFY_STUB" <<'EOF'
+#!/usr/bin/env bash
+sleep 5
+echo "FINDING gate8 should never be observed (slept past the timeout)"
+exit 1
+EOF
+chmod +x "$VERIFY_STUB"
+export BATCH_GATE_BATTERY_TIMEOUT_SEC=1
+run_sut --session sess_test --state-file "$STATE_FILE"
+unset BATCH_GATE_BATTERY_TIMEOUT_SEC
+if jq -e '.batch_gate.unattributed | length == 1 and (.[0] | contains("CLOSE-BATTERY-TIMEOUT"))' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 34: exactly one unattributed [CLOSE-BATTERY-TIMEOUT] finding is recorded"
+else
+  common_test_fail "Case 34: expected an unattributed [CLOSE-BATTERY-TIMEOUT] finding: $(cat "$STATE_FILE")"
+fi
+if jq -e '.batch_gate.gate_exit_code != 0' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 34: gate_exit_code is nonzero on a timed-out battery"
+else
+  common_test_fail "Case 34: expected a nonzero gate_exit_code: $(cat "$STATE_FILE")"
+fi
+if jq -e '.discharged_ts == null' "$WORKDIR/sandbox/specs/975_slow/records/full-sweep-owed.jsonl" >/dev/null 2>&1; then
+  common_test_pass "Case 34: a timed-out battery discharges no full-sweep-owed.jsonl row"
+else
+  common_test_fail "Case 34: expected the owed row to stay open: $(cat "$WORKDIR/sandbox/specs/975_slow/records/full-sweep-owed.jsonl")"
+fi
+if [ ! -d "$GATE_LOCK_DIR" ]; then
+  common_test_pass "Case 34: the gate-lock mutex is not leaked by a timed-out battery"
+else
+  common_test_fail "Case 34: the gate-lock mutex is still held after a timed-out battery"
+fi
+if echo "$LAST_STDERR" | grep -qi "exceeded BATCH_GATE_BATTERY_TIMEOUT_SEC"; then
+  common_test_pass "Case 34: a named timeout notice is printed naming the bound"
+else
+  common_test_fail "Case 34: expected a named timeout notice on stderr, got: $LAST_STDERR"
 fi
 
 echo ""
