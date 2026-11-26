@@ -1,0 +1,41 @@
+{
+  "status": "researched",
+  "session_id": "sess_1795653152_2bccf4_707",
+  "agent_type": "general-research-agent",
+  "delegation_depth": 1,
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "dispatch_seq": 2,
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/707_please_confirm_remote_ref_probe/reports/01_please-remote-ref-probe.md",
+      "summary": "Confirms both STEP 2 defects in please.md's remote-ref probe (garbled remote_sha on absent ref; commit_count degrading to the literal word 'unknown'); verifies the -q --verify fix against both the absent-ref and present-ref/force-with-lease cases via live scratch-repo probes; presents two scope-compliant options (slice base_commit lookup vs. general merge-base fallback) for the commit_count fix, leaving the choice to the plan phase; confirms index-entries.json needs no reconciliation (608/608 exact, please.md untracked by that index) and that Gate 4 (check-task-references.sh) is the current doc/task-reference gate, passing clean."
+    }
+  ],
+  "modified_files": [],
+  "next_steps": "Run /orchestrate 707 to create an implementation plan deciding between the slice-base_commit and general merge-base fallback options for the commit_count fix.",
+  "memory_candidates": [
+    {
+      "content": "git rev-parse <ref> (without --verify) on an unresolvable revision still WRITES the literal argument to stdout before exiting non-zero (exit 128) with a 'fatal: ambiguous argument' message on stderr. In a bash command substitution with a `|| echo fallback` pattern, this means the captured value becomes BOTH the echoed unresolved argument AND the fallback text concatenated (two lines), not just the bare fallback -- a subtler trap than 'the fallback never fires'. Use `git rev-parse -q --verify <ref>` instead: it prints nothing and exits non-zero cleanly on an absent ref, so a `||` fallback captures only the fallback text. Confirmed by direct probe in a scratch repo, not from documentation alone.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/707_please_confirm_remote_ref_probe/reports/01_please-remote-ref-probe.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["git-rev-parse", "verify-flag", "command-substitution-fallback", "shell-pitfall", "bash"]
+    },
+    {
+      "content": "generate-context-line-counts.sh (and the index-entries.json it checks) only tracks files under context/** by their declared `path` field -- it has no mechanism to notice or validate line counts for commands/*.md, agents/*.md, or other non-context source-store files. Before assuming a doc-content edit requires an index-entries.json reconciliation, grep the target filename against index-entries.json directly; if it has no entry, the line-count gate is a non-issue regardless of how much the file's line count changes.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/707_please_confirm_remote_ref_probe/reports/01_please-remote-ref-probe.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["index-entries.json", "generate-context-line-counts", "line-count-gate", "commands-dir-untracked", "source-store"]
+    },
+    {
+      "content": "slice-series.sh already uses `git rev-parse -q --verify \"$ref\" 2>/dev/null || true` in ss_cmd_status for exactly the absent-ref-detection idiom -- this is the established convention in this codebase for 'does this ref exist locally/remotely', not a novel pattern being introduced. A fix elsewhere (e.g. please.md's STEP 2 probe) adopting the same idiom is convention-consistent, not a new technique.",
+      "category": "PATTERN",
+      "source_artifact": "specs/707_please_confirm_remote_ref_probe/reports/01_please-remote-ref-probe.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["rev-parse-verify-idiom", "slice-series", "ref-existence-check", "codebase-convention"]
+    }
+  ]
+}

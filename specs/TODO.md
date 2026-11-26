@@ -70,7 +70,7 @@ next_project_number: 730
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
-707 [RESEARCHING] — Fix the remote-ref probe in the /please confirmation summary
+707 [RESEARCHED] — Fix the remote-ref probe in the /please confirmation summary
 708 [RESEARCHED] — CI deploy fails because .claude-extensions.json declares...
 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
   └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
@@ -1275,10 +1275,11 @@ deploy-headless.sh --minimal-init succeeding against a checkout at a path that i
 ---
 
 ### 707. Fix the remote-ref probe in the /please confirmation summary
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
+- **Research**: [707_please_confirm_remote_ref_probe/reports/01_please-remote-ref-probe.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
