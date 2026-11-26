@@ -1,32 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795676325_ca0835_734",
-  "dispatch_seq": 2,
-  "findings_count": 7,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/734_durable_lean_authorship_attribution_rule/reports/01_lean_authorship_attribution_rule.md",
-      "summary": "Confirms the lean extension's rules/ + manifest provides.rules array is the sole mechanism needed; drafts the full name-free rule text with inline threshold; flags EXTENSION.md's Rules line as an out-of-scope discretionary touch point for the planner."
+      "type": "plan",
+      "path": "specs/734_durable_lean_authorship_attribution_rule/plans/01_authorship-attribution-rule.md",
+      "summary": "Three-phase plan: atomic rule-file-plus-manifest-registration batch, EXTENSION.md Rules-line correction, then name-leak grep and scratch-repo deploy acceptance."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1795676325_ca0835_734",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 1.5,
+    "dependency_waves": [[1], [2], [3]]
+  },
   "memory_candidates": [
     {
-      "content": "agent-system/extensions/core/scripts/check-extension-docs.sh's Rule H (check_undeclared_rules) mechanically fails if a file exists under an extension's rules/ directory but is absent from that extension's manifest.json provides.rules array -- the manifest-driven descriptor copier (loader.lua's M.copy_category, category 'rules') silently never deploys an unregistered rule to consuming repos' .claude/rules/. Rule I separately checks deployed-vs-source content drift post-deploy. A real precedent exists: core/rules/pr-prohibition.md went undeployed for a period because it was missing from provides.rules.",
-      "category": "PATTERN",
-      "source_artifact": "specs/734_durable_lean_authorship_attribution_rule/reports/01_lean_authorship_attribution_rule.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["extension-rules", "provides.rules", "check-extension-docs", "manifest-registration", "loader.lua"]
-    },
-    {
-      "content": "agent-system/extensions/*/index-entries.json only ever lists context/** paths, never rules/** -- a new **/*.lean (or any) rule file needs no index-entries.json edit, only a provides.rules manifest.json array entry.",
-      "category": "PATTERN",
-      "source_artifact": "specs/734_durable_lean_authorship_attribution_rule/reports/01_lean_authorship_attribution_rule.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["index-entries", "rules", "manifest", "extension-structure"]
+      "content": "validate-artifact.sh's 'wrapped-continuation' authoring-shape warning for a plan phase's `Files to modify` block fires on ANY wrapped line whose first non-whitespace character is a backtick -- including ordinary descriptive annotation prose that was never intended as a second path entry, and including lines in the Verification block that follows. The authoring fix is to reword so no wrapped line starts with a backtick (e.g. drop the backticks from an inline code span that happens to land at a line start), not to restructure the entry list. Worth checking by running validate-artifact.sh before returning: a plan can read perfectly well to a human and still emit three of these warnings.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/734_durable_lean_authorship_attribution_rule/plans/01_authorship-attribution-rule.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["plan-authoring", "validate-artifact", "files-to-modify", "wrapped-continuation", "authoring-shape"]
     }
   ],
-  "next_steps": "Run /orchestrate 734 to create implementation plan"
+  "next_steps": "Run /orchestrate 734 to execute the plan",
+  "dispatch_seq": 4
 }

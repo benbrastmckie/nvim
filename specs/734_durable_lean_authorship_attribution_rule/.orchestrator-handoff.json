@@ -1,0 +1,16 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a three-phase implementation plan for the durable lean authorship-attribution rule. Phase 1 is an atomic-batch pairing of the new rules/authorship-attribution.md source-store file with its provides.rules manifest entry, so check-extension-docs.sh Rule H is never observed red at a commit boundary. Phase 2 is a deliberate, isolated minimal scope exception correcting EXTENSION.md's 'Rules (both apply...)' line, which becomes factually false once a third rule exists. Phase 3 discharges the task's acceptance criteria: the name-leak grep and a headless deploy into a throwaway scratch repository. Plan validates with 0 warnings in default and strict mode.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/734_durable_lean_authorship_attribution_rule/plans/01_authorship-attribution-rule.md",
+      "summary": "Three-phase plan for the rule file, its manifest registration, the EXTENSION.md Rules-line correction, and the acceptance checks."
+    }
+  ],
+  "dispatch_seq": 4,
+  "phase": "plan"
+}

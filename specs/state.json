@@ -268,24 +268,31 @@
     {
       "project_number": 734,
       "project_name": "durable_lean_authorship_attribution_rule",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Add a generic copyright-header authorship rule to the lean extension's shared rules so the convention reaches every deploy.",
       "description": "SOURCE STORE TASK. Edit target: `agent-system/extensions/lean/rules/authorship-attribution.md` (new file) plus the `provides.rules` array in `agent-system/extensions/lean/manifest.json`, both in this repository.\n\nWHAT THIS DELIVERS. A rule matching `**/*.lean` that puts the copyright-header authorship convention into an implementation agent's context mid-dispatch, in every repository the lean extension deploys into. The convention: when an agent materially edits a `.lean` file whose `Authors:` line does not already name the contributor it is working as, it appends that name, comma-separated, original author first, and leaves the `Copyright (c) YEAR HOLDER. All rights reserved.` line untouched -- that line records the original copyright, not the current contributor set.\n\nTHE THRESHOLD IS PART OF THE RULE, not a pointer. A change EARNS an entry when it alters a declaration, a proof, or the substance of a docstring. It does NOT when it is an import-list edit, a mechanical rename or naming-convention propagation, a lint or whitespace repair, a typo fix, a generated-file regeneration, or a merge of someone else's pull request. Without the threshold stated inline the rule produces over-attribution on rename sweeps, which is as wrong as omission and harder to notice.\n\nHARD CONSTRAINT -- NAME NO ONE. The shared source store deploys into every repository that loads this extension, so the rule states the generic principle and names no contributor, no repository, and no specific copyright holder. Illustrative header examples use placeholders (`<Original Author>`, `<Contributor>`), never real names. A working-copy-local precedent exists that names two specific people; porting its text verbatim would leak those names into unrelated projects, and that is the single defect most likely to pass review here.\n\nWHY IT IS WORTH DOING. A mechanical gate CATCHES a missing attribution after the fact; it does not make an agent add one during a dispatch. Only a rule matching the file glob does that. The repository where this convention is already in force carries the repo-local half as an untracked file under a gitignored `/.claude`, so it reaches one working copy and nothing else -- not a fresh clone, not CI, not a collaborator's checkout. This task is the durable route.\n\nSCOPE BOUNDARY. Deliver the rule and its manifest registration only. Do NOT add a gate script, a waiver-baseline mechanism, or any per-repository contributor list -- those are per-repository concerns and one consuming repository already implements them. Do NOT edit any deployed `.claude/**` tree.\n\nACCEPTANCE. The rule file exists under the extension's `rules/` directory with `paths:` frontmatter matching `**/*.lean`; `provides.rules` lists it alongside `lean4.md` and `plan-compliance.md`; a grep of the rule text for human names and repository names returns nothing; and a deploy into a test repository lands the file under `.claude/rules/`.",
       "created": "2026-11-25",
       "file_scope": [
-        "agent-system/extensions/lean/rules/authorship-attribution.md",
-        "agent-system/extensions/lean/manifest.json"
+        "__WHOLE_TREE__",
+        "agent-system/extensions/lean/EXTENSION.md",
+        "agent-system/extensions/lean/manifest.json",
+        "agent-system/extensions/lean/rules/authorship-attribution.md"
       ],
       "topic": "extensions",
       "roadmap_annotation": "shares the lean manifest with the cslib promotion, so it lands first",
-      "last_updated": "2026-11-26T07:06:54Z",
-      "session_id": "sess_1795676325_ca0835_734",
+      "last_updated": "2026-11-26T07:15:16Z",
+      "session_id": "sess_1795676325_ca0835",
       "artifacts": [
         {
           "path": "specs/734_durable_lean_authorship_attribution_rule/reports/01_lean_authorship_attribution_rule.md",
           "type": "report",
           "summary": "Confirms the lean extension's rules/ + manifest provides.rules array is the sole mechanism needed; drafts the full name-free rule text with inline threshold; flags EXTENSION.md's Rules line as an out-of-scope discretionary touch point for the planner."
+        },
+        {
+          "path": "specs/734_durable_lean_authorship_attribution_rule/plans/01_authorship-attribution-rule.md",
+          "type": "plan",
+          "summary": "Three-phase plan for the rule file, its manifest registration, the EXTENSION.md Rules-line correction, and the acceptance checks."
         }
       ],
       "next_artifact_number": 2

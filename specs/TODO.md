@@ -96,7 +96,7 @@ next_project_number: 738
 498 [HOLD] — Replace the email preference harvest tally substrate
 522 [NOT STARTED] — Fix report/summary heading-skeleton conformance across agents
 563 [NOT STARTED] — Make the extension repo registry usable for deploy...
-734 [PLANNING] — Add a generic copyright-header authorship rule to the lean...
+734 [PLANNED] — Add a generic copyright-header authorship rule to the lean...
   └─ 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
     └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -383,11 +383,12 @@ Observed live in orchestrate session sess_1795662456_de6235 on 2026-11-26 while 
 ---
 
 ### 734. Add a generic copyright-header authorship rule to the lean extension's shared rules so the convention reaches every deploy.
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
 - **Research**: [734_durable_lean_authorship_attribution_rule/reports/01_lean_authorship_attribution_rule.md]
+- **Plan**: [734_durable_lean_authorship_attribution_rule/plans/01_authorship-attribution-rule.md]
 
 **Description**: SOURCE STORE TASK. Edit target: `agent-system/extensions/lean/rules/authorship-attribution.md` (new file) plus the `provides.rules` array in `agent-system/extensions/lean/manifest.json`, both in this repository.
 
