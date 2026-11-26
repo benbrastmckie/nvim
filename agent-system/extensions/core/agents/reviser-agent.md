@@ -139,6 +139,7 @@ Write to `specs/{NNN}_{SLUG}/.return-meta.json`:
   "metadata": {
     "session_id": "{session_id}",
     "agent_type": "reviser-agent",
+    "delegation_depth": 1,
     "delegation_path": ["orchestrator", "revise", "reviser-agent"],
     "phase_count": N,
     "estimated_hours": N,
@@ -156,6 +157,7 @@ Write to `specs/{NNN}_{SLUG}/.return-meta.json`:
   "metadata": {
     "session_id": "{session_id}",
     "agent_type": "reviser-agent",
+    "delegation_depth": 1,
     "delegation_path": ["orchestrator", "revise", "reviser-agent"],
     "new_description": "{updated description text}"
   }
