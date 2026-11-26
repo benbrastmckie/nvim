@@ -1,5 +1,5 @@
 ---
-next_project_number: 734
+next_project_number: 736
 ---
 
 # TODO
@@ -13,11 +13,11 @@ next_project_number: 734
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,707,718,723,726,730,732 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,707,718,723,726,730,732,734 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,719,724,728,731,733 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,702,718,723,730 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,720,729 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,595,641,694,717,721 | 454,472,492,539,561,580,594,704,720 | core-agent-system, neovim, file-scope-lifecycle, ... |
-| 5 | 524,571,596,642,688,722,725 | 501,518,581,595,641,721,724 | core-agent-system, neovim, orchestrator, ... |
+| 5 | 524,571,596,642,688,722,725,735 | 501,518,577,581,595,641,721,724 | core-agent-system, neovim, orchestrator, ... |
 | 6 | 536,727 | 524,725,732,733 | core-agent-system, agent-system |
 | 7 | 548 | 536 | agent-system |
 | 8 | 553,598 | 548 | agent-system |
@@ -86,6 +86,7 @@ next_project_number: 734
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
 588 [NOT STARTED] — Bar a pre-redeploy plan step from naming a...
+735 [NOT STARTED] — Distinguish a transient blocker from a permanent one instead...
 
 ### Extensions
 
@@ -96,6 +97,7 @@ next_project_number: 734
 498 [HOLD] — Replace the email preference harvest tally substrate
 522 [NOT STARTED] — Fix report/summary heading-skeleton conformance across agents
 563 [NOT STARTED] — Make the extension repo registry usable for deploy...
+734 [NOT STARTED] — Add a generic copyright-header authorship rule to the lean...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -199,6 +201,106 @@ next_project_number: 734
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 735. Distinguish a transient blocker from a permanent one instead of length-counting both
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 518, Task 556, Task 577
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json (the key is nested PER EXTENSION: jq -r '.extensions.core.source_dir'; a top-level jq -r '.source_dir' returns null) and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== WHAT THIS RECORD OWNS: THE MISSING TRANSIENCE DISTINCTION IN blockers[] ===
+
+blockers[] has no way to express that a blocker is TRANSIENT, and blocker_count is never re-evaluated. A self-clearing condition therefore gates a task permanently, and no ordinary dispatch can ever resume it.
+
+MEASURED SYMPTOM, RE-DERIVABLE. An implement dispatch closed its final phase [PARTIAL] with one blockers[] entry recording that a sibling task held agent-system/extensions/core/scripts/deploy-headless.sh -- the exact script that phase must invoke -- on the shared working tree, evidenced by a live heartbeat in the sibling's .lock/holder.json and its .return-meta.json reporting in_progress. That condition has since cleared: the sibling reached completed, its .lock/holder.json is absent, its .return-meta.json reports implemented, and deploy-headless.sh is clean in the worktree. All four conditions the blocker itself named are now verifiably false. The task nevertheless still classifies needs_human on every subsequent /orchestrate invocation, and would do so indefinitely.
+
+MECHANISM, PINNED. scripts/orchestrate-triage-classify.sh's `elif $status == "partial"` branch reads blocker_count from the handoff as a raw array length ($hinfo.blocker_count) and routes:
+
+  if   $cont     -> group "implement"
+  elif ($bc > 0) -> group "needs_human"
+  else           -> group "implement"
+
+There is no predicate, no expiry, and no re-check. Nothing distinguishes a blocker whose precondition can never be met -- where needs_human is the correct and intended routing, per context/contracts/wrap-up.md's "blocked vs. partial-with-blockers" subsection, which says so explicitly -- from a blocker that is a minutes-long concurrency stop on shared file territory, where it is wrong. The gate is right to exist; it fires on a class of thing it cannot see.
+
+A COMPOUNDING OBSERVATION, NOT THIS RECORD'S TO FIX. The observed entry carried its own complete mechanical re-check procedure (the exact git status / git log / lock-holder / return-meta probes that would discharge it) in prose, in a `resolution` field that appears in no schema and that no reader consumes. The element-shape half of that problem belongs to the open records named under TERRITORY below; what THIS record takes from it is the design signal: the information needed to re-evaluate the blocker was already produced by the authoring agent and had nowhere schema'd to go.
+
+=== SCOPE DISCIPLINE -- READ BEFORE PLANNING, DO NOT RE-LITIGATE ===
+
+The open record titled "State the blockers[] admission contract and continuation-on-partial requirement at every handoff-authoring site" already considered a blunt mechanical guard as its candidate approach (C) and explicitly rejected it, on the stated grounds that "a guard that forces a continuation pointer whenever blockers exist would also break the legitimate external-blocker case wrap-up.md describes, where needs_human IS the wanted outcome." That ruling stands and must not be re-argued here.
+
+This record's subject is the missing DISTINCTION itself -- precisely what would let such a guard discriminate the two cases instead of collapsing them. It is the complement of that record, not a competitor to it: that record states the admission contract for a blocker entry in prose at the authoring sites; this one asks what a blocker entry must CARRY for the classifier to tell a transient stop from a permanent one.
+
+CANDIDATE APPROACHES -- weigh and choose in the plan, do not assume:
+
+(A) A `kind` or `transient` discriminator on the blocker entry, read by orchestrate-triage-classify.sh's partial branch, with transient entries routing to implement (or to a bounded retry) rather than needs_human. Simplest to classify against; depends entirely on the authoring agent labelling honestly, with no way to verify the label.
+
+(B) A machine-checkable predicate field carrying the re-check the authoring agent already knows how to write (the observed entry proves agents produce this content unprompted). The classifier, or a cheap preflight probe, re-runs it and drops the blocker when it passes. Strongest discrimination; raises a real question about what a classifier may safely execute, and the predicate language must be bounded rather than arbitrary shell.
+
+(C) Rule that territory-collision stops do not belong in blockers[] at all -- they are a continuation case, since the remaining work is fully specified and only the moment is wrong. Smallest schema change and arguably the most honest modelling; needs a ruling on what the authoring agent writes instead, and interacts directly with the continuation-on-partial requirement the sibling record owns.
+
+(D) An age or expiry bound on an entry, so a blocker older than some threshold stops counting. Cheapest to implement; weakest, since elapsed time is not evidence the condition cleared, and it would also expire a genuinely permanent blocker.
+
+Whichever is chosen, state in the plan what happens to a handoff written before the change -- a blocker entry carrying no discriminator must keep its current needs_human routing rather than being silently reclassified in either direction.
+
+=== TERRITORY -- SHARED, DECLARE EDGES RATHER THAN CLAIMING SILENTLY ===
+
+The likely file territory is scripts/orchestrate-triage-classify.sh, docs/architecture/handoff-schema.md, context/schemas/orchestrator-handoff-schema.json and context/contracts/wrap-up.md. Several are shared with open records, so run the overlap gate and declare sequencing edges with update-task-status.sh --depends-on-add instead of taking a shared file silently:
+
+  - The handoff-authoring-sites record (blockers[] admission contract and continuation-on-partial) declares handoff-schema.md and wrap-up.md, and owns the admission-criterion prose this record's discriminator must be described in terms of. Its own ruling is load-bearing for this one.
+  - The validator record (validate-handoff.sh crash-as-false-negative and the canonical blockers shape) declares the schema file and owns the element shape. A discriminator field cannot be specified before the element shape is settled, so that record is almost certainly a predecessor rather than a sibling.
+  - The record making a blocker-triggered aux plan-revision consumable by triage declares orchestrate-triage-classify.sh. Different subject, same file.
+
+=== VERIFY BY ===
+
+A fixture-level demonstration that orchestrate-triage-classify.sh routes a transient-labelled (or predicate-discharged) blocker-bearing partial to implement while continuing to route an unlabelled and a permanent one to needs_human -- all three in the same test run, since a change exercising only the new case is half-tested. Existing triage test cases extended, never replaced. The validator and schema conformed to whatever shape is chosen, rather than left to drift. deploy-headless.sh reporting a clean verify. Note that verify-touched.sh resolves run-all.sh from the deployed .claude/ mirror in preference to the source store, so a pre-redeploy gate run silently tests stale code -- redeploy first, or run suite files directly against the source store.
+=== BACKLOG RECONCILIATION ===
+
+scripts/audit-task-proposals.sh was run over this exact proposal before task creation. Verdict counts: covered-by-closed 98, duplicate-of-open 30, overlaps-open 3, scope-blind 49. The full verdict document is recorded on this entry's own audit_verdict field.
+
+Highest duplicate-of-open semantic score is #518 at 0.523 -- ALREADY DISCRIMINATED pre-creation by reading #518 in full: it is the complement of this record, not a duplicate (see the SCOPE DISCIPLINE section above). Every other row scoring >= 0.50 carries shared_paths=none, i.e. diffuse corpus similarity rather than real duplication. Do not re-run the audit and do not re-litigate the #518 discrimination.
+
+The three overlaps-open rows are #473, #519 and #556, each sharing one file.
+
+EDGE RATIONALE. The three dependency edges (#518, #556, #577) were chosen at a confirmation gate and are SERIALIZING, on shared file territory plus two genuine logical components:
+
+  - #556 is a predecessor because the blockers[] element shape must settle before a discriminator field can be specified.
+  - #518 is a predecessor because it owns the admission-criterion prose the discriminator must be described in terms of.
+  - #577 serializes on orchestrate-triage-classify.sh, the main file this record edits.
+
+#472 is transitively serialized via #518. #473, #519 and #571 share only handoff-schema.md and were deliberately NOT given edges, following #518's own recorded precedent of not over-serializing behind single-file overlap on a large document.
+
+=== PROVENANCE ===
+
+Observed live in orchestrate session sess_1795662456_de6235 on 2026-11-26 while driving the please_confirm_remote_ref_probe record. Conclusion-stage evidence is already recorded in specs/events.jsonl as conclusion_proposal_recorded:
+
+  - channel b, class "territory", citing {707, iss_1795655567178_hUvW0x}
+  - channel c, class "unresolved task-domain blocker", citing {707, iss_1795659475795_9AA0wP}
+
+---
+
+### 734. Add a generic copyright-header authorship rule to the lean extension's shared rules so the convention reaches every deploy.
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: extensions
+- **Dependencies**: None
+
+**Description**: SOURCE STORE TASK. Edit target: `agent-system/extensions/lean/rules/authorship-attribution.md` (new file) plus the `provides.rules` array in `agent-system/extensions/lean/manifest.json`, both in this repository.
+
+WHAT THIS DELIVERS. A rule matching `**/*.lean` that puts the copyright-header authorship convention into an implementation agent's context mid-dispatch, in every repository the lean extension deploys into. The convention: when an agent materially edits a `.lean` file whose `Authors:` line does not already name the contributor it is working as, it appends that name, comma-separated, original author first, and leaves the `Copyright (c) YEAR HOLDER. All rights reserved.` line untouched -- that line records the original copyright, not the current contributor set.
+
+THE THRESHOLD IS PART OF THE RULE, not a pointer. A change EARNS an entry when it alters a declaration, a proof, or the substance of a docstring. It does NOT when it is an import-list edit, a mechanical rename or naming-convention propagation, a lint or whitespace repair, a typo fix, a generated-file regeneration, or a merge of someone else's pull request. Without the threshold stated inline the rule produces over-attribution on rename sweeps, which is as wrong as omission and harder to notice.
+
+HARD CONSTRAINT -- NAME NO ONE. The shared source store deploys into every repository that loads this extension, so the rule states the generic principle and names no contributor, no repository, and no specific copyright holder. Illustrative header examples use placeholders (`<Original Author>`, `<Contributor>`), never real names. A working-copy-local precedent exists that names two specific people; porting its text verbatim would leak those names into unrelated projects, and that is the single defect most likely to pass review here.
+
+WHY IT IS WORTH DOING. A mechanical gate CATCHES a missing attribution after the fact; it does not make an agent add one during a dispatch. Only a rule matching the file glob does that. The repository where this convention is already in force carries the repo-local half as an untracked file under a gitignored `/.claude`, so it reaches one working copy and nothing else -- not a fresh clone, not CI, not a collaborator's checkout. This task is the durable route.
+
+SCOPE BOUNDARY. Deliver the rule and its manifest registration only. Do NOT add a gate script, a waiver-baseline mechanism, or any per-repository contributor list -- those are per-repository concerns and one consuming repository already implements them. Do NOT edit any deployed `.claude/**` tree.
+
+ACCEPTANCE. The rule file exists under the extension's `rules/` directory with `paths:` frontmatter matching `**/*.lean`; `provides.rules` lists it alongside `lean4.md` and `plan-compliance.md`; a grep of the rule text for human names and repository names returns nothing; and a deploy into a test repository lands the file under `.claude/rules/`.
+
+---
 
 ### 733. Slice submission ergonomics and branch readiness
 - **Status**: [NOT STARTED]
@@ -5326,6 +5428,15 @@ FILE SCOPE (procedure step 7): deployed .claude/** mirror entries were stripped 
 not as a correction -- they were declared so the source repository overlap gate could see a collision
 surface, and that rationale does not survive into this repository.
 
+
+=== THIRD OBSERVED blockers ELEMENT SHAPE (appended) ===
+
+This record's "THE REAL DISAGREEMENT" section measures two shapes: the schema's {phase, target, ...} object, and the bare string the lean hard agent's prose yields. A THIRD live shape has now been observed, distinct from both: {description, resolution}, written by a core implementation agent.
+
+docs/architecture/handoff-schema.md retires the {description, phase, severity} shape and reads .description on exactly one labelled recovery path (orchestrate-cycle-postflight.sh's partial-outcome renderer, which prefixes it "[retired {description} shape, no target]" -- that prefix was observed verbatim in the resulting issue-log entry). The resolution key appears in NO schema at all, and in the observed case it carried a complete, correct mechanical re-check procedure for discharging the blocker -- written into a field with zero readers.
+
+This record's own description asks that the actual shape distribution be established before ruling; this is a third data point it did not have, and it strengthens the case that the distribution varies by WRITER rather than over time. Session sess_1795662456_de6235, 2026-11-26.
+
 ---
 
 ### 553. Name the typst-sync gate as the cause when git-commit-scoped.sh reports a refused commit
@@ -7489,6 +7600,12 @@ Dependency edges are SERIALIZING, on shared file territory and on 472's Check 5 
 ## Why this is worth fixing
 
 The observed run lost nothing recoverable -- phases 1-3 were committed and green -- but the task could not be re-dispatched by any ordinary path, and the only thing wrong was two fields in a wrap-up artifact. The cost is paid by an operator diagnosing a strand by hand, and the trigger is an instruction paragraph that tells 43 agents to always write a field while telling none of them what the field means.
+
+=== SECOND INDEPENDENT OCCURRENCE (appended) ===
+
+This record's Provenance section names one observation. A second, independent occurrence has since been measured, from a DIFFERENT implementation agent on a different task: an implement dispatch closed its final phase [PARTIAL] having written a populated blockers[] entry and omitted continuation_path, and the task routed to needs_human exactly as this record's "The gate, and its asymmetry" section predicts. The strand reproduced with no new mechanism and no new mitigation in between, which makes this defect recurrent rather than a one-off and raises the expected value of the 43-site sweep. Session sess_1795662456_de6235, 2026-11-26.
+
+Note additionally that the entry in the second occurrence carried a third element shape, {description, resolution} -- relevant to the element-shape item this record defers to its sibling record.
 
 ---
 
