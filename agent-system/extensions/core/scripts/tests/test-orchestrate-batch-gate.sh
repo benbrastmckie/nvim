@@ -1339,6 +1339,48 @@ else
   common_test_fail "Case 34: expected a named timeout notice on stderr, got: $LAST_STDERR"
 fi
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 35: a clean NARROWED run removes no stale foreign marker and discharges no
+# close-battery-red.jsonl row -- a narrowed run's own clean verdict (gate 10 alone) proves
+# nothing about what a stale foreign marker's own complete battery still owed.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 35: a clean narrowed run discharges no stale foreign marker or close-battery-red row"
+setup_sandbox
+mkdir -p "$WORKDIR/sandbox/specs/976_stale/records"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "session_id": "sess_crashed4", "gate_exit_code": 1, "findings": ["FINDING gate8 stale finding"]}' \
+  > "$WORKDIR/sandbox/specs/976_stale/records/close-battery-red.jsonl"
+write_foreign_marker "sess_crashed4" 120 '[976]'
+write_state <<'EOF'
+{
+  "task_numbers": [977],
+  "implement_agents": {"977": "general-implementation-agent"},
+  "invocation_modified_files": {"977": ["specs/977_narrow/plans/01_narrow.md"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE"
+foreign_marker_file_35="$WORKDIR/sandbox/specs/.orchestration/batch-gate-pending-sess_crashed4.json"
+if jq -e '.batch_gate.scope == "narrowed"' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 35: the fixture's own run is indeed scope=narrowed (sanity check)"
+else
+  common_test_fail "Case 35: expected scope=narrowed for this fixture: $(cat "$STATE_FILE")"
+fi
+if [ -f "$foreign_marker_file_35" ]; then
+  common_test_pass "Case 35: a clean narrowed run leaves the stale foreign marker in place"
+else
+  common_test_fail "Case 35: a clean narrowed run wrongly removed the stale foreign marker"
+fi
+if jq -e '.discharged_ts == null' "$WORKDIR/sandbox/specs/976_stale/records/close-battery-red.jsonl" >/dev/null 2>&1; then
+  common_test_pass "Case 35: a clean narrowed run discharges no open close-battery-red.jsonl row"
+else
+  common_test_fail "Case 35: expected the close-battery-red row to stay open: $(cat "$WORKDIR/sandbox/specs/976_stale/records/close-battery-red.jsonl")"
+fi
+if jq -e '.batch_gate.close_obligations_markers_discharged_count == 0 and .batch_gate.close_obligations_red_rows_discharged_count == 0' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 35: batch_gate record reports zero close-obligation discharges on a narrowed run"
+else
+  common_test_fail "Case 35: unexpected close_obligations_* discharge counts: $(cat "$STATE_FILE")"
+fi
+
 echo ""
 echo "========================================"
 echo "test-orchestrate-batch-gate.sh Summary"

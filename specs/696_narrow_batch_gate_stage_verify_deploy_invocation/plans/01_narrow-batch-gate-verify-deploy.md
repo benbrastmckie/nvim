@@ -383,28 +383,28 @@ leaving two surfaces disagreeing.
 
 ---
 
-### Phase 4: Redeploy and close verification [NOT STARTED]
+### Phase 4: Redeploy and close verification [COMPLETED]
 
 **Goal**: The source-store changes are live in the deployed tree and the whole change is verified
 against this repository's standing baseline.
 
 **Tasks**:
-- [ ] Re-read the three changed source-store files to confirm no sibling edit landed on top.
-- [ ] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh` to regenerate the
+- [x] Re-read the three changed source-store files to confirm no sibling edit landed on top. *(completed)*
+- [x] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh` to regenerate the
       deployed `.claude/**` tree from the source store. Note that this script runs its own
       internal verification battery as an ordinary side effect of landing the deploy; that is the
-      prescribed deploy step's own behavior, not an additional agent-chosen sweep.
-- [ ] Confirm the deployed copies of all three files match the source store.
-- [ ] Run the scoped touched-path check over this task's own changed paths:
-      `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/orchestrate-batch-gate.sh agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh agent-system/extensions/core/context/contracts/batch-gate-stage.md`
-- [ ] State the acceptance criterion against this repository's standing baseline, not against an
+      prescribed deploy step's own behavior, not an additional agent-chosen sweep. *(completed)*
+- [x] Confirm the deployed copies of all three files match the source store. *(completed)*
+- [x] Run the scoped touched-path check over this task's own changed paths:
+      `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/orchestrate-batch-gate.sh agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh agent-system/extensions/core/context/contracts/batch-gate-stage.md` *(completed)*
+- [x] State the acceptance criterion against this repository's standing baseline, not against an
       absolute clean gate: **one** suite is pre-existing red,
       `tests/test-lint-unit-integration-boundary.sh` (14 passed, 1 failed; 4 violations across 212
       discovered suites as of 2026-11-26). `tests/test-gate-lock.sh` was green at plan time and is
       therefore **not** exempt — a failure there is a regression. Any additional failing suite, or a
-      5th violation in the unit/integration boundary lint, is this change's regression.
-- [ ] Defer the complete gate set to the orchestration close: this phase does not invoke an
-      independent full battery of its own.
+      5th violation in the unit/integration boundary lint, is this change's regression. *(completed)*
+- [x] Defer the complete gate set to the orchestration close: this phase does not invoke an
+      independent full battery of its own. *(completed)*
 
 **Timing**: 0.5 hours
 
@@ -435,24 +435,24 @@ against this repository's standing baseline.
 
 ## Testing & Validation
 
-- [ ] A specs-only batch's narrowed run passes `--only-gate 10` on both the Capture and Confirm
-      calls, records `scope: "narrowed"`, and removes the batch-gate-pending marker.
-- [ ] A deploy-tree-touching batch runs the full battery exactly once (two snapshots, no
-      `--only-gate`) and records `scope: "full"`.
-- [ ] An absent or empty `invocation_modified_files` map yields `scope: "full"` (inconclusive input
-      never buys a narrowed run).
-- [ ] A clean narrowed run leaves an open `full-sweep-owed.jsonl` row undischarged and reports it
-      as still open; a clean full run still discharges it.
-- [ ] A clean narrowed run removes no stale foreign marker and discharges no
-      `close-battery-red.jsonl` row; a clean full run still does both.
-- [ ] A snapshot exceeding `BATCH_GATE_BATTERY_TIMEOUT_SEC` yields an unattributed
+- [x] A specs-only batch's narrowed run passes `--only-gate 10` on both the Capture and Confirm
+      calls, records `scope: "narrowed"`, and removes the batch-gate-pending marker. *(completed)*
+- [x] A deploy-tree-touching batch runs the full battery exactly once (two snapshots, no
+      `--only-gate`) and records `scope: "full"`. *(completed)*
+- [x] An absent or empty `invocation_modified_files` map yields `scope: "full"` (inconclusive input
+      never buys a narrowed run). *(completed)*
+- [x] A clean narrowed run leaves an open `full-sweep-owed.jsonl` row undischarged and reports it
+      as still open; a clean full run still discharges it. *(completed)*
+- [x] A clean narrowed run removes no stale foreign marker and discharges no
+      `close-battery-red.jsonl` row; a clean full run still does both. *(completed)*
+- [x] A snapshot exceeding `BATCH_GATE_BATTERY_TIMEOUT_SEC` yields an unattributed
       `[CLOSE-BATTERY-TIMEOUT]` finding, a nonzero `gate_exit_code`, no discharge, and no leaked
-      `specs/.gate-lock`.
-- [ ] Every pre-existing case in `test-orchestrate-batch-gate.sh` still passes.
-- [ ] `shellcheck` reports no new finding on the changed shell files.
-- [ ] Baseline-relative close: one standing red suite
+      `specs/.gate-lock`. *(completed)*
+- [x] Every pre-existing case in `test-orchestrate-batch-gate.sh` still passes. *(completed)*
+- [x] `shellcheck` reports no new finding on the changed shell files. *(completed)*
+- [x] Baseline-relative close: one standing red suite
       (`tests/test-lint-unit-integration-boundary.sh`, 4 pre-existing violations). No other failing
-      suite, and no 5th violation.
+      suite, and no 5th violation. *(completed)*
 
 ## Artifacts & Outputs
 
