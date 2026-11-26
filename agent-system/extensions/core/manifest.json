@@ -40,7 +40,6 @@
     ],
     "commands": [
       "fix-it.md",
-      "merge.md",
       "meta.md",
       "orchestrate.md",
       "please.md",

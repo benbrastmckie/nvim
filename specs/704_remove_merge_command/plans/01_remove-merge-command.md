@@ -184,39 +184,39 @@ searches and the series-file read above before any edit; neither figure is carri
 
 ---
 
-### Phase 2: Delete the /merge command surface and repair commands/slice.md [NOT STARTED]
+### Phase 2: Delete the /merge command surface and repair commands/slice.md [COMPLETED]
 
 **Goal**: `/merge` ceases to exist as a command — file, manifest row, and README row gone — with
 `commands/slice.md` left self-contained rather than pointing at a deleted file.
 
 **Tasks**:
-- [ ] BEFORE deleting anything, copy out the forge-detection substance from
+- [x] BEFORE deleting anything, copy out the forge-detection substance from
       `commands/merge.md`'s `### STEP 2: Detect Platform` (lines 87-120; the substance is at
       92-106): read `git remote get-url origin`; if the URL contains `github.com` or matches
       `github:` the platform is GitHub, if it contains `gitlab.com` or matches `gitlab:` it is
       GitLab; if the URL is inconclusive, fall back to whichever of `gh auth status` /
       `glab auth status` succeeds; if neither resolves, stop and report that the platform cannot
-      be determined.
-- [ ] `commands/slice.md:138`: replace "Detect the forge platform the same way `/merge` does (the
+      be determined. *(completed)*
+- [x] `commands/slice.md:138`: replace "Detect the forge platform the same way `/merge` does (the
       remote URL's host, falling back to `gh auth status` / `glab auth status`)" with the method
       stated inline, per the text captured above. Do NOT write "the same way `/slice` does" — that
-      is a self-reference and loses the information.
-- [ ] `commands/slice.md:411`: same treatment for "Detect the platform the same way `/merge` does."
+      is a self-reference and loses the information. *(completed)*
+- [x] `commands/slice.md:411`: same treatment for "Detect the platform the same way `/merge` does."
       in STEP 7. Keep it to one sentence, pointing at the fuller statement earlier in the file
-      rather than repeating all of it.
-- [ ] `commands/slice.md:461`: DELETE the "## Related Commands" bullet beginning
+      rather than repeating all of it. *(completed: points at "STEP 2's candidate list above")*
+- [x] `commands/slice.md:461`: DELETE the "## Related Commands" bullet beginning
       "`/merge` — the unrelated, whole-branch pull-request path…". Do not rename it: the ruling
-      forbids documenting a second way to open a pull request.
-- [ ] Delete `agent-system/extensions/core/commands/merge.md`.
-- [ ] Remove the single `"merge.md",` entry at `agent-system/extensions/core/manifest.json:43`
+      forbids documenting a second way to open a pull request. *(completed)*
+- [x] Delete `agent-system/extensions/core/commands/merge.md`. *(completed)*
+- [x] Remove the single `"merge.md",` entry at `agent-system/extensions/core/manifest.json:43`
       from `provides.commands`, leaving the surrounding array valid JSON (`python3 -I -c 'import
-      json,sys; json.load(open(...))'` as the check).
-- [ ] Delete the `/merge` table row at `agent-system/extensions/core/README.md:43`. This is a
+      json,sys; json.load(open(...))'` as the check). *(completed)*
+- [x] Delete the `/merge` table row at `agent-system/extensions/core/README.md:43`. This is a
       DELETE, not a rename: a `/slice` row already exists at line 44 (confirmed live). Removing
       it here, not in Phase 5, keeps it in the same commit as the manifest row — the
       `check-extension-docs.sh` rule fires on "command listed in manifest but not mentioned in
-      README.md", so README-removed/manifest-kept is a hard failure.
-- [ ] Commit all of the above as one commit.
+      README.md", so README-removed/manifest-kept is a hard failure. *(completed)*
+- [x] Commit all of the above as one commit. *(completed)*
 
 **Timing**: 1.0 hours
 

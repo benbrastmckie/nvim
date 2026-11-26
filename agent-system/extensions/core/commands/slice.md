@@ -135,10 +135,12 @@ a declaration file for this step:
    (or `git remote show "$remote" | grep 'HEAD branch'` as a fallback), shown as
    `<remote>/<default branch>`.
 3. **The bases of the user's own open pull requests on that remote, where they differ** from
-   the default branch above. Detect the forge platform the same way `/merge` does (the remote
-   URL's host, falling back to `gh auth status` / `glab auth status`), then list open requests
-   authored by the current user (`gh pr list --author @me --json baseRefName,number,url` or
-   `glab mr list --author=@me`), and show each distinct base not already listed, labelled
+   the default branch above. Detect the forge platform from the remote URL's host — `github.com`
+   or a `github:` form means GitHub, `gitlab.com` or a `gitlab:` form means GitLab — falling back
+   to whichever of `gh auth status` / `glab auth status` succeeds if the URL is inconclusive, and
+   stopping to report that the platform cannot be determined if neither resolves. Then list open
+   requests authored by the current user (`gh pr list --author @me --json baseRefName,number,url`
+   or `glab mr list --author=@me`), and show each distinct base not already listed, labelled
    `<remote>/<base> — base of your open pull request #<n>`.
 4. **Free entry, always last** — the user may type any other branch name or ref.
 
@@ -408,7 +410,8 @@ just say "yes" to.
 immediately after a STEP 5 build if the operator says so in the same invocation — never
 automatically):
 
-1. Detect the platform the same way `/merge` does.
+1. Detect the platform as in STEP 2's candidate list above (remote URL host, falling back to
+   `gh auth status` / `glab auth status`).
 2. For GitHub: `gh pr create --base <target> --head slice/<series_id>/<id> --title "<title>" --body-file specs/.orchestration/slices/<series_id>/<id>.md`.
    For GitLab: `glab mr create --target-branch <target> --source-branch slice/<series_id>/<id> --title "<title>" --description "$(cat specs/.orchestration/slices/<series_id>/<id>.md)"`.
 3. On success, extract the URL and record it as that slice's `request_url` in the series
@@ -458,5 +461,3 @@ user-typed invocation, never autonomously.
 ## Related Commands
 
 - `/please` — authorizes the one push each built slice needs, one typed line at a time.
-- `/merge` — the unrelated, whole-branch pull-request path this command does not replace for a
-  branch that is not being sliced.
