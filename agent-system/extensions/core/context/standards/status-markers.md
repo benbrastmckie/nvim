@@ -111,11 +111,11 @@ no signal about which producer wrote it; consult the task's `research_questions`
 **TODO.md Format**: `- **Status**: [PR READY]`  
 **state.json Value**: `"status": "pr_ready"`  
 **Meaning**: `task_type == "pr"` only. Implementation complete; the PR is awaiting a
-user-invoked `/merge` to submit it. This is a `task_type == "pr"`-only resting state — see the
+user-invoked `/slice` to submit it. This is a `task_type == "pr"`-only resting state — see the
 "Target Arguments vs. Resting States" subsection below for what happens when `pr_ready` is passed
 as a script argument for other task types.
 
-**Valid Transitions**: To `[COMPLETED]` after `/merge` submits the PR; back to `[IMPLEMENTING]` if
+**Valid Transitions**: To `[COMPLETED]` after `/slice` submits the PR; back to `[IMPLEMENTING]` if
 PR review finds issues (re-dispatch).
 
 **Confirmed unaffected by the consent-gated push mechanism** (`rules/pr-prohibition.md`'s
@@ -390,7 +390,7 @@ agent contract states the mechanism.
 | `[PLANNING]` | `planning` | Planning in progress |
 | `[PLANNED]` | `planned` | Plan created |
 | `[IMPLEMENTING]` | `implementing` | Implementation in progress |
-| `[PR READY]` | `pr_ready` | `task_type == "pr"` only; implementation complete, awaiting `/merge` |
+| `[PR READY]` | `pr_ready` | `task_type == "pr"` only; implementation complete, awaiting `/slice` |
 | `[COMPLETED]` | `completed` | Task fully completed |
 | `[PARTIAL]` | `partial` | Implementation partially complete |
 | `[BLOCKED]` | `blocked` | Task blocked |

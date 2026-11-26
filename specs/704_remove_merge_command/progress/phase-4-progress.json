@@ -1,0 +1,18 @@
+{
+  "phase": 4,
+  "phase_name": "Rename the command in rules and context records",
+  "started_at": "2026-11-26T21:40:00Z",
+  "last_updated": "2026-11-26T21:55:00Z",
+  "objectives": [
+    {"id": 1, "description": "pr-prohibition.md: rename /merge to /slice at all five sites, substance unchanged", "status": "done", "files_touched": ["agent-system/extensions/core/rules/pr-prohibition.md"]},
+    {"id": 2, "description": "state-management.md: rename the one transition-diagram line", "status": "done", "files_touched": ["agent-system/extensions/core/rules/state-management.md"]},
+    {"id": 3, "description": "status-markers.md: rename three [PR READY] mentions", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/status-markers.md"]},
+    {"id": 4, "description": "state-management-schema.md: rename two strings in illustrative JSON example", "status": "done", "files_touched": ["agent-system/extensions/core/context/reference/state-management-schema.md"]},
+    {"id": 5, "description": "Line-count-neutral verification (wc -l) and generate-context-line-counts.sh --check", "status": "done", "note": "status-markers.md 601->601, state-management-schema.md 814->814, git-safety.md 706->706 (Phase 3's file, re-confirmed). --check: 608 entries, 608 exact, 0 mismatch -- CHECK PASSED, matching plan-time baseline exactly. No index-entries.json write needed.", "files_touched": []},
+    {"id": 6, "description": "verify-touched.sh Tier Justification over the five Files-to-modify paths", "status": "done", "note": "12 suites resolved, 12 passed, 0 failed, 0 NEW -- matches plan's predicted 12-suite count exactly.", "files_touched": []}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

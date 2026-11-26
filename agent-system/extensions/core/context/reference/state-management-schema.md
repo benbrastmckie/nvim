@@ -754,10 +754,10 @@ write "specs/${padded_num}_${slug}/reports/01_research-findings.md"
     {
       "type": "implementation",
       "path": ".claude/commands/merge.md",
-      "summary": "Unified /merge command with GitHub/GitLab detection"
+      "summary": "Unified /slice command with GitHub/GitLab detection"
     }
   ],
-  "completion_summary": "Created /merge command with platform auto-detection."
+  "completion_summary": "Created /slice command with platform auto-detection."
 }
 ```
 

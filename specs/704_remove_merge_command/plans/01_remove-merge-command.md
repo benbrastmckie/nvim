@@ -339,39 +339,44 @@ suite's at 177-188 — all re-measured 2026-11-26. Confirm each line number with
 
 ---
 
-### Phase 4: Rename the command in rules and context records [NOT STARTED]
+### Phase 4: Rename the command in rules and context records [COMPLETED]
 
 **Goal**: The rules and context records that name `/merge` as the user-invoked PR step name
 `/slice` instead, with their prohibitions and transition semantics textually unchanged, and the
 generated `line_count` surface reconciled.
 
 **Tasks**:
-- [ ] `rules/pr-prohibition.md`: rename `/merge` to `/slice` at all five sites — the `why-eager`
+- [x] `rules/pr-prohibition.md`: rename `/merge` to `/slice` at all five sites — the `why-eager`
       HTML comment (line 5), the `### 3. Autonomous /merge Invocation` heading (38), the two
       sentences under it (40), the required-behavior step (48), and the closing sentence (50).
-      Change nothing else: the rule binds unamended in substance.
-- [ ] `rules/state-management.md:58`: rename the one ASCII-diagram line
-      `[PR READY] -> [COMPLETED] (after /merge PR submission)`.
-- [ ] `context/standards/status-markers.md:114`, `:118`, `:393`: rename the three `[PR READY]`-tied
-      mentions.
-- [ ] `context/reference/state-management-schema.md:757` and `:760`: rename the two `/merge`
+      Change nothing else: the rule binds unamended in substance. *(completed)*
+- [x] `rules/state-management.md:58`: rename the one ASCII-diagram line
+      `[PR READY] -> [COMPLETED] (after /merge PR submission)`. *(completed)*
+- [x] `context/standards/status-markers.md:114`, `:118`, `:393`: rename the three `[PR READY]`-tied
+      mentions. *(completed)*
+- [x] `context/reference/state-management-schema.md:757` and `:760`: rename the two `/merge`
       strings inside the illustrative "Completed Meta Task" JSON example. This is fabricated
       demonstration data, not a real archived task, so the rename keeps the example from citing a
-      deleted feature.
-- [ ] Keep every edit above an in-place token swap: `/merge` and `/slice` differ in length, so
+      deleted feature. *(completed: the illustrative `.claude/commands/merge.md` path string on
+      the line just above was left untouched -- it is a fixture-data filename, not an anchored
+      `/merge` command hit, and the task names only these two strings)*
+- [x] Keep every edit above an in-place token swap: `/merge` and `/slice` differ in length, so
       re-wrapping a line is the one thing that can move a line count. Run `wc -l` on
       `context/standards/status-markers.md`,
       `context/reference/state-management-schema.md` and
-      `context/standards/git-safety.md` (Phase 3's file) before and after.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --check`. The DEPLOYED copy is
+      `context/standards/git-safety.md` (Phase 3's file) before and after. *(completed: 601, 814,
+      706 before and after -- all three unchanged)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --check`. The DEPLOYED copy is
       required: the source-store copy refuses to run with a "must run from a deployed scripts/
       tree" error, even though the script reads and writes the SOURCE `index-entries.json`. No
-      redeploy is needed first. Baseline at plan time was 608/608 exact.
-- [ ] If the check reports any mismatch for a file this task touched, run
+      redeploy is needed first. Baseline at plan time was 608/608 exact. *(completed: 608
+      entries, 608 exact, 0 mismatch, 0 null, 0 missing source -- CHECK PASSED)*
+- [x] If the check reports any mismatch for a file this task touched, run
       `bash .claude/scripts/generate-context-line-counts.sh --write` (which rewrites
       `agent-system/extensions/core/index-entries.json` surgically, line_count values only) and
       re-run `--check` until clean. `INDEX_TRUTH_GATE_MODE` defaults to `hard`, so a mismatch is a
-      commit-blocking doc-lint failure, not an advisory.
+      commit-blocking doc-lint failure, not an advisory. *(completed: not triggered -- no
+      mismatch, so index-entries.json needed no write)*
 
 **Timing**: 0.75 hours
 

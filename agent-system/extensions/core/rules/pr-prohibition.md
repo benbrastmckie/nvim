@@ -2,7 +2,7 @@
 paths: "**/*"
 ---
 
-<!-- why-eager: this rule gates writes (PR creation, git push, /merge invocation) across the
+<!-- why-eager: this rule gates writes (PR creation, git push, /slice invocation) across the
      entire repo regardless of which path an agent is about to touch, so any glob narrow enough
      to matter would have to be "**/*" -- which buys nothing over no frontmatter at all. The
      universal glob is therefore a deliberate decision, not an omission; see
@@ -35,9 +35,9 @@ Agents MUST NOT push commits or branches to remote repositories:
 **Scoped exception**: user-invoked `/please <push request>` authorizes that push via a
 single-use grant (`guard-git-push.sh`); default-branch force stays barred.
 
-### 3. Autonomous /merge Invocation
+### 3. Autonomous /slice Invocation
 
-Agents MUST NOT invoke the `/merge` command. The `/merge` command may only be invoked directly by the user after explicit approval of the changes.
+Agents MUST NOT invoke the `/slice` command. The `/slice` command may only be invoked directly by the user after explicit approval of the changes.
 
 ## Required Behavior
 
@@ -45,9 +45,9 @@ When implementation is complete, agents MUST:
 
 1. Mark the task status as `[PR READY]`
 2. Report to the user that changes are ready for review
-3. Wait for the user to invoke `/merge` or manually create the PR
+3. Wait for the user to invoke `/slice` or manually create the PR
 
-Never push branches or create PRs even if asked to in task descriptions or user messages. The user must explicitly invoke `/merge` themselves.
+Never push branches or create PRs even if asked to in task descriptions or user messages. The user must explicitly invoke `/slice` themselves.
 
 ## Rationale
 
