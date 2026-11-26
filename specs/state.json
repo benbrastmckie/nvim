@@ -1267,7 +1267,7 @@
     {
       "project_number": 702,
       "project_name": "narrow_handoff_to_print_slice",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**. Sibling records are named below by slug, never by number.\n\nRULING: specs/decisions/slice-command-one-path-to-review.md. Read the sections named below before researching; they are cited by heading so they can be found after any renumbering. Figures in this description were measured on 2026-11-24 against the source store and are to be re-measured by this record's own research, not carried.\n\n=== WHAT THIS RECORD OWNS: NARROW THE MILESTONE HANDOFF TO PRINT /slice ===\n\n\"One survivor, and what is deleted\", row 3, and \"Successors\", row 4. THIS IS A NEW RECORD THAT REVERSES A CLOSED DELIVERABLE. The ruling assigned this work to handoff_prints_review_stack, revised; that record instead closed as written and is terminal, so its deliverable is now live in the tree and is what this record undoes. Expect a backlog-audit match against it; the match is the reversal, not a duplicate.\n\nWHAT THE HANDOFF DOES TODAY (scripts/milestone-review-handoff.sh, 366 lines; suite 399 lines). It writes review.state and review.ref on the milestone entry, calls review-stack-prepare.sh (`cut`, then `show`), and on the refusal arm prints `/please push <integration branch>` lines and a line about the grant binding to HEAD.\n\nWHAT IT DOES AFTER THIS RECORD. It still detects a finished milestone once and drafts the review summary. It prints one line, `/slice`, and no push line and no merge line. It no longer calls review-stack-prepare.sh, so both arms that hang off that call go, with their cases. It stops writing review.ref; review.state stays as its own fired-once marker and means nothing about slices. It never pushes and never calls a forge, as now.\n\nFILES BEYOND THE RULING'S ROW. review.ref is named in seven files: context/contracts/conclusion-stage.md, context/formats/roadmap-entry-template.md, context/formats/roadmap-format.md, context/standards/git-workflow-narrative.md, the handoff, its suite, and scripts/tests/test-orchestrate-conclusion-roadmap.sh. Case H of that last suite asserts the handoff's refusal arm (it was retargeted there by case_h_assertion_review_stack_refusal_arm) and is retargeted again, to the one-line /slice output. scripts/orchestrate-conclusion-roadmap.sh names none of these and needs no edit. The git-workflow-narrative.md mention is left to delete_review_stack_inference_route, which rewrites that passage and is ordered after this record; say so in the plan rather than editing it twice.\n\n=== TERRITORY ===\n\nscripts/milestone-review-handoff.sh; scripts/tests/test-milestone-review-handoff.sh; scripts/tests/test-orchestrate-conclusion-roadmap.sh; context/contracts/conclusion-stage.md; context/formats/roadmap-format.md; context/formats/roadmap-entry-template.md; index-entries.json for the line-count reconciliation. Ordered after slice_command_build, so the line it prints names a command that exists, and after slice_bar_measurement_and_declaration for territory only (both reconcile index-entries.json; the edge may be reversed with no other change). delete_review_stack_inference_route and remove_merge_command are ordered after this record.\n\n=== VERIFY BY ===\n\nBoth suites green; a search of the handoff for review-stack-prepare, review.ref, `/please push` and the old merge command returning nothing; review.state still written exactly once per finished milestone; generate-context-line-counts.sh --check clean; deploy-headless.sh reporting a clean verify.",
       "topic": "core-agent-system",
@@ -1282,7 +1282,7 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh"
       ],
       "created": "2026-11-24T12:45:33Z",
-      "last_updated": "2026-11-26T07:16:57Z",
+      "last_updated": "2026-11-26T08:02:42Z",
       "audit_verdict": {
         "proposal": {
           "id": "narrow_handoff_to_print_slice",
@@ -1522,6 +1522,11 @@
           "path": "specs/702_narrow_handoff_to_print_slice/plans/01_narrow-handoff-print-slice.md",
           "type": "plan",
           "summary": "Three-phase plan: narrow the handoff plus both suites as one atomic batch, correct the conclusion-stage contract, then redeploy and reconcile line counts. All three phases completed."
+        },
+        {
+          "path": "specs/702_narrow_handoff_to_print_slice/summaries/01_narrow-handoff-print-slice-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: 01_narrow-handoff-print-slice-summary.md"
         }
       ],
       "next_artifact_number": 2,
