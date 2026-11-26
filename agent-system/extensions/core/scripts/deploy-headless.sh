@@ -27,9 +27,15 @@
 #                        before this flag existed). The extension manager has no plugin
 #                        dependency, so `manager.load`/`manager.resync_all` need nothing from
 #                        init.lua or lazy.nvim -- confirmed by a direct probe into a scratch
-#                        clone before this flag was added. This flag is threaded through to the
-#                        inline `verify-deploy.sh` call below (its own `--minimal-init DIR` --
-#                        see that script's header for its two nvim call sites).
+#                        clone before this flag was added. DIR is ALSO threaded through to the
+#                        extension manager's own `ext_config.claude(global_dir)` call at both of
+#                        this script's nvim invocations below: absent the flag, `global_dir` is
+#                        omitted and the manager falls back to its own `~/.config/nvim` default,
+#                        which only coincides with an arbitrary checkout when `$HOME` happens to
+#                        match -- exactly the gap this flag closes when it IS supplied. This flag
+#                        is threaded through to the inline `verify-deploy.sh` call below (its own
+#                        `--minimal-init DIR` -- see that script's header for its two nvim call
+#                        sites, which receive the identical `global_dir` treatment).
 #   --wipe               Full destructive sequence via `manager.wipe`: snapshot
 #                        settings.json/settings.local.json/.syncprotect-listed paths -> `rm -rf
 #                        .claude` -> reload every formerly-active extension -> restore the
@@ -393,14 +399,25 @@ main() {
     NVIM_ARGS+=(--clean --cmd "set rtp+=${MINIMAL_INIT_DIR}")
   fi
 
+  # GLOBAL_DIR_ARG: the Lua argument spliced into ext_config.claude(...) below. Empty when
+  # MINIMAL_INIT_DIR is empty, so the emitted call is the bare `ext_config.claude()` -- NEVER an
+  # empty Lua string literal (`''`), since config.lua's `global_dir or vim.fn.expand(...)` treats
+  # `''` as truthy and would silently redirect discovery to the process's cwd-relative root.
+  # Otherwise a complete single-quoted Lua string literal naming MINIMAL_INIT_DIR, mirroring the
+  # existing `project_dir = '${TARGET}'` splice convention already used in both calls below.
+  local GLOBAL_DIR_ARG=""
+  if [ -n "$MINIMAL_INIT_DIR" ]; then
+    GLOBAL_DIR_ARG="'${MINIMAL_INIT_DIR}'"
+  fi
+
   local output
   if [ "$WIPE" = "true" ]; then
     output=$(cd "$TARGET" && "${NVIM_ARGS[@]}" \
-      -c "lua local ok1, ext_config = pcall(require, '${EXT_CONFIG_MODULE}'); local ok2, ext_init = pcall(require, '${EXT_INIT_MODULE}'); if not (ok1 and ok2) then print('DEPLOY_ERROR require: ' .. tostring(ok1 and ext_init or ext_config)) else local manager = ext_init.create(ext_config.claude()); local pok, wok, result = pcall(manager.wipe, {project_dir = '${TARGET}'}); if not pok then print('DEPLOY_ERROR call: ' .. tostring(wok)) elseif not wok then print('DEPLOY_ERROR wipe-refused: ' .. tostring(result)) elseif #result.failed > 0 then local msgs = {}; for _, f in ipairs(result.failed) do table.insert(msgs, f.name .. ': ' .. tostring(f.error)) end; print('DEPLOY_ERROR wipe-partial: ' .. table.concat(msgs, '; ')) else print('DEPLOY_COUNT=' .. tostring(#result.loaded)) end end" \
+      -c "lua local ok1, ext_config = pcall(require, '${EXT_CONFIG_MODULE}'); local ok2, ext_init = pcall(require, '${EXT_INIT_MODULE}'); if not (ok1 and ok2) then print('DEPLOY_ERROR require: ' .. tostring(ok1 and ext_init or ext_config)) else local manager = ext_init.create(ext_config.claude(${GLOBAL_DIR_ARG})); local pok, wok, result = pcall(manager.wipe, {project_dir = '${TARGET}'}); if not pok then print('DEPLOY_ERROR call: ' .. tostring(wok)) elseif not wok then print('DEPLOY_ERROR wipe-refused: ' .. tostring(result)) elseif #result.failed > 0 then local msgs = {}; for _, f in ipairs(result.failed) do table.insert(msgs, f.name .. ': ' .. tostring(f.error)) end; print('DEPLOY_ERROR wipe-partial: ' .. table.concat(msgs, '; ')) else print('DEPLOY_COUNT=' .. tostring(#result.loaded)) end end" \
       -c "qa!" 2>&1) || true
   else
     output=$(cd "$TARGET" && "${NVIM_ARGS[@]}" \
-      -c "lua local ok1, ext_config = pcall(require, '${EXT_CONFIG_MODULE}'); local ok2, ext_init = pcall(require, '${EXT_INIT_MODULE}'); if not (ok1 and ok2) then print('DEPLOY_ERROR require: ' .. tostring(ok1 and ext_init or ext_config)) else local manager = ext_init.create(ext_config.claude()); local bok, bsucc, berr = pcall(manager.load, 'core', {confirm = false, force = true, project_dir = '${TARGET}'}); if not bok then print('DEPLOY_ERROR bootstrap-call: ' .. tostring(bsucc)) elseif not bsucc then print('DEPLOY_ERROR bootstrap: ' .. tostring(berr)) else local rok, result = pcall(manager.resync_all, {project_dir = '${TARGET}'}); if not rok then print('DEPLOY_ERROR resync-call: ' .. tostring(result)) elseif #result.failed > 0 then local msgs = {}; for _, f in ipairs(result.failed) do table.insert(msgs, f.name .. ': ' .. tostring(f.error)) end; print('DEPLOY_ERROR resync-partial: ' .. table.concat(msgs, '; ')) else print('DEPLOY_COUNT=' .. tostring(#result.succeeded)) end end end" \
+      -c "lua local ok1, ext_config = pcall(require, '${EXT_CONFIG_MODULE}'); local ok2, ext_init = pcall(require, '${EXT_INIT_MODULE}'); if not (ok1 and ok2) then print('DEPLOY_ERROR require: ' .. tostring(ok1 and ext_init or ext_config)) else local manager = ext_init.create(ext_config.claude(${GLOBAL_DIR_ARG})); local bok, bsucc, berr = pcall(manager.load, 'core', {confirm = false, force = true, project_dir = '${TARGET}'}); if not bok then print('DEPLOY_ERROR bootstrap-call: ' .. tostring(bsucc)) elseif not bsucc then print('DEPLOY_ERROR bootstrap: ' .. tostring(berr)) else local rok, result = pcall(manager.resync_all, {project_dir = '${TARGET}'}); if not rok then print('DEPLOY_ERROR resync-call: ' .. tostring(result)) elseif #result.failed > 0 then local msgs = {}; for _, f in ipairs(result.failed) do table.insert(msgs, f.name .. ': ' .. tostring(f.error)) end; print('DEPLOY_ERROR resync-partial: ' .. table.concat(msgs, '; ')) else print('DEPLOY_COUNT=' .. tostring(#result.succeeded)) end end end" \
       -c "qa!" 2>&1) || true
   fi
 

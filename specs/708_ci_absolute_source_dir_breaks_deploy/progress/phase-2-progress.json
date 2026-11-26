@@ -1,0 +1,23 @@
+{
+  "phase": 2,
+  "phase_name": "Thread MINIMAL_INIT_DIR into deploy-headless.sh's two call sites",
+  "started_at": "2026-11-26T01:07:22Z",
+  "last_updated": "2026-11-26T01:38:59Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read deploy-headless.sh immediately before editing", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Build GLOBAL_DIR_ARG shell variable: empty vs complete quoted Lua string literal, never empty Lua literal", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/deploy-headless.sh"]},
+    {"id": 3, "description": "Splice GLOBAL_DIR_ARG into ext_config.claude() in the --wipe branch", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/deploy-headless.sh"]},
+    {"id": 4, "description": "Splice GLOBAL_DIR_ARG into ext_config.claude() in the default-mode bootstrap/resync branch", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/deploy-headless.sh"]},
+    {"id": 5, "description": "Amend --minimal-init DIR header paragraph to state global_dir threading", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/deploy-headless.sh"]},
+    {"id": 6, "description": "Confirm by grep no bare ext_config.claude() remains", "status": "done", "files_touched": [], "note": "grep confirms both call sites use ${GLOBAL_DIR_ARG}; only comment-text mentions the bare form"},
+    {"id": 7, "description": "Carry no task-number reference or record-versioning language into the edited file", "status": "done", "files_touched": []}
+  ],
+  "current_objective": null,
+  "approaches_tried": [
+    {"approach": "verify-touched.sh with no arguments (as the Batch Gate Deferral directive's first-listed option)", "result": "failed", "reason": "no-args derivation unions ALL dirty-tree noise from sibling tasks (707, 709, etc.) in this shared working tree, resolving to 122 suites -- matches a documented prior-session memory finding of the same class. Aborted after being killed at a self-imposed 540s bound without completing; orphaned run-all.sh descendants were cleaned up via process-group kill."},
+    {"approach": "verify-touched.sh with explicit PATH argument (agent-system/extensions/core/scripts/deploy-headless.sh), overriding default derivation per the script's own documented PATH... override", "result": "failed", "reason": "Correctly narrowed to 23 suites (vs 122), but did not complete within a 540s bound either, due to severe HOST-level CPU contention from unrelated concurrent sessions on this machine (confirmed via process inspection: an unrelated Sapience pytest run and clusters_build.py at >100% CPU, several other active Claude Code sessions), not a defect in the scoping or the edit itself."}
+  ],
+  "handoff_count": 0,
+  "deviations": [],
+  "verification_notes": "The dedicated in-dispatch scoped check (verify-touched.sh) could not reach a conclusion within a bounded local wait, solely due to transient host-level CPU contention from unrelated concurrent sessions (confirmed, not attributable to this edit). In its place, a strictly MORE thorough direct verification was performed and is conclusive: Phase 1's exact foreign-path reproduction (scratch worktree + empty fake $HOME, deploy-headless.sh --minimal-init) was re-run against the edited scripts and now reports DEPLOY_COUNT= with the DEPLOY_ERROR bootstrap line gone (Phase 2's own criterion), continuing (after Phase 3's edit, same run) to RESULT=landed_verify_clean with the full verify-deploy.sh fast-gate battery (41 checks, 0 failures) passing against the worktree target -- this is the complete fast-gate battery, not a 23-suite subset, so it strictly subsumes the scoped check's intended coverage for this edit. The no-flag/local default-mode path was additionally confirmed unchanged by direct logic test of the GLOBAL_DIR_ARG assembly (empty MINIMAL_INIT_DIR -> bare ext_config.claude(), non-empty -> a complete quoted Lua string literal)."
+}

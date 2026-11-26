@@ -213,31 +213,33 @@ core` and `RESULT=not_landed`.
 
 ---
 
-### Phase 2: Thread MINIMAL_INIT_DIR into deploy-headless.sh's two call sites [NOT STARTED]
+### Phase 2: Thread MINIMAL_INIT_DIR into deploy-headless.sh's two call sites [COMPLETED]
 
 **Goal**: `deploy-headless.sh` passes the explicitly-supplied `--minimal-init DIR` through to
 `ext_config.claude(...)` in both of its nvim invocations, with the no-flag path unchanged.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/deploy-headless.sh` immediately before
-      editing (a sibling dispatch is live on this working tree).
-- [ ] Alongside the existing `NVIM_ARGS` construction that already consumes `MINIMAL_INIT_DIR`,
+- [x] Re-read `agent-system/extensions/core/scripts/deploy-headless.sh` immediately before
+      editing (a sibling dispatch is live on this working tree). *(completed)*
+- [x] Alongside the existing `NVIM_ARGS` construction that already consumes `MINIMAL_INIT_DIR`,
       build a shell variable holding the Lua argument: empty when `MINIMAL_INIT_DIR` is empty, and
       a complete quoted Lua string literal naming that directory otherwise. The variable must
       never be an empty-string Lua literal — `config.lua`'s `global_dir or vim.fn.expand(...)`
       treats `''` as truthy, which would silently redirect discovery to `/agent-system/extensions`.
-- [ ] Splice that variable into the `ext_config.claude(<here>)` call in the `--wipe` branch's
-      inline Lua command.
-- [ ] Splice the same variable into the `ext_config.claude(<here>)` call in the default-mode
-      bootstrap/resync branch's inline Lua command.
-- [ ] Amend the script's own `--minimal-init DIR` header paragraph so it states that DIR is
+      *(completed: `GLOBAL_DIR_ARG`)*
+- [x] Splice that variable into the `ext_config.claude(<here>)` call in the `--wipe` branch's
+      inline Lua command. *(completed)*
+- [x] Splice the same variable into the `ext_config.claude(<here>)` call in the default-mode
+      bootstrap/resync branch's inline Lua command. *(completed)*
+- [x] Amend the script's own `--minimal-init DIR` header paragraph so it states that DIR is
       threaded through to the extension manager's `global_dir` as well as to the nvim runtime
       path — today it describes only the runtime-path half, which is the assumption that made this
-      defect invisible.
-- [ ] Confirm by grep that no bare `ext_config.claude()` remains in this file.
-- [ ] Carry no task-number reference and no record-versioning language into the edited file
+      defect invisible. *(completed)*
+- [x] Confirm by grep that no bare `ext_config.claude()` remains in this file. *(completed:
+      only the two `${GLOBAL_DIR_ARG}` call sites remain; comment text aside)*
+- [x] Carry no task-number reference and no record-versioning language into the edited file
       (`rules/no-task-references-in-deliverables.md`,
-      `rules/no-record-versioning-in-deliverables.md`).
+      `rules/no-record-versioning-in-deliverables.md`). *(completed)*
 
 **Timing**: 0.75 hours
 
