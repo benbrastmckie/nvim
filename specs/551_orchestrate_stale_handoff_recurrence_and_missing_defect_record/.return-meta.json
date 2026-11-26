@@ -1,29 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/plans/01_handoff-staleness-and-defect-recording.md",
-      "summary": "4-phase, 4.5-hour plan closing the eager stale-handoff recording (Item 1) and the unresolvable Signal B attribution (Item 2) on the orchestrate cycle-postflight detect-and-record surface."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 29,
   "metadata": {
-    "session_id": "sess_1795724032_e67c80_551",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 4.5,
-    "dependency_waves": [[1, 2], [3], [4]]
-  },
-  "memory_candidates": [
-    {
-      "content": "A defect detector whose finding is tied to a RECOVERABLE outcome must defer its durable record until the recovery path has run and failed, not record eagerly at detection. orchestrate-cycle-postflight.sh demonstrates both postures in one file: the absent-handoff arm records nothing when orchestrate-recover-outcome.sh succeeds, while the mtime-staleness and dispatch_seq-mismatch gates record before recovery is reached. Because .orchestrator-handoff.json is deliberately never deleted and is read forward across cycles by orchestrate-build-dispatch.sh and orchestrate-cycle-plan.sh, a present-but-stale handoff is the NORMAL inter-cycle state, so the eager gates manufacture a durable defect row on healthy runs. The corollary for any recurrence count drawn from specs/events.jsonl: an eagerly-recording detector OVERcounts while a detector whose recorder can silently refuse UNDERcounts, so a raw class count is not a proxy for how often the underlying writer is broken.",
-      "category": "PATTERN",
-      "source_artifact": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/plans/01_handoff-staleness-and-defect-recording.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["defect-recording", "record-after-recovery", "orchestrate-cycle-postflight", "handoff-staleness", "recurrence-count"]
-    }
-  ],
-  "dispatch_seq": 26
+    "session_id": "sess_1795724032_e67c80",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

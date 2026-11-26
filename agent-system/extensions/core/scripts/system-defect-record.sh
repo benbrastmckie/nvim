@@ -9,7 +9,8 @@
 # Usage:
 #   system-defect-record.sh --defect-class CLASS --detecting-site SITE --message "..." \
 #     (--attributed-path PATH | --dispatched-agent NAME) \
-#     [--attributed-path PATH] [--dispatched-agent NAME] [--task N] [--session SESSION_ID] \
+#     [--attributed-path PATH] [--dispatched-agent NAME] [--attributed-path-fallback PATH] \
+#     [--task N] [--session SESSION_ID] \
 #     [--cwd PATH] [--cc-session-id VALUE] [--extra-detail-json '{...}']
 #
 # Required:
@@ -20,20 +21,31 @@
 #                           "skill-orchestrate/SKILL.md:cycle-postflight-tier-c").
 #   --message "..."        Short human-readable one-line summary.
 #   --attributed-path / --dispatched-agent
-#                           At least one is required (Signal B attribution). When both are given,
-#                           --attributed-path wins. --attributed-path may be a deploy path
-#                           (.claude/X or .claude/extensions/<ext>/X) -- it is transformed to its
-#                           source-store equivalent automatically. --dispatched-agent NAME is
-#                           resolved mechanically to agent-system/extensions/<ext>/agents/<NAME>.md,
-#                           first by globbing a local source store, then (only when the glob finds
-#                           nothing -- e.g. in a deploy consumer with no agent-system/ subtree of
-#                           its own) by looking up each extension's source_dir in
-#                           .claude-extensions.json and checking for the agent file there. Both
-#                           routes emit the identical agent-system/extensions/<ext>/agents/<NAME>.md
-#                           string; first match wins when more than one extension ships a
-#                           same-named agent.
+#                           At least one is required (Signal B attribution). Precedence when more
+#                           than one resolves: --attributed-path > --dispatched-agent (glob route,
+#                           then the extensions-manifest route) > --attributed-path-fallback (see
+#                           below). --attributed-path may be a deploy path (.claude/X or
+#                           .claude/extensions/<ext>/X) -- it is transformed to its source-store
+#                           equivalent automatically. --dispatched-agent NAME is resolved
+#                           mechanically to agent-system/extensions/<ext>/agents/<NAME>.md, first by
+#                           globbing a local source store, then (only when the glob finds nothing --
+#                           e.g. in a deploy consumer with no agent-system/ subtree of its own) by
+#                           looking up each extension's source_dir in .claude-extensions.json and
+#                           checking for the agent file there. Both routes emit the identical
+#                           agent-system/extensions/<ext>/agents/<NAME>.md string; first match wins
+#                           when more than one extension ships a same-named agent.
 #
 # Optional:
+#   --attributed-path-fallback PATH
+#                           Last-resort Signal B attribution, consulted ONLY after --attributed-path
+#                           was absent and --dispatched-agent (both its routes) failed to resolve.
+#                           Never a primary Signal B source on its own -- supplying only this flag
+#                           still trips the "at least one of --attributed-path or --dispatched-agent
+#                           is required" error. Lets a caller guarantee resolution (never refused for
+#                           want of attribution) while still preferring per-agent attribution
+#                           wherever either resolution route can supply it, so attribution fidelity
+#                           can only improve, never degrade, relative to a caller that passes
+#                           --dispatched-agent alone.
 #   --task N                Bare (unpadded) task/project number, threaded through to
 #                            events-append.sh unchanged.
 #   --session SESSION_ID    sess_{timestamp}_{random} value. When absent, one is synthesized
@@ -90,7 +102,8 @@ usage() {
   cat >&2 <<'USAGE'
 Usage: system-defect-record.sh --defect-class CLASS --detecting-site SITE --message "..." \
   (--attributed-path PATH | --dispatched-agent NAME) \
-  [--attributed-path PATH] [--dispatched-agent NAME] [--task N] [--session SESSION_ID] \
+  [--attributed-path PATH] [--dispatched-agent NAME] [--attributed-path-fallback PATH] \
+  [--task N] [--session SESSION_ID] \
   [--cwd PATH] [--cc-session-id VALUE] [--extra-detail-json '{...}']
 
 Required:
@@ -105,9 +118,16 @@ Required:
   --detecting-site SITE   Free-text identifying the call site
   --message "..."         Short human-readable one-line summary
   --attributed-path PATH / --dispatched-agent NAME
-                          At least one is required (Signal B attribution)
+                          At least one is required (Signal B attribution). Precedence:
+                          --attributed-path > --dispatched-agent (glob, then manifest) >
+                          --attributed-path-fallback.
 
 Optional:
+  --attributed-path-fallback PATH
+                             Last-resort Signal B attribution, consulted only after
+                             --attributed-path is absent and --dispatched-agent (both routes)
+                             fails to resolve. Alone, it does NOT satisfy the "at least one of
+                             --attributed-path or --dispatched-agent is required" rule.
   --task N                 Bare (unpadded) task/project number
   --session SESSION_ID     sess_{timestamp}_{random} value (synthesized when absent -- see D5)
   --cwd PATH                Invoking working directory (provenance only)
@@ -127,6 +147,7 @@ detecting_site=""
 message=""
 attributed_path_arg=""
 dispatched_agent_arg=""
+attributed_path_fallback_arg=""
 task_arg=""
 session_arg=""
 cwd_arg=""
@@ -144,6 +165,7 @@ while [ $# -gt 0 ]; do
     --message) message="${2:-}"; shift 2 ;;
     --attributed-path) attributed_path_arg="${2:-}"; shift 2 ;;
     --dispatched-agent) dispatched_agent_arg="${2:-}"; shift 2 ;;
+    --attributed-path-fallback) attributed_path_fallback_arg="${2:-}"; shift 2 ;;
     --task) task_arg="${2:-}"; shift 2 ;;
     --session) session_arg="${2:-}"; shift 2 ;;
     --cwd) cwd_arg="${2:-}"; shift 2 ;;
@@ -269,6 +291,15 @@ elif [ -n "$dispatched_agent_arg" ]; then
   else
     resolved_path="$(resolve_agent_via_extensions_manifest "$dispatched_agent_arg")"
   fi
+fi
+
+# Last-resort fallback: consulted only after --attributed-path was absent and --dispatched-agent
+# (glob route, then the extensions-manifest route) both failed to resolve. Never a primary Signal
+# B source on its own -- the required-arguments check above already refuses a call that supplies
+# only this flag. Precedence: --attributed-path > --dispatched-agent (glob, then manifest) >
+# --attributed-path-fallback.
+if [ -z "$resolved_path" ] && [ -n "$attributed_path_fallback_arg" ]; then
+  resolved_path="$(transform_deploy_to_source "$attributed_path_fallback_arg")"
 fi
 
 case "$resolved_path" in

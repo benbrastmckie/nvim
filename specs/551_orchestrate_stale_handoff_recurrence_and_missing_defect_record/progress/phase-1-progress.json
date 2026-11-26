@@ -1,0 +1,18 @@
+{
+  "phase": 1,
+  "phase_name": "Last-Resort Attribution Fallback on the Recorder",
+  "started_at": "2026-11-26T00:00:00Z",
+  "last_updated": "2026-11-26T00:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Add attributed_path_fallback_arg local and --attributed-path-fallback arg loop arm", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/system-defect-record.sh"]},
+    {"id": 2, "description": "Leave required-arguments check unchanged (fallback alone insufficient)", "status": "done", "files_touched": []},
+    {"id": 3, "description": "Apply fallback resolution after dispatched-agent routes fail", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/system-defect-record.sh"]},
+    {"id": 4, "description": "Update header Usage/Optional docs with three-level precedence", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/system-defect-record.sh"]},
+    {"id": 5, "description": "Add fixtures (e)(f)(g) to test-system-defect-record-signal-b.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-system-defect-record-signal-b.sh"]},
+    {"id": 6, "description": "Confirm existing cases (a)-(d) still pass", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "notes": "test-system-defect-record-signal-b.sh: 19/19 PASS (a)-(g). The plan's literal verification command `system-defect-record.sh --attributed-path-fallback x` (no other args) hits the pre-existing defect-class/detecting-site/message required-field check before reaching the Signal B check -- this is unchanged pre-existing behavior, not a regression from this phase's edit. Fixture (g) supplies the other required fields and confirms the exact unchanged Signal B error message, which is the authoritative check of this phase's goal."
+}

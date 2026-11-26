@@ -1,7 +1,7 @@
 # Implementation Plan: Task #551
 
 - **Task**: 551 - orchestrate_stale_handoff_recurrence_and_missing_defect_record
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.5 hours
 - **Dependencies**: None (file_scope deliberately disjoint from task 834's)
 - **Research Inputs**: specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/reports/01_handoff_staleness_and_missing_defect_record.md
@@ -210,7 +210,7 @@ needs Phase 1's flag to exist and edits the same two files Phase 2 does, so it w
 
 ---
 
-### Phase 1: Last-Resort Attribution Fallback on the Recorder [NOT STARTED]
+### Phase 1: Last-Resort Attribution Fallback on the Recorder [COMPLETED]
 
 **Goal**: give `system-defect-record.sh` an additive `--attributed-path-fallback PATH` consulted
 only after both existing agent-resolution routes have failed, so a caller can guarantee Signal B
@@ -218,23 +218,23 @@ resolution without overriding per-agent attribution.
 
 **Tasks**:
 
-- [ ] Add an `attributed_path_fallback_arg=""` local alongside the other argument locals, and an
+- [x] Add an `attributed_path_fallback_arg=""` local alongside the other argument locals, and an
       `--attributed-path-fallback) attributed_path_fallback_arg="${2:-}"; shift 2 ;;` arm to the
       argument loop.
-- [ ] Leave the existing required-arguments check unchanged: the fallback alone must NOT satisfy
+- [x] Leave the existing required-arguments check unchanged: the fallback alone must NOT satisfy
       "at least one of `--attributed-path` or `--dispatched-agent` is required". It is a fallback,
       never a primary Signal B source — a caller supplying only the fallback still gets the
       existing usage error.
-- [ ] In the resolution block, after the `--dispatched-agent` branch (glob route, then
+- [x] In the resolution block, after the `--dispatched-agent` branch (glob route, then
       `resolve_agent_via_extensions_manifest`) leaves `resolved_path` empty, apply
       `resolved_path="$(transform_deploy_to_source "$attributed_path_fallback_arg")"` when the
       fallback is non-empty. The existing `case "$resolved_path" in agent-system/extensions/*)`
       refusal arm stays exactly as written and still refuses when the fallback itself does not
       resolve under `agent-system/extensions/**`.
-- [ ] Update the script's own header block: add the flag to the `Usage:` synopsis and to the
+- [x] Update the script's own header block: add the flag to the `Usage:` synopsis and to the
       `Optional:` list, stating the full precedence explicitly —
       `--attributed-path` > `--dispatched-agent` (glob, then manifest) > `--attributed-path-fallback`.
-- [ ] Add three fixtures to `scripts/tests/test-system-defect-record-signal-b.sh`, in the same
+- [x] Add three fixtures to `scripts/tests/test-system-defect-record-signal-b.sh`, in the same
       self-contained `<workdir>/<case>/.claude/scripts/` shape and proven the same way (via the
       recursion-guard echo, not an event write) as its existing cases (a)-(d):
       - (e) `--dispatched-agent` unresolvable by both routes (no local `agent-system/` subtree, no
@@ -244,7 +244,7 @@ resolution without overriding per-agent attribution.
         agent file, the fallback is ignored; this is the no-fidelity-loss negative control for D1.
       - (g) `--attributed-path-fallback` alone, with neither `--attributed-path` nor
         `--dispatched-agent` → unchanged usage error.
-- [ ] Confirm existing cases (a)-(d) still pass unchanged, (d) in particular: a present-but-
+- [x] Confirm existing cases (a)-(d) still pass unchanged *(completed: all 19 assertions (a)-(g) PASS)*, (d) in particular: a present-but-
       unreachable `source_dir` with no fallback supplied must still exit 3 with the unchanged
       message.
 
@@ -273,7 +273,7 @@ resolution without overriding per-agent attribution.
 
 ---
 
-### Phase 2: Record the Stale/Mismatch Defect Only After Recovery Has Failed [NOT STARTED]
+### Phase 2: Record the Stale/Mismatch Defect Only After Recovery Has Failed [IN PROGRESS]
 
 **Goal**: relocate the `HANDOFF_STALE_OR_ABSENT` recording for the mtime-staleness and
 `dispatch_seq`-mismatch gates so it fires only once `orchestrate-recover-outcome.sh` has run and

@@ -35,6 +35,13 @@
 #       .claude-extensions.json -> identical resolved path to (a), proving no regression
 #   (d) refusal preserved: .claude-extensions.json present but core.source_dir unreachable, no
 #       agent file anywhere -> exit 3, unchanged message
+#   (e) --attributed-path-fallback rescues an unresolvable --dispatched-agent: no local
+#       agent-system/ subtree, no .claude-extensions.json -> resolves to the fallback path,
+#       exit 0, no exit-3 refusal
+#   (f) --attributed-path-fallback is ignored when --dispatched-agent resolves: no-fidelity-loss
+#       negative control for Decision D1 -- the agent file wins, the fallback path never appears
+#   (g) --attributed-path-fallback alone (no --attributed-path, no --dispatched-agent) does NOT
+#       satisfy the Signal B requirement -> unchanged usage error
 #
 # Exit codes: 0 -- all assertions PASS; 1 -- at least one assertion FAILED; 2 -- environment
 # error (the subject or a sibling dependency was not found at any candidate path).
@@ -226,6 +233,92 @@ if grep -qF "Signal B attribution unresolvable" <<< "$OUT_D" && \
   common_test_pass "(d) refusal preserved: unchanged refusal message"
 else
   common_test_fail "(d) refusal preserved: refusal message changed or missing" "$OUT_D"
+fi
+
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+# (e) --attributed-path-fallback rescues an unresolvable --dispatched-agent: no local
+#     agent-system/ subtree, no .claude-extensions.json -> resolves to the fallback path.
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+CASE_E="$WORKDIR/case_e"
+build_fixture "$CASE_E"
+# Deliberately no agent file anywhere and no .claude-extensions.json: both --dispatched-agent
+# routes must fail, forcing the fallback branch.
+FALLBACK_E="agent-system/extensions/core/scripts/fixture-fallback-probe-e.sh"
+write_critical_paths "$CASE_E" "$FALLBACK_E"
+
+OUT_E="$(bash "$CASE_E/.claude/scripts/system-defect-record.sh" \
+  --defect-class RECOVERY_DECLINED --detecting-site "test-signal-b" --message "fixture probe" \
+  --dispatched-agent "$AGENT_NAME" --attributed-path-fallback "$FALLBACK_E" 2>&1)"
+RC_E=$?
+if [[ "$RC_E" -eq 0 ]]; then
+  common_test_pass "(e) fallback rescue: exits 0 (no exit-3 refusal)"
+else
+  common_test_fail "(e) fallback rescue: expected exit 0, got $RC_E" "$OUT_E"
+fi
+if grep -qF "SUPPRESSED:recursion_guard" <<< "$OUT_E"; then
+  common_test_pass "(e) fallback rescue: recursion guard suppressed (resolution succeeded)"
+else
+  common_test_fail "(e) fallback rescue: recursion-guard suppression not observed" "$OUT_E"
+fi
+if grep -qF "'${FALLBACK_E}'" <<< "$OUT_E"; then
+  common_test_pass "(e) fallback rescue: resolved path quoted verbatim ($FALLBACK_E)"
+else
+  common_test_fail "(e) fallback rescue: resolved path not found verbatim in output" "$OUT_E"
+fi
+
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+# (f) --attributed-path-fallback is ignored when --dispatched-agent resolves: no-fidelity-loss
+#     negative control for Decision D1.
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+CASE_F="$WORKDIR/case_f"
+build_fixture "$CASE_F"
+mkdir -p "$CASE_F/agent-system/extensions/core/agents"
+echo "# fixture probe agent" > "$CASE_F/agent-system/extensions/core/agents/${AGENT_NAME}.md"
+EXPECTED_F="agent-system/extensions/core/agents/${AGENT_NAME}.md"
+write_critical_paths "$CASE_F" "$EXPECTED_F"
+DECOY_FALLBACK_F="agent-system/extensions/core/scripts/decoy-fallback-probe-f.sh"
+# Deliberately no .claude-extensions.json: the glob route alone must resolve the agent.
+
+OUT_F="$(bash "$CASE_F/.claude/scripts/system-defect-record.sh" \
+  --defect-class RECOVERY_DECLINED --detecting-site "test-signal-b" --message "fixture probe" \
+  --dispatched-agent "$AGENT_NAME" --attributed-path-fallback "$DECOY_FALLBACK_F" 2>&1)"
+RC_F=$?
+if [[ "$RC_F" -eq 0 ]]; then
+  common_test_pass "(f) fallback ignored: exits 0"
+else
+  common_test_fail "(f) fallback ignored: expected exit 0, got $RC_F" "$OUT_F"
+fi
+if grep -qF "'${EXPECTED_F}'" <<< "$OUT_F"; then
+  common_test_pass "(f) fallback ignored: resolved path is the agent file ($EXPECTED_F)"
+else
+  common_test_fail "(f) fallback ignored: resolved path did not name the agent file" "$OUT_F"
+fi
+if grep -qF "$DECOY_FALLBACK_F" <<< "$OUT_F"; then
+  common_test_fail "(f) fallback ignored: decoy fallback path leaked into output" "$OUT_F"
+else
+  common_test_pass "(f) fallback ignored: decoy fallback path never appears (no fidelity loss)"
+fi
+
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+# (g) --attributed-path-fallback alone (no --attributed-path, no --dispatched-agent) does NOT
+#     satisfy the Signal B requirement -> unchanged usage error.
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+CASE_G="$WORKDIR/case_g"
+build_fixture "$CASE_G"
+
+OUT_G="$(bash "$CASE_G/.claude/scripts/system-defect-record.sh" \
+  --defect-class RECOVERY_DECLINED --detecting-site "test-signal-b" --message "fixture probe" \
+  --attributed-path-fallback "agent-system/extensions/core/scripts/irrelevant.sh" 2>&1)"
+RC_G=$?
+if [[ "$RC_G" -ne 0 ]]; then
+  common_test_pass "(g) fallback alone: non-zero exit (usage error)"
+else
+  common_test_fail "(g) fallback alone: expected non-zero exit, got $RC_G" "$OUT_G"
+fi
+if grep -qF "error: at least one of --attributed-path or --dispatched-agent is required" <<< "$OUT_G"; then
+  common_test_pass "(g) fallback alone: unchanged usage-error message"
+else
+  common_test_fail "(g) fallback alone: usage-error message changed or missing" "$OUT_G"
 fi
 
 echo ""
