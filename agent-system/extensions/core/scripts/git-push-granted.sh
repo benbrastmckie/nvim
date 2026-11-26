@@ -16,7 +16,7 @@
 #   git-push-granted.sh --remote <name> --ref <branch-or-tag> [--force-with-lease] [--tag] \
 #       [--session <sid>] [--revoke] [--help]
 #
-# --revoke deletes every live grant and exits 0 (used by /merge and /tag cancel paths so a
+# --revoke deletes every live grant and exits 0 (used by /tag cancel paths so a
 # cancelled flow does not leave a live grant for the rest of the 600s window).
 #
 # Exit codes:

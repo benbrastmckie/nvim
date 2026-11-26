@@ -1,0 +1,22 @@
+{
+  "phase": 3,
+  "phase_name": "Narrow the push-grant mint-prefix set from four to three",
+  "started_at": "2026-11-26T20:30:00Z",
+  "last_updated": "2026-11-26T21:35:00Z",
+  "objectives": [
+    {"id": 1, "description": "please-grant.sh: delete /merge case branch, drop merge disjunct from shared mint arm, fix header/section-comment counts", "status": "done", "files_touched": ["agent-system/extensions/core/hooks/please-grant.sh"]},
+    {"id": 2, "description": "test-please-grant.sh: replace positive /merge mint assertions with negative zero-grant case; update section comment", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-please-grant.sh"]},
+    {"id": 3, "description": "test-guard-git-push.sh: genericize HEAD-resolution guard framing; repoint fixture mint source to pr", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-guard-git-push.sh"]},
+    {"id": 4, "description": "git-push-granted.sh: remove /merge from --revoke usage comment", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/git-push-granted.sh"]},
+    {"id": 5, "description": "validate-context-budgets.sh: swap /merge for /slice in dlc_direct_commands", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/validate-context-budgets.sh"]},
+    {"id": 6, "description": "git-safety.md: remove /merge from both prefix enumerations, line count unchanged", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/git-safety.md"]},
+    {"id": 7, "description": "Verify: suite green with new negative case, content greps clean, MINT_SOURCE grep clean, wc -l unchanged, verify-touched.sh green", "status": "done", "note": "run-all.sh --only test-please-grant.sh,test-guard-git-push.sh: 2/2 PASS. verify-touched.sh over all 6 files: SELECT 9/9 PASS + OWED-fallback 98/98 PASS, 0 NEW. A first verify-touched.sh attempt mistakenly passed a trailing '--jobs 1' flag (not a verify-touched.sh option), which triggered the OWED-fallback whole-tree sweep unexpectedly and surfaced a transient, non-reproducible NEW failure (test-lint-state-writer-boundary.sh) matching a previously-documented sibling-contention false-positive pattern (see memory-context). Re-run WITHOUT that flag produced a clean 9+98 result.", "files_touched": []}
+  ],
+  "current_objective": 7,
+  "approaches_tried": [
+    {"approach": "verify-touched.sh <6 files> --jobs 1", "result": "failed", "reason": "'--jobs 1' is not a verify-touched.sh argument; it got swept into the OWED-fallback full-tree sweep path and surfaced a transient, unrelated NEW failure"},
+    {"approach": "verify-touched.sh <6 files> (no extra flags), run via nohup+disown with kill -0 wait", "result": "succeeded", "reason": "Clean 9 SELECT + 98 OWED-fallback, all green, 0 NEW"}
+  ],
+  "handoff_count": 0,
+  "deviations": []
+}

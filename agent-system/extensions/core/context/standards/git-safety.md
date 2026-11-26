@@ -136,7 +136,7 @@ prompt-submission pipeline triggers. Verified empirically before this mechanism 
 that hook's header comment): a dispatched subagent never triggers it at all, and an inter-agent
 relayed message DOES trigger it in the receiving session but arrives wrapped in
 `<agent-message from="...">` tags — so the hook's strict, anchored prefix match (`/please`,
-`/merge`, `/tag`, `/pr` — never a substring search) can never be satisfied by a relayed message,
+`/tag`, `/pr` — never a substring search) can never be satisfied by a relayed message,
 even one whose inner text is itself a well-formed `/please` request.
 
 **The grant's single-use guarantee is NOT file-deletion alone.** `push-grant-lib.sh` additionally
@@ -158,7 +158,7 @@ no grant can ever authorize them.
 **Enforcement pair**: `hooks/guard-git-push.sh` blocks every un-granted `git push` and every
 direct write (`Write`/`Edit`/a redirecting `Bash` command) to the grant store or its key — the
 model has no channel into the one thing that must stay tamper-resistant. `scripts/
-git-push-granted.sh` is the explicit-argument wrapper the `/please` command (and `/merge`,
+git-push-granted.sh` is the explicit-argument wrapper the `/please` command (and
 `/tag`) actually invokes. `guard-destructive-git.sh` gained the identical grant check for local
 destructive classes (`reset_hard`, `clean_fd`, `checkout_discard`, `restore_discard`,
 `stash_drop`), inserted after its existing clean-tree and history-rewrite predicates and with NO

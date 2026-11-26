@@ -677,19 +677,19 @@ else
 fi
 
 # =====================================================================
-# /merge's own call site ("git push -u origin HEAD") must match a grant minted with REF=<branch
-# name> (what the /merge mint source produces) -- regression guard: HEAD resolution must land on
-# the same branch name the mint hook recorded, not the literal string "HEAD".
+# A push_branch grant whose REF is a branch name must match "git push -u origin HEAD" --
+# regression guard: HEAD resolution must land on the same branch name the mint hook recorded,
+# not the literal string "HEAD".
 # =====================================================================
 merge_repo="$(make_push_fixture)"
-mint_grant_in "$merge_repo" push_branch origin feature-x 0 "x" merge
+mint_grant_in "$merge_repo" push_branch origin feature-x 0 "x" pr
 merge_code="$(run_hook_in "$merge_repo" "git push -u origin HEAD")"
 merge_remaining="$(grant_count_in "$merge_repo")"
 rm -rf "$merge_repo"
 if [ "$merge_code" -eq 0 ] && [ "$merge_remaining" -eq 0 ]; then
-  common_test_pass "/merge call site: 'git push -u origin HEAD' matches a merge-sourced grant via HEAD resolution"
+  common_test_pass "branch-name-REF call site: 'git push -u origin HEAD' matches the grant via HEAD resolution"
 else
-  common_test_fail "/merge call site: expected exit=0 and grant consumed, got exit=$merge_code remaining=$merge_remaining"
+  common_test_fail "branch-name-REF call site: expected exit=0 and grant consumed, got exit=$merge_code remaining=$merge_remaining"
 fi
 
 # =====================================================================

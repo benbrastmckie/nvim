@@ -174,18 +174,16 @@ rm -rf "$repo"
 [ "$n" -eq 0 ] && common_test_pass "agent-relay-wrapped text: no grant minted (startswith-anchored match holds)" || common_test_fail "agent-relay-wrapped text: expected 0 grants, got $n"
 
 # =====================================================================
-# Mint-source cases: /merge, /tag, /pr mint from repo state
+# Mint-source cases: /tag, /pr mint from repo state
 # =====================================================================
-assert_mint_fields "mint-source: /merge" "/merge" push_branch origin feature-x 0
 assert_mint_fields "mint-source: /pr" "/pr" push_branch origin feature-x 0
 assert_mint_fields "mint-source: /tag" "/tag" push_tag origin "refs/tags/*" 0
 
 repo="$(make_fixture)"
 run_mint_in "$repo" "/merge" >/dev/null
-grant_file="$(grant_files_in "$repo" | head -n1)"
-mint_source="$(field_in "$grant_file" MINT_SOURCE)"
+n="$(grant_count_in "$repo")"
 rm -rf "$repo"
-[ "$mint_source" = "merge" ] && common_test_pass "mint-source: /merge grant's MINT_SOURCE=merge" || common_test_fail "mint-source: expected MINT_SOURCE=merge, got $mint_source"
+[ "$n" -eq 0 ] && common_test_pass "typed /merge mints no grant" || common_test_fail "typed /merge: expected 0 grants, got $n"
 
 # =====================================================================
 # At-most-one-live-grant: two mints leave exactly one grant file

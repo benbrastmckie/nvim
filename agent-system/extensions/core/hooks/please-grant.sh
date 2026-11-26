@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # please-grant.sh — UserPromptSubmit hook: the ONE tamper-resistant mint path for a push grant.
 #
-# Recognises exactly four literal prompt prefixes -- /please, /merge, /tag, /pr -- and mints
+# Recognises exactly three literal prompt prefixes -- /please, /tag, /pr -- and mints
 # nothing at all for any other prompt (including one that merely mentions "push" or "/please"
 # without being one). This is the mint path's whole security property: a UserPromptSubmit hook
 # fires only on this Claude Code session's own prompt-submission pipeline. Two facts verified
@@ -61,9 +61,6 @@ case "$STRIPPED" in
     MINT_SOURCE="please"
     REST="${STRIPPED#/please}"
     ;;
-  /merge|/merge[[:space:]]*)
-    MINT_SOURCE="merge"
-    ;;
   /tag|/tag[[:space:]]*)
     MINT_SOURCE="tag"
     ;;
@@ -71,16 +68,16 @@ case "$STRIPPED" in
     MINT_SOURCE="pr"
     ;;
   *)
-    # Covers both "doesn't start with any of the four prefixes" and an agent-relayed message
-    # wrapped in <agent-message ...> tags -- neither is one of our four prefixes, so this
+    # Covers both "doesn't start with any of the three prefixes" and an agent-relayed message
+    # wrapped in <agent-message ...> tags -- neither is one of our three prefixes, so this
     # branch is reached and the hook exits silently with no output and no grant, exactly as the
     # design requires.
     exit_ok
     ;;
 esac
 
-# --- /merge, /tag, /pr: mint from repo state at prompt time, no free-text parsing -----------
-if [ "$MINT_SOURCE" = "merge" ] || [ "$MINT_SOURCE" = "pr" ]; then
+# --- /tag, /pr: mint from repo state at prompt time, no free-text parsing -------------------
+if [ "$MINT_SOURCE" = "pr" ]; then
   ACTION_CLASS="push_branch"
   REMOTE="origin"
   REF="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" || REF=""

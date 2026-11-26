@@ -252,34 +252,34 @@ README.md` immediately before editing, since a sibling may have shifted line num
 
 ---
 
-### Phase 3: Narrow the push-grant mint-prefix set from four to three [NOT STARTED]
+### Phase 3: Narrow the push-grant mint-prefix set from four to three [COMPLETED]
 
 **Goal**: A typed `/merge` mints nothing; `/please`, `/tag`, `/pr` mint exactly as before; every
 prefix enumeration in prose and code reads three, not four.
 
 **Tasks**:
-- [ ] `hooks/please-grant.sh:64-66`: delete the `/merge|/merge[[:space:]]*)` case branch together
+- [x] `hooks/please-grant.sh:64-66`: delete the `/merge|/merge[[:space:]]*)` case branch together
       with its `MINT_SOURCE="merge"` assignment. `/please`, `/tag`, `/pr` and the `*)` silent-exit
-      branch are untouched.
-- [ ] `hooks/please-grant.sh:83`: remove ONLY the `[ "$MINT_SOURCE" = "merge" ] ||` disjunct,
+      branch are untouched. *(completed)*
+- [x] `hooks/please-grant.sh:83`: remove ONLY the `[ "$MINT_SOURCE" = "merge" ] ||` disjunct,
       leaving `if [ "$MINT_SOURCE" = "pr" ]; then`. Do NOT delete the arm — it is shared with
-      `/pr` and deleting it would break `/pr` minting (see Premise Re-Validation).
-- [ ] `hooks/please-grant.sh:82`: update the section comment `# --- /merge, /tag, /pr: mint from
-      repo state …` to name `/tag, /pr`.
-- [ ] `hooks/please-grant.sh:4`: change "Recognises exactly four literal prompt prefixes --
+      `/pr` and deleting it would break `/pr` minting (see Premise Re-Validation). *(completed)*
+- [x] `hooks/please-grant.sh:82`: update the section comment `# --- /merge, /tag, /pr: mint from
+      repo state …` to name `/tag, /pr`. *(completed)*
+- [x] `hooks/please-grant.sh:4`: change "Recognises exactly four literal prompt prefixes --
       /please, /merge, /tag, /pr" to three prefixes, `/please, /tag, /pr`. Leave the rest of the
-      header's empirical notes intact.
-- [ ] `scripts/tests/test-please-grant.sh:179`: delete the
+      header's empirical notes intact. *(completed: also fixed the matching "four prefixes" -> "three prefixes" wording in the `*)` branch's own comment, the file's only other count statement)*
+- [x] `scripts/tests/test-please-grant.sh:179`: delete the
       `assert_mint_fields "mint-source: /merge" "/merge" push_branch origin feature-x 0` call.
-      Keep the `/pr` and `/tag` calls below it unchanged.
-- [ ] `scripts/tests/test-please-grant.sh:183-188`: replace the `MINT_SOURCE=merge` block with a
+      Keep the `/pr` and `/tag` calls below it unchanged. *(completed)*
+- [x] `scripts/tests/test-please-grant.sh:183-188`: replace the `MINT_SOURCE=merge` block with a
       NEGATIVE case — mint into a fresh fixture with `run_mint_in "$repo" "/merge"`, then assert
       `grant_count_in "$repo"` is 0 and pass with a message naming "typed /merge mints no grant".
       This is the VERIFY BY suite case; the old positive assertion and the new negative one must
-      never coexist.
-- [ ] `scripts/tests/test-please-grant.sh:177`: update the section comment to name only `/tag` and
-      `/pr` as mint-from-repo-state cases.
-- [ ] `scripts/tests/test-guard-git-push.sh:679-693`: genericize, do not rename. The regression it
+      never coexist. *(completed)*
+- [x] `scripts/tests/test-please-grant.sh:177`: update the section comment to name only `/tag` and
+      `/pr` as mint-from-repo-state cases. *(completed)*
+- [x] `scripts/tests/test-guard-git-push.sh:679-693`: genericize, do not rename. The regression it
       guards (HEAD resolution landing on the branch name the mint hook recorded, not the literal
       "HEAD") is general-purpose and `/slice` has no equivalent caller — its pushes name the
       branch explicitly via `/please` — so writing `/slice` here would be false, and deleting the
@@ -288,21 +288,21 @@ prefix enumeration in prose and code reads three, not four.
       "a push_branch grant whose REF is a branch name". Change the fixture's final
       `mint_grant_in … "x" merge` argument to `pr`, a surviving mint source producing the same
       `push_branch`/branch-name-REF shape — first confirm `guard-git-push.sh` does not gate on
-      `MINT_SOURCE` values; if it does, keep the fixture's literal and note why.
-- [ ] `context/standards/git-safety.md:139` and `:161`: remove `/merge` from both prefix
+      `MINT_SOURCE` values; if it does, keep the fixture's literal and note why. *(completed: confirmed guard-git-push.sh has no MINT_SOURCE gating, so the pr-sourced fixture swap is safe)*
+- [x] `context/standards/git-safety.md:139` and `:161`: remove `/merge` from both prefix
       enumerations, leaving `/please`, `/tag`, `/pr` (line 139) and `/tag`, `/pr` as the wrapper's
       other callers (line 161). Do NOT substitute `/slice`: it is not a mint prefix. Keep this an
       in-line token removal that neither adds nor removes a line — run `wc -l` before and after
       and confirm the count is identical. If the count does change, say so in the progress note;
-      Phase 4 owns the `index-entries.json` reconciliation that covers it.
-- [ ] `scripts/git-push-granted.sh:19`: remove "/merge and" from the `--revoke` usage comment.
+      Phase 4 owns the `index-entries.json` reconciliation that covers it. *(completed: line 161's pre-existing text named only "/merge, /tag" -- no /pr was ever listed there -- so the edit removes "/merge" leaving "/tag", a pre-existing omission of /pr left as-is since fixing it would expand beyond this phase's scope. wc -l confirms 706 -> 706, unchanged)*
+- [x] `scripts/git-push-granted.sh:19`: remove "/merge and" from the `--revoke` usage comment.
       Permitted but not required while the line is open: the same comment's "/tag cancel paths"
       claim is already inaccurate (`commands/tag.md` has no `--revoke` call). Correcting it must
-      not expand beyond this one comment line.
-- [ ] `scripts/validate-context-budgets.sh:363`: in `dlc_direct_commands`, swap `"/merge"` for
+      not expand beyond this one comment line. *(completed: left the pre-existing /tag inaccuracy untouched, as permitted)*
+- [x] `scripts/validate-context-budgets.sh:363`: in `dlc_direct_commands`, swap `"/merge"` for
       `"/slice"`. This is the one list where substitution is correct — it enumerates commands no
       agent, skill, or lifecycle script invokes, which is true of `/slice` on the same grounds as
-      `/tag`.
+      `/tag`. *(completed)*
 
 **Timing**: 1.5 hours
 
