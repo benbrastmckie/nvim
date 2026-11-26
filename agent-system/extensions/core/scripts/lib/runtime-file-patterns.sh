@@ -8,7 +8,7 @@
 # exclusion list: it is a deliberately-tracked directory, never gitignored, and is NOT emitted
 # by runtime_specs_ignore_block() below -- no pattern in that function's output matches it today.
 #
-# Exports one canonical record per class member (28 total) consumed by BOTH mechanical
+# Exports one canonical record per class member (29 total) consumed by BOTH mechanical
 # consumers: the repo-wide lint (scripts/check-runtime-file-tracking.sh, Checks A and B) and the
 # two deploy-harness test fixtures that seed a scratch repo's .gitignore
 # (scripts/tests/test-deploy-orphans.sh, scripts/tests/test-deploy-propagation.sh). Neither
@@ -140,6 +140,16 @@
 # artifact, `working-progress-{ts}.patch`, is deliberately NOT a member of this class: unlike the
 # untracked-backup copy, the patch is the only record of a `--no-revert` snapshot's tracked-
 # change diff, so it stays durable and tracked-eligible by that script's own documented design.
+#
+# `plan-revised` (29th member) is `orchestrate-build-aux-dispatch.sh`'s plan-revision sentinel,
+# `specs/{NNN}_{slug}/.plan-revised.json`, read by every implementation agent under an explicit
+# `revised_at >= dispatch_start_ts` freshness gate (see
+# context/patterns/plan-revision-notification.md) -- the same structural shape as
+# `drift-inspection` above: a per-dispatch scratch file with no freshness gate hazard on a
+# git-restored copy (a stale sentinel is simply inert, never misread as fresh), no cross-cycle
+# reader, and no dedicated cleanup site. It joins this class through the same mechanism every
+# other member here does, found and closed by the working-tree-residue-disposition record (see
+# context/standards/working-tree-residue-disposition.md).
 
 declare -a RUNTIME_FILE_IDS=(
   "lock"
@@ -170,6 +180,7 @@ declare -a RUNTIME_FILE_IDS=(
   "gate-cache"
   "gate-lock"
   "untracked-backup"
+  "plan-revised"
 )
 
 # Exact gitignore pattern line for each member, as emitted by runtime_ignore_block().
@@ -202,6 +213,7 @@ declare -a RUNTIME_FILE_PATTERNS=(
   "**/.gate-cache/"
   "**/.gate-lock/"
   "**/untracked-backup-*/"
+  "**/.plan-revised.json"
 )
 
 # Check A representative probe path: a concrete file this pattern must `git check-ignore -q`.
@@ -238,6 +250,7 @@ declare -a RUNTIME_FILE_PROBES=(
   "specs/.gate-cache/gate4.json"
   "specs/.gate-lock/owner"
   "specs/000_probe/untracked-backup-0/marker.txt"
+  "specs/000_probe/.plan-revised.json"
 )
 
 # Check B tracked-file regex: `grep -E` pattern matched against `git ls-files` output. Any hit
@@ -272,6 +285,7 @@ declare -a RUNTIME_FILE_B_REGEX=(
   '/\\.gate-cache/'
   '/\\.gate-lock/'
   '/untracked-backup-[^/]+/'
+  '\.plan-revised\.json$'
 )
 
 # Directory-class flag ("1" or "0"): governs which `git rm` remediation form Check B prints for
@@ -283,10 +297,10 @@ declare -a RUNTIME_FILE_B_REGEX=(
 # suffix that cannot be a fixed literal -- see that function's own header for how it resolves a
 # glob-style basename against the hit's actual path segments.
 declare -a RUNTIME_FILE_IS_DIR=(
-  "1" "0" "0" "0" "0" "0" "0" "0" "0" "1" "0" "1" "1" "1" "1" "0" "0" "0" "0" "0" "1" "0" "1" "0" "0" "1" "1" "1"
+  "1" "0" "0" "0" "0" "0" "0" "0" "0" "1" "0" "1" "1" "1" "1" "0" "0" "0" "0" "0" "1" "0" "1" "0" "0" "1" "1" "1" "0"
 )
 declare -a RUNTIME_FILE_DIR_BASENAME=(
-  ".lock" "" "" "" "" "" "" "" "" ".sessions" "" ".dispatch" ".deploy-lock" ".scope-lock" ".commit-lock" "" "" "" "" "" "tmp" "" ".orchestration" "" "" ".gate-cache" ".gate-lock" "untracked-backup-*"
+  ".lock" "" "" "" "" "" "" "" "" ".sessions" "" ".dispatch" ".deploy-lock" ".scope-lock" ".commit-lock" "" "" "" "" "" "tmp" "" ".orchestration" "" "" ".gate-cache" ".gate-lock" "untracked-backup-*" ""
 )
 
 # ─── Accessors ──────────────────────────────────────────────────────────────────────────────────
@@ -323,7 +337,7 @@ HEADER_EOF
 }
 
 # runtime_specs_ignore_block
-# Emits the same 25-member class as runtime_ignore_block() above, but with every pattern
+# Emits the same 29-member class as runtime_ignore_block() above, but with every pattern
 # rewritten relative to `specs/` instead of the repo root, for a `specs/.gitignore` file (whose
 # patterns are matched relative to the directory the .gitignore file lives in, not the repo
 # root). MECHANICALLY DERIVED from RUNTIME_FILE_PATTERNS -- never a second hand-written literal
@@ -361,7 +375,7 @@ HEADER_EOF
 # Emits the fenced gitignore body for the repo-root-level managed block that
 # scripts/init-specs.sh writes when, and only when, nothing is tracked under `specs/` yet
 # (`git ls-files -- specs/` is empty). Unlike runtime_ignore_block() and
-# runtime_specs_ignore_block() above, this is not the 25-member ephemeral class: it is exactly
+# runtime_specs_ignore_block() above, this is not the 29-member ephemeral class: it is exactly
 # one pattern line, `/specs/`, that ignores the whole tree.
 #
 # WHY THE REPO ROOT: a `.gitignore` rule confined to `specs/.gitignore` cannot make

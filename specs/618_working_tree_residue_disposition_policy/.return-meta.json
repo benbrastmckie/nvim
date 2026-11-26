@@ -38,5 +38,12 @@
     "phases_total": 7
   },
   "next_steps": "Run /orchestrate 618 to execute the plan",
-  "dispatch_seq": 28
+  "dispatch_seq": 28,
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh",
+    "specs/archive/328_systematic_script_and_test_corpus_efficiency/.plan-revised.json",
+    "specs/archive/387_whole_tree_regeneration_scope_claim/.plan-revised.json",
+    "specs/archive/418_explicit_lint_fixture_test_subject_resolution/.plan-revised.json",
+    "specs/archive/693_merge_command_stack_mode/.plan-revised.json"
+  ]
 }

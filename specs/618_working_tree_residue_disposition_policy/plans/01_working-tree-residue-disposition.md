@@ -370,44 +370,64 @@ the fact.
 
 ---
 
-### Phase 5: Classes A and 3a — The Ignore Dispositions, Through the Canonical Generator [NOT STARTED]
+### Phase 5: Classes A and 3a — The Ignore Dispositions, Through the Canonical Generator [COMPLETED]
 
 **Goal**: `.plan-revised.json` joins the ephemeral runtime-file class through the generator that
 owns it, and the root `.pid` gets a root-scoped ignore entry with an honest reason comment — both
 in the file's established house style of explaining *why*.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh` and confirm the
+- [x] Re-read `agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh` and confirm the
       five parallel arrays are still length-equal (`RUNTIME_FILE_IDS`, `RUNTIME_FILE_PATTERNS`,
-      `RUNTIME_FILE_PROBES`, `RUNTIME_FILE_B_REGEX`, `RUNTIME_FILE_DIR_BASENAME`).
-- [ ] Add one member for `.plan-revised.json` to all five arrays, in matching positions: id
+      `RUNTIME_FILE_PROBES`, `RUNTIME_FILE_B_REGEX`, `RUNTIME_FILE_DIR_BASENAME`). *(completed:
+      corrected on re-read -- there are actually SIX length-equal parallel arrays, not five;
+      `RUNTIME_FILE_IS_DIR` is a separate array from `RUNTIME_FILE_DIR_BASENAME` and both must
+      stay in lockstep for `runtime_file_dir_basename_for_hit()`'s pairing logic. All six were at
+      28 entries before this phase.)*
+- [x] Add one member for `.plan-revised.json` to all five arrays, in matching positions: id
       `plan-revised`, pattern `**/.plan-revised.json`, probe
       `specs/000_probe/.plan-revised.json`, tracked-file regex `\.plan-revised\.json$`, and an
-      empty dir-basename (it is a file-class member, not a directory-class one).
-- [ ] Add the narrative header paragraph the file's style requires, stating why this member is
+      empty dir-basename (it is a file-class member, not a directory-class one). *(completed:
+      added to all SIX arrays, including the previously-unnamed `RUNTIME_FILE_IS_DIR` ("0"),
+      per the deviation noted above)*
+- [x] Add the narrative header paragraph the file's style requires, stating why this member is
       ephemeral: it is `orchestrate-build-aux-dispatch.sh`'s plan-revision sentinel, read under an
       explicit `revised_at >= dispatch_start_ts` freshness gate (so a git-restored copy is inert
       by construction), with no cross-cycle reader and no cleanup site — the closest structural
-      analog in the class being `.drift-inspection.json`.
-- [ ] Correct the member-count claims the new member makes wrong: `runtime-file-patterns.sh`'s
+      analog in the class being `.drift-inspection.json`. *(completed)*
+- [x] Correct the member-count claims the new member makes wrong: `runtime-file-patterns.sh`'s
       own "28th member" and two "25-member" strings, and
       `context/standards/orchestrator-runtime-files.md`'s two "28-member" strings. Re-count from
       `${#RUNTIME_FILE_IDS[@]}` rather than incrementing a carried figure; the two "25-member"
       strings are already stale independently of this change and are corrected in the same pass.
-- [ ] Regenerate `specs/.gitignore`'s managed block by running `init-specs.sh` (never by hand —
+      *(completed: the lib's own actual string was "(28 total)", not "28th member" -- the
+      `untracked-backup` "(28th member)" label stays correct, since it is still the 28th; the
+      new `plan-revised` member is the 29th. Both "25-member" strings and both standards-doc
+      "28-member" strings corrected to "29-member"/"29 total" as applicable. Also fixed: the
+      "Consumer Repo Setup" fenced gitignore block in orchestrator-runtime-files.md, which
+      test-runtime-file-tracking.sh Case 3 pins byte-identical to `runtime_ignore_block()`'s
+      output and was missing the new pattern line -- caught by running that suite directly, not
+      named in this task's own checklist; also updated that same suite's Case 5 hardcoded
+      `-eq 28` expectation to 29.)*
+- [x] Regenerate `specs/.gitignore`'s managed block by running `init-specs.sh` (never by hand —
       the block's own header forbids hand-editing the pattern list) and confirm the diff adds
-      exactly the one new pattern line.
-- [ ] Add `**/.plan-revised.json` to the root `.gitignore`'s ephemeral block, directly alongside
+      exactly the one new pattern line. *(completed: diff added exactly one line,
+      `**/.plan-revised.json`; the same run also auto-untracked four already-tracked
+      `.plan-revised.json` files found under `specs/archive/`, staged via `git rm --cached`)*
+- [x] Add `**/.plan-revised.json` to the root `.gitignore`'s ephemeral block, directly alongside
       `**/.drift-inspection.json`, with the reason comment above it (the root block carries the
       same patterns as the managed block for repositories whose coverage comes from the root file).
-- [ ] Run one bounded repo-wide sweep for the root `.pid`'s writer before accepting "unknown":
+      *(completed)*
+- [x] Run one bounded repo-wide sweep for the root `.pid`'s writer before accepting "unknown":
       `grep -rn --include='*.sh' --include='*.lua' --include='*.py' -e '\.pid' .` plus a check of
       `hooks/` and `systemd/`. If a writer is found, record it and route the fix to a follow-up
-      task rather than widening this phase; if not, say so explicitly in the comment.
-- [ ] Add a root-scoped `/.pid` entry to the root `.gitignore` with a house-style comment naming
+      task rather than widening this phase; if not, say so explicitly in the comment. *(completed:
+      no writer found anywhere under `.claude/scripts/`/`agent-system/extensions/`, `lua/`,
+      `hooks/`, or `systemd/`; confirmed the recorded pid (2806089) is already dead)*
+- [x] Add a root-scoped `/.pid` entry to the root `.gitignore` with a house-style comment naming
       it as runtime state whose writer the sweep above did not identify, pointing at the policy
       record Phase 7 creates, and stating that finding the writer is a named follow-up rather than
-      a closed question.
+      a closed question. *(completed)*
 
 **Timing**: 2 hours
 

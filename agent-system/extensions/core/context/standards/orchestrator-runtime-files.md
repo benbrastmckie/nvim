@@ -513,6 +513,7 @@ repo's **own root** `/.gitignore` **by hand**:
 **/.gate-cache/
 **/.gate-lock/
 **/untracked-backup-*/
+**/.plan-revised.json
 ```
 
 Run `check-runtime-file-tracking.sh` afterward to confirm coverage (see "Verification" below).
@@ -594,7 +595,7 @@ never a hand-written second list, so there is nothing for it to drift against.
 tree gitignored on its first `init-specs.sh` run, via a managed, sentinel-delimited block written
 to the consumer's own **repo-root** `.gitignore`. This is a second, separate managed block from
 the one "Consumer Repo Setup" describes above — that one lives in `specs/.gitignore` and covers
-only the 28-member ephemeral class; this one lives at the repo root and ignores `specs/` in its
+only the 29-member ephemeral class; this one lives at the repo root and ignores `specs/` in its
 entirety, so task state stays local to the working copy, is shared by every branch checked out in
 it, and never appears in a pull request.
 
@@ -644,7 +645,7 @@ functionally inert while the root-level `/specs/` line stands, because the whole
 ignored and nothing reaches the more specific, narrower rule underneath it. It regains effect the
 moment a consumer removes the root-level line to track `specs/` again (see the opt-in runbook
 immediately below) — at that point the fresh posture's whole-tree rule no longer applies, and the
-inner block's 28-member ephemeral coverage is exactly what keeps per-dispatch scratch state out of
+inner block's 29-member ephemeral coverage is exactly what keeps per-dispatch scratch state out of
 the newly-tracked tree.
 
 **Manual opt-in runbook — switching an already-tracked consumer to the fresh posture**: there is

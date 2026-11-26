@@ -37,6 +37,13 @@
 **/.postflight-loop-guard
 **/.orchestrator-multi-state*.json
 **/.drift-inspection.json
+# orchestrate-build-aux-dispatch.sh's plan-revision sentinel (specs/{NNN}_{slug}/.plan-revised.json),
+# read by every implementation agent under an explicit revised_at >= dispatch_start_ts freshness
+# gate (context/patterns/plan-revision-notification.md) -- same structural shape as
+# .drift-inspection.json above: a stale/git-restored copy is simply inert, never misread as
+# fresh, no cross-cycle reader, no dedicated cleanup site. See
+# context/standards/working-tree-residue-disposition.md's Class A row.
+**/.plan-revised.json
 **/.return-meta-*.json
 # Archived copies of the two ephemeral files above, written by the loop-guard-staleness
 # detector (hard mode only) and the budget-continuation override (both modes) before
@@ -108,3 +115,9 @@ specs/literature/.literature.db.tmp
 agent-system/extensions/literature/scripts/literature-pyenv/
 __pycache__/
 *.pyc
+# Root-scoped /.pid: a bare process-id file found at the repository root carrying an already-
+# dead process id. A bounded repo-wide sweep (grep across .claude/scripts/, lua/, hooks/, and
+# systemd/) found no writer anywhere in this codebase -- ignoring it is a holding disposition,
+# not a closed one: finding the writer is a named follow-up (see
+# context/standards/working-tree-residue-disposition.md's Class 3b row), not an open-ended hunt.
+/.pid
