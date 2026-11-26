@@ -14,11 +14,11 @@ next_project_number: 738
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,718,726,730,732,734,736 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,719,723,728,731 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,702,718,730,736 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,720,724,729,733 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,719,723,728 | core-agent-system, extensions, neovim, ... |
-| 4 | 473,501,518,581,595,641,694,717,721 | 454,472,492,539,561,580,594,704,720 | core-agent-system, neovim, file-scope-lifecycle, ... |
-| 5 | 524,571,596,642,688,722,725,735 | 501,518,577,581,595,641,721,724 | core-agent-system, neovim, orchestrator, ... |
-| 6 | 536,727 | 524,725,732,733 | core-agent-system, agent-system |
+| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,719,723,728,731 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,702,718,730,734,736 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,720,724,729 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,719,723,728 | core-agent-system, extensions, neovim, ... |
+| 4 | 473,501,518,581,595,641,694,717,721,733 | 454,472,492,539,561,580,594,704,720,724 | core-agent-system, neovim, file-scope-lifecycle, ... |
+| 5 | 524,571,596,642,688,722,725,735 | 501,518,577,581,595,641,721,733 | core-agent-system, neovim, orchestrator, ... |
+| 6 | 536,727 | 524,725,732 | core-agent-system, agent-system |
 | 7 | 548 | 536 | agent-system |
 | 8 | 553,598 | 548 | agent-system |
 | 9 | 655,670 | 513,553,717 | orchestrator |
@@ -68,7 +68,7 @@ next_project_number: 738
 684 [NOT STARTED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
-702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+702 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
 726 [NOT STARTED] — META TASK. Source store resolved from...
 732 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -76,9 +76,8 @@ next_project_number: 738
 736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
     └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
-      └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
-    └─ 733 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-      └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
+      └─ 733 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+        └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -97,9 +96,9 @@ next_project_number: 738
 498 [HOLD] — Replace the email preference harvest tally substrate
 522 [NOT STARTED] — Fix report/summary heading-skeleton conformance across agents
 563 [NOT STARTED] — Make the extension repo registry usable for deploy...
-734 [NOT STARTED] — Add a generic copyright-header authorship rule to the lean...
-728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
-  └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
+734 [RESEARCHING] — Add a generic copyright-header authorship rule to the lean...
+  └─ 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
+    └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
 ### Literature
 
@@ -384,7 +383,7 @@ Observed live in orchestrate session sess_1795662456_de6235 on 2026-11-26 while 
 ---
 
 ### 734. Add a generic copyright-header authorship rule to the lean extension's shared rules so the convention reaches every deploy.
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
@@ -409,7 +408,7 @@ ACCEPTANCE. The rule file exists under the extension's `rules/` directory with `
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 723
+- **Dependencies**: Task 723, Task 724
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -624,7 +623,7 @@ A repo-agnostic standards-conformance gate is live in core with no hardcoded rep
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: extensions
-- **Dependencies**: Task 530
+- **Dependencies**: Task 530, Task 734
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/{lean,cslib}/** (resolve .extensions.lean.source_dir / .extensions.cslib.source_dir from <project-root>/.claude-extensions.json; both are under /home/benjamin/.config/nvim/agent-system/extensions/ on this filesystem). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -774,7 +773,7 @@ VERIFICATION. State the acceptance criterion against this repository's standing 
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 581, Task 711, Task 723, Task 724
+- **Dependencies**: Task 581, Task 711, Task 723, Task 724, Task 733
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json; it is /home/benjamin/.config/nvim/agent-system/extensions/core on this filesystem). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -1874,10 +1873,11 @@ A search of the source store for the script's name, for review_base and for --re
 ---
 
 ### 702. Narrow handoff to print slice
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 699, Task 705
+- **Research**: [702_narrow_handoff_to_print_slice/reports/01_narrow-handoff-print-slice.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**. Sibling records are named below by slug, never by number.
 
