@@ -482,7 +482,7 @@ git -C "$repoint_repo" branch --set-upstream-to=origin/other-branch feature-x >/
 mint_grant_in "$repoint_repo" push_branch origin feature-x 0 "x" please
 repoint_out="$( cd "$repoint_repo" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x 2>&1 )"
 repoint_code=$?
-repoint_upstream="$(git -C "$repoint_repo" rev-parse --abbrev-ref --symbolic-full-name feature-x@{u} 2>/dev/null)"
+repoint_upstream="$(git -C "$repoint_repo" rev-parse --abbrev-ref --symbolic-full-name "feature-x@{u}" 2>/dev/null)"
 rm -rf "$repoint_repo"
 case "$repoint_out" in
   *"repointed from tracking origin/other-branch to origin/feature-x"*) repoint_named=1 ;;

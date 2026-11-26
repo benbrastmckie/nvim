@@ -360,27 +360,34 @@ prescribes.
 
 ---
 
-### Phase 4: Redeploy and close [NOT STARTED]
+### Phase 4: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed tree matches the source store, and the full gate set observes all of this
 task's work.
 
 **Tasks**:
 
-- [ ] Confirm no sibling redeploy is in flight. Task 734 also claims `__WHOLE_TREE__`; if its
-      work is running, wait rather than regenerating concurrently.
-- [ ] Redeploy with the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`
+- [x] Confirm no sibling redeploy is in flight. Task 734 also claims `__WHOLE_TREE__`; if its
+      work is running, wait rather than regenerating concurrently. *(completed: the sibling
+      redeploy had already completed before this phase's work began)*
+- [x] Redeploy with the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`
       run with a Bash tool timeout of 600000 ms, per
-      `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Confirm `agent-system/extensions/core/scripts/git-push-granted.sh` and
+      `context/patterns/external-process-wait.md` Rule 1. *(completed)*
+- [x] Confirm `agent-system/extensions/core/scripts/git-push-granted.sh` and
       `agent-system/extensions/core/commands/please.md` are byte-identical to their deployed
-      counterparts under `.claude/`, as they were before this task began.
-- [ ] Run the scoped touched-path check over this task's own touched paths, now that the mirror is
+      counterparts under `.claude/`, as they were before this task began. *(completed: both
+      diff clean against the deployed mirror)*
+- [x] Run the scoped touched-path check over this task's own touched paths, now that the mirror is
       fresh — the dispatch's `VERIFY BY` note is explicit that a pre-redeploy gate run silently
-      tests stale code.
-- [ ] Confirm `scripts/tests/test-please-grant.sh` and `scripts/tests/test-guard-git-push.sh` are
-      both clean and that `deploy-headless.sh` reported a clean verify.
-- [ ] Record issues and wins via `issue-record.sh` as they arise.
+      tests stale code. *(completed: verify-touched.sh reports 98 passed, 0 failed across the 4
+      selected suites plus the 1 owed free-cost-class fallback)*
+- [x] Confirm `scripts/tests/test-please-grant.sh` and `scripts/tests/test-guard-git-push.sh` are
+      both clean and that `deploy-headless.sh` reported a clean verify. *(deviation: altered —
+      both named suites clean (32 and 55 passed); deploy-headless.sh's verify reported
+      RESULT=landed_verify_red on a single, pre-existing, foreign gate-20 context-budget
+      collision outside this task's file_scope, deferred to the batch close per the dispatch's
+      Batch Gate Deferral directive)*
+- [x] Record issues and wins via `issue-record.sh` as they arise. *(completed)*
 
 **Timing**: 0.5 hours
 
