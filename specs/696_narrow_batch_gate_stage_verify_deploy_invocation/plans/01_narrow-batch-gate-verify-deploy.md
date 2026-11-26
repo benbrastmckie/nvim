@@ -307,51 +307,51 @@ for this stage exists to change.
 
 ---
 
-### Phase 3: Contract amendment — record the chosen shape and the rejected alternatives [NOT STARTED]
+### Phase 3: Contract amendment — record the chosen shape and the rejected alternatives [COMPLETED]
 
 **Goal**: `context/contracts/batch-gate-stage.md` agrees exactly with the code that landed, and
 carries the rejected alternatives on their own merits, so the contract and the code never state
 contradicting things about whether this call site narrows.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/context/contracts/batch-gate-stage.md` immediately
-      before editing.
-- [ ] Amend the **Trigger** section: the stage's scope is now decided by the batch's union of
+- [x] Re-read `agent-system/extensions/core/context/contracts/batch-gate-stage.md` immediately
+      before editing. *(completed)*
+- [x] Amend the **Trigger** section: the stage's scope is now decided by the batch's union of
       `invocation_modified_files` against the deploy tree, not by `.implement_agents` alone.
       `.implement_agents` still gates whether the stage runs at all; the new predicate decides
       `full` versus `narrowed`. State the inconclusive-input rule (absent or empty union means
-      `full`).
-- [ ] Amend the **Suite-Level Narrowing Convergence (Gate 8)** section: it currently records that
+      `full`). *(completed)*
+- [x] Amend the **Suite-Level Narrowing Convergence (Gate 8)** section: it currently records that
       this call site "never carries `--gate8-touched` and stays unnarrowed by design." That
       statement remains true — this change narrows by GATE selection, never by Gate 8's own
       suite-level touched-paths input — and the section must say so explicitly rather than being
       left to read as contradicted. Record the `--gate8-touched` rejection on its merits: absent a
       periodic full-sweep cadence, and with `specs/**` paths resolving OWED to the whole unmapped
-      fallback set, suite-level narrowing buys nothing for the case that motivated this change.
-- [ ] Add a new subsection stating the **narrowed tier**: its predicate, its gate selection and
+      fallback set, suite-level narrowing buys nothing for the case that motivated this change. *(completed)*
+- [x] Add a new subsection stating the **narrowed tier**: its predicate, its gate selection and
       that selection's derivation from `gate-registry.data`'s declared `input_corpus`, the two
       env-var overrides, and the rule that a narrowed run is never presented as a full-battery
-      pass (the `scope` field, the distinct stderr line).
-- [ ] Amend **Owed-Sweep Discharge** and **Open Close Obligations**: discharge now additionally
+      pass (the `scope` field, the distinct stderr line). *(completed)*
+- [x] Amend **Owed-Sweep Discharge** and **Open Close Obligations**: discharge now additionally
       requires `scope == "full"`. State the accepted consequence plainly — an owed row waits for
       the next batch that does touch the deploy tree. Name the invariant this preserves: the
-      complete gate set is deferred, never forgiven.
-- [ ] Amend the marker paragraph under Trigger's "Single-task invariance": the narrowed path still
+      complete gate set is deferred, never forgiven. *(completed)*
+- [x] Amend the marker paragraph under Trigger's "Single-task invariance": the narrowed path still
       removes the batch-gate-pending marker, and say why — nothing is owed to a full battery that
       will never run for this invocation, and leaving the marker would wedge every unfiltered
-      verification for up to `BATCH_GATE_MARKER_STALE_SEC`.
-- [ ] Add the wall-clock bound to **The Executable Stage Body** / **Detachment Mechanics**: each
+      verification for up to `BATCH_GATE_MARKER_STALE_SEC`. *(completed)*
+- [x] Add the wall-clock bound to **The Executable Stage Body** / **Detachment Mechanics**: each
       snapshot is internally bounded; the bound is internal because this stage's launch is
-      fire-and-forget and has no caller-side wait to change.
-- [ ] Record in **Decisions Carried as Contract**: `--skip-unchanged` rejected (the shared
+      fire-and-forget and has no caller-side wait to change. *(completed)*
+- [x] Record in **Decisions Carried as Contract**: `--skip-unchanged` rejected (the shared
       findings-snapshot function filters it unconditionally; a cache skip on one side of a pre/post
       diff is a correctness hole, and amending that policy would change all six of its call sites);
       `--gate8-touched` rejected (as above); a bare total no-op rejected (it would drop gate 10,
       the only lifecycle-reachable deep state validation, for exactly the specs-only batches it was
       meant to make cheap). Phrase each on its own merits, with no reference to task numbers and no
-      narration of this document's own draft history.
-- [ ] Verify no task-number reference and no record-versioning language landed anywhere under
-      `agent-system/**` in this phase's diff.
+      narration of this document's own draft history. *(completed)*
+- [x] Verify no task-number reference and no record-versioning language landed anywhere under
+      `agent-system/**` in this phase's diff. *(completed)*
 
 **Timing**: 0.75 hours
 

@@ -51,21 +51,43 @@ narrows Gate 8's OWN internal `run-all.sh` invocation to the covering suite(s) f
 path(s). The two compose: a caller holding both a scoped gate selection and a touched-paths list
 can reach a result genuinely narrower than "all of Gate 8," not just "only Gate 8 among the 29."
 
-This stage's own Move 4 run never carries `--gate8-touched` and stays unnarrowed by design — it
-is the batch's one unconditional, full-coverage signal, and narrowing it would trade that away for
-a per-batch cost reduction with no periodic full-sweep cadence yet built to compensate. Wiring
-Mechanism A's own emitted directive (or `orchestrate-batch-gate.sh`'s Move 4 call site) to
-actually supply touched paths is separate, not-yet-built work — this section records the
-convergence point a future caller would use, not a claim that either call site uses it today.
+This stage's own Move 4 run never carries `--gate8-touched` and stays unnarrowed on the
+SUITE-LEVEL axis, by design: narrowing Gate 8's own internal `run-all.sh` invocation to a
+touched-paths cover would trade away the batch's one unconditional, full-coverage SUITE signal
+for a per-batch cost reduction with no periodic full-sweep cadence yet built to compensate, and
+(independently) `specs/**` paths carry no row in `scripts/tests/suite-selection-map.data` or
+`suite-selection-noclass.data`, so they resolve OWED and select the whole unmapped-fallback set
+rather than narrowing to anything useful — `--gate8-touched` would not have delivered a
+specs-only batch's cost reduction even if wired up. Wiring Mechanism A's own emitted directive
+(or `orchestrate-batch-gate.sh`'s Move 4 call site) to actually supply touched paths for
+`--gate8-touched` is separate, not-yet-built work — this section records the convergence point a
+future caller would use, not a claim that either call site uses it today.
+
+**This is a DIFFERENT axis from "The Narrowed Tier" below.** The narrowed tier (see that section)
+narrows by GATE selection — `--only-gate 10`, skipping every other gate including Gate 8 entirely
+— never by Gate 8's own suite-level touched-paths input. A narrowed run therefore does not run
+Gate 8 at all (gate 10 only), so the suite-level convergence question above does not even arise
+for it; the two mechanisms are independent, and neither stands in for the other.
 
 ## Trigger
 
 A no-op (exit 0, one explanatory line, no `batch_gate` key written to the multi-task state file)
-unless at least one `implement`-phase dispatch occurred this invocation. This mirrors the
-"don't fire on every invocation regardless of relevance" reasoning already recorded for the
-Inter-Cycle Redeploy Checkpoint (`context/patterns/batch-orchestration-guardrails.md`) — a
-research-only or plan-only invocation never touches source-store files the gate would have
-anything new to say about.
+unless at least one `implement`-phase dispatch occurred this invocation — read from
+`.implement_agents`. This mirrors the "don't fire on every invocation regardless of relevance"
+reasoning already recorded for the Inter-Cycle Redeploy Checkpoint
+(`context/patterns/batch-orchestration-guardrails.md`) — a research-only or plan-only invocation
+never touches source-store files the gate would have anything new to say about.
+
+**`.implement_agents` gates WHETHER the stage runs at all; a separate predicate decides WHAT it
+runs.** Once the stage is triggered, a second, independent predicate — the batch's own union of
+`.invocation_modified_files[]` across every entry, tested against the deploy tree
+(`agent-system/**`, `.claude/**`) via the existing `scopes_overlap()` predicate
+(`scripts/lib/file-scope-overlap.sh`) — decides `scope: "full"` versus `scope: "narrowed"`. See
+"The Narrowed Tier" below for the full mechanics. **Inconclusive-input rule**: an absent, empty,
+or unresolvable union (the overlap library not found or failing to source) never buys a narrowed
+run — `scope` stays `"full"`, mirroring `update-task-status.sh`'s own deploy-check block's
+inconclusive-passes-through posture for the identical reason (never read silence as "safe to
+skip").
 
 **Single-task invariance.** Mechanism A's `## Batch Gate Deferral` directive carries no
 task-count gate: `orchestrate-cycle-plan.sh`'s `build_args` composition appends
@@ -75,7 +97,13 @@ half that accompanies it: a **batch-gate-pending marker**
 (`specs/.orchestration/batch-gate-pending-<session_id>.json`, written by
 `orchestrate-cycle-plan.sh` whenever this session's final `.implement_agents` map is non-empty —
 never gated on task count either — and removed by this script at its own discharge point, see
-"Owed-Sweep Discharge" above for the sibling mechanism this mirrors). The marker's own path
+"Owed-Sweep Discharge" above for the sibling mechanism this mirrors). **The marker is removed
+identically whether this run's own `scope` is `"full"` or `"narrowed"`** — a narrowed run owes
+nothing to a full battery that will never run for THIS invocation (see "The Narrowed Tier"
+below), and leaving the marker in place regardless would wedge every unfiltered
+`verify-deploy.sh`/`run-all.sh` invocation (DEFERRED, per the entry guards below) for up to
+`BATCH_GATE_MARKER_STALE_SEC` over an obligation this invocation already correctly deferred, not
+skipped. The marker's own path
 convention, shape, and staleness window (`BATCH_GATE_MARKER_STALE_SEC`, default 3600s) are owned
 by `scripts/lib/batch-gate-marker-lib.sh`, the single source of truth every producer/discharger/
 consumer sources rather than re-deriving. The entry guards this marker's existence feeds (a
@@ -110,6 +138,42 @@ never refused by this guard, whether or not a marker exists; a nested/guest invo
 byte-identical to before this guard existed. `orchestrate-batch-gate.sh` itself passes the
 guard's documented override flag, since the discharger must never refuse itself.
 
+## The Narrowed Tier
+
+**Predicate.** Immediately after the Trigger condition fires (at least one `implement`-phase
+dispatch this invocation) and before `closing_gate_cmd` is resolved, this stage computes the
+batch's own union of `.invocation_modified_files[]` across every entry and tests it against the
+deploy tree (`agent-system/**`, `.claude/**`) via `scopes_overlap()`
+(`scripts/lib/file-scope-overlap.sh`, the same symmetric directory-prefix overlap predicate
+`update-task-status.sh`'s own deploy-check block applies per task, reused here rather than
+re-derived): a non-empty overlap result means `scope: "full"` (today's behavior, byte-for-byte);
+an empty result means `scope: "narrowed"`. An absent, empty, or unresolvable union (the library
+not found, or failing to source) never buys a narrowed run — `scope` stays `"full"`, mirroring
+that same deploy-check block's inconclusive-passes-through posture.
+
+**Gate selection.** Under `scope: "narrowed"`, both the Capture and the Confirm call pass
+`--only-gate "$BATCH_GATE_NARROWED_ONLY_GATES"` (default `10`, env-overridable) instead of the
+full battery. Derivation: `scripts/gate-registry.data`'s gate 10 declares `input_corpus`
+`specs/state.json,specs/TODO.md` and is the only lifecycle-reachable `validate-state.sh --deep`
+caller (no per-task postflight runs it) — the one gate whose declared corpus actually matches a
+specs-only batch's own edits. **Re-verification trigger**: a new or changed `input_corpus` row in
+`gate-registry.data` that matches a non-deploy-tree path should be folded into the default gate
+selection.
+
+**A declared `closing_gate` command never narrows.** `verification_scope.closing_gate`
+(see "Evidence Base" below) names an arbitrary, repository-specific CLI with no notion of
+`--only-gate` at all — applying it there would be a caller error, not a cost reduction. `scope`
+is forced back to `"full"` whenever a `closing_gate` command is declared, independent of what
+the deploy-tree predicate above decided; the narrowed tier applies only to the
+`verify-deploy.sh`-default path.
+
+**Never presented as a full-battery pass.** The `batch_gate` record carries `scope` (`"full"` |
+`"narrowed"`) and `narrowed_reason` (a short string under `narrowed`, `null` under `full`), so no
+downstream consumer can read a narrowed run as having covered the complete gate set. See
+"Owed-Sweep Discharge" and "Open Close Obligations" below for the two discharge mechanisms this
+additionally gates, and "Decisions Carried as Contract" for the rejected alternatives
+(`--skip-unchanged`, `--gate8-touched`, and a bare total no-op).
+
 ## Evidence Base
 
 The stage's evidence is `scripts/orchestrate-batch-gate.sh`'s own two-capture pipeline, built
@@ -128,13 +192,31 @@ posture: a declared-but-unusable command (nonzero exit, no parseable `FINDING ` 
 loud, attributed-nowhere batch-level finding, never a silent clean pass.
 
 1. **Capture**: `deploy_findings_snapshot` at full depth (no `--skip-slow`) against the resolved
-   project root — or the declared `closing_gate` command, when one exists — exactly once.
+   project root — or the declared `closing_gate` command, when one exists — exactly once. Under
+   `scope: "narrowed"` (see "The Narrowed Tier" above), the `verify-deploy.sh`-default path
+   additionally carries `--only-gate "$BATCH_GATE_NARROWED_ONLY_GATES"`; a declared
+   `closing_gate` command never carries it, since `scope` is forced back to `"full"` whenever one
+   is declared.
 2. **Confirm**: a second fresh snapshot, intersected with the first via
    `deploy_baseline_confirm_new_findings` — a candidate finding that does not reproduce on this
    re-run is dropped as flaky (ambient-load-sensitive), never treated as a real regression. This
    mirrors the Inter-Cycle Redeploy Checkpoint's own load-sensitivity rationale: running the full
    gate set once already adds enough ambient load to flake a load-sensitive suite, so a single
    capture cannot be trusted to tell flaky from real.
+
+**Internal wall-clock bound.** Both the Capture and the Confirm snapshot (whichever source —
+`verify-deploy.sh`-default or a declared `closing_gate` command) are wrapped in `timeout
+"$BATCH_GATE_BATTERY_TIMEOUT_SEC" ...` (default `1800`s, env-overridable; derived from this
+stage's own observed two-pass battery running past 28 minutes against roughly 210 suite files).
+The bound is internal to `orchestrate-batch-gate.sh` itself because this stage's own Move 4
+launch is fire-and-forget and never awaited by any caller (see "Detachment Mechanics" below) —
+there is no caller-side wait to bound instead. On expiry (`timeout`'s exit 124), the stage
+synthesizes an identifier-free `FINDING gate0 [CLOSE-BATTERY-TIMEOUT] ...` line naming the bound
+— carrying no task identifier, so it lands in the unattributed set and stays blocking, modelled
+on `_bg_closing_gate_snapshot`'s own `[CLOSING-GATE-UNUSABLE]` pattern. This synthesized line's
+own text is deliberately IDENTICAL regardless of which call (Capture or Confirm) produced it: the
+Confirm step above intersects by exact line match, so a persistently runaway battery must
+reproduce the same line on both calls to be confirmed rather than silently dropped as flaky.
 3. **Attribute**: for every task this invocation's own `invocation_modified_files` map names
    (`scripts/orchestrate-cycle-postflight.sh`'s invocation-scoped, never-reset accumulator — see
    that script's own header comment for why `cycle_modified_files`, which the redeploy checkpoint
@@ -158,17 +240,21 @@ path to neither a real suite nor an explicit map/class row). Owed is never forgi
 appended once and never deleted, and the only mutation ever applied to an existing row is this
 stage's own discharge stamp.
 
-**Discharge fires only when this run was clean.** Immediately after `gate_exit_code` is settled
-(the same value the confirmed-findings summary line above reports), and before this script's own
-`batch_gate` JSON is built: for every task number in `.task_numbers`, resolve that task's
-directory (the same `find specs -maxdepth 1 -type d -name "${padded}_*"` glob
-`scripts/git-snapshot.sh`/`scripts/task-lock.sh` already use elsewhere) and, if its
-`records/full-sweep-owed.jsonl` exists and carries at least one row with `discharged_ts == null`,
-stamp every such row with the current timestamp **if and only if** `gate_exit_code -eq 0` AND
-this invocation is not `--dry-run`. A failing run (any nonzero `gate_exit_code`, including the
-sentinel case) or a `--dry-run` invocation discharges NOTHING — every open row stays exactly as
-it was, and is rostered into `batch_gate.owed_open_roster` instead so it is still visible in the
-consolidated output.
+**Discharge fires only when this run was clean AND unnarrowed.** Immediately after
+`gate_exit_code` is settled (the same value the confirmed-findings summary line above reports),
+and before this script's own `batch_gate` JSON is built: for every task number in
+`.task_numbers`, resolve that task's directory (the same `find specs -maxdepth 1 -type d -name
+"${padded}_*"` glob `scripts/git-snapshot.sh`/`scripts/task-lock.sh` already use elsewhere) and,
+if its `records/full-sweep-owed.jsonl` exists and carries at least one row with `discharged_ts ==
+null`, stamp every such row with the current timestamp **if and only if** `gate_exit_code -eq 0`
+AND this invocation is not `--dry-run` AND `scope == "full"` (see "The Narrowed Tier" above). A
+failing run (any nonzero `gate_exit_code`, including the sentinel case), a `--dry-run`
+invocation, or a clean NARROWED run discharges NOTHING — every open row stays exactly as it was,
+and is rostered into `batch_gate.owed_open_roster` instead so it is still visible in the
+consolidated output. **A narrowed run's own clean verdict says nothing about the complete gate
+set**: gate 10 alone passing does not mean the other 20-odd gates would have too, so the owed
+obligation is deferred to the next batch that does touch the deploy tree — never forgiven, exactly
+the same acceptance stated for a failing or dry-run close.
 
 **Carried in the `batch_gate` record**: `owed_discharged_count` (rows stamped this run, 0 when
 nothing was due or the run was not clean/was dry-run), `owed_open_count` (rows still open after
@@ -265,23 +351,30 @@ removes or mutates a marker, and it runs even under `--dry-run` (a read of ambie
 state, not a mutation of this cycle's own work).
 
 **Who discharges it, and why removal is the discharger's job alone**:
-`scripts/orchestrate-batch-gate.sh`, at its own Move 4 siting, on EXACTLY the same clean-close
+`scripts/orchestrate-batch-gate.sh`, at its own Move 4 siting, on EXACTLY the same clean-AND-full
 condition the Owed-Sweep Discharge above already uses (`gate_exit_code -eq 0` AND not
-`--dry-run`). The reasoning is identical: this invocation's own just-completed run is a
-COMPLETE, unnarrowed battery against the whole tree, so when it is clean it covers whatever ANY
-stale foreign marker was still owed, and whatever open `close-battery-red.jsonl` row any
-implicated task (this invocation's own, or one named by a stale marker's own declared
-`task_numbers`) still carries. Both are stamped/removed together, reported in one line alongside
-the owed-sweep line above. A red or `--dry-run` close discharges NOTHING here — a failing or
-skipped run proves nothing about the obligation.
+`--dry-run` AND `scope == "full"`). The reasoning is identical: this invocation's own
+just-completed run is a COMPLETE, unnarrowed battery against the whole tree only when `scope ==
+"full"`, so when it is ALSO clean it covers whatever ANY stale foreign marker was still owed, and
+whatever open `close-battery-red.jsonl` row any implicated task (this invocation's own, or one
+named by a stale marker's own declared `task_numbers`) still carries. Both are stamped/removed
+together, reported in one line alongside the owed-sweep line above. A red, `--dry-run`, or clean
+NARROWED close discharges NOTHING here — a narrowed run's own clean verdict (gate 10 alone)
+proves nothing about whatever a STALE FOREIGN marker's own complete battery still owed, exactly
+the same acceptance "The Narrowed Tier" and "Owed-Sweep Discharge" above both already state.
 
-Removal of a marker is deliberately confined to this ONE discharge point, never to a reader: a
-reader (`orchestrate-cycle-plan.sh`'s own reporting pass above, or any future consumer) that also
-deleted a stale marker it merely observed would race a legitimate concurrent writer still
-finishing its own cycle. Only the script that just ran the complete battery the marker represents
-is entitled to say it was paid. A NON-stale marker is NEVER removed here either — a live sibling
-session still owns it, and this stage's own clean run says nothing about whether that OTHER
-session's implicated work is itself clean.
+Removal of a STALE FOREIGN marker (this section) is deliberately confined to this ONE discharge
+point, never to a reader: a reader (`orchestrate-cycle-plan.sh`'s own reporting pass above, or
+any future consumer) that also deleted a stale marker it merely observed would race a legitimate
+concurrent writer still finishing its own cycle. Only the script that just ran the complete
+battery the marker represents is entitled to say it was paid. A NON-stale marker is NEVER removed
+here either — a live sibling session still owns it, and this stage's own clean run says nothing
+about whether that OTHER session's implicated work is itself clean. **This is distinct from THIS
+invocation's own marker**, which this script's own tail removes unconditionally on every
+non-`--dry-run` path, scope notwithstanding — see "Single-task invariance" above for why a
+narrowed run owes nothing to a full battery that will never run for it, which is a different
+question from whether it may discharge a FOREIGN session's own still-outstanding obligation
+(answer: only on a clean full run, same as any other task's).
 
 **Carried in the `batch_gate` record**: `close_obligations_found_count` (stale markers found
 this run, before discharge), `close_obligations_markers_discharged_count` (stale markers actually
@@ -346,6 +439,32 @@ Two alternatives were considered and rejected in favor of this mutex:
   `specs/.orchestration/.batch-gate-<session_id>.log`. The startup-scan roster surfaces only the
   still-owed case — a battery that crashed or is still running when its marker crosses
   `BATCH_GATE_MARKER_STALE_SEC`.
+- **`--skip-unchanged` is rejected for this call site.** The shared `deploy_findings_snapshot`
+  function (`scripts/lib/deploy-baseline-lib.sh`) filters the flag out UNCONDITIONALLY, for all
+  six of its call sites, with a stderr warning: a findings snapshot always runs the full gate
+  set, never the cache-skip fast path, because a cache skip landing on one side of this stage's
+  own pre/post findings diff is a correctness hole. Passing it at this call site is structurally
+  unreachable, not merely omitted. Adopting it would require amending that shared library's
+  policy for all six call sites, or bypassing the function and losing its own
+  SENTINEL/FINDING-line normalization — neither is in scope here. The narrowed tier (see "The
+  Narrowed Tier" above) delivers the cost reduction this alternative was reaching for, without
+  touching the cache path at all.
+- **`--gate8-touched` is rejected for this call site.** Two independent reasons, either
+  sufficient: this call site is the batch's one unconditional, full-coverage SUITE signal (see
+  "Suite-Level Narrowing Convergence (Gate 8)" above), and narrowing it on the suite axis absent
+  a periodic full-sweep cadence would trade that signal away for a per-batch cost reduction with
+  nothing yet built to compensate; and separately, `specs/**` paths carry no row in
+  `scripts/tests/suite-selection-map.data`/`suite-selection-noclass.data`, so they resolve OWED
+  and select the whole unmapped-fallback set rather than narrowing a specs-only batch to anything
+  useful. The narrowed tier (a GATE-selection narrowing, never a suite-selection one) is not
+  additive with this alternative — it already covers the case `--gate8-touched` was approximating,
+  without this data-availability problem.
+- **A bare total no-op (skip the stage entirely on a non-deploy-tree-touching batch) is
+  rejected.** `gate-registry.data`'s gate 10 is the only lifecycle-reachable
+  `validate-state.sh --deep` caller — the one gate whose declared `input_corpus` actually matches
+  a specs-only batch's own edits. A total no-op would drop that one gate for exactly the batches
+  it was meant to make cheap. The narrowed tier (`--only-gate 10`) is adopted instead of a bare
+  no-op for this reason.
 
 ## Finding Severity: `FINDING ` vs. `WARN-FINDING `
 
@@ -446,6 +565,12 @@ launch form carries contractual weight, not merely a shell-idiom preference:
   diagnostics only and is never a reap target.
 - **Concurrency.** See "Open Close Obligations" below for how two detached batteries are kept
   from overlapping, since this fire-and-forget launch itself never blocks Move 4.
+- **Internal wall-clock bound, not a caller-side wait.** Because this launch is fire-and-forget
+  and Move 4 never awaits it, there is no caller-side wait this stage could bound instead — the
+  `BATCH_GATE_BATTERY_TIMEOUT_SEC` bound on each Capture/Confirm snapshot (see "Evidence Base"
+  above) is internal to `orchestrate-batch-gate.sh` itself for exactly this reason. A caller-side
+  bounded wait (e.g. the 540-second `kill -0` idiom `skill-orchestrate`'s own dispatch wait uses
+  elsewhere) is the wrong shape here, since there is no synchronous wait to attach it to.
 
 ## Coexistence Boundary With the Conclusion Stage
 

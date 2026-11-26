@@ -1,0 +1,20 @@
+{
+  "phase": 3,
+  "phase_name": "Contract amendment - record the chosen shape and the rejected alternatives",
+  "started_at": "2026-11-26T18:45:00Z",
+  "last_updated": "2026-11-26T19:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Amend Trigger section (scope predicate, inconclusive-input rule)", "status": "done", "files_touched": ["agent-system/extensions/core/context/contracts/batch-gate-stage.md"]},
+    {"id": 2, "description": "Amend Suite-Level Narrowing Convergence (Gate 8) to disambiguate gate-selection vs suite-selection narrowing", "status": "done", "files_touched": ["agent-system/extensions/core/context/contracts/batch-gate-stage.md"]},
+    {"id": 3, "description": "Add The Narrowed Tier subsection", "status": "done", "files_touched": ["agent-system/extensions/core/context/contracts/batch-gate-stage.md"]},
+    {"id": 4, "description": "Amend Owed-Sweep Discharge and Open Close Obligations with scope==full gating", "status": "done", "files_touched": ["agent-system/extensions/core/context/contracts/batch-gate-stage.md"]},
+    {"id": 5, "description": "Amend Single-task invariance marker paragraph", "status": "done", "files_touched": ["agent-system/extensions/core/context/contracts/batch-gate-stage.md"]},
+    {"id": 6, "description": "Add wall-clock bound to Evidence Base and Detachment Mechanics", "status": "done", "files_touched": ["agent-system/extensions/core/context/contracts/batch-gate-stage.md"]},
+    {"id": 7, "description": "Record rejected alternatives in Decisions Carried as Contract", "status": "done", "files_touched": ["agent-system/extensions/core/context/contracts/batch-gate-stage.md"]},
+    {"id": 8, "description": "Verify no task-ref/record-versioning language; no second carrier restating narrowing posture", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 8,
+  "approaches_tried": [],
+  "deviations": [],
+  "handoff_count": 0
+}
