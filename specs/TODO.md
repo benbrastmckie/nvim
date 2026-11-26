@@ -64,7 +64,7 @@ next_project_number: 738
 684 [NOT STARTED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
-704 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET:...
+704 [PLANNING] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
 726 [NOT STARTED] — META TASK. Source store resolved from...
 736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
@@ -1806,7 +1806,7 @@ The suite for the command surface is scripts/tests/test-slice-series.sh. A comma
 ---
 
 ### 704. Remove merge command
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 699, Task 700, Task 702, Task 703
