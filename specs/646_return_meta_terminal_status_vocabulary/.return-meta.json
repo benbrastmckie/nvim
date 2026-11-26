@@ -1,15 +1,108 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/646_return_meta_terminal_status_vocabulary/summaries/01_return-meta-terminal-status-summary.md",
+      "summary": "All six plan phases completed: two-tier return-meta status registry implemented, 11 values registered, three workarounds converged, tests extended, documentation written, deploy landed clean."
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795699824_fb6ce0",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   },
+  "modified_files": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/context/formats/return-metadata-file.md",
+    "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/lib/return-meta-status-vocabulary.sh",
+    "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/orchestrate-recover-outcome.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/tests/test-return-meta-status-vocabulary.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh",
+    "agent-system/extensions/core/scripts/validate-return-meta.sh",
+    "agent-system/extensions/filetypes/manifest.json",
+    "agent-system/extensions/founder/manifest.json",
+    "agent-system/extensions/present/agents/grant-agent.md",
+    "agent-system/extensions/present/manifest.json"
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented a two-tier .return-meta.json status vocabulary: the canonical 8-value enum plus a per-extension manifest.json-declared terminal-status registry, consulted as a union by validate-return-meta.sh, orchestrate-recover-outcome.sh, and lint-agent-contracts.sh. Registered 11 confirmed genuine values across core/filetypes/founder/present (the originally-named 4 plus 7 more found by a full-corpus classification sweep), converged three existing workarounds onto the one mechanism, extended test coverage across three suites, documented the two-tier model and classification inventory, and landed a clean deploy (RESULT=landed_verify_clean)."
+  },
+  "memory_candidates": [
+    {
+      "content": "When a closed, lifecycle-phase status enum (like .return-meta.json's 8-value RETURN_META_STATUS_VALUES) is under pressure from legitimate non-lifecycle terminal outcomes an extension needs to express, the resolved pattern is a per-extension manifest.json-declared registry (an additive top-level key mapping value->rationale), consulted as a UNION by every consumer via new predicates in the shared library -- never by widening the closed enum itself. A forbidden value (completed) stays forbidden via TWO independent barriers: the registry reader drops it unconditionally at read time, and each consumer's own forbidden-value check runs strictly ahead of the union check.",
+      "category": "PATTERN",
+      "source_artifact": "specs/646_return_meta_terminal_status_vocabulary/summaries/01_return-meta-terminal-status-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["return-meta", "status-vocabulary", "registry", "two-tier", "manifest.json"]
+    },
+    {
+      "content": "run-all.sh's suite-selection heuristic resolves a touched manifest.json path by generic cross-reference grep, which can fan a small touched-file set out to 100+ suites (most unrelated to the actual change), several of which (test-gate-lock.sh, test-four-tier-conflict.sh, test-state-write-concurrency.sh, test-state-write-regen-timing.sh) run SERIALIZED, not in the parallel pool, and can each take minutes. When a task's own directly-relevant suites already pass and the touched paths are config/manifest files, prefer running those specific suites by hand plus verify-deploy.sh --only-gate N[,M] --skip-unchanged for the non-suite gates, rather than repeatedly re-invoking gate 8's own wrapper (verify-touched.sh / --gate8-touched) hoping it completes faster on retry -- it will not; the fan-out and the slow serialized suites are structural, not transient.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/646_return_meta_terminal_status_vocabulary/summaries/01_return-meta-terminal-status-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["run-all.sh", "gate8", "suite-selection", "verify-touched", "serialized-suites"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "return-meta terminal status vocabulary",
+      "value": "Decided Option (b) -- a declared per-extension manifest.json registry consulted as a union with the canonical 8-value enum -- over flat enum widening or moving the outcome to a separate field, because every one of the four named emitting surfaces already bypasses update-task-status.sh and writes state.json directly (none is a lifecycle-phase name), and every value is BRANCHED ON by name in at least one consumer, not merely validated.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "a corpus-wide status-value classification sweep",
+      "value": "A grep for every \"status\": \"X\" occurrence across agent-system/extensions/*/agents and */skills found 19 distinct non-canonical values, of which 11 (not the planning-time guess of \"a minority\") were confirmed genuine .return-meta.json terminal statuses once each hit's surrounding context (a Write-tool-backed 'Write Metadata File'/'Return Structured JSON' stage vs. a console-return-only block or a nested per-file field) was actually read.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/formats/return-metadata-file.md"
+    },
+    {
+      "subject": "reviser-agent.md's Description Update .return-meta.json template",
+      "value": "Is missing the required metadata.delegation_depth field -- copying it verbatim fails validate-return-meta.sh on that one field even after the status-vocabulary defect is fixed. Pre-existing, unrelated to the status-vocabulary decision.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/agents/reviser-agent.md"
+    },
+    {
+      "subject": "memory/skills/skill-learn/SKILL.md's four \"status\": \"completed\" occurrences",
+      "value": "Are console-return JSON blocks under a 'Step N: Return Result' heading with no accompanying Write-tool-to-.return-meta.json instruction, not .return-meta.json writes -- not a forbidden-value defect despite matching the literal pattern.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/memory/skills/skill-learn/SKILL.md"
+    },
+    {
+      "subject": "orchestrator-context-budget.json's eager_load.baseline_bytes field",
+      "value": "Is an actively, routinely managed shared resource with roughly a dozen dated historical entries by 2026-11-23, each either trimming redistributable duplication or performing a reviewed baseline move rounded up to the next 100 B. An overage discovered by an unrelated task that cannot be traced to any file it touched is an established, precedented occurrence (see the 2026-10-18 entry's identical finding), not a sign the discovering task caused it.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "gate 8's suite-selection wrapper (verify-touched.sh, verify-deploy.sh --gate8-touched)",
+      "value": "Resolving a touched manifest.json or config path can fan out to a 100-237-suite battery via generic grep cross-references, several of which (test-gate-lock.sh, test-four-tier-conflict.sh, test-state-write-concurrency.sh, test-state-write-regen-timing.sh) run serialized outside the parallel pool and can each take multiple minutes, exceeding even a 560-second bounded wait in a clean, isolated run with no contention.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    }
+  ],
+  "next_steps": "No further action needed. A future value needing registration: add one entry to the owning extension's manifest.json under return_meta_terminal_statuses.",
+  "dispatch_seq": 3,
   "proposed_file_scope": [
     "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
   ]
