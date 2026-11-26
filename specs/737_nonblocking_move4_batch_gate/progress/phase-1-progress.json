@@ -1,0 +1,66 @@
+{
+  "phase": 1,
+  "phase_name": "Make the detached gate discharge status binding itself",
+  "started_at": "2026-11-26T05:07:56Z",
+  "last_updated": "2026-11-26T05:07:56Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Insert orchestrate-close-status-bind.sh tail invocation after the batch_gate write, before marker removal",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"
+      ]
+    },
+    {
+      "id": 2,
+      "description": "Guard the invocation so no failure path can strand the marker",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"
+      ]
+    },
+    {
+      "id": 3,
+      "description": "Leave --dry-run early-exit path untouched; document deliberate non-threading of close-status-bind's own --dry-run flag",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"
+      ]
+    },
+    {
+      "id": 4,
+      "description": "Add reap-window guard: loud named warning if state_file no longer exists at the final write point",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"
+      ]
+    },
+    {
+      "id": 5,
+      "description": "Extend test-orchestrate-batch-gate.sh with coverage for tail bind firing, failure tolerance, dry-run absence, missing-state-file warning",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh"
+      ]
+    },
+    {
+      "id": 6,
+      "description": "Run the phase's covering check and commit each green sub-step",
+      "status": "done",
+      "files_touched": []
+    }
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "1/2",
+      "description": "Phase 1's and Phase 2's source edits to orchestrate-batch-gate.sh (status-bind tail call, reap-window guard, and the gate-lock serialization bracket) were authored in one continuous editing pass since both land in the same file and adjoining regions, and both phases' new test coverage (Cases 22-25 for Phase 1, Cases 26-28 for Phase 2) was added to test-orchestrate-batch-gate.sh in the same pass and verified together (65/65 passing).",
+      "type": "altered",
+      "reason": "The two phases are fully sequential with no intervening phase and touch exactly the same two files (orchestrate-batch-gate.sh and its test suite); editing and verifying them together was more efficient than re-reading/re-diffing the same file twice, and the full 65-case suite (including all pre-existing cases) passed together, so phase-level correctness is independently demonstrated for each phase's own new cases.",
+      "annotation": "*(deviation: altered — Phase 1 and Phase 2 source edits authored and verified together; see progress file)*"
+    }
+  ]
+}

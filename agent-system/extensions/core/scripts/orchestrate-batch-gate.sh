@@ -152,6 +152,35 @@ else
   echo "[orchestrate-batch-gate] running the complete verify-deploy.sh gate set once for this invocation's batch..." >&2
 fi
 
+# ─── specs/.gate-lock serialization ────────────────────────────────────────────────────────────
+# Two detached, unnarrowed batteries must never run concurrently over one tree once Move 4's own
+# blocking wait no longer provides that throttle naturally. Brackets ONLY the Capture/Confirm
+# battery immediately below -- never the Attribute, Red-Close, Owed-Sweep, or Open-Close-
+# Obligations steps that follow, none of which touch the shared, unnarrowed gate set this mutex
+# exists to serialize. stale_sec (3600s) is sized well above task-lock.sh's own
+# GATE_MUTEX_STALE_SEC default (1800s) for a complete two-pass (Capture+Confirm) battery against
+# roughly 210 suite files, one historical run of which ran past 28 minutes. Fails OPEN on budget
+# exhaustion (inherited posture, unchanged): never refuses the battery, only warns loudly naming
+# the holder. GATE_MUTEX_HELD=1 is exported while held so verify-deploy.sh's and run-all.sh's own
+# brackets run as guests with no nested acquire (both already check this flag).
+BG_GATE_LOCK_TOKEN=""
+BG_GATE_LOCK_OWNED_HERE="false"
+BG_TASK_LOCK_SH="${SCRIPT_DIR}/task-lock.sh"
+if [ -n "${GATE_MUTEX_HELD:-}" ]; then
+  echo "[orchestrate-batch-gate] Note: an outer holder already owns the specs/.gate-lock mutex (GATE_MUTEX_HELD=1 inherited); running as guest, no nested acquire." >&2
+elif [ ! -f "$BG_TASK_LOCK_SH" ]; then
+  echo "[orchestrate-batch-gate] Note: task-lock.sh not found at '$BG_TASK_LOCK_SH'; specs/.gate-lock coordination is skipped for this battery (fail-open: coordination is optional, verification is not)." >&2
+else
+  bg_gate_token=""
+  if bg_gate_token="$(bash "$BG_TASK_LOCK_SH" gate-acquire "$session_id" 3600)"; then
+    BG_GATE_LOCK_TOKEN="$bg_gate_token"
+    BG_GATE_LOCK_OWNED_HERE="true"
+    export GATE_MUTEX_HELD=1
+  else
+    echo "WARNING: orchestrate-batch-gate.sh: failed to acquire the specs/.gate-lock mutex (session=${session_id}); proceeding unserialized (non-blocking, fail-open) -- a sibling session's own battery may now overlap with this one." >&2
+  fi
+fi
+
 # ─── Capture: full depth (no --skip-slow), explicit TARGET, exactly once ──────────────────────
 # NOTE (gate-ceiling-fit Phase 5/8): deploy_findings_snapshot itself now unconditionally passes
 # --override-batch-gate-deferral to every verify-deploy.sh call it makes (see that function's
@@ -194,6 +223,17 @@ else
     gate_exit_code=1
     printf '%s\n' "$confirmed_findings" | grep -q '\[SENTINEL\]' && gate_exit_code=2
   fi
+fi
+
+# ─── specs/.gate-lock release ───────────────────────────────────────────────────────────────────
+# Unconditional on every path out of the Capture/Confirm block above (clean, red, and
+# flaky-dropped alike -- none of those paths exits early), so the mutex is never left held into
+# the Attribute/Red-Close/Owed-Sweep/Open-Close-Obligations steps below, nor into the later
+# --dry-run early exit, which sits well after this point and can therefore never find the mutex
+# still held.
+if [ "$BG_GATE_LOCK_OWNED_HERE" = "true" ]; then
+  bash "$BG_TASK_LOCK_SH" gate-release "$BG_GATE_LOCK_TOKEN" >&2 || true
+  unset GATE_MUTEX_HELD
 fi
 
 # ─── Attribute: for each task in .task_numbers, the subset of confirmed_findings attributable to
@@ -419,14 +459,39 @@ batch_gate_record="$(jq -n -c \
     close_obligations_red_rows_discharged_count: $close_obl_red_discharged
   }')"
 
+# dry-run early exit: returns before the state-file write below, so it deliberately never
+# reaches either the write or the tail status-bind invocation that follows it. This is why
+# orchestrate-close-status-bind.sh's own --dry-run flag is intentionally not threaded through
+# here -- the call site below is simply never reached under --dry-run in the first place.
 if [ "$dry_run" = "true" ]; then
   echo "[orchestrate-batch-gate] [dry-run] would write the following batch_gate record to ${state_file}:" >&2
   echo "$batch_gate_record"
   exit 0
 fi
 
-jq --argjson bg "$batch_gate_record" '.batch_gate = $bg' "$state_file" > "${state_file}.tmp" && mv "${state_file}.tmp" "$state_file"
-echo "[orchestrate-batch-gate] batch_gate record written to ${state_file}." >&2
+# ─── Final state-file write: batch_gate record, then the tail status-bind invocation ───────────
+# Reap-window guard: a long-running detached battery can outlive reap-session-runtime-files.sh's
+# ORCHESTRATOR_SESSION_REAP_MIN window, which removes this session's own mt_state_file out from
+# under it. Check for that explicitly and warn loudly by name rather than letting a bare
+# jq/mv failure on a missing input surface as an unexplained crash under set -euo pipefail.
+# Marker removal below is unconditional and still runs even when this branch is skipped.
+if [ ! -f "$state_file" ]; then
+  echo "WARNING: orchestrate-batch-gate.sh: --state-file ${state_file} no longer exists at the final write point -- most likely reaped by reap-session-runtime-files.sh's ORCHESTRATOR_SESSION_REAP_MIN window while this detached battery ran. Skipping the batch_gate write and the tail status-bind call; the owed-sweep and open-close-obligations discharge above already ran against the state this process read at startup, and marker removal below still proceeds." >&2
+else
+  jq --argjson bg "$batch_gate_record" '.batch_gate = $bg' "$state_file" > "${state_file}.tmp" && mv "${state_file}.tmp" "$state_file"
+  echo "[orchestrate-batch-gate] batch_gate record written to ${state_file}." >&2
+
+  # ── Tail status-bind invocation (relocated from a separate Move 4 step) ───────────────────────
+  # orchestrate-close-status-bind.sh reads this script's own close_red_roster from the state file
+  # just written above and performs the completed-to-partial status demotion. Under detachment,
+  # a separate post-gate Move 4 step would read an absent batch_gate key and never run again, so
+  # this script's own tail -- the one place guaranteed to run after the write above, whatever the
+  # orchestrating session is doing by then -- is now the sole call site. Guarded with `|| ...`
+  # (never `set -e`-fatal): this sits strictly after the batch_gate write and strictly before
+  # marker removal below, so a nonzero exit here can never strand the marker.
+  bash "${SCRIPT_DIR}/orchestrate-close-status-bind.sh" --session "$session_id" --state-file "$state_file" \
+    || echo "WARNING: orchestrate-batch-gate.sh: the tail orchestrate-close-status-bind.sh invocation exited nonzero -- a red-close status demotion may not have been applied; check the implicated task's records/close-battery-red.jsonl and specs/state.json by hand." >&2
+fi
 
 # ── Batch-gate-pending marker removal (the discharge point) ─────────────────────────────────
 # This run just discharged the complete-gate-set obligation the marker represents -- remove it

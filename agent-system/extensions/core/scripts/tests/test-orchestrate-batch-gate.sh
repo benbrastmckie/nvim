@@ -59,6 +59,29 @@ setup_sandbox() {
   SUT="$WORKDIR/sandbox/.claude/scripts/orchestrate-batch-gate.sh"
   VERIFY_STUB="$WORKDIR/sandbox/.claude/scripts/verify-deploy.sh"
   STATE_FILE="$WORKDIR/sandbox/specs/.orchestration/.orchestrator-multi-state-sess_test.json"
+
+  # ── Phase 1/2 fixtures: the real task-lock.sh (so gate-acquire/gate-release exercise the real
+  # specs/.gate-lock mutex, mirroring verify-deploy.sh's own sibling test convention) plus a
+  # default STUB for orchestrate-close-status-bind.sh (the real one depends on skill-base.sh's
+  # own update-task-status.sh/state.json chain, deliberately not exercised here -- same
+  # hermeticity choice test-orchestrate-close-status-bind.sh itself documents). The default stub
+  # logs its own invocation args to BIND_CALL_LOG and exits 0; individual cases below may
+  # overwrite BIND_STUB to exercise the failure-tolerance path instead. ─────────────────────────
+  cp "$CORE_DIR/task-lock.sh" "$WORKDIR/sandbox/.claude/scripts/task-lock.sh"
+  cp "$CORE_DIR/lib/task-lookup-lib.sh" "$WORKDIR/sandbox/.claude/scripts/lib/task-lookup-lib.sh"
+  chmod +x "$WORKDIR/sandbox/.claude/scripts/task-lock.sh"
+  TASKLOCK_SH="$WORKDIR/sandbox/.claude/scripts/task-lock.sh"
+  GATE_LOCK_DIR="$WORKDIR/sandbox/specs/.gate-lock"
+
+  BIND_STUB="$WORKDIR/sandbox/.claude/scripts/orchestrate-close-status-bind.sh"
+  BIND_CALL_LOG="$WORKDIR/sandbox/bind-call.log"
+  rm -f "$BIND_CALL_LOG"
+  cat > "$BIND_STUB" <<EOF
+#!/usr/bin/env bash
+echo "\$@" >> "$BIND_CALL_LOG"
+exit 0
+EOF
+  chmod +x "$BIND_STUB"
 }
 
 # write_fake_verify_two_call <rc> <call1_line_or_empty> <call2_line_or_empty>
@@ -813,6 +836,260 @@ if jq -e '.batch_gate.gate_exit_code != 0' "$STATE_FILE" >/dev/null 2>&1; then
   common_test_pass "Case 21: the declared-but-unusable command never reads as a clean (gate_exit_code 0) result"
 else
   common_test_fail "Case 21: a declared-but-unusable closing_gate was wrongly read as clean: $(cat "$STATE_FILE")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 22: the tail orchestrate-close-status-bind.sh invocation fires on the non-dry-run path,
+# with the right --session/--state-file arguments.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 22: tail bind invocation fires on the non-dry-run path"
+setup_sandbox
+write_state <<'EOF'
+{
+  "task_numbers": [960],
+  "implement_agents": {"960": "general-implementation-agent"},
+  "invocation_modified_files": {"960": ["agent-system/extensions/core/scripts/kappa.sh"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ -f "$BIND_CALL_LOG" ] && grep -q -- "--session sess_test --state-file $STATE_FILE" "$BIND_CALL_LOG"; then
+  common_test_pass "Case 22: orchestrate-close-status-bind.sh was invoked with --session/--state-file"
+else
+  common_test_fail "Case 22: expected a tail bind invocation logged: $(cat "$BIND_CALL_LOG" 2>/dev/null || echo MISSING)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 23: the marker is still removed even when the tail bind call exits nonzero -- the failure
+# is tolerated with a named warning, never stranding the discharge.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 23: marker still removed when the bind call fails"
+setup_sandbox
+cat > "$BIND_STUB" <<'EOF'
+#!/usr/bin/env bash
+exit 1
+EOF
+chmod +x "$BIND_STUB"
+write_state <<'EOF'
+{
+  "task_numbers": [961],
+  "implement_agents": {"961": "general-implementation-agent"},
+  "invocation_modified_files": {"961": ["agent-system/extensions/core/scripts/lambda2.sh"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+marker_file_23="$WORKDIR/sandbox/specs/.orchestration/batch-gate-pending-sess_test.json"
+jq -n -c --arg sid "sess_test" --argjson pid 11111 --arg wa "2026-01-01T00:00:00Z" \
+  --argjson tn '[961]' --argjson ds '{"961": 1}' \
+  '{session_id: $sid, pid: $pid, written_at: $wa, task_numbers: $tn, dispatch_seq: $ds}' \
+  > "$marker_file_23"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case 23: a failing bind call does not abort the gate script (exit 0)"
+else
+  common_test_fail "Case 23: expected exit 0 despite a failing bind call, got exit=$LAST_EXIT"
+fi
+if [ ! -f "$marker_file_23" ]; then
+  common_test_pass "Case 23: the pending marker is still removed when the bind call fails"
+else
+  common_test_fail "Case 23: marker was stranded by a failing bind call"
+fi
+if echo "$LAST_STDERR" | grep -qi "close-status-bind.sh.*exited nonzero"; then
+  common_test_pass "Case 23: a named warning is printed when the bind call fails"
+else
+  common_test_fail "Case 23: expected a named bind-failure warning on stderr, got: $LAST_STDERR"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 24: the bind call never fires on the --dry-run path (the dry-run early exit returns
+# before the state-file write, which sits strictly before the bind call).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 24: bind call does not fire under --dry-run"
+setup_sandbox
+write_state <<'EOF'
+{
+  "task_numbers": [962],
+  "implement_agents": {"962": "general-implementation-agent"},
+  "invocation_modified_files": {"962": ["agent-system/extensions/core/scripts/mu2.sh"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE" --dry-run
+if [ ! -s "$BIND_CALL_LOG" ]; then
+  common_test_pass "Case 24: --dry-run never invokes the tail bind call"
+else
+  common_test_fail "Case 24: --dry-run unexpectedly invoked the bind call: $(cat "$BIND_CALL_LOG")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 25: a named, loud warning is printed -- instead of a bare jq/mv crash -- when --state-file
+# vanishes between this run's own startup read and its final write point (the reap-window
+# hazard), and the pending marker removal still proceeds regardless.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 25: named warning on a state file reaped mid-run"
+setup_sandbox
+write_state <<'EOF'
+{
+  "task_numbers": [963],
+  "implement_agents": {"963": "general-implementation-agent"},
+  "invocation_modified_files": {"963": ["agent-system/extensions/core/scripts/nu2.sh"]}
+}
+EOF
+marker_file_25="$WORKDIR/sandbox/specs/.orchestration/batch-gate-pending-sess_test.json"
+jq -n -c --arg sid "sess_test" --argjson pid 22222 --arg wa "2026-01-01T00:00:00Z" \
+  --argjson tn '[963]' --argjson ds '{"963": 1}' \
+  '{session_id: $sid, pid: $pid, written_at: $wa, task_numbers: $tn, dispatch_seq: $ds}' \
+  > "$marker_file_25"
+# A verify-deploy.sh stub that deletes the state file during the Capture snapshot itself,
+# simulating reap-session-runtime-files.sh reclaiming it mid-battery; exits clean (0 findings)
+# so only the Capture call happens (no Confirm snapshot needed).
+cat > "$VERIFY_STUB" <<EOF
+#!/usr/bin/env bash
+rm -f "$STATE_FILE"
+exit 0
+EOF
+chmod +x "$VERIFY_STUB"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case 25: a reaped state file does not abort the gate script (exit 0)"
+else
+  common_test_fail "Case 25: expected exit 0 despite a reaped state file, got exit=$LAST_EXIT"
+fi
+if echo "$LAST_STDERR" | grep -qi "no longer exists at the final write point" && echo "$LAST_STDERR" | grep -q "ORCHESTRATOR_SESSION_REAP_MIN"; then
+  common_test_pass "Case 25: a named warning cites the reap window as the probable cause"
+else
+  common_test_fail "Case 25: expected a named reap-window warning on stderr, got: $LAST_STDERR"
+fi
+if [ ! -f "$marker_file_25" ]; then
+  common_test_pass "Case 25: the pending marker is still removed even though the state file was reaped"
+else
+  common_test_fail "Case 25: marker was stranded by a reaped state file"
+fi
+if [ ! -s "$BIND_CALL_LOG" ]; then
+  common_test_pass "Case 25: the bind call is skipped when the state file is missing (nothing to bind against)"
+else
+  common_test_fail "Case 25: the bind call unexpectedly fired against a missing state file"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 26: the specs/.gate-lock mutex is held during the Capture/Confirm battery and released
+# afterward -- a verify-deploy.sh stub observes the mutex directory's presence at call time and
+# the suite confirms it is gone once the SUT returns.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 26: gate-lock mutex held during the battery, released afterward"
+setup_sandbox
+write_state <<'EOF'
+{
+  "task_numbers": [964],
+  "implement_agents": {"964": "general-implementation-agent"},
+  "invocation_modified_files": {"964": ["agent-system/extensions/core/scripts/xi2.sh"]}
+}
+EOF
+mutex_observed_log="$WORKDIR/sandbox/mutex-observed.log"
+rm -f "$mutex_observed_log"
+cat > "$VERIFY_STUB" <<EOF
+#!/usr/bin/env bash
+if [ -d "$GATE_LOCK_DIR" ]; then
+  echo "held" >> "$mutex_observed_log"
+else
+  echo "absent" >> "$mutex_observed_log"
+fi
+exit 0
+EOF
+chmod +x "$VERIFY_STUB"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ -f "$mutex_observed_log" ] && grep -q "^held$" "$mutex_observed_log"; then
+  common_test_pass "Case 26: the verify battery observed the gate-lock mutex held during its own call"
+else
+  common_test_fail "Case 26: expected the battery to observe the mutex held: $(cat "$mutex_observed_log" 2>/dev/null || echo MISSING)"
+fi
+if [ ! -d "$GATE_LOCK_DIR" ]; then
+  common_test_pass "Case 26: the gate-lock mutex is released once the SUT returns"
+else
+  common_test_fail "Case 26: the gate-lock mutex is still held after the SUT returned"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 27: GATE_MUTEX_HELD=1 is exported for the bracketed battery call and cleared again before
+# the later tail bind invocation -- observed via two independent stubs' own env snapshots.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 27: GATE_MUTEX_HELD exported during the battery, cleared before the bind call"
+setup_sandbox
+write_state <<'EOF'
+{
+  "task_numbers": [965],
+  "implement_agents": {"965": "general-implementation-agent"},
+  "invocation_modified_files": {"965": ["agent-system/extensions/core/scripts/omicron2.sh"]}
+}
+EOF
+battery_env_log="$WORKDIR/sandbox/battery-env.log"
+rm -f "$battery_env_log"
+cat > "$VERIFY_STUB" <<EOF
+#!/usr/bin/env bash
+echo "GATE_MUTEX_HELD=\${GATE_MUTEX_HELD:-UNSET}" >> "$battery_env_log"
+exit 0
+EOF
+chmod +x "$VERIFY_STUB"
+cat > "$BIND_STUB" <<EOF
+#!/usr/bin/env bash
+echo "bind-env GATE_MUTEX_HELD=\${GATE_MUTEX_HELD:-UNSET}" >> "$BIND_CALL_LOG"
+exit 0
+EOF
+chmod +x "$BIND_STUB"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if grep -q "GATE_MUTEX_HELD=1" "$battery_env_log" 2>/dev/null; then
+  common_test_pass "Case 27: the battery call observed GATE_MUTEX_HELD=1 while the mutex was held"
+else
+  common_test_fail "Case 27: expected the battery to observe GATE_MUTEX_HELD=1: $(cat "$battery_env_log" 2>/dev/null || echo MISSING)"
+fi
+if grep -q "bind-env GATE_MUTEX_HELD=UNSET" "$BIND_CALL_LOG" 2>/dev/null; then
+  common_test_pass "Case 27: GATE_MUTEX_HELD is cleared again before the later tail bind call"
+else
+  common_test_fail "Case 27: expected GATE_MUTEX_HELD unset at the bind call: $(cat "$BIND_CALL_LOG" 2>/dev/null || echo MISSING)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 28: fail-open on gate-lock acquire-budget exhaustion -- a task-lock.sh that refuses every
+# gate-acquire call must not abort the battery; it proceeds unserialized with a loud, named
+# warning naming the holder, exactly the inherited posture this plan preserves verbatim.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 28: gate-acquire failure is fail-open, with a named warning"
+setup_sandbox
+cat > "$TASKLOCK_SH" <<'EOF'
+#!/usr/bin/env bash
+case "$1" in
+  gate-acquire)
+    echo "ERROR: timed out waiting for specs/.gate-lock mutex (session=$2); current holder: session=sess_other pid=99999." >&2
+    exit 2
+    ;;
+  gate-release) exit 0 ;;
+  *) exit 2 ;;
+esac
+EOF
+chmod +x "$TASKLOCK_SH"
+write_state <<'EOF'
+{
+  "task_numbers": [966],
+  "implement_agents": {"966": "general-implementation-agent"},
+  "invocation_modified_files": {"966": ["agent-system/extensions/core/scripts/pi2.sh"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case 28: a failed gate-acquire does not abort the battery (exit 0)"
+else
+  common_test_fail "Case 28: expected exit 0 despite a failed gate-acquire, got exit=$LAST_EXIT"
+fi
+if echo "$LAST_STDERR" | grep -qi "failed to acquire the specs/.gate-lock mutex"; then
+  common_test_pass "Case 28: a named warning is printed on acquire-budget exhaustion"
+else
+  common_test_fail "Case 28: expected a named gate-lock acquire-failure warning, got: $LAST_STDERR"
+fi
+if jq -e '.batch_gate.gate_exit_code == 0' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 28: the battery still ran and recorded a clean result despite the unserialized fallback"
+else
+  common_test_fail "Case 28: expected the battery to still run and record cleanly: $(cat "$STATE_FILE")"
 fi
 
 echo ""

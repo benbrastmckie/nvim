@@ -1,7 +1,7 @@
 # Implementation Plan: Task #737
 
 - **Task**: 737 - Make Move 4's batch gate stage non-blocking
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 8 hours
 - **Dependencies**: None declared. Sequencing constraint: must land before the open
   `bounded_waiter_load_sizing_and_output_capture` record resumes work against
@@ -212,7 +212,7 @@ launches is already self-sufficient on disk.
 
 ---
 
-### Phase 1: Make the detached gate discharge status binding itself [NOT STARTED]
+### Phase 1: Make the detached gate discharge status binding itself [COMPLETED]
 
 **Goal**: `orchestrate-batch-gate.sh` becomes self-sufficient for the one dependent that genuinely
 breaks under detachment — the completed-to-partial demotion — and warns loudly rather than failing
@@ -220,30 +220,30 @@ obscurely if its write target vanished under it.
 
 **Tasks**:
 
-- [ ] Insert an `orchestrate-close-status-bind.sh` invocation into `orchestrate-batch-gate.sh`'s
+- [x] Insert an `orchestrate-close-status-bind.sh` invocation into `orchestrate-batch-gate.sh`'s
       tail, **after** the `jq --argjson bg ... '.batch_gate = $bg'` write to `$state_file` and
       **before** the batch-gate-pending marker removal, passing `--session "$session_id"
       --state-file "$state_file"`. Resolve the sibling script via the existing `SCRIPT_DIR` the file
       already computes, matching how its sourced libraries are resolved.
-- [ ] Guard the invocation so no failure path can strand the marker: the script runs under
+- [x] Guard the invocation so no failure path can strand the marker: the script runs under
       `set -euo pipefail`, so an unguarded nonzero exit would abort before marker removal. Use a
       `|| true`-style guard plus one named warning line on failure, mirroring the marker-removal
       block's own stated failure tolerance.
-- [ ] Leave the `--dry-run` early-exit path untouched: it returns before the state-file write, so it
+- [x] Leave the `--dry-run` early-exit path untouched: it returns before the state-file write, so it
       must not reach the bind call either. Add a one-line comment recording that this is deliberate,
       since `orchestrate-close-status-bind.sh` has its own `--dry-run` flag that is intentionally
       not threaded here.
-- [ ] Add the reap-window guard: immediately before the final `jq ... > "${state_file}.tmp"` write,
+- [x] Add the reap-window guard: immediately before the final `jq ... > "${state_file}.tmp"` write,
       emit a loud, named warning if `$state_file` no longer exists, naming
       `reap-session-runtime-files.sh`'s `ORCHESTRATOR_SESSION_REAP_MIN` window as the probable cause,
       rather than letting a bare `jq`/`mv` failure surface. Keep the owed-sweep and
       open-close-obligations discharge blocks exactly as they are — research confirmed both are
       already detachment-safe by construction and need no change.
-- [ ] Extend `scripts/tests/test-orchestrate-batch-gate.sh` with coverage for: (a) the tail bind
+- [x] Extend `scripts/tests/test-orchestrate-batch-gate.sh` with coverage for: (a) the tail bind
       invocation firing on the non-dry-run path; (b) the marker still being removed when the bind
       call fails; (c) the bind call NOT firing on the `--dry-run` path; (d) the named warning on a
       missing state file.
-- [ ] Run the phase's covering check and commit each green sub-step.
+- [x] Run the phase's covering check and commit each green sub-step. *(completed: 65/65 test cases green against the source store)*
 
 **Timing**: 1.5 hours
 

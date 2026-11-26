@@ -1,22 +1,13 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/737_nonblocking_move4_batch_gate/plans/01_nonblocking-move4-batch-gate.md",
-      "summary": "Six-phase plan removing Move 4's blocking batch-gate wait: detached-tail status binding, gate-lock serialization, Move 4 wait excision, three-way render discriminator plus the close_battery_obligations wiring, contract updates, and a reconcile/redeploy/demonstrate close."
-    }
-  ],
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 3,
+  "artifacts": [],
   "metadata": {
-    "session_id": "sess_1795667811_4a803d_737",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 8,
-    "dependency_waves": [[1], [2], [3], [4], [5], [6]]
-  },
-  "next_steps": "Run /orchestrate 737 to execute the plan",
-  "dispatch_seq": 2
+    "session_id": "sess_1795667811_4a803d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 6
+  }
 }
