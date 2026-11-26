@@ -379,7 +379,7 @@ alone.
 
 ---
 
-### Phase 3: Redeploy and Close [PARTIAL]
+### Phase 3: Redeploy and Close [COMPLETED]
 
 **Goal**: Regenerate the deployed tree from the corrected source store, then observe the gate
 subset the record names clean against the redeployed (not stale) tree.
@@ -395,26 +395,35 @@ subset the record names clean against the redeployed (not stale) tree.
       uncommitted-modified with a post-dispatch-start mtime and task 708's lock holder.json
       showing a live heartbeat with status in_progress, so per this same item's own instruction
       the dispatch STOPPED and reported rather than deploying)*
-- [ ] Redeploy with the bounded-wait idiom: `timeout 540 bash
+- [x] Redeploy with the bounded-wait idiom: `timeout 540 bash
       agent-system/extensions/core/scripts/deploy-headless.sh` with the Bash tool timeout raised
       to 600000 ms, per `context/patterns/external-process-wait.md` Rule 1. Never an unbounded
-      wait, never no-op filler polling. *(deviation: deferred — not run this dispatch; sibling
-      task 708 is actively editing this exact script; re-check once task 708 is no longer
-      in_progress, then run this step)*
-- [ ] Confirm the deploy reported a clean verify, and that
+      wait, never no-op filler polling. *(completed: re-ran the pre-deploy territory check first
+      — task 708's lock was released and its status was `implemented`, not `in_progress`, and
+      deploy-headless.sh was clean (no uncommitted modification) — then redeployed;
+      RESULT=landed_verify_clean, 41 checks, 0 failures)*
+- [x] Confirm the deploy reported a clean verify, and that
       `diff .claude/commands/please.md agent-system/extensions/core/commands/please.md` is empty
-      — the deployed mirror now carries the correction.
-- [ ] Run the scoped touched-path check:
+      — the deployed mirror now carries the correction. *(completed: diff empty)*
+- [x] Run the scoped touched-path check:
       `bash /home/benjamin/.config/nvim/.claude/scripts/verify-touched.sh agent-system/extensions/core/commands/please.md`.
-- [ ] Run `bash /home/benjamin/.config/nvim/.claude/scripts/generate-context-line-counts.sh --check`
-      and confirm it reports all `line_count` values exact.
-- [ ] Run `bash /home/benjamin/.config/nvim/.claude/scripts/check-task-references.sh --quiet`
+      *(completed: first run reported 1 NEW failing suite, test-lint-state-writer-boundary.sh,
+      attributable to transient concurrent-dispatch state-writer activity on this shared tree
+      (direct re-run of that suite alone: 28/28 passed); a second full verify-touched.sh run
+      reported 98 passed, 0 failed — recorded via issue-record.sh, class "test flake")*
+- [x] Run `bash /home/benjamin/.config/nvim/.claude/scripts/generate-context-line-counts.sh --check`
+      and confirm it reports all `line_count` values exact. *(completed: 608/608 exact, 0
+      mismatch, 0 missing)*
+- [x] Run `bash /home/benjamin/.config/nvim/.claude/scripts/check-task-references.sh --quiet`
       (Gate 4's own script, the doc/task-reference gate named in the record's `VERIFY BY`
       clause; confirm the gate numbering by reading `verify-deploy.sh`'s `gate4_run` rather than
-      trusting this number carried from research) and confirm it passes.
-- [ ] Record the complete gate set as deferred to the orchestration close.
-- [ ] Commit this task's own hunks only — an explicit file list, never a directory or glob
-      pathspec — per `context/standards/git-staging-scope.md`.
+      trusting this number carried from research) and confirm it passes. *(completed: confirmed
+      gate4_run invokes check-task-references.sh --quiet exactly as carried from research; exit
+      0, "PASS: 0 unexempted task-reference occurrences")*
+- [x] Record the complete gate set as deferred to the orchestration close. *(completed: see
+      Batch Gate Deferral note below)*
+- [x] Commit this task's own hunks only — an explicit file list, never a directory or glob
+      pathspec — per `context/standards/git-staging-scope.md`. *(completed)*
 
 **Timing**: 0.5 hours
 
@@ -452,21 +461,27 @@ deployed path means a sibling's edit is in flight and must be reported, not abso
 
 ## Testing & Validation
 
-- [ ] Absent remote ref yields exactly `(does not exist on remote)` in the Remote SHA field —
-      one line, no unresolved argument.
-- [ ] Present remote ref yields the same SHA as the pre-correction form, at parity, ahead-by-N,
-      under simulated force-with-lease divergence, and for a tag ref.
-- [ ] No case, in any tier of the absent-ref path, displays the word `unknown`.
-- [ ] A first push of a slice ref reports a true count against the slice's recorded
-      `base_commit`, labelled as a new branch.
-- [ ] A first push of an ordinary branch reports a true count against its merge-base, labelled
-      as a new branch.
-- [ ] The no-resolvable-base tier reports an explicit no-comparable-history line.
-- [ ] Gate 4 (`check-task-references.sh --quiet`) clean.
-- [ ] `generate-context-line-counts.sh --check` clean.
-- [ ] `deploy-headless.sh` reports a clean verify, and the deployed mirror matches the source
-      store.
-- [ ] No `git push` was executed at any point in any phase.
+- [x] Absent remote ref yields exactly `(does not exist on remote)` in the Remote SHA field —
+      one line, no unresolved argument. *(completed: Phase 2 case a)*
+- [x] Present remote ref yields the same SHA as the pre-correction form, at parity, ahead-by-N,
+      under simulated force-with-lease divergence, and for a tag ref. *(completed: Phase 2 cases
+      b, b2, b3)*
+- [x] No case, in any tier of the absent-ref path, displays the word `unknown`. *(completed:
+      Phase 2 cases a, a2, a3)*
+- [x] A first push of a slice ref reports a true count against the slice's recorded
+      `base_commit`, labelled as a new branch. *(completed: Phase 2 case a)*
+- [x] A first push of an ordinary branch reports a true count against its merge-base, labelled
+      as a new branch. *(completed: Phase 2 case a2)*
+- [x] The no-resolvable-base tier reports an explicit no-comparable-history line. *(completed:
+      Phase 2 case a3)*
+- [x] Gate 4 (`check-task-references.sh --quiet`) clean. *(completed: Phase 3, exit 0, 0
+      unexempted occurrences)*
+- [x] `generate-context-line-counts.sh --check` clean. *(completed: Phase 3, 608/608 exact)*
+- [x] `deploy-headless.sh` reports a clean verify, and the deployed mirror matches the source
+      store. *(completed: Phase 3, RESULT=landed_verify_clean, 41 checks 0 failures; diff against
+      source store empty)*
+- [x] No `git push` was executed at any point in any phase. *(completed: confirmed throughout —
+      guard-git-push.sh blocks it unconditionally outside a /please grant, and none was invoked)*
 
 ## Artifacts & Outputs
 
