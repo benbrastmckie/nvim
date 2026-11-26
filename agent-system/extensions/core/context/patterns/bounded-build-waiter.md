@@ -411,6 +411,20 @@ same brittleness already accepted for the `no-task-references-bullet.md` and
   ...-build-guard.sh or similar sibling" — the shape Rule 5 generalizes rather than reinvents.
 - **A generic gate script**: `nohup timeout 3000 bash gate.sh >log 2>&1 & pid=$!` followed by the
   canonical idiom above, in place of a `ps aux | grep` poll on the script's name.
+- **The batch gate stage (`scripts/orchestrate-batch-gate.sh`, launched from Move 4)** is a
+  deliberate NO-WAITER example, distinct from the two above: it uses the same plain-foreground
+  `nohup ... &` launch form Rule 1 requires, but intentionally carries no `kill -0` loop, no
+  outer `timeout`, and no pid-liveness check of any kind after the launch — the launching caller
+  (Move 4) returns immediately so the consolidated report is not gated on the battery finishing.
+  This is "no waiter by design," not "waiter missing by defect": the distinction is made
+  explicit in the launch's own siting
+  (`context/contracts/batch-gate-stage.md`'s Detachment Mechanics subsection) rather than left to
+  be inferred from the absence of a wait. A measurement that corroborates the design choice: one
+  historical invocation's battery ran past 28 minutes of wall clock against roughly 210 suite
+  files while the launching Move 4 call sat blocked on exactly the canonical idiom this pattern
+  otherwise prescribes, costing the orchestrator repeated re-issued waits with nothing reportable
+  in between. The existing `Bash(run_in_background: true)` prohibition bullet above still binds
+  this launch unchanged — it is a plain foreground `nohup` call, never that mode.
 
 ## Local vs. Remote Waits
 

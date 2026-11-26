@@ -225,6 +225,28 @@ off-schema writes (agents pattern-matching one file's worked example onto the ot
 When writing either file, check which one you are writing before reusing a worked example from
 the other.
 
+### `metadata.batch_gate` (multi-task file only, legitimately absent)
+
+Scoped to `specs/.orchestration/.return-meta-multi-{session_id}.json` only — the per-task
+`.return-meta.json` this file otherwise documents never carries this key. `metadata.batch_gate`
+mirrors the `batch_gate` record `scripts/orchestrate-batch-gate.sh` writes onto the multi-task
+state file (see `context/contracts/batch-gate-stage.md` for the full record shape).
+
+This file is written exactly once, at the end of Move 4, by exactly one writer — no second writer
+against this filename pattern exists anywhere in this codebase, so it is never revisited to
+backfill a field that was absent at that single write. Because the Batch Gate Stage's own battery
+now launches detached and is never awaited, `metadata.batch_gate` is absent whenever the trigger
+fired (at least one `implement`-phase dispatch occurred) but the detached battery had not written
+its own `batch_gate` record back to the multi-task state file by the moment this file was
+written. This is not a defect to fix — there is nothing wrong to fix, and nothing here to
+backfill. The still-owed signal for that case is carried by the batch-gate-pending marker
+(`specs/.orchestration/batch-gate-pending-<session_id>.json`) and its roster, which the NEXT
+invocation's own startup scan surfaces as `close_battery_obligations` once the marker crosses
+`BATCH_GATE_MARKER_STALE_SEC` (see `context/patterns/orchestrate-batch-results-template.md`'s
+startup-scan sub-result). An absent `metadata.batch_gate` on this file is therefore read exactly
+the same way as an absent `batch_gate` on the multi-task state file itself: check the marker
+before concluding the trigger never fired at all.
+
 ### started_at (optional)
 
 **Type**: string (ISO8601 timestamp)

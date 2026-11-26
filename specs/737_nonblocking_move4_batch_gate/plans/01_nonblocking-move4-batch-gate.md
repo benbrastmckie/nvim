@@ -519,7 +519,7 @@ row prescribes for the template's own guidance text.
 
 ---
 
-### Phase 5: Contract and format-record updates [NOT STARTED]
+### Phase 5: Contract and format-record updates [COMPLETED]
 
 **Goal**: Every contract statement about this stage is true after the change, including the
 detachment mechanics, the four dependents' resolutions, and the `close_battery_obligations`
@@ -527,41 +527,41 @@ readership claim.
 
 **Tasks**:
 
-- [ ] Rewrite `context/contracts/batch-gate-stage.md`'s "The Executable Stage Body" step 2 to state
+- [x] Rewrite `context/contracts/batch-gate-stage.md`'s "The Executable Stage Body" step 2 to state
       the fire-and-forget launch instead of the bounded-waiter invocation, and fold step 3b's
       separate close-status-bind call into the detached script's own tail, cross-referencing
       Phase 1's call site. Keep step 4's limits intact: the stage still never mutates `state.json`
       directly, and binding stays the sibling mechanism's job — only its invocation point moves.
-- [ ] Add a named subsection stating the detachment mechanics as contract rather than shell idiom:
+- [x] Add a named subsection stating the detachment mechanics as contract rather than shell idiom:
       the plain-foreground `nohup ... &` requirement, the `Bash(run_in_background: true)`
       prohibition with the `TaskStop`-kills-the-tree reason, the reparenting behavior that makes the
       gate survive session end, and the watchdog-reap boundary that must never target the gate pid.
-- [ ] Extend the "Open Close Obligations" section with the concurrency resolution from
+- [x] Extend the "Open Close Obligations" section with the concurrency resolution from
       `## Decisions` item (2): the `specs/.gate-lock` bracket, the `GATE_MUTEX_HELD` guest
       mechanism, the fail-open-on-budget-exhaustion posture, and the recorded reasons the
       skip-and-defer and marker-wait alternatives were rejected.
-- [ ] Correct the same section's readership claim so it names the field that is actually live: the
+- [x] Correct the same section's readership claim so it names the field that is actually live: the
       existing "Open close obligations" sub-result is driven by `batch_gate.close_obligations_*`
       computed fresh inside this stage, and the startup-scan `close_battery_obligations` roster is
       rendered by the sub-result Phase 4 adds. This closes the research report's Context Extension
       Recommendation on exactly this point.
-- [ ] Add a short subsection recording `## Decisions` items (1), (3) and (4) as contract: the
+- [x] Add a short subsection recording `## Decisions` items (1), (3) and (4) as contract: the
       report's `[COMPLETED]` verdicts are provisional under the pending branch and
       `specs/state.json` is authoritative afterwards; `.return-meta-multi-<session>.json` stays
       write-once with `batch_gate` absent rather than backfilled; and a cleanly-completed detached
       gate appears in no later roster by design, with the three durable channels named.
-- [ ] In `context/formats/return-metadata-file.md`, record that `metadata.batch_gate` is legitimately
+- [x] In `context/formats/return-metadata-file.md`, record that `metadata.batch_gate` is legitimately
       absent when the trigger fired but the detached battery had not written back by the single
       write, and that the still-owed signal is the marker roster — not a defect, and never
       backfilled by a second writer.
-- [ ] In `context/patterns/bounded-build-waiter.md`, add the batch gate stage as a second conforming
+- [x] In `context/patterns/bounded-build-waiter.md`, add the batch gate stage as a second conforming
       example alongside `lake-build-guard.sh`: a canonical-idiom launch whose wait is deliberately
       absent, distinguishing "no waiter by design" from "waiter missing by defect". Keep the
       existing `Bash(run_in_background: true)` prohibition bullet exactly as it stands; this task's
       measurement is confirmatory evidence for it, not a change to it.
-- [ ] Declare `index-entries.json` for this phase's line-count movement across three context files;
+- [x] Declare `index-entries.json` for this phase's line-count movement across three context files;
       reconcile in Phase 6 on the same not-commit-blocking grounds stated in Phase 4.
-- [ ] Run the phase's covering check and commit each green sub-step.
+- [x] Run the phase's covering check and commit each green sub-step. *(completed: test-index-entries-schema.sh 9/9, test-context-reachability.sh 15/15, test-validate-return-meta.sh 21/21, all green; a residual stale "bounded-waiter invocation" cross-reference in The Executable Stage Body's intro line was caught and fixed during this phase's own grep check)*
 
 **Timing**: 1.5 hours
 

@@ -288,8 +288,64 @@ this run, before discharge), `close_obligations_markers_discharged_count` (stale
 removed this run — 0 on a red or `--dry-run` close), and
 `close_obligations_red_rows_discharged_count` (open `close-battery-red.jsonl` rows stamped this
 run, across this invocation's own tasks and every stale marker's own declared task numbers
-together) — read by `context/patterns/orchestrate-batch-results-template.md`'s Batch Gate Stage
-Result section to render the obligation roster and its discharge in the consolidated output.
+together). These three fields are THIS invocation's own fresh computation and discharge, driven
+by `batch_gate.close_obligations_*` and rendered by
+`context/patterns/orchestrate-batch-results-template.md`'s existing "Open close obligations"
+sub-result. They are a different field from, and must never be conflated with, the
+`close_battery_obligations` key on `mt_state_file` itself (written separately by
+`orchestrate-cycle-plan.sh` at this invocation's own startup, before this stage ever runs) — that
+startup-scan roster is what was already owed BEFORE this invocation's own battery ran, and is
+rendered by that same template's separate "Open close obligations — startup scan" sub-result, not
+by the sub-result driven by the three fields named at the start of this paragraph.
+
+**Concurrency: two detached batteries queue instead of overlapping.** Because this stage's own
+battery launches fire-and-forget (see "Detachment Mechanics" above) and Move 4 itself never
+blocks on it, nothing else in the loop throttles two sibling sessions' batteries away from
+overlapping over one tree — this stage must provide that throttle itself.
+`scripts/orchestrate-batch-gate.sh` brackets its own Capture/Confirm battery — never the
+Attribute/Red-Close/Owed-Sweep/Open-Close-Obligations steps around it — with
+`scripts/task-lock.sh gate-acquire "$session_id" 3600` / `gate-release "$token"`, the same
+repo-scoped `specs/.gate-lock` mutex `verify-deploy.sh`'s and `tests/run-all.sh`'s own Gate 8
+brackets already use. `GATE_MUTEX_HELD=1` is exported while held so those two scripts' own
+brackets run as guests with no nested acquire (both already check this flag) if the battery they
+run happens to invoke either directly; it is unset again immediately after release, strictly
+before the Attribute step and the tail status-bind call in step 3 above. Acquire-budget
+exhaustion fails OPEN, inherited unchanged: the battery still runs unserialized, with a loud
+warning naming the holder — this stage never refuses to run over lock contention.
+
+Two alternatives were considered and rejected in favor of this mutex:
+- **Skip a second detached launch when a non-stale foreign marker exists.** Rejected: the
+  skipping session would forfeit its own attribution, its own red-close records, and its own
+  owed-sweep discharge entirely — a coverage loss this stage's own objective does not trade away.
+- **Wait on the foreign marker directly.** Rejected: two sessions each holding their own live
+  marker would each see the other's as foreign and non-stale, and each would wait on the
+  other — a mutual deadlock with no `written_at` tie-break this stage should have to carry.
+
+## Decisions Carried as Contract
+
+- **A task can be reported `[COMPLETED]` and later demoted.** Status binding happens inside the
+  detached battery's own tail (step 3 above), at whatever wall-clock moment that is — which may
+  be after the consolidated report has already been emitted, and may be after the orchestrating
+  session has ended. A task rendered `[COMPLETED]` under the pending branch of the consolidated
+  output is therefore provisional; `specs/state.json` (and the `TODO.md` it generates) is the
+  authoritative source from that point forward, never the already-emitted report text. See
+  `context/patterns/orchestrate-batch-results-template.md`'s pending-branch prose for the
+  operator-facing half of this same statement.
+- **`.return-meta-multi-<session_id>.json` stays write-once.** It is written exactly once, at the
+  end of Move 4, by exactly one writer. When the detached battery has not written `batch_gate`
+  back by that single write, the field is simply absent — never backfilled by a second writer,
+  because no second writer against that filename pattern exists anywhere in this codebase. The
+  still-owed signal is carried by the marker roster instead, which already models an obligation
+  outliving its session.
+- **A cleanly-completed detached battery appears in no later roster, by design.** Removing its
+  own marker on a clean close means it is never surfaced by a future invocation's startup scan —
+  correct, because a clean close has nothing left to report. Its consequential output instead
+  reaches an operator through three durable channels: the implicated task's own
+  `records/close-battery-red.jsonl`, the `[COMPLETED]`-to-`[PARTIAL]` demotion in
+  `specs/state.json` / `TODO.md`, and the battery's own log at
+  `specs/.orchestration/.batch-gate-<session_id>.log`. The startup-scan roster surfaces only the
+  still-owed case — a battery that crashed or is still running when its marker crosses
+  `BATCH_GATE_MARKER_STALE_SEC`.
 
 ## Finding Severity: `FINDING ` vs. `WARN-FINDING `
 
@@ -340,32 +396,56 @@ this distinction again, at the point a future reader is most likely to be editin
 
 Executed verbatim inside Move 4, at the siting documented in `skills/skill-orchestrate/SKILL.md`'s
 own Move 4 section (after `exit_status` resolution, before consolidated-output emission) — see
-that file for the exact bounded-waiter invocation. In outline:
+that file for the exact fire-and-forget launch. In outline:
 
 1. Resolve `mt_state_file` (already in scope at this point in Move 4 — the same file Move 1 seeded
    and every cycle's postflight has been accumulating into).
-2. Invoke `scripts/orchestrate-batch-gate.sh --session "$session_id" --state-file "$mt_state_file"`
-   via the bounded-waiter idiom (`context/patterns/bounded-build-waiter.md`): a captured PID, a
-   `kill -0` liveness loop, an outer `timeout 540` inside a single Bash tool call whose own
-   `timeout` parameter is raised to `600000`.
-3. The script's own durable side effect — a `batch_gate` key added to `mt_state_file` — is read
-   back, when present, by the consolidated-output renderer
-   (`context/patterns/orchestrate-batch-results-template.md`'s batch-gate result section) and by
-   the final `.return-meta-multi-${session_id}.json` write (`context/formats/return-metadata-file.md`).
-3b. Immediately after step 2, invoke
-    `scripts/orchestrate-close-status-bind.sh --session "$session_id" --state-file
-    "$mt_state_file"` (no bounded-waiter idiom needed — sub-second, no `verify-deploy.sh` call of
-    its own). Reads `batch_gate.close_red_roster` step 2 may just have written and binds it to
-    the attributed task's own status; see "Red-Close Per-Task Record" below and that script's own
-    header for the full contract.
+2. Launch `scripts/orchestrate-batch-gate.sh --session "$session_id" --state-file "$mt_state_file"`
+   fire-and-forget: a plain foreground Bash call's `nohup ... &`, pid captured to
+   `specs/.orchestration/.batch-gate-pid-${session_id}` for operator diagnostics only, with no
+   wait of any kind following it — see "Detachment Mechanics" below for the full contract this
+   launch form must satisfy. The script's own durable side effect — a `batch_gate` key added to
+   `mt_state_file` — is read back, whenever it actually lands (which may be after the
+   consolidated output below has already rendered, and may be after this orchestrating session
+   has ended), by the consolidated-output renderer
+   (`context/patterns/orchestrate-batch-results-template.md`'s three-way batch-gate result
+   section) and by the final `.return-meta-multi-${session_id}.json` write
+   (`context/formats/return-metadata-file.md`).
+3. The script's own tail, after it writes `batch_gate` and before it removes its own pending
+   marker, invokes `scripts/orchestrate-close-status-bind.sh --session "$session_id" --state-file
+   "$mt_state_file"` itself — guarded so a nonzero exit there can never strand the marker. This
+   call reads the `batch_gate.close_red_roster` the write just produced and binds it to the
+   attributed task's own status; see "Red-Close Per-Task Record" below and that script's own
+   header for the full contract. There is no separate Move 4 step for this call: relocating it
+   into the detached script's own tail is what keeps the completed-to-partial demotion working
+   under detachment at all — a separate post-gate Move 4 step would read an absent `batch_gate`
+   key under the fire-and-forget launch above and never run again.
 4. This stage writes a durable, attributed, per-task record under an implicated task's own
    `records/close-battery-red.jsonl` on a red close (see "Red-Close Per-Task Record" below), but
    no task's own `state.json` entry, status, or completion verdict is touched BY THIS STAGE
    ITSELF. A `batch_gate` finding — attributed or unattributed — is rendered as a BATCH-level
    result, informational to the user. Binding a red close's verdict to an attributed task's own
    completion status is a separate, sibling mechanism (`scripts/orchestrate-close-status-bind.sh`,
-   invoked immediately after this stage in Move 4) — this stage's own contract stays limited to
-   capture, confirm, attribute, and record; it never mutates `state.json` directly.
+   invoked from this script's own tail per step 3 above) — this stage's own contract stays limited
+   to capture, confirm, attribute, and record; it never mutates `state.json` directly.
+
+## Detachment Mechanics
+
+The battery launched in step 2 above must survive this orchestrating session's own exit, so the
+launch form carries contractual weight, not merely a shell-idiom preference:
+
+- **The launch MUST be a plain foreground Bash call's `nohup ... &`.** A plain backgrounded
+  child process is reparented away from the harness's own process tree within about a second,
+  which is what lets it survive the orchestrating session's own exit.
+- **The launch MUST NOT be issued via `Bash(run_in_background: true)`.** A harness-tracked
+  background task's whole process tree is killed on `TaskStop` — using that mode here would kill
+  the battery the moment this session ends, defeating the entire point of detaching it.
+- **The watchdog reap boundary.** Move 4's dispatch-watchdog reap targets only
+  `specs/.orchestration/.watchdog-pid-${session_id}` and MUST NOT be extended to cover
+  `specs/.orchestration/.batch-gate-pid-${session_id}` — that pidfile exists for operator
+  diagnostics only and is never a reap target.
+- **Concurrency.** See "Open Close Obligations" below for how two detached batteries are kept
+  from overlapping, since this fire-and-forget launch itself never blocks Move 4.
 
 ## Coexistence Boundary With the Conclusion Stage
 
