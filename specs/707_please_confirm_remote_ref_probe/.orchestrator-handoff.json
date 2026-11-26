@@ -1,30 +1,20 @@
 {
-  "status": "partial",
-  "dispatch_seq": 6,
-  "summary": "Corrected the /please STEP 2 remote-ref probe and new-branch ahead-count in agent-system/extensions/core/commands/please.md and demonstrated both directions (absent-ref new-branch cases and present-ref cases, including force-with-lease and a tag) via live scratch-repo probe. Phase 3 (redeploy and close) is deferred: its own pre-deploy territory check found sibling task 708 actively editing deploy-headless.sh on this shared tree right now, so the dispatch stopped rather than deploying over the in-flight edit.",
-  "phases_completed": 2,
+  "status": "implemented",
+  "dispatch_seq": 9,
+  "summary": "Completed all three phases of task 707: corrected the /please STEP 2 remote-ref probe (now using git rev-parse -q --verify) and replaced the 'unknown' new-branch ahead-count degradation with a true three-tier labelled count, demonstrated both directions via live scratch-repo probe across seven cases, then redeployed and confirmed the deployed mirror, touched-path suite battery, line-count check, and Gate 4 doc/task-reference check are all clean. This dispatch resumed Phase 3 after the prior dispatch stopped it on a sibling-concurrency blocker (task 708 editing deploy-headless.sh); the blocker was confirmed cleared before proceeding.",
+  "blockers": [],
+  "phases_completed": 3,
   "phases_total": 3,
-  "blockers": [
-    {
-      "description": "Phase 3's redeploy step cannot run safely while sibling task 708 is actively editing agent-system/extensions/core/scripts/deploy-headless.sh (the exact script Phase 3 must invoke) on this shared working tree. Evidence: the file's filesystem mtime is after this dispatch's own dispatch_start_ts, and task 708's .lock/holder.json shows a live heartbeat with its .return-meta.json reporting status in_progress.",
-      "resolution": "Re-run the pre-deploy territory check (git status --short on deploy-headless.sh and .claude-extensions.json; git log --oneline -3; check task 708's .lock/holder.json and .return-meta.json status) once task 708 is no longer in_progress and the file is clean, then complete Phase 3 exactly as written in the plan (redeploy with the bounded-wait idiom, verify, and close)."
-    }
-  ],
   "artifacts": [
     {
       "type": "summary",
       "path": "specs/707_please_confirm_remote_ref_probe/summaries/01_please-remote-ref-probe-summary.md",
-      "summary": "Phases 1-2 complete with quoted probe evidence; Phase 3 deferred on sibling concurrency, with the resume procedure in the Phase 3 handoff."
+      "summary": "Full implementation summary covering all three phases, including literal probe evidence for all seven cases and Phase 3 verification results."
     },
     {
       "type": "handoff",
-      "path": "specs/707_please_confirm_remote_ref_probe/handoffs/phase-3-handoff-20261126T011340Z.md",
-      "summary": "Phase 3 blocked-on-concurrency handoff naming the exact resume territory-check and remaining task list."
-    },
-    {
-      "type": "plan",
-      "path": "specs/707_please_confirm_remote_ref_probe/plans/01_please-remote-ref-probe.md",
-      "summary": "Phase 1 and 2 headings COMPLETED with annotated checklists; Phase 3 heading PARTIAL with a deviation annotation on its first task."
+      "path": "specs/707_please_confirm_remote_ref_probe/handoffs/phase-3-handoff-20261126T035837Z.md",
+      "summary": "Phase 3 completion handoff documenting the resolved sibling-concurrency blocker and the redeploy/verification evidence."
     }
   ]
 }

@@ -1,10 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 9,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/707_please_confirm_remote_ref_probe/summaries/01_please-remote-ref-probe-summary.md",
+      "summary": "All three phases complete: /please STEP 2 remote-ref probe and new-branch ahead-count corrected and demonstrated in both directions by live scratch-repo probe; redeployed, with deploy/diff/verify-touched/line-count/task-reference checks all confirmed clean."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/707_please_confirm_remote_ref_probe/handoffs/phase-3-handoff-20261126T035837Z.md",
+      "summary": "Phase 3 completion handoff: resolved the dispatch-seq-6 sibling-concurrency blocker on task 708, redeployed, and confirmed all scoped verification clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Corrected the /please STEP 2 remote-ref probe (-q --verify form) and replaced the unknown new-branch ahead-count degradation with a true three-tier labelled count; demonstrated both directions via live scratch-repo probe across seven cases; redeployed via deploy-headless.sh (RESULT=landed_verify_clean) and confirmed the deployed mirror, touched-path suite battery, line-count check, and Gate 4 doc/task-reference check are all clean."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/commands/please.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a Phase 3 handoff records a blocker as 'sibling task N is live, retry once it is no longer in_progress', the correct resume procedure is to re-run the EXACT SAME territory check (git status/log on the contended file, plus the sibling's .lock/holder.json and .return-meta.json status) rather than trusting the earlier observation or the mere passage of time -- a released lock plus a non-in_progress status (e.g. 'implemented') is the positive confirmation needed before proceeding, and the blocked step itself (here, a redeploy) should run immediately once confirmed, not be re-deferred out of caution.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/707_please_confirm_remote_ref_probe/summaries/01_please-remote-ref-probe-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "resume-dispatch",
+        "territory-recheck",
+        "sibling-concurrency",
+        "lock-release-confirmation",
+        "deploy-headless"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's no-args touched-path derivation can report a single transient 'NEW' failing suite on a shared, concurrently-active working tree even when that suite's own logic is unrelated to and unaffected by the task's actual change. Before escalating such a failure, re-run the one named suite directly (bash .claude/scripts/tests/test-X.sh) to check it passes in isolation, then re-run the full verify-touched.sh battery once more -- a flake attributable to concurrent sibling-dispatch state-writer activity resolves on the second pass, distinguishing it from a real regression the edit introduced.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/707_please_confirm_remote_ref_probe/summaries/01_please-remote-ref-probe-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-touched",
+        "test-flake",
+        "shared-working-tree",
+        "concurrent-dispatch-noise",
+        "re-run-diagnosis"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git rev-parse on an unresolvable ref",
+      "predicate": "finding is",
+      "value": "git rev-parse <unresolvable-ref> exits non-zero but still writes the unresolved argument to stdout before exiting. A command substitution's `|| echo FALLBACK` only replaces the exit-status-driven branch, not the stdout the failing command already emitted, so the captured value becomes a two-line concatenation of the original argument plus FALLBACK rather than FALLBACK alone. The correct ref-existence idiom is `git rev-parse -q --verify <ref>`, which prints nothing and exits non-zero when absent, and is byte-identical to the plain form for every present ref including an annotated tag and a diverged remote-tracking ref.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/commands/please.md (pre-fix)"
+    },
+    {
+      "subject": "Resuming a dispatch blocked on a sibling's in-flight edit",
+      "predicate": "finding is",
+      "value": "A resume dispatch for a phase previously stopped due to a sibling task holding a contended file should re-run the identical territory check (file git status/log plus the sibling's .lock/holder.json heartbeat and .return-meta.json status) rather than assuming time alone resolved it. Confirmation requires both signals together: the file clean (no uncommitted modification) AND the sibling's status no longer in_progress. In this case the sibling (task 708) had completed with status implemented and released its lock, which was sufficient positive evidence to proceed immediately with the deferred redeploy step.",
+      "ko_type": "technique",
+      "confidence": 0.85,
+      "source_loc": "specs/707_please_confirm_remote_ref_probe/handoffs/phase-3-handoff-20261126T035837Z.md"
+    },
+    {
+      "subject": "verify-touched.sh single-run false-positive on a shared working tree",
+      "predicate": "finding is",
+      "value": "A gate-set-neutral utility suite (e.g. test-lint-state-writer-boundary.sh, which tests a lint script's own logic against synthetic fixtures) can be flagged as a NEW failure by a single run-all.sh/verify-touched.sh pass on a working tree shared by multiple concurrently active /orchestrate dispatches, purely from transient state-writer contention, even though the suite has no relationship to the task's actual edit. Running the single named suite directly, then re-running the full battery once more, is sufficient to distinguish this from a real regression: both passed clean on retry (28/28 and 98/98 respectively) with no code change in between.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": ".claude/scripts/tests/test-lint-state-writer-boundary.sh"
+    },
+    {
+      "subject": "Gate 4 identity in verify-deploy.sh",
+      "predicate": "finding is",
+      "value": "verify-deploy.sh's gate4_run invokes `bash check-task-references.sh --quiet` unconditionally (no source-store-existence guard, unlike several other gates), confirming the gate-4 figure carried from research was accurate at implementation time. The --quiet form's exit status and summary PASS/FAIL line survive; per-finding path:line:content detail does not survive --quiet and requires a second, non-quiet invocation if finding-level detail is needed.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/verify-deploy.sh:1066 (gate4_run)"
+    },
+    {
+      "subject": "commands/please.md task-reference and line-count impact",
+      "predicate": "finding is",
+      "value": "A multi-line edit to agent-system/extensions/core/commands/please.md's STEP 2 bash snippet (replacing three assignment lines with a ~15-line three-tier computation) produced zero index-entries.json line_count drift after redeploy (608/608 entries still exact) and introduced zero new task-reference-gate findings -- confirming the research-time prediction that this doc-only fix would not require an index-entries.json reconciliation commit.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/commands/please.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795664968_b5377c",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

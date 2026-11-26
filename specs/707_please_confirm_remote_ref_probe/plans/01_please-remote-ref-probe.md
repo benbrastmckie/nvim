@@ -1,7 +1,7 @@
 # Implementation Plan: Task #707
 
 - **Task**: 707 - Fix `/please`'s pre-push remote-SHA/ahead-count probe (STEP 2 summary snippet)
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/707_please_confirm_remote_ref_probe/reports/01_please-remote-ref-probe.md
