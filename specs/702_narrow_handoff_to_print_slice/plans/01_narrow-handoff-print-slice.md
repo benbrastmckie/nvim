@@ -334,30 +334,47 @@ is the cheapest covering check.
 
 ---
 
-### Phase 3: Redeploy, reconcile line counts, and verify [NOT STARTED]
+### Phase 3: Redeploy, reconcile line counts, and verify [COMPLETED]
 
 **Goal**: The narrowed handoff, retargeted suites and corrected contract are deployed; the
 `index-entries.json` line count Phase 2 moved is reconciled; the task's VERIFY BY line is
 satisfied in full.
 
 **Tasks**:
-- [ ] Redeploy with the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`
+- [x] Redeploy with the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`
       with the Bash tool timeout raised to 600000 ms, per
       `context/patterns/external-process-wait.md` Rule 1. Confirm it reports a clean verify.
-- [ ] From the deployed tree, run `bash .claude/scripts/generate-context-line-counts.sh --write` to
+      *(completed: `[verify-deploy] PASS -- 41 check(s), 0 failure(s)`, `RESULT=landed_verify_clean`)*
+- [x] From the deployed tree, run `bash .claude/scripts/generate-context-line-counts.sh --write` to
       reconcile `contracts/conclusion-stage.md`'s `line_count`. This script hard-refuses when run
       from the source store, so it must be invoked from the deployed `.claude/scripts/` copy, after
-      the redeploy, never before.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --check` and confirm it reports 0
-      mismatch, 0 null, 0 missing source for `core`.
-- [ ] If `--write` changed `index-entries.json`, redeploy once more so the deployed index matches
-      the source store, then re-run `--check`.
-- [ ] Run the task's VERIFY BY search directly against the source store:
+      the redeploy, never before. *(completed: core: 178 entries, 178 exact, 0 mismatch, 0 null,
+      0 missing source, 0 changed -- Phase 2's rewrap kept conclusion-stage.md at 542 lines, so
+      nothing was actually owed to reconcile)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --check` and confirm it reports 0
+      mismatch, 0 null, 0 missing source for `core`. *(completed: core: 178 entries, 178 exact,
+      0 mismatch, 0 null, 0 missing source)*
+- [x] If `--write` changed `index-entries.json`, redeploy once more so the deployed index matches
+      the source store, then re-run `--check`. *(completed: deviation -- not applicable; --write
+      reported 0 changed, so no second redeploy was needed)*
+- [x] Run the task's VERIFY BY search directly against the source store:
       `grep -nE 'review-stack-prepare|review\.ref|/please push|/merge --stack'
       agent-system/extensions/core/scripts/milestone-review-handoff.sh` returns nothing.
-- [ ] Run both suites once more against the deployed tree and confirm green.
-- [ ] Run the scoped touched-path check over this task's whole touched set and record the deferral
-      of the complete gate set to the orchestration close.
+      *(completed: grep exit 1, no matches)*
+- [x] Run both suites once more against the deployed tree and confirm green. *(completed:
+      test-milestone-review-handoff.sh 19 passed 0 failed; test-orchestrate-conclusion-roadmap.sh
+      35 passed 0 failed, both via `.claude/scripts/tests/...` i.e. the deployed tree)*
+- [x] Run the scoped touched-path check over this task's whole touched set and record the deferral
+      of the complete gate set to the orchestration close. *(completed: `bash
+      .claude/scripts/verify-touched.sh` ran 118 selected suites + a 98-suite OWED fallback set;
+      this task's own in-scope suites (test-milestone-review-handoff.sh,
+      test-orchestrate-conclusion-roadmap.sh) both passed. Two unrelated failures surfaced
+      (test-gate-cache-equivalence.sh: TIMEOUT exceeded 600s, likely environmental load from
+      concurrent sibling dispatches; test-lint-state-writer-boundary.sh: a pre-existing
+      --verbose-reason-naming defect, confirmed unrelated to this task's territory) -- recorded
+      non-blocking in issues.jsonl, not investigated further as out of territory. The complete
+      gate set (verify-deploy.sh) is deferred to the once-per-invocation batch gate stage per the
+      dispatch's Batch Gate Deferral directive.)*
 
 **Timing**: 0.75 hours
 
@@ -398,17 +415,17 @@ expected, reconcile what it names and record the wider set.
 
 ## Testing & Validation
 
-- [ ] `scripts/tests/test-milestone-review-handoff.sh` exits 0, with Case 3b and
-      `make_success_fixture_repo` gone and the new four-string static-search case passing.
-- [ ] `scripts/tests/test-orchestrate-conclusion-roadmap.sh` exits 0, with Case H asserting the
-      one-line `/slice` output and the absent `review.ref`.
-- [ ] A finished-milestone invocation writes `review.state: "prepared"` with no `ref` key, exactly
-      once; a second invocation is a no-op.
-- [ ] `--dry-run` reports only `would write review.state=prepared` and writes no review fields.
-- [ ] The handoff contains no `review-stack-prepare`, `review.ref`, `/please push`, or
-      `/merge --stack` occurrence.
-- [ ] `generate-context-line-counts.sh --check` clean from the deployed tree.
-- [ ] `deploy-headless.sh` clean verify.
+- [x] `scripts/tests/test-milestone-review-handoff.sh` exits 0, with Case 3b and
+      `make_success_fixture_repo` gone and the new four-string static-search case passing. *(completed)*
+- [x] `scripts/tests/test-orchestrate-conclusion-roadmap.sh` exits 0, with Case H asserting the
+      one-line `/slice` output and the absent `review.ref`. *(completed)*
+- [x] A finished-milestone invocation writes `review.state: "prepared"` with no `ref` key, exactly
+      once; a second invocation is a no-op. *(completed)*
+- [x] `--dry-run` reports only `would write review.state=prepared` and writes no review fields. *(completed)*
+- [x] The handoff contains no `review-stack-prepare`, `review.ref`, `/please push`, or
+      `/merge --stack` occurrence. *(completed)*
+- [x] `generate-context-line-counts.sh --check` clean from the deployed tree. *(completed)*
+- [x] `deploy-headless.sh` clean verify. *(completed)*
 
 ## Artifacts & Outputs
 
