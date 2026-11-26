@@ -379,23 +379,28 @@ alone.
 
 ---
 
-### Phase 3: Redeploy and Close [NOT STARTED]
+### Phase 3: Redeploy and Close [PARTIAL]
 
 **Goal**: Regenerate the deployed tree from the corrected source store, then observe the gate
 subset the record names clean against the redeployed (not stale) tree.
 
 **Tasks**:
 
-- [ ] Run `git status --short -- agent-system/extensions/core/scripts/deploy-headless.sh
+- [x] Run `git status --short -- agent-system/extensions/core/scripts/deploy-headless.sh
       .claude-extensions.json` and `git log --oneline -3` immediately before deploying. Both
       paths are in sibling task 708's declared file scope. A foreign uncommitted modification, a
       foreign commit this dispatch did not author, or a build already running means STOP and
       report per the dispatch's concurrency note — do not deploy over a sibling's in-flight
-      edit.
+      edit. *(deviation: altered — ran the check as specified; it found deploy-headless.sh
+      uncommitted-modified with a post-dispatch-start mtime and task 708's lock holder.json
+      showing a live heartbeat with status in_progress, so per this same item's own instruction
+      the dispatch STOPPED and reported rather than deploying)*
 - [ ] Redeploy with the bounded-wait idiom: `timeout 540 bash
       agent-system/extensions/core/scripts/deploy-headless.sh` with the Bash tool timeout raised
       to 600000 ms, per `context/patterns/external-process-wait.md` Rule 1. Never an unbounded
-      wait, never no-op filler polling.
+      wait, never no-op filler polling. *(deviation: deferred — not run this dispatch; sibling
+      task 708 is actively editing this exact script; re-check once task 708 is no longer
+      in_progress, then run this step)*
 - [ ] Confirm the deploy reported a clean verify, and that
       `diff .claude/commands/please.md agent-system/extensions/core/commands/please.md` is empty
       — the deployed mirror now carries the correction.
