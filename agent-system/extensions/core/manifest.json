@@ -4,6 +4,9 @@
   "description": "Core agent system extension providing base commands, agents, rules, skills, scripts, hooks, and context for the Claude Code agent infrastructure.",
   "dependencies": [],
   "routing_exempt": true,
+  "return_meta_terminal_statuses": {
+    "description_updated": "reviser-agent.md's Description Update workflow (skill-reviser/SKILL.md's 'For Description Update' postflight branch) when a /revise run targets a task with no plan -- a genuine terminal outcome, not a lifecycle-phase name."
+  },
   "merge_targets": {
     "claudemd": {
       "source": "merge-sources/claudemd.md",

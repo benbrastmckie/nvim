@@ -7,6 +7,9 @@
     "core",
     "slidev"
   ],
+  "return_meta_terminal_statuses": {
+    "assembled": "pptx-assembly-agent.md and slidev-assembly-agent.md's (plus skill-grant/SKILL.md's assemble workflow) successful deck-assembly outcome -- a genuine terminal outcome, not a lifecycle-phase name."
+  },
   "provides": {
     "agents": [
       "grant-agent.md",

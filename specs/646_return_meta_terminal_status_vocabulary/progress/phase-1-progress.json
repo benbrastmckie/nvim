@@ -1,0 +1,31 @@
+{
+  "phase": 1,
+  "phase_name": "Registry Mechanism and Extension Declarations",
+  "started_at": "2026-11-26T13:48:41Z",
+  "last_updated": "2026-11-26T13:55:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Add return_meta_extension_terminal_statuses, is_return_meta_extension_terminal_status, is_return_meta_terminal_status, is_return_meta_recovered_success_status to return-meta-status-vocabulary.sh; _rmes_ prefix/unset; no side effects at source time; resolve deferred header note",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/lib/return-meta-status-vocabulary.sh"
+      ]
+    },
+    {
+      "id": 2,
+      "description": "Declare return_meta_terminal_statuses in core/filetypes/founder/present manifests",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/filetypes/manifest.json",
+        "agent-system/extensions/founder/manifest.json",
+        "agent-system/extensions/present/manifest.json"
+      ]
+    }
+  ],
+  "current_objective": 2,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

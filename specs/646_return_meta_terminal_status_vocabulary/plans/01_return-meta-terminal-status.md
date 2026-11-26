@@ -1,7 +1,7 @@
 # Implementation Plan: Task #646
 
 - **Task**: 646 - Return-meta terminal status vocabulary
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/646_return_meta_terminal_status_vocabulary/reports/01_return-meta-terminal-status.md
@@ -163,39 +163,42 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Registry Mechanism and Extension Declarations [NOT STARTED]
+### Phase 1: Registry Mechanism and Extension Declarations [COMPLETED]
 
 **Goal**: The registry exists, is populated by the four owning extensions, and the library's own
 deferred follow-up note is replaced by the decision.
 
 **Tasks**:
 
-- [ ] Add to `return-meta-status-vocabulary.sh` a documented
+- [x] Add to `return-meta-status-vocabulary.sh` a documented
       `return_meta_extension_terminal_statuses` function emitting one registered value per line
       (sorted, deduped) by reading `return_meta_terminal_statuses` from every
       `manifest.json` under both roots per D3, honoring a
       `RETURN_META_EXTENSION_MANIFEST_ROOTS` override for tests. Resolve the default roots from
       `${REPO_ROOT:-}`, else `git rev-parse --show-toplevel`, else a relative `.claude`/
-      `agent-system` pair.
-- [ ] Make the reader drop `completed` unconditionally (D5), treat a malformed manifest as
-      contributing nothing (never as a fatal error), and never glob at source time.
-- [ ] Add `is_return_meta_extension_terminal_status <value>` (registered-only) and
-      `is_return_meta_terminal_status <value>` (canonical OR registered).
-- [ ] Add `is_return_meta_recovered_success_status <value>` (canonical-3 OR registered) per D4,
+      `agent-system` pair. *(completed)*
+- [x] Make the reader drop `completed` unconditionally (D5), treat a malformed manifest as
+      contributing nothing (never as a fatal error), and never glob at source time. *(completed)*
+- [x] Add `is_return_meta_extension_terminal_status <value>` (registered-only) and
+      `is_return_meta_terminal_status <value>` (canonical OR registered). *(completed)*
+- [x] Add `is_return_meta_recovered_success_status <value>` (canonical-3 OR registered) per D4,
       documented as the recovery arm's predicate and explicitly NOT a widening of
-      `RETURN_META_SUCCESS_STATUSES`.
-- [ ] Prefix every internal variable `_rmes_` and unset it before return, matching
-      `manifest-routing-lib.sh`'s no-leak contract.
-- [ ] Replace the file header's deferred follow-up sentence (the one asking "whether it should
+      `RETURN_META_SUCCESS_STATUSES`. *(completed)*
+- [x] Prefix every internal variable `_rmes_` and unset it before return, matching
+      `manifest-routing-lib.sh`'s no-leak contract. *(completed: verified no `_rmes_` var leaks
+      after sourcing + calling all four new functions in a bare shell)*
+- [x] Replace the file header's deferred follow-up sentence (the one asking "whether it should
       widen to admit intentional extension-local terminal vocabularies") with a statement of the
       decision, the two-tier model, and the one-line route a future value takes. Satisfies
-      acceptance criterion 5.
-- [ ] Declare `return_meta_terminal_statuses` in the four owning extensions' manifests:
+      acceptance criterion 5. *(completed)*
+- [x] Declare `return_meta_terminal_statuses` in the four owning extensions' manifests:
       `core` → `description_updated`; `filetypes` → `converted`; `founder` → `consulted`;
       `present` → `assembled`. Each entry carries a one-line rationale naming the emitting
-      surface.
-- [ ] Verify each edited manifest still parses (`jq empty`) and still loads
-      (`REQUIRED_FIELDS`/`VALID_PROVIDES` untouched).
+      surface. *(completed)*
+- [x] Verify each edited manifest still parses (`jq empty`) and still loads
+      (`REQUIRED_FIELDS`/`VALID_PROVIDES` untouched). *(completed: jq empty passed for all four;
+      manifest.lua's REQUIRED_FIELDS={name,version,description} and VALID_PROVIDES gate only the
+      `provides` block, so the additive top-level key is ignored by the loader)*
 
 **Timing**: 1.5 hours
 

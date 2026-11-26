@@ -6,6 +6,9 @@
   "dependencies": [
     "core"
   ],
+  "return_meta_terminal_statuses": {
+    "converted": "document-agent.md, filetypes-spreadsheet-agent.md, and presentation-agent.md's (plus their skill-filetypes/skill-filetypes-spreadsheet/skill-presentation postflight) successful file-format conversion outcome -- a genuine terminal outcome, not a lifecycle-phase name."
+  },
   "provides": {
     "agents": [
       "filetypes-router-agent.md",
