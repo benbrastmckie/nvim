@@ -1,7 +1,7 @@
 # Implementation Plan: Task #708
 
 - **Task**: 708 - CI absolute source_dir breaks deploy
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/708_ci_absolute_source_dir_breaks_deploy/reports/01_ci-deploy-source-dir-resolution.md
@@ -167,25 +167,28 @@ included and no roadmap item alignment is claimed.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Re-establish the red baseline in a foreign-path worktree [NOT STARTED]
+### Phase 1: Re-establish the red baseline in a foreign-path worktree [COMPLETED]
 
 **Goal**: Independently reproduce `DEPLOY_ERROR bootstrap: Extension not found: core` against an
 unmodified tree, and leave behind a reusable scratch harness every later phase verifies against.
 
 **Tasks**:
-- [ ] Create a detached git worktree of the current HEAD at a path unrelated to the authoring
-      checkout, under the session scratchpad directory rather than `/tmp`.
-- [ ] Create an empty fake-home directory that contains no `agent-system/extensions`.
-- [ ] Run the deploy against that worktree with `$HOME` overridden to the fake home, using the
+- [x] Create a detached git worktree of the current HEAD at a path unrelated to the authoring
+      checkout, under the session scratchpad directory rather than `/tmp`. *(completed)*
+- [x] Create an empty fake-home directory that contains no `agent-system/extensions`. *(completed)*
+- [x] Run the deploy against that worktree with `$HOME` overridden to the fake home, using the
       bounded-wait idiom (`timeout 540 ...`, Bash tool timeout `600000`):
       `env HOME=<fake-home> timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh --minimal-init <worktree> <worktree>`.
-- [ ] Record the observed output verbatim and confirm it contains `DEPLOY_ERROR bootstrap:
-      Extension not found: core` and `RESULT=not_landed`.
-- [ ] Confirm, immediately after the run, that the worktree's `.claude-extensions.json`
+      *(completed: exit code 2)*
+- [x] Record the observed output verbatim and confirm it contains `DEPLOY_ERROR bootstrap:
+      Extension not found: core` and `RESULT=not_landed`. *(completed: both lines present
+      verbatim)*
+- [x] Confirm, immediately after the run, that the worktree's `.claude-extensions.json`
       `source_dir` fields are unchanged and still absolute — the control that keeps this
       reproduction a test of the `global_dir` mechanism rather than of the declaration file.
-- [ ] Note the exact commands used, so Phases 2, 3 and 6 re-run the identical invocation rather
-      than a paraphrase of it.
+      *(completed: md5sum identical before/after)*
+- [x] Note the exact commands used, so Phases 2, 3 and 6 re-run the identical invocation rather
+      than a paraphrase of it. *(completed: recorded in progress/phase-1-progress.json)*
 
 **Timing**: 0.75 hours
 

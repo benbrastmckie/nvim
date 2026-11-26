@@ -70,8 +70,8 @@ next_project_number: 730
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
-707 [PLANNED] — Fix the remote-ref probe in the /please confirmation summary
-708 [PLANNED] — CI deploy fails because .claude-extensions.json declares...
+707 [IMPLEMENTING] — Fix the remote-ref probe in the /please confirmation summary
+708 [IMPLEMENTING] — CI deploy fails because .claude-extensions.json declares...
 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
   └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
     └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
@@ -1222,7 +1222,7 @@ Keep the predicate at that size. It is an admission check, not a reporting surfa
 ---
 
 ### 708. CI deploy fails because .claude-extensions.json declares absolute source_dir paths
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -1276,7 +1276,7 @@ deploy-headless.sh --minimal-init succeeding against a checkout at a path that i
 ---
 
 ### 707. Fix the remote-ref probe in the /please confirmation summary
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None

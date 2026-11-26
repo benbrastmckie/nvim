@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/708_ci_absolute_source_dir_breaks_deploy/plans/01_ci-deploy-global-dir-plumbing.md",
-      "summary": "6-phase plan threading --minimal-init DIR through to the extension manager's global_dir at four ext_config.claude() call sites in deploy-headless.sh and verify-deploy.sh, with regression coverage and a foreign-path worktree demonstration."
-    }
-  ],
-  "phase_count": 6,
-  "estimated_hours": 4.25,
-  "dependency_waves": [[1], [2], [3], [4, 5], [6]],
-  "next_steps": "Run /orchestrate 708 to execute the plan",
-  "memory_candidates": [
-    {
-      "content": "A CLI flag that threads a directory into one subsystem can silently fail to thread it into a second subsystem that resolves the same quantity independently, and $HOME coincidence on the authoring machine masks the gap completely. Concretely: deploy-headless.sh/verify-deploy.sh's --minimal-init DIR injected `--clean --cmd \"set rtp+=DIR\"` into the nvim invocation but did not pass DIR to ext_config.claude(global_dir), whose own fallback is vim.fn.expand(\"~/.config/nvim\"). On the authoring machine that fallback coincided with the real checkout; on any runner or second clone with a different $HOME it named a nonexistent directory, so manifest.lua's disk rescan of config.global_extensions_dir found nothing and reported 'Extension not found: core'. Two durable facts fell out: (1) .claude-extensions.json's recorded source_dir is write-only telemetry -- extension discovery rescans config.global_extensions_dir from disk on every call and the deploy engine never reads that field back to resolve copy sources, so an absolute, machine-specific value there is not a deploy-path defect; (2) when a reported root cause names a declaration file, reproduce by overriding only the environment with that file untouched before accepting the causal claim -- config.lua's `global_dir or expand(...)` also treats an empty string as truthy, so a shell caller must omit the argument entirely rather than pass an empty literal.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/708_ci_absolute_source_dir_breaks_deploy/plans/01_ci-deploy-global-dir-plumbing.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["deploy-headless", "minimal-init", "global_dir", "source_dir-telemetry", "home-coincidence-masking", "extension-discovery"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1795653152_2bccf4_708",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1795653152_2bccf4",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 3
+  "dispatch_seq": 5
 }
