@@ -571,18 +571,18 @@ source", not the literal 608.
 
 ## Testing & Validation
 
-- [ ] A typed `/merge` mints zero grants (new negative suite case in `test-please-grant.sh`).
-- [ ] `/please`, `/tag`, `/pr` mint exactly as before (existing suite cases unchanged and green).
-- [ ] `guard-git-push.sh`'s HEAD-resolution regression guard still passes with a genericized,
+- [x] A typed `/merge` mints zero grants (new negative suite case in `test-please-grant.sh`).
+- [x] `/please`, `/tag`, `/pr` mint exactly as before (existing suite cases unchanged and green).
+- [x] `guard-git-push.sh`'s HEAD-resolution regression guard still passes with a genericized,
       non-`/merge` fixture.
-- [ ] `manifest.json` parses and lists no `merge.md`; no manifest entry references a nonexistent
+- [x] `manifest.json` parses and lists no `merge.md`; no manifest entry references a nonexistent
       file.
-- [ ] `check-extension-docs.sh` raises no "command listed in manifest but not mentioned in
+- [x] `check-extension-docs.sh` raises no "command listed in manifest but not mentioned in
       README.md" failure.
-- [ ] `generate-context-line-counts.sh --check` passes (608/608 exact baseline).
-- [ ] Both enumerations return no file naming `/merge` as a command.
-- [ ] `deploy-headless.sh` clean verify with `.claude/commands/merge.md` absent.
-- [ ] `rules/pr-prohibition.md`'s diff is name-substitution only.
+- [x] `generate-context-line-counts.sh --check` passes (608/608 exact baseline).
+- [x] Both enumerations return no file naming `/merge` as a command.
+- [x] `deploy-headless.sh` clean verify with `.claude/commands/merge.md` absent.
+- [x] `rules/pr-prohibition.md`'s diff is name-substitution only.
 
 ## Artifacts & Outputs
 
