@@ -116,6 +116,73 @@ research phase must answer. This is distinct from a normal `planned`/`researched
 of execution (Stage 0), then update to the final status on completion. This ensures metadata exists
 even if the agent is interrupted. See `.opencode/context/patterns/early-metadata-pattern.md`.
 
+### Two-tier status vocabulary: canonical + registered extension-local terminal statuses
+
+The 8-value table above is **closed and normative for lifecycle-phase outcomes**, but several
+extensions have a genuinely successful, genuinely terminal dispatch outcome that is not a
+lifecycle-phase name (a file-conversion result, a legal-consultation result, a deck-assembly
+result, a description-only plan update). DECIDED: such a value is never added to the 8-value
+table above. Instead, the OWNING extension declares it in its own `manifest.json` under an
+additive top-level `return_meta_terminal_statuses` key (an object mapping the value to a one-line
+rationale string), and every consumer of `scripts/lib/return-meta-status-vocabulary.sh`
+(`validate-return-meta.sh` Check 2, `orchestrate-recover-outcome.sh`'s success arm,
+`lint-agent-contracts.sh`'s Check E Detector A) consults the UNION of the canonical 8 and every
+declared registry value.
+
+**The route a future value takes**: the owning extension adds one entry to its own
+`manifest.json`'s `return_meta_terminal_statuses` object. Nothing else needs to change — no
+script, library, or validator edit, since every consumer already reads the registry at call time.
+
+**`"completed"` stays forbidden at both tiers, unconditionally.** The registry reader drops a
+`"completed"` key at read time regardless of any manifest's declaration (no registration can ever
+admit it), and `validate-return-meta.sh`'s existing forbidden-value check runs strictly ahead of
+the two-tier union check. Two independent barriers.
+
+**Currently registered** (confirmed via a full-corpus classification sweep; this list is
+illustrative at the time of writing, not re-synchronized automatically — the registry
+`manifest.json` files are the live source of truth):
+
+| Value | Extension | Emitting surface |
+|-------|-----------|-------------------|
+| `description_updated` | core | `reviser-agent.md`'s Description Update workflow (`skill-reviser/SKILL.md`'s "For Description Update" postflight branch) |
+| `converted` | filetypes | `document-agent.md`, `filetypes-spreadsheet-agent.md`, `presentation-agent.md` (format-conversion outcome) |
+| `created` | filetypes | `sheet-agent.md`, `docx-edit-agent.md` (new-file-creation outcome) |
+| `edited` | filetypes | `sheet-agent.md`, `docx-edit-agent.md` (in-place edit outcome) |
+| `analyzed` | filetypes | `sheet-agent.md` (read-only analysis outcome) |
+| `scraped` | filetypes | `scrape-agent.md` (annotation-extraction outcome) |
+| `empty` | filetypes | `scrape-agent.md` (extraction legitimately finds nothing) |
+| `extracted` | filetypes | `document-agent.md` (text-only extraction, OCR/scanned-PDF path) |
+| `consulted` | founder | `legal-analysis-agent.md` (contract/legal-review outcome) |
+| `reviewed` | founder | `project-agent.md`'s Stage R4 timeline-review workflow |
+| `assembled` | present | `pptx-assembly-agent.md`, `slidev-assembly-agent.md` (deck-assembly outcome) |
+
+**Classification inventory (non-canonical values found by the full-corpus sweep, each with a
+disposition)** — every `"status": "X"` occurrence across `agent-system/extensions/*/agents` and
+`*/skills` for `X` outside the canonical 8, confirmed by reading each hit's surrounding context
+(never inferred from the value's name alone):
+
+| Value | Disposition | Reason |
+|-------|-------------|--------|
+| `description_updated`, `converted`, `created`, `edited`, `analyzed`, `scraped`, `empty`, `extracted`, `consulted`, `reviewed`, `assembled` | Registered (see table above) | Confirmed `.return-meta.json` terminal status of a dispatchable agent |
+| `completed` | Forbidden, not registrable | See the forbidden-value rule above; a member of the unrelated task-level `scripts/lib/status-vocabulary.sh` enum, never of this one |
+| `not_started` | Not registered | Task-level `state.json`/progress-file field (an illustrative `active_projects[]` entry shape, or `general-implementation-agent.md`'s progress-file `objectives[].status`), never a `.return-meta.json` status — a different vocabulary entirely (see "Three distinct vocabularies" below) |
+| `tasks_created`, `cancelled` | Not registered | `meta-builder-agent.md`'s ("Stage 5: Return Structured JSON") and `skill-meta/SKILL.md`'s own CONSOLE-RETURN JSON block — the agent's final response text to its invoker, never written to `.return-meta.json` (that file is written only on this agent's `"blocked"` absent-key-refusal path) |
+| `committed` | Not registered | `skill-git-workflow/SKILL.md`'s own commit-wrapper return JSON; a direct-execution skill, not a dispatched agent's `.return-meta.json` |
+| `synced` | Not registered | `skill-status-sync/SKILL.md`'s own return JSON; a direct-execution skill, not a dispatched agent's `.return-meta.json` |
+| `healthy` | Not registered | Nested inside `specs/state.json`'s `memory_health` object (`skill-distill/SKILL.md`) — an unrelated field, not a `.return-meta.json` status at all |
+| `skipped` | Not registered | `docx-edit-agent.md`'s nested per-file `{"changes": N, "status": "skipped"}` tracking object inside `per_file_results` — a different, unrelated field from the agent's own top-level status (which uses `"edited"`/`"created"`, both registered above) |
+
+`memory/skills/skill-learn/SKILL.md`'s four `"status": "completed"` occurrences were resolved
+explicitly during the same sweep: each sits under a "Step N: Return Result" heading with no
+accompanying file-write instruction, matching the console-return-JSON-block pattern rather than a
+`.return-meta.json` write — not a forbidden-value defect, left as-is.
+
+**`.orchestrator-handoff.json` remains canonical-only, unaffected by this two-tier model.** Its own
+status enum (`docs/architecture/handoff-schema.md`) draws by reference on the canonical 8-value
+table above, never on the registry — every dual-writer that produces both files already translates
+a registered extension-local value down to a canonical one before writing the handoff. See the
+pointer in `handoff-schema.md` itself.
+
 ### Three distinct vocabularies sharing the same words
 
 The words "completed" and "implemented" appear in three separate, legitimately different

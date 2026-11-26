@@ -351,11 +351,13 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Metadata file schema for subagent returns",
-      "line_count": 986,
+      "line_count": 1053,
       "keywords": [
         "format",
         "metadata",
-        "return"
+        "return",
+        "status",
+        "vocabulary"
       ],
       "topics": [
         "orchestration"

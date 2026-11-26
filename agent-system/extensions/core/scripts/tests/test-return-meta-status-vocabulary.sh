@@ -273,17 +273,26 @@ else
   common_test_fail "RETURN_META_SUCCESS_STATUSES changed size after exercising is_return_meta_recovered_success_status -- expected 3, got ${#RETURN_META_SUCCESS_STATUSES[@]}"
 fi
 
-# Real-corpus sanity (Phase 1 verification bullet): against the real repo (no override), the
-# registry resolves to exactly the four named values. REPO_ROOT is already set above by
-# common_test_repo_root.
+# Real-corpus sanity (Phase 1 verification bullet, widened by Phase 5's classification sweep):
+# against the real repo (no override), the registry resolves to a set that at minimum contains
+# the four originally-named values (description_updated, converted, consulted, assembled).
+# Asserted as a SUBSET, not exact equality -- Phase 5's sweep registered additional confirmed
+# genuine values (filetypes: created/edited/analyzed/scraped/empty/extracted; founder: reviewed),
+# and this corpus may legitimately grow further via the documented one-manifest-entry route, so
+# an exact-equality assertion here would be needlessly brittle to future additions. REPO_ROOT is
+# already set above by common_test_repo_root.
 REAL_REGISTRY_OUT="$(REPO_ROOT="$REPO_ROOT" return_meta_extension_terminal_statuses | sort)"
-EXPECTED_REAL_REGISTRY="$(printf '%s\n' assembled consulted converted description_updated | sort)"
-if [[ "$REAL_REGISTRY_OUT" == "$EXPECTED_REAL_REGISTRY" ]]; then
-  common_test_pass "return_meta_extension_terminal_statuses against the real repo emits exactly the four registered values"
+ORIGINAL_FOUR_MISSING=""
+for v in assembled consulted converted description_updated; do
+  if ! echo "$REAL_REGISTRY_OUT" | grep -qx "$v"; then
+    ORIGINAL_FOUR_MISSING="$ORIGINAL_FOUR_MISSING $v"
+  fi
+done
+if [[ -z "$ORIGINAL_FOUR_MISSING" ]]; then
+  common_test_pass "return_meta_extension_terminal_statuses against the real repo includes all four originally-named registered values"
 else
-  common_test_fail "return_meta_extension_terminal_statuses against the real repo did not match the expected four values"
-  common_test_info "expected: $EXPECTED_REAL_REGISTRY"
-  common_test_info "actual:   $REAL_REGISTRY_OUT"
+  common_test_fail "return_meta_extension_terminal_statuses against the real repo is missing:$ORIGINAL_FOUR_MISSING"
+  common_test_info "actual: $REAL_REGISTRY_OUT"
 fi
 
 # No side effects at source time / no variable leak after calling every new function (matches

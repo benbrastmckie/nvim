@@ -8,7 +8,8 @@
     "slidev"
   ],
   "return_meta_terminal_statuses": {
-    "consulted": "legal-analysis-agent.md's successful contract/legal-review outcome -- a genuine terminal outcome, not a lifecycle-phase name."
+    "consulted": "legal-analysis-agent.md's successful contract/legal-review outcome -- a genuine terminal outcome, not a lifecycle-phase name.",
+    "reviewed": "project-agent.md's Stage R4 timeline-review workflow's successful outcome, distinct from its main 'researched' workflow."
   },
   "provides": {
     "agents": [

@@ -7,7 +7,13 @@
     "core"
   ],
   "return_meta_terminal_statuses": {
-    "converted": "document-agent.md, filetypes-spreadsheet-agent.md, and presentation-agent.md's (plus their skill-filetypes/skill-filetypes-spreadsheet/skill-presentation postflight) successful file-format conversion outcome -- a genuine terminal outcome, not a lifecycle-phase name."
+    "converted": "document-agent.md, filetypes-spreadsheet-agent.md, and presentation-agent.md's (plus their skill-filetypes/skill-filetypes-spreadsheet/skill-presentation postflight) successful file-format conversion outcome -- a genuine terminal outcome, not a lifecycle-phase name.",
+    "created": "sheet-agent.md's and docx-edit-agent.md's successful new-file-creation outcome (xlsx/docx creation workflows).",
+    "edited": "sheet-agent.md's and docx-edit-agent.md's successful in-place edit outcome.",
+    "analyzed": "sheet-agent.md's successful read-only analysis outcome (no file written).",
+    "scraped": "scrape-agent.md's successful annotation-extraction outcome.",
+    "empty": "scrape-agent.md's outcome when extraction legitimately finds nothing to extract.",
+    "extracted": "document-agent.md's successful text-only extraction outcome (OCR/scanned-PDF path, distinct from its 'converted' format-conversion outcome)."
   },
   "provides": {
     "agents": [

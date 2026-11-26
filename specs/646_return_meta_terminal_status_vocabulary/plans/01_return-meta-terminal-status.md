@@ -431,35 +431,50 @@ writing; if a new suite file does turn out to be warranted, it must be registere
 
 ---
 
-### Phase 5: Classification Sweep and Documentation [NOT STARTED]
+### Phase 5: Classification Sweep and Documentation [COMPLETED]
 
 **Goal**: The wider non-canonical population is classified rather than left as a precedent to
 copy, and the two-tier model is documented where writers actually read it.
 
 **Tasks**:
 
-- [ ] Run the precise sweep
+- [x] Run the precise sweep
       `grep -rhoE '"status"[[:space:]]*:[[:space:]]*"[a-z_]+"' agent-system/extensions/*/agents agent-system/extensions/*/skills`
       and classify every non-canonical value: (i) a genuine `.return-meta.json` terminal status
       of a dispatchable agent → declare it in the owning extension's manifest; (ii) a nested or
       unrelated JSON field (e.g. `docx-edit-agent.md`'s per-file `{"changes": N, "status": ...}`
       objects, a task-proposal `not_started`) → record with its reason, declare nothing.
-- [ ] Resolve the classification of `memory/skills/skill-learn/SKILL.md`'s four
+      *(completed: sweep found 19 distinct non-canonical values, matching the Scope Hypothesis's
+      count exactly. Classified 11 as genuine (i) -- the original 4 plus 7 newly confirmed
+      (filetypes: created, edited, analyzed, scraped, empty, extracted; founder: reviewed) --
+      and registered all 7 new ones in their owning extension's manifest.json. Classified the
+      remaining 7 as (ii): not_started (task-level state.json/progress-file field, a different
+      vocabulary entirely), tasks_created/cancelled (meta-builder-agent.md's and
+      skill-meta/SKILL.md's console-return JSON, never written to .return-meta.json), committed
+      (skill-git-workflow's own commit-wrapper return JSON, a direct-execution skill), synced
+      (skill-status-sync's own return JSON, a direct-execution skill), healthy (nested inside
+      state.json's memory_health object), skipped (docx-edit-agent.md's nested per-file tracking
+      object). `completed` handled separately per its own forbidden-value rule.)*
+- [x] Resolve the classification of `memory/skills/skill-learn/SKILL.md`'s four
       `"status": "completed"` occurrences explicitly: if they are `.return-meta.json` writes they
       are a forbidden-value defect (record via `issue-record.sh` and `system-defect-record.sh`,
       do not silently fix outside this task's scope); if they are a console-return JSON block,
-      record that finding and leave them.
-- [ ] Add a subsection to `context/formats/return-metadata-file.md`'s status section documenting
+      record that finding and leave them. *(completed: all four sit under a "Step N: Return
+      Result" heading with no accompanying file-write instruction -- console-return JSON block,
+      not a forbidden-value defect. Recorded via issue-record.sh; no system-defect-record.sh
+      entry, per the instruction's own second branch.)*
+- [x] Add a subsection to `context/formats/return-metadata-file.md`'s status section documenting
       the two-tier vocabulary: the canonical 8 (unchanged, still normative), the registered
       extension-local tier, the declaration route, the `completed` absolute bar, and the explicit
       statement that `.orchestrator-handoff.json` remains canonical-only despite this table being
-      normative for it by reference.
-- [ ] Add the classification inventory (value → owning extension → registered/not, with reason)
-      to that same documentation, so a future reader does not re-derive the sweep.
-- [ ] Add a one-line pointer in `docs/architecture/handoff-schema.md` stating the handoff
-      vocabulary is deliberately unaffected.
-- [ ] Add/refresh the context index entry for the edited format file if its keywords or
-      `load_when` need the new topic.
+      normative for it by reference. *(completed)*
+- [x] Add the classification inventory (value → owning extension → registered/not, with reason)
+      to that same documentation, so a future reader does not re-derive the sweep. *(completed)*
+- [x] Add a one-line pointer in `docs/architecture/handoff-schema.md` stating the handoff
+      vocabulary is deliberately unaffected. *(completed)*
+- [x] Add/refresh the context index entry for the edited format file if its keywords or
+      `load_when` need the new topic. *(completed: refreshed line_count 986 -> 1053 via
+      generate-context-line-counts.sh --write, and added "status"/"vocabulary" keywords)*
 
 **Timing**: 1.5 hours
 

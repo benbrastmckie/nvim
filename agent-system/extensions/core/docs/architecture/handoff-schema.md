@@ -221,6 +221,13 @@ This six-value enumeration is intentionally identical to `.return-meta.json`'s `
 `context/formats/return-metadata-file.md` is the shared, normative source for both — this field
 draws from that table rather than defining a second, independently-maintained enumeration.
 
+**This handoff `status` field is deliberately canonical-only and unaffected by
+`.return-meta.json`'s two-tier (canonical + registered extension-local) vocabulary** — see
+`return-metadata-file.md`'s "Two-tier status vocabulary" section. Every dual-writer that produces
+both a `.return-meta.json` and this handoff already translates a registered extension-local value
+(e.g. `description_updated`, `converted`, `assembled`) down to one of the six values above before
+writing this file; this file's own enum is never widened to admit a registered value directly.
+
 ### `summary` (required)
 2-4 sentences describing what was accomplished. **Token budget: ~100 tokens**. Be concise.
 The orchestrator reads this to understand cycle outcome without reading full artifacts.
