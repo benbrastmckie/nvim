@@ -16,8 +16,9 @@ Mathlib search, and Lake build management, backed by the `lean-lsp` MCP server.
 | skill-lake-repair | lean-implementation-agent | Lake build repair |
 | skill-lean-version | (direct execution) | Lean version management |
 
-Rules (both apply to `**/*.lean`): `lean4.md` — Lean 4 conventions and MCP tool guidance;
-`plan-compliance.md` — plan-sequence compliance. `--hard` routing: see hard-mode pointer below.
+Rules (all apply to `**/*.lean`): `lean4.md` — Lean 4 conventions and MCP tool guidance;
+`plan-compliance.md` — plan-sequence compliance; `authorship-attribution.md` — copyright-header
+`Authors:` maintenance. `--hard` routing: see hard-mode pointer below.
 
 ### Commands
 

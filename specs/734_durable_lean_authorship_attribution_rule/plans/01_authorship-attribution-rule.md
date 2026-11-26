@@ -247,22 +247,23 @@ agent-system/extensions/core/scripts/check-extension-docs.sh`, whose Rules H/I a
 
 ---
 
-### Phase 2: Correct the Extension's Rules Summary Line [NOT STARTED]
+### Phase 2: Correct the Extension's Rules Summary Line [COMPLETED]
 
 **Goal**: `agent-system/extensions/lean/EXTENSION.md`'s Rules line stops asserting that two
 rules exist and lists all three, so the merge source for the root `CLAUDE.md`'s
 `## Lean 4 Extension` section is not stating something false.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/lean/EXTENSION.md`'s Rules line immediately before
-      editing.
-- [ ] Replace the "Rules (both apply to `**/*.lean`)" sentence with a three-item form that drops
+- [x] Re-read `agent-system/extensions/lean/EXTENSION.md`'s Rules line immediately before
+      editing. *(completed)*
+- [x] Replace the "Rules (both apply to `**/*.lean`)" sentence with a three-item form that drops
       the count word and adds `authorship-attribution.md` with a short gloss (copyright-header
       `Authors:` maintenance), preserving the existing semicolon-separated shape, the existing
       `--hard` routing pointer that trails the sentence, and the file's ~100-character line
-      width.
-- [ ] Confirm no other line in `EXTENSION.md` asserts a rule count.
-- [ ] Commit this single file by explicit path.
+      width. *(completed: "Rules (all apply to `**/*.lean`)" with all three files listed)*
+- [x] Confirm no other line in `EXTENSION.md` asserts a rule count. *(completed: grep for "Rules
+      (" and "both apply" returns only the one corrected line)*
+- [x] Commit this single file by explicit path. *(completed)*
 
 **Timing**: 15 minutes
 
