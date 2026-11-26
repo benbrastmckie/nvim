@@ -1,5 +1,5 @@
 ---
-next_project_number: 730
+next_project_number: 732
 ---
 
 # TODO
@@ -13,8 +13,8 @@ next_project_number: 730
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,707,718,723,726 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,719,724,728 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,702,718,723 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,707,718,723,726,730 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,719,724,728,731 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,702,718,723,730 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,720,729 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,595,641,694,717,721 | 454,472,492,539,561,580,594,704,720 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,596,642,688,722,725 | 501,518,581,595,641,721,724 | core-agent-system, neovim, orchestrator, ... |
@@ -191,8 +191,48 @@ next_project_number: 730
 ### Sapience
 
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
+730 [NOT STARTED] — Make the Sapience capture/activation coupling seed once...
+  └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 731. Add a which-key keymap under the `<leader>a` Sapience group that toggles the current repository's Sapience capture on or off.
+- **Status**: [NOT STARTED]
+- **Task Type**: neovim
+- **Topic**: sapience
+- **Dependencies**: Task 730
+
+**Description**: Edit target: `lua/neotex/` in this repository.
+
+OWNER DECISIONS (settled, not open for research): (a) build the confirmation on the existing shared picker layer at `lua/neotex/plugins/ai/shared/picker/` — the layer `<C-CR>` drives via `ai-tool-picker.smart_toggle()` at `lua/neotex/config/keymaps.lua:294-316` — not a bare `vim.ui.select`; find the right entry point in that layer rather than assuming one. (b) Site it in the which-key `<leader>a` Sapience group, not as a top-level chord; leave `<C-CR>` unchanged. (c) It is a toggle, not an enable-only action: its purpose is re-enabling a repository that was added and later turned off, which only behaves predictably once the seed-if-absent change has landed — hence the dependency.
+
+Requirements: (1) Resolve the repository root from the current buffer rather than the cwd (`vim.fs.root` or `git rev-parse --show-toplevel`); a buffer outside any repository is reported with no change made. (2) Read the exact-path entry for that root from `~/.sapience/config.json`'s `capture.projects` to show current state before prompting, distinguishing absent, disabled and enabled, and offer the opposite action. Use exact-path matching, matching the writer's own idempotence key, not the longest-prefix rule the read path uses. (3) Perform the change by shelling out to `sapience projects on|off <root>` asynchronously (`vim.system` or equivalent; never block the UI). Lua must never edit `~/.sapience/config.json` directly — the vendor CLI is the sole sanctioned writer, because that file is under a two-way sync with the app. (4) Surface exit status and output through the config's existing notification path, not `print()`; report plainly when the `sapience` binary is absent from PATH. (5) Surface, rather than work around, the hazard that the command must not run while an extraction holds `.run.lock`. (6) Pick a which-key letter that does not collide with an existing binding, with a descriptive label. (7) Carry test coverage in whatever pattern `lua/neotex/plugins/ai/sapience/` already uses (`init_spec.lua` exists there).
+
+Done when the keymap reports the current state, toggles it via the vendor CLI on confirmation, reports the outcome, and does not fight the SessionStart hook.
+
+---
+
+### 730. Make the Sapience capture/activation coupling seed once instead of asserting forever, so the app panel and the local CLI become a genuine two-way pair.
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: sapience
+- **Dependencies**: None
+
+**Description**: Edit target: the sapience extension's source store at `agent-system/extensions/sapience/` (resolve via `.claude-extensions.json`'s `.extensions.sapience.source_dir`), never a deployed `.claude/**` copy.
+
+The problem, already diagnosed — research verifies rather than re-derives it: `process_capture_set()` in `scripts/setup-sapience-mcp.sh` (authoring-time lines ~352-385) has an asymmetric steady-state check. For `value=on` it returns early only when the exact-path state is already `enabled`, so a `disabled` entry is treated as drift and overwritten with `on` at the next session start. The vendor client's own `capture_sync()` in `upload.py` is already fully bidirectional — it GETs `/v1/capture`, adopts the panel's edit when `panel_at` is newer, then POSTs the machine's own capture map back with `'from': 'machine'` — so app-to-local and local-to-app both already work, arbitrated by timestamp. The hook's re-assertion is the only thing defeating that, making extension activation silently outrank the app panel for any loaded repository.
+
+The change: in the `on` branch, skip whenever the exact-path entry is anything other than `absent` — seed an entry only when none exists, and never overwrite an existing `enabled` or `disabled` entry. Keep `capture_state_for_path`'s exact-path (never longest-prefix) lookup exactly as it is; that distinction is load-bearing and documented in the script's own header.
+
+OWNER DECISIONS (settled, not open for research): (a) the `off` branch stays asserting — unloading the extension still disables capture, since unloading is an unambiguous stop and is the safe direction. (b) Accept that a repository whose entry was deliberately turned off stays off across a reload of the extension, because the entry still exists; re-enabling is then an explicit action (the CLI, the app panel, or the companion keymap task). Document this rather than engineer around it.
+
+Also in scope: update the hook-coupling test cases in `scripts/tests/test-sapience-mcp-registration.sh` (authoring-time capture-coupling cases 66-71 and writer capture-set cases 56-61) to assert seed-if-absent semantics, including the specific case that an existing `disabled` entry is left untouched for an active repository. Update the "Capture/Activation Reconciliation" subsection of `context/project/sapience/domain/per-repo-scoping.md`: its claim that routing writes through the vendor CLI means "no second writer exists to disagree with it" holds for byte-level serialization but not for intent, and the intent conflict is what this change resolves — state the new precedence plainly, as a dated amendment to the ruling that subsection owns. If an `index-entries.json` entry tracks that file's `line_count`, update it.
+
+Cross-repository handover, not an edit: `~/.dotfiles/docs/sapience.md`'s "Adding a repository" section states "Turning capture off for a repository whose extension stays loaded therefore does not hold — unload the extension instead", which this change falsifies. That file lives in a different repository, so record the needed correction as an owner handover record under this task rather than editing it from here.
+
+Done when an active repository with a `disabled` exact-path entry is left untouched across a session start, a repository with no entry still acquires one enabled, unloading still disables, the test suite passes, and `per-repo-scoping.md` states the new precedence.
+
+---
 
 ### 729. Generalize cslib's /vet into a repo-agnostic standards-conformance gate in core
 - **Effort**: large (3-6 hours)
