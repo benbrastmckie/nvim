@@ -277,7 +277,8 @@
         "agent-system/extensions/lean/rules/authorship-attribution.md",
         "agent-system/extensions/lean/manifest.json"
       ],
-      "topic": "extensions"
+      "topic": "extensions",
+      "roadmap_annotation": "shares the lean manifest with the cslib promotion, so it lands first"
     },
     {
       "project_number": 733,
@@ -294,8 +295,10 @@
         "agent-system/extensions/core/scripts/slice-series.sh"
       ],
       "dependencies": [
-        723
-      ]
+        723,
+        724
+      ],
+      "roadmap_annotation": "the request body is never shown, there is no subset selection, and a refused maturity check offers no route onward"
     },
     {
       "project_number": 732,
@@ -310,7 +313,8 @@
       "file_scope": [
         "agent-system/extensions/core/scripts/git-push-granted.sh",
         "agent-system/extensions/core/commands/please.md"
-      ]
+      ],
+      "roadmap_annotation": "a push through /please leaves the branch with no upstream, indistinguishable from a local scratch branch"
     },
     {
       "project_number": 726,
@@ -518,7 +522,8 @@
         581,
         711,
         723,
-        724
+        724,
+        733
       ],
       "file_scope": [
         "agent-system/extensions/core/commands/slice.md",
@@ -21133,7 +21138,8 @@
       "effort": "medium (1-3 hours)",
       "topic": "extensions",
       "dependencies": [
-        530
+        530,
+        734
       ],
       "file_scope": [
         "agent-system/extensions/lean/context/project/lean4/standards/lint-prevention-rules.md",
@@ -22119,7 +22125,7 @@
       "gate": "/slice exists with check, build and status; an oversized slice is signed off at the proposal prompt; one real slice has been pushed by a typed grant and opened as a pull request on a chosen target whose CI deploys from a fresh checkout; the inference route and /merge are deleted; and the handoff, the branch docs and the operator runbook name /slice.",
       "progress": {
         "status": "active",
-        "note": "Two routes still to delete and CI still deploys absolute source paths; the size sign-off landed."
+        "note": "Two routes still to delete and the second-repo doc-parity demo remains; the size sign-off and the CI fresh checkout landed."
       },
       "review": {
         "state": "prepared",
@@ -22182,14 +22188,21 @@
     },
     {
       "id": "M10",
-      "title": "/slice reaches full functionality: plan it, prove it green, name a reviewer",
-      "aim": "Close the three things the first real slice series had to do by hand: author and revise the division as a durable artifact, prove a slice green on its own tree against a red baseline, and name a reviewer when the request opens.",
-      "gate": "/slice --plan leaves a durable, hand-editable division that the no-flag path consumes and refuses by name when stale; a per-slice green check driven by the series JSON and declared verification_scope classifies new regressions against a once-run reference and skips loudly where no command is declared; and an opened request carries a reviewer picked from a live multi-source candidate set.",
+      "title": "/slice reaches full functionality: correct the stack, plan it, submit it",
+      "aim": "Close what the first real slice series had to do by hand: a correct base and drift report for a stacked slice, a durable authored division, a green check per slice, and one open prompt that shows the body, takes a subset and names a reviewer.",
+      "gate": "A stacked slice opens against its dependency's branch, reports own-path drift, and resolves a chain base while refusing a genuine diamond distinctly; --plan leaves a durable division the no-flag path consumes and refuses by name when stale; a per-slice green check classifies new regressions; and one open prompt shows the body, submits a chosen subset and names a reviewer.",
       "progress": {
         "status": "planned",
-        "note": "The plan stage and the green check are ready now; the reviewer picker waits on the shared option renderer."
+        "note": "736 is the ready head the plan stage waits on; the open prompt is designed once for the body, the subset and the reviewer."
       },
       "batches": [
+        {
+          "task_ids": [
+            736
+          ],
+          "description": "Correct the stacked base, own-path drift and chain resolution before anything builds on them",
+          "rationale": "Measured on a nine-slice series: the open step assumes the target as base for every slice, status compares only the base and misses own-path drift, and two unmerged dependencies refuse even in a linear chain. 723 declares it a predecessor, so it is this milestone's ready head and sits alone."
+        },
         {
           "task_ids": [
             723,
@@ -22200,10 +22213,11 @@
         },
         {
           "task_ids": [
+            733,
             725
           ],
-          "description": "Offer a reviewer when the request opens, through the shared option renderer it must adopt",
-          "rationale": "Separate batch because 725 waits on the shared AskUserQuestion option renderer, which sits in Current work's backlog-and-selection batch and is itself three records deep. Its territory is identical to 724's three files, so edges onto 723 and 724 were added; the renderer dependency is what keeps it out of batch 1, not the territory."
+          "description": "One open prompt, designed once: a visible body, a chosen subset, and a reviewer offered",
+          "rationale": "733's ordering section names 724 and 725 as one territory on commands/slice.md and requires sequencing rather than concurrency; the measured unordered overlap is closed by the edges 733<-724 and 725<-733, so 733 establishes the combined prompt shape and 725 adopts it. 725 additionally waits on the shared option renderer."
         }
       ]
     },
@@ -22214,9 +22228,16 @@
       "gate": "Every candidate and every core-side git surface carries a move-or-stay verdict with its reason; no core file imports, sources or hard-paths an extension file; the push prohibition still applies with the extension unloaded; and deploy plus a full phase-transition commit are clean both with the extension loaded and without it.",
       "progress": {
         "status": "planned",
-        "note": "Research-first, and ordered behind the three /slice feature records so the files it moves are settled before they move."
+        "note": "The granted-push tracking fix lands first in a file this extraction moves; the extraction is research-first behind the /slice records."
       },
       "batches": [
+        {
+          "task_ids": [
+            732
+          ],
+          "description": "Set upstream tracking on a granted push, in the wrapper this extraction then moves",
+          "rationale": "732's ordering section: it shares scripts/git-push-granted.sh with 727, which moves that file into the new extension, so it lands first or is rebased onto the moved path. 727 already carries the edge."
+        },
         {
           "task_ids": [
             727
@@ -22276,15 +22297,82 @@
       ]
     },
     {
-      "id": "M12",
-      "title": "The verification battery narrows to what an edit actually touched",
-      "aim": "Make suite narrowing effective rather than nominal: declare what the specs/ artifacts and the hot source directories map to, so an ordinary edit stops resolving to a near-full battery and a phase stops closing with exclusions it did not earn.",
-      "gate": "A tree dirty with specs/ artifacts alone resolves to a stated, materially smaller suite set than it resolves to today; declared-row coverage is reported as a number; no path that previously resolved to a real suite now resolves to none; and a narrowed pass is still never rendered as a full one.",
+      "id": "M13",
+      "title": "The local email stack moves from Himalaya to notmuch",
+      "aim": "Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer under the preserved UI layer, then delete the himalaya tree it supersedes.",
+      "gate": "The port manifest comes from a measured audit of the himalaya tree; notmuch.nvim and its data-layer adapter are installed; the preserved UI layer and the leader-m keymaps run on the adapter; the retained tests pass; and the himalaya tree is gone.",
       "progress": {
         "status": "planned",
-        "note": "Sited alone: the cost consumer and the batch-gate invocation sit in Current work until that bucket is divided."
+        "note": "The audit is the ready head: the four downstream records implement against the port manifest it produces, in a strict chain."
       },
       "batches": [
+        {
+          "task_ids": [
+            718
+          ],
+          "description": "Measure which himalaya modules port, and settle the notmuch.nvim integration contract",
+          "rationale": "This record produces the port manifest the four downstream records implement against, and every one of them declares it transitively; it is the only member that can start."
+        },
+        {
+          "task_ids": [
+            719,
+            720
+          ],
+          "description": "Install notmuch.nvim, build the data-layer adapter, then move the preserved UI onto it",
+          "rationale": "A strict chain by declared edges and by file territory under lua/neotex/plugins/tools/: the adapter has to exist before the UI can be ported onto it."
+        },
+        {
+          "task_ids": [
+            721,
+            722
+          ],
+          "description": "Rewire the leader-m keymaps, verify the retained tests, then retire the himalaya tree",
+          "rationale": "The deletion is last by construction: the tree can only go once the keymaps and tests run on the adapter. A net deletion is the milestone's closing move."
+        }
+      ]
+    },
+    {
+      "id": "M12",
+      "title": "The verification battery means what it says, and narrows to what an edit touched",
+      "aim": "Make a green battery informative: clear the standing verify-deploy reds, retire or demote the suites the cost probe indicts, repair the gates that silently never run, and make narrowing resolve against declared rows.",
+      "gate": "verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a specs/-only tree resolves to a stated, materially smaller suite set with declared-row coverage reported as a number.",
+      "progress": {
+        "status": "planned",
+        "note": "Four claimants, lifted out of Current work: the verify-deploy reds, the battery's cost and roster, the gates that never fire, then the rows."
+      },
+      "batches": [
+        {
+          "task_ids": [
+            645,
+            560,
+            629,
+            630,
+            631,
+            632,
+            680
+          ],
+          "description": "Make verify-deploy and its verdict mean something again: the standing reds, a roster row, the cache",
+          "rationale": "- **This is the head because every other batch's gate stage reads it.** A batch that runs while\n  the gate set returns a red verdict nobody can attribute gets one of two outcomes: the gate\n  blocks work that did nothing wrong, or the operator learns to ignore the gate. Both destroy the\n  signal the rest of this list is ordered around, so restoring the verdict precedes everything.\n\n- **Re-measured 2026-11-19 by running the gates and suites directly, the red surface has moved\n  under this batch, and the members no longer describe it exactly.** Two members' premises no\n  longer reproduce, the rest still bite, and one red here is owned by no record's subject. Each\n  is named below rather than left to a future dispatch to rediscover. **The batch is six members\n  rather than seven**: the duplicate-ledger disposition has landed. The batch keeps its position\n  regardless -- what changed is which reds are live, not whether the verdict matters.\n\n- **Still red, and the measurement is unchanged.** `645`'s `.mcp.json` merge defect runs 5\n  passed / 2 failed: assertion C reports a hand-written server entry as `MISSING` after a\n  load/regenerate cycle, and assertion E reports the same entry disturbed by a subsequent unload.\n  That is a data-loss shape against a user's own file and it is exactly the remaining scope\n  `645` declares. `560` still clears the three standing findings that keep `deploy-headless.sh`\n  from reaching `RESULT=landed_verify_clean`. `629` still fixes the two-engine allow-list drop\n  that makes `test-deploy-propagation.sh` expected-red BY DESIGN, and `630`, already edged behind\n  it, still writes the roster rows for that suite and `test-gate-registry-resolution.sh` so\n  `run-all.sh` stops calling an expected failure NEW.\n\n- **The duplicate-ledger member has landed and is out of `task_ids`, and this prose is corrected\n  rather than merely shortened.** The 68KB phantom inside the core source store -- whose contents\n  disagreed with the root ledger a resolver reads -- was deleted and its cause established, the\n  disposition recorded at\n  `specs/633_stray_duplicate_deploy_ledger_in_core_source_store/summaries/01_stray-ledger-disposition-summary.md`.\n  Rendering already hid the terminal member; what rendering cannot fix is an authored bullet that\n  still claimed it as a live red, which is the one thing a maintenance pass owes by hand.\n  **The disposition is closed but the WRITER is not**, and that half is a separate record seated\n  in the loader batch far below: the extension loader resolves its load target as\n  `opts.project_dir or vim.fn.getcwd()` with no git-root resolution, so nothing yet stops the\n  next mis-rooted load recreating the phantom. No member of this batch owns that writer and no\n  edge joins the two -- the disposition is complete, so there is nothing left here for the writer\n  fix to wait on, and nothing here waiting on it.\n\n- **One red here is owned by no open record's SUBJECT, and a dispatch must not treat it as out of\n  scope.** `test-lint-unit-integration-boundary.sh` is red at 14 passed / 1 failed, reporting one\n  violation: `test-orchestrate-close-status-bind.sh` is discovered under `scripts/tests/` with no\n  row in `scripts/tests/suite-classification.data`. That suite was added by the\n  orchestration-close battery work, which landed after `645`'s description was written -- so\n  `645` records this suite as resolved at 15/0 and instructs an implementer not to re-diagnose\n  it. The earlier fix is intact and is not regressed; this is a second, later cause with the same\n  symptom. The remedy is a one-line data edit (`basename<TAB>unit|integration<TAB>reason`), and\n  `645` already claims the failing suite and already carries \"verify-deploy.sh completes its full\n  gate set with exit 0\" as acceptance criterion 1, which cannot be met while the row is missing.\n  No edge is filed to the only other open claimant of `suite-classification.data` (`646`, batch\n  six): its subject is the return-meta terminal status vocabulary, it touches that file only\n  for its own new suite, and the two batches never dispatch concurrently, so array position\n  already resolves the overlap.\n\n- **`631`'s acceptance criterion is already satisfied in the live tree, which makes it a closure\n  candidate rather than a dispatch.** It asks that `lint-test-root-resolution.sh` report 0\n  violations; gate 29's lint reports `0 violation(s) across 219 file(s)`, and\n  `test-typescript-verify.sh` now resolves its root via `git rev-parse --show-toplevel` rather\n  than the fixed-depth walk the record was filed against. Nothing here re-opens it -- that is a\n  status question for a backlog pass, not a roadmap ordering judgment -- but it must not be\n  carried as a live red.\n\n- **`632` is no longer a red and is now purely preventive, so its ordering argument has\n  dissolved.** Gate 4 reports `PASS: 0 unexempted task-reference occurrences`, and\n  `orchestrator-context-budget.json`'s derivation entries now cite dates and the file's own\n  rounding convention rather than a task number inline. The ceiling move that used to be the\n  recurrence trigger has already happened and did not re-break the gate, so the previous\n  \"`632` before the ceiling move\" ordering no longer applies. What stays open is `632`'s actual\n  deliverable: the unmade ruling between exempting the derivation field and changing the house\n  style for its entries, so the next move cannot re-break the gate by accident.\n\n- **Two suites the most recent close battery named as red were re-run this pass and are green.**\n  `test-gate-lock.sh` passes 27 / 0, confirming `645`'s own triage of it as lock contention\n  rather than a defect -- and, separately, confirming the premise of the gate-acquire bracketing\n  record that has since completed, which is why the no-edge ruling between those two stood.\n  `test-lint-state-writer-boundary.sh` also passes, matching the load-induced-flake triage filed\n  against it during that same battery. Neither needs a record.\n\n- **The lane is free.** No member declares `__WHOLE_TREE__`, and the only cross-batch overlap is\n  `560`'s `lean-plan-compliance-check.sh` against the Lean compliance strand far below, resolved\n  by array position rather than an edge. The gate-cache repair joins this batch because it is the same surface: verify-deploy --skip-unchanged degrades to a full run in every deployed repo because the cache key cannot be computed there, and its own control case is one of the reds an agent re-reports on every fallback sweep. It declares no file_scope, so it carries no in-batch collision against the five members that do."
+        },
+        {
+          "task_ids": [
+            586,
+            605
+          ],
+          "description": "Make a full battery's numbers trustworthy: the standing cost verdicts, then one stale roster row",
+          "rationale": "- **`586` leads this batch now that the narrowly-scoped mutex record deliberately placed ahead of it has landed.** It resumes from PARTIAL as the standing consumer the cost probes have never had (`measure-gate-costs.sh` -> `gate-cost-model.csv`, `agent-system/extensions/core/scripts/tests/suite-cost-hints.txt`), with a verdict per suite: delete, optimize, or demote. It is the member that reduces the battery's cost rather than its variance.\n\n- **Why this batch still sits below the verdict-truth batch rather than beside it.** A standing cost consumer fed by a contended host is fed noise, and an optimisation measured against a red gate set is measured against noise a second time. The scope half of the contention problem is closed: every mutex this system ships resolved as `\"$PROJECT_ROOT/specs/<name>\"` -- `.gate-lock`, `.commit-lock`, `.scope-lock`, `.deploy-lock` alike -- so a battery started from a sibling repository was not merely unserialized but structurally invisible to the single-flight guard, and that is now addressed. The red surface these numbers would be measured against is not, which is exactly why the batch stays here.\n\n- **`605`, edged behind `586`, then stops the advisory roster carrying rows for suites that now pass.** It must stay last for that reason; the edge is filed and the position follows from it rather than from preference.\n\n- **Width: the sentinel claimant now leads this batch, a cost it accepts rather than one it overlooked.** `586` declares `__WHOLE_TREE__`, so it serializes absolutely against every other claimant in-batch and cross-batch alike -- but its only batch-mate is edged behind it anyway, so nothing queues behind the claimant that was not already waiting on it. The records that previously led this batch have landed and dropped out of the rendering on their own; the `description` above was rewritten by hand against the two survivors, because that authored prose is the one part rendering cannot keep current.\n\n- **Cross-batch note**: `586` and `605` share `agent-system/extensions/core/scripts/tests/known-failures.txt` with `630` in batch three. That overlap is left unedged on the usual terms -- three independent rows on one roster file, resolved by array position, since the batches never dispatch concurrently."
+        },
+        {
+          "task_ids": [
+            521,
+            525,
+            510,
+            511,
+            523
+          ],
+          "description": "Enforcement that silently does not run: a half-matching glob, two dead fixtures, grep counts",
+          "rationale": "- **Every member is a check that exists on paper and does not fire**, which is strictly worse\n  than a check that is absent: the absent one is visible in a coverage review, the dead one reads\n  as coverage.\n\n- `521` fixes the agent glob so it matches the `-implement-agent.md` variant -- today whole\n  classes of agent file pass a completeness check they were never measured by. `525` repairs the\n  always-failing extensions-directory fallback in the task-type detection suite and `510` the\n  missing lib dependency in the predispatch-review test fixture; both are suites that cannot\n  report a real result at all.\n\n- `511` -> `523` is the counting half, already edged: require `git grep` rather than plain `grep`\n  for scope-hypothesis counts (plain `grep` sweeps a gitignored venv and inflates every count\n  derived from it), then make Gate 27's `MISSING_DECLARATION` count call sites instead of\n  whole-file substring mentions. `511` and `523` share `shell-script-testing.md`.\n\n- **Placed below the composition batch** because a dead check costs correctness slowly, while a\n  mis-composed dispatch costs it immediately."
+        },
         {
           "task_ids": [
             726
@@ -22384,10 +22472,10 @@
       "id": "M6",
       "title": "The dispatch handoff contract: what one dispatch hands the next",
       "aim": "Make the handoff one dispatch writes mean the same thing at every authoring site and every consumer: a declared blockers shape, a terminal-status vocabulary, a stale handoff recorded as a defect, and an aux revision that can clear the blocker it answers.",
-      "gate": "Every handoff-authoring site states the blockers shape it writes; a blocker-triggered aux revision clears its blocker through triage; a stale or schema-violating handoff leaves a ledger entry; a pending user question is not charged as a failure; and a superseded in-flight dispatch is refused at consumption time.",
+      "gate": "Every handoff-authoring site states the blockers shape it writes; a blocker-triggered aux revision clears its blocker through triage; a stale or schema-violating handoff leaves a ledger entry; a pending user question is not charged as a failure; a superseded in-flight dispatch is refused at consumption time; and a transient stop is told from a permanent blocker.",
       "progress": {
         "status": "planned",
-        "note": "551 and 577 are ready now; 518 waits on the handoff-validator repair carried in the commit-layer chain."
+        "note": "551 and 577 are ready now; the admission contract and the transient/permanent split wait on the handoff-validator repair."
       },
       "batches": [
         {
@@ -22413,6 +22501,13 @@
           ],
           "description": "Then the blockers admission contract at every authoring site, and the superseded-dispatch refusal",
           "rationale": "518 waits on 472 (the handoff-validator crash), which sits in the commit-layer milestone ranked ahead, and 571 waits on 518. Both are ordering constraints, not grounds for dropping either member. The two share five agent-contract files and are already ordered, so they belong in one batch."
+        },
+        {
+          "task_ids": [
+            735
+          ],
+          "description": "Tell a self-clearing stop from a permanent blocker, so a transient one stops gating forever",
+          "rationale": "Depends on 518 (the admission contract) and 577 (aux revision triage) inside this milestone, plus 556 in the commit-layer chain; sited last so the shape it classifies is already declared."
         }
       ]
     },
@@ -22487,13 +22582,40 @@
       ]
     },
     {
+      "id": "M14",
+      "title": "Repo-specific Lean standards tooling moves into the shared extensions",
+      "aim": "Move the conventions and gates proved out in cslib up into the lean extension and core, so every repository those extensions deploy into gets them without a per-repo copy.",
+      "gate": "The copyright-header authorship rule ships in the lean extension's shared rules and reaches a deploy; the Mathlib lint/CI toolchain cluster is promoted out of cslib with no duplicate copy left behind; and /vet is a repo-agnostic core gate driven by repo-level declarations.",
+      "progress": {
+        "status": "planned",
+        "note": "The authorship rule shares the lean manifest with the promotion, so it lands first; the /vet generalization closes the milestone."
+      },
+      "batches": [
+        {
+          "task_ids": [
+            734
+          ],
+          "description": "Land the authorship rule in the lean extension's shared rules, ahead of the promotion",
+          "rationale": "Ready now, and a measured unordered overlap with 728 on agent-system/extensions/lean/manifest.json: both add provides entries. Closed by the edge 728<-734, which puts the smaller additive change first."
+        },
+        {
+          "task_ids": [
+            728,
+            729
+          ],
+          "description": "Promote the cslib lint/CI cluster into the lean extension, then make /vet repo-agnostic",
+          "rationale": "728 waits on the cslib context-extension ruling carried in Current work; 729 generalizes the gate that consumes those standards and declares 728 as its predecessor."
+        }
+      ]
+    },
+    {
       "id": "M2",
       "title": "Sapience linked projects, capture activation and collaborator access",
-      "aim": "Make a repository bindable to a shared Sapience project and workable by a second person: bind and register the repo, resolve every automatic write and read through the link, let extension activation alone decide capture, and keep the token out of the MCP entry.",
-      "gate": "A collaborator with their own account and a plain Claude Code install goes from a fresh clone of a linked repo to a verified project note without help; every automatic write and retrieval resolves the linked project rather than a directory-name label; loading or unloading the extension is the only switch over a repo's capture; no registered MCP entry carries the Sapience token.",
+      "aim": "Make a repository bindable to a shared Sapience project and workable by a second person: bind and register the repo, resolve every automatic write and read through the link, let extension activation seed capture once and leave it toggleable, and keep the token out of the MCP entry.",
+      "gate": "A collaborator with their own account and a plain Claude Code install goes from a fresh clone of a linked repo to a verified project note without help; every automatic write and retrieval resolves the linked project, not a directory-name label; extension activation seeds a repo capture once and never re-asserts it, with a toggle to re-enable it; no registered MCP entry carries the token.",
       "progress": {
         "status": "active",
-        "note": "Only the collaborator setup remains open: a fresh clone of a linked repo to a verified note, unaided."
+        "note": "The collaborator setup remains, plus the capture coupling: seed once instead of asserting forever, then a toggle to turn a repo back on."
       },
       "review": {
         "state": "none"
@@ -22517,6 +22639,14 @@
           "description": "Make the link decide every Sapience write, read and policy, and keep the token out of the entry",
           "flags": "--hard",
           "rationale": "Placed first by instruction (prioritize 677-679, 681-682), and a new milestone rather than a head-insert into M1 because M1's own aim asks for its contents to be divided into real milestones -- this strand is one: a repository that is bound to a shared project and usable by a second person.\n\nOne batch, not two, on the dominance rule in batch-orchestration-guardrails.md: shared file territory outranks width. All five declare agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md in their own territory statements, and 677/678 additionally share injection-site-scoping.md and review-gate-boundary.md. None of the five carries a file_scope field, so the creation-time overlap checker has nothing to compare and the batch itself is the only mechanism that makes the collision visible at all. Splitting 682 out as its own leading batch was considered and rejected for that reason alone -- it is independent in the graph, but it writes the same doc.\n\nGraph shape inside the batch: 681 -> 677 -> 679, 678 -> 679, and (added on this pass) 682 -> 679. 681, 678 and 682 share wave 1; 677 is wave 2; 679 is wave 3. 679 is the milestone's gate task, so the batch drains to it.\n\nThe 682 -> 679 edge is derivable from 679's own requirements, not from co-membership: 679 item (2) asks for an MCP registration that 'names no machine path and no secret', and item (6) asks for the same path for a collaborator who DOES load this extension -- which is exactly the registration 682 changes. Written before 682 lands, that page documents an entry shape 682 then invalidates.\n\nNot added, deliberately: no edge among 681/678/682. They are mutually independent in substance and any ordering between them would be this agent's own preference dressed as a graph fact. The per-repo-scoping.md concurrency hazard among them is real but is an ordering/dispatch concern, to be answered by declaring file_scope on the five or dispatching narrower, not by inventing edges.\n\n--hard because three of the five are rulings or contracts rather than edits: 678 rules five open policy questions and must agree with another repository's write rule, 682 needs a measured per-code-path check of the installed vendor client plus a negative control, and 679 is only done when the path has been run on a clean profile."
+        },
+        {
+          "task_ids": [
+            730,
+            731
+          ],
+          "description": "Seed a repo's capture once, then give it a which-key toggle that turns it back on",
+          "rationale": "730 fixes the asymmetric steady-state check that overwrites a disabled entry at every session start; 731's toggle only behaves predictably once that seed-if-absent change lands, and already declares the edge."
         }
       ]
     },
@@ -22525,7 +22655,8 @@
       "title": "Current work",
       "aim": "Work already scheduled when this store adopted milestones. Divide it into real milestones on a later /roadmap run.",
       "progress": {
-        "status": "active"
+        "status": "active",
+        "note": "The undivided bucket. The verification-battery, email and Lean-standards clusters have been lifted out; what remains is still mixed."
       },
       "review": {
         "state": "none"
@@ -22555,19 +22686,6 @@
         },
         {
           "task_ids": [
-            645,
-            560,
-            629,
-            630,
-            631,
-            632,
-            680
-          ],
-          "description": "Make verify-deploy and its verdict mean something again: the standing reds, a roster row, the cache",
-          "rationale": "- **This is the head because every other batch's gate stage reads it.** A batch that runs while\n  the gate set returns a red verdict nobody can attribute gets one of two outcomes: the gate\n  blocks work that did nothing wrong, or the operator learns to ignore the gate. Both destroy the\n  signal the rest of this list is ordered around, so restoring the verdict precedes everything.\n\n- **Re-measured 2026-11-19 by running the gates and suites directly, the red surface has moved\n  under this batch, and the members no longer describe it exactly.** Two members' premises no\n  longer reproduce, the rest still bite, and one red here is owned by no record's subject. Each\n  is named below rather than left to a future dispatch to rediscover. **The batch is six members\n  rather than seven**: the duplicate-ledger disposition has landed. The batch keeps its position\n  regardless -- what changed is which reds are live, not whether the verdict matters.\n\n- **Still red, and the measurement is unchanged.** `645`'s `.mcp.json` merge defect runs 5\n  passed / 2 failed: assertion C reports a hand-written server entry as `MISSING` after a\n  load/regenerate cycle, and assertion E reports the same entry disturbed by a subsequent unload.\n  That is a data-loss shape against a user's own file and it is exactly the remaining scope\n  `645` declares. `560` still clears the three standing findings that keep `deploy-headless.sh`\n  from reaching `RESULT=landed_verify_clean`. `629` still fixes the two-engine allow-list drop\n  that makes `test-deploy-propagation.sh` expected-red BY DESIGN, and `630`, already edged behind\n  it, still writes the roster rows for that suite and `test-gate-registry-resolution.sh` so\n  `run-all.sh` stops calling an expected failure NEW.\n\n- **The duplicate-ledger member has landed and is out of `task_ids`, and this prose is corrected\n  rather than merely shortened.** The 68KB phantom inside the core source store -- whose contents\n  disagreed with the root ledger a resolver reads -- was deleted and its cause established, the\n  disposition recorded at\n  `specs/633_stray_duplicate_deploy_ledger_in_core_source_store/summaries/01_stray-ledger-disposition-summary.md`.\n  Rendering already hid the terminal member; what rendering cannot fix is an authored bullet that\n  still claimed it as a live red, which is the one thing a maintenance pass owes by hand.\n  **The disposition is closed but the WRITER is not**, and that half is a separate record seated\n  in the loader batch far below: the extension loader resolves its load target as\n  `opts.project_dir or vim.fn.getcwd()` with no git-root resolution, so nothing yet stops the\n  next mis-rooted load recreating the phantom. No member of this batch owns that writer and no\n  edge joins the two -- the disposition is complete, so there is nothing left here for the writer\n  fix to wait on, and nothing here waiting on it.\n\n- **One red here is owned by no open record's SUBJECT, and a dispatch must not treat it as out of\n  scope.** `test-lint-unit-integration-boundary.sh` is red at 14 passed / 1 failed, reporting one\n  violation: `test-orchestrate-close-status-bind.sh` is discovered under `scripts/tests/` with no\n  row in `scripts/tests/suite-classification.data`. That suite was added by the\n  orchestration-close battery work, which landed after `645`'s description was written -- so\n  `645` records this suite as resolved at 15/0 and instructs an implementer not to re-diagnose\n  it. The earlier fix is intact and is not regressed; this is a second, later cause with the same\n  symptom. The remedy is a one-line data edit (`basename<TAB>unit|integration<TAB>reason`), and\n  `645` already claims the failing suite and already carries \"verify-deploy.sh completes its full\n  gate set with exit 0\" as acceptance criterion 1, which cannot be met while the row is missing.\n  No edge is filed to the only other open claimant of `suite-classification.data` (`646`, batch\n  six): its subject is the return-meta terminal status vocabulary, it touches that file only\n  for its own new suite, and the two batches never dispatch concurrently, so array position\n  already resolves the overlap.\n\n- **`631`'s acceptance criterion is already satisfied in the live tree, which makes it a closure\n  candidate rather than a dispatch.** It asks that `lint-test-root-resolution.sh` report 0\n  violations; gate 29's lint reports `0 violation(s) across 219 file(s)`, and\n  `test-typescript-verify.sh` now resolves its root via `git rev-parse --show-toplevel` rather\n  than the fixed-depth walk the record was filed against. Nothing here re-opens it -- that is a\n  status question for a backlog pass, not a roadmap ordering judgment -- but it must not be\n  carried as a live red.\n\n- **`632` is no longer a red and is now purely preventive, so its ordering argument has\n  dissolved.** Gate 4 reports `PASS: 0 unexempted task-reference occurrences`, and\n  `orchestrator-context-budget.json`'s derivation entries now cite dates and the file's own\n  rounding convention rather than a task number inline. The ceiling move that used to be the\n  recurrence trigger has already happened and did not re-break the gate, so the previous\n  \"`632` before the ceiling move\" ordering no longer applies. What stays open is `632`'s actual\n  deliverable: the unmade ruling between exempting the derivation field and changing the house\n  style for its entries, so the next move cannot re-break the gate by accident.\n\n- **Two suites the most recent close battery named as red were re-run this pass and are green.**\n  `test-gate-lock.sh` passes 27 / 0, confirming `645`'s own triage of it as lock contention\n  rather than a defect -- and, separately, confirming the premise of the gate-acquire bracketing\n  record that has since completed, which is why the no-edge ruling between those two stood.\n  `test-lint-state-writer-boundary.sh` also passes, matching the load-induced-flake triage filed\n  against it during that same battery. Neither needs a record.\n\n- **The lane is free.** No member declares `__WHOLE_TREE__`, and the only cross-batch overlap is\n  `560`'s `lean-plan-compliance-check.sh` against the Lean compliance strand far below, resolved\n  by array position rather than an edge. The gate-cache repair joins this batch because it is the same surface: verify-deploy --skip-unchanged degrades to a full run in every deployed repo because the cache key cannot be computed there, and its own control case is one of the reds an agent re-reports on every fallback sweep. It declares no file_scope, so it carries no in-batch collision against the five members that do."
-        },
-        {
-          "task_ids": [
             475,
             613,
             514,
@@ -22584,14 +22702,6 @@
           ],
           "description": "Orchestration cycles spent on nothing: the double redeploy, the oversized plan, the batch gate",
           "rationale": "Three independently measured ways a cycle is paid for and returns nothing: a completion write refused as stale by a gate reading a signal the dispatch own deploy already satisfied, an under-decomposed plan admitted on artifact existence alone, and a batch-gate stage spending 45 minutes to return two findings attributable to nothing. Two came out of one session conclusion and the third out of the next, so they are measured against the same orchestration shape. Declared scopes are disjoint (postflight and freshness lib, predispatch review, and none), so the batch admits unordered."
-        },
-        {
-          "task_ids": [
-            586,
-            605
-          ],
-          "description": "Make a full battery's numbers trustworthy: the standing cost verdicts, then one stale roster row",
-          "rationale": "- **`586` leads this batch now that the narrowly-scoped mutex record deliberately placed ahead of it has landed.** It resumes from PARTIAL as the standing consumer the cost probes have never had (`measure-gate-costs.sh` -> `gate-cost-model.csv`, `agent-system/extensions/core/scripts/tests/suite-cost-hints.txt`), with a verdict per suite: delete, optimize, or demote. It is the member that reduces the battery's cost rather than its variance.\n\n- **Why this batch still sits below the verdict-truth batch rather than beside it.** A standing cost consumer fed by a contended host is fed noise, and an optimisation measured against a red gate set is measured against noise a second time. The scope half of the contention problem is closed: every mutex this system ships resolved as `\"$PROJECT_ROOT/specs/<name>\"` -- `.gate-lock`, `.commit-lock`, `.scope-lock`, `.deploy-lock` alike -- so a battery started from a sibling repository was not merely unserialized but structurally invisible to the single-flight guard, and that is now addressed. The red surface these numbers would be measured against is not, which is exactly why the batch stays here.\n\n- **`605`, edged behind `586`, then stops the advisory roster carrying rows for suites that now pass.** It must stay last for that reason; the edge is filed and the position follows from it rather than from preference.\n\n- **Width: the sentinel claimant now leads this batch, a cost it accepts rather than one it overlooked.** `586` declares `__WHOLE_TREE__`, so it serializes absolutely against every other claimant in-batch and cross-batch alike -- but its only batch-mate is edged behind it anyway, so nothing queues behind the claimant that was not already waiting on it. The records that previously led this batch have landed and dropped out of the rendering on their own; the `description` above was rewritten by hand against the two survivors, because that authored prose is the one part rendering cannot keep current.\n\n- **Cross-batch note**: `586` and `605` share `agent-system/extensions/core/scripts/tests/known-failures.txt` with `630` in batch three. That overlap is left unedged on the usual terms -- three independent rows on one roster file, resolved by array position, since the batches never dispatch concurrently."
         },
         {
           "task_ids": [
@@ -22635,17 +22745,6 @@
           ],
           "description": "Bounded-waiter: unstrand the dispatches a blocked wait killed, and stop the hook self-refusing",
           "rationale": "- **A stranded wait is a dispatch that produces nothing and still spends its budget.** Two\n  dispatches were stranded by the backgrounded-and-blocked shape, and the lint that exists to\n  catch that shape only covers Rule 2. All four members declare\n  `context/patterns/bounded-build-waiter.md`.\n\n- `506` is PLANNED and is the self-inflicted case: the bounded-waiter hook refuses a write whose\n  prose documents the very anti-pattern the hook enforces, so the contract cannot be edited\n  without an override. Fixing the enforcement before extending it is the cheap order. It declares\n  `__WHOLE_TREE__`, so it serializes against the rest of the batch -- which is fine, and the\n  reason it leads rather than trails.\n\n- `542` -> `552` -> `561` is the existing chain: record the launch-side PID-fidelity condition on\n  the detach form, extend the lint past Rule 2 to the shape that actually stranded the two\n  dispatches, then record the load-sized bound and the diagnostic-preserving output capture.\n\n- **`641` and `642` are NOT here**, even though they are the same contract's propagation, because\n  `641` also depends on `454`, which depends on `439`, which depends on `431`. That chain is one\n  batch below; splitting it out keeps this batch dispatchable now instead of blocked on a\n  four-deep predecessor."
-        },
-        {
-          "task_ids": [
-            521,
-            525,
-            510,
-            511,
-            523
-          ],
-          "description": "Enforcement that silently does not run: a half-matching glob, two dead fixtures, grep counts",
-          "rationale": "- **Every member is a check that exists on paper and does not fire**, which is strictly worse\n  than a check that is absent: the absent one is visible in a coverage review, the dead one reads\n  as coverage.\n\n- `521` fixes the agent glob so it matches the `-implement-agent.md` variant -- today whole\n  classes of agent file pass a completeness check they were never measured by. `525` repairs the\n  always-failing extensions-directory fallback in the task-type detection suite and `510` the\n  missing lib dependency in the predispatch-review test fixture; both are suites that cannot\n  report a real result at all.\n\n- `511` -> `523` is the counting half, already edged: require `git grep` rather than plain `grep`\n  for scope-hypothesis counts (plain `grep` sweeps a gitignored venv and inflates every count\n  derived from it), then make Gate 27's `MISSING_DECLARATION` count call sites instead of\n  whole-file substring mentions. `511` and `523` share `shell-script-testing.md`.\n\n- **Placed below the composition batch** because a dead check costs correctness slowly, while a\n  mis-composed dispatch costs it immediately."
         },
         {
           "task_ids": [

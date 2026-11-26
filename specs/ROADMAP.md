@@ -9,15 +9,17 @@
 |---|---|---|---|
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
 | [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 10/14 | prepared |
-| [M10: /slice reaches full functionality: plan it, prove it green, name a reviewer](#milestone-m10) | planned | 0/3 | none |
-| [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 0/1 | none |
+| [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 0/5 | none |
+| [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 0/2 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 0/10 | none |
-| [M12: The verification battery narrows to what an edit actually touched](#milestone-m12) | planned | 0/1 | none |
+| [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
+| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 1/15 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 9/23 | none |
-| [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 0/6 | none |
+| [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 0/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 6/22 | none |
-| [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 5/6 | none |
-| [M1: Current work](#milestone-m1) | active | 11/74 | none |
+| [M14: Repo-specific Lean standards tooling moves into the shared extensions](#milestone-m14) | planned | 0/3 | none |
+| [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 5/8 | none |
+| [M1: Current work](#milestone-m1) | active | 10/60 | none |
 | [M3: Batch worktree isolation off a per-batch branch](#milestone-m3) | planned | - | none |
 
 See also: [Rules, conventions and repo context](#roadmap-context)
@@ -32,7 +34,7 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 
 Make /slice the single user-invoked path from a work-branch tip to a reviewable stack of pull requests on a chosen target, with an oversized slice signed off at the proposal prompt, and delete every other route to review.
 
-- **Progress**: active -- 5/6 batches, 10/14 tasks done -- Two routes still to delete and CI still deploys absolute source paths; the size sign-off landed.
+- **Progress**: active -- 5/6 batches, 10/14 tasks done -- Two routes still to delete and the second-repo doc-parity demo remains; the size sign-off and the CI fresh checkout landed.
 - **Review**: prepared on `refs/heads/master` (updated 2026-11-24)
 - **Gate**: /slice exists with check, build and status; an oversized slice is signed off at the proposal prompt; one real slice has been pushed by a typed grant and opened as a pull request on a chosen target whose CI deploys from a fresh checkout; the inference route and /merge are deleted; and the handoff, the branch docs and the operator runbook name /slice.
 
@@ -57,15 +59,22 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 ```
 
 <a id="milestone-m10"></a>
-## M10: /slice reaches full functionality: plan it, prove it green, name a reviewer
+## M10: /slice reaches full functionality: correct the stack, plan it, submit it
 
-Close the three things the first real slice series had to do by hand: author and revise the division as a durable artifact, prove a slice green on its own tree against a red baseline, and name a reviewer when the request opens.
+Close what the first real slice series had to do by hand: a correct base and drift report for a stacked slice, a durable authored division, a green check per slice, and one open prompt that shows the body, takes a subset and names a reviewer.
 
-- **Progress**: planned -- 0/2 batches, 0/3 tasks done -- The plan stage and the green check are ready now; the reviewer picker waits on the shared option renderer.
+- **Progress**: planned -- 0/3 batches, 0/5 tasks done -- 736 is the ready head the plan stage waits on; the open prompt is designed once for the body, the subset and the reviewer.
 - **Review**: none
-- **Gate**: /slice --plan leaves a durable, hand-editable division that the no-flag path consumes and refuses by name when stale; a per-slice green check driven by the series JSON and declared verification_scope classifies new regressions against a once-run reference and skips loudly where no command is declared; and an opened request carries a reviewer picked from a live multi-source candidate set.
+- **Gate**: A stacked slice opens against its dependency's branch, reports own-path drift, and resolves a chain base while refusing a genuine diamond distinctly; --plan leaves a durable division the no-flag path consumes and refuses by name when stale; a per-slice green check classifies new regressions; and one open prompt shows the body, submits a chosen subset and names a reviewer.
 
-**Batch 1** -- Give the division a durable plan stage, then a green gate per slice, on the same two files
+**Batch 1** -- Correct the stacked base, own-path drift and chain resolution before anything builds on them
+
+```
+/orchestrate 736
+736 ready           Fix three stacked-series correctness defects in /slice
+```
+
+**Batch 2** -- Give the division a durable plan stage, then a green gate per slice, on the same two files
 
 ```
 /orchestrate 723, 724
@@ -73,11 +82,12 @@ Close the three things the first real slice series had to do by hand: author and
 724 blocked:723     Make the per-slice greenness check repo-agnostic and agent-system-provided   <- nothing today proves one slice builds or passes without the next; the only such tool is repo-local and unrunnable
 ```
 
-**Batch 2** -- Offer a reviewer when the request opens, through the shared option renderer it must adopt
+**Batch 3** -- One open prompt, designed once: a visible body, a chosen subset, and a reviewer offered
 
 ```
-/orchestrate 725
-725 blocked:581,723,724  Offer reviewers when /slice opens a request   <- the first real request opened with an empty reviewer list and a maintainer attached by hand afterwards
+/orchestrate 733, 725
+725 blocked:581,723,724,733  Offer reviewers when /slice opens a request   <- the first real request opened with an empty reviewer list and a maintainer attached by hand afterwards
+733 blocked:723,724 slice_submission_ergonomics_and_branch_readiness   <- the request body is never shown, there is no subset selection, and a refused maturity check offers no route onward
 ```
 
 <a id="milestone-m11"></a>
@@ -85,11 +95,18 @@ Close the three things the first real slice series had to do by hand: author and
 
 Move /slice, /please and /tag out of the core extension on a boundary research determines surface by surface, so core keeps only the git machinery every task's own postflight commit depends on.
 
-- **Progress**: planned -- 0/1 batches, 0/1 tasks done -- Research-first, and ordered behind the three /slice feature records so the files it moves are settled before they move.
+- **Progress**: planned -- 0/2 batches, 0/2 tasks done -- The granted-push tracking fix lands first in a file this extraction moves; the extraction is research-first behind the /slice records.
 - **Review**: none
 - **Gate**: Every candidate and every core-side git surface carries a move-or-stay verdict with its reason; no core file imports, sources or hard-paths an extension file; the push prohibition still applies with the extension unloaded; and deploy plus a full phase-transition commit are clean both with the extension loaded and without it.
 
-**Batch 1** -- Extract the git surfaces on a researched boundary, with the unload test as the acceptance bar
+**Batch 1** -- Set upstream tracking on a granted push, in the wrapper this extraction then moves
+
+```
+/orchestrate 732
+732 ready           granted_push_sets_upstream_tracking   <- a push through /please leaves the branch with no upstream, indistinguishable from a local scratch branch
+```
+
+**Batch 2** -- Extract the git surfaces on a researched boundary, with the unload test as the acceptance bar
 
 ```
 /orchestrate 727
@@ -139,16 +156,80 @@ Remove the surfaces the operator has ruled out and the residue the system leaves
 457 ready           Repo-specific content has leaked into the shared agent-system source store
 ```
 
-<a id="milestone-m12"></a>
-## M12: The verification battery narrows to what an edit actually touched
+<a id="milestone-m13"></a>
+## M13: The local email stack moves from Himalaya to notmuch
 
-Make suite narrowing effective rather than nominal: declare what the specs/ artifacts and the hot source directories map to, so an ordinary edit stops resolving to a near-full battery and a phase stops closing with exclusions it did not earn.
+Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer under the preserved UI layer, then delete the himalaya tree it supersedes.
 
-- **Progress**: planned -- 0/1 batches, 0/1 tasks done -- Sited alone: the cost consumer and the batch-gate invocation sit in Current work until that bucket is divided.
+- **Progress**: planned -- 0/3 batches, 0/5 tasks done -- The audit is the ready head: the four downstream records implement against the port manifest it produces, in a strict chain.
 - **Review**: none
-- **Gate**: A tree dirty with specs/ artifacts alone resolves to a stated, materially smaller suite set than it resolves to today; declared-row coverage is reported as a number; no path that previously resolved to a real suite now resolves to none; and a narrowed pass is still never rendered as a full one.
+- **Gate**: The port manifest comes from a measured audit of the himalaya tree; notmuch.nvim and its data-layer adapter are installed; the preserved UI layer and the leader-m keymaps run on the adapter; the retained tests pass; and the himalaya tree is gone.
 
-**Batch 1** -- Populate the narrowing declarations the built selection mechanism has nothing to resolve against
+**Batch 1** -- Measure which himalaya modules port, and settle the notmuch.nvim integration contract
+
+```
+/orchestrate 718
+718 ready           Audit the himalaya UI tree and settle the notmuch.nvim integration contract
+```
+
+**Batch 2** -- Install notmuch.nvim, build the data-layer adapter, then move the preserved UI onto it
+
+```
+/orchestrate 719, 720
+719 blocked:718     Install notmuch.nvim and build the notmuch data-layer adapter
+720 blocked:719     Port the preserved email UI layer onto the notmuch adapter
+```
+
+**Batch 3** -- Rewire the leader-m keymaps, verify the retained tests, then retire the himalaya tree
+
+```
+/orchestrate 721, 722
+721 blocked:720     Rewire the leader-m email keymaps and which-key surface
+722 blocked:721     Port retained tests, verify, and retire the himalaya tree
+```
+
+<a id="milestone-m12"></a>
+## M12: The verification battery means what it says, and narrows to what an edit touched
+
+Make a green battery informative: clear the standing verify-deploy reds, retire or demote the suites the cost probe indicts, repair the gates that silently never run, and make narrowing resolve against declared rows.
+
+- **Progress**: planned -- 0/4 batches, 1/15 tasks done -- Four claimants, lifted out of Current work: the verify-deploy reds, the battery's cost and roster, the gates that never fire, then the rows.
+- **Review**: none
+- **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a specs/-only tree resolves to a stated, materially smaller suite set with declared-row coverage reported as a number.
+
+**Batch 1** -- Make verify-deploy and its verdict mean something again: the standing reds, a roster row, the cache (1/7 done)
+
+```
+/orchestrate 560, 629, 630, 631, 632, 680
+630 blocked:629     Give test-deploy-propagation.sh and test-gate-registry-resolution.sh declared...
+560 ready           Clear the three standing verify-deploy findings blocking a clean nvim deploy
+629 ready           Fix the two-engine defect: scan_all_artifacts' sync_scan allow-list post-filt...
+631 ready           Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundar...   <- gate 29 reports 0 violations and the fixed-depth walk is already replaced -- confirm before dispatch
+632 ready           Stop orchestrator-context-budget.json's derivation log from re-breaking the t...   <- gate 4 is green; what remains is the exemption-vs-house-style ruling, not a live violation
+680 ready           gate_cache_key_in_deployed_repos
+645 done            Fix the .mcp.json merge defect that drops a hand-authored server entry across...
+```
+
+**Batch 2** -- Make a full battery's numbers trustworthy: the standing cost verdicts, then one stale roster row
+
+```
+/orchestrate 586, 605
+586 PARTIAL         Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
+605 blocked:586     Flag an advisory known-failures roster row whose named suite now passes
+```
+
+**Batch 3** -- Enforcement that silently does not run: a half-matching glob, two dead fixtures, grep counts
+
+```
+/orchestrate 521, 525, 510, 511, 523
+523 blocked:511     Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring m...
+510 ready           Fix a missing lib dependency in the predispatch-review test fixture
+511 ready           Require git grep, not plain grep, for scope-hypothesis counts
+521 ready           Fix the agent glob to match the -implement-agent.md variant
+525 ready           Repair the always-failing extensions-directory fallback in the task-type dete...
+```
+
+**Batch 4** -- Populate the narrowing declarations the built selection mechanism has nothing to resolve against
 
 ```
 /orchestrate 726
@@ -219,9 +300,9 @@ Settle which paths a phase commit may drop and from which root, and land the pha
 
 Make the handoff one dispatch writes mean the same thing at every authoring site and every consumer: a declared blockers shape, a terminal-status vocabulary, a stale handoff recorded as a defect, and an aux revision that can clear the blocker it answers.
 
-- **Progress**: planned -- 0/3 batches, 0/6 tasks done -- 551 and 577 are ready now; 518 waits on the handoff-validator repair carried in the commit-layer chain.
+- **Progress**: planned -- 0/4 batches, 0/7 tasks done -- 551 and 577 are ready now; the admission contract and the transient/permanent split wait on the handoff-validator repair.
 - **Review**: none
-- **Gate**: Every handoff-authoring site states the blockers shape it writes; a blocker-triggered aux revision clears its blocker through triage; a stale or schema-violating handoff leaves a ledger entry; a pending user question is not charged as a failure; and a superseded in-flight dispatch is refused at consumption time.
+- **Gate**: Every handoff-authoring site states the blockers shape it writes; a blocker-triggered aux revision clears its blocker through triage; a stale or schema-violating handoff leaves a ledger entry; a pending user question is not charged as a failure; a superseded in-flight dispatch is refused at consumption time; and a transient stop is told from a permanent blocker.
 
 **Batch 1** -- The two ready handoff defects: the recurring stale handoff, then the aux revision triage drops
 
@@ -245,6 +326,13 @@ Make the handoff one dispatch writes mean the same thing at every authoring site
 /orchestrate 518, 571
 518 blocked:472     State the blockers[] admission contract and continuation-on-partial requireme...
 571 blocked:518     Invalidate an in-flight dispatch whose dispatch_seq has been superseded, at c...
+```
+
+**Batch 4** -- Tell a self-clearing stop from a permanent blocker, so a transient one stops gating forever
+
+```
+/orchestrate 735
+735 blocked:518,556,577  Distinguish a transient blocker from a permanent one instead of length-c...   <- a transient concurrency stop is length-counted as a permanent blocker, so a self-clearing condition gates the task forever
 ```
 
 <a id="milestone-m7"></a>
@@ -304,14 +392,38 @@ Make a Lean plan's pinned Challenge block authorable and checkable at plan time,
 529 ready           Evaluate whether formal:logic implement routing should resolve to a Lean-capa...
 ```
 
+<a id="milestone-m14"></a>
+## M14: Repo-specific Lean standards tooling moves into the shared extensions
+
+Move the conventions and gates proved out in cslib up into the lean extension and core, so every repository those extensions deploy into gets them without a per-repo copy.
+
+- **Progress**: planned -- 0/2 batches, 0/3 tasks done -- The authorship rule shares the lean manifest with the promotion, so it lands first; the /vet generalization closes the milestone.
+- **Review**: none
+- **Gate**: The copyright-header authorship rule ships in the lean extension's shared rules and reaches a deploy; the Mathlib lint/CI toolchain cluster is promoted out of cslib with no duplicate copy left behind; and /vet is a repo-agnostic core gate driven by repo-level declarations.
+
+**Batch 1** -- Land the authorship rule in the lean extension's shared rules, ahead of the promotion
+
+```
+/orchestrate 734
+734 ready           Add a generic copyright-header authorship rule to the lean extension's shared...   <- shares the lean manifest with the cslib promotion, so it lands first
+```
+
+**Batch 2** -- Promote the cslib lint/CI cluster into the lean extension, then make /vet repo-agnostic
+
+```
+/orchestrate 728, 729
+728 blocked:530,734 Promote the Mathlib lint/CI toolchain cluster from cslib into the lean extension
+729 blocked:728     Generalize cslib's /vet into a repo-agnostic standards-conformance gate in core
+```
+
 <a id="milestone-m2"></a>
 ## M2: Sapience linked projects, capture activation and collaborator access
 
-Make a repository bindable to a shared Sapience project and workable by a second person: bind and register the repo, resolve every automatic write and read through the link, let extension activation alone decide capture, and keep the token out of the MCP entry.
+Make a repository bindable to a shared Sapience project and workable by a second person: bind and register the repo, resolve every automatic write and read through the link, let extension activation seed capture once and leave it toggleable, and keep the token out of the MCP entry.
 
-- **Progress**: active -- 1/2 batches, 5/6 tasks done -- Only the collaborator setup remains open: a fresh clone of a linked repo to a verified note, unaided.
+- **Progress**: active -- 1/3 batches, 5/8 tasks done -- The collaborator setup remains, plus the capture coupling: seed once instead of asserting forever, then a toggle to turn a repo back on.
 - **Review**: none
-- **Gate**: A collaborator with their own account and a plain Claude Code install goes from a fresh clone of a linked repo to a verified project note without help; every automatic write and retrieval resolves the linked project rather than a directory-name label; loading or unloading the extension is the only switch over a repo's capture; no registered MCP entry carries the Sapience token.
+- **Gate**: A collaborator with their own account and a plain Claude Code install goes from a fresh clone of a linked repo to a verified project note without help; every automatic write and retrieval resolves the linked project, not a directory-name label; extension activation seeds a repo capture once and never re-asserts it, with a toggle to re-enable it; no registered MCP entry carries the token.
 
 **Batch 1** (done) -- Let extension activation alone decide this repo's capture, through the vendor CLI
 
@@ -326,32 +438,27 @@ Make a repository bindable to a shared Sapience project and workable by a second
 682 done            sapience_mcp_entry_carries_no_token
 ```
 
+**Batch 3** -- Seed a repo's capture once, then give it a which-key toggle that turns it back on
+
+```
+/orchestrate 730, 731
+731 blocked:730     Add a which-key keymap under the `<leader>a` Sapience group that toggles the ...
+730 ready           Make the Sapience capture/activation coupling seed once instead of asserting ...
+```
+
 <a id="milestone-m1"></a>
 ## M1: Current work
 
 Work already scheduled when this store adopted milestones. Divide it into real milestones on a later /roadmap run.
 
-- **Progress**: active -- 2/23 batches, 11/74 tasks done
+- **Progress**: active -- 2/20 batches, 10/60 tasks done -- The undivided bucket. The verification-battery, email and Lean-standards clusters have been lifted out; what remains is still mixed.
 - **Review**: none
 
 **Batch 1** (done) -- Support a gitignored specs tree: price the durability exposure, then the predicate and demotion fix
 
 **Batch 2** (done) -- Decide before building: the commit-layer order, the milestone schema, then the topology ruling
 
-**Batch 3** -- Make verify-deploy and its verdict mean something again: the standing reds, a roster row, the cache (1/7 done)
-
-```
-/orchestrate 560, 629, 630, 631, 632, 680
-630 blocked:629     Give test-deploy-propagation.sh and test-gate-registry-resolution.sh declared...
-560 ready           Clear the three standing verify-deploy findings blocking a clean nvim deploy
-629 ready           Fix the two-engine defect: scan_all_artifacts' sync_scan allow-list post-filt...
-631 ready           Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundar...   <- gate 29 reports 0 violations and the fixed-depth walk is already replaced -- confirm before dispatch
-632 ready           Stop orchestrator-context-budget.json's derivation log from re-breaking the t...   <- gate 4 is green; what remains is the exemption-vs-house-style ruling, not a live violation
-680 ready           gate_cache_key_in_deployed_repos
-645 done            Fix the .mcp.json merge defect that drops a hand-authored server entry across...
-```
-
-**Batch 4** -- Hard stops: task creation dies on a big verdict, a lock never reaps, a run never converges
+**Batch 3** -- Hard stops: task creation dies on a big verdict, a lock never reaps, a run never converges
 
 ```
 /orchestrate 475, 613, 514, 574
@@ -361,7 +468,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 613 ready           Make session liveness distinguish a dead same-process session so an orphaned ...
 ```
 
-**Batch 5** -- Orchestration cycles spent on nothing: the double redeploy, the oversized plan, the batch gate
+**Batch 4** -- Orchestration cycles spent on nothing: the double redeploy, the oversized plan, the batch gate
 
 ```
 /orchestrate 688, 689, 696
@@ -370,15 +477,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 696 ready           narrow_batch_gate_stage_verify_deploy_invocation
 ```
 
-**Batch 6** -- Make a full battery's numbers trustworthy: the standing cost verdicts, then one stale roster row
-
-```
-/orchestrate 586, 605
-586 PARTIAL         Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
-605 blocked:586     Flag an advisory known-failures roster row whose named suite now passes
-```
-
-**Batch 7** -- Two false validator failures, plus the plan-time record of the path-set rule behind one fix
+**Batch 5** -- Two false validator failures, plus the plan-time record of the path-set rule behind one fix
 
 ```
 /orchestrate 545, 579, 575
@@ -387,7 +486,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 579 ready           Record the selector's full-path-set aggregation rule in the Tier Justificatio...
 ```
 
-**Batch 8** -- Two residues of the containment work: lost issue entries, and where shared metadata belongs (1/2 done)
+**Batch 6** -- Two residues of the containment work: lost issue entries, and where shared metadata belongs (1/2 done)
 
 ```
 /orchestrate 508
@@ -395,14 +494,14 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 639 done            Make issue-record.sh failures visible instead of silently losing the evidence...
 ```
 
-**Batch 9** -- The sanctioned in-dispatch remedy for a coupled pair path the containment guard drops
+**Batch 7** -- The sanctioned in-dispatch remedy for a coupled pair path the containment guard drops
 
 ```
 /orchestrate 598
 598 blocked:548     Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
 ```
 
-**Batch 10** -- Dispatch composition: a re-verified starting position, deploy ordering, archived prior-art paths
+**Batch 8** -- Dispatch composition: a re-verified starting position, deploy ordering, archived prior-art paths
 
 ```
 /orchestrate 592, 520, 565
@@ -411,7 +510,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 565 ready           Resolve archived prior-art paths when composing dispatch and task-description...
 ```
 
-**Batch 11** -- Bounded-waiter: unstrand the dispatches a blocked wait killed, and stop the hook self-refusing
+**Batch 9** -- Bounded-waiter: unstrand the dispatches a blocked wait killed, and stop the hook self-refusing
 
 ```
 /orchestrate 506, 542, 552, 561
@@ -421,18 +520,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 542 ready           Record the launch-side PID-fidelity condition on the bounded-waiter detach form
 ```
 
-**Batch 12** -- Enforcement that silently does not run: a half-matching glob, two dead fixtures, grep counts
-
-```
-/orchestrate 521, 525, 510, 511, 523
-523 blocked:511     Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring m...
-510 ready           Fix a missing lib dependency in the predispatch-review test fixture
-511 ready           Require git grep, not plain grep, for scope-hypothesis counts
-521 ready           Fix the agent glob to match the -implement-agent.md variant
-525 ready           Repair the always-failing extensions-directory fallback in the task-type dete...
-```
-
-**Batch 13** -- Settle the duplication-exclusion record, then propagate the bounded-wait contract it gates
+**Batch 10** -- Settle the duplication-exclusion record, then propagate the bounded-wait contract it gates
 
 ```
 /orchestrate 431, 474, 439, 454, 641, 642
@@ -444,14 +532,14 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 431 ready           Record the gate-enforced verbatim-duplication exclusion class as durable agen...
 ```
 
-**Batch 14** -- Require a research report to name the generated doc-sync surfaces it stales
+**Batch 11** -- Require a research report to name the generated doc-sync surfaces it stales
 
 ```
 /orchestrate 502
 502 ready           Require research reports to enumerate generated doc-sync surfaces
 ```
 
-**Batch 15** -- The backlog and selection surfaces: corroboration, duplicate rows, one question renderer
+**Batch 12** -- The backlog and selection surfaces: corroboration, duplicate rows, one question renderer
 
 ```
 /orchestrate 491, 492, 559, 580, 581
@@ -462,21 +550,21 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 580 ready           Correct the interactive-selection threshold model to AskUserQuestion's real f...
 ```
 
-**Batch 16** -- Displace one record of the last dispatching batch into the generated roadmap
+**Batch 13** -- Displace one record of the last dispatching batch into the generated roadmap
 
 ```
 /orchestrate 665
 665 blocked:702     Record the last dispatching orchestration batch in a displaced Previous work ...
 ```
 
-**Batch 17** -- The advisory detector for research stranded with no landing target named
+**Batch 14** -- The advisory detector for research stranded with no landing target named
 
 ```
 /orchestrate 480
 480 blocked:479     Advisory detector for research tasks stranded at RESEARCHED with artifacts bu...
 ```
 
-**Batch 18** -- Three init.lua claimants: make a load trust its project root, then the registry and defaults
+**Batch 15** -- Three init.lua claimants: make a load trust its project root, then the registry and defaults
 
 ```
 /orchestrate 663, 563, 583
@@ -485,7 +573,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 663 ready           Resolve the extension loader's project_dir to the git toplevel and refuse a l...
 ```
 
-**Batch 19** -- The baseline-relative gate criterion, then the cycle-check call sites and the redeploy rules
+**Batch 16** -- The baseline-relative gate criterion, then the cycle-check call sites and the redeploy rules
 
 ```
 /orchestrate 452, 566, 509, 588
@@ -495,7 +583,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 452 ready           Require a verification criterion over a repo-wide gate with standing pre-exis...
 ```
 
-**Batch 20** -- Literature: the degraded-retrieval contract, the zero-result case, and the Zotero export
+**Batch 17** -- Literature: the degraded-retrieval contract, the zero-result case, and the Zotero export
 
 ```
 /orchestrate 453, 546, 437
@@ -504,7 +592,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 453 ready           Carry the degraded-retrieval signal into the zero-result case, where the brie...
 ```
 
-**Batch 21** -- The books extension reconciliation surface: the /reconcile command, then the lifecycle-hook ruling
+**Batch 18** -- The books extension reconciliation surface: the /reconcile command, then the lifecycle-hook ruling
 
 ```
 /orchestrate 383, 384
@@ -512,7 +600,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 383 ready           Add a /reconcile command to the books extension: aggregate docs-stage.sh and ...
 ```
 
-**Batch 22** -- Two standalone rulings: /tag version gate and the cslib context extensions
+**Batch 19** -- Two standalone rulings: /tag version gate and the cslib context extensions
 
 ```
 /orchestrate 456, 530
@@ -520,7 +608,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 530 ready           Land the three agent-system context extensions recorded by the cslib omega-au...
 ```
 
-**Batch 23** -- Documentation and standards conformance: boundary docs, skeletons, census method, one note (1/4 done)
+**Batch 20** -- Documentation and standards conformance: boundary docs, skeletons, census method, one note (1/4 done)
 
 ```
 /orchestrate 473, 522, 640
@@ -588,18 +676,4 @@ Run each batch in its own worktree off its own batch branch so concurrent dispat
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
-719 blocked:718     Install notmuch.nvim and build the notmuch data-layer adapter
-720 blocked:719     Port the preserved email UI layer onto the notmuch adapter
-721 blocked:720     Rewire the leader-m email keymaps and which-key surface
-722 blocked:721     Port retained tests, verify, and retire the himalaya tree
-728 blocked:530     Promote the Mathlib lint/CI toolchain cluster from cslib into the lean extension
-729 blocked:728     Generalize cslib's /vet into a repo-agnostic standards-conformance gate in core
-731 blocked:730     Add a which-key keymap under the `<leader>a` Sapience group that toggles the ...
-733 blocked:723     slice_submission_ergonomics_and_branch_readiness
-735 blocked:518,556,577  Distinguish a transient blocker from a permanent one instead of length-c...   <- a transient concurrency stop is length-counted as a permanent blocker, so a self-clearing condition gates the task forever
-718 ready           Audit the himalaya UI tree and settle the notmuch.nvim integration contract
-730 ready           Make the Sapience capture/activation coupling seed once instead of asserting ...
-732 ready           granted_push_sets_upstream_tracking
-734 ready           Add a generic copyright-header authorship rule to the lean extension's shared...
-736 ready           Fix three stacked-series correctness defects in /slice
 ```
