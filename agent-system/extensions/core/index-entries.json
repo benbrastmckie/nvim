@@ -3250,7 +3250,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Runtime file inventory and cleanup contract for orchestrator-managed processes",
-      "line_count": 731,
+      "line_count": 730,
       "keywords": [
         "runtime-files",
         "cleanup",
@@ -3387,7 +3387,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Reactive git-workflow elaboration: commit-per-green-substep mechanism detail, snapshot-mode narrative, session ID lifecycle, branch strategy, and commit-failure error handling",
-      "line_count": 324,
+      "line_count": 325,
       "keywords": [
         "git-workflow",
         "commit-per-green-substep",
@@ -3947,7 +3947,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Repo-level hand-authored sibling keys in .claude-extensions.json: the derived_artifact_probes declaration, its fail-open guarantee, bounded execution, and why this is the first blocking staleness gate",
-      "line_count": 505,
+      "line_count": 466,
       "keywords": [
         "derived-artifact-probes",
         "staleness",

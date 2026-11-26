@@ -1,0 +1,27 @@
+{
+  "phase": 4,
+  "phase_name": "Regenerate line counts, verify, and redeploy",
+  "started_at": "2026-11-26T17:28:00Z",
+  "last_updated": "2026-11-26T18:05:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read the four affected index-entries.json entries for paraphrase drift", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Regenerate line counts and confirm --check clean", "status": "done", "files_touched": ["agent-system/extensions/core/index-entries.json"]},
+    {"id": 3, "description": "Run VERIFY BY greps over the source store", "status": "done", "files_touched": []},
+    {"id": 4, "description": "Run verify-touched.sh over this task's full touched-path set", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Redeploy with bounded-wait idiom and confirm clean verify", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 5,
+  "approaches_tried": [
+    {"approach": "default deploy-headless.sh resync alone", "result": "partial", "reason": "resync is additive-only by design; it never deletes a deployed file whose source was removed, so gate 13 (orphan detection) failed on the two deleted scripts still present in .claude/"}
+  ],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "4.ad-hoc",
+      "description": "Remove the two orphaned files directly from the deployed .claude/ tree",
+      "type": "altered",
+      "reason": "deploy-headless.sh's default resync mode never deletes files whose source was removed (documented, additive-only-by-design behavior per context/patterns/deploy-orphan-detection.md). The plan's Phase 4 task list did not anticipate this; per that same document's sanctioned remedy for narrow, known drift ('targeted removal of the specific orphan paths', as opposed to a full --wipe regenerate), removed both orphan files with rm directly from the gitignored .claude/ tree, then re-ran verify-deploy.sh and a second deploy-headless.sh pass, both clean.",
+      "annotation": "*(deviation: altered -- orphan files removed directly, then redeploy re-confirmed clean)*"
+    }
+  ]
+}

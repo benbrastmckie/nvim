@@ -331,38 +331,41 @@ technique; and the stale pre-narrowing handoff description is corrected.
 
 ---
 
-### Phase 4: Regenerate line counts, verify, and redeploy [NOT STARTED]
+### Phase 4: Regenerate line counts, verify, and redeploy [COMPLETED]
 
 **Goal**: The derived line counts are reconciled, the record's own VERIFY BY criteria all pass,
 and the deployed tree is regenerated without the two deleted files.
 
 **Tasks**:
-- [ ] Re-read the three affected `index-entries.json` entries
+- [x] Re-read the three affected `index-entries.json` entries
       (`standards/repo-level-declarations.md`, `standards/git-workflow-narrative.md`,
       `patterns/ref-plumbing-landing.md`) plus `standards/orchestrator-runtime-files.md` and
       confirm no `summary`/`keywords` prose paraphrases the deleted material; correct any that
       does before regenerating.
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh` to
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh` to
       regenerate the `line_count` fields, then `--check` and confirm clean.
-- [ ] Run the record's VERIFY BY searches over the source store and confirm each returns nothing:
+- [x] Run the record's VERIFY BY searches over the source store and confirm each returns nothing:
       the script's name (outside the four no-edit absence-assertion/comment sites),
       `review_base`, `--review-base`.
-- [ ] Run the scoped touched-path check over every path this task touched:
+- [x] Run the scoped touched-path check over every path this task touched:
       `bash agent-system/extensions/core/scripts/verify-touched.sh` with this task's full path
       set, and confirm green.
-- [ ] Redeploy with the bounded-wait idiom: `timeout 540 bash <deploy-headless.sh>` with a Bash
+- [x] Redeploy with the bounded-wait idiom: `timeout 540 bash <deploy-headless.sh>` with a Bash
       tool timeout of 600000, per `context/patterns/external-process-wait.md` Rule 1. Never an
-      unbounded watch.
-- [ ] Confirm the redeploy reports a clean verify, and that
+      unbounded watch. *(deviation: altered — the default resync is additive-only and left both
+      deleted scripts as gate-13 orphans in the deployed tree; removed them directly from the
+      gitignored `.claude/` tree per deploy-orphan-detection.md's targeted-removal remedy, then
+      re-ran the redeploy, which reported a clean verify)*
+- [x] Confirm the redeploy reports a clean verify, and that
       `.claude/scripts/review-stack-prepare.sh` and
       `.claude/scripts/tests/test-review-stack-prepare.sh` are both absent from the deployed
       tree.
-- [ ] Under `/orchestrate`, the complete gate set is DEFERRED to the orchestration close (the
+- [x] Under `/orchestrate`, the complete gate set is DEFERRED to the orchestration close (the
       once-per-invocation batch gate stage) rather than invoked independently here; this phase's
       own in-dispatch obligation is the scoped touched-path check above plus this deferral. In a
       standalone, non-orchestrated run with no such close to defer to, run
       `bash .claude/scripts/verify-deploy.sh` directly instead.
-- [ ] Commit this phase's paths explicitly.
+- [x] Commit this phase's paths explicitly.
 
 **Timing**: 0.5 hours
 
@@ -390,18 +393,18 @@ and the deployed tree is regenerated without the two deleted files.
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/core/scripts/tests/test-manifest-scripts-sync.sh` passes with
+- [x] `bash agent-system/extensions/core/scripts/tests/test-manifest-scripts-sync.sh` passes with
       both registry rows removed.
-- [ ] `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --check` is
+- [x] `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --check` is
       clean.
-- [ ] `grep -rn "review_base\|--review-base" agent-system/extensions/core/` returns nothing.
-- [ ] `grep -rn "review-stack-prepare" agent-system/extensions/core/` returns only the four
+- [x] `grep -rn "review_base\|--review-base" agent-system/extensions/core/` returns nothing.
+- [x] `grep -rn "review-stack-prepare" agent-system/extensions/core/` returns only the four
       no-edit absence-assertion and comment sites.
-- [ ] `jq . agent-system/extensions/core/manifest.json` parses.
-- [ ] `bash agent-system/extensions/core/scripts/verify-touched.sh` is green over each phase's own
+- [x] `jq . agent-system/extensions/core/manifest.json` parses.
+- [x] `bash agent-system/extensions/core/scripts/verify-touched.sh` is green over each phase's own
       path set and over the task's full set at the close.
-- [ ] `deploy-headless.sh` reports a clean verify with both deleted files absent from `.claude/`.
-- [ ] The three no-edit static-absence suites (`test-slice-series.sh`,
+- [x] `deploy-headless.sh` reports a clean verify with both deleted files absent from `.claude/`.
+- [x] The three no-edit static-absence suites (`test-slice-series.sh`,
       `test-milestone-review-handoff.sh`, and the `test-orchestrate-conclusion-roadmap.sh`
       comment's surrounding suite) still pass — they assert the script's absence and should pass
       more trivially, never fail, after the deletion.
