@@ -354,44 +354,21 @@ orchestrate-state-machine.md's "Abandoned Wrap-Up"): one Agent call per
 with the calls above. Afterward, re-run postflight for that task, apply ordinary verdict
 handling, and move the entry to `stall_reprompted[]` keyed on `{task, dispatch_seq}`.
 
-**Batch gate stage** (Mechanism B of the batch-shared verify-deploy-gate design; sited here —
-after `exit_status` resolution above, before consolidated-output emission below): runs the
-complete `verify-deploy.sh` gate set once per invocation, attributing confirmed findings back to
-the tasks whose `modified_files` plausibly caused them. Full contract (Trigger condition,
-Coexistence Boundary with Move 5 below): `context/contracts/batch-gate-stage.md`.
+**Batch gate stage** (Mechanism B of the batch-shared verify-deploy-gate design; after
+`exit_status` resolution, before consolidated-output emission below). Contract:
+`context/contracts/batch-gate-stage.md` (Trigger, Detachment Mechanics, Coexistence Boundary).
 
-**Fire-and-forget launch, never awaited** (the launch form Move 3's dispatch-plan wait and the
-dispatch-watchdog launch above both already use — `nohup ... &` from a plain foreground Bash
-call — but with no bounded liveness-polling wait of any kind following it, matching the
-dispatch-watchdog launch's own "**Never awaited**" marker rather than Move 3's bounded waiter):
+Fire-and-forget launch, never awaited:
 
 ```bash
 bg_log="specs/.orchestration/.batch-gate-${session_id}.log"
 nohup bash .claude/scripts/orchestrate-batch-gate.sh --session "$session_id" \
   --state-file "$mt_state_file" >"$bg_log" 2>&1 &
-bg_pid=$!
-echo "$bg_pid" > "specs/.orchestration/.batch-gate-pid-${session_id}"
+echo "$!" > "specs/.orchestration/.batch-gate-pid-${session_id}"
 ```
 
-Durable side effect, whenever it lands: the `batch_gate` key the detached process may add to
-`$mt_state_file` (absent on the no-implement-dispatch no-op path, and also absent — distinctly —
-when the trigger fired but the detached battery has not written back by the time the
-consolidated output below is rendered; see `orchestrate-batch-results-template.md`'s three-way
-discriminator). The tail of `orchestrate-batch-gate.sh` itself now also invokes
-`orchestrate-close-status-bind.sh` and brackets its battery with the `specs/.gate-lock` mutex —
-no separate Move 4 step for either.
-
-**Detachment is a requirement, not a shell-idiom detail.** The launch MUST be a plain foreground
-Bash call's `nohup ... &`, exactly as above, and MUST NOT be issued via
-`Bash(run_in_background: true)`: a harness-tracked background task's whole process tree is
-killed on `TaskStop`, while a plain backgrounded child is reparented away from the harness's own
-process tree within about a second and survives this orchestrating session's own exit — the gate
-must keep running after Move 4, and possibly after this session, finishes.
-
-**Reap boundary.** The dispatch-watchdog reap immediately below targets only the pidfile at
-`specs/.orchestration/.watchdog-pid-${session_id}` and MUST NOT be confused with, or extended to
-cover, `specs/.orchestration/.batch-gate-pid-${session_id}` above — that pidfile exists for
-operator diagnostics only and is never a reap target.
+`batch_gate` lands on `$mt_state_file` whenever the tail finishes (three-way discriminator:
+`orchestrate-batch-results-template.md`).
 
 **Roadmap-update stage** (sibling script, same site; executes `conclusion-stage.md`'s Step 5;
 unconditional, unlike the batch gate's `.implement_agents` gate; foreground, sub-second):

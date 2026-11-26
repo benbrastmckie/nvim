@@ -82,6 +82,11 @@ three-way discriminator so "`batch_gate` absent" no longer conflates "trigger ne
   the full explanation (plain-nohup requirement, `Bash(run_in_background: true)` prohibition,
   watchdog-reap boundary) to `context/contracts/batch-gate-stage.md`'s Detachment Mechanics
   subsection (already present from Phase 5). Final SKILL.md size: 27283B, under ceiling.
+- **Task 6.8 (Phase 6)** altered: the first `verify-touched.sh` run exposed a real
+  test-isolation bug in Phase 1/2's own new test cases (26-28 inherited ambient
+  `GATE_MUTEX_HELD` from the calling environment rather than stripping it). Fixed with
+  `env -u GATE_MUTEX_HELD` in `run_sut()`, confirmed against a deliberately contaminated
+  environment, redeployed, and re-verified (65/65 held under the contamination scenario).
 
 ## Verification
 
@@ -92,11 +97,15 @@ three-way discriminator so "`batch_gate` absent" no longer conflates "trigger ne
   `test-validate-return-meta.sh` 21/21. `generate-context-line-counts.sh --check` clean (608/608).
   `deploy-headless.sh` clean verify (41 checks, 0 failures). `verify-deploy.sh --only-gate 3,4`
   clean (3 checks, 0 failures; gate numbering confirmed live: gate3=doc-lint, gate4=task-reference
-  lint). This dispatch's own scoped obligation discharged via `verify-touched.sh` over this
-  task's own touched paths (130 selected suites); see the final phase commit for the result —
-  the complete gate set remains deferred to this orchestration's own close (Move 4's batch gate
-  stage), per the Batch Gate Deferral directive, never independently run as this phase's own
-  criterion.
+  lint). This dispatch's own scoped obligation, `verify-touched.sh` over this task's own touched
+  paths, surfaced and this dispatch FIXED a real test-isolation bug (Cases 26-28 inherited
+  ambient `GATE_MUTEX_HELD` rather than stripping it via `env -u`, reproducible only inside the
+  real unnarrowed battery environment, fixed and confirmed). A re-run after the fix reported
+  97/98 passed with one unrelated, reproducibly-flaky failure
+  (`test-lint-state-writer-boundary.sh`, confirmed standalone-reliable 28/28 across 3 runs, not
+  touched by this task, recorded as a non-blocking pre-existing issue). The complete gate set
+  remains deferred to this orchestration's own close (Move 4's batch gate stage), per the Batch
+  Gate Deferral directive, never independently run as this phase's own criterion.
 - Files verified: Yes
 
 ## Impacts
@@ -114,6 +123,11 @@ three-way discriminator so "`batch_gate` absent" no longer conflates "trigger ne
   invocation emitting its report with the battery still in flight) was not run inside this
   dispatch; it is left to the operator's next ordinary invocation, per the dispatch's own
   instruction not to claim it without having run it.
+- `test-lint-state-writer-boundary.sh` has a pre-existing, load-sensitive flaky case
+  (`--verbose` naming the read-only-open exempt reason for the explicit `'r'` mode) that
+  surfaces only under concurrent/duplicate-scheduling load; confirmed standalone-reliable
+  (28/28 across 3 runs) and unrelated to this task's touched files. Left unfixed as out of
+  this task's declared scope.
 - The standing suite/gate wall-clock-cost consumer record remains open and untouched by this
   task, by design (making the gate cheaper was explicitly out of scope here).
 

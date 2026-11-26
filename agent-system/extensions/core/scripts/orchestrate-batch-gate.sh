@@ -153,8 +153,9 @@ else
 fi
 
 # ─── specs/.gate-lock serialization ────────────────────────────────────────────────────────────
-# Two detached, unnarrowed batteries must never run concurrently over one tree once Move 4's own
-# blocking wait no longer provides that throttle naturally. Brackets ONLY the Capture/Confirm
+# Two detached, unnarrowed batteries must never run concurrently over one tree, and nothing in
+# Move 4's own fire-and-forget launch provides that throttle -- this script must provide it
+# itself. Brackets ONLY the Capture/Confirm
 # battery immediately below -- never the Attribute, Red-Close, Owed-Sweep, or Open-Close-
 # Obligations steps that follow, none of which touch the shared, unnarrowed gate set this mutex
 # exists to serialize. stale_sec (3600s) is sized well above task-lock.sh's own
