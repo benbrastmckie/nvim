@@ -34,7 +34,7 @@ next_project_number: 738
   └─ 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
     └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
   └─ 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
-452 [RESEARCHING] — Require a verification criterion over a repo-wide gate with...
+452 [RESEARCHED] — Require a verification criterion over a repo-wide gate with...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 456 [NOT STARTED] — Exempt private npm/Cargo manifests from /tag's version gate
 475 [NOT STARTED] — Close the audit-evidence gate internal --argjson hole: a...
@@ -9747,10 +9747,11 @@ DUPLICATE CHECK PERFORMED. No open task names literature-briefing.sh. 404 (compl
 ---
 
 ### 452. Require a verification criterion over a repo-wide gate with standing pre-existing findings to be baseline-relative, not absolute
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 328, Task 360, Task 385, Task 435, Task 446, Task 448, Task 451
+- **Research**: [452_baseline_relative_gate_criteria/reports/01_baseline-relative-gate-criteria.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (primarily) and agent-system/extensions/lean/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

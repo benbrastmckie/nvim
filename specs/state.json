@@ -6604,7 +6604,7 @@
     {
       "project_number": 452,
       "project_name": "baseline_relative_gate_criteria",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "title": "Require a verification criterion over a repo-wide gate with standing pre-existing findings to be baseline-relative, not absolute",
       "topic": "core-agent-system",
@@ -6625,10 +6625,17 @@
         "agent-system/extensions/core/scripts/tests/test-validate-artifact.sh",
         "agent-system/extensions/lean/rules/plan-compliance.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/452_baseline_relative_gate_criteria/reports/01_baseline-relative-gate-criteria.md",
+          "type": "report",
+          "summary": "Confirms all 7 dependencies implemented (task unblocked); re-derives the current amended carried-figure convention and sibling entry-point/Verification-Tiers sections live (the dispatch's cited '447' dependency is stale by vault renumbering); locates the exact insertion point for the new baseline-relative rule and its propagation points in planner-agent.md; rules enforcement advisory-prose-only."
+        }
+      ],
       "created": "2026-10-19T04:37:20Z",
-      "last_updated": "2026-11-26T20:15:29Z",
-      "session_id": "sess_1795724032_e67c80_452"
+      "last_updated": "2026-11-26T22:34:00Z",
+      "session_id": "sess_1795724032_e67c80",
+      "next_artifact_number": 2
     },
     {
       "project_number": 453,
