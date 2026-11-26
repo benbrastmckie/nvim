@@ -368,21 +368,23 @@ baseline in the plan.
 
 ---
 
-### Phase 4: Point the Lean Aggregator Case at the New Rule [NOT STARTED]
+### Phase 4: Point the Lean Aggregator Case at the New Rule [COMPLETED]
 
 **Goal**: `lean/rules/plan-compliance.md` carries a short pointer covering the Lean-domain
 multi-check aggregator case, without forking the rule.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/lean/rules/plan-compliance.md` immediately before editing.
-- [ ] Add one bullet to the existing `## Related Context` section (the file's last section),
+- [x] Re-read `agent-system/extensions/lean/rules/plan-compliance.md` immediately before editing.
+      *(completed)*
+- [x] Add one bullet to the existing `## Related Context` section (the file's last section),
       matching the shape of the two bullets already there: name the obligation in a clause, state
       that a Lean multi-check aggregator gate's criterion is read per-check rather than by the
       script's exit code when one sub-check carries a pre-existing finding, and point at
-      `plan-format.md`'s new subsection by heading string for the full rule.
-- [ ] Keep it a pointer only -- no parallel statement of the rule, consistent with the
-      point-don't-fork precedent this corpus already uses.
-- [ ] Confirm no task-number reference and no record-versioning language in the added bullet.
+      `plan-format.md`'s new subsection by heading string for the full rule. *(completed)*
+- [x] Keep it a pointer only -- no parallel statement of the rule, consistent with the
+      point-don't-fork precedent this corpus already uses. *(completed)*
+- [x] Confirm no task-number reference and no record-versioning language in the added bullet.
+      *(completed)*
 
 **Timing**: 0.3 hours
 

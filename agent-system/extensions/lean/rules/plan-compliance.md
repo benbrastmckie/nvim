@@ -99,3 +99,8 @@ unchanged for all other file types.
   the other — a task can have a literature source, a plan, both, or neither.
 - **H2 anti-analysis** (`anti-analysis.md`): governs pace and analysis-output ratio, gated
   behind `--hard`. This rule applies unconditionally, in every mode, whenever a plan exists.
+- **Baseline-relative gate criteria** (`context/formats/plan-format.md`'s "Baseline-relative
+  criteria for a gate that is not green at the starting commit" subsection): when a plan's
+  verification criterion names a Lean multi-check aggregator gate and one sub-check carries a
+  pre-existing finding, the criterion is read per-check rather than by the script's exit code
+  alone — see that subsection for the full rule.
