@@ -1,0 +1,33 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795699824_fb6ce0_696",
+  "dispatch_seq": 6,
+  "findings_count": 7,
+  "next_steps": "Run /orchestrate 696 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/reports/01_narrow-batch-gate-verify-deploy.md",
+      "summary": "Confirms the four compounding causes in orchestrate-batch-gate.sh, but finds remedy (c) is already rejected by context/contracts/batch-gate-stage.md's Gate-8-narrowing section, remedy (b) is unconditionally stripped by deploy_findings_snapshot()'s own documented policy, remedy (d) must be an internal timeout since the stage's Move 4 launch is fire-and-forget and never awaited (not the 540s caller-side wait the dispatch attributes to it), and remedy (a) has no prior-decision conflict but silently skips the Owed-Sweep/Open-Close-Obligations discharge that piggybacks on this stage's clean run."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "deploy_findings_snapshot() in scripts/lib/deploy-baseline-lib.sh unconditionally strips --skip-unchanged from any caller's extra args (with a stderr warning), applying this policy identically to all six of its call sites by documented design -- a pre/post findings diff that cache-skips asymmetrically is a correctness hole, not a speedup. A caller wanting cache reuse at one of these call sites cannot add a flag; it must either bypass this function entirely or get the library's own unconditional policy amended.",
+      "category": "PATTERN",
+      "source_artifact": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/reports/01_narrow-batch-gate-verify-deploy.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["deploy_findings_snapshot", "skip-unchanged", "verify-deploy", "cache", "batch-gate"]
+    },
+    {
+      "content": "The orchestrate-batch-gate.sh Move 4 launch is fire-and-forget (nohup ... &, pid captured for diagnostics only) and is explicitly documented in context/contracts/batch-gate-stage.md's Detachment Mechanics section as never awaited by the orchestrating session. A nearby 540-second kill-0 wait-loop idiom in the same skill-orchestrate/SKILL.md file belongs to a different dispatch (orchestrate-cycle-plan.sh). Do not attribute one dispatch's documented wait idiom to a textually-nearby but contractually distinct fire-and-forget launch in the same file without checking that launch's own contract section first.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/reports/01_narrow-batch-gate-verify-deploy.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["fire-and-forget", "detachment", "batch-gate", "wait-loop", "skill-orchestrate"]
+    }
+  ],
+  "issues_recorded": 1
+}
