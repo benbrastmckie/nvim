@@ -1,7 +1,246 @@
 {
   "version": "1.1.0",
-  "next_project_number": 737,
+  "next_project_number": 738,
   "active_projects": [
+    {
+      "project_number": 737,
+      "project_name": "nonblocking_move4_batch_gate",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== WHAT THIS RECORD OWNS: MOVE 4'S BATCH GATE BLOCKS THE CONSOLIDATED REPORT ===\n\nskill-orchestrate's Move 4 runs scripts/orchestrate-batch-gate.sh and BLOCKS on it with the bounded-waiter idiom before the consolidated output is rendered and emitted. That gate runs the complete verify-deploy.sh gate set TWICE (the Capture and Confirm snapshots that context/contracts/batch-gate-stage.md's \"Evidence Base\" section specifies, so a non-reproducing finding can be dropped as flaky), unnarrowed by design. The orchestrator therefore cannot say anything to the operator until two full batteries have finished.\n\nMEASURED, CARRIED-UNVERIFIED, re-derive first: on a single-task implement-only invocation whose actual implementation dispatch took about 10 minutes, the Move 4 gate was still running past 28 minutes of wall clock with nothing emitted, having produced exactly one line of log output (\"running the complete verify-deploy.sh gate set once for this invocation's batch...\"). Gate 8's own battery in that run selected roughly 210 suite files. The blocking wait also costs the ORCHESTRATOR repeated turns: each bounded wait is capped below the harness's own foreground ceiling, so a gate outrunning one bound forces the lead to re-issue the wait, and nothing can be reported in between.\n\nTHE OBJECTIVE. The consolidated report must land as soon as the per-task work is done. The complete gate set still runs -- its coverage is not being traded away -- but it must stop standing between the finished work and the operator's report. Making the gate CHEAPER is explicitly NOT this record's objective; that is a separate open record's territory (the standing suite/gate wall-clock cost consumer).\n\n=== THE DESIGN QUESTION THE PLAN MUST SETTLE ===\n\nBackgrounding the gate is not a one-line change, because the current stage is load-bearing at four separate points that all assume a settled gate_exit_code before Move 4 finishes. Research must establish, and the plan must state, what happens to each:\n\n(1) CONSOLIDATED OUTPUT. context/patterns/orchestrate-batch-results-template.md's Batch Gate Stage Result section reads the batch_gate key that the stage writes into the multi-task state file. A backgrounded gate has not written it yet. Decide what the report renders in its place (a stated \"battery running detached, result lands later\" line naming where the result will appear is the obvious candidate) and what, if anything, later amends it.\n\n(2) OWED-SWEEP DISCHARGE. The stage's clean run is the ONLY event that discharges a task's records/full-sweep-owed.jsonl obligation, and it also discharges the batch-gate-pending marker. Both happen INSIDE orchestrate-batch-gate.sh, so both survive backgrounding as long as the script is allowed to run to completion -- confirm this rather than assuming it, including what happens when the orchestrating session ends before the detached gate does.\n\n(3) RED-CLOSE RECORDS AND STATUS BINDING. A nonzero close writes records/close-battery-red.jsonl per implicated task, and scripts/orchestrate-close-status-bind.sh reads that record to bind task status. If the gate now finishes after the report (and possibly after the session), establish when status binding happens and whether a task can be reported completed in the consolidated output and then be implicated by a red close that arrives afterwards. This is the sharpest correctness question in the record: name the answer explicitly rather than letting it fall out of the implementation.\n\n(4) RETURN METADATA. Move 4 writes specs/.orchestration/.return-meta-multi-<session>.json with a batch_gate member. Decide whether that member becomes absent-with-a-pending-marker, or is backfilled by the detached gate itself.\n\nEXISTING RAILS TO PREFER OVER NEW ONES. A deferral vocabulary already exists and should be reused rather than reinvented: the batch-gate-pending marker (scripts/lib/batch-gate-marker-lib.sh, specs/.orchestration/batch-gate-pending-<session_id>.json, staleness window BATCH_GATE_MARKER_STALE_SEC), its entry guards in verify-deploy.sh and run-all.sh, the close_battery_obligations roster that orchestrate-cycle-plan.sh already records from batch_gate_marker_roster, and the Open Close Obligations section of the stage contract that already covers \"an orchestration that ends without this stage running\". A detached gate is very close in shape to an obligation that outlives its session, which that machinery already models. Surfacing a completed detached gate's result at the NEXT invocation's cycle-plan, via that same roster, is the candidate worth costing first.\n\nTHE DETACHMENT MECHANICS ARE THEIR OWN HAZARD. The gate must survive the orchestrating session's own exit, so a plain backgrounded child is not automatically sufficient: confirm empirically how a nohup'd descendant behaves when its launching session ends, and note that the harness's own task-stop behaviour kills a tracked background task's process tree while an independently disowned process survives. Whatever is chosen must be stated in the contract, not left implicit in a shell idiom.\n\nSCOPE DISCIPLINE. This is a Move 4 control-flow and contract change. It does NOT delete, optimize, demote or narrow any suite or gate, and it does not touch Mechanism A's dispatch-time deferral directive in orchestrate-build-dispatch.sh. Do not widen into either.\n\nSHARED TERRITORY, SEQUENCING REQUIRED. context/contracts/batch-gate-stage.md and index-entries.json are also declared territory of the open bounded-waiter guidance record (bounded_waiter_load_sizing_and_output_capture), which documents how a waiter's bound must be sized under concurrent load and how its output capture must preserve partial output. That record's own measured finding -- a full verify-deploy.sh run bounded at 540s was killed before producing any output under concurrent load, and completed only at 900s, which does not fit the harness's 600s foreground ceiling -- is direct corroborating evidence FOR this record's objective. The two must not run concurrently over the same contract file, and this record should land FIRST so the guidance record describes the waiter shape that actually survives.\n\n=== VERIFY BY ===\n\nA single-task implement-only /orchestrate invocation emitting its consolidated report without waiting for the complete battery, with the battery demonstrably still running or already finished detached at that moment; a demonstration that the detached gate still discharges the pending marker and any owed-sweep rows after the report has landed; a stated and demonstrated answer for the red-close/status-binding question above; the doc/task-reference gate subset clean (confirm the current gate numbering in research rather than trusting a carried number); generate-context-line-counts.sh --check clean; deploy-headless.sh reporting a clean verify. Note that verify-touched.sh resolves run-all.sh from the deployed .claude/ mirror in preference to the source store, so a pre-redeploy gate run silently tests stale code -- redeploy first, or run suite files directly against the source store.",
+      "topic": "orchestrator",
+      "file_scope": [
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh",
+        "agent-system/extensions/core/context/contracts/batch-gate-stage.md",
+        "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh"
+      ],
+      "created": "2026-11-26T04:31:44Z",
+      "last_updated": "2026-11-26T04:31:44Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "nonblocking_move4_batch_gate",
+          "project_number": null,
+          "title": "Make the Move 4 batch gate non-blocking so the consolidated report lands without waiting for the full battery"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 163,
+          "duplicate-of-open": 51,
+          "scope-blind": 46
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 726,
+            "project_name": "populate_suite_selection_map_for_narrowing",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5384615384615384
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 724,
+            "project_name": "slice_greenness_check_repo_agnostic",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4230769230769231
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 706,
+            "project_name": "delete_memory_extension_and_repoint_refs",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4230769230769231
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 696,
+            "project_name": "narrow_batch_gate_stage_verify_deploy_invocation",
+            "shared_paths": null,
+            "mechanical_class": "scope-blind",
+            "semantic_score": 0.6153846153846154
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 684,
+            "project_name": "sweep_stale_command_and_submode_references",
+            "shared_paths": null,
+            "mechanical_class": "scope-blind",
+            "semantic_score": 0.4230769230769231
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 642,
+            "project_name": "repropagate_bounded_wait_agent_bullets",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 641,
+            "project_name": "reground_foreground_wait_cap_and_idiom",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4230769230769231
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 618,
+            "project_name": "working_tree_residue_disposition_policy",
+            "shared_paths": null,
+            "mechanical_class": "scope-blind",
+            "semantic_score": 0.46153846153846156
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 390,
+            "project_name": "migrate_mis_sited_agent_system_tasks",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.6923076923076923
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 431,
+            "project_name": "durable_record_for_gate_enforced_verbatim_fragments",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4230769230769231
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 438,
+            "project_name": "dependency_edge_rationale_semantic_check",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 452,
+            "project_name": "baseline_relative_gate_criteria",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.6153846153846154
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 453,
+            "project_name": "degraded_retrieval_zero_result_directive",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5384615384615384
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 454,
+            "project_name": "same_turn_gate_runs_foreground",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.46153846153846156
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 472,
+            "project_name": "handoff_validator_crash_and_defect_record_gap",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.46153846153846156
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 481,
+            "project_name": "migrate_mis_sited_agent_system_task_delta",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5769230769230769
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 492,
+            "project_name": "corroboration_gated_backlog_prompt",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 501,
+            "project_name": "cycle_postflight_containment_parity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.6153846153846154
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 502,
+            "project_name": "research_phase_doc_sync_companion_surface",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4230769230769231
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 506,
+            "project_name": "bounded_waiter_hook_fires_on_documenting_prose",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 508,
+            "project_name": "shared_extension_metadata_commit_containment",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.46153846153846156
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 509,
+            "project_name": "redeploy_phase_declaration_and_gate_criterion",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.6153846153846154
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 513,
+            "project_name": "phase_commit_boundary_mechanical_check",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5384615384615384
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 516,
+            "project_name": "lean_compliance_check_end_state_goal_polarity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.46153846153846156
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 518,
+            "project_name": "handoff_blockers_admission_contract_at_authoring_sites",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4230769230769231
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 46
+      },
+      "title": "Make the Move 4 batch gate non-blocking so the consolidated report lands without waiting for the full battery",
+      "priority": "medium"
+    },
     {
       "project_number": 734,
       "project_name": "durable_lean_authorship_attribution_rule",
@@ -12686,7 +12925,8 @@
       "description": "Record two conditions the bounded-waiter guidance assumes but never states: that a waiter's bound\nmust be sized from its writer's measured worst case under CONCURRENT AGENT LOAD rather than its\nsolo expected runtime, and that a bounded run's output capture must be one that preserves partial\noutput when the bound fires.\n\nNOTHING IN ANY SCRIPT IS BROKEN AND THIS IS NOT A DATA-REPAIR RECORD. The deliverable is guidance\nprose in the core extension's source store plus its index wiring.\n\n=== THE TWO MEASURED FACTS ===\n\n(1) A full `verify-deploy.sh` re-measurement, bounded at `timeout 540` and piped through\n`tail -150`, was killed by its own 540s bound before producing ANY output, under concurrent\nmulti-agent CPU load -- many sibling `verify-deploy.sh` invocations were observed running\nconcurrently. It completed only on a retry bounded at 900s.\n\n(2) That same killed run yielded ZERO diagnostic signal: the caller could not tell how far it had\ngot or which gate it died in, because the `tail` pipe emitted nothing. A direct file redirect\npreserves partial output across a kill.\n\n=== READ THIS BEFORE WRITING ANY PROSE: THE \"RAISE IT TO 900\" FRAMING IS WRONG TWICE OVER ===\n\nThe obvious reading of fact (1) is \"the bound was too small, use 900.\" Do NOT write that. It is\nwrong on two independent, checkable grounds, and both must be reflected in the guidance.\n\nFIRST, 900 DOES NOT FIT. The Bash tool's `timeout` parameter has a documented CEILING of\n`600000`ms (600s). An inner `timeout 900` inside a foreground Bash call can therefore never fire:\nthe harness auto-backgrounds the call at 600s at the latest, which is precisely the failure\n`external-process-wait.md` Rule 1 step (2) and `bounded-build-waiter.md`'s canonical-idiom section\nboth already exist to prevent. A bound above ~540 is not a tuning choice available to the\nforeground form at all; it is a statement that the job has left the foreground form's reach.\n\nSECOND, AND MORE IMPORTANTLY, THE BOUND WAS KILLING THE WRONG THING. In the foreground form\n(`timeout N cmd`), the bound kills the SUBJECT -- the work is destroyed when the bound fires. In\nthe detach-plus-waiter form (`cmd >log 2>&1 & pid=$!` then a bounded liveness wait), the bound\nends only the WAITING; the writer runs on and the log survives on disk, so an expired waiter costs\none more bounded call rather than the whole run. The measured incident used the foreground form\nfor a job that needs the detached one. Under the detached form a 540s waiter expiry is a non-event\nand fact (2) cannot arise either, because the writer's output is already going to a file by\nredirect.\n\nSo the correct resolution of fact (1) is NOT a bigger number. It is that a full `verify-deploy.sh`\nrun under concurrent batch load is `external-process-wait.md` Rule 1's sub-case 3b -- a job that\ncannot fit under the 600s ceiling -- and sub-case 3b is already resolved, in full, by\n`bounded-build-waiter.md`'s `### Sizing a Wait Near the Per-Call Ceiling` section: launch once\nwith a captured PID, then issue a SEQUENCE of separate bounded calls, each gated on liveness and\nsized safely under the ceiling, reading the log once liveness ends. THAT SECTION IS ALREADY\nCORRECT AND MUST NOT BE REWRITTEN. What is missing is only the sizing INPUT that tells a caller\nthey are in 3b rather than 3a.\n\n=== THE SIZING INPUT IS THE ACTUAL GAP ===\n\n`bounded-build-waiter.md` Rule 1 currently reads, in part, \"Size `N` to the command's expected run\ntime, within whatever the calling tool allows.\" A caller reads \"expected run time\" as the duration\nthey have observed, which in practice is a solo run on an idle machine. Under a batch\norchestration, concurrent agent load is the NORMAL case rather than the exception, and the\nmeasured spread for this one process crosses the ceiling: comfortably inside 540 solo, above 600\nunder load. The rule must say that the sizing input is the measured worst case under the\nconcurrency the job will actually meet, and that when that figure approaches or exceeds the\nceiling the job is 3b and takes the sequence form -- not a larger inner bound.\n\nState this as a property of the sizing INPUT, governed by the EXISTING 3a/3b split. Do NOT\nintroduce a new numeric threshold of any kind: the 3a/3b split already decides when the sequence\nform is warranted, and a second arbiter would contradict it. Any number cited for the tool\n`timeout` parameter is `120000`ms (default) or `600000`ms (ceiling).\n\n=== THE OUTPUT-CAPTURE CONDITION, AND THE MEASUREMENT THAT REFUTES THE OBVIOUS PHRASING ===\n\nREAD THIS BEFORE WRITING ANY PROSE. It is tempting to state fact (2) as \"a pipe buffers, so never\npipe a bounded run.\" That is measurably WRONG and would be an over-broad prohibition. Measured\ndirectly, a writer emitting 200 lines then sleeping, killed by a 3s bound, with the capture varied:\n\n  (a) `cmd 2>&1 | tail -150 > out`   -- out is 0 bytes, 0 lines. TOTAL LOSS.\n  (b) `cmd > out 2>&1`               -- out is 3692 bytes, 200 lines. FULL partial output.\n  (c) `cmd 2>&1 | head -150 > out`   -- out is 2742 bytes, 150 lines. Output SURVIVED.\n  (d) `cmd 2>&1 | cat > out`         -- out is 3692 bytes, 200 lines. Output SURVIVED IN FULL.\n\nThe pipe is not the mechanism. `cat` through a pipe preserved everything and `head -N` preserved\neverything it had taken. The mechanism is specific to `tail -N`: it cannot know which lines are\nthe LAST N until the stream ends, so by its own semantics it emits nothing before EOF, and a kill\nbefore EOF yields nothing at all. The rule to write is therefore a POSITIVE property, not a\nblocklist: the capture must be one that writes incrementally and does not require end-of-stream,\nfor which a direct redirect to a file is the simple guaranteed form. Name `tail -N` as the\nconcrete violating instance WITH its mechanism, so a reader does not generalize to every pipe and\ngo looking for pipes to remove elsewhere.\n\nA SECOND, INDEPENDENT DEFECT OF THE PIPE FORM, ALSO MEASURED. The pipeline form destroys the\n`exit 124` discrimination that `external-process-wait.md` Rule 1 step (3) depends on. Measured on\nthe same writer, reproducibly across runs:\n\n  `timeout 3 cmd 2>&1 | tail -150 > out`  -- the caller's `$?` is 143, PIPESTATUS is (124, 143)\n  `timeout 3 cmd > out 2>&1`              -- the caller's `$?` is 124\n\nA pipeline's exit status is its LAST command's, so the `124` that step (3) tells the caller to\nread as \"the bound fired, re-check state rather than reading this as a failure of the command's\nsubject\" is not what `$?` reports; the caller sees 143 and has lost the distinction unless they\nreach into `PIPESTATUS[0]`. This is worth stating because it means the pipe form degrades the\nbounded-wait contract in two places at once, not just diagnostics.\n\n=== SITING: THREE FILES, AND WHY THE THIRD IS THE ONE THAT NAMES THE GATE ===\n\nMeasured by reading the store, the generic-540 prescription the change request describes is NOT in\neither pattern file in the form the request implies. Precisely:\n\n  - `context/patterns/bounded-build-waiter.md` Rule 1 owns the local sizing rule (\"Size `N` to the\n    command's expected run time\"). The under-load sizing input belongs HERE. Its\n    `## The Canonical Idiom` section owns the `cmd >log 2>&1 & pid=$!` form; the output-capture\n    condition belongs HERE, as the stated rationale for a redirect the idiom already uses.\n  - `context/patterns/external-process-wait.md` carries the `540`-versus-`600` arithmetic, but its\n    `timeout 540` is a `gh run watch` example and the file states explicitly that it covers \"the\n    case where there is no local writer to probe.\" A local gate run is not its case. DO NOT edit\n    it; its Rule 1 sub-case 3b already points at the bounded-waiter file by name and so inherits\n    whatever this record lands. This matches the standing ruling in the sibling record on this\n    file family that `external-process-wait.md` carries no restatement.\n  - `context/contracts/batch-gate-stage.md` is the file that actually prescribes a bound for THIS\n    process. Its `## The Executable Stage Body` step 2 directs the complete `verify-deploy.sh`\n    gate set -- run by `scripts/orchestrate-batch-gate.sh`, whose own header states it \"Runs the\n    complete verify-deploy.sh gate set EXACTLY ONCE for the whole batch\" -- to be invoked via \"a\n    captured PID, a `kill -0` liveness loop, an outer `timeout 540` inside a single Bash tool call\n    whose own `timeout` parameter is raised to `600000`.\"\n\nThat last prescription is the sharpest finding in this record and the reason it names a specific\nfile rather than only amending generic prose. It hard-codes BOTH a 540 bound AND \"a single Bash\ntool call\" for the heaviest gate in the system, at the one site where that gate runs under\nmaximum batch concurrency -- exactly the conditions under which 540 was measured insufficient and\nexactly where the Sizing section calls for a SEQUENCE rather than a single call. Note the\nprescription is not flatly wrong: it is correct for a solo-ish run that fits, and under-specified\nfor the loaded run it will routinely meet. Research should decide whether the fix is to replace\n\"a single Bash tool call\" with the sequence form by reference, or to state the load condition and\nlet the Sizing section's existing 3a/3b split route it. Do not resolve that by guessing here.\n\n=== HARD SCOPE BOUNDARY: DO NOT TOUCH THE GENERATED-COPY CONTRACT BULLET ===\n\n`bounded-build-waiter.md`'s `## Canonical Agent-Contract Bullet (Generated-Copy Source)` section\nis the single authoritative source for a MUST / MUST NOT bullet pair whose MUST half names \"a\ncaptured `pid=$!`, a `kill -0` liveness loop, and an outer `timeout N`\". MEASURED: the binding\nstring `bounded-build-waiter.md's canonical idiom VERBATIM` appears in 28 files across the\nextensions tree, and `lint-agent-contracts.sh` Check H keeps every copy byte-identical by\ncomparing against this file. Verify with a grep for that literal string across the source store.\n\nBoth conditions in this record are plainly tempting additions to that bullet -- it already names\n\"an outer `timeout N`\" (which this record says how to size) and it is the text agents actually\nread. DO NOT ADD EITHER. Doing so converts a two-file prose change into a synchronized edit across\nevery carrier, gated by a blocking lint. The bullet already binds its carriers to the canonical\nidiom VERBATIM and so already inherits whatever the idiom and Rule 1 say. If research concludes\nthe bullet genuinely must change, RAISE IT rather than executing a multi-file edit under a record\nscoped and sized as a guidance change.\n\n=== RELATIONSHIP TO THE THREE OPEN RECORDS ON THESE FILES ===\n\nA backlog audit run at creation time returned `superset-of-open` against\n`bounded_waiter_detach_form_pid_fidelity` (mechanical class `superset`, the highest semantic score\nof any corpus match) and `duplicate-of-open` against `bounded_waiter_lint_beyond_rule_two` and\n`bounded_block_edit_index_and_assert`. The matcher never decides duplication, so those verdicts\nare a shortlist, and the ruling is recorded here rather than left implicit:\n\n  - `bounded_waiter_detach_form_pid_fidelity` is COMPLEMENTARY, not overlapping. Its subject is\n    launch-side PID fidelity -- whether the detach form's `$!` is the writer process itself -- and\n    it says nothing about bound duration or output capture. This record says nothing about which\n    detach form to use. They meet only in that both amend the same file's rules, and in one\n    genuine adjacency worth stating once: this record's reframe pushes callers of the heaviest gate\n    TOWARD the detached form, which is precisely the form whose PID fidelity that record governs.\n    The two are mutually reinforcing and neither subsumes the other.\n  - `bounded_waiter_lint_beyond_rule_two` is a MECHANICAL-COVERAGE record (a hook plus its tests)\n    that touches this file only to record which shapes are not detectable. No prose contention.\n  - `bounded_block_edit_index_and_assert` shares only `index-entries.json`.\n\nDEPENDENCY EDGE, AND WHY AN EDGE RATHER THAN AN EXCLUSION. Those three already form a chain\n(`bounded_block_edit_index_and_assert` -> `bounded_waiter_detach_form_pid_fidelity` ->\n`bounded_waiter_lint_beyond_rule_two`, itself behind a completed record on `jq` reserialization of\nJSON record files). This record's edits land in `bounded-build-waiter.md`, claimed by two links of\nthat chain, and in `index-entries.json`, claimed by a third. Per this repository's batching\ndiscipline, shared file territory is serialized by an explicit edge rather than excluded, so this\nrecord depends on `bounded_waiter_lint_beyond_rule_two` as the chain's current tail, extending it\nto four rather than racing a fourth writer into the same two files. There is one substantive\nreason beyond territory: the detach-form record's own folded-in addition edits\n`### Sizing a Wait Near the Per-Call Ceiling`, the same subsection this record's 3a/3b reasoning\nturns on, so landing after it means amending settled text rather than colliding in it.\n\n=== SOURCE-STORE BOUNDARY ===\n\n`.claude/**` is a gitignored, regenerated deploy artifact; a hand edit there is wiped by the next\nregeneration and will appear to succeed while having no lasting effect. The owning extension is\n`core`. RE-DERIVE the store rather than trusting this note -- `source_dir` lives per-extension at\n`.extensions.core.source_dir`, not as a top-level key, so a top-level lookup returns null and must\nnot be read as the key being absent:\n  jq -r '.extensions.core.source_dir' .claude-extensions.json\nIt currently yields `/home/benjamin/.config/nvim/agent-system/extensions/core`, so every edit\ntarget is `agent-system/extensions/core/**` and never a deployed `.claude/**` path, per\n`rules/source-store-deploy-boundary.md`. Redeploy afterwards via\n`bash .claude/scripts/deploy-headless.sh` and confirm `RESULT=landed_verify_clean`.\n\n=== CROSS-REPO SITING NOTE -- A KNOWN AND ACCEPTED CONDITION ===\n\nThis record is filed in the BimodalLogic task space while its edit target resolves only under\n`/home/benjamin/.config/nvim/`. That is the same deliberate, previously approved condition carried\nby its three sibling records on these files, and it is load-bearing here: a dependency edge cannot\nspan two repositories' task spaces, so filing this record anywhere else would silently drop the\nserialization that keeps four writers out of one file. A migrator should treat the siting as a\ndeliberate choice, not an authoring slip. Three records in the source-store repository's own task\nspace bear on this class and are named so a future reader finds them without a search:\n`migrate_mis_sited_agent_system_tasks`, `cross_repo_source_store_gate_blindness`, and\n`agent_system_task_siting_and_target_root`.\n\n=== AN EDITING HAZARD THE IMPLEMENTER WILL VERY LIKELY HIT ===\n\n`hooks/validate-bounded-waiter.sh` is a PreToolUse hook that blocks a command whose text supplies\nthree legs at once (a loop keyword, a delay call, and a process-name-matching liveness test). It\nmatches raw command TEXT, heredoc payloads included, so writing prose ABOUT the forbidden shape\ncan itself be blocked -- the sibling record on this file family documents exactly that happening\nwhile its own description was being written via a heredoc. Reach for a non-Bash file-writing tool\nfor these edits rather than concluding the edit is malformed. This is a known false-positive class\nand is NOT part of this record's deliverable.\n\n=== DELIVERABLE HYGIENE ===\n\nEvery edited file lies outside `specs/**`, so its prose must carry no task-number references\n(`rules/no-task-references-in-deliverables.md`) and no record-versioning language\n(`rules/no-record-versioning-in-deliverables.md`). Durable anchors may be cited freely: the script\nnames (`verify-deploy.sh`, `orchestrate-batch-gate.sh`, `lint-agent-contracts.sh`), the shell\ntokens (`tail`, `head`, `cat`, `>log 2>&1`, `$!`, `kill -0`, `timeout`, `PIPESTATUS`), the rule\nnumbers, the sub-case labels `3a`/`3b`, and the section headings of the edited files. The\noriginating task number, the issue entry_id, the specific byte and line counts from the capture\nmeasurement, and the observed concurrent-invocation count may NOT appear in the guidance prose --\nthey live in this record only. State each condition as what a caller does and what the shell does,\nnever as a narration of a past run.\n\n=== ACCEPTANCE ===\n\n(1) `bounded-build-waiter.md` Rule 1 states that the sizing input for `N` is the writer's measured\n    worst case under the concurrent load the job will actually meet, not its solo expected\n    runtime, and that concurrent agent load is the normal case in a batch orchestration.\n(2) It states that when that figure approaches or exceeds the ceiling the job is sub-case 3b and\n    takes the `### Sizing a Wait Near the Per-Call Ceiling` sequence form -- never a larger inner\n    bound. The existing 3a/3b split remains the sole arbiter of when the sequence form is\n    warranted, and NO new numeric threshold is introduced anywhere.\n(3) The guidance states the foreground-versus-detached consequence once: a foreground bound kills\n    the subject, a detached bound ends only the waiting and leaves the log intact.\n(4) `## The Canonical Idiom` states the output-capture condition as a positive property -- the\n    capture must write incrementally and must not require end-of-stream -- with a direct redirect\n    named as the guaranteed form, and `tail -N` named as the concrete violating instance WITH its\n    mechanism (it cannot know the last N lines before EOF). It does NOT state or imply that pipes\n    generally buffer or that piping is generally forbidden.\n(5) The `exit 124` consequence is stated: a pipeline's status is its last command's, so the\n    pipe form costs the caller step (3)'s `124` discrimination.\n(6) `batch-gate-stage.md`'s complete-gate-set prescription no longer directs a bound and a single\n    call that the loaded case is measured to exceed; whichever resolution research chose is\n    recorded with its reason.\n(7) `external-process-wait.md` is unedited and carries no restatement of either condition.\n(8) The `## Canonical Agent-Contract Bullet (Generated-Copy Source)` section is byte-identical to\n    its current text, every carrier copy is untouched, and `lint-agent-contracts.sh` Check H still\n    passes.\n(9) `index-entries.json` reflects the landed files: `line_count` for every file whose length\n    changed agrees with the file as landed, and the file remains valid JSON parseable by `jq`.\n(10) The guidance carries no task-number references, no record-versioning language, and none of\n     the measured counts named under DELIVERABLE HYGIENE.\n(11) `bash .claude/scripts/deploy-headless.sh` reports `RESULT=landed_verify_clean` afterwards.\n\n=== PROVENANCE ===\n\nRaised during orchestration of the Lean plan-gate-collision authoring-guidance record and approved\nat the orchestrate-lead level as an agent-system change request, dispatched through\n/orchestrate's conclusion stage agent-system channel in session `sess_1794089411_892cf6`. The\noriginating entry is `specs/785_lean_plan_gate_collision_authoring_guidance/issues.jsonl`,\nentry_id `iss_1794090161774_0yd94u` (class `gate-collision`, severity minor, phase implement,\ndispatch_seq 16). The four-form capture measurement and the `PIPESTATUS` measurement in this\nrecord were performed fresh during task creation; the originating run measured only the failing\nform.\n\n=== MIGRATION PROVENANCE (appended on migration; every line above this marker is the record verbatim) ===\nMigrated from the BimodalLogic repository, where this record was #892 (project_name `bounded_waiter_load_sizing_and_output_capture`), on 2026-11-08, under the ruling that all meta records live in this repository, following\ncontext/patterns/cross-repo-task-migration.md.\n\nCITATION RESOLVABILITY (procedure step 3, discharged by repo-qualified absolute path): the 1 iss_* id(s) cited above resolve ONLY in the source repository. Resolve with:\n  grep -l '<iss_id>' /home/benjamin/Projects/BimodalLogic/specs/*/issues.jsonl\nRead every bare specs/... path above as repo-qualified to /home/benjamin/Projects/BimodalLogic/.\nFILE SCOPE (procedure step 7): deployed .claude/** mirror entries were stripped as a consequence of the move,\nnot as a correction -- they were declared so the source repository overlap gate could see a collision\nsurface, and that rationale does not survive into this repository.\n",
       "topic": "agent-system",
       "dependencies": [
-        552
+        552,
+        737
       ],
       "file_scope": [
         "agent-system/extensions/core/context/patterns/bounded-build-waiter.md",

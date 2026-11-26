@@ -1,5 +1,5 @@
 ---
-next_project_number: 737
+next_project_number: 738
 ---
 
 # TODO
@@ -13,9 +13,9 @@ next_project_number: 737
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,718,726,730,732,734,736 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,718,726,730,732,734,736,737 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,719,723,728,731 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,702,718,730,736 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,720,724,729,733 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,719,723,728 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,720,724,729,733 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,719,723,728,737 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,595,641,694,717,721 | 454,472,492,539,561,580,594,704,720 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,596,642,688,722,725,735 | 501,518,577,581,595,641,721,724 | core-agent-system, neovim, orchestrator, ... |
 | 6 | 536,727 | 524,725,732,733 | core-agent-system, agent-system |
@@ -135,6 +135,7 @@ next_project_number: 737
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 689 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 696 [NOT STARTED] — Narrow the orchestration batch-gate stage's own verify-deploy...
+737 [NOT STARTED] — Make the Move 4 batch gate non-blocking so the consolidated...
 472 [NOT STARTED] — Stop validate-handoff.sh aborting on a string-shaped blockers...
   └─ 518 [NOT STARTED] — State the blockers] admission contract and...
 513 [NOT STARTED] — Mechanically detect a plan phase that closed without its own...
@@ -201,6 +202,48 @@ next_project_number: 737
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 737. Make the Move 4 batch gate non-blocking so the consolidated report lands without waiting for the full battery
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== WHAT THIS RECORD OWNS: MOVE 4'S BATCH GATE BLOCKS THE CONSOLIDATED REPORT ===
+
+skill-orchestrate's Move 4 runs scripts/orchestrate-batch-gate.sh and BLOCKS on it with the bounded-waiter idiom before the consolidated output is rendered and emitted. That gate runs the complete verify-deploy.sh gate set TWICE (the Capture and Confirm snapshots that context/contracts/batch-gate-stage.md's "Evidence Base" section specifies, so a non-reproducing finding can be dropped as flaky), unnarrowed by design. The orchestrator therefore cannot say anything to the operator until two full batteries have finished.
+
+MEASURED, CARRIED-UNVERIFIED, re-derive first: on a single-task implement-only invocation whose actual implementation dispatch took about 10 minutes, the Move 4 gate was still running past 28 minutes of wall clock with nothing emitted, having produced exactly one line of log output ("running the complete verify-deploy.sh gate set once for this invocation's batch..."). Gate 8's own battery in that run selected roughly 210 suite files. The blocking wait also costs the ORCHESTRATOR repeated turns: each bounded wait is capped below the harness's own foreground ceiling, so a gate outrunning one bound forces the lead to re-issue the wait, and nothing can be reported in between.
+
+THE OBJECTIVE. The consolidated report must land as soon as the per-task work is done. The complete gate set still runs -- its coverage is not being traded away -- but it must stop standing between the finished work and the operator's report. Making the gate CHEAPER is explicitly NOT this record's objective; that is a separate open record's territory (the standing suite/gate wall-clock cost consumer).
+
+=== THE DESIGN QUESTION THE PLAN MUST SETTLE ===
+
+Backgrounding the gate is not a one-line change, because the current stage is load-bearing at four separate points that all assume a settled gate_exit_code before Move 4 finishes. Research must establish, and the plan must state, what happens to each:
+
+(1) CONSOLIDATED OUTPUT. context/patterns/orchestrate-batch-results-template.md's Batch Gate Stage Result section reads the batch_gate key that the stage writes into the multi-task state file. A backgrounded gate has not written it yet. Decide what the report renders in its place (a stated "battery running detached, result lands later" line naming where the result will appear is the obvious candidate) and what, if anything, later amends it.
+
+(2) OWED-SWEEP DISCHARGE. The stage's clean run is the ONLY event that discharges a task's records/full-sweep-owed.jsonl obligation, and it also discharges the batch-gate-pending marker. Both happen INSIDE orchestrate-batch-gate.sh, so both survive backgrounding as long as the script is allowed to run to completion -- confirm this rather than assuming it, including what happens when the orchestrating session ends before the detached gate does.
+
+(3) RED-CLOSE RECORDS AND STATUS BINDING. A nonzero close writes records/close-battery-red.jsonl per implicated task, and scripts/orchestrate-close-status-bind.sh reads that record to bind task status. If the gate now finishes after the report (and possibly after the session), establish when status binding happens and whether a task can be reported completed in the consolidated output and then be implicated by a red close that arrives afterwards. This is the sharpest correctness question in the record: name the answer explicitly rather than letting it fall out of the implementation.
+
+(4) RETURN METADATA. Move 4 writes specs/.orchestration/.return-meta-multi-<session>.json with a batch_gate member. Decide whether that member becomes absent-with-a-pending-marker, or is backfilled by the detached gate itself.
+
+EXISTING RAILS TO PREFER OVER NEW ONES. A deferral vocabulary already exists and should be reused rather than reinvented: the batch-gate-pending marker (scripts/lib/batch-gate-marker-lib.sh, specs/.orchestration/batch-gate-pending-<session_id>.json, staleness window BATCH_GATE_MARKER_STALE_SEC), its entry guards in verify-deploy.sh and run-all.sh, the close_battery_obligations roster that orchestrate-cycle-plan.sh already records from batch_gate_marker_roster, and the Open Close Obligations section of the stage contract that already covers "an orchestration that ends without this stage running". A detached gate is very close in shape to an obligation that outlives its session, which that machinery already models. Surfacing a completed detached gate's result at the NEXT invocation's cycle-plan, via that same roster, is the candidate worth costing first.
+
+THE DETACHMENT MECHANICS ARE THEIR OWN HAZARD. The gate must survive the orchestrating session's own exit, so a plain backgrounded child is not automatically sufficient: confirm empirically how a nohup'd descendant behaves when its launching session ends, and note that the harness's own task-stop behaviour kills a tracked background task's process tree while an independently disowned process survives. Whatever is chosen must be stated in the contract, not left implicit in a shell idiom.
+
+SCOPE DISCIPLINE. This is a Move 4 control-flow and contract change. It does NOT delete, optimize, demote or narrow any suite or gate, and it does not touch Mechanism A's dispatch-time deferral directive in orchestrate-build-dispatch.sh. Do not widen into either.
+
+SHARED TERRITORY, SEQUENCING REQUIRED. context/contracts/batch-gate-stage.md and index-entries.json are also declared territory of the open bounded-waiter guidance record (bounded_waiter_load_sizing_and_output_capture), which documents how a waiter's bound must be sized under concurrent load and how its output capture must preserve partial output. That record's own measured finding -- a full verify-deploy.sh run bounded at 540s was killed before producing any output under concurrent load, and completed only at 900s, which does not fit the harness's 600s foreground ceiling -- is direct corroborating evidence FOR this record's objective. The two must not run concurrently over the same contract file, and this record should land FIRST so the guidance record describes the waiter shape that actually survives.
+
+=== VERIFY BY ===
+
+A single-task implement-only /orchestrate invocation emitting its consolidated report without waiting for the complete battery, with the battery demonstrably still running or already finished detached at that moment; a demonstration that the detached gate still discharges the pending marker and any owed-sweep rows after the report has landed; a stated and demonstrated answer for the red-close/status-binding question above; the doc/task-reference gate subset clean (confirm the current gate numbering in research rather than trusting a carried number); generate-context-line-counts.sh --check clean; deploy-headless.sh reporting a clean verify. Note that verify-touched.sh resolves run-all.sh from the deployed .claude/ mirror in preference to the source store, so a pre-redeploy gate run silently tests stale code -- redeploy first, or run suite files directly against the source store.
+
+---
 
 ### 736. Fix three stacked-series correctness defects in /slice
 - **Status**: [NOT STARTED]
@@ -4910,7 +4953,7 @@ EVIDENCE CITATION: recorded during task 369's plan phase as issue-log entry iss_
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 552
+- **Dependencies**: Task 552, Task 737
 
 **Description**: Record two conditions the bounded-waiter guidance assumes but never states: that a waiter's bound
 must be sized from its writer's measured worst case under CONCURRENT AGENT LOAD rather than its
