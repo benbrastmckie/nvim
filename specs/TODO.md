@@ -68,10 +68,10 @@ next_project_number: 738
 684 [NOT STARTED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
-702 [PLANNED] — SOURCE STORE IS THE EDIT TARGET:...
+702 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
 726 [NOT STARTED] — META TASK. Source store resolved from...
-732 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+732 [RESEARCHING] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
 736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
@@ -474,7 +474,7 @@ An open prompt that displays the request body it is about to publish, demonstrat
 ---
 
 ### 732. Granted push sets upstream tracking
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -1875,7 +1875,7 @@ A search of the source store for the script's name, for review_base and for --re
 ---
 
 ### 702. Narrow handoff to print slice
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 699, Task 705

@@ -1,7 +1,7 @@
 # Implementation Plan: Narrow the Milestone Handoff to Print /slice
 
 - **Task**: 702 - Narrow the milestone handoff to print /slice and drop the review.ref write
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None outstanding (slice_command_build and slice_size_signoff_at_proposal_prompt are both closed; `/slice` exists in the source store)
 - **Research Inputs**: specs/702_narrow_handoff_to_print_slice/reports/01_narrow-handoff-print-slice.md
@@ -127,60 +127,62 @@ script plus suites versus one markdown contract) and may run concurrently.
 
 ---
 
-### Phase 1: Narrow the handoff and retarget both suites [NOT STARTED]
+### Phase 1: Narrow the handoff and retarget both suites [COMPLETED]
 
 **Goal**: `scripts/milestone-review-handoff.sh` has no `review-stack-prepare.sh` call, no fork, no
 `review.ref` write, and prints one `/slice` line; both asserting suites assert exactly that and are
 green.
 
 **Tasks**:
-- [ ] Rewrite the handoff's header comment (lines 1-17): drop the "calls review-stack-prepare.sh to
+- [x] Rewrite the handoff's header comment (lines 1-17): drop the "calls review-stack-prepare.sh to
       cut and show the milestone's review stack", the success/refusal arm description, and the
       `/please push`-request sentence. State instead that it records `review.state="prepared"`,
       drafts the review summary, and prints one line, `/slice`. Keep the "THIS SCRIPT NEVER CALLS"
       assertion paragraph but drop its final sentence about shelling out to
-      `review-stack-prepare.sh`.
-- [ ] Delete the `rsp_script="${SCRIPT_DIR}/review-stack-prepare.sh"` assignment (line 81).
-- [ ] Delete the `review_ref="refs/heads/${integration_branch}"` assignment (line 246). Confirm by
-      grep that no consumer of `review_ref` remains anywhere in the file.
-- [ ] Delete the whole call-pair-and-fork block (lines 257-287, from the `# Cut and show the
+      `review-stack-prepare.sh`. *(completed: also narrowed the numbered "WHAT IT DOES, PER
+      MILESTONE" steps 5-6, which also named review.ref/review-stack-prepare.sh and are covered
+      by the task's whole-file VERIFY BY grep)*
+- [x] Delete the `rsp_script="${SCRIPT_DIR}/review-stack-prepare.sh"` assignment (line 81). *(completed)*
+- [x] Delete the `review_ref="refs/heads/${integration_branch}"` assignment (line 246). Confirm by
+      grep that no consumer of `review_ref` remains anywhere in the file. *(completed)*
+- [x] Delete the whole call-pair-and-fork block (lines 257-287, from the `# Cut and show the
       milestone's review stack` comment through the closing `fi`), including every `rsp_ok`,
-      `rsp_reason_line`, `rsp_show_output`, `rsp_cut_*`, `rsp_show_*` variable.
-- [ ] Delete the `head_bind_line` assignment (line 288) per Decisions.
-- [ ] Replace the summary-draft fork (lines 314-339, the `if [ "$rsp_ok" = "true" ]` /
+      `rsp_reason_line`, `rsp_show_output`, `rsp_cut_*`, `rsp_show_*` variable. *(completed)*
+- [x] Delete the `head_bind_line` assignment (line 288) per Decisions. *(completed)*
+- [x] Replace the summary-draft fork (lines 314-339, the `if [ "$rsp_ok" = "true" ]` /
       `## Review Stack` arm versus the `## Next Step` arm) with one unconditional `## Next Step`
       block: the "This handoff was PREPARED only -- nothing was pushed and no PR/MR was opened."
       sentence, a "Run the command below yourself when ready:" line, and a fenced block containing
-      exactly `/slice`. No refusal line, no `/please`, no merge line, no HEAD-binding line.
-- [ ] Drop `review.ref=${review_ref}` from the `--dry-run` NOTE text (line 343) so it reports only
-      `would write review.state=prepared for milestone ${mid}`.
-- [ ] Reduce the `state-write.sh` jq filter (line 347) to
+      exactly `/slice`. No refusal line, no `/please`, no merge line, no HEAD-binding line. *(completed)*
+- [x] Drop `review.ref=${review_ref}` from the `--dry-run` NOTE text (line 343) so it reports only
+      `would write review.state=prepared for milestone ${mid}`. *(completed)*
+- [x] Reduce the `state-write.sh` jq filter (line 347) to
       `(.roadmap_milestones[] | select(.id == $mid)).review = {"state": "prepared", "updated": $today}`
       and remove the `--arg ref "$review_ref"` binding (line 349). Leave `--arg mid` and
-      `--arg today` as they are.
-- [ ] Replace the stderr fork (lines 358-366) with one unconditional pair of lines: a "Run the
+      `--arg today` as they are. *(completed)*
+- [x] Replace the stderr fork (lines 358-366) with one unconditional pair of lines: a "Run the
       command below yourself when ready:" line and an indented `/slice` line. Keep the
       `MILESTONE REVIEW READY` line and the shared-paths NOTE above it, and keep the final
-      `This system will not run any of these on its own.` line verbatim per Decisions.
-- [ ] In `scripts/tests/test-milestone-review-handoff.sh`: delete the `RSP=` definition (line 20)
+      `This system will not run any of these on its own.` line verbatim per Decisions. *(completed)*
+- [x] In `scripts/tests/test-milestone-review-handoff.sh`: delete the `RSP=` definition (line 20)
       and its `install_scripts` copy (line 52), and delete `make_success_fixture_repo` (lines
-      113-131) in full.
-- [ ] Retarget Case 1 (lines 145-185): keep the fires-once state transition, the second-call no-op,
+      113-131) in full. *(completed)*
+- [x] Retarget Case 1 (lines 145-185): keep the fires-once state transition, the second-call no-op,
       the refs-untouched and `progress.status` assertions. Replace the
       `.ref == "refs/heads/${BRANCH}"` assertion with an assertion that `review.ref` is absent or
-      null, and update the case's comment and both pass/fail message strings accordingly.
-- [ ] Retarget Case 3 (lines 208-223) from "refusal-arm output" to the single output contract: the
+      null, and update the case's comment and both pass/fail message strings accordingly. *(completed)*
+- [x] Retarget Case 3 (lines 208-223) from "refusal-arm output" to the single output contract: the
       output contains the one `/slice` line, and contains no `REFUSED:` line, no `/please`, and no
       merge line. Rewrite its comment, which currently explains that the default fixture declares
-      no `review_base` so `cut` refuses.
-- [ ] Delete Case 3b (lines 225-250) in full.
-- [ ] Drop the `review.ref=refs/heads/${BRANCH}` text match from Case 7's `--dry-run` assertion
-      (line 334), leaving the `review.state=prepared` match and the `dry_state = none` check.
-- [ ] Add a new static-search case beside Case 10, in Case 10's grep style, asserting that the
+      no `review_base` so `cut` refuses. *(completed)*
+- [x] Delete Case 3b (lines 225-250) in full. *(completed)*
+- [x] Drop the `review.ref=refs/heads/${BRANCH}` text match from Case 7's `--dry-run` assertion
+      (line 334), leaving the `review.state=prepared` match and the `dry_state = none` check. *(completed)*
+- [x] Add a new static-search case beside Case 10, in Case 10's grep style, asserting that the
       handoff contains no occurrence of `review-stack-prepare`, `review.ref`, `/please push`, or
       the old `/merge --stack` text (excluding nothing — after this phase none of the four should
-      appear even in comments). This is the task's own VERIFY BY search, mechanized.
-- [ ] In `scripts/tests/test-orchestrate-conclusion-roadmap.sh`, retarget Case H (lines 485-538):
+      appear even in comments). This is the task's own VERIFY BY search, mechanized. *(completed)*
+- [x] In `scripts/tests/test-orchestrate-conclusion-roadmap.sh`, retarget Case H (lines 485-538):
       rewrite the case's header comment (which documents deliberately not installing
       `review-stack-prepare.sh` to select the refusal arm); replace the
       `REFUSED:`/`/please push`/no-merge assertion block (lines 517-522) with an assertion that
@@ -188,8 +190,16 @@ green.
       change the state assertion (line 529) from `review.state == "prepared" and review.ref ==
       $ref` to `review.state == "prepared"` with `review.ref` absent or null, dropping the now
       unused `--arg ref` binding. Keep the exit-0, `MILESTONE REVIEW READY: milestone M1`, summary
-      file, and forbidden-invocation assertions unchanged.
-- [ ] Run both suites and confirm green before committing the batch.
+      file, and forbidden-invocation assertions unchanged. *(completed: also removed the then-dead
+      caseH_branch variable, whose only two use sites were both retargeted away)*
+- [x] Run both suites and confirm green before committing the batch. *(completed: test-milestone-review-handoff.sh
+      resolves the script relative to its own location, so it directly tests the source-store edit;
+      test-orchestrate-conclusion-roadmap.sh resolves deploy-tree-first and the deployed copy is not
+      yet refreshed, so it was additionally run once with `CORE_TEST_SUBJECT_MODE=source-store` to
+      confirm green against this phase's edit ahead of Phase 3's redeploy -- deviation: Case 6
+      (branch resolution) also asserted `review.ref` via jq, which the plan did not itemize; retargeted
+      its two sub-cases to assert `review.state=prepared` plus the summary naming the resolved branch
+      instead of the removed field; see progress/phase-1-progress.json's deviations array)*
 
 **Timing**: 1.75 hours
 
