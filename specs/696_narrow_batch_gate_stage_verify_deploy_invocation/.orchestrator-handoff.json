@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "dispatch_seq": 8,
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a 4-phase plan adopting remedy (a) in a refined form (corpus-matched narrowed --only-gate 10 tier, not a bare no-op) plus remedy (d) (internal per-snapshot timeout), and explicitly rejecting (b) and (c) with recorded rationale. Two design hazards found at plan time and designed around: the narrowed path must still reach batch-gate-pending marker removal (the existing no-op is safe only because the marker writer gates on the same .implement_agents predicate), and gate 10 is the only lifecycle-reachable validate-state.sh --deep caller with input_corpus specs/state.json,specs/TODO.md, so a total no-op would drop the one gate matching a specs-only batch. Carried-figure re-check: tests/test-gate-lock.sh is now GREEN (27/0), so the baseline names one standing red suite (tests/test-lint-unit-integration-boundary.sh, 4 violations across 212 suites), not two. File scope avoids verify-deploy.sh, deploy-baseline-lib.sh and the suite-selection data files, so no serializing edge to the adjacent cost/suite-selection records is owed.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/plans/01_narrow-batch-gate-verify-deploy.md",
+      "summary": "4-phase plan: deploy-tree predicate plus corpus-matched narrowed gate tier, internal wall-clock bound, contract amendment with rejected alternatives, redeploy and baseline-relative close."
+    }
+  ]
+}
