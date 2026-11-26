@@ -1,10 +1,102 @@
 {
-  "status": "in_progress",
+  "status": "partial",
   "dispatch_seq": 6,
+  "partial_progress": {
+    "stage": "phase_3_blocked_on_sibling_in_flight_edit",
+    "details": "Phases 1 and 2 completed and committed. Phase 3 (redeploy and close) could not proceed: its own pre-deploy territory check found sibling task 708 actively editing agent-system/extensions/core/scripts/deploy-headless.sh right now (post-dispatch-start mtime; task 708's .lock/holder.json shows a live heartbeat and .return-meta.json reports status in_progress). Per the plan's own Risk table and the dispatch concurrency contract, the dispatch stopped and recorded the observation (issue-record.sh, class territory) rather than deploying over the in-flight edit. See the Phase 3 handoff artifact for the exact resume procedure.",
+    "handoff_path": "specs/707_please_confirm_remote_ref_probe/handoffs/phase-3-handoff-20261126T011340Z.md",
+    "phases_completed": 2,
+    "phases_total": 3
+  },
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/707_please_confirm_remote_ref_probe/summaries/01_please-remote-ref-probe-summary.md",
+      "summary": "Phases 1-2 complete (snippet corrected; both directions demonstrated by live scratch-repo probe); Phase 3 redeploy blocked on sibling task 708's in-flight edit to deploy-headless.sh, with resume procedure in the Phase 3 handoff."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/707_please_confirm_remote_ref_probe/handoffs/phase-3-handoff-20261126T011340Z.md",
+      "summary": "Phase 3 blocked-on-concurrency handoff with the exact resume territory-check and remaining task list."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Corrected the /please STEP 2 remote-ref probe and new-branch ahead-count in the source store and demonstrated both directions (absent-ref and present-ref, including force-with-lease and a tag) via live scratch-repo probe; the redeploy-and-close phase is deferred because sibling task 708 is actively editing deploy-headless.sh on this shared tree right now."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/commands/please.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To decide whether an uncommitted modification to a file in a sibling task's declared file_scope is a currently-live edit (STOP and report) versus a pre-existing, harmless modification from before this dispatch started, combine two signals: (1) the file's filesystem mtime compared against this dispatch's own dispatch_start_ts (from the dispatch markdown's Identity section) -- a post-dispatch-start mtime means the edit landed during this dispatch's own lifetime; (2) the sibling task's specs/{N}_{SLUG}/.lock/holder.json heartbeat_at plus its .return-meta.json status field -- a recent heartbeat with status 'in_progress' confirms the sibling's dispatch is actually live right now, not merely that its working tree happens to be dirty. git status --short alone cannot distinguish these two cases.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/707_please_confirm_remote_ref_probe/summaries/01_please-remote-ref-probe-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["territory-check", "sibling-concurrency", "lock-heartbeat", "dispatch-start-ts", "stop-and-report"]
+    },
+    {
+      "content": "To demonstrate a bash snippet embedded in a prose command file (e.g. commands/*.md, which carries no automated suite coverage) against git ref-existence/ahead-count logic, build a disposable scratch repo under the session scratchpad with a bare 'origin' remote, and simulate remote-tracking state entirely via `git update-ref refs/remotes/origin/<name> <sha>` -- never a real `git fetch`/`git push`. This satisfies guard-git-push.sh (which blocks git push unconditionally outside /please's own grant) while still exercising every branch (`git rev-parse -q --verify <remote>/<ref>`, `git rev-list --count`) exactly as the real snippet would see it.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/707_please_confirm_remote_ref_probe/summaries/01_please-remote-ref-probe-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["scratch-repo-probe", "git-update-ref", "guard-git-push", "remote-tracking-simulation", "prose-command-testing"]
+    },
+    {
+      "content": "guard-destructive-git.sh's PreToolUse Bash hook intercepts commands by their text content regardless of the shell's current working directory -- it fired against a forced checkout (`git checkout -f`) run inside a wholly disposable scratch git repository under /tmp, outside the actual project tree entirely. A scratch-repo probe that needs to recover from a stray-untracked-file checkout conflict must remove the files with plain `rm` (never `git checkout -f`/`git clean -fd`) even when the repo being probed has no relationship to the guarded project.",
+      "category": "CONFIG",
+      "source_artifact": "specs/707_please_confirm_remote_ref_probe/summaries/01_please-remote-ref-probe-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["guard-destructive-git", "pretooluse-hook", "scratch-repo", "forced-checkout", "cwd-independent-guard"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git rev-parse on an unresolvable ref",
+      "predicate": "finding is",
+      "value": "git rev-parse <unresolvable-ref> exits 128 (not 0) but still writes the unresolved argument to stdout before exiting. A command substitution's `|| echo FALLBACK` only replaces the *exit-status-driven* branch, not the stdout the failing command already emitted -- the captured value becomes a two-line concatenation of the original argument plus FALLBACK, never FALLBACK alone. The correct ref-existence idiom is `git rev-parse -q --verify <ref>`, which prints nothing and exits non-zero when absent, and is byte-identical to the plain form for every present ref (including an annotated tag and a diverged remote-tracking ref).",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/commands/please.md:113 (pre-fix)"
+    },
+    {
+      "subject": "guard-destructive-git.sh scope",
+      "predicate": "finding is",
+      "value": "The PreToolUse Bash hook guard-destructive-git.sh intercepts destructive git command text globally for any Bash tool call in the session, independent of the shell's cwd -- it blocked a forced checkout inside a disposable scratch repository under /tmp that had no relationship to the actual project tree. Recovery from a stray-untracked-file checkout conflict in any scratch repo must use plain `rm`, never `git checkout -f`/`git clean -fd`.",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": ".claude/hooks/guard-destructive-git.sh"
+    },
+    {
+      "subject": "Detecting a live sibling dispatch on a shared working tree",
+      "predicate": "finding is",
+      "value": "git status --short alone cannot distinguish a pre-existing uncommitted modification from one landed during the current dispatch's own lifetime. The reliable combination is: (1) the modified file's filesystem mtime compared against the dispatch markdown's own dispatch_start_ts, and (2) the sibling task's specs/{N}_{SLUG}/.lock/holder.json heartbeat_at plus its .return-meta.json status field. A recent heartbeat with status in_progress confirms the sibling's own dispatch is genuinely live right now, not merely that its tree happens to be dirty from an earlier, already-finished edit.",
+      "ko_type": "technique",
+      "confidence": 0.85,
+      "source_loc": "specs/707_please_confirm_remote_ref_probe/handoffs/phase-3-handoff-20261126T011340Z.md"
+    },
+    {
+      "subject": "Commits-ahead new-branch design decision",
+      "predicate": "decision is",
+      "value": "For /please's STEP 2 ahead-count on an absent remote ref, chose a three-tier resolution (recorded slice base_commit, then merge-base against upstream/HEAD, then an explicit no-comparable-history line) over a merge-base-only design, because a freshly built /slice ref is the single most common first-push case this command will ever see, and the slice series document's base_commit is strictly more precise than a merge-base hop. Validated live against the real series document specs/.orchestration/slices/master-origin.json before committing to the design.",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "specs/707_please_confirm_remote_ref_probe/plans/01_please-remote-ref-probe.md"
+    },
+    {
+      "subject": "verify-touched.sh stale-code risk before redeploy",
+      "predicate": "finding is",
+      "value": "verify-touched.sh resolves run-all.sh from the deployed .claude/ mirror in preference to the agent-system source-store copy when both exist at a tree root. Running any suite-backed verification against a source-store edit before deploy-headless.sh has regenerated the deployed mirror silently re-tests the stale, pre-edit code rather than the actual change -- the mirror must be regenerated first, or the suite files run directly against the source store.",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "context/patterns/verify-touched-dual-mode-resolution"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795653152_2bccf4",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 2,
+    "phases_total": 3
   }
 }

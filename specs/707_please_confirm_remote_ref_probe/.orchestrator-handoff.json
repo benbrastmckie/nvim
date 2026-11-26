@@ -1,21 +1,30 @@
 {
-  "status": "planned",
-  "dispatch_seq": 4,
-  "phases_completed": 0,
+  "status": "partial",
+  "dispatch_seq": 6,
+  "summary": "Corrected the /please STEP 2 remote-ref probe and new-branch ahead-count in agent-system/extensions/core/commands/please.md and demonstrated both directions (absent-ref new-branch cases and present-ref cases, including force-with-lease and a tag) via live scratch-repo probe. Phase 3 (redeploy and close) is deferred: its own pre-deploy territory check found sibling task 708 actively editing deploy-headless.sh on this shared tree right now, so the dispatch stopped rather than deploying over the in-flight edit.",
+  "phases_completed": 2,
   "phases_total": 3,
-  "summary": "Wrote a 3-phase plan to correct /please's STEP 2 pre-push probe snippet in the source store: the -q --verify form for the local and remote SHA probes, and a tiered new-branch ahead-count (recorded slice base_commit, then merge-base, then an explicit no-comparable-history line) that can never print the word unknown. Phase 2 is a dedicated both-directions live probe (seven cases, scratch repo, git update-ref seeding, no git push) gating the Phase 3 redeploy. Research's open Option A/Option B choice was settled as Option A and validated live at authoring time against the real series document. Premise re-validation found the description's 'exits 0' mechanism inaccurate (it exits 128 while still writing its argument to stdout); the defect and the fix are confirmed real and the correction is recorded in the plan.",
-  "blockers": [],
+  "blockers": [
+    {
+      "description": "Phase 3's redeploy step cannot run safely while sibling task 708 is actively editing agent-system/extensions/core/scripts/deploy-headless.sh (the exact script Phase 3 must invoke) on this shared working tree. Evidence: the file's filesystem mtime is after this dispatch's own dispatch_start_ts, and task 708's .lock/holder.json shows a live heartbeat with its .return-meta.json reporting status in_progress.",
+      "resolution": "Re-run the pre-deploy territory check (git status --short on deploy-headless.sh and .claude-extensions.json; git log --oneline -3; check task 708's .lock/holder.json and .return-meta.json status) once task 708 is no longer in_progress and the file is clean, then complete Phase 3 exactly as written in the plan (redeploy with the bounded-wait idiom, verify, and close)."
+    }
+  ],
   "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/707_please_confirm_remote_ref_probe/summaries/01_please-remote-ref-probe-summary.md",
+      "summary": "Phases 1-2 complete with quoted probe evidence; Phase 3 deferred on sibling concurrency, with the resume procedure in the Phase 3 handoff."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/707_please_confirm_remote_ref_probe/handoffs/phase-3-handoff-20261126T011340Z.md",
+      "summary": "Phase 3 blocked-on-concurrency handoff naming the exact resume territory-check and remaining task list."
+    },
     {
       "type": "plan",
       "path": "specs/707_please_confirm_remote_ref_probe/plans/01_please-remote-ref-probe.md",
-      "summary": "3-phase doc-only plan correcting the /please STEP 2 remote-ref probe and new-branch ahead-count, with a dedicated both-directions probe phase and a redeploy phase declaring the __WHOLE_TREE__ sentinel."
+      "summary": "Phase 1 and 2 headings COMPLETED with annotated checklists; Phase 3 heading PARTIAL with a deviation annotation on its first task."
     }
-  ],
-  "metadata": {
-    "session_id": "sess_1795653152_2bccf4_707",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  }
+  ]
 }
