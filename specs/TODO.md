@@ -13,12 +13,12 @@ next_project_number: 738
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,665,671,679,680,684,686,689,696,718,726,730,732,736 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,665,671,679,680,684,686,689,696,718,726,730,736 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,703,706,719,723,728,731 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,718,730,736 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,720,724,729 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,595,641,694,717,721,733 | 454,472,492,539,561,580,594,704,720,724 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,596,642,688,722,725,735 | 501,518,577,581,595,641,721,733 | core-agent-system, neovim, orchestrator, ... |
-| 6 | 536,727 | 524,725,732 | core-agent-system, agent-system |
+| 6 | 536,727 | 524,725 | core-agent-system, agent-system |
 | 7 | 548 | 536 | agent-system |
 | 8 | 553,598 | 548 | agent-system |
 | 9 | 655,670 | 513,553,717 | orchestrator |
@@ -69,8 +69,6 @@ next_project_number: 738
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 726 [NOT STARTED] — META TASK. Source store resolved from...
-732 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
-  └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
 736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
     └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
@@ -472,7 +470,7 @@ An open prompt that displays the request body it is about to publish, demonstrat
 ---
 
 ### 732. Granted push sets upstream tracking
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
