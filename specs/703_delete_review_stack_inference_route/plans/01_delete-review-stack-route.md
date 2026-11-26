@@ -209,38 +209,38 @@ manifest/classification correspondence lint green.
 
 ---
 
-### Phase 2: Remove the `review_base` declaration surface [NOT STARTED]
+### Phase 2: Remove the `review_base` declaration surface [COMPLETED]
 
 **Goal**: No declaration surface for `review_base` remains, and the runtime-files class table no
 longer carries the review-stack manifest row or a dangling reference to it.
 
 **Tasks**:
-- [ ] Re-read `context/standards/repo-level-declarations.md` and re-run
+- [x] Re-read `context/standards/repo-level-declarations.md` and re-run
       `grep -n "^## " agent-system/extensions/core/context/standards/repo-level-declarations.md`
       to re-derive the section bounds before cutting — do not trust the line numbers recorded in
       this plan.
-- [ ] Delete the whole `## The \`review_base\` Declaration` section, from its heading up to but
+- [x] Delete the whole `## The \`review_base\` Declaration` section, from its heading up to but
       not including the next `## ` heading (`## Fail-Open-on-Absence Guarantee`): the schema
       snippet, the prose, the four-row refusal table and the closing paragraph.
-- [ ] Edit the Overview paragraph: remove the clause `and \`review_base\`, the branch or commit a
+- [x] Edit the Overview paragraph: remove the clause `and \`review_base\`, the branch or commit a
       stack of review branches is bottomed on, read by \`scripts/review-stack-prepare.sh\`.` and
       the standalone trailing sentence `\`review_base\` is described in its own section
       immediately after them.` Leave the `integration_branch`/`worktree_isolation` sentence and
       its `scripts/lib/batch-admission-lib.sh` attribution intact, and re-read the resulting
       paragraph to confirm it still reads as one grammatical sentence sequence.
-- [ ] Confirm the file's `## See Also` section needs no edit (it names neither the key nor the
+- [x] Confirm the file's `## See Also` section needs no edit (it names neither the key nor the
       script).
-- [ ] In `context/standards/orchestrator-runtime-files.md`, delete the Class Table row for
+- [x] In `context/standards/orchestrator-runtime-files.md`, delete the Class Table row for
       `specs/.orchestration/reviews/<stack id>/manifest.json` and its sibling body files.
-- [ ] Repair the adjacent `specs/.orchestration/slices/<series id>.json` row's two now-dangling
+- [x] Repair the adjacent `specs/.orchestration/slices/<series id>.json` row's two now-dangling
       references to the deleted row: the disposition clause listing `review-manifest` among the
       rows "above", and the closing comparison "exactly like the review-stack manifest beside
       it, so a tracked series document would invite the same commit-between-pushes hazard that
       row's own entry names" — state the commit-between-pushes hazard inline rather than by
       cross-reference to a row that no longer exists.
-- [ ] Confirm no other line in `orchestrator-runtime-files.md` references the deleted row
+- [x] Confirm no other line in `orchestrator-runtime-files.md` references the deleted row
       (`grep -n "review"` and read each hit).
-- [ ] Commit this phase's paths explicitly.
+- [x] Commit this phase's paths explicitly.
 
 **Timing**: 0.75 hours
 

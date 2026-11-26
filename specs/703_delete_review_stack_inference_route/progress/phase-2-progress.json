@@ -1,0 +1,17 @@
+{
+  "phase": 2,
+  "phase_name": "Remove the review_base declaration surface",
+  "started_at": "2026-11-26T16:50:00Z",
+  "last_updated": "2026-11-26T17:05:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read repo-level-declarations.md and re-derive section bounds", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Delete the review_base Declaration section", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/repo-level-declarations.md"]},
+    {"id": 3, "description": "Edit Overview paragraph to remove the two review_base clauses", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/repo-level-declarations.md"]},
+    {"id": 4, "description": "Delete review-stack manifest Class Table row in orchestrator-runtime-files.md and repair adjacent slice-series row", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"]},
+    {"id": 5, "description": "Confirm no other review references remain", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 5,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}
