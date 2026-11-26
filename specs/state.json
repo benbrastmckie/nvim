@@ -19458,6 +19458,11 @@
           "path": "specs/708_ci_absolute_source_dir_breaks_deploy/plans/01_ci-deploy-global-dir-plumbing.md",
           "type": "plan",
           "summary": "6-phase plan threading --minimal-init DIR through to the extension manager's global_dir at four ext_config.claude() call sites, with regression coverage, the contract documented, and a foreign-path worktree demonstration."
+        },
+        {
+          "path": "specs/708_ci_absolute_source_dir_breaks_deploy/summaries/01_ci-deploy-global-dir-fix-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all 6 phases, verification evidence, deviations, and two deferred follow-up items."
         }
       ],
       "created": "2026-11-25T01:17:10Z",
@@ -19466,7 +19471,8 @@
       "audit_override": "Backlog reconciliation was run upstream by skill-meta via scripts/audit-task-proposals.sh over both proposals before this write; its verdict document was relayed to this writer as a prose summary rather than as the NDJSON --audit-verdict schema, so it is recorded here verbatim as an explicit override instead of being re-synthesized into verdict objects. Summary as relayed: Proposal please_confirm_remote_ref_probe: 0 overlaps-open, 0 shared paths, verdict counts {scope-blind:47, duplicate-of-open:7, covered-by-closed:43}; no duplicate scored >= 0.50 semantic. Proposal ci_absolute_source_dir_breaks_deploy: 0 overlaps-open, 0 shared paths, verdict counts {duplicate-of-open:62, scope-blind:45, covered-by-closed:156}; 27 duplicate-of-open verdicts scored >= 0.50 semantic but ALL carry shared_paths=none, indicating diffuse semantic similarity across a large corpus rather than real duplication. The two closest were read in full and rejected as non-duplicates: migrate_mis_sited_agent_system_tasks (0.688) moves task records between repositories and shares no file; repo_specific_content_in_shared_source_store (0.542) concerns repo-specific CONTEXT DOCUMENTS leaking into the formal/lean extensions, with file_scope limited to formal/lean context docs plus plan-file-scope-harvest.sh and no overlap with .claude-extensions.json or deploy-headless.sh. Both proposals are genuinely new.",
       "roadmap_annotation": "CI's deploy step has failed eight consecutive runs, the slice branch among them, so every request opens red",
       "session_id": "sess_1795653152_2bccf4",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Threaded the existing --minimal-init DIR flag through to the extension manager's global_dir at all four ext_config.claude() call sites across deploy-headless.sh and verify-deploy.sh (previously threaded only to the nvim runtime path), fixing the CI deploy bootstrap failure. Added a foreign-$HOME regression assertion to test-deploy-propagation.sh, documented the --minimal-init/global_dir contract, and demonstrated a clean end-to-end foreign-path deploy (RESULT=landed_verify_clean, 41/41 checks) from a fresh worktree under an overridden $HOME, with no regression to the authoring machine's own local redeploy."
     },
     {
       "project_number": 709,
