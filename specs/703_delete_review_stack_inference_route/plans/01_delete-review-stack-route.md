@@ -267,39 +267,39 @@ longer carries the review-stack manifest row or a dangling reference to it.
 
 ---
 
-### Phase 3: Re-point the ref-plumbing citations and correct the stale handoff paragraph [NOT STARTED]
+### Phase 3: Re-point the ref-plumbing citations and correct the stale handoff paragraph [COMPLETED]
 
 **Goal**: Both documents that cited the deleted script as the live implementation of the
 `commit-tree`/compare-and-swap idiom cite `scripts/slice-series.sh` instead, keeping the
 technique; and the stale pre-narrowing handoff description is corrected.
 
 **Tasks**:
-- [ ] Re-read both files immediately before editing.
-- [ ] In `context/patterns/ref-plumbing-landing.md`, re-point the **Audience** line's "the worked
+- [x] Re-read both files immediately before editing.
+- [x] In `context/patterns/ref-plumbing-landing.md`, re-point the **Audience** line's "the worked
       implementation" attribution from the deleted script to
       `agent-system/extensions/core/scripts/slice-series.sh`.
-- [ ] In the same file, rewrite the "The Landing Mechanism" closing paragraph's implementation
+- [x] In the same file, rewrite the "The Landing Mechanism" closing paragraph's implementation
       sentence to name `scripts/slice-series.sh`'s `ss_cmd_build()` as the site that exercises
       the idiom — constructing each slice commit with `git commit-tree` over the tree
       `ss_overlay_slice_tree()` builds, and advancing each slice ref with the three-argument
       compare-and-swap `git update-ref` — preserving the technique description and the
       concurrency-safety property the paragraph rests on. Cite by function name, not line
       number.
-- [ ] In `context/standards/git-workflow-narrative.md`, re-point the "Landing Is a
+- [x] In `context/standards/git-workflow-narrative.md`, re-point the "Landing Is a
       Verification..." closing sentence's compare-and-swap attribution the same way.
-- [ ] In the same file, correct the "Milestone Completion: Prepare, Never Push" paragraph to
+- [x] In the same file, correct the "Milestone Completion: Prepare, Never Push" paragraph to
       match the live `scripts/milestone-review-handoff.sh`: it records `review.state` and
       `review.updated` only — no `review.ref` field at all — and prints a single `/slice`
       command, never `/please` or `/merge`. Keep the paragraph's standing prohibitions (it never
       mints a push grant, never infers permission from completion, never calls `git push`,
       `git-push-granted.sh`, `gh` or `glab`, and `rules/pr-prohibition.md` plus
       `hooks/guard-git-push.sh` apply unconditionally) exactly as they are.
-- [ ] Re-read the live `scripts/milestone-review-handoff.sh` before writing that correction, so
+- [x] Re-read the live `scripts/milestone-review-handoff.sh` before writing that correction, so
       the corrected paragraph describes the script as it actually is rather than as this plan
       reports it.
-- [ ] Confirm `grep -rn "review-stack-prepare" agent-system/extensions/core/` now returns only
+- [x] Confirm `grep -rn "review-stack-prepare" agent-system/extensions/core/` now returns only
       the four no-edit sites named in Non-Goals.
-- [ ] Commit this phase's paths explicitly.
+- [x] Commit this phase's paths explicitly.
 
 **Timing**: 0.75 hours
 

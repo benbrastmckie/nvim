@@ -267,11 +267,12 @@ verification plus the proof it records, run from inside `scripts/update-task-sta
 postflight landing gate strictly before the completion status write; a refusal exits 7 and
 writes no state, rather than skipping the check. See `context/patterns/ref-plumbing-landing.md`'s
 "The Landing Mechanism" section for where the `git commit-tree`/compare-and-swap `git update-ref`
-idiom is actually used today — building a review ref on demand from recorded landing proofs, not
-the integration branch itself — and for the concurrency-safety property that idiom rests on, kept
-there rather than repeated here. The idiom's compare-and-swap property is exercised today by
-`scripts/review-stack-prepare.sh`, which builds and restacks the review ref using the same
-`git commit-tree` and three-argument compare-and-swap `git update-ref` primitives.
+idiom is actually used today — building a slice ref on demand from the series document's declared
+dependency graph, not the integration branch itself — and for the concurrency-safety property
+that idiom rests on, kept there rather than repeated here. The idiom's compare-and-swap property
+is exercised today by `scripts/slice-series.sh`'s `ss_cmd_build()`, which builds and advances
+each slice ref using the same `git commit-tree` and three-argument compare-and-swap
+`git update-ref` primitives.
 
 ### Merge Strategy
 
@@ -288,13 +289,13 @@ branch itself.
 When a milestone's batches are all done, `agent-system/extensions/core/scripts/milestone-review-handoff.sh`
 resolves the integration branch (from the newest batch record listing one of the milestone's
 tasks, else the declared `integration_branch`, else the branch `HEAD` names), lists each done
-task by its landing proof's attributed commit count and end commit, and PREPARES the push and
-review request — it drafts `specs/milestones/<id>-review-handoff.md`, records
-`review.state: "prepared"` plus `review.ref` as `refs/heads/<integration branch>` (never a
-`refs/heads/milestone/<id>` ref), and prints the literal `/please`/`/merge` commands for the user
-to run. It never mints a push grant, never infers permission from completion, and never calls
-`git push`, `git-push-granted.sh`, `gh`, or `glab` itself. `rules/pr-prohibition.md`'s prohibition
-and `hooks/guard-git-push.sh`'s mechanical refusal apply unconditionally regardless.
+task by its landing proof's attributed commit count and end commit, and PREPARES the review
+request — it drafts `specs/milestones/<id>-review-handoff.md`, records `review.state: "prepared"`
+plus `review.updated` (no `review.ref` field at all), and prints the single literal `/slice`
+command for the user to run. It never mints a push grant, never infers permission from
+completion, and never calls `git push`, `git-push-granted.sh`, `gh`, or `glab` itself.
+`rules/pr-prohibition.md`'s prohibition and `hooks/guard-git-push.sh`'s mechanical refusal apply
+unconditionally regardless.
 
 ### Worktree Isolation: Declared But Not Yet Built at Batch Granularity
 
