@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795724032_e67c80_618",
+  "dispatch_seq": 18,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/618_working_tree_residue_disposition_policy/reports/01_working-tree-residue-disposition.md",
+      "summary": "Re-measured working-tree residue census live mid-cycle; mechanically root-caused Class 1 (redeploy-checkpoint-lib.sh's post-deploy-reconcile commit stages only state.json/TODO.md on a false already-committed assumption) and Class 4 (init.lua's manager.load defaulting project_dir to cwd); found two new undocumented residue classes (.plan-revised.json sentinel, specs/milestones/*.md review-handoff files); produced a per-class disposition table, a per-class structural ruling, an advisory detection-mechanism design, and concrete .gitignore edits."
+    }
+  ],
+  "findings_count": 9,
+  "memory_candidates": [
+    {
+      "content": "redeploy-checkpoint-lib.sh's post-deploy-reconcile commit (its promotion branch, around line 293) stages an explicit two-file pathspec ($STATE_FILE, TODO.md) on the documented assumption that the task directory's own .return-meta.json/plan-status writes were already committed by an earlier commit. That assumption is false on this specific path: reconcile-task-status.sh calls update-task-status.sh postflight ... implement, which freshly rewrites those two task-directory files in the SAME call chain immediately before the narrow commit fires. Confirmed live and deterministic across 9 concurrently-completing sibling tasks (two of which already had their reconcile commit land while the residue remained uncommitted), not a timing race.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/618_working_tree_residue_disposition_policy/reports/01_working-tree-residue-disposition.md",
+      "confidence": 0.95,
+      "suggested_keywords": ["redeploy-checkpoint-lib", "post-deploy reconcile", "commit pathspec", "deploy_pending", "working tree residue"]
+    },
+    {
+      "content": "lua/neotex/plugins/ai/shared/extensions/init.lua's manager.load/resync defaults project_dir to vim.fn.getcwd() (line ~610) when a caller omits it. A headless invocation run with its cwd inside agent-system/extensions/core/ (or any extension's own source dir) silently writes .claude-extensions.json there instead of at the project root, rather than erroring. This is the likely mechanism behind a stray .claude-extensions.json observed inside an extension's source directory; it is unrelated to the fixed-depth-parent-walk defect class that task 601's lint (gate 29) covers.",
+      "category": "PATTERN",
+      "source_artifact": "specs/618_working_tree_residue_disposition_policy/reports/01_working-tree-residue-disposition.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["init.lua", "manager.load", "project_dir", "claude-extensions.json", "extension loader"]
+    },
+    {
+      "content": ".plan-revised.json (orchestrate-build-aux-dispatch.sh's plan-revision aux row, documented in context/patterns/plan-revision-notification.md) and specs/milestones/*.md review-handoff files (milestone-review-handoff.sh, invoked from orchestrate-conclusion-roadmap.sh which commits only specs/ROADMAP.md) are two residue-producing writers with no entry in orchestrator-runtime-files.md's Class Table and no commit site respectively -- found by a live git-status census during an active /orchestrate cycle, not by reading any single script in isolation.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/618_working_tree_residue_disposition_policy/reports/01_working-tree-residue-disposition.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["plan-revised.json", "milestone-review-handoff", "orchestrator-runtime-files", "uncommitted residue", "gitignore"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 618 to create implementation plan"
+}
