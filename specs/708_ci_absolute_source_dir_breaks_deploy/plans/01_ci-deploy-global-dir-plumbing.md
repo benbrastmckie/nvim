@@ -280,21 +280,24 @@ before and after the edit, and treat any third site as in scope for this phase.
 
 ---
 
-### Phase 3: Thread MINIMAL_INIT_DIR into verify-deploy.sh's two call sites [NOT STARTED]
+### Phase 3: Thread MINIMAL_INIT_DIR into verify-deploy.sh's two call sites [COMPLETED]
 
 **Goal**: `verify-deploy.sh`'s `manager.verify_all` and `manager.find_orphans` invocations receive
 the same `global_dir`, so a foreign-path deploy reaches a clean verify end to end.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/verify-deploy.sh` immediately before editing.
-- [ ] Build the same conditional Lua-argument variable next to this script's existing
+- [x] Re-read `agent-system/extensions/core/scripts/verify-deploy.sh` immediately before editing.
+      *(completed)*
+- [x] Build the same conditional Lua-argument variable next to this script's existing
       `MINIMAL_INIT_DIR`-driven `NVIM_ARGS` construction, using the identical empty-vs-quoted-
-      literal discipline (no empty Lua string literal).
-- [ ] Splice it into the `ext_config.claude(<here>)` call in the `manager.verify_all` invocation.
-- [ ] Splice it into the `ext_config.claude(<here>)` call in the `manager.find_orphans`
-      invocation.
-- [ ] Confirm by grep that no bare `ext_config.claude()` remains in this file.
-- [ ] Carry no task-number reference and no record-versioning language into the edited file.
+      literal discipline (no empty Lua string literal). *(completed: `GLOBAL_DIR_ARG`)*
+- [x] Splice it into the `ext_config.claude(<here>)` call in the `manager.verify_all` invocation.
+      *(completed)*
+- [x] Splice it into the `ext_config.claude(<here>)` call in the `manager.find_orphans`
+      invocation. *(completed)*
+- [x] Confirm by grep that no bare `ext_config.claude()` remains in this file. *(completed)*
+- [x] Carry no task-number reference and no record-versioning language into the edited file.
+      *(completed)*
 
 **Timing**: 0.5 hours
 

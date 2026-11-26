@@ -622,6 +622,17 @@ if [ -n "$MINIMAL_INIT_DIR" ]; then
   NVIM_ARGS+=(--clean --cmd "set rtp+=${MINIMAL_INIT_DIR}")
 fi
 
+# GLOBAL_DIR_ARG: the Lua argument spliced into ext_config.claude(...) at both of this script's
+# headless call sites below (gate5 verify_all, gate13 find_orphans). Empty when MINIMAL_INIT_DIR
+# is empty, so the emitted call is the bare `ext_config.claude()` -- NEVER an empty Lua string
+# literal (`''`), since config.lua's `global_dir or vim.fn.expand(...)` treats `''` as truthy.
+# Otherwise a complete single-quoted Lua string literal naming MINIMAL_INIT_DIR, mirroring the
+# existing `'${TARGET}'` splice convention already used in both calls below.
+GLOBAL_DIR_ARG=""
+if [ -n "$MINIMAL_INIT_DIR" ]; then
+  GLOBAL_DIR_ARG="'${MINIMAL_INIT_DIR}'"
+fi
+
 TARGET="${TARGET:-$(pwd)}"
 
 if [ ! -d "$TARGET" ]; then
@@ -1098,7 +1109,7 @@ elif ! command -v nvim >/dev/null 2>&1; then
   fail "nvim not found on PATH; cannot run the manifest-driven verification"
 else
   verify_output=$(cd "$TARGET" && "${NVIM_ARGS[@]}" \
-    -c "lua local ok1, ext_config = pcall(require, 'neotex.plugins.ai.shared.extensions.config'); local ok2, ext_init = pcall(require, 'neotex.plugins.ai.shared.extensions.init'); if not (ok1 and ok2) then print('VERIFY_ERROR require: ' .. tostring(ok1 and ext_init or ext_config)) else local manager = ext_init.create(ext_config.claude()); local pok, results = pcall(manager.verify_all, '${TARGET}'); if not pok then print('VERIFY_ERROR call: ' .. tostring(results)) else for _, v in ipairs(results) do if v.status ~= 'passed' then for _, err in ipairs(v.errors or {}) do print('VERIFY_FINDING ' .. v.extension .. ': ' .. err) end end end print('VERIFY_DONE count=' .. tostring(#results)) end end" \
+    -c "lua local ok1, ext_config = pcall(require, 'neotex.plugins.ai.shared.extensions.config'); local ok2, ext_init = pcall(require, 'neotex.plugins.ai.shared.extensions.init'); if not (ok1 and ok2) then print('VERIFY_ERROR require: ' .. tostring(ok1 and ext_init or ext_config)) else local manager = ext_init.create(ext_config.claude(${GLOBAL_DIR_ARG})); local pok, results = pcall(manager.verify_all, '${TARGET}'); if not pok then print('VERIFY_ERROR call: ' .. tostring(results)) else for _, v in ipairs(results) do if v.status ~= 'passed' then for _, err in ipairs(v.errors or {}) do print('VERIFY_FINDING ' .. v.extension .. ': ' .. err) end end end print('VERIFY_DONE count=' .. tostring(#results)) end end" \
     -c "qa!" 2>&1)
 
   if echo "$verify_output" | grep -q 'VERIFY_ERROR'; then
@@ -2170,7 +2181,7 @@ elif ! command -v nvim >/dev/null 2>&1; then
   fail "nvim not found on PATH; cannot run whole-tree orphan detection"
 else
   orphan_output=$(cd "$TARGET" && "${NVIM_ARGS[@]}" \
-    -c "lua local ok1, ext_config = pcall(require, 'neotex.plugins.ai.shared.extensions.config'); local ok2, ext_init = pcall(require, 'neotex.plugins.ai.shared.extensions.init'); if not (ok1 and ok2) then print('ORPHAN_ERROR require: ' .. tostring(ok1 and ext_init or ext_config)) else local manager = ext_init.create(ext_config.claude()); local pok, result = pcall(manager.find_orphans, '${TARGET}'); if not pok then print('ORPHAN_ERROR call: ' .. tostring(result)) else for _, rel in ipairs(result.orphans) do print('ORPHAN_FINDING orphan file: ' .. rel) end for _, path in ipairs(result.ghost_index_entries) do print('ORPHAN_FINDING ghost index row: ' .. path) end print('ORPHAN_DONE checked=' .. tostring(result.checked)) end end" \
+    -c "lua local ok1, ext_config = pcall(require, 'neotex.plugins.ai.shared.extensions.config'); local ok2, ext_init = pcall(require, 'neotex.plugins.ai.shared.extensions.init'); if not (ok1 and ok2) then print('ORPHAN_ERROR require: ' .. tostring(ok1 and ext_init or ext_config)) else local manager = ext_init.create(ext_config.claude(${GLOBAL_DIR_ARG})); local pok, result = pcall(manager.find_orphans, '${TARGET}'); if not pok then print('ORPHAN_ERROR call: ' .. tostring(result)) else for _, rel in ipairs(result.orphans) do print('ORPHAN_FINDING orphan file: ' .. rel) end for _, path in ipairs(result.ghost_index_entries) do print('ORPHAN_FINDING ghost index row: ' .. path) end print('ORPHAN_DONE checked=' .. tostring(result.checked)) end end" \
     -c "qa!" 2>&1)
 
   if echo "$orphan_output" | grep -q 'ORPHAN_ERROR'; then
