@@ -1,19 +1,24 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 702,
-  "phase": "plan",
-  "session_id": "sess_1795676325_ca0835_702",
-  "dispatch_seq": 3,
-  "phases_completed": 0,
+  "phase": "implement",
+  "session_id": "sess_1795676325_ca0835",
+  "dispatch_seq": 5,
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a three-phase implementation plan narrowing scripts/milestone-review-handoff.sh to one unconditional /slice line: Phase 1 (atomic-batch) removes the review-stack-prepare.sh resolution and call pair, both fork arms, the review.ref state write and its dry-run text, and the review_ref/head_bind_line assignments, while retargeting test-milestone-review-handoff.sh (Cases 1/3/7, deleting Case 3b and make_success_fixture_repo, adding the four-string static search) and Case H of test-orchestrate-conclusion-roadmap.sh in the same batch, because splitting them would leave every sub-step red. Phase 2 corrects the conclusion-stage.md handoff paragraph; Phase 3 redeploys, reconciles the index-entries.json line count, and defers the complete gate set to the orchestration close. Recorded three planning decisions: the HEAD-binding stderr line is dropped, the will-not-run line is kept verbatim, and roadmap-format.md / roadmap-entry-template.md get no prose edit since review.ref remains valid optional schema. Re-measured the handoff at 370 lines, not the 366 carried in the description.",
+  "summary": "Narrowed scripts/milestone-review-handoff.sh (370 -> 300 lines) to remove the review-stack-prepare.sh call pair and its success/refusal fork, drop the review.ref state write, and print one unconditional /slice line; retargeted both asserting suites (test-milestone-review-handoff.sh and Case H of test-orchestrate-conclusion-roadmap.sh) to the new contract, including an un-itemized Case 6 fix once review.ref's removal broke its branch-resolution assertions. Corrected context/contracts/conclusion-stage.md's handoff paragraph to match, with no line-count drift. Redeployed with a clean verify, confirmed generate-context-line-counts.sh --check clean, and ran the task's VERIFY BY grep (no matches) plus a scoped verify-touched.sh pass; both in-territory suites passed, and two unrelated pre-existing failures (test-gate-cache-equivalence.sh timeout, test-lint-state-writer-boundary.sh) were recorded non-blocking.",
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/702_narrow_handoff_to_print_slice/plans/01_narrow-handoff-print-slice.md",
-      "summary": "Three-phase plan: narrow the handoff plus both suites as one atomic batch, correct the conclusion-stage contract, then redeploy and reconcile line counts."
+      "summary": "Three-phase plan: narrow the handoff plus both suites as one atomic batch, correct the conclusion-stage contract, then redeploy and reconcile line counts. All three phases completed."
+    },
+    {
+      "type": "summary",
+      "path": "specs/702_narrow_handoff_to_print_slice/summaries/01_narrow-handoff-print-slice-summary.md",
+      "summary": "Narrowed milestone-review-handoff.sh to print one /slice line, dropped review.ref, retargeted both asserting suites, corrected the conclusion-stage contract paragraph, and redeployed with a clean verify."
     }
   ],
   "blockers": [],
-  "next_steps": "Run /orchestrate 702 to execute the plan"
+  "next_steps": "None -- task 702 is fully implemented and verified. Follow-up: an unrelated test-gate-cache-equivalence.sh timeout and a pre-existing test-lint-state-writer-boundary.sh defect were observed and recorded non-blocking in this task's issues.jsonl."
 }

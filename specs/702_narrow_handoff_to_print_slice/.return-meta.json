@@ -1,10 +1,86 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 5,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/702_narrow_handoff_to_print_slice/summaries/01_narrow-handoff-print-slice-summary.md",
+      "summary": "Narrowed milestone-review-handoff.sh to print one /slice line, dropped review.ref, retargeted both asserting suites, corrected the conclusion-stage contract paragraph, and redeployed with a clean verify."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Narrowed scripts/milestone-review-handoff.sh (370 -> 300 lines) to drop the review-stack-prepare.sh call pair and its success/refusal fork, stop writing review.ref, and print a single /slice line; retargeted both asserting test suites and the conclusion-stage.md contract paragraph to match; redeployed with a clean verify and 0-mismatch line-count reconciliation."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
+    "agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a core-extension script is retargeted and a test suite resolves the subject under test 'deploy-tree-first' (scripts/lib/common.sh's common_test_resolve_subject, used by ~20+ core suites), verifying a source-store-only edit before redeploy requires CORE_TEST_SUBJECT_MODE=source-store -- otherwise the suite silently re-tests the stale deployed copy and can falsely report green against an already-superseded behavior.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/702_narrow_handoff_to_print_slice/summaries/01_narrow-handoff-print-slice-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["deploy-tree-first", "CORE_TEST_SUBJECT_MODE", "source-store verification", "common_test_resolve_subject", "redeploy staleness"]
+    },
+    {
+      "content": "git-commit-phase.sh derives its commit's stage list solely from the progress file's per-objective files_touched arrays; if those arrays are left empty, the phase commit silently includes only the fixed task-directory scope (plan/progress/handoff/state.json/TODO.md) and SILENTLY OMITS the actual edited files outside specs/**, with only a terse stderr WARNING and no hard failure. Always populate files_touched before invoking it, or verify git status afterward and land a scoped follow-up commit via git-commit-scoped.sh if files were missed.",
+      "category": "PATTERN",
+      "source_artifact": "specs/702_narrow_handoff_to_print_slice/summaries/01_narrow-handoff-print-slice-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["git-commit-phase.sh", "files_touched", "progress file", "phase commit", "missed files"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "scripts/lib/common.sh common_test_resolve_subject",
+      "value": "The deploy-tree-first resolution mode (default for ~20+ core test suites) silently verifies against the STALE deployed .claude/scripts/ copy when a source-store edit has not yet been redeployed; CORE_TEST_SUBJECT_MODE=source-store overrides this for exactly one invocation to verify the edited source instead.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/common.sh:409-470"
+    },
+    {
+      "subject": "scripts/git-commit-phase.sh",
+      "value": "When a progress file's objectives carry empty files_touched arrays, git-commit-phase.sh commits only the fixed task-directory scope and silently omits the actual edited files (outside specs/**), emitting a stderr WARNING but exit 0 -- the omission is easy to miss and requires a manual git-status check plus a scoped follow-up commit via git-commit-scoped.sh.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": ".claude/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "task 702 (narrow_handoff_to_print_slice)",
+      "value": "The research/plan dispositioned only Case 1 and Case 7 of test-milestone-review-handoff.sh's review.ref assertions when removing that field's write, but Case 6 (branch-resolution, record_repo/declared_repo sub-cases) also asserted review.ref via jq and broke; a field-removal's blast radius should be grepped for across a whole suite file, not just the cases an itemized task list names.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/702_narrow_handoff_to_print_slice/progress/phase-1-progress.json"
+    },
+    {
+      "subject": "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+      "value": "Rewrapping a replaced clause to the exact same line count as the text it replaced avoids an index-entries.json line_count reconciliation entirely -- generate-context-line-counts.sh --write reported 0 changed after this task's prose edit because the file's total line count was preserved by design.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/context/contracts/conclusion-stage.md:415-422"
+    },
+    {
+      "subject": "task 702 implementation (2026-11-26)",
+      "value": "Two pre-existing, unrelated test failures were observed in a scoped verify-touched.sh run during this task: test-gate-cache-equivalence.sh (TIMEOUT at 600s, plausibly load from concurrent sibling dispatches) and test-lint-state-writer-boundary.sh ('--verbose did not name the read-only-open EXEMPT reason for the explicit r case'). Neither relates to milestone-review-handoff.sh or conclusion-stage.md; both recorded non-blocking and left for a dedicated fix.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.7,
+      "source_loc": "specs/702_narrow_handoff_to_print_slice/issues.jsonl"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795676325_ca0835",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }
