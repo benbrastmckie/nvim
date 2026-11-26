@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/703_delete_review_stack_inference_route/plans/01_delete-review-stack-route.md",
-      "summary": "4-phase plan (2.5h) deleting review-stack-prepare.sh, its suite, three registry rows, the review_base declaration surface, and re-pointing two ref-plumbing citations to slice-series.sh, closing with line-count regeneration and redeploy."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 7,
   "metadata": {
-    "session_id": "sess_1795699824_fb6ce0_703",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 2.5,
-    "dependency_waves": [[1], [2], [3], [4]]
-  },
-  "memory_candidates": [
-    {
-      "content": "validate-artifact.sh's Tier Justification measurement check extracts a suite-list claim by grepping for any test-[A-Za-z0-9_-]+\\.sh token anywhere in the justification block, then requires the claim to name the COMPLETE suite_selection_select output for that phase's harvested paths. Two consequences for plan authoring: (1) spelling a verify-touched.sh invocation's path arguments inside the justification line misfires whenever one of those paths is itself a test file -- the filename reads as a one-suite coverage claim and the check flags it as under-verifying against the full selector output; refer to the phase's declared paths instead of re-spelling them. (2) Naming a partial suite subset is always flagged; a justification that names verify-touched.sh and no suite basename at all is deliberately out of the check's scope and passes silently, which is also the shape plan-format.md mandates ('an agent names verify-touched.sh itself, never assembles either of these by hand'). A phase touching manifest.json resolves to ~46 suites, so a suite-list claim is impractical there regardless.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/703_delete_review_stack_inference_route/plans/01_delete-review-stack-route.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["tier-justification", "validate-artifact", "suite-selection", "verify-touched", "plan-authoring"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 703 to execute the plan",
-  "dispatch_seq": 5
+    "session_id": "sess_1795699824_fb6ce0",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

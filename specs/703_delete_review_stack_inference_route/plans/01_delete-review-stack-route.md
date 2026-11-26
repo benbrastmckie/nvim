@@ -1,7 +1,7 @@
 # Implementation Plan: Task 703
 
 - **Task**: 703 - delete_review_stack_inference_route
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: narrow_handoff_to_print_slice (satisfied, completed); the ordering edge onto slice_bar_measurement_and_declaration is void (that record was abandoned before creation and its own closing commit drops this edge)
 - **Research Inputs**: specs/703_delete_review_stack_inference_route/reports/01_delete-review-stack-route.md
@@ -159,30 +159,30 @@ Phases within the same wave can execute in parallel. This plan is fully sequenti
 3 are ordered after each other only because both declare the same coupled generated surface
 (`index-entries.json`), not because either's content depends on the other's.
 
-### Phase 1: Delete the script, its suite, and their registry rows [NOT STARTED]
+### Phase 1: Delete the script, its suite, and their registry rows [COMPLETED]
 
 **Goal**: The two files are gone from the source store and no registry still names them, with the
 manifest/classification correspondence lint green.
 
 **Tasks**:
-- [ ] Re-read `manifest.json` around lines 324 and 485 and
+- [x] Re-read `manifest.json` around lines 324 and 485 and
       `scripts/tests/suite-classification.data` around line 197 immediately before editing, in
       case a sibling has shifted them.
-- [ ] Delete `agent-system/extensions/core/scripts/review-stack-prepare.sh` (1,572 lines) and
+- [x] Delete `agent-system/extensions/core/scripts/review-stack-prepare.sh` (1,572 lines) and
       `agent-system/extensions/core/scripts/tests/test-review-stack-prepare.sh` (1,136 lines)
       with `git rm`.
-- [ ] Remove the `"review-stack-prepare.sh"` entry from `manifest.json`'s scripts array (it sits
+- [x] Remove the `"review-stack-prepare.sh"` entry from `manifest.json`'s scripts array (it sits
       between `"report-suite-coverage.sh"` and `"roadmap-integration.sh"`) and the
       `"tests/test-review-stack-prepare.sh"` entry from its tests array (between
       `"tests/test-return-meta-status-vocabulary.sh"` and
       `"tests/test-roadmap-command-registration.sh"`). Single-line removals; check the adjacent
       comma remains valid JSON.
-- [ ] Remove the `test-review-stack-prepare.sh	unit	-` row from
+- [x] Remove the `test-review-stack-prepare.sh	unit	-` row from
       `scripts/tests/suite-classification.data` (tab-separated; one line).
-- [ ] Confirm `manifest.json` still parses (`jq . manifest.json >/dev/null`).
-- [ ] Run `bash agent-system/extensions/core/scripts/tests/test-manifest-scripts-sync.sh` and
+- [x] Confirm `manifest.json` still parses (`jq . manifest.json >/dev/null`).
+- [x] Run `bash agent-system/extensions/core/scripts/tests/test-manifest-scripts-sync.sh` and
       confirm green.
-- [ ] Commit this phase's four paths explicitly (never a directory or glob add).
+- [x] Commit this phase's four paths explicitly (never a directory or glob add).
 
 **Timing**: 0.5 hours
 

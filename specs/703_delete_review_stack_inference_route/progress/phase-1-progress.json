@@ -1,0 +1,17 @@
+{
+  "phase": 1,
+  "phase_name": "Delete the script, its suite, and their registry rows",
+  "started_at": "2026-11-26T15:49:10Z",
+  "last_updated": "2026-11-26T16:46:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read manifest.json and suite-classification.data before editing", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Delete review-stack-prepare.sh and its test file with git rm", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/review-stack-prepare.sh", "agent-system/extensions/core/scripts/tests/test-review-stack-prepare.sh"]},
+    {"id": 3, "description": "Remove manifest.json rows for both files", "status": "done", "files_touched": ["agent-system/extensions/core/manifest.json"]},
+    {"id": 4, "description": "Remove suite-classification.data row", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/suite-classification.data"]},
+    {"id": 5, "description": "Confirm manifest.json parses and run test-manifest-scripts-sync.sh", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 5,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}
