@@ -45,6 +45,31 @@ differ; in this repo's own CI they coincide, since the checkout IS the nvim conf
 `deploy-headless.sh` threads its own `--minimal-init` value into its inline `verify-deploy.sh`
 call automatically, so a caller only needs to pass the flag once, at the deploy step.
 
+`DIR` is threaded to a SECOND mechanism as well, not only the nvim runtime path above: both
+scripts also splice `DIR` into `ext_config.claude(global_dir)`, the extension manager's own
+construction call (`neotex.plugins.ai.shared.extensions.config`'s `M.claude(global_dir)`), which
+sets `config.global_extensions_dir = global_dir .. "/agent-system/extensions"` — the directory
+every extension-discovery scan (`manager.load`, `manager.resync_all`, `manager.verify_all`,
+`manager.find_orphans`) actually reads from disk. Absent `--minimal-init`, `global_dir` is
+omitted and the manager falls back to its own default, `vim.fn.expand("~/.config/nvim")`. On the
+machine that authored a checkout, that fallback happens to coincide with the real checkout path,
+masking any gap; on a CI runner or any second checkout whose `$HOME` differs, the fallback names
+a directory that does not exist, so the scan finds nothing and extension discovery reports every
+extension — starting with `core` — as not found. This is exactly why step 3 below passes
+`--minimal-init "$TARGET" "$TARGET"` rather than leaving the flag off: the explicit `DIR` is what
+makes extension discovery independent of `$HOME` on a CI runner.
+
+A related, easily-confused fact: the tracked `.claude-extensions.json` declaration file's
+`source_dir` field (one absolute path per extension, pointing at
+`agent-system/extensions/<name>`) is write-only telemetry for human and agent reference —
+`manifest.lua`'s extension discovery rescans `config.global_extensions_dir` from disk on every
+call and never reads that field back to resolve where to copy from. An absolute, machine-specific
+`source_dir` value is therefore not itself a cause of a CI deploy failure; the `global_dir`
+mechanism above is the only thing that actually gates discovery. The recorded field's absolute
+form remains a real portability gap for the fail-soft freshness and attribution helpers that DO
+read it (degraded `CANNOTVERIFY` / `?` reporting on a foreign checkout), which is tracked
+separately from the deploy-path mechanism this pattern describes.
+
 ## The four-step recipe
 
 1. **Checkout** (`actions/checkout@v4` or equivalent) — gives you the source store

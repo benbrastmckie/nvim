@@ -397,29 +397,30 @@ suite under edit is itself part of the covering check and the edit adds no produ
 
 ---
 
-### Phase 5: Document the --minimal-init global_dir contract [NOT STARTED]
+### Phase 5: Document the --minimal-init global_dir contract [COMPLETED]
 
 **Goal**: The two facts this work had to establish mechanically are written down where the next
 reader will find them, instead of surviving only in a test harness's header comment.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/context/patterns/ci-deploy-tree-bootstrap.md`, which
+- [x] Re-read `agent-system/extensions/core/context/patterns/ci-deploy-tree-bootstrap.md`, which
       exists today (confirmed at plan time) and is the file the workflow's own comments already
       point at. If it is absent at implementation time, create it at that exact path with the
-      same content rather than relocating the material.
-- [ ] State that `--minimal-init DIR` threads DIR to both the nvim runtime path and the extension
+      same content rather than relocating the material. *(completed: file exists, extended
+      in place)*
+- [x] State that `--minimal-init DIR` threads DIR to both the nvim runtime path and the extension
       manager's `global_dir`, and that absent the flag the manager's `~/.config/nvim` default
-      applies — the distinction whose absence made this defect invisible.
-- [ ] State that `.claude-extensions.json`'s recorded `source_dir` is write-only telemetry for
+      applies — the distinction whose absence made this defect invisible. *(completed)*
+- [x] State that `.claude-extensions.json`'s recorded `source_dir` is write-only telemetry for
       human and agent reference: `manifest.lua`'s extension discovery rescans
       `config.global_extensions_dir` from disk on every call, and the deploy engine never reads
-      that field back to resolve where to copy from.
-- [ ] Note, in one sentence, that the recorded field's absolute form remains a real portability
+      that field back to resolve where to copy from. *(completed)*
+- [x] Note, in one sentence, that the recorded field's absolute form remains a real portability
       gap for the fail-soft freshness and attribution helpers that do read it, owned by a separate
       record, so a future reader does not mistake the clarification for a claim that the field is
-      fully portable.
-- [ ] Carry no task-number reference and no record-versioning language into the file; cite durable
-      anchors (script names, function names, section headings) only.
+      fully portable. *(completed)*
+- [x] Carry no task-number reference and no record-versioning language into the file; cite durable
+      anchors (script names, function names, section headings) only. *(completed)*
 
 **Timing**: 0.5 hours
 

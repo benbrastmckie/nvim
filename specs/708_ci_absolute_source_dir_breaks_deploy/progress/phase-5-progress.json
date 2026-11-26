@@ -1,0 +1,18 @@
+{
+  "phase": 5,
+  "phase_name": "Document the --minimal-init global_dir contract",
+  "started_at": "2026-11-26T01:59:45Z",
+  "last_updated": "2026-11-26T02:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read ci-deploy-tree-bootstrap.md (confirmed to already exist)", "status": "done", "files_touched": []},
+    {"id": 2, "description": "State that --minimal-init DIR threads DIR to both nvim runtime path and global_dir, with the ~/.config/nvim default applying only when absent", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/ci-deploy-tree-bootstrap.md"]},
+    {"id": 3, "description": "State that .claude-extensions.json's source_dir is write-only telemetry, never read back by the deploy engine", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/ci-deploy-tree-bootstrap.md"]},
+    {"id": 4, "description": "Note in one sentence that the recorded field's absolute form remains a real portability gap for fail-soft consumers, owned by a separate record", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/ci-deploy-tree-bootstrap.md"]},
+    {"id": 5, "description": "Carry no task-number reference or record-versioning language; cite durable anchors only", "status": "done", "files_touched": []}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [],
+  "verification_notes": "File states both facts explicitly in its own prose (extended the existing --minimal-init DIR section with the global_dir/extension-discovery mechanism, and added a new paragraph on source_dir's write-only-telemetry status plus the one-sentence portability-gap pointer to the separate deferred record). grep confirms no task-number reference or record-versioning language. File grew from 92 to 117 lines; index-entries.json's line_count row for this file is reconciled by Phase 6's regeneration (deploy-headless.sh repairs it as a side effect, per this phase's own Files-to-modify note), not hand-edited here. In-dispatch scoped check: `verify-touched.sh agent-system/extensions/core/context/patterns/ci-deploy-tree-bootstrap.md agent-system/extensions/core/index-entries.json` resolved 98 suites and completed (unlike Phases 2/3's host-contention timeouts) but reported one NEW failure, test-lint-state-writer-boundary.sh -- a suite unrelated to either declared file (it scans Python JSON writers touching state.json). Re-run standalone immediately after: 28/28 passed, 0 failed, confirming the failure was transient concurrent-tree noise (a sibling task has uncommitted changes in this shared working tree), not a regression caused by this phase's prose-only edit. Recorded as a flaky-suite issue."
+}
