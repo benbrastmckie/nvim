@@ -1,5 +1,5 @@
 ---
-next_project_number: 732
+next_project_number: 734
 ---
 
 # TODO
@@ -13,12 +13,12 @@ next_project_number: 732
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,707,718,723,726,730 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,719,724,728,731 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,702,718,723,730 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,707,718,723,726,730,732 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,719,724,728,731,733 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,702,718,723,730 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,720,729 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,595,641,694,717,721 | 454,472,492,539,561,580,594,704,720 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,596,642,688,722,725 | 501,518,581,595,641,721,724 | core-agent-system, neovim, orchestrator, ... |
-| 6 | 536,727 | 524,725 | core-agent-system, agent-system |
+| 6 | 536,727 | 524,725,732,733 | core-agent-system, agent-system |
 | 7 | 548 | 536 | agent-system |
 | 8 | 553,598 | 548 | agent-system |
 | 9 | 655,670 | 513,553,717 | orchestrator |
@@ -74,7 +74,11 @@ next_project_number: 732
 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
   └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
     └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
+  └─ 733 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+    └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
 726 [NOT STARTED] — META TASK. Source store resolved from...
+732 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+  └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -195,6 +199,128 @@ next_project_number: 732
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 733. Slice submission ergonomics and branch readiness
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 723
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+RESEARCH-FIRST. This record deliberately does NOT pre-decide its own design. Several of the things an operator asked for collide with decisions this system has already made on purpose, and the research and planning phases exist to find the arrangement that gives the ergonomics without reopening what should stay closed. Treat the WHAT TO SETTLE section as the real body of work: an implementation that skips it and builds the obvious version will reopen a settled decision by accident.
+
+=== THE OBSERVED PROBLEM ===
+
+/slice can cut a branch into slices and open a pull request for one of them. It cannot help an operator decide what to put up, show them what they are about to publish, or let them fix it in place. Measured live (sf1-engine, integration/work, a nine-slice series against main, 2026-11-25):
+
+(a) THE REQUEST BODY IS NEVER SHOWN. STEP 6's open prompt offers base, head and title. The body -- which is what reviewers actually read, and which is generated mechanically from the milestone -- is passed to the forge CLI as --body-file without the operator having seen a line of it. The operator approves the publication of text they have not read.
+
+(b) THERE IS NO SUBSET SELECTION. Of nine slices, seven were built locally and one was pushed-and-unopened. STEP 6 asks about each eligible slice singly and sequentially. There is no picker over the built set, and no way to express "these three go up now, the remaining four stay built and wait." The deferral happens only by the operator declining one prompt at a time.
+
+(c) THERE IS NO REVISE PATH AT THE PROMPT. A body that reads poorly can only be fixed by leaving the command, editing the file at its path, and re-running. The underlying mechanism already supports this -- the body generator returns early when the file exists, so a hand-edited body survives rebuilds -- but nothing in the command surfaces it, so the affordance is invisible to the operator who needs it.
+
+(d) MATURITY IS A VERDICT WITH NO ROUTE ONWARD. STEP 1 evaluates the milestone maturity predicate and, on refusal, prints a single line naming the one obstructing member and STOPS. An operator told that a member is not done is given no way, from there, to turn that gap into work that would close it.
+
+=== THE INTENDED LIFECYCLE ===
+
+Run /slice on a work branch. It reports that branch's readiness in terms the operator can act on, not one verdict line. Where the branch is not ready, the operator can turn the named gaps into tasks that would make it ready, and come back. Where it is ready, the division into slices is planned and accepted (the surface the --plan record, 723, introduces). Each slice carries a request body the operator can actually read. The operator selects which slices go up now; the rest stay built and deferred. For each selected slice, the body is shown for approve or revise before the forge call. Then the next.
+
+=== WHAT THIS RECORD OWNS (shape subject to research) ===
+
+(a) A body-visible open prompt: the operator sees the request body before it is published.
+(b) A selection surface over built slices: submit a chosen subset now, defer the rest explicitly.
+(c) An in-prompt revise path for a body the operator wants to change before it goes out.
+(d) A maturity report richer than one refusal line, and a route from a named gap to the task that would close it -- sited BESIDE the maturity predicate, never inside it.
+
+=== WHAT TO SETTLE (research and planning decide these; do not pre-decide) ===
+
+1. WHETHER ONE-AT-A-TIME MUST BE AMENDED AT ALL. "Build one slice at a time" is a landed decision, reinforced by the push-grant model holding one live grant at a time. But note what the selection surface actually governs: the OPEN step calls the forge, and a forge call is not a push -- it consumes no grant. Establish first whether batching only the open step, leaving build and push exactly one-at-a-time, delivers most of the wanted ergonomics with NO amendment to that decision. Prefer the arrangement that leaves it standing.
+
+2. WHERE A JUDGMENT-BEARING BRANCH REVIEW MAY LIVE. The maturity predicate is specified as computable entirely from specs/state.json -- never from git, never from a heuristic -- and explicitly does not verify that the free-prose gate field is semantically satisfied. A review that reads a branch and judges whether its features are cleanly delineated is judgment-bearing by construction and CANNOT be folded into the predicate. Decide where it goes: a separate reporting step inside the command, a dispatched read-only agent (scout-agent already exists and is read-only), or out of this record's scope entirely. Whatever is chosen, the predicate's own contract is unchanged.
+
+3. WHETHER TASK SPAWNING BELONGS HERE. "Slices as task records" is a named REJECTED alternative in the governing decision record -- that rules out a task per slice. It does not address tasks created to improve a branch BEFORE it is cut, which is what is wanted here. /spawn and skill-spawn already exist for turning a blocker into tasks. Decide whether /slice hands off to that machinery, creates tasks directly, or only names what would need to exist and leaves creation to the operator. Note that /slice is user-only and must stay so.
+
+4. WHAT "REVISE" MAY MEAN. A landed acceptance criterion holds that NO agent dispatch and NO model call may touch the request-body path. An operator's own typed text is not a model-authored body -- confirm that reading explicitly in research rather than assuming it, and design revise so the constraint is structurally preserved, not merely observed.
+
+5. HOW A DEFERRED SLICE IS REPRESENTED. The series document's slice state vocabulary must distinguish "built and deliberately held back" from "built and not yet considered," or the next invocation cannot tell a deferral from an oversight. Decide whether this needs a new state value or is already expressible.
+
+6. HOW THIS COMPOSES WITH THE ADJACENT OPEN RECORDS that also modify the open prompt: per-slice greenness (724) and offering reviewers on open (725). All three land in the same prompt. Establish the combined shape rather than three independently-designed prompts.
+
+=== CONSTRAINTS THAT KEEP THIS HONEST ===
+
+NO MODEL ON THE REQUEST-BODY PATH. Body generation is mechanical and stays mechanical. Nothing in this record may dispatch an agent to write or rewrite a request body.
+
+THE APPROVE GATE IS UNCHANGED, AND /slice REMAINS USER-ONLY. A selection surface is not a substitute for explicit approval; it decides scope, never consent.
+
+THE FORGE CALL STAYS THE ONLY OUTWARD-FACING STEP, and /slice still never pushes. slice-series.sh's static assertion that it contains no push, checkout, merge or forge invocation must still pass.
+
+NO SECOND SOURCE OF TRUTH FOR THE DIVISION. This builds on the plan surface the --plan record introduces rather than adding another place a division can be declared.
+
+=== ORDERING ===
+
+AFTER the --plan record (723): this extends that surface and needs its questions settled first -- in particular where a plan lives and how a plan is found, since the selection surface operates over whatever that record establishes as the division of record. Shares agent-system/extensions/core/commands/slice.md with 723, 724 and 725; 724 and 725 modify the same open prompt this record modifies, so these are one territory and must be sequenced, not run concurrently. BEFORE the git-extension extraction (727), which moves commands/slice.md and scripts/slice-series.sh into a new extension.
+
+=== VERIFY BY ===
+
+An open prompt that displays the request body it is about to publish, demonstrated against a real built slice; a selection over a multi-slice series submitting exactly the chosen subset and leaving the rest built, with the next invocation correctly distinguishing the deferred ones from the unconsidered ones; a revise at the prompt producing a changed published body, with the revised body surviving a subsequent rebuild; a refused maturity evaluation producing an actionable report rather than one line, with whatever route onward item 3 settles demonstrated end to end; the maturity predicate's own contract demonstrably unchanged (same inputs, same verdicts); slice-series.sh's static no-push/no-checkout/no-merge/no-forge assertion still passing; scripts/tests/test-slice-series.sh clean; deploy-headless.sh reporting a clean verify. Note that verify-touched.sh resolves run-all.sh from the deployed .claude/ mirror in preference to the source store, so a pre-redeploy gate run silently tests stale code -- redeploy first, or run suite files directly against the source store.
+
+---
+
+### 732. Granted push sets upstream tracking
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== THE OBSERVED PROBLEM ===
+
+A push performed through /please creates the remote ref but leaves the local branch with no upstream tracking configuration. Every push through the sanctioned wrapper, in every repository, lands untracked.
+
+Measured live (sf1-engine, integration/work, 2026-11-25): two slice branches of a nine-slice series were pushed through /please and both opened pull requests successfully. Afterwards `git config --get branch.<name>.remote` and `branch.<name>.merge` were both unset for each. lazygit's branch pane showed them with no upstream marker and no remote association -- visually indistinguishable from purely local scratch branches. The operator asked whether they were unattached branches that could safely be deleted. They were not: both had live remote refs on origin and open pull requests. The remedy was a manual `git branch --set-upstream-to=origin/<name> <name>` per branch, after the fact.
+
+ROOT CAUSE, located. scripts/git-push-granted.sh builds its push argv as:
+
+  PUSH_ARGS=(push "$remote" "$ref")
+  [ "$force" = "lease" ] && PUSH_ARGS+=(--force-with-lease)
+
+There is no -u / --set-upstream in that file, in commands/please.md, or in scripts/lib/push-grant-lib.sh. `git push <remote> <ref>` writes the remote ref and no tracking config. The behaviour is correct as written -- it was simply never specified.
+
+=== WHAT THIS RECORD OWNS ===
+
+Upstream tracking as the DEFAULT outcome of a granted BRANCH push, so that a branch pushed through /please is thereafter reported by git, and by every tool reading git's tracking config, as tracking the ref it was pushed to.
+
+The branch/tag discrimination is already available and must be used rather than re-derived: the script computes `is_tag` and sets ACTION_CLASS to push_tag for a tag push. A tag ref must never acquire tracking configuration.
+
+=== WHAT TO SETTLE (research and planning decide these; do not pre-decide) ===
+
+1. Whether tracking is set by adding -u to the wrapper's own argv, or by a distinct `git branch --set-upstream-to` call after a successful push. The argv form is one line and atomic with the push; the separate-call form can be made non-fatal, so that a tracking failure never reports as a push failure after the grant has already been consumed and the push has already landed. The existing post-push failure path is explicit that a consumed grant cannot be retried -- weigh that asymmetry.
+
+2. Whether an existing, DIFFERENT upstream on the same branch may be silently repointed. `-u` overwrites without comment. Decide whether to overwrite, to leave an already-tracking branch alone, or to report the change; a silent repoint of a branch that tracked something else is a surprise in the one surface built for checking an irreversible action.
+
+3. Whether commands/please.md's pre-push summary (STEP 2) should state that tracking will be set, since the operator is confirming the exact effect of the action there. If so, note that STEP 2's snippet is owned by another open record (707) which is explicit that it does not touch git-push-granted.sh -- coordinate rather than collide.
+
+4. Whether any non-branch, non-tag ref form reachable through /please's usage grammar needs a guard beyond is_tag.
+
+=== CONSTRAINTS THAT KEEP THIS SMALL ===
+
+NO NEW OUTWARD-FACING CAPABILITY. Tracking configuration is local repository metadata. The set of refs pushed, the remote written to, and the grant consumed are all unchanged. This record must not alter what leaves the machine.
+
+NO WIDENING INTO GRANT MINTING OR CONSUMPTION. hooks/please-grant.sh, scripts/lib/push-grant-lib.sh's minting and consumption paths, hooks/guard-git-push.sh, and the categorical-exclusion check are correct and are not in scope. The change belongs at or after the argv construction, downstream of a grant that has already verified.
+
+THE CONSUMED-GRANT INVARIANT IS UNCHANGED. Whatever form is chosen must not create a new way for a push that actually succeeded to be reported as a failure.
+
+=== ORDERING ===
+
+Shares agent-system/extensions/core/scripts/git-push-granted.sh with the git-extension extraction record (727), which MOVES that file into a new extension; this record must land first or be rebased onto the moved path. Shares commands/please.md with 707, on different lines (707 owns the remote-sha probe snippet in STEP 2); if both are in flight, serialize rather than run concurrently.
+
+=== VERIFY BY ===
+
+A first push of a brand-new branch through /please leaving branch.<name>.remote and branch.<name>.merge set, with `git status` reporting the tracking relationship and `git branch -vv` showing the upstream; a tag push through /please behaving exactly as before and setting no tracking; a --force-with-lease push of an already-tracking branch behaving exactly as before; a push whose branch already tracks a DIFFERENT ref behaving as item 2 decides, demonstrated either way rather than left untested; scripts/tests/test-please-grant.sh and scripts/tests/test-guard-git-push.sh clean; deploy-headless.sh reporting a clean verify. Note that verify-touched.sh resolves run-all.sh from the deployed .claude/ mirror in preference to the source store, so a pre-redeploy gate run silently tests stale code -- redeploy first, or run suite files directly against the source store.
+
+---
 
 ### 731. Add a which-key keymap under the `<leader>a` Sapience group that toggles the current repository's Sapience capture on or off.
 - **Status**: [NOT STARTED]
@@ -348,7 +474,7 @@ Four files (plus the partial fifth) are live under agent-system/extensions/lean/
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 723, Task 724, Task 725
+- **Dependencies**: Task 723, Task 724, Task 725, Task 732, Task 733
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md; resolve the edit target by reading .extensions.core.source_dir from <project-root>/.claude-extensions.json and editing the mirrored path under it, never hand-authoring under .claude/**). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
