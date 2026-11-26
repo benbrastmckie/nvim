@@ -1,0 +1,25 @@
+{
+  "phase": 2,
+  "phase_name": "Class 2 — Commit the Creating Dispatch's .return-meta.json",
+  "started_at": "2026-11-26T00:20:00Z",
+  "last_updated": "2026-11-26T00:35:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read skill-meta/SKILL.md postflight commit section", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Widen skill-meta/SKILL.md commit invocation", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-meta/SKILL.md"]},
+    {"id": 3, "description": "Widen commands/task.md Step 7 commit block", "status": "done", "files_touched": ["agent-system/extensions/core/commands/task.md"]},
+    {"id": 4, "description": "Grep-verify no third task-creation commit site", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Extend test-lint-postflight-boundary.sh with Class 2 pathspec pin", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-lint-postflight-boundary.sh"]}
+  ],
+  "current_objective": 5,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "2.5",
+      "description": "The plan asserted test-lint-postflight-boundary.sh already reads skill-meta/SKILL.md's postflight block",
+      "type": "altered",
+      "reason": "Re-reading the file at implementation time found it only exercises skill-orchestrate/SKILL.md as its real-target case; skill-meta/SKILL.md is not referenced anywhere in it. Added a new Case 5 (grep-based regression pin over the real skill-meta/SKILL.md and commands/task.md files) rather than extending a nonexistent existing reference.",
+      "annotation": "*(completed: added Case 5 ... the plan's premise ... did not hold on re-reading the file at implementation time)*"
+    }
+  ]
+}

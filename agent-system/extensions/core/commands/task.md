@@ -287,14 +287,22 @@ When $ARGUMENTS contains a description (no flags).
    ```
 
 7. **Git commit**, via `.claude/scripts/git-commit-scoped.sh` (the single sanctioned
-   implementation of path-scoped, mutex-serialized committing):
+   implementation of path-scoped, mutex-serialized committing). Append the created task's own
+   `.return-meta.json` to the pathspec, conditional on existence — this direct-execution path
+   (unlike `meta-builder-agent`) writes only `specs/TODO.md` and `specs/state.json` above and
+   does not itself produce a `.return-meta.json`, so the appended path is usually absent; it is
+   included defensively for any future writer that creates one in the same request (e.g. a
+   `/meta`-style dispatch reusing this same commit site):
    ```
+   commit_paths=(specs/TODO.md specs/state.json)
+   [ -f "specs/{NNN}_{SLUG}/.return-meta.json" ] && \
+     commit_paths+=("specs/{NNN}_{SLUG}/.return-meta.json")
    bash .claude/scripts/git-commit-scoped.sh \
      --message "task {N}: create {title}" \
      --session "${session_id}" \
      --honest-index-rows {N} \
      --task {N} \
-     -- specs/TODO.md specs/state.json
+     -- "${commit_paths[@]}"
    ```
 
 8. **Output**:

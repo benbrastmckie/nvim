@@ -327,12 +327,22 @@ repo — no separate `cd` is needed:
 
 ```bash
 GLOBAL_ROOT="${CLAUDE_AGENT_GLOBAL_ROOT:-$HOME/.config/nvim}"
+commit_paths=(specs/TODO.md specs/state.json)
+# Append the first created task's own .return-meta.json -- {NNN}_{slug} is that task's
+# zero-padded directory name, the same {N}/project_name the commit message below already
+# resolves. One explicit single file, never the task directory: the agent that wrote the
+# entry (meta-builder-agent) also wrote .return-meta.json into that directory in the same
+# dispatch, and without this it strands as an untracked directory holding one file. Appended
+# only when the file exists on disk, since /meta's own direct-execution path may create a
+# task entry without an agent dispatch ever writing a .return-meta.json for it.
+[ -f "${GLOBAL_ROOT}/specs/{NNN}_{slug}/.return-meta.json" ] && \
+  commit_paths+=("specs/{NNN}_{slug}/.return-meta.json")
 bash "${GLOBAL_ROOT}/.claude/scripts/git-commit-scoped.sh" \
   --message "task {N}: create {title}" \
   --session "${session_id}" \
   --honest-index-rows {N} \
   --task {N} \
-  -- specs/TODO.md specs/state.json
+  -- "${commit_paths[@]}"
 ```
 
 In local mode, the identical block runs with `target_root` (the current repo root) substituted

@@ -205,6 +205,45 @@ $real_out"
 fi
 
 # =====================================================================
+# Case 5 (Class 2 pathspec regression guard, independent of the lint script under test above):
+# skill-meta/SKILL.md's and commands/task.md's documented "Postflight Git Commit" blocks must
+# each still name a `.return-meta.json` path in their commit pathspec -- the widening a future
+# edit could silently narrow back out, stranding a newly-created task's `.return-meta.json` as
+# untracked residue again (see context/standards/working-tree-residue-disposition.md's Class 2
+# row). A grep-based pin, not a lint-script assertion: this suite's subject under test is
+# lint-postflight-boundary.sh, but this case pins the OTHER file this record found adjacent to
+# it (the postflight commit pathspec itself), the same both-polarity-fixture idiom this suite
+# already uses for a real-target regression above.
+# =====================================================================
+common_test_info "=== Class 2 regression guard: widened .return-meta.json pathspec stays documented ==="
+
+SKILL_META_MD="$(common_test_resolve_subject "skill-meta/SKILL.md" "source-store" \
+  "$REPO_ROOT/.claude/skills/skill-meta/SKILL.md" \
+  "$REPO_ROOT/agent-system/extensions/core/skills/skill-meta/SKILL.md")" || SKILL_META_MD=""
+[[ -n "$SKILL_META_MD" ]] && common_test_declare_subject "$SKILL_META_MD"
+
+if [[ -z "$SKILL_META_MD" ]]; then
+  common_test_fail "skill-meta/SKILL.md not found at any candidate path -- cannot run the Class 2 pathspec guard"
+elif grep -A20 'Postflight Git Commit' "$SKILL_META_MD" | grep -q 'return-meta.json'; then
+  common_test_pass "skill-meta/SKILL.md's Postflight Git Commit section still names a .return-meta.json path"
+else
+  common_test_fail "skill-meta/SKILL.md's Postflight Git Commit section no longer names a .return-meta.json path -- Class 2 widening has been narrowed back out"
+fi
+
+TASK_MD="$(common_test_resolve_subject "task.md" "source-store" \
+  "$REPO_ROOT/.claude/commands/task.md" \
+  "$REPO_ROOT/agent-system/extensions/core/commands/task.md")" || TASK_MD=""
+[[ -n "$TASK_MD" ]] && common_test_declare_subject "$TASK_MD"
+
+if [[ -z "$TASK_MD" ]]; then
+  common_test_fail "commands/task.md not found at any candidate path -- cannot run the Class 2 pathspec guard"
+elif grep -A8 '7\. \*\*Git commit\*\*' "$TASK_MD" | grep -q 'return-meta.json'; then
+  common_test_pass "commands/task.md's Step 7 git commit block still names a .return-meta.json path"
+else
+  common_test_fail "commands/task.md's Step 7 git commit block no longer names a .return-meta.json path -- Class 2 widening has been narrowed back out"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

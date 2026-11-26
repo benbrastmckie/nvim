@@ -196,33 +196,44 @@ leaves no uncommitted residue.
 
 ---
 
-### Phase 2: Class 2 — Commit the Creating Dispatch's `.return-meta.json` [NOT STARTED]
+### Phase 2: Class 2 — Commit the Creating Dispatch's `.return-meta.json` [COMPLETED]
 
 **Goal**: A task-creating dispatch's own `.return-meta.json` is committed by the step that
 produced it, so a newly created task directory is never left as a wholly untracked directory
 holding one file.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/skills/skill-meta/SKILL.md`'s "Postflight Git Commit"
-      section and confirm its pathspec is still `-- specs/TODO.md specs/state.json`.
-- [ ] Widen that documented commit invocation to additionally name the created task directory's
+- [x] Re-read `agent-system/extensions/core/skills/skill-meta/SKILL.md`'s "Postflight Git Commit"
+      section and confirm its pathspec is still `-- specs/TODO.md specs/state.json`. *(completed)*
+- [x] Widen that documented commit invocation to additionally name the created task directory's
       own `.return-meta.json` — one explicit single-file path derived from the first created task's
       number and slug, which the postflight block already has in hand for the commit message.
       State in the surrounding prose that the path is appended only when the file exists, and that
-      it is one named file, never the task directory.
-- [ ] Apply the identical widening to
+      it is one named file, never the task directory. *(completed)*
+- [x] Apply the identical widening to
       `agent-system/extensions/core/commands/task.md`'s Step 7 commit block, which carries a
       byte-identical pathspec. Note in that step that `/task`'s own direct-execution path may not
       write a `.return-meta.json` at all (all five live instances measured for this task were
       written by `meta-builder-agent`, not by `/task`), so the appended path is conditional there
-      by the same existence test rather than assumed present.
-- [ ] Verify by grep that no third task-creation commit site exists with the same two-entry
+      by the same existence test rather than assumed present. *(completed)*
+- [x] Verify by grep that no third task-creation commit site exists with the same two-entry
       pathspec (`grep -rn 'specs/TODO.md specs/state.json' agent-system/extensions/`), and widen
-      any further hit or record why it is out of scope.
-- [ ] Extend `agent-system/extensions/core/scripts/tests/test-lint-postflight-boundary.sh` (the
-      existing suite that reads `skill-meta/SKILL.md`'s postflight block) with an assertion that
-      the documented pathspec names a `.return-meta.json` path, so a future edit that narrows it
-      back fails mechanically rather than silently.
+      any further hit or record why it is out of scope. *(completed: `skill-fix-it/SKILL.md`
+      Step 11 carries the identical two-entry pathspec but never writes a `.return-meta.json`
+      during task creation — nothing to strand, out of scope. `skill-project-overview/SKILL.md`
+      Step 5.6 already stages the whole `"$task_dir"`, which already covers any
+      `.return-meta.json` inside it — already covered, out of scope. Every other hit
+      (`epi.md`, `grant.md`, `slides.md`, `timeline.md`, `skill-git-workflow/SKILL.md`,
+      `task-review-mode.md`, test fixtures, doc examples) is an existing-task artifact commit,
+      not a task-creation site — out of scope.)*
+- [x] Extend `agent-system/extensions/core/scripts/tests/test-lint-postflight-boundary.sh` with
+      an assertion that the documented pathspec names a `.return-meta.json` path, so a future
+      edit that narrows it back fails mechanically rather than silently. *(completed: added
+      Case 5, a grep-based regression pin over the real `skill-meta/SKILL.md` and
+      `commands/task.md` files — the plan's premise that this suite already "reads
+      skill-meta/SKILL.md's postflight block" was carried-unverified and did not hold on
+      re-reading the file at implementation time: the suite's only existing real-target case
+      covers `skill-orchestrate/SKILL.md`, not `skill-meta/SKILL.md`)*
 
 **Timing**: 1.5 hours
 
