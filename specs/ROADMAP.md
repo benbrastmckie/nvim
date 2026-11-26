@@ -8,7 +8,7 @@
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
-| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 9/14 | prepared |
+| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 10/14 | prepared |
 | [M10: /slice reaches full functionality: plan it, prove it green, name a reviewer](#milestone-m10) | planned | 0/3 | none |
 | [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 0/1 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 0/10 | none |
@@ -32,7 +32,7 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 
 Make /slice the single user-invoked path from a work-branch tip to a reviewable stack of pull requests on a chosen target, with an oversized slice signed off at the proposal prompt, and delete every other route to review.
 
-- **Progress**: active -- 4/6 batches, 9/14 tasks done -- Two routes still to delete and CI still deploys absolute source paths; the size sign-off landed.
+- **Progress**: active -- 5/6 batches, 10/14 tasks done -- Two routes still to delete and CI still deploys absolute source paths; the size sign-off landed.
 - **Review**: prepared on `refs/heads/master` (updated 2026-11-24)
 - **Gate**: /slice exists with check, build and status; an oversized slice is signed off at the proposal prompt; one real slice has been pushed by a typed grant and opened as a pull request on a chosen target whose CI deploys from a fresh checkout; the inference route and /merge are deleted; and the handoff, the branch docs and the operator runbook name /slice.
 
@@ -42,13 +42,7 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 
 **Batch 3** (done) -- Close the built /slice: the work is merged, so this is a forced close, not fresh work
 
-**Batch 4** -- Make a slice request reviewable: CI that deploys a fresh checkout, and an honest push summary (1/2 done)
-
-```
-/orchestrate 707
-707 PARTIAL         Fix the remote-ref probe in the /please confirmation summary   <- the absent-ref fallback never fires, so the pre-push summary shows a meaningless remote SHA
-708 done            CI deploy fails because .claude-extensions.json declares absolute source_dir ...
-```
+**Batch 4** (done) -- Make a slice request reviewable: CI that deploys a fresh checkout, and an honest push summary
 
 **Batch 5** (done) -- Settle the size sign-off at the proposal prompt, where the operator judges the bar
 
@@ -75,8 +69,8 @@ Close the three things the first real slice series had to do by hand: author and
 
 ```
 /orchestrate 723, 724
+723 blocked:736     Add a --plan flag to /slice for a durable, revisable slice division   <- the proposal is ephemeral and milestone-derived only, so a hand-authored division has no supported route in
 724 blocked:723     Make the per-slice greenness check repo-agnostic and agent-system-provided   <- nothing today proves one slice builds or passes without the next; the only such tool is repo-local and unrunnable
-723 ready           Add a --plan flag to /slice for a durable, revisable slice division   <- the proposal is ephemeral and milestone-derived only, so a hand-authored division has no supported route in
 ```
 
 **Batch 2** -- Offer a reviewer when the request opens, through the shared option renderer it must adopt
@@ -99,7 +93,7 @@ Move /slice, /please and /tag out of the core extension on a boundary research d
 
 ```
 /orchestrate 727
-727 blocked:723,724,725  Extract the agent system's git surfaces into a git extension   <- research-first: the extraction boundary is a per-surface verdict, and the unload test is the acceptance bar
+727 blocked:723,724,725,732,733  Extract the agent system's git surfaces into a git extension   <- research-first: the extraction boundary is a per-surface verdict, and the unload test is the acceptance bar
 ```
 
 <a id="milestone-m8"></a>
@@ -600,5 +594,12 @@ Run each batch in its own worktree off its own batch branch so concurrent dispat
 722 blocked:721     Port retained tests, verify, and retire the himalaya tree
 728 blocked:530     Promote the Mathlib lint/CI toolchain cluster from cslib into the lean extension
 729 blocked:728     Generalize cslib's /vet into a repo-agnostic standards-conformance gate in core
+731 blocked:730     Add a which-key keymap under the `<leader>a` Sapience group that toggles the ...
+733 blocked:723     slice_submission_ergonomics_and_branch_readiness
+735 blocked:518,556,577  Distinguish a transient blocker from a permanent one instead of length-c...   <- a transient concurrency stop is length-counted as a permanent blocker, so a self-clearing condition gates the task forever
 718 ready           Audit the himalaya UI tree and settle the notmuch.nvim integration contract
+730 ready           Make the Sapience capture/activation coupling seed once instead of asserting ...
+732 ready           granted_push_sets_upstream_tracking
+734 ready           Add a generic copyright-header authorship rule to the lean extension's shared...
+736 ready           Fix three stacked-series correctness defects in /slice
 ```
