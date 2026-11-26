@@ -31,7 +31,8 @@
     ],
     "rules": [
       "lean4.md",
-      "plan-compliance.md"
+      "plan-compliance.md",
+      "authorship-attribution.md"
     ],
     "context": [
       "project/lean4",

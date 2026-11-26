@@ -1,7 +1,7 @@
 # Implementation Plan: Durable Lean Authorship Attribution Rule
 
 - **Task**: 734 - Durable lean authorship attribution rule
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/734_durable_lean_authorship_attribution_rule/reports/01_lean_authorship_attribution_rule.md
@@ -156,7 +156,7 @@ No `roadmap_path` was provided in the delegation context and no `roadmap_flag` i
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Author and Register the Rule [NOT STARTED]
+### Phase 1: Author and Register the Rule [COMPLETED]
 
 **Goal**: The rule file exists in the lean extension's source store with `**/*.lean` frontmatter,
 states the threshold and the header-mutation procedure inline using placeholders only, and is
@@ -164,39 +164,41 @@ declared in `provides.rules` — both halves landing together so `check-extensio
 is never observed red at a commit boundary.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/lean/rules/plan-compliance.md` to confirm the live
+- [x] Re-read `agent-system/extensions/lean/rules/plan-compliance.md` to confirm the live
       frontmatter and `## Path Pattern` body-section convention before authoring (a sibling task
-      is active on this tree this cycle).
-- [ ] Create `agent-system/extensions/lean/rules/authorship-attribution.md` with: `---` /
+      is active on this tree this cycle). *(completed)*
+- [x] Create `agent-system/extensions/lean/rules/authorship-attribution.md` with: `---` /
       `paths: "**/*.lean"` / `---` frontmatter; an H1 title; `## Path Pattern` ("Applies to:
       `**/*.lean`"); `## Core Principle` (the `Authors:` line records contribution, the
       `Copyright (c)` line records the original copyright and is never rewritten by a later
       contribution), with a cross-reference to
-      `context/project/lean4/templates/new-file-template.md` for the full header block.
-- [ ] In the same file, write `## When an Edit Earns an Attribution` stating the threshold
+      `context/project/lean4/templates/new-file-template.md` for the full header block. *(completed)*
+- [x] In the same file, write `## When an Edit Earns an Attribution` stating the threshold
       INLINE: a change EARNS an entry when it alters a declaration, a proof, or the substance of
       a docstring; it does NOT when it is an import-list edit, a mechanical rename or
       naming-convention propagation, a lint or whitespace repair, a typo fix, a generated-file
       regeneration, or a merge of someone else's pull request. Include the one-sentence reason
       (without the threshold, a rename sweep over-attributes every file it touches, which is as
-      wrong as omission and harder to notice because it looks like diligence).
-- [ ] In the same file, write `## How to Update the Line`: leave the
+      wrong as omission and harder to notice because it looks like diligence). *(completed)*
+- [x] In the same file, write `## How to Update the Line`: leave the
       `Copyright (c) <Year> <Original Author>. All rights reserved.` line untouched; append the
       contributor to `Authors:` comma-separated with the original author first
       (`Authors: <Original Author>, <Contributor>`); make no change when the line already names
-      the current contributor.
-- [ ] In the same file, write `## Example` with a before/after `lean`-fenced header block using
-      `<Original Author>` and `<Contributor>` placeholders and a placeholder year only.
-- [ ] Self-check before the manifest edit: the file contains no real human name, no repository
+      the current contributor. *(completed)*
+- [x] In the same file, write `## Example` with a before/after `lean`-fenced header block using
+      `<Original Author>` and `<Contributor>` placeholders and a placeholder year only. *(completed)*
+- [x] Self-check before the manifest edit: the file contains no real human name, no repository
       name, and no real copyright holder — every person-or-org slot is angle-bracketed.
-- [ ] Re-read `agent-system/extensions/lean/manifest.json`, then add
+      *(completed: grep for capitalized two-word tokens found only placeholder/heading text)*
+- [x] Re-read `agent-system/extensions/lean/manifest.json`, then add
       `"authorship-attribution.md"` to `provides.rules` (currently
       `["lean4.md", "plan-compliance.md"]`), preserving the file's existing JSON formatting and
-      editing only that array.
-- [ ] Confirm the JSON still parses (`jq . agent-system/extensions/lean/manifest.json
-      >/dev/null`) and that `provides.rules` now has exactly three entries.
-- [ ] Commit both files together as one objective (atomic batch), staging the two paths
-      explicitly by name — never a directory or glob pathspec.
+      editing only that array. *(completed)*
+- [x] Confirm the JSON still parses (`jq . agent-system/extensions/lean/manifest.json
+      >/dev/null`) and that `provides.rules` now has exactly three entries. *(completed: jq parse
+      clean, three entries confirmed)*
+- [x] Commit both files together as one objective (atomic batch), staging the two paths
+      explicitly by name — never a directory or glob pathspec. *(completed)*
 
 **Timing**: 45 minutes
 

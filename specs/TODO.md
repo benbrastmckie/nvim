@@ -69,7 +69,7 @@ next_project_number: 738
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 726 [NOT STARTED] — META TASK. Source store resolved from...
-732 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET:...
+732 [PLANNING] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
 736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
@@ -94,7 +94,7 @@ next_project_number: 738
 498 [HOLD] — Replace the email preference harvest tally substrate
 522 [NOT STARTED] — Fix report/summary heading-skeleton conformance across agents
 563 [NOT STARTED] — Make the extension repo registry usable for deploy...
-734 [PLANNED] — Add a generic copyright-header authorship rule to the lean...
+734 [IMPLEMENTING] — Add a generic copyright-header authorship rule to the lean...
   └─ 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
     └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -381,7 +381,7 @@ Observed live in orchestrate session sess_1795662456_de6235 on 2026-11-26 while 
 ---
 
 ### 734. Add a generic copyright-header authorship rule to the lean extension's shared rules so the convention reaches every deploy.
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
@@ -472,7 +472,7 @@ An open prompt that displays the request body it is about to publish, demonstrat
 ---
 
 ### 732. Granted push sets upstream tracking
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
