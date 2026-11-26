@@ -259,26 +259,29 @@ and `local` would miss.
 
 ---
 
-### Phase 2: Correct the conclusion-stage contract paragraph [NOT STARTED]
+### Phase 2: Correct the conclusion-stage contract paragraph [COMPLETED]
 
 **Goal**: `context/contracts/conclusion-stage.md`'s "Milestone push/review handoff" paragraph
 describes the narrowed handoff: `review.state` only, one `/slice` line printed, no
 `/please`/`/merge`.
 
 **Tasks**:
-- [ ] Rewrite the clause at lines 418-420 (`records \`review.state: "prepared"\` plus
+- [x] Rewrite the clause at lines 418-420 (`records \`review.state: "prepared"\` plus
       \`review.ref\` as \`refs/heads/<integration branch>\` via \`state-write.sh\`, and prints the
       literal \`/please\`/\`/merge\` commands for the user to run themselves`) to say it records
       `review.state: "prepared"` via `state-write.sh` and prints one line, `` `/slice` ``, for the
-      user to run themselves.
-- [ ] Leave the rest of the paragraph intact: the non-fatal `|| true` folding, the
+      user to run themselves. *(completed)*
+- [x] Leave the rest of the paragraph intact: the non-fatal `|| true` folding, the
       `generated`-verdict-only / never-`--dry-run` conditions, the integration-branch resolution
       order, the landing-proof listing and its `ref-plumbing-landing.md` cross-reference, the
       summary-file draft, and the never-pushes/never-opens-a-PR/never-mints-a-grant sentence with
-      its R8 citation.
-- [ ] Re-read the file immediately before editing (a sibling task is dispatched this same cycle)
-      and confirm the clause still reads as above.
-- [ ] Note the resulting line-count drift for Phase 3's reconciliation (indexed at 542 today).
+      its R8 citation. *(completed)*
+- [x] Re-read the file immediately before editing (a sibling task is dispatched this same cycle)
+      and confirm the clause still reads as above. *(completed: no other writer had touched the
+      clause)*
+- [x] Note the resulting line-count drift for Phase 3's reconciliation (indexed at 542 today).
+      *(completed: rewrapped the replacement to 5 lines matching the original 5-line clause --
+      file stays at 542 lines, so no drift and no reconciliation is actually owed)*
 
 **Timing**: 0.5 hours
 

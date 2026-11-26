@@ -415,11 +415,11 @@ newest batch record listing one of the milestone's tasks, else the declared `int
 else the branch `HEAD` names), lists each done task by its own landing proof's attributed commit
 count and end commit — see `../patterns/ref-plumbing-landing.md`'s "The Landing Mechanism"
 section for how that proof is built and verified — drafts
-`specs/milestones/<id>-review-handoff.md`, records `review.state: "prepared"` plus `review.ref`
-as `refs/heads/<integration branch>` via `state-write.sh`, and prints the literal `/please`/
-`/merge` commands for the user to run themselves. It never pushes, never opens a PR/MR, and
-never mints a push grant — see `specs/decisions/branch-topology-and-landing-strategy.md`, ruling
-R8, for the full ruling this honors.
+`specs/milestones/<id>-review-handoff.md`, records `review.state: "prepared"` via
+`state-write.sh`, and prints one line, `/slice`, for the user to run themselves. It never
+pushes, never opens a PR/MR, and never mints a push grant — see
+`specs/decisions/branch-topology-and-landing-strategy.md`, ruling R8, for the full ruling this
+honors.
 
 The script's own stdout outcome block (the verdict, the `OUTCOME:` line verbatim when the
 regenerate branch ran, the commit sha or `none`, the advisory lint's findings, and the
