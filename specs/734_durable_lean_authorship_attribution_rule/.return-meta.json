@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795676325_ca0835_734",
+  "dispatch_seq": 2,
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/734_durable_lean_authorship_attribution_rule/reports/01_lean_authorship_attribution_rule.md",
+      "summary": "Confirms the lean extension's rules/ + manifest provides.rules array is the sole mechanism needed; drafts the full name-free rule text with inline threshold; flags EXTENSION.md's Rules line as an out-of-scope discretionary touch point for the planner."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "agent-system/extensions/core/scripts/check-extension-docs.sh's Rule H (check_undeclared_rules) mechanically fails if a file exists under an extension's rules/ directory but is absent from that extension's manifest.json provides.rules array -- the manifest-driven descriptor copier (loader.lua's M.copy_category, category 'rules') silently never deploys an unregistered rule to consuming repos' .claude/rules/. Rule I separately checks deployed-vs-source content drift post-deploy. A real precedent exists: core/rules/pr-prohibition.md went undeployed for a period because it was missing from provides.rules.",
+      "category": "PATTERN",
+      "source_artifact": "specs/734_durable_lean_authorship_attribution_rule/reports/01_lean_authorship_attribution_rule.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["extension-rules", "provides.rules", "check-extension-docs", "manifest-registration", "loader.lua"]
+    },
+    {
+      "content": "agent-system/extensions/*/index-entries.json only ever lists context/** paths, never rules/** -- a new **/*.lean (or any) rule file needs no index-entries.json edit, only a provides.rules manifest.json array entry.",
+      "category": "PATTERN",
+      "source_artifact": "specs/734_durable_lean_authorship_attribution_rule/reports/01_lean_authorship_attribution_rule.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["index-entries", "rules", "manifest", "extension-structure"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 734 to create implementation plan"
+}
