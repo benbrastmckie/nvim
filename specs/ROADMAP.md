@@ -7,7 +7,7 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | active | 1/6 | none |
+| [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | active | 6/6 | none |
 | [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 8/14 | prepared |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 0/10 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 9/23 | none |
@@ -24,22 +24,13 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Make the cut real: a slice is a roadmap milestone rather than a diff partition, admitted only against a work branch declared mature, built and pushed one at a time in declared roadmap order, and carrying a request body a reviewer can act on -- with a supported way back from a wrong cut.
 
-- **Progress**: active -- 1/2 batches, 1/6 tasks done -- The size sign-off landed, so the cut is dispatchable now: 710 -> 711 -> 716 -> 714 -> 715, one chain at width 1.
+- **Progress**: active -- 2/2 batches, 6/6 tasks done -- The size sign-off landed, so the cut is dispatchable now: 710 -> 711 -> 716 -> 714 -> 715, one chain at width 1.
 - **Review**: none
 - **Gate**: /slice refuses a work branch failing a state-computable maturity predicate; a slice is one milestone whose file set is its members' union minus specs/, with any other unattributable path reported as a defect; next and build --only act on one slice in roadmap array order past merged milestones; its request body derives from its milestone; and a discarded series can be abandoned locally.
 
 **Batch 1** (done) -- Declare the work branch and a maturity predicate, so the cut has an admission check at all
 
-**Batch 2** -- Invert the partition to milestone-derived, exclude specs/, then build, review and reverse a slice
-
-```
-/orchestrate 710, 711, 716, 714, 715
-711 blocked:710     Build one slice at a time, in declared roadmap order
-714 blocked:710,711,716  Derive the slice request body from its milestone
-715 blocked:711,714 Add an abandon subcommand for a discarded slice series
-716 blocked:710,711 Exclude specs/ from every slice cut so task artifacts never reach a pull request
-710 ready           Partition slices from roadmap milestones, not from the diff
-```
+**Batch 2** (done) -- Invert the partition to milestone-derived, exclude specs/, then build, review and reverse a slice
 
 <a id="milestone-m5"></a>
 ## M5: /slice: the one path from a work branch to a stack of review pull requests
@@ -168,7 +159,7 @@ Settle which paths a phase commit may drop and from which root, and land the pha
 
 ```
 /orchestrate 717
-717 blocked:704,716 Audit and consolidate the agent system's git-management surfaces   <- terminus is a plan plus edge proposals, not script edits
+717 blocked:704     Audit and consolidate the agent system's git-management surfaces   <- terminus is a plan plus edge proposals, not script edits
 ```
 
 **Batch 8** -- Declare generated paths, so a slice diff reads and its size bar counts hand-written lines
@@ -552,4 +543,14 @@ Run each batch in its own worktree off its own batch branch so concurrent dispat
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
+719 blocked:718     Install notmuch.nvim and build the notmuch data-layer adapter
+720 blocked:719     Port the preserved email UI layer onto the notmuch adapter
+721 blocked:720     Rewire the leader-m email keymaps and which-key surface
+722 blocked:721     Port retained tests, verify, and retire the himalaya tree
+725 blocked:581     Offer reviewers when /slice opens a request
+727 blocked:723,724,725  Extract the agent system's git surfaces into a git extension
+718 ready           Audit the himalaya UI tree and settle the notmuch.nvim integration contract
+723 ready           Add a --plan flag to /slice for a durable, revisable slice division
+724 ready           Make the per-slice greenness check repo-agnostic and agent-system-provided
+726 ready           populate_suite_selection_map_for_narrowing
 ```
