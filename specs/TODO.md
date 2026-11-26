@@ -4144,6 +4144,71 @@ OWNER RULING: this audit MAY DELETE suites outright, not merely optimize or demo
 Seed report: specs/586_suite_gate_cost_standing_consumer/reports/01_suite-gate-cost-audit.md
 
 SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh.
+=== AMENDMENT 2026-11-26: FOUR FINDINGS RE-DERIVED LIVE, ONE OF THEM A CHANGE IN KIND ===
+
+Re-derived this date from agent-system/extensions/core/scripts/tests/suite-cost-hints.txt and
+scripts/tests/run-all.sh, independently of the carried 2026-11-10 figures above. Two of the
+carried figures CORROBORATE within rounding and may now be treated as re-derived rather than
+carried-unverified: the hinted corpus totals 1,406,493ms across 156 hinted suites (23.4 min
+serial), and test-gate-cache-equivalence.sh accounts for 543,000ms of it (39%). The suite count
+has grown from the carried 149 to 184 test-*.sh files in core, and 220 across all extensions.
+
+(1) A CHANGE IN KIND, not degree -- the tail suite no longer merely dominates, it now returns
+NOTHING. run-all.sh dispatches every suite under a uniform RUN_ALL_SUITE_TIMEOUT_S bound of 600s
+(scripts/tests/run-all.sh, `timeout -k 5 "$RUN_ALL_SUITE_TIMEOUT_S"`). At the carried 543s,
+test-gate-cache-equivalence.sh fit inside that bound with ~57s of headroom. It no longer does: it
+was observed exceeding the bound and being killed twice independently on this date, by two
+separate dispatches, and the harness itself tags the result "1 expected, 0 NEW" via its
+known-failures.txt row. The sweep therefore now spends its single largest cost block -- a full ten
+minutes -- to obtain zero verification signal. This reframes the discrimination rule above for
+this one suite: the DELETE-vs-KEEP question is no longer only about whether a verify-deploy gate
+asserts the same property, because a suite that cannot finish inside the harness's own bound is
+asserting nothing either way. Rule explicitly on whether the remedy is to fix it, split it,
+raise or tighten its bound, or move it to a cost class the sweep does not run -- and if it is
+reclassified out of the sweep, name its new home rather than leaving it homeless.
+
+(2) PARALLELISM IS CAPPED FAR BELOW THE HOST. run-all.sh sets JOBS_CAP=4 as a fixed constant, so
+`--jobs auto` resolves to 4 on a host reporting nproc=24. The script's own header carries a
+rejected-alternatives note arguing that raising the cap "would buy nothing", explicitly derived
+against suite-cost-hints.txt's figures at the time it was written. That derivation predates the
+current profile, in which a single killed 600s suite sets the wall-clock floor regardless of job
+count -- which both weakens the case for raising the cap (Amdahl: the tail dominates) AND changes
+what the remaining ~863s of work costs at 4 jobs versus more. Re-derive the cap against measured
+evidence; do not assume either direction, and if the existing note's conclusion survives
+re-derivation, say so rather than silently leaving it unexamined.
+
+(3) A SERIAL PREFIX RUNS BEFORE THE POOL. Seven suites named in run-all.sh's
+LOAD_SENSITIVE_BASENAMES array (test-lake-build-guard.sh, test-state-write-concurrency.sh,
+test-state-write-regen-timing.sh, test-four-tier-conflict.sh, test-run-all-parallel.sh,
+test-lint-shellcheck-parallel.sh, test-gate-lock.sh) are run alone and serially BEFORE the
+parallel pool starts, regardless of --jobs, because they make timing or lock-contention
+assertions. That is a sound reason to serialize them, so this is a measurement request rather
+than a defect report: the prefix's own wall-clock contribution is not currently stated anywhere,
+so it cannot be weighed against the pool's.
+
+(4) 28 SUITES ARE SCHEDULED BLIND. suite-cost-hints.txt carries 156 entries against 184 core
+suites on disk. Scheduling order is derived from that file, so 28 suites are ordered with no cost
+data at all. Regenerate hints covering every suite; the file's own header already states it is a
+re-runnable probe output rather than a hand-curated snapshot, and that truncating it must never
+change WHICH suites run, only their order.
+
+(5) --full-sweep MULTIPLIES PER ROOT. scripts/verify-touched.sh's --full-sweep branch loops over
+every declared root, resolving each root's own run-all.sh and invoking the complete unnarrowed
+battery once per root. In a repository declaring several roots the whole cost above is paid per
+root. Note this interacts with the narrowing-data work filed separately against
+suite-selection-map.data / suite-selection-noclass.data: that work makes a TOUCHED-PATH pass
+narrower, whereas --full-sweep deliberately skips resolution entirely, so it is untouched by
+better mapping data and needs its own answer here.
+
+DELIVERABLES THIS AMENDMENT ADDS. A real timing profile captured from run-all.sh's own --timings
+output rather than from the hinted file; an explicit ruling on test-gate-cache-equivalence.sh per
+(1); a re-derivation of JOBS_CAP per (2); the serial prefix's measured cost per (3); and
+regenerated hints covering all 184 suites per (4).
+
+INVARIANT, unchanged and non-negotiable. The owner ruling above grants deletion authority; it
+does not grant coverage reduction as a way to buy wall clock. No suite may leave the battery
+merely because it is slow, and any suite reclassified out of the sweep must have its new home
+named explicitly. Converting a slow check into a silent one is the failure mode to avoid.
 
 ---
 
