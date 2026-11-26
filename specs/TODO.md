@@ -71,7 +71,7 @@ next_project_number: 730
 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
 707 [RESEARCHING] — Fix the remote-ref probe in the /please confirmation summary
-708 [RESEARCHING] — CI deploy fails because .claude-extensions.json declares...
+708 [RESEARCHED] — CI deploy fails because .claude-extensions.json declares...
 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
   └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
     └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
@@ -1222,10 +1222,11 @@ Keep the predicate at that size. It is an admission check, not a reporting surfa
 ---
 
 ### 708. CI deploy fails because .claude-extensions.json declares absolute source_dir paths
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
+- **Research**: [708_ci_absolute_source_dir_breaks_deploy/reports/01_ci-deploy-source-dir-resolution.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). NOTE THE EXCEPTION THIS RECORD CARRIES: <project-root>/.claude-extensions.json is itself a tracked, committed, repo-root declaration file, NOT part of the deploy artifact and NOT under agent-system/**; it is a legitimate direct edit target. REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
