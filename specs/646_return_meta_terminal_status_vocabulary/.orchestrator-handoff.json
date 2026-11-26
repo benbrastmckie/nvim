@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Wrote a 6-phase implementation plan adopting Option (b): a declared per-extension terminal-status registry carried on an additive top-level manifest.json key, read by new functions inside the existing return-meta-status-vocabulary.sh and consulted as a union by validate-return-meta.sh Check 2 and orchestrate-recover-outcome.sh's success arm. The canonical 8-value array and the 3-value success subset are left untouched (a new union predicate serves the recovery arm instead), and 'completed' is barred by two independent registry-independent barriers. The plan also converges the three existing workarounds (postflight grep filter, lint exclusion list, recovery-arm deferred note) and all five deferred-question comment sites onto the one mechanism. Three live premise checks held during planning: the validator's rejection of description_updated was reproduced, manifest.lua was confirmed to ignore unknown top-level manifest keys, and .claude-extensions.json declares no coupled_generated_surfaces.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/646_return_meta_terminal_status_vocabulary/plans/01_return-meta-terminal-status.md",
+      "summary": "6-phase Option (b) plan: per-extension terminal-status registry, union-consulting validator and recovery arm, workaround convergence, tests, docs, deploy."
+    }
+  ],
+  "dispatch_seq": 2
+}

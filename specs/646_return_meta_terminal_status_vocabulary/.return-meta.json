@@ -1,42 +1,22 @@
 {
-  "status": "researched",
-  "dispatch_seq": 1,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/646_return_meta_terminal_status_vocabulary/reports/01_return-meta-terminal-status.md",
-      "summary": "Confirms all four named non-canonical .return-meta.json status values are live, branched-on outcomes; recommends a declared extension-local terminal-status registration (Option b) over flat enum widening (a) or field-splitting (c)."
+      "type": "plan",
+      "path": "specs/646_return_meta_terminal_status_vocabulary/plans/01_return-meta-terminal-status.md",
+      "summary": "6-phase Option (b) plan: per-extension terminal-status registry, union-consulting validator and recovery arm, workaround convergence, tests, docs, deploy."
     }
   ],
-  "next_steps": "Run /orchestrate 646 to create an implementation plan",
   "metadata": {
     "session_id": "sess_1795699824_fb6ce0_646",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 6
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 7.5,
+    "dependency_waves": 4
   },
-  "memory_candidates": [
-    {
-      "content": "orchestrate-cycle-postflight.sh's WORK (l) return-meta schema probe deliberately filters validate-return-meta.sh's output to partial_progress-only [FAIL] lines, never branching on the aggregate exit code, specifically to avoid re-triggering Check 2 (status-vocabulary) false positives for agents with intentional non-canonical success vocabularies (legal-analysis-agent's 'consulted', slidev-assembly-agent's 'assembled', every filetypes/* vocabulary). lint-agent-contracts.sh's Check E independently maintains a parallel EXCLUDED_TERMINAL_STATUS_RELATIVE_PATHS file-exclusion list for the same reason. Any future change to the return-meta status vocabulary must update both suppression mechanisms (or replace them with the chosen registry), not just the validator's accept list.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/646_return_meta_terminal_status_vocabulary/reports/01_return-meta-terminal-status.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["return-meta-status-vocabulary", "validate-return-meta", "orchestrate-cycle-postflight", "lint-agent-contracts", "false-positive-suppression"]
-    },
-    {
-      "content": "Every agent that emits a non-canonical .return-meta.json status (description_updated, converted, consulted, assembled, and grant-agent's drafted/tracked) also bypasses update-task-status.sh's phase-shaped target_status argument entirely and writes specs/state.json's task status directly via state-write.sh. This is because none of these values correspond to a lifecycle phase name (research/plan/implement), which update-task-status.sh's enum assumes. Any widening of the return-meta vocabulary should preserve this bypass pattern rather than try to force these outcomes through update-task-status.sh.",
-      "category": "PATTERN",
-      "source_artifact": "specs/646_return_meta_terminal_status_vocabulary/reports/01_return-meta-terminal-status.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["return-meta-status", "update-task-status", "state-write", "skill-reviser", "skill-grant", "skill-slides"]
-    },
-    {
-      "content": ".orchestrator-handoff.json's status enum is already canonical-only (researched|planned|implemented|partial|blocked), independent of .return-meta.json's vocabulary. Every agent that writes both files (e.g. slidev-assembly-agent, reviser-agent) translates an extension-local .return-meta.json value down to a canonical handoff value before writing the handoff -- so the raw extension-local value is only ever exposed to orchestrate-recover-outcome.sh's is_return_meta_success_status check on the no-handoff fallback path (research phase, or a missing/crashed handoff on any phase), not on the normal dispatch path.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/646_return_meta_terminal_status_vocabulary/reports/01_return-meta-terminal-status.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["orchestrator-handoff", "return-meta-status", "orchestrate-recover-outcome", "success-statuses", "handoff-vocabulary"]
-    }
-  ]
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 646 to execute the plan",
+  "dispatch_seq": 2
 }
