@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "dispatch_seq": 20,
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Authored a 6-phase, 9-hour implementation plan for the stale command/sub-mode reference sweep. Re-derived every carried figure live: M1 (7 occurrences, 4 files), the 52-command enumeration, the /sheet duplicate basename and the lint's 332 lines all confirmed exactly; M2 understated (8 /zotero --setup occurrences across 6 files, not 4) and M3 understated (9 occurrences plus a third unaccepted flag). Ruled on Q1-Q4 and on two design points the research did not surface: a widened backticked-reference shape yields 213 candidates (114 after structural narrowing) with an open-ended false-positive tail no fixed exclusion list closes, and the keyword-only negative-context filter passes the absence-assertion class, so the plan makes narrowing structural and adds a second negative-context rule.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/684_sweep_stale_command_and_submode_references/plans/01_sweep-stale-command-references.md",
+      "summary": "Six-phase plan: flag-level acceptance with the mention-vs-accept discrimination, shape and file-type widening with a structural narrowing predicate, then M1/M2/M3 fixes in parallel, closing on a zero-finding lint run plus regeneration and redeploy."
+    }
+  ]
+}
