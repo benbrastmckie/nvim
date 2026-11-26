@@ -162,15 +162,60 @@ of these rows** — unlike every Deferred section above, this one costs the batc
 
 ### Batch Gate Stage Result
 
-(Rendered only when `batch_gate` is present on `mt_state_file` — i.e. the Batch Gate Stage's
-trigger condition fired this invocation: at least one `implement`-phase dispatch occurred,
-whether the batch held one task or many. Absent entirely on a research-only/plan-only invocation,
-which never dispatches an implementation agent. Populated from
-`mt_state_file.batch_gate` / `specs/.orchestration/.return-meta-multi-{session_id}.json`'s
-`metadata.batch_gate`. Placed immediately after `### System Defects Detected`, before
-`### Conclusion` — it fires inside Move 4 (before this template's own render completes), so it is
-rendered here, never deferred to Move 5. See `context/contracts/batch-gate-stage.md` for the full
-contract; not restated here.)
+(Placed immediately after `### System Defects Detected`, before `### Conclusion`. The Batch Gate
+Stage now launches its battery detached and returns immediately — see
+`context/contracts/batch-gate-stage.md`'s detachment-mechanics subsection — so this section's own
+gating condition is a three-way read, never a plain "present or absent" binary, evaluated in this
+precedence order:
+
+(a) **`batch_gate` present on `mt_state_file`** — the detached battery already finished and
+wrote back, whether because it ran fast enough to land before this render, or because a LATER
+invocation is reading a finished prior session's own write. Render the branch below exactly as
+specified, byte-identical, regardless of which of those two cases produced it.
+
+(b) **`batch_gate` absent AND this session's own pending marker
+(`specs/.orchestration/batch-gate-pending-<session_id>.json`) still exists** — the trigger fired
+this invocation (at least one `implement`-phase dispatch occurred) but the detached battery has
+not written back yet. Render the pending line below instead of the table branch.
+
+(c) **Neither** — the trigger never fired this invocation (a research-only/plan-only run that
+never dispatched an implementation agent). Omit this whole section, byte-identical to the
+no-implement-dispatch case this template already specifies elsewhere.
+
+These two conditions can never both be false while the battery is genuinely still live:
+`orchestrate-cycle-plan.sh` writes this session's own marker under the exact same
+`.implement_agents`-non-empty trigger `orchestrate-batch-gate.sh`'s own no-op check reads, and
+the marker is removed only at the gate script's own discharge point, immediately after
+`batch_gate` is written — so there is no window where a live battery has already removed the
+marker but not yet written the key, nor one where it has written the key but left the marker
+behind.
+
+**Branch (b) — pending render:**
+
+```
+[BATCH GATE: running detached — this invocation's own battery had not finished by report time.
+Where the result lands: this session's own log at
+specs/.orchestration/.batch-gate-<session_id>.log; a red close's per-task record at
+records/close-battery-red.jsonl on the implicated task; a [COMPLETED]-to-[PARTIAL] demotion in
+specs/state.json / TODO.md if that close implicates a task reported [COMPLETED] above; and, if
+the battery never finishes, the next invocation's own Open Close Obligations startup scan below.]
+```
+
+Every `[COMPLETED]` verdict rendered elsewhere in THIS report, under this pending branch, is
+**provisional** pending the detached battery's own close — `specs/state.json` (and the `TODO.md`
+it generates) is the authoritative source from that point forward, never the already-emitted
+report text. This is the visibility half of the decision that a task can be reported complete
+and later demoted by a red close arriving after the report (see
+`context/contracts/batch-gate-stage.md`'s own decisions subsection for the full reasoning) — it
+belongs in this renderer's own text, not only in the contract.
+
+A marker left live by a gate process that crashed rather than finishing renders exactly the same
+as a genuinely still-running one — "running detached" — until it crosses
+`BATCH_GATE_MARKER_STALE_SEC`, at which point the roster below (not this pending line) is what
+reports it as still owed to a later invocation. This section does not and cannot distinguish the
+two cases at render time; the roster below is where that distinction eventually surfaces.
+
+**Branch (a) — table render, unchanged:**
 
 [BATCH GATE: verify-deploy.sh ran once for this batch — {confirmed_count} confirmed finding(s), {attributed_count} attributed, {unattributed_count} unattributed]
 <!-- batch-gate exit={gate_exit_code} confirmed={confirmed_count} unattributed={unattributed_count} -->
@@ -257,6 +302,28 @@ startup scan (`orchestrate-cycle-plan.sh`), not silently dropped.
 | Stale Marker Session | Age (sec) | Declared Task(s) |
 |-----------------------|-----------|-------------------|
 | sess_1700000000_abc123 | 9000 | 42, 43 |
+
+**Open close obligations — startup scan sub-result** (rendered only when `mt_state_file`'s own
+`close_battery_obligations` array is non-empty; distinct from the sub-result immediately above,
+which is deliberately kept as-is. The two answer different questions and must never be
+conflated: the sub-result above is **this invocation's own fresh computation and discharge** —
+what THIS invocation's batch gate stage found and paid off, stamped onto `batch_gate.*` by
+`orchestrate-batch-gate.sh` itself. This one is the **startup scan** — what was already owed
+BEFORE this invocation's own gate ran at all, written by `orchestrate-cycle-plan.sh` at the very
+start of this invocation from `batch_gate_marker_roster`, filtered to `stale == true`. It covers
+in particular a prior session's own detached gate that never finished: that prior battery's own
+marker crossed `BATCH_GATE_MARKER_STALE_SEC` before anything discharged it, and THIS field is
+where a later invocation first reports it — the one case genuinely needing a render path, sized
+exactly to that need. Read-only at this siting —
+rendering it never removes or mutates a marker; only `orchestrate-batch-gate.sh`'s own discharge
+logic on a clean close does that, exactly as the sub-result above already documents):
+
+[OPEN CLOSE OBLIGATIONS (startup scan): {close_battery_obligations_count} stale marker(s) found
+at this invocation's own startup, before this invocation's own gate ran]
+
+| Stale Marker Session | Age (sec) | Declared Task(s) |
+|-----------------------|-----------|-------------------|
+| sess_1690000000_def456 | 14400 | 55 |
 
 ### Conclusion
 

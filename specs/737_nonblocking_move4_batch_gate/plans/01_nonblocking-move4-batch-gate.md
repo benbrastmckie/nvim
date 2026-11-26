@@ -426,7 +426,7 @@ the Scope Hypothesis above are reconciled in Phases 4 and 5 rather than left une
 
 ---
 
-### Phase 4: Three-way render discriminator and the next-invocation roster [NOT STARTED]
+### Phase 4: Three-way render discriminator and the next-invocation roster [COMPLETED]
 
 **Goal**: The consolidated output can tell "trigger never fired" from "battery still running
 detached", and a still-owed obligation from a prior session is actually rendered rather than written
@@ -434,7 +434,7 @@ to a field nothing reads.
 
 **Tasks**:
 
-- [ ] Replace the Batch Gate Stage Result section's binary gating condition ("Rendered only when
+- [x] Replace the Batch Gate Stage Result section's binary gating condition ("Rendered only when
       `batch_gate` is present on `mt_state_file`") with the three-way read, in this precedence
       order: (a) `batch_gate` present on `mt_state_file` -> render exactly as the section already
       specifies, byte-identical, covering a fast-finishing detached run or a later invocation
@@ -445,21 +445,21 @@ to a field nothing reads.
       the exact same `.implement_agents`-non-empty trigger `orchestrate-batch-gate.sh`'s own no-op
       check reads, and the marker is removed only at the gate's own discharge point after
       `batch_gate` is written, so the two can never both be absent while the battery is live.
-- [ ] Author the pending line so it names where the result will actually appear, with all four
+- [x] Author the pending line so it names where the result will actually appear, with all four
       channels, not a vague promise: the gate's own log at
       `specs/.orchestration/.batch-gate-<session_id>.log`; the implicated task's
       `records/close-battery-red.jsonl` on a red close; the `[COMPLETED]`-to-`[PARTIAL]` demotion in
       `specs/state.json` / `TODO.md`; and the next invocation's open-close-obligations roster if the
       battery never finishes.
-- [ ] State, in the pending branch's own prose, that every `[COMPLETED]` verdict in a report rendered
+- [x] State, in the pending branch's own prose, that every `[COMPLETED]` verdict in a report rendered
       under that branch is **provisional** pending the detached battery's close, and that
       `specs/state.json` is the authoritative source afterwards, not the emitted report. This is the
       visibility half of `## Decisions` item (1) and must be in the renderer's text, not only in the
       contract.
-- [ ] Note the crashed-gate case honestly: a marker left live by a dead gate renders as "running
+- [x] Note the crashed-gate case honestly: a marker left live by a dead gate renders as "running
       detached" until it crosses `BATCH_GATE_MARKER_STALE_SEC`, at which point the next invocation's
       roster reports it as still owed.
-- [ ] Add a new sub-result rendering `mt_state_file`'s `close_battery_obligations` — the roster
+- [x] Add a new sub-result rendering `mt_state_file`'s `close_battery_obligations` — the roster
       `orchestrate-cycle-plan.sh` already writes at every invocation's start from
       `batch_gate_marker_roster`, filtered to `stale == true`. Keep it explicitly distinct from the
       existing `batch_gate.close_obligations_*` sub-result: the new one is the **startup scan**
@@ -468,11 +468,11 @@ to a field nothing reads.
       computation and discharge**. Render columns matching the roster's actual shape
       (`session_id`, `age_sec`, `task_numbers`), and state that the field is read-only at that
       siting — recording never removes or mutates a marker.
-- [ ] Declare `index-entries.json` for this phase's line-count movement (see Files to modify) and
+- [x] Declare `index-entries.json` for this phase's line-count movement (see Files to modify) and
       leave its regeneration to Phase 6 — `check-extension-docs.sh` Rule R is not commit-blocking in
       this repository (no `pre-commit` hook is installed, confirmed at authoring time), so deferred
       reconciliation is sanctioned while the declaration is still owed here.
-- [ ] Run the phase's covering check and commit each green sub-step.
+- [x] Run the phase's covering check and commit each green sub-step. *(completed: test-index-entries-schema.sh 9/9, test-context-reachability.sh 15/15, both green against the source store; fresh grep confirms the template is now a close_battery_obligations reader alongside its existing writer and contract prose)*
 
 **Timing**: 1.5 hours
 
