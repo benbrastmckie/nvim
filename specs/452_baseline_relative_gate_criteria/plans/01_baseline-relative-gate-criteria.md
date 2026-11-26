@@ -279,23 +279,27 @@ own enforcement-level line.
 
 ---
 
-### Phase 2: Echo the Rule in the Plan-Format Enforcement Checklist [NOT STARTED]
+### Phase 2: Echo the Rule in the Plan-Format Enforcement Checklist [COMPLETED]
 
 **Goal**: `rules/plan-format-enforcement.md` carries the new rule as one paragraph with its
 enforcement level, matching the shape it already uses for every other plan-format
 verification-criteria rule.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/rules/plan-format-enforcement.md` immediately before
-      editing.
-- [ ] Add one paragraph immediately after the existing entry-point-rule paragraph (around lines
+- [x] Re-read `agent-system/extensions/core/rules/plan-format-enforcement.md` immediately before
+      editing. *(completed)*
+- [x] Add one paragraph immediately after the existing entry-point-rule paragraph (around lines
       52-57), in the same shape that paragraph uses: a bolded one-sentence statement of the
       obligation, then a pointer of the form "see plan-format.md's <new heading string> subsection
       under ## Verification Tiers", then a `**Current enforcement level**:` line reading advisory
-      prose only with no corresponding `scripts/validate-artifact.sh` check.
-- [ ] State both covered shapes compactly in that one sentence (standing-count gate and multi-check
+      prose only with no corresponding `scripts/validate-artifact.sh` check. *(completed: paragraph
+      landed at the file's end, immediately after the entry-point-rule paragraph, which was the
+      file's last paragraph)*
+- [x] State both covered shapes compactly in that one sentence (standing-count gate and multi-check
       aggregator) so a reader of the checklist alone is not left with only the count case.
-- [ ] Confirm no task-number reference and no record-versioning language in the added paragraph.
+      *(completed)*
+- [x] Confirm no task-number reference and no record-versioning language in the added paragraph.
+      *(completed)*
 
 **Timing**: 0.4 hours
 

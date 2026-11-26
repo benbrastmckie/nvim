@@ -55,3 +55,14 @@ check the invoked command's exit status rather than only diffing captured stdout
 baseline** — see plan-format.md's "Naming a tool's entry point in verification criteria"
 subsection under `## Verification Tiers` for the full rationale. **Current enforcement level**:
 advisory prose only, with no corresponding `scripts/validate-artifact.sh` check.
+
+**A phase's verification criterion that invokes a gate whose scope exceeds the phase's own edit
+scope, and that gate is not green at the task's starting commit, must be phrased
+baseline-relative rather than absolute** — a standing-finding-count gate takes a verdict of the
+form "no new findings relative to the recorded baseline", and a multi-check aggregator whose
+single exit code conflates independent checks takes a per-check assertion naming which
+sub-checks must pass and which is held at baseline — see plan-format.md's "Baseline-relative
+criteria for a gate that is not green at the starting commit" subsection under `## Verification
+Tiers` for the full rule, including the escape hatch for a gate that is green at the starting
+commit. **Current enforcement level**: advisory prose only, with no corresponding
+`scripts/validate-artifact.sh` check.
