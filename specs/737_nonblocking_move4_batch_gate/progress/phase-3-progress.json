@@ -1,0 +1,53 @@
+{
+  "phase": 3,
+  "phase_name": "Remove Move 4's blocking wait",
+  "started_at": "2026-11-26T05:30:00Z",
+  "last_updated": "2026-11-26T05:45:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Replace the bounded-waiter sentence with the fire-and-forget launch contract",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"]
+    },
+    {
+      "id": 2,
+      "description": "Leave Move 3's own dispatch-plan bounded waiter untouched",
+      "status": "done",
+      "files_touched": []
+    },
+    {
+      "id": 3,
+      "description": "State the plain-nohup detachment requirement and the run_in_background prohibition",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"]
+    },
+    {
+      "id": 4,
+      "description": "State the watchdog-reap boundary",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"]
+    },
+    {
+      "id": 5,
+      "description": "Remove the now-redundant separate close-status-bind step if carried in Move 4",
+      "status": "done",
+      "files_touched": []
+    },
+    {
+      "id": 6,
+      "description": "Run the phase's covering check and commit each green sub-step",
+      "status": "done",
+      "files_touched": []
+    }
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [],
+  "verification_notes": {
+    "grep_kill_0": "grep -n 'kill -0' SKILL.md shows only Move 3's dispatch-plan wait (line 113); the new batch-gate paragraph's own prose was phrased to avoid the literal substring so the grep-based criterion holds exactly.",
+    "close_status_bind_removal": "grep for 'close-status-bind'/'close_red_roster' in SKILL.md found zero occurrences before this edit -- the actual call site lives in context/contracts/batch-gate-stage.md's Executable Stage Body step 3b (Phase 5's territory), so there was nothing to remove from SKILL.md itself; the new paragraph nonetheless states that the tail call now lives solely in orchestrate-batch-gate.sh's own tail.",
+    "suites": "test-orchestrate-cycle-plan.sh: 472 passed, 0 failed. test-lint-postflight-boundary.sh: 6 passed, 0 failed (one informational WARNING about the deployed-vs-source-store staleness, expected pre-redeploy per the dispatch's VERIFY BY note; the suite's own PASS/PASS confirms it handled the staleness correctly rather than silently passing)."
+  }
+}

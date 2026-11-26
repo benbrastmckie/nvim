@@ -352,14 +352,14 @@ and the mutex and reentrancy-flag machinery it reuses is already wired and unmod
 
 ---
 
-### Phase 3: Remove Move 4's blocking wait [NOT STARTED]
+### Phase 3: Remove Move 4's blocking wait [COMPLETED]
 
 **Goal**: Move 4 returns control immediately after launching the detached gate, so the consolidated
 report is no longer gated on two full batteries finishing.
 
 **Tasks**:
 
-- [ ] In `skills/skill-orchestrate/SKILL.md`'s Move 4 batch-gate paragraph, replace the "Same
+- [x] In `skills/skill-orchestrate/SKILL.md`'s Move 4 batch-gate paragraph, replace the "Same
       nohup/pid-capture/bounded-kill-0/`timeout 600000` idiom as Move 3's dispatch-plan wait above"
       sentence with the fire-and-forget launch contract: the same `nohup bash
       .claude/scripts/orchestrate-batch-gate.sh --session "$session_id" --state-file
@@ -367,21 +367,25 @@ report is no longer gated on two full batteries finishing.
       diagnostics, and **no** `kill -0` wait of any kind. Model the wording on the same file's
       dispatch-watchdog launch, which already carries the "**Never awaited**" marker — that is the
       in-file precedent for this shape.
-- [ ] Leave Move 3's own dispatch-plan bounded waiter completely untouched. It waits on
+- [x] Leave Move 3's own dispatch-plan bounded waiter completely untouched. It waits on
       `orchestrate-cycle-plan.sh`, whose output Move 3 must read; only the gate's wait is removed.
-- [ ] State the detachment requirement explicitly in the prose rather than leaving it implicit in a
+- [x] State the detachment requirement explicitly in the prose rather than leaving it implicit in a
       shell idiom: the launch MUST be a plain foreground Bash call's `nohup ... &`, never
       `Bash(run_in_background: true)` — a harness-tracked background task's whole process tree is
       killed on `TaskStop`, while a plain backgrounded child is reparented away from the harness's
       tree within about a second and survives the orchestrating session's own exit.
-- [ ] State the reap boundary: Move 4's dispatch-watchdog reap targets only
+- [x] State the reap boundary: Move 4's dispatch-watchdog reap targets only
       `specs/.orchestration/.watchdog-pid-<session_id>` and MUST NOT kill the gate pid recorded
       alongside `$bg_log`. The gate pidfile exists for operator diagnostics, never as a reap target.
-- [ ] Remove the now-redundant separate close-status-bind step from Move 4's instructions if one is
+- [x] Remove the now-redundant separate close-status-bind step from Move 4's instructions if one is
       carried there, and point instead at the detached gate's own tail call (Phase 1). Keep Move 4's
       remaining stages — roadmap-update, watchdog reap, residue check, registry release,
-      `.return-meta-multi` write — in place and in order.
-- [ ] Run the phase's covering check and commit each green sub-step.
+      `.return-meta-multi` write — in place and in order. *(completed: confirmed by grep that
+      SKILL.md itself never named `orchestrate-close-status-bind.sh` directly — the actual call
+      site lives in `context/contracts/batch-gate-stage.md`'s Executable Stage Body step 3b,
+      which Phase 5 folds into the detached script's own tail; nothing to remove here, and the
+      new paragraph above already points at the tail call instead)*
+- [x] Run the phase's covering check and commit each green sub-step. *(completed: test-orchestrate-cycle-plan.sh 472/472, test-lint-postflight-boundary.sh 6/6, both green against the source store)*
 
 **Timing**: 1 hour
 
