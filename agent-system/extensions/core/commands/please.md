@@ -110,9 +110,48 @@ guess at what they meant.
 remote="{parsed remote}"
 ref="{parsed branch or tag}"
 git fetch "$remote" "$ref" --quiet 2>/dev/null || true
-local_sha="$(git rev-parse "$ref" 2>/dev/null || echo unknown)"
-remote_sha="$(git rev-parse "${remote}/${ref}" 2>/dev/null || echo "(does not exist on remote)")"
-commit_count="$(git rev-list --count "${remote}/${ref}..${ref}" 2>/dev/null || echo unknown)"
+local_sha="$(git rev-parse -q --verify "$ref" 2>/dev/null || echo "(local ref does not exist)")"
+if remote_sha="$(git rev-parse -q --verify "${remote}/${ref}" 2>/dev/null)"; then
+  remote_exists=1
+else
+  remote_sha="(does not exist on remote)"
+  remote_exists=0
+fi
+if [ "$remote_exists" = "1" ]; then
+  commit_count="$(git rev-list --count "${remote}/${ref}..${ref}" 2>/dev/null || echo 0)"
+  ahead_line="${commit_count} ahead of ${remote}/${ref}"
+else
+  base=""; base_label=""
+  case "$ref" in
+    slice/*/*)
+      series_id="${ref#slice/}"; series_id="${series_id%%/*}"
+      slice_id="${ref##*/}"
+      series_doc="specs/.orchestration/slices/${series_id}.json"
+      if [ -f "$series_doc" ]; then
+        base="$(jq -r --arg id "$slice_id" \
+          '.slices[]? | select(.id == $id) | .base_commit // empty' \
+          "$series_doc" 2>/dev/null | head -n1)"
+        [ -n "$base" ] && base_label="recorded slice base ${base}"
+      fi
+      ;;
+  esac
+  if [ -z "$base" ]; then
+    upstream="$(git rev-parse --abbrev-ref --symbolic-full-name "${ref}@{u}" 2>/dev/null || true)"
+    [ -z "$upstream" ] && upstream="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
+    if [ -n "$upstream" ] && git rev-parse -q --verify "$upstream" >/dev/null 2>&1; then
+      base="$(git merge-base "$ref" "$upstream" 2>/dev/null || true)"
+      [ -n "$base" ] && base_label="merge-base with ${upstream} (${base})"
+    fi
+  fi
+  if [ -n "$base" ]; then
+    commit_count="$(git rev-list --count "${base}..${ref}" 2>/dev/null || true)"
+  fi
+  if [ -n "${commit_count:-}" ]; then
+    ahead_line="new branch; ${commit_count} commit(s) since ${base_label}"
+  else
+    ahead_line="new branch; no remote history to compare"
+  fi
+fi
 ```
 
 Display:
@@ -123,7 +162,7 @@ Please Summary
 Action:       push {ref} to {remote}{ (--force-with-lease) if requested}
 Local SHA:    {local_sha}
 Remote SHA:   {remote_sha}
-Commits:      {commit_count} ahead of {remote}/{ref}
+Commits:      {ahead_line}
 ```
 
 ### STEP 3: Confirm Before Any Irreversible Step

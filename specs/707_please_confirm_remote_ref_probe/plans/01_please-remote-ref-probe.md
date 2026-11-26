@@ -1,7 +1,7 @@
 # Implementation Plan: Task #707
 
 - **Task**: 707 - Fix `/please`'s pre-push remote-SHA/ahead-count probe (STEP 2 summary snippet)
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/707_please_confirm_remote_ref_probe/reports/01_please-remote-ref-probe.md
@@ -169,7 +169,7 @@ hits is the normal case for this task type.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Correct the STEP 2 Probe Snippet in the Source Store [NOT STARTED]
+### Phase 1: Correct the STEP 2 Probe Snippet in the Source Store [COMPLETED]
 
 **Goal**: Replace the three defective probe lines and the Display template's hardcoded
 ahead-count line in `agent-system/extensions/core/commands/please.md` so that an absent remote
@@ -187,11 +187,11 @@ re-applying.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/commands/please.md` immediately before editing
-      (sibling concurrency on this shared working tree).
-- [ ] Replace the `local_sha` line with the verify form and an informative fallback:
-      `local_sha="$(git rev-parse -q --verify "$ref" 2>/dev/null || echo "(local ref does not exist)")"`.
-- [ ] Replace the `remote_sha` line with a single-call form that also records existence, so the
+- [x] Re-read `agent-system/extensions/core/commands/please.md` immediately before editing
+      (sibling concurrency on this shared working tree). *(completed)*
+- [x] Replace the `local_sha` line with the verify form and an informative fallback:
+      `local_sha="$(git rev-parse -q --verify "$ref" 2>/dev/null || echo "(local ref does not exist)")"`. *(completed)*
+- [x] Replace the `remote_sha` line with a single-call form that also records existence, so the *(completed)*
       ahead-count branch below does not re-probe and does not string-compare against the
       fallback literal:
       ```bash
@@ -202,7 +202,7 @@ re-applying.
         remote_exists=0
       fi
       ```
-- [ ] Replace the `commit_count` line with the branching form. Present-ref path keeps today's
+- [x] Replace the `commit_count` line with the branching form. Present-ref path keeps today's *(completed)*
       exact computation and wording. Absent-ref path resolves a base in three tiers — recorded
       slice `base_commit`, then merge-base against the configured upstream or the local
       integration branch, then no base — and never emits the word `unknown`:
@@ -243,17 +243,17 @@ re-applying.
         fi
       fi
       ```
-- [ ] Change the Display block's ahead-count line from
+- [x] Change the Display block's ahead-count line from
       `Commits:      {commit_count} ahead of {remote}/{ref}` to `Commits:      {ahead_line}`,
       and leave the Local SHA / Remote SHA display lines unchanged (their variable names do not
-      change).
-- [ ] Read the surrounding prose for any sentence that describes the old behaviour (an
+      change). *(completed)*
+- [x] Read the surrounding prose for any sentence that describes the old behaviour (an
       `unknown` mention, or a claim about what the Remote SHA field shows when the ref is
       absent) and correct it if present, so the body does not document behaviour it no longer
-      has.
-- [ ] Confirm no task-number reference and no record-versioning language ("previously", "no
+      has. *(completed: grep found no `unknown` mention or stale-behaviour claim in the surrounding prose; nothing to correct)*
+- [x] Confirm no task-number reference and no record-versioning language ("previously", "no
       longer", "v2", a supersession note) entered the file — the edit states the current
-      behaviour only.
+      behaviour only. *(completed: grep -n -iE for both pattern classes returned zero matches)*
 
 **Timing**: 0.75 hours
 

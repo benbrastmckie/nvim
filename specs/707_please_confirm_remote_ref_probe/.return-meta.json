@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/707_please_confirm_remote_ref_probe/plans/01_please-remote-ref-probe.md",
-      "summary": "3-phase doc-only plan correcting the /please STEP 2 remote-ref probe and new-branch ahead-count, with a dedicated both-directions probe phase and a redeploy phase declaring the __WHOLE_TREE__ sentinel."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 6,
   "metadata": {
-    "session_id": "sess_1795653152_2bccf4_707",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 2,
-    "dependency_waves": 3
-  },
-  "memory_candidates": [
-    {
-      "content": "A command substitution's `|| echo FALLBACK` fallback does not replace stdout the failing command already wrote -- it appends to it. `git rev-parse <name>` on an unresolvable ref exits 128 BUT still writes the unresolved argument to stdout, so `x=\"$(git rev-parse \"$r\" 2>/dev/null || echo MISSING)\"` captures a two-line concatenation of the argument and MISSING, not MISSING alone. Any `|| echo` fallback is only a clean substitution when the failing command is silent on stdout. For ref existence the correct form is `git rev-parse -q --verify <name>`, which prints nothing and exits non-zero when absent; it is already this codebase's idiom (slice-series.sh's ss_cmd_status) and is byte-identical to the plain form for every present ref, including an annotated tag and a diverged remote-tracking ref.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/707_please_confirm_remote_ref_probe/plans/01_please-remote-ref-probe.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["git-rev-parse", "command-substitution", "shell-fallback", "ref-existence", "verify-flag", "stdout-capture"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 707 to execute the plan",
-  "dispatch_seq": 4
+    "session_id": "sess_1795653152_2bccf4",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
