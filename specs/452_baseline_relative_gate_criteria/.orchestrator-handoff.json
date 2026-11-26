@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "dispatch_seq": 24,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a 5-phase plan adding one new ### subsection to plan-format.md, sited between the sibling entry-point rule (live at line 938, not the description's ~498) and the verification-sweep-independence rule, stating the baseline-relative criterion rule for both incident shapes (standing-count gate and multi-check aggregator), the plan-time baseline requirement with the dispatch-prose asymmetry argument, the escape hatch, and the preserved anti-vacuity constraint. Enforcement is ruled advisory prose only, so validate-artifact.sh and its test are deliberately untouched and recorded as reasoned exclusions. Propagation lands in rules/plan-format-enforcement.md (added to scope at plan time), planner-agent.md step 8, and lean/rules/plan-compliance.md, then deploys. Both repo-wide gates were measured green at starting commit 60433451c, so the plan's own criteria legitimately use the absolute form under the escape hatch it authors.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/452_baseline_relative_gate_criteria/plans/01_baseline-relative-gate-criteria.md",
+      "summary": "5-phase, 3.3-hour plan adding the baseline-relative verification-criterion rule to plan-format.md and propagating it to three pointer sites, with enforcement ruled advisory prose only."
+    }
+  ]
+}

@@ -1,32 +1,22 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795724032_e67c80_452",
-  "dispatch_seq": 17,
-  "findings_count": 9,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/452_baseline_relative_gate_criteria/reports/01_baseline-relative-gate-criteria.md",
-      "summary": "Confirms all 7 dependencies implemented (task unblocked); re-derives the current amended carried-figure convention and sibling entry-point/Verification-Tiers sections live (the dispatch's cited '447' dependency is stale by vault renumbering); locates the exact insertion point for the new baseline-relative rule and its propagation points in planner-agent.md; rules enforcement advisory-prose-only."
+      "type": "plan",
+      "path": "specs/452_baseline_relative_gate_criteria/plans/01_baseline-relative-gate-criteria.md",
+      "summary": "5-phase, 3.3-hour plan adding the baseline-relative verification-criterion rule to plan-format.md and propagating it to three pointer sites, with enforcement ruled advisory prose only."
     }
   ],
-  "next_steps": "Run /orchestrate 452 to create implementation plan",
-  "memory_candidates": [
-    {
-      "content": "report-format.md's own 'Cross-Record Decision Citation' section documents that a vault operation renumbers active task records, so a bare task number cited in an older task description can silently point at an unrelated task after the next renumbering. Confirmed in practice on task 452's dispatch: its cited dependency '447' (described as amending the carried-figure convention) was reused post-renumbering for an unrelated task, while the real amendment work landed under different numbers (358, 360, 435, 495, 459). When a dispatch cites a bare task number as a prerequisite whose content must be read/reconciled, check the live state.json dependencies array and the target convention's current text directly rather than trusting the cited number still resolves to the right record.",
-      "category": "PATTERN",
-      "source_artifact": "specs/452_baseline_relative_gate_criteria/reports/01_baseline-relative-gate-criteria.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["vault-renumbering", "stale-task-reference", "cross-record-citation", "dependency-resolution", "task-number-reuse"]
-    },
-    {
-      "content": "plan-format.md's '## Verification Tiers' section already distinguishes two different, non-substitutable responses to a gate with pre-existing failures: (1) narrowing which gates/paths run via verify-touched.sh / --only-gate / PATH_SCOPE, legitimate only for a non-final phase's own in-phase check; and (2) phrasing the pass/fail condition baseline-relative, needed when a gate MUST run at full repo scope (final phase / orchestration batch-gate close) and is not green at HEAD. Conflating these two is a drafting hazard: narrowing scope away from a gate's known-failing region is not a legitimate substitute once the full tier is owed in full.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/452_baseline_relative_gate_criteria/reports/01_baseline-relative-gate-criteria.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["verification-tiers", "baseline-relative", "gate-scoping", "full-tier-invariant", "plan-format"]
-    }
-  ]
+  "phase_count": 5,
+  "estimated_hours": 3.3,
+  "dependency_waves": [[1], [2, 3, 4], [5]],
+  "next_steps": "Run /orchestrate 452 to execute the plan",
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1795724032_e67c80_452",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 24
 }
