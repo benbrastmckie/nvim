@@ -8,16 +8,16 @@
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
-| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 10/14 | prepared |
+| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 11/14 | prepared |
 | [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 0/5 | none |
-| [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 0/2 | none |
+| [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 1/2 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 0/10 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 1/15 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 9/23 | none |
 | [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 0/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 6/22 | none |
-| [M14: Repo-specific Lean standards tooling moves into the shared extensions](#milestone-m14) | planned | 0/3 | none |
+| [M14: Repo-specific Lean standards tooling moves into the shared extensions](#milestone-m14) | planned | 1/3 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 5/8 | none |
 | [M1: Current work](#milestone-m1) | active | 10/60 | none |
 | [M3: Batch worktree isolation off a per-batch branch](#milestone-m3) | planned | - | none |
@@ -34,7 +34,7 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 
 Make /slice the single user-invoked path from a work-branch tip to a reviewable stack of pull requests on a chosen target, with an oversized slice signed off at the proposal prompt, and delete every other route to review.
 
-- **Progress**: active -- 5/6 batches, 10/14 tasks done -- Two routes still to delete and the second-repo doc-parity demo remains; the size sign-off and the CI fresh checkout landed.
+- **Progress**: active -- 5/6 batches, 11/14 tasks done -- Two routes still to delete and the second-repo doc-parity demo remains; the size sign-off and the CI fresh checkout landed.
 - **Review**: prepared on `refs/heads/master` (updated 2026-11-24)
 - **Gate**: /slice exists with check, build and status; an oversized slice is signed off at the proposal prompt; one real slice has been pushed by a typed grant and opened as a pull request on a chosen target whose CI deploys from a fresh checkout; the inference route and /merge are deleted; and the handoff, the branch docs and the operator runbook name /slice.
 
@@ -48,14 +48,14 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 
 **Batch 5** (done) -- Settle the size sign-off at the proposal prompt, where the operator judges the bar
 
-**Batch 6** -- Narrow the handoff, delete both routes it replaces, then prove doc parity in a second repo
+**Batch 6** -- Narrow the handoff, delete both routes it replaces, then prove doc parity in a second repo (1/4 done)
 
 ```
-/orchestrate 702, 703, 704, 694
-694 blocked:702,703,704  stack_pr_redeploy_and_second_repo_demo   <- acceptance is one real slice pushed and opened in a second repository, so it stays last
-703 blocked:646,702 delete_review_stack_inference_route   <- deletes the review-base inference route: builder A, the flag and its four refusals
-704 blocked:702,703 remove_merge_command   <- removes /merge, after the precondition that /slice has opened one real request is checked
-702 ready           narrow_handoff_to_print_slice   <- narrows milestone-review-handoff.sh to print /slice instead of composing the review-stack call
+/orchestrate 703, 704, 694
+694 blocked:703,704 stack_pr_redeploy_and_second_repo_demo   <- acceptance is one real slice pushed and opened in a second repository, so it stays last
+703 blocked:646     delete_review_stack_inference_route   <- deletes the review-base inference route: builder A, the flag and its four refusals
+704 blocked:703     remove_merge_command   <- removes /merge, after the precondition that /slice has opened one real request is checked
+702 done            narrow_handoff_to_print_slice
 ```
 
 <a id="milestone-m10"></a>
@@ -95,22 +95,17 @@ Close what the first real slice series had to do by hand: a correct base and dri
 
 Move /slice, /please and /tag out of the core extension on a boundary research determines surface by surface, so core keeps only the git machinery every task's own postflight commit depends on.
 
-- **Progress**: planned -- 0/2 batches, 0/2 tasks done -- The granted-push tracking fix lands first in a file this extraction moves; the extraction is research-first behind the /slice records.
+- **Progress**: planned -- 1/2 batches, 1/2 tasks done -- The granted-push tracking fix lands first in a file this extraction moves; the extraction is research-first behind the /slice records.
 - **Review**: none
 - **Gate**: Every candidate and every core-side git surface carries a move-or-stay verdict with its reason; no core file imports, sources or hard-paths an extension file; the push prohibition still applies with the extension unloaded; and deploy plus a full phase-transition commit are clean both with the extension loaded and without it.
 
-**Batch 1** -- Set upstream tracking on a granted push, in the wrapper this extraction then moves
-
-```
-/orchestrate 732
-732 ready           granted_push_sets_upstream_tracking   <- a push through /please leaves the branch with no upstream, indistinguishable from a local scratch branch
-```
+**Batch 1** (done) -- Set upstream tracking on a granted push, in the wrapper this extraction then moves
 
 **Batch 2** -- Extract the git surfaces on a researched boundary, with the unload test as the acceptance bar
 
 ```
 /orchestrate 727
-727 blocked:723,724,725,732,733  Extract the agent system's git surfaces into a git extension   <- research-first: the extraction boundary is a per-surface verdict, and the unload test is the acceptance bar
+727 blocked:723,724,725,733  Extract the agent system's git surfaces into a git extension   <- research-first: the extraction boundary is a per-surface verdict, and the unload test is the acceptance bar
 ```
 
 <a id="milestone-m8"></a>
@@ -397,22 +392,17 @@ Make a Lean plan's pinned Challenge block authorable and checkable at plan time,
 
 Move the conventions and gates proved out in cslib up into the lean extension and core, so every repository those extensions deploy into gets them without a per-repo copy.
 
-- **Progress**: planned -- 0/2 batches, 0/3 tasks done -- The authorship rule shares the lean manifest with the promotion, so it lands first; the /vet generalization closes the milestone.
+- **Progress**: planned -- 1/2 batches, 1/3 tasks done -- The authorship rule shares the lean manifest with the promotion, so it lands first; the /vet generalization closes the milestone.
 - **Review**: none
 - **Gate**: The copyright-header authorship rule ships in the lean extension's shared rules and reaches a deploy; the Mathlib lint/CI toolchain cluster is promoted out of cslib with no duplicate copy left behind; and /vet is a repo-agnostic core gate driven by repo-level declarations.
 
-**Batch 1** -- Land the authorship rule in the lean extension's shared rules, ahead of the promotion
-
-```
-/orchestrate 734
-734 ready           Add a generic copyright-header authorship rule to the lean extension's shared...   <- shares the lean manifest with the cslib promotion, so it lands first
-```
+**Batch 1** (done) -- Land the authorship rule in the lean extension's shared rules, ahead of the promotion
 
 **Batch 2** -- Promote the cslib lint/CI cluster into the lean extension, then make /vet repo-agnostic
 
 ```
 /orchestrate 728, 729
-728 blocked:530,734 Promote the Mathlib lint/CI toolchain cluster from cslib into the lean extension
+728 blocked:530     Promote the Mathlib lint/CI toolchain cluster from cslib into the lean extension
 729 blocked:728     Generalize cslib's /vet into a repo-agnostic standards-conformance gate in core
 ```
 
@@ -554,7 +544,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 
 ```
 /orchestrate 665
-665 blocked:702     Record the last dispatching orchestration batch in a displaced Previous work ...
+665 ready           Record the last dispatching orchestration batch in a displaced Previous work ...
 ```
 
 **Batch 14** -- The advisory detector for research stranded with no landing target named
