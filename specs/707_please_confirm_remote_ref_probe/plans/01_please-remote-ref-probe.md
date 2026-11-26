@@ -297,7 +297,7 @@ drift naming this file, STOP and report rather than silently claiming the shared
 
 ---
 
-### Phase 2: Demonstrate Both Directions by Live Probe [NOT STARTED]
+### Phase 2: Demonstrate Both Directions by Live Probe [COMPLETED]
 
 **Goal**: Show, with captured output rather than argument, that the corrected snippet produces
 the intended values for an absent remote ref (new branch) and leaves the present-ref path —
@@ -305,37 +305,44 @@ including the force-with-lease divergence case — unchanged.
 
 **Tasks**:
 
-- [ ] Create a disposable scratch repo under this session's scratchpad directory with a bare
+- [x] Create a disposable scratch repo under this session's scratchpad directory with a bare
       repo registered as `origin`. Seed remote-tracking refs with `git update-ref
       refs/remotes/origin/<name> <sha>`. Run no `git push` at any point, against any repository
       — `guard-git-push.sh` blocks it and a real remote is not needed for any case below.
-- [ ] Extract the corrected snippet from the edited `please.md` into a scratch shell script in
+      *(completed: no git push was run anywhere in this phase)*
+- [x] Extract the corrected snippet from the edited `please.md` into a scratch shell script in
       the scratchpad (not in the repository), substituting concrete `remote`/`ref` values for
-      the `{parsed …}` placeholders.
-- [ ] **Case (a), absent on remote, slice-shaped ref**: build a `slice/<series>/<id>` branch and
+      the `{parsed …}` placeholders. *(completed)*
+- [x] **Case (a), absent on remote, slice-shaped ref**: build a `slice/<series>/<id>` branch and
       a matching `specs/.orchestration/slices/<series>.json` carrying a `base_commit`. Confirm
       `remote_sha` is exactly `(does not exist on remote)` and `ahead_line` reports
       `new branch; N commit(s) since recorded slice base <sha>` with N the true count.
-- [ ] **Case (a2), absent on remote, ordinary branch**: a non-slice branch with no series
+      *(completed: remote_sha=[(does not exist on remote)]; ahead_line=[new branch; 2 commit(s) since recorded slice base 33957f37177ddf9fcd75689d1533e10c5522eceb]; old form captured the garbled two-line concatenation `origin/slice/seriesX/sliceA\n(does not exist on remote)`)*
+- [x] **Case (a2), absent on remote, ordinary branch**: a non-slice branch with no series
       document. Confirm the merge-base tier fires and `ahead_line` reports
       `new branch; N commit(s) since merge-base with <base> (<sha>)`.
-- [ ] **Case (a3), absent on remote, no resolvable base**: force the no-base tier (an orphan
+      *(completed: ahead_line=[new branch; 2 commit(s) since merge-base with master (33957f37177ddf9fcd75689d1533e10c5522eceb)])*
+- [x] **Case (a3), absent on remote, no resolvable base**: force the no-base tier (an orphan
       branch with no common ancestor and no upstream). Confirm `ahead_line` is
       `new branch; no remote history to compare` and that the word `unknown` appears nowhere in
-      any case's output.
-- [ ] **Case (b), present on remote, at parity and ahead-by-N**: confirm `remote_sha` resolves
+      any case's output. *(completed: ahead_line=[new branch; no remote history to compare]; `unknown` appeared in no new-path field across any of the seven cases)*
+- [x] **Case (b), present on remote, at parity and ahead-by-N**: confirm `remote_sha` resolves
       to the seeded remote SHA and `ahead_line` is `0 ahead of origin/<ref>` and
       `N ahead of origin/<ref>` respectively. Run the old and new `remote_sha` forms
       side-by-side on the same ref and confirm the captured values are identical — this is where
       `-q --verify` must be shown NOT to have changed existing behaviour.
-- [ ] **Case (b2), force-with-lease divergence**: rewind the seeded remote-tracking ref to
+      *(completed: parity gave remote_sha=[33957f37177ddf9fcd75689d1533e10c5522eceb] (old form identical) and ahead_line=[0 ahead of origin/master]; ahead-by-3 gave remote_sha=[33957f37177ddf9fcd75689d1533e10c5522eceb] (old form identical) and ahead_line=[3 ahead of origin/push-branch], old_commit_count=[3] matching exactly)*
+- [x] **Case (b2), force-with-lease divergence**: rewind the seeded remote-tracking ref to
       `HEAD~1` and confirm `remote_sha` resolves to that simulated remote tip and `ahead_line`
       reports the correct ahead count against it.
-- [ ] **Case (b3), annotated tag ref**: `/please`'s usage forms accept a tag, so probe one
+      *(completed: remote_sha=[454936ec4f14c485fa2b6ea5ce32686b07bcff36] (old form identical); ahead_line=[1 ahead of origin/push-branch], old_commit_count=[1] matching exactly)*
+- [x] **Case (b3), annotated tag ref**: `/please`'s usage forms accept a tag, so probe one
       present-tag case and confirm the old and new `remote_sha` forms agree.
-- [ ] Quote each case's literal `remote_sha` and `ahead_line` values in the handoff summary and
+      *(completed: both old and new remote_sha forms resolved to the identical dereferenced commit SHA e5978d85c43b85da3344d61e902b26449a7d917b for the present annotated tag)*
+- [x] Quote each case's literal `remote_sha` and `ahead_line` values in the handoff summary and
       the implementation summary, as the evidence the record's `VERIFY BY` clause asks for.
-- [ ] Remove the scratch repo and scratch script.
+      *(completed: see Phase 2 progress file and the implementation summary)*
+- [x] Remove the scratch repo and scratch script. *(completed: scratch directory rm -rf'd and confirmed removed)*
 
 **Timing**: 0.75 hours
 
