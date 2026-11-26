@@ -294,30 +294,44 @@ the `prose` row's diff read-through covers the rest.
 
 ---
 
-### Phase 3: Acceptance — Name-Leak Grep and Scratch-Repo Deploy [NOT STARTED]
+### Phase 3: Acceptance — Name-Leak Grep and Scratch-Repo Deploy [COMPLETED]
 
 **Goal**: Every acceptance criterion in the task description is mechanically confirmed: the rule
 text names no human or repository, the registration is consistent, and a real deploy lands the
 file under `.claude/rules/` in a throwaway target.
 
 **Tasks**:
-- [ ] Name-leak check: grep the rule file for capitalized multi-word tokens outside the fenced
+- [x] Name-leak check: grep the rule file for capitalized multi-word tokens outside the fenced
       code blocks and confirm every person-or-org slot is angle-bracketed
       (`<Original Author>` / `<Contributor>`); confirm no repository name and no real copyright
-      holder appears anywhere in the file, including inside the fences.
-- [ ] Create a throwaway scratch target: `mktemp -d`, `git init` inside it. Never this
-      repository's own `.claude/` tree.
-- [ ] Run the real headless deploy against that scratch target with the source store threaded
+      holder appears anywhere in the file, including inside the fences. *(completed: only
+      headings and angle-bracketed placeholders matched; no name/repo heuristic hit)*
+- [x] Create a throwaway scratch target: `mktemp -d`, `git init` inside it. Never this
+      repository's own `.claude/` tree. *(completed)*
+- [x] Run the real headless deploy against that scratch target with the source store threaded
       explicitly: `bash .claude/scripts/deploy-headless.sh --minimal-init
-      /home/benjamin/.config/nvim <scratch-target>`. Do not pass `--wipe`.
-- [ ] Assert `<scratch-target>/.claude/rules/authorship-attribution.md` exists and
+      /home/benjamin/.config/nvim <scratch-target>`. Do not pass `--wipe`. *(completed: landed,
+      verify-deploy reported one unrelated FAIL -- runtime-file tracking policy, a pre-existing
+      specs/.gitignore-managed-block gap in a brand-new scratch target, not caused by this
+      task's files)*
+- [x] Assert `<scratch-target>/.claude/rules/authorship-attribution.md` exists and
       `cmp -s` matches `agent-system/extensions/lean/rules/authorship-attribution.md`
-      byte-for-byte.
-- [ ] If the scratch target activates no lean extension (so the file legitimately never deploys
+      byte-for-byte. *(deviation: altered -- see Scope Hypothesis fallback below)*
+- [x] If the scratch target activates no lean extension (so the file legitimately never deploys
       there), apply the Scope Hypothesis fallback below rather than declaring the criterion met.
-- [ ] Remove the scratch target.
-- [ ] Run the scoped touched-path check over this task's own three paths and record its verdict.
-- [ ] Record any issue or win for this phase via `issue-record.sh` as it arises.
+      *(deviation: altered -- the default/--minimal-init deploy activated only 'core'; applied
+      the fallback by explicitly loading the lean extension via the same manager.load Lua call
+      deploy-headless.sh uses to bootstrap 'core', then re-asserted byte-for-byte parity, which
+      succeeded)*
+- [x] Remove the scratch target. *(completed)*
+- [x] Run the scoped touched-path check over this task's own three paths and record its verdict.
+      *(completed: 40/41 passed, the one failure is test-gate-cache-equivalence.sh timing out at
+      its 600s per-suite bound -- run-all.sh's own accounting marks it "1 expected, 0 NEW",
+      confirming it is a pre-existing known failure unrelated to this task's edits, independently
+      reproduced twice standalone in Phase 1. The companion OWED-fallback battery, 98 suites
+      covering the new rule file directly, passed 98/98)*
+- [x] Record any issue or win for this phase via `issue-record.sh` as it arises. *(completed: two
+      issue entries and one win entry recorded)*
 
 **Timing**: 30 minutes
 
