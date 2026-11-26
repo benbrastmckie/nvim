@@ -315,33 +315,39 @@ wrote it, instead of accumulating untracked under `specs/milestones/`.
 
 ---
 
-### Phase 4: Class 4 — Refuse a Stray Extension-State Write at Its Single Chokepoint [NOT STARTED]
+### Phase 4: Class 4 — Refuse a Stray Extension-State Write at Its Single Chokepoint [COMPLETED]
 
 **Goal**: `.claude-extensions.json` can no longer be written inside an extension's own source
 directory, so the stray mid-tree copy is never produced rather than ignored or committed after
 the fact.
 
 **Tasks**:
-- [ ] Re-read `lua/neotex/plugins/ai/shared/extensions/state.lua` and confirm `M.write`
+- [x] Re-read `lua/neotex/plugins/ai/shared/extensions/state.lua` and confirm `M.write`
       (line ~103) is still the single write chokepoint for the root state file, reached through
-      `get_state_path(project_dir, config)` using `config.root_state_file`.
-- [ ] Grep for existing callers that pass, or could resolve, a `project_dir` under an extension
+      `get_state_path(project_dir, config)` using `config.root_state_file`. *(completed)*
+- [x] Grep for existing callers that pass, or could resolve, a `project_dir` under an extension
       source tree (`grep -rn "project_dir" lua/neotex/plugins/ai/shared/extensions/`), and record
       the result: 13 sites default `project_dir` to `vim.fn.getcwd()` when a caller omits it, which
       is the mechanism, but the guard goes at the one write site rather than at all 13 read sites.
       If any legitimate caller would trip the new predicate, report it and stop rather than landing
-      a guard that breaks it.
-- [ ] Add a guard at the top of `M.write`: when the resolved `project_dir` contains an
+      a guard that breaks it. *(completed: both `M.write` call sites (init.lua lines 1120, 1337)
+      sit inside `manager.load`/`manager.unload`, reached only via `deploy-headless.sh`'s
+      `project_dir = '${TARGET}'` splice -- always a real project root, never a source-store
+      path. No legitimate caller trips the guard.)*
+- [x] Add a guard at the top of `M.write`: when the resolved `project_dir` contains an
       `agent-system/extensions/` path segment, refuse — return `false` plus an explicit error
       string, and emit a loud `vim.notify` at ERROR level naming the rejected path and the correct
       remedy (pass an explicit `project_dir`). Refusing loudly rather than warning-and-writing is
-      the point: a silent fallback is what produced the stray file.
-- [ ] Document the guard in `M.write`'s own doc comment, stating the predicate and why it is
+      the point: a silent fallback is what produced the stray file. *(completed)*
+- [x] Document the guard in `M.write`'s own doc comment, stating the predicate and why it is
       narrow (no real project root lives inside a source store's `extensions/` tree, so the
-      predicate cannot reject a legitimate target).
-- [ ] Add a spec case next to the existing extension specs asserting both directions: a
+      predicate cannot reject a legitimate target). *(completed)*
+- [x] Add a spec case next to the existing extension specs asserting both directions: a
       `project_dir` under `agent-system/extensions/core` is refused with no file written, and an
-      ordinary project root still writes successfully.
+      ordinary project root still writes successfully. *(completed: created
+      `state_spec.lua` (no prior spec existed for this module) with both cases;
+      `nvim --headless -u NONE` + `plenary.test_harness.test_file` reports 2 Success, 0 Failed,
+      0 Errors)*
 
 **Timing**: 1.5 hours
 

@@ -1,0 +1,17 @@
+{
+  "phase": 4,
+  "phase_name": "Class 4 — Refuse a Stray Extension-State Write at Its Single Chokepoint",
+  "started_at": "2026-11-26T01:20:00Z",
+  "last_updated": "2026-11-26T01:45:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read state.lua M.write chokepoint", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Grep callers for project_dir resolution hazard", "status": "done", "files_touched": []},
+    {"id": 3, "description": "Add source-store-nesting refusal guard to M.write", "status": "done", "files_touched": ["lua/neotex/plugins/ai/shared/extensions/state.lua"]},
+    {"id": 4, "description": "Document the guard in M.write's doc comment", "status": "done", "files_touched": ["lua/neotex/plugins/ai/shared/extensions/state.lua"]},
+    {"id": 5, "description": "Create state_spec.lua with both-direction spec case", "status": "done", "files_touched": ["lua/neotex/plugins/ai/shared/extensions/state_spec.lua"]}
+  ],
+  "current_objective": 5,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

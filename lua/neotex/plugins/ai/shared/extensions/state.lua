@@ -96,12 +96,34 @@ function M.read(project_dir, config)
 end
 
 --- Write extensions.json to target project
+---
+--- SOURCE-STORE-NESTING GUARD: refuses, loudly, when the resolved `project_dir` falls inside an
+--- extension's own source tree (any path containing an `agent-system/extensions/` segment). No
+--- real project root ever lives inside the source store's `extensions/` tree, so this predicate
+--- can only ever reject a genuinely stray write, never a legitimate target -- the defect it
+--- closes is every one of this module's ~13 call sites defaulting an omitted `project_dir` to
+--- `vim.fn.getcwd()`, which silently resolves to a source-store subdirectory whenever the
+--- caller's own cwd happens to be set there (an interactive exploration, a test run, or any
+--- other command invoked from inside `agent-system/extensions/<name>/`). Refusing loudly here,
+--- rather than warning-and-writing, is deliberate: a silent fallback write is exactly what
+--- produced the stray `.claude-extensions.json` this guard exists to prevent from recurring.
+--- See context/standards/working-tree-residue-disposition.md's Class 4 row.
 --- @param project_dir string|nil Project directory (defaults to cwd)
 --- @param state table Extension state to write
 --- @param config table Extension system configuration
---- @return boolean success True if write succeeded
+--- @return boolean success True if write succeeded (false, with an error string as the second
+---   return value, when the source-store-nesting guard refuses)
 function M.write(project_dir, state, config)
   project_dir = project_dir or vim.fn.getcwd()
+
+  if project_dir:find("agent-system/extensions/", 1, true) then
+    local err = "state.lua M.write: refused to write extensions.json into a source-store "
+      .. "extension directory (project_dir=" .. project_dir .. "). Pass an explicit, real "
+      .. "project_dir instead of relying on the cwd default."
+    vim.notify(err, vim.log.levels.ERROR)
+    return false, err
+  end
+
   local state_path = get_state_path(project_dir, config)
 
   -- The manifest now lives at project_dir root, which always exists by the
