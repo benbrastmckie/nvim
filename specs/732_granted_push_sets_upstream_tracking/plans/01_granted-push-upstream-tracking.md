@@ -301,30 +301,31 @@ necessary, note it in the phase's verification notes rather than silently wideni
 
 ---
 
-### Phase 3: State the tracking effect in /please's pre-push summary [NOT STARTED]
+### Phase 3: State the tracking effect in /please's pre-push summary [COMPLETED]
 
 **Goal**: The operator confirming a push sees, before confirming, that the branch will be left
 tracking the pushed ref — and sees the prior upstream named when it differs.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/commands/please.md` immediately before editing and
-      locate STEP 2's probe block and its `Display:` block.
-- [ ] Add an unconditional upstream probe to STEP 2's bash block, placed so it runs on both the
+- [x] Re-read `agent-system/extensions/core/commands/please.md` immediately before editing and
+      locate STEP 2's probe block and its `Display:` block. *(completed)*
+- [x] Add an unconditional upstream probe to STEP 2's bash block, placed so it runs on both the
       `remote_exists=1` and `remote_exists=0` paths. The existing `upstream` assignment cannot be
       reused: it lives inside the `remote_exists=0` branch and only when no recorded slice base
       was found, so it is unset on the common path. Use a distinctly named variable so 707's
-      `upstream` is not shadowed or reassigned.
-- [ ] Add one `Tracking:` line to the `Display:` block, below `Commits:`, stating that the branch
+      `upstream` is not shadowed or reassigned. *(completed: tracking_is_tag, tracking_prior_upstream, tracking_line)*
+- [x] Add one `Tracking:` line to the `Display:` block, below `Commits:`, stating that the branch
       will be set to track `{remote}/{ref}`, naming the prior upstream when one exists and
-      differs, and stating that a tag push sets no tracking.
-- [ ] Leave 707's `git fetch`/`local_sha`/`remote_sha`/`ahead_line` probe logic and the slice-base
+      differs, and stating that a tag push sets no tracking. *(completed)*
+- [x] Leave 707's `git fetch`/`local_sha`/`remote_sha`/`ahead_line` probe logic and the slice-base
       lookup untouched. Confirm in the diff that no line of that block appears in a hunk except
-      where the new probe is inserted.
-- [ ] Introduce no task-number reference and no record-versioning language anywhere in the file
+      where the new probe is inserted. *(completed)*
+- [x] Introduce no task-number reference and no record-versioning language anywhere in the file
       (`rules/no-task-references-in-deliverables.md`,
-      `rules/no-record-versioning-in-deliverables.md`).
-- [ ] Record issues and wins via `issue-record.sh` as they arise.
+      `rules/no-record-versioning-in-deliverables.md`). *(completed: check-task-references.sh clean)*
+- [x] Record issues and wins via `issue-record.sh` as they arise. *(completed: recorded the
+      gate-3/4 pre-redeploy drift collision as a minor, non-fatal issue)*
 
 **Timing**: 0.5 hours
 

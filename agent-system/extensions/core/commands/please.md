@@ -117,6 +117,19 @@ else
   remote_sha="(does not exist on remote)"
   remote_exists=0
 fi
+# Unconditional tracking probe -- runs on both the remote_exists=1 and remote_exists=0 paths
+# below, distinctly named so it never shadows or reassigns this step's own `upstream` variable
+# (that one is set only inside the remote_exists=0, no-slice-base branch further down).
+tracking_is_tag=0
+git show-ref --verify --quiet "refs/tags/${ref}" && tracking_is_tag=1
+tracking_prior_upstream="$(git rev-parse --abbrev-ref --symbolic-full-name "${ref}@{u}" 2>/dev/null || true)"
+if [ "$tracking_is_tag" = "1" ]; then
+  tracking_line="a tag push sets no tracking"
+elif [ -n "$tracking_prior_upstream" ] && [ "$tracking_prior_upstream" != "${remote}/${ref}" ]; then
+  tracking_line="${ref} will be repointed from tracking ${tracking_prior_upstream} to ${remote}/${ref}"
+else
+  tracking_line="${ref} will be set to track ${remote}/${ref}"
+fi
 if [ "$remote_exists" = "1" ]; then
   commit_count="$(git rev-list --count "${remote}/${ref}..${ref}" 2>/dev/null || echo 0)"
   ahead_line="${commit_count} ahead of ${remote}/${ref}"
@@ -163,6 +176,7 @@ Action:       push {ref} to {remote}{ (--force-with-lease) if requested}
 Local SHA:    {local_sha}
 Remote SHA:   {remote_sha}
 Commits:      {ahead_line}
+Tracking:     {tracking_line}
 ```
 
 ### STEP 3: Confirm Before Any Irreversible Step
