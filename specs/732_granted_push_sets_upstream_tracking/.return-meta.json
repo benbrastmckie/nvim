@@ -1,29 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/732_granted_push_sets_upstream_tracking/plans/01_granted-push-upstream-tracking.md",
-      "summary": "Four-phase plan for the residual work after an out-of-band commit already landed the post-push tracking call: settle the repoint policy as repoint-and-report plus non-fatal failure reporting, pin all VERIFY BY cases in the existing test fixture family, state the tracking effect in /please STEP 2, then redeploy and verify."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 9,
   "metadata": {
-    "session_id": "sess_1795676325_ca0835_732",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 3,
-    "dependency_waves": [[1], [2, 3], [4]]
-  },
-  "memory_candidates": [
-    {
-      "content": "When a plan dispatch's description and its research report agree on a root cause located at specific lines of a named file, git blame those exact lines before decomposing phases. A bug-fix record's defect can be closed out-of-band between the research and plan dispatches by a non-task-scoped operator commit, leaving the dispatch premise stale and the research report quoting pre-fix content. The correct response is rescoping rather than abandonment: a minimal out-of-band fix typically closes the headline symptom while leaving the record's explicitly enumerated open decisions (policy choices, operator disclosure, test coverage) entirely unaddressed, so the residual is still real and still the record's own work. Detect it by comparing the file's live content against the report's quoted snippet, then git log/blame the file to confirm the change is neither this task's own work nor a concurrent sibling's uncommitted edit before treating it as a premise change rather than a territory violation.",
-      "category": "PATTERN",
-      "source_artifact": "specs/732_granted_push_sets_upstream_tracking/plans/01_granted-push-upstream-tracking.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["premise-drift", "plan-authoring", "git-blame", "stale-research", "rescoping", "carried-figure-discipline"]
-    }
-  ],
-  "dispatch_seq": 7
+    "session_id": "sess_1795676325_ca0835",
+    "agent_type": "general-implementation-agent",
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

@@ -69,7 +69,7 @@ next_project_number: 738
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 726 [NOT STARTED] — META TASK. Source store resolved from...
-732 [PLANNED] — SOURCE STORE IS THE EDIT TARGET:...
+732 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
 736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
@@ -472,7 +472,7 @@ An open prompt that displays the request body it is about to publish, demonstrat
 ---
 
 ### 732. Granted push sets upstream tracking
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None

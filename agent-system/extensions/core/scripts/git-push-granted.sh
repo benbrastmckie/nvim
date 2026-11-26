@@ -23,6 +23,15 @@
 #   0 - push performed (grant consumed) or --revoke completed
 #   1 - usage error
 #   2 - refused: no matching grant, categorically excluded, or the push itself failed
+#
+# Tracking: a branch push (never a tag push) is left tracking the ref it was pushed to, as
+# `git push -u` would -- set via a post-push `git branch --set-upstream-to`, not a push flag, so
+# the push command the grant was minted for stays exactly what the grant verified. Policy is
+# repoint-and-report: an existing, different upstream is repointed to the new one and the
+# repoint is named on stdout; the ordinary already-tracking-the-same-ref and first-ever-push
+# cases stay quiet. A tracking failure after the push has already landed is reported on stderr
+# and is never fatal -- the push already succeeded and the grant is already consumed, so there
+# is no way to retry the whole operation as a unit.
 
 set -uo pipefail
 
@@ -112,9 +121,20 @@ fi
 
 # Track the pushed branch, as `git push -u` would, so branch-aware tools (lazygit's pull-request
 # markers among them) can resolve its remote. Set after the push, not as a push flag, so the push
-# command the grant was minted for is unchanged; never fatal.
+# command the grant was minted for is unchanged. Repoint-and-report: a different prior upstream
+# is named rather than hidden; a tracking failure is reported on stderr rather than swallowed.
+# Never fatal either way -- the push already succeeded and the grant is already consumed.
 if [ "${is_tag:-0}" != 1 ] && git show-ref --verify --quiet "refs/heads/${ref}"; then
-  git branch --set-upstream-to="${remote}/${ref}" "$ref" >/dev/null 2>&1 || true
+  prior_upstream="$(git rev-parse --abbrev-ref --symbolic-full-name "${ref}@{u}" 2>/dev/null || true)"
+  if git branch --set-upstream-to="${remote}/${ref}" "$ref" >/dev/null 2>&1; then
+    if [ -n "$prior_upstream" ] && [ "$prior_upstream" != "${remote}/${ref}" ]; then
+      echo "git-push-granted.sh: ${ref} repointed from tracking ${prior_upstream} to ${remote}/${ref}."
+    fi
+  else
+    echo "git-push-granted.sh: WARNING -- push succeeded but setting ${ref} to track" \
+      "${remote}/${ref} failed; the grant is already consumed, so set it manually with" \
+      "'git branch --set-upstream-to=${remote}/${ref} ${ref}' if needed." >&2
+  fi
 fi
 
 echo "git-push-granted.sh: pushed ${remote} ${ref} (force=${force})."

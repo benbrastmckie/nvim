@@ -1,7 +1,7 @@
 # Implementation Plan: Task #732
 
 - **Task**: 732 - Granted push sets upstream tracking
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None blocking. Shares `agent-system/extensions/core/scripts/git-push-granted.sh` with task 727 (`not_started`, which MOVES that file into a new git extension) — this record lands first per the dispatch's ordering note. Shares `agent-system/extensions/core/commands/please.md` with task 707, which is `completed`, so no live collision remains.
 - **Research Inputs**: specs/732_granted_push_sets_upstream_tracking/reports/01_granted_push_upstream_tracking.md
@@ -164,7 +164,7 @@ line announces it.
 
 ---
 
-### Phase 1: Settle the repoint and observability policy in the wrapper [NOT STARTED]
+### Phase 1: Settle the repoint and observability policy in the wrapper [COMPLETED]
 
 **Goal**: The landed tracking block becomes explicit about what it did. A repoint away from a
 different upstream is named; a tracking failure after a successful push is reported rather than
@@ -172,14 +172,14 @@ swallowed; the push path, the `is_tag` guard, and the consumed-grant invariant a
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/git-push-granted.sh` in full immediately
+- [x] Re-read `agent-system/extensions/core/scripts/git-push-granted.sh` in full immediately
       before editing, per the dispatch's concurrency note, and confirm lines 104-121 still match
-      what this plan quotes.
-- [ ] Before the `--set-upstream-to` call, capture the branch's existing upstream:
+      what this plan quotes. *(completed)*
+- [x] Before the `--set-upstream-to` call, capture the branch's existing upstream:
       `prior_upstream="$(git rev-parse --abbrev-ref --symbolic-full-name "${ref}@{u}" 2>/dev/null || true)"`.
       This is the same primitive `please.md` STEP 2 already uses, so the codebase keeps one way of
-      asking what a branch tracks.
-- [ ] Replace the `>/dev/null 2>&1 || true` suppression with three explicit outcomes, all of them
+      asking what a branch tracks. *(completed)*
+- [x] Replace the `>/dev/null 2>&1 || true` suppression with three explicit outcomes, all of them
       non-fatal:
       - success and `prior_upstream` was empty or already `${remote}/${ref}`: no extra output
         beyond the existing final `pushed ...` line (the ordinary case stays quiet);
@@ -187,18 +187,18 @@ swallowed; the push path, the `is_tag` guard, and the consumed-grant invariant a
         both the prior and the new upstream, so the repoint is visible;
       - non-zero exit: one stderr line naming the ref, the intended upstream, and the fact that
         the push itself succeeded and the grant is consumed, so the operator can run
-        `git branch --set-upstream-to` manually without re-requesting a grant.
-- [ ] Keep the `is_tag` guard and the `git show-ref --verify --quiet "refs/heads/${ref}"` guard
-      exactly as they are. Add no new ref-form guard (decision-point 4 is settled).
-- [ ] Keep the whole block strictly after the `if ! git "${PUSH_ARGS[@]}"` failure check, and
+        `git branch --set-upstream-to` manually without re-requesting a grant. *(completed)*
+- [x] Keep the `is_tag` guard and the `git show-ref --verify --quiet "refs/heads/${ref}"` guard
+      exactly as they are. Add no new ref-form guard (decision-point 4 is settled). *(completed)*
+- [x] Keep the whole block strictly after the `if ! git "${PUSH_ARGS[@]}"` failure check, and
       leave `PUSH_ARGS` (lines 104-105) and the `exit 2` failure branch byte-identical. Confirm
-      the script's final statement is still `exit 0`.
-- [ ] Extend the script's own header comment block to document the tracking behaviour and the
+      the script's final statement is still `exit 0`. *(completed)*
+- [x] Extend the script's own header comment block to document the tracking behaviour and the
       repoint-and-report policy, following this file's existing inline-design-rationale
       convention (the report's Context Extension Recommendations section rules out a new
-      `context/` file for this).
-- [ ] Record any deviation, blocker, or unusually smooth result via `issue-record.sh` as it
-      arises.
+      `context/` file for this). *(completed)*
+- [x] Record any deviation, blocker, or unusually smooth result via `issue-record.sh` as it
+      arises. *(completed: no deviations)*
 
 **Timing**: 1 hour
 
