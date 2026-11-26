@@ -1,0 +1,28 @@
+{
+  "status": "planned",
+  "task_number": 726,
+  "phase": "plan",
+  "dispatch_seq": 21,
+  "session_id": "sess_1795724032_e67c80_726",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Wrote a six-phase, 5.5-hour plan for the suite-selection declaration data. Measurement this dispatch falsified one description premise: specs/ bookkeeping paths (state.json 83 suites, TODO.md 21, .return-meta.json 20, issues.jsonl 10, metrics.jsonl 4) already resolve via the default backend's grep stratum, so only the per-task artifact subpaths are OWED, and an empty noclass lints field is mechanically inert -- no suite in the corpus reads the live specs artifact tree, so the plan creates one cheap live-corpus suite before writing the rows. Corrected figures: 192 suites (not 184), free fallback 101 (not 156); the realistic specs-only union measures 148 today and 90 after the rows, with a residual ~88-suite grep-stratum floor flagged as a non-blocking user_decision. Deliverable (b) is declined with its 24-file measured roster recorded as visible debt rather than silenced by a row; remedy (c) deferred with baseline recorded; remedy (d) implemented as a suite-side reachability line. validate-artifact.sh passes in both default and --strict mode with zero warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/726_populate_suite_selection_map_for_narrowing/plans/01_populate-suite-selection-map.md",
+      "summary": "Six-phase plan: freeze baseline; new live-corpus artifact suite; noclass rows for artifact subpaths plus commands/*.md; data-file shape suite; suite-side reachability line; deploy and measure."
+    }
+  ],
+  "user_decision": {
+    "question": "Measured this dispatch: the data-file remedy this record can deliver takes a realistic specs-only touched set from 148 suites to 90, but the residual ~88-suite floor is set by the default backend's grep stratum resolving specs/state.json to 83 of 192 suites on a coincidental literal-basename match, which no map or noclass row can reach under the first-resolved-wins order. The record's description places the resolver interface out of scope. Should a separate record be opened for grep-stratum precision (or map-row precedence), or should this record widen to include it?",
+    "options": [
+      "Open a separate record for grep-stratum precision / map-row precedence; land this record's data-file remedy as planned (148 -> 90)",
+      "Widen this record to change the resolver's precedence or the grep stratum, accepting a mechanism change its own description excludes"
+    ],
+    "recommended": "Open a separate record for grep-stratum precision / map-row precedence; land this record's data-file remedy as planned (148 -> 90)",
+    "blocking": false,
+    "obligation": "Keeps this record inside the scope its description declares while making the residual floor a visible, owned item rather than an unexplained shortfall in the after-measurement."
+  }
+}

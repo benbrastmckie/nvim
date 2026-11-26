@@ -65,7 +65,7 @@ next_project_number: 738
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-726 [PLANNING] — META TASK. Source store resolved from...
+726 [PLANNED] — META TASK. Source store resolved from...
 736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
     └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
@@ -730,11 +730,12 @@ Behind the three open `/slice` feature records (`slice_plan_flag_durable_divisio
 ---
 
 ### 726. Populate suite selection map for narrowing
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [726_populate_suite_selection_map_for_narrowing/reports/01_populate-suite-selection-map.md]
+- **Plan**: [726_populate_suite_selection_map_for_narrowing/plans/01_populate-suite-selection-map.md]
 
 **Description**: META TASK. Source store resolved from .claude-extensions.json: all edits land under agent-system/extensions/core/, never under .claude/** (a hand-authored file there is silently wiped by the next regeneration -- see rules/source-store-deploy-boundary.md). Re-derive source_dir per-extension from .extensions.<name>.source_dir rather than trusting any path quoted here, then REDEPLOY via deploy-headless.sh.
 
