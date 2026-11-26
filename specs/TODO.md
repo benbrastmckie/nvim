@@ -1960,6 +1960,7 @@ The suite green, including the static no-push / no-forge assertion and a union c
 - **Dependencies**: None
 - **Research**: [696_narrow_batch_gate_stage_verify_deploy_invocation/reports/01_narrow-batch-gate-verify-deploy.md]
 - **Plan**: [696_narrow_batch_gate_stage_verify_deploy_invocation/plans/01_narrow-batch-gate-verify-deploy.md]
+- **Summary**: [696_narrow_batch_gate_stage_verify_deploy_invocation/summaries/01_narrow-batch-gate-verify-deploy-summary.md]
 
 **Description**: Narrow the orchestration batch-gate stage's own verify-deploy invocation: gate the stage on modified_files, honor the gate cache, and bound its wall clock
 

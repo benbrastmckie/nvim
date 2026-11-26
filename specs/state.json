@@ -2059,9 +2059,15 @@
           "path": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/plans/01_narrow-batch-gate-verify-deploy.md",
           "type": "plan",
           "summary": "4-phase plan: deploy-tree predicate plus corpus-matched narrowed gate tier, internal wall-clock bound, contract amendment with rejected alternatives, redeploy and baseline-relative close."
+        },
+        {
+          "path": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/summaries/01_narrow-batch-gate-verify-deploy-summary.md",
+          "type": "summary",
+          "summary": "All 4 plan phases complete: deploy-tree-scoped narrowed gate tier, internal wall-clock bound, contract amendment, redeploy and baseline-relative close verification."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Narrowed orchestrate-batch-gate.sh's shared verify-deploy invocation to a single corpus-matched gate (--only-gate 10) on a batch that does not touch the deploy tree, added an internal BATCH_GATE_BATTERY_TIMEOUT_SEC wall-clock bound on each Capture/Confirm snapshot, amended context/contracts/batch-gate-stage.md to agree with the landed code and record the three rejected alternatives, and redeployed with a clean baseline-relative close (test-gate-lock.sh 27/27 green, test-lint-unit-integration-boundary.sh unchanged at 14 passed/1 failed/4 pre-existing violations)."
     },
     {
       "project_number": 694,

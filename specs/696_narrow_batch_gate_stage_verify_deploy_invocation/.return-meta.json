@@ -22,14 +22,26 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/summaries/01_narrow-batch-gate-verify-deploy-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["timeout", "export -f", "bash-function-bound", "read-d-heredoc", "set-e"]
+      "suggested_keywords": [
+        "timeout",
+        "export -f",
+        "bash-function-bound",
+        "read-d-heredoc",
+        "set-e"
+      ]
     },
     {
       "content": "When a findings-pipeline intersects two snapshots by exact line match to distinguish a real (reproducing) finding from a flaky one (e.g. deploy_baseline_confirm_new_findings's comm -12), any SYNTHESIZED finding line (a timeout, a sentinel, an unusable-command marker) must be label-independent across the two calls that might each produce it -- a label-varying line (e.g. naming 'Capture' vs 'Confirm') will never match itself and gets silently dropped as flaky instead of staying blocking. Keep call-specific detail in a stderr notice, never in the FINDING line's own text.",
       "category": "PATTERN",
       "source_artifact": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/summaries/01_narrow-batch-gate-verify-deploy-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["findings-pipeline", "flaky-confirmation", "exact-line-match", "synthesized-finding", "label-independence"]
+      "suggested_keywords": [
+        "findings-pipeline",
+        "flaky-confirmation",
+        "exact-line-match",
+        "synthesized-finding",
+        "label-independence"
+      ]
     }
   ],
   "sapience_notes": [
@@ -86,8 +98,14 @@
     "session_id": "sess_1795699824_fb6ce0",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }
