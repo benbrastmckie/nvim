@@ -293,9 +293,15 @@
           "path": "specs/734_durable_lean_authorship_attribution_rule/plans/01_authorship-attribution-rule.md",
           "type": "plan",
           "summary": "Three-phase plan for the rule file, its manifest registration, the EXTENSION.md Rules-line correction, and the acceptance checks."
+        },
+        {
+          "path": "specs/734_durable_lean_authorship_attribution_rule/summaries/01_authorship-attribution-rule-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all three phases, verification results, and the one plan deviation (Scope Hypothesis fallback in Phase 3)."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added agent-system/extensions/lean/rules/authorship-attribution.md (new **/*.lean rule stating the copyright-header Authors: maintenance convention with an inline earns/does-not-earn threshold, placeholder-only), registered it in manifest.json's provides.rules, and corrected EXTENSION.md's stale two-rule Rules summary line. Name-leak grep returned nothing and a real scratch-repo deploy landed the file byte-for-byte after explicitly loading the lean extension (Scope Hypothesis fallback, since a fresh target's default deploy activates only core)."
     },
     {
       "project_number": 733,

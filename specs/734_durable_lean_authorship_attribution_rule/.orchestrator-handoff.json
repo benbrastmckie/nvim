@@ -1,16 +1,21 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a three-phase implementation plan for the durable lean authorship-attribution rule. Phase 1 is an atomic-batch pairing of the new rules/authorship-attribution.md source-store file with its provides.rules manifest entry, so check-extension-docs.sh Rule H is never observed red at a commit boundary. Phase 2 is a deliberate, isolated minimal scope exception correcting EXTENSION.md's 'Rules (both apply...)' line, which becomes factually false once a third rule exists. Phase 3 discharges the task's acceptance criteria: the name-leak grep and a headless deploy into a throwaway scratch repository. Plan validates with 0 warnings in default and strict mode.",
+  "summary": "Implemented all three plan phases: authored agent-system/extensions/lean/rules/authorship-attribution.md (new **/*.lean rule, inline threshold, placeholder-only) and registered it in manifest.json's provides.rules; corrected EXTENSION.md's stale 'both apply' Rules summary line to name all three rules; and mechanically confirmed the name-leak grep (clean) and a real scratch-repo headless deploy (byte-for-byte parity, via the Scope Hypothesis fallback of explicitly loading the lean extension since a fresh scratch target's default deploy activates only core). The only verification failure observed across all three phases (test-gate-cache-equivalence.sh timing out at its 600s per-suite bound) is run-all.sh's own tracked '1 expected, 0 NEW' failure, confirmed pre-existing and unrelated via two independent standalone re-runs.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/734_durable_lean_authorship_attribution_rule/plans/01_authorship-attribution-rule.md",
-      "summary": "Three-phase plan for the rule file, its manifest registration, the EXTENSION.md Rules-line correction, and the acceptance checks."
+      "type": "summary",
+      "path": "specs/734_durable_lean_authorship_attribution_rule/summaries/01_authorship-attribution-rule-summary.md",
+      "summary": "Implementation summary covering all three phases, verification results, and the one plan deviation (Scope Hypothesis fallback in Phase 3)."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/734_durable_lean_authorship_attribution_rule/handoffs/phase-3-handoff-20261126T013000Z.md",
+      "summary": "Final phase-end handoff confirming all phases complete and all acceptance criteria discharged."
     }
   ],
-  "dispatch_seq": 4,
-  "phase": "plan"
+  "dispatch_seq": 8,
+  "phase": "implement"
 }

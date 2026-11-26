@@ -387,6 +387,7 @@ Observed live in orchestrate session sess_1795662456_de6235 on 2026-11-26 while 
 - **Dependencies**: None
 - **Research**: [734_durable_lean_authorship_attribution_rule/reports/01_lean_authorship_attribution_rule.md]
 - **Plan**: [734_durable_lean_authorship_attribution_rule/plans/01_authorship-attribution-rule.md]
+- **Summary**: [734_durable_lean_authorship_attribution_rule/summaries/01_authorship-attribution-rule-summary.md]
 
 **Description**: SOURCE STORE TASK. Edit target: `agent-system/extensions/lean/rules/authorship-attribution.md` (new file) plus the `provides.rules` array in `agent-system/extensions/lean/manifest.json`, both in this repository.
 
