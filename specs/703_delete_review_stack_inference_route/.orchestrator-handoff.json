@@ -1,17 +1,22 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Wrote a 4-phase implementation plan for deleting the review-stack inference route: delete the script and its suite plus their three registry rows (Phase 1), remove the review_base declaration surface and the review-stack runtime-files row (Phase 2), re-point both ref-plumbing citations to slice-series.sh's ss_cmd_build and correct the stale handoff paragraph (Phase 3), then regenerate line counts, verify and redeploy (Phase 4). Every carried figure in the description re-measured exact; the research's 12-file correction to the description's 11 is re-confirmed. One scope consequence neither the ruling nor the research named is handled inside Phase 2: deleting the review-stack Class Table row leaves the adjacent slice-series row with two dangling cross-references to it.",
+  "status": "implemented",
+  "phase": "implement",
+  "summary": "Completed all 4 implementation phases: deleted review-stack-prepare.sh, its test suite, and their three registry rows; removed the whole review_base declaration surface and the review-stack runtime-files class-table row (repairing the adjacent slice-series row's dangling cross-references inline); re-pointed both ref-plumbing citations to scripts/slice-series.sh's ss_cmd_build() and corrected the stale Milestone Completion paragraph to match the live milestone-review-handoff.sh; regenerated index-entries.json line counts and redeployed. The default deploy-headless.sh resync is additive-only and left both deleted scripts as gate-13 orphans in .claude/ -- removed them directly (the documented, sanctioned remedy for narrow drift) and re-deployed to RESULT=landed_verify_clean, 41/41 checks.",
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/703_delete_review_stack_inference_route/plans/01_delete-review-stack-route.md",
-      "summary": "4-phase plan (2.5h) deleting review-stack-prepare.sh, its suite, three registry rows, the review_base declaration surface, and re-pointing two ref-plumbing citations to slice-series.sh, closing with line-count regeneration and redeploy."
+      "summary": "4-phase plan, all phases [COMPLETED]."
+    },
+    {
+      "type": "summary",
+      "path": "specs/703_delete_review_stack_inference_route/summaries/01_delete-review-stack-route-summary.md",
+      "summary": "Implementation summary covering all 4 phases, the plan deviation in Phase 4's redeploy step, and verification results."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 4,
   "phases_total": 4,
   "blockers": [],
-  "next_action_hint": "Dispatch the implement phase against plans/01_delete-review-stack-route.md; Phase 1 begins with the two git rm deletions and the three registry-row removals.",
-  "dispatch_seq": 5
+  "next_action_hint": "Task complete; no further action needed. Two pre-existing, unrelated test failures (test-gate-cache-equivalence.sh EXPECTED; test-lint-unit-integration-boundary.sh's 4-suite live-corpus gap) were observed and logged via issue-record.sh but are out of this task's file_scope.",
+  "dispatch_seq": 7
 }

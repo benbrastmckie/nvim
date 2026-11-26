@@ -1,10 +1,99 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 7,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/703_delete_review_stack_inference_route/summaries/01_delete-review-stack-route-summary.md",
+      "summary": "All 4 phases completed: deleted review-stack-prepare.sh and its suite plus three registry rows, removed the review_base declaration surface, re-pointed two ref-plumbing citations to slice-series.sh, regenerated line counts, and redeployed to a clean verify with both deleted files absent from .claude/."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Deleted the review-stack inference route (script, suite, registry rows, review_base declaration surface) from the source store, re-pointed the kept ref-plumbing technique to scripts/slice-series.sh, regenerated line counts, and redeployed to a clean verify with both deleted files confirmed absent from .claude/."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/review-stack-prepare.sh",
+    "agent-system/extensions/core/scripts/tests/test-review-stack-prepare.sh",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/context/patterns/ref-plumbing-landing.md",
+    "agent-system/extensions/core/context/standards/git-workflow-narrative.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "deploy-headless.sh's default resync mode is additive-only by design (context/patterns/deploy-orphan-detection.md): it never deletes a deployed .claude/ file whose source-store counterpart was removed. Deleting a source-store script and redeploying still leaves it physically present in .claude/, and verify-deploy.sh gate 13 (whole-tree orphan detection) correctly fails on it. The sanctioned remedy for a narrow, known set of orphans (not broad drift) is targeted `rm` of the specific orphan paths directly in the gitignored .claude/ tree, followed by a normal (non---wipe) redeploy to re-confirm clean -- reserve the destructive `--wipe` regenerate for drift too broad to resolve file-by-file.",
+      "category": "PATTERN",
+      "source_artifact": "specs/703_delete_review_stack_inference_route/summaries/01_delete-review-stack-route-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["deploy-headless", "orphan-detection", "verify-deploy", "gate-13", "source-store-deletion"]
+    },
+    {
+      "content": "scripts/verify-touched.sh accepts explicit touched-path arguments (PATH...) that override its default derive-from-working-tree-plus-committed-diff behavior. When operating inside a shared working tree during a concurrent multi-task /orchestrate batch (many uncommitted sibling-task edits present simultaneously), passing each phase's own declared file paths explicitly keeps the resolved suite set scoped to that phase's actual blast radius instead of pulling in every sibling's unrelated changes via the default dirty-tree derivation.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/703_delete_review_stack_inference_route/summaries/01_delete-review-stack-route-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched", "multi-task-batch", "scoped-verification", "shared-working-tree"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "deploy-headless.sh default resync mode",
+      "value": "Additive-only by design: never deletes a deployed .claude/ file whose source-store counterpart was removed. A source-store script deletion requires either targeted rm of the known orphan paths in the gitignored .claude/ tree, or a full --wipe regenerate for broad drift, before gate 13 (orphan detection) in verify-deploy.sh will pass clean.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "context/patterns/deploy-orphan-detection.md"
+    },
+    {
+      "subject": "scripts/verify-touched.sh",
+      "value": "Accepts explicit PATH... arguments that override its default working-tree-derived touched-path set, letting a caller scope verification to known paths rather than the whole dirty tree -- essential inside a concurrent multi-task /orchestrate batch where many sibling tasks' uncommitted edits coexist in the same working tree.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "scripts/milestone-review-handoff.sh",
+      "value": "Records only review.state and review.updated (no review.ref field at all), and prints a single literal /slice line for the user to run -- never /please or /merge. It never mints a push grant and never calls git push, gh, or glab.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/milestone-review-handoff.sh"
+    },
+    {
+      "subject": "scripts/slice-series.sh ss_cmd_build()",
+      "value": "Implements the git commit-tree + three-argument compare-and-swap git update-ref idiom for slice refs: builds the slice's tree via ss_overlay_slice_tree() (overlaying each path-set diff onto the parent commit's tree via a scratch index), constructs the commit with git commit-tree, then advances refs/heads/slice/<series_id>/<id> with a compare-and-swap git update-ref, refusing (ref_compare_and_swap_conflict, exit 30) if the ref moved concurrently.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/slice-series.sh"
+    },
+    {
+      "subject": "review-stack-prepare.sh deletion and the restack backlog match",
+      "value": "Deleting review-stack-prepare.sh (all four subcommands, including its restack subcommand) is expected to surface a backlog/proposal-audit match against a prior record that removed the restack-specific behavior. That match is the reversal of an already-closed deliverable, not a duplicate -- the whole script, restack included, is now gone.",
+      "predicate": "finding is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "specs/703_delete_review_stack_inference_route/plans/01_delete-review-stack-route.md"
+    },
+    {
+      "subject": "test-lint-state-writer-boundary.sh under concurrent multi-task load",
+      "value": "Observed one transient failure ('--verbose did not name the read-only-open EXEMPT reason for the no-mode case') inside a heavy ~55-suite verify-touched.sh battery running concurrently with several other /orchestrate sibling dispatches' own test batteries on the same machine. An isolated re-run passed 28/28, and a full retry of the same battery passed its 98-suite OWED fallback 98/0 -- confirmed as a CPU-contention flake, not a real regression, under this kind of concurrent batch load.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-state-writer-boundary.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795699824_fb6ce0",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }
