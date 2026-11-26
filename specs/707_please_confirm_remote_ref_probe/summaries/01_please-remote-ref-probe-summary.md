@@ -1,26 +1,25 @@
 # Implementation Summary: Task #707
 
 - **Task**: 707 - Fix `/please`'s pre-push remote-SHA/ahead-count probe (STEP 2 summary snippet)
-- **Status**: [IN PROGRESS]
+- **Status**: [COMPLETED]
 - **Started**: 2026-11-26T01:04:26Z
-- **Completed**: (not yet — Phase 3 pending)
-- **Effort**: ~1.5 hours of the planned 2 hours
+- **Completed**: 2026-11-26T03:58:00Z
+- **Effort**: ~2.25 hours (plan estimated 2 hours; Phase 3 spanned two dispatches due to a
+  sibling-concurrency blocker)
 - **Dependencies**: None
 - **Artifacts**: plans/01_please-remote-ref-probe.md
 - **Standards**: summary-format.md, status-markers.md, artifact-management.md, tasks.md
 
 ## Overview
 
-Phases 1 and 2 of the 3-phase plan are complete. The defective STEP 2 probe snippet in
-`agent-system/extensions/core/commands/please.md` was corrected (absent-remote-ref now shows a
-clean `(does not exist on remote)` instead of a garbled two-line concatenation, and the
-commits-ahead figure now reports a true, labelled new-branch count instead of the bare word
-`unknown`), and both directions were demonstrated by live probe in a disposable scratch repo
-with captured literal output for all seven cases. Phase 3 (redeploy and close) could not run
-safely this dispatch: its own pre-deploy territory check found sibling task 708 actively
-editing `deploy-headless.sh` — the exact script Phase 3 must invoke — right now, on this same
-shared working tree. Per the plan's own Risk table and the dispatch's concurrency contract, the
-dispatch stopped rather than deploying over that in-flight edit.
+The defective STEP 2 probe snippet in `agent-system/extensions/core/commands/please.md` was
+corrected: the absent-remote-ref case now shows a clean `(does not exist on remote)` instead of
+a garbled two-line concatenation, and the commits-ahead figure now reports a true, labelled
+new-branch count instead of the bare word `unknown`. Both directions (absent-ref and
+present-ref, including force-with-lease and a tag) were demonstrated by live probe in a
+disposable scratch repo with captured literal output for all seven cases. The extension was
+redeployed and the deployed mirror, touched-path suite battery, line-count check, and Gate 4
+doc/task-reference check were all confirmed clean. No `git push` was executed at any point.
 
 ## What Changed
 
@@ -29,50 +28,68 @@ dispatch stopped rather than deploying over that in-flight edit.
   absent-ref ahead-count computation (recorded slice `base_commit`, then merge-base, then an
   explicit no-comparable-history line); the Display block's ahead-count line now renders
   `{ahead_line}` instead of the old hardcoded template. Committed in `94af4f79b`.
-- `specs/707_please_confirm_remote_ref_probe/plans/01_please-remote-ref-probe.md` — Phase 1 and
-  Phase 2 checklists checked off with completion annotations quoting captured probe values;
-  Phase 3's first checklist item annotated with the deviation that blocked the rest of the
-  phase. Phase headings: Phase 1 `[COMPLETED]`, Phase 2 `[COMPLETED]`, Phase 3 `[PARTIAL]`.
+- `.claude/commands/please.md` (deployed mirror, gitignored deploy artifact) — regenerated via
+  `deploy-headless.sh` to carry the corrected snippet; confirmed byte-identical to the source
+  store via `diff`.
+- `specs/707_please_confirm_remote_ref_probe/plans/01_please-remote-ref-probe.md` — all three
+  phases' checklists checked off with completion annotations quoting captured probe values and
+  verification output; all phase headings `[COMPLETED]`; the `## Testing & Validation` section's
+  nine checklist items all checked off with evidence annotations.
 - Progress files and phase-end handoffs for all three phases under
   `specs/707_please_confirm_remote_ref_probe/progress/` and `.../handoffs/`.
-- One issue row recorded in `specs/707_please_confirm_remote_ref_probe/issues.jsonl`
-  (`--class territory --severity costly`) documenting the Phase 3 blocker.
-- No deployed-tree (`.claude/**`) content has changed yet — Phase 3's redeploy is what was
-  deferred, so `.claude/commands/please.md` still reflects the pre-fix snippet until that step
-  runs.
+- Two issue rows recorded in `specs/707_please_confirm_remote_ref_probe/issues.jsonl`: one
+  (`--class territory --severity costly`) documenting the dispatch-seq-6 Phase 3 blocker on
+  sibling task 708, and one (`--class "test flake" --severity minor`) documenting a transient
+  `verify-touched.sh` single-run failure attributed to concurrent-dispatch state-writer noise
+  on this shared tree.
 
 ## Decisions
 
 - Phase 1 and Phase 2 applied the plan's prescribed text verbatim; no implementation-time
   deviation in either phase.
-- Phase 3 was closed `[PARTIAL]` rather than retried with a short sleep-and-recheck loop: task
-  708's own `.lock/holder.json` showed a live heartbeat and its `.return-meta.json` reported
-  `status: "in_progress"` at the whole-task level (not a fleeting single-file write), so a
-  short wait inside this dispatch was judged unlikely to resolve reliably, and no sanctioned
-  bounded-poll mechanism exists for a sibling dispatch this agent did not itself launch.
+- At dispatch-seq 6, Phase 3 was closed `[PARTIAL]` rather than retried with a sleep-and-recheck
+  loop: sibling task 708's `.lock/holder.json` showed a live heartbeat and its
+  `.return-meta.json` reported `status: "in_progress"` at the whole-task level, and no
+  sanctioned bounded-poll mechanism exists for a sibling dispatch this agent did not itself
+  launch.
+- At this dispatch (seq 9), the exact same territory check was re-run before proceeding (per the
+  Phase 3 handoff's own instruction not to assume the earlier observation was still accurate):
+  task 708's lock was released, its status was `implemented`, and `deploy-headless.sh` was
+  clean — so the redeploy proceeded.
+- A single-run `verify-touched.sh` failure (`test-lint-state-writer-boundary.sh`, flagged NEW)
+  was diagnosed as transient rather than a real regression, confirmed by running that suite
+  alone (28/28 passed) and a second full `verify-touched.sh` pass (98 passed, 0 failed) —
+  consistent with the known limitation that this script's no-args touched-path derivation can
+  sweep in sibling dispatches' uncommitted changes on a shared working tree.
+- No independent full `verify-deploy.sh` battery was run beyond what `deploy-headless.sh`
+  itself runs as part of the redeploy, per this dispatch's Batch Gate Deferral directive; the
+  complete gate set is deferred to the batch-level close.
 
 ## Plan Deviations
 
-- **Phase 3, Task 1** ("pre-deploy territory check") executed exactly as written, and its own
-  stated STOP-and-report branch fired: `agent-system/extensions/core/scripts/deploy-headless.sh`
-  was found uncommitted-modified with a filesystem mtime after this dispatch's own
-  `dispatch_start_ts`, and sibling task 708's lock/heartbeat confirmed it is live and holds that
-  exact file in its declared scope.
-- **Phase 3, Tasks 2-7** (redeploy, post-deploy diff/verify, `verify-touched.sh`,
-  `generate-context-line-counts.sh --check`, `check-task-references.sh --quiet`, gate-deferral
-  note, final commit) deferred as a consequence — each depends on the redeploy in Task 2.
+- **Phase 3, Task 2** ("Redeploy with the bounded-wait idiom") was deferred at dispatch-seq 6
+  (sibling task 708 actively editing `deploy-headless.sh`) and completed at dispatch-seq 9 once
+  the blocker cleared. See `progress/phase-3-progress.json`'s `deviations` array.
+- No other deviations. All plan-prescribed checks and probe cases were executed exactly as
+  written.
 
 ## Verification
 
 - Build: N/A (doc-only change to a prose command file; no build step exists)
-- Tests: N/A for Phase 1/2 (no automated suite covers `commands/*.md` prose per the plan's own
-  tier justification); Phase 1's gate subset (`verify-deploy.sh --skip-slow --only-gate 3,4`)
-  passed clean, and `generate-context-line-counts.sh --check` reported 608/608 exact with no
-  drift. Phase 3's `full`-tier verification (deploy/diff/`verify-touched.sh`/line-count/
-  task-reference checks) has not yet run.
-- Files verified: Yes for Phase 1's edit (diff read-through confirmed every changed hunk lies
-  inside STEP 2's fenced bash block or Display block, and the present-ref computation/wording
-  is byte-identical to before).
+- Tests: Phase 1's gate subset (`verify-deploy.sh --skip-slow --only-gate 3,4`) passed clean at
+  implementation time; Phase 3's `full`-tier verification ran: `deploy-headless.sh` ->
+  `RESULT=landed_verify_clean` (41 checks, 0 failures); `diff .claude/commands/please.md
+  agent-system/extensions/core/commands/please.md` empty; `verify-touched.sh
+  agent-system/extensions/core/commands/please.md` -> 98 passed, 0 failed (after the transient
+  flake noted above); `generate-context-line-counts.sh --check` -> 608/608 exact, 0 mismatch, 0
+  missing; `check-task-references.sh --quiet` -> exit 0, `PASS: 0 unexempted task-reference
+  occurrences` (confirmed as Gate 4 via `verify-deploy.sh`'s `gate4_run`, matching the figure
+  carried from research).
+- Files verified: Yes. Phase 1's edit was confirmed hunk-by-hunk to lie entirely inside STEP 2's
+  fenced bash block or the Display block, with the present-ref computation/wording
+  byte-identical to before. Phase 3's deploy confirmed the deployed mirror matches the source
+  store exactly.
+- No `git push` was executed at any point in any phase.
 
 ### Phase 2 probe evidence (literal captured values)
 
@@ -95,25 +112,17 @@ dispatch stopped rather than deploying over that in-flight edit.
 
 ## Impacts
 
-- Once Phase 3 completes, operators running `/please push <remote> <ref>` against a new branch
-  (most commonly a freshly built `/slice` ref) will see a true, labelled new-branch ahead-count
-  instead of the word `unknown`, and a clean absent-ref fallback instead of a meaningless SHA —
-  directly addressing the live-observed operator-facing defect this task records.
-- Until Phase 3's redeploy runs, the deployed `.claude/commands/please.md` mirror still carries
-  the pre-fix snippet; the source-store fix is correct and committed but not yet live for an
-  operator invoking `/please`.
+- Operators running `/please push <remote> <ref>` against a new branch (most commonly a freshly
+  built `/slice` ref) now see a true, labelled new-branch ahead-count instead of the word
+  `unknown`, and a clean absent-ref fallback instead of a meaningless SHA — directly addressing
+  the live-observed operator-facing defect this task records.
+- The deployed `.claude/commands/please.md` mirror now carries the corrected snippet; the fix is
+  live for any operator invoking `/please`.
 
 ## Follow-ups
 
-- Resume Phase 3: re-run the pre-deploy territory check
-  (`git status --short -- agent-system/extensions/core/scripts/deploy-headless.sh
-  .claude-extensions.json`; `git log --oneline -3`; check task 708's lock/status) once sibling
-  task 708 is no longer `in_progress`, then redeploy with the bounded-wait idiom, confirm the
-  deployed mirror matches the source store, run `verify-touched.sh`,
-  `generate-context-line-counts.sh --check`, and `check-task-references.sh --quiet`, record the
-  full gate set as deferred to the batch close, and commit.
-- The complete gate set for this batch still runs once at the orchestration close, per the
-  Batch Gate Deferral directive; this task's own `modified_files` attribute to that run.
+- None. The complete gate set for this batch still runs once at the orchestration close, per
+  the Batch Gate Deferral directive; this task's own `modified_files` attribute to that run.
 
 ## References
 
