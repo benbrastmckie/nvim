@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a 4-phase, 4.5-hour plan closing both defects on the orchestrate cycle-postflight detect-and-record surface. Item 1 is fixed by deferring the stale/dispatch_seq-mismatch HANDOFF_STALE_OR_ABSENT record until orchestrate-recover-outcome.sh has run and failed, mirroring the already-correct absent-handoff arm. Item 2 is fixed by an additive --attributed-path-fallback flag on system-defect-record.sh wired into the three --dispatched-agent-only call sites, plus unmasking the 2>/dev/null on all eleven recorder invocations. All four dispatch-flagged carried figures were re-derived; one (the addendum's '--dispatched-agent can never resolve' premise) is falsified and the plan was rescoped to the narrower real gap.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/plans/01_handoff-staleness-and-defect-recording.md",
+      "summary": "4-phase plan: recorder attribution-fallback flag, deferred stale-handoff recording, call-site wiring plus stderr unmasking, and the record-after-recovery principle documented."
+    }
+  ],
+  "dispatch_seq": 26
+}

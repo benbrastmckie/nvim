@@ -1,41 +1,29 @@
 {
-  "status": "researched",
-  "dispatch_seq": 19,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/reports/01_handoff_staleness_and_missing_defect_record.md",
-      "summary": "Re-derives item 1/item 2 evidence against this repo's own specs/events.jsonl (dispatch's cited task numbers and zero-record claim do not reproduce), isolates item 1's root cause as eager defect recording before orchestrate-recover-outcome.sh runs (asymmetric with the already-correct absent-handoff path), and settles item 2 as (a) a real --attributed-path omission bug in 3 of 11 system-defect-record.sh call sites (RETURN_META_SCHEMA_VIOLATION, HANDOFF_VALIDATION_FAILED, RECOVERY_DECLINED) that only manifests in deploy-target consumer repos lacking agent-system/ at project root."
+      "type": "plan",
+      "path": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/plans/01_handoff-staleness-and-defect-recording.md",
+      "summary": "4-phase, 4.5-hour plan closing the eager stale-handoff recording (Item 1) and the unresolvable Signal B attribution (Item 2) on the orchestrate cycle-postflight detect-and-record surface."
     }
   ],
-  "findings_count": 2,
-  "memory_candidates": [
-    {
-      "content": "A task record migrated cross-repo (per context/patterns/cross-repo-task-migration.md) can carry 'measured' evidence (grep counts, specific task numbers, event timestamps) gathered against the ORIGINATING repository's own specs/events.jsonl, which is a per-repo file that is never migrated. Before trusting or acting on such cited evidence, re-run the same grep/jq commands against the current repo's own events.jsonl -- a mismatch (different counts, task numbers absent entirely, origin session_id absent) means the premise needs re-grounding locally, not that the underlying code-level defect is false.",
-      "category": "PATTERN",
-      "source_artifact": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/reports/01_handoff_staleness_and_missing_defect_record.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["cross-repo migration", "events.jsonl", "evidence provenance", "task re-derivation", "specs/events.jsonl"]
-    },
-    {
-      "content": "In orchestrate-cycle-postflight.sh, a defect tied to a potentially-recoverable outcome should be recorded only AFTER orchestrate-recover-outcome.sh has run and failed to recover a clean status -- the absent-handoff branch already follows this (no defect recorded when recovered=true), but the mtime-staleness and dispatch_seq-mismatch branches for HANDOFF_STALE_OR_ABSENT record eagerly, before recovery runs, producing a structural false-positive class whenever a task's prior cycle legitimately left a handoff behind (by design, nothing ever deletes .orchestrator-handoff.json) and a later cycle's own outcome turns out fine on recovery.",
-      "category": "PATTERN",
-      "source_artifact": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/reports/01_handoff_staleness_and_missing_defect_record.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["orchestrate-cycle-postflight.sh", "HANDOFF_STALE_OR_ABSENT", "eager recording", "recovery ordering", "false positive"]
-    },
-    {
-      "content": "system-defect-record.sh's --dispatched-agent resolver globs $PROJECT_ROOT/agent-system/extensions/*/agents/<name>.md and, absent a resolving --attributed-path fallback, exits 3 (masked by a caller's 2>/dev/null) whenever agent-system/ does not exist at the project root -- true for a genuine deploy-target consumer repo, false for a source-store-owning repo (confirmed: this repo's own agent-system/extensions/core/agents/*.md resolve directly). Any --dispatched-agent-only call site in orchestrate-cycle-postflight.sh will silently drop its record in the former but not the latter, so a 'this detection never records' finding must state which kind of repo it was observed in.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/reports/01_handoff_staleness_and_missing_defect_record.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["system-defect-record.sh", "attributed-path", "dispatched-agent", "Signal B attribution", "deploy-target vs source-store"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 551 to create implementation plan",
   "metadata": {
     "session_id": "sess_1795724032_e67c80_551",
-    "agent_type": "general-research-agent",
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  }
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 4.5,
+    "dependency_waves": [[1, 2], [3], [4]]
+  },
+  "memory_candidates": [
+    {
+      "content": "A defect detector whose finding is tied to a RECOVERABLE outcome must defer its durable record until the recovery path has run and failed, not record eagerly at detection. orchestrate-cycle-postflight.sh demonstrates both postures in one file: the absent-handoff arm records nothing when orchestrate-recover-outcome.sh succeeds, while the mtime-staleness and dispatch_seq-mismatch gates record before recovery is reached. Because .orchestrator-handoff.json is deliberately never deleted and is read forward across cycles by orchestrate-build-dispatch.sh and orchestrate-cycle-plan.sh, a present-but-stale handoff is the NORMAL inter-cycle state, so the eager gates manufacture a durable defect row on healthy runs. The corollary for any recurrence count drawn from specs/events.jsonl: an eagerly-recording detector OVERcounts while a detector whose recorder can silently refuse UNDERcounts, so a raw class count is not a proxy for how often the underlying writer is broken.",
+      "category": "PATTERN",
+      "source_artifact": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/plans/01_handoff-staleness-and-defect-recording.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["defect-recording", "record-after-recovery", "orchestrate-cycle-postflight", "handoff-staleness", "recurrence-count"]
+    }
+  ],
+  "dispatch_seq": 26
 }
