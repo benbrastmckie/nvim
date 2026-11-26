@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795724032_e67c80_726",
+  "dispatch_seq": 14,
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/726_populate_suite_selection_map_for_narrowing/reports/01_populate-suite-selection-map.md",
+      "summary": "Confirms the default resolver backend already performs basename-and-grep pairing (deliverable b's prerequisite), finds that six of deliverable (a)'s candidate basenames (state.json, TODO.md, ROADMAP.md, .return-meta.json, issues.jsonl, metrics.jsonl) are already intercepted by the grep stratum before ever reaching noclass.data (unreachable rows), redirects remedy (a) to per-task-unique-slug artifact subpaths, demonstrates a coincidental grep false-positive, surfaces a new commands/*.md noclass candidate, sequences remedy (c) after (a)/(b), finds (d) already substantially satisfied by report-suite-coverage.sh's existing output, retires the #696 dependency-edge concern (now completed, never touched the shared surfaces), and confirms no suite validates the real data files' own shape today."
+    }
+  ],
+  "next_steps": "Run /orchestrate 726 to create implementation plan",
+  "memory_candidates": [
+    {
+      "content": "In agent-system/extensions/core's touched-path verification mechanism (suite-resolver-lib.sh), a touched path is only ever escalated to the explicit map.data / noclass.data data files when the DEFAULT backend (suite-selection-lib.sh's basename pairing plus a grep -l -F literal-basename lookup across every test-*.sh file) leaves it fully unresolved. Recurring artifact basenames shared across every task (state.json, TODO.md, ROADMAP.md, .return-meta.json, issues.jsonl, metrics.jsonl) are almost always already grep-matched by some suite that legitimately tests that schema, so a noclass.data row naming them is unreachable/no-op. Only per-task-unique-slug paths (reports/, plans/, summaries/, handoffs/ with their distinctive kebab-case slugs) reliably reach the classifier UNRESOLVED and benefit from a noclass row.",
+      "category": "PATTERN",
+      "source_artifact": "specs/726_populate_suite_selection_map_for_narrowing/reports/01_populate-suite-selection-map.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["suite-selection", "resolver-backend", "verify-touched", "noclass-data", "grep-stratum"]
+    },
+    {
+      "content": "The grep -l -F literal-basename stratum in suite-selection-lib.sh's _ssl_resolve_one can produce coincidental false-positive matches: a generically-named touched file (e.g. a bare 01_foo.md artifact slug) can resolve to a suite solely because that suite's own internal test fixture happens to use the same literal string, with no real sensitivity between the touched file's content and that suite's PASS/FAIL. This is the same per-fixture hazard suite-selection-noclass.data's own header already warns against for declared class rows, but the grep stratum has no declarative guard against it.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/726_populate_suite_selection_map_for_narrowing/reports/01_populate-suite-selection-map.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["suite-selection", "grep-false-positive", "test-fixture-collision", "verify-touched"]
+    }
+  ]
+}
