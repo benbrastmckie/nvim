@@ -23,14 +23,26 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/702_narrow_handoff_to_print_slice/summaries/01_narrow-handoff-print-slice-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["deploy-tree-first", "CORE_TEST_SUBJECT_MODE", "source-store verification", "common_test_resolve_subject", "redeploy staleness"]
+      "suggested_keywords": [
+        "deploy-tree-first",
+        "CORE_TEST_SUBJECT_MODE",
+        "source-store verification",
+        "common_test_resolve_subject",
+        "redeploy staleness"
+      ]
     },
     {
       "content": "git-commit-phase.sh derives its commit's stage list solely from the progress file's per-objective files_touched arrays; if those arrays are left empty, the phase commit silently includes only the fixed task-directory scope (plan/progress/handoff/state.json/TODO.md) and SILENTLY OMITS the actual edited files outside specs/**, with only a terse stderr WARNING and no hard failure. Always populate files_touched before invoking it, or verify git status afterward and land a scoped follow-up commit via git-commit-scoped.sh if files were missed.",
       "category": "PATTERN",
       "source_artifact": "specs/702_narrow_handoff_to_print_slice/summaries/01_narrow-handoff-print-slice-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["git-commit-phase.sh", "files_touched", "progress file", "phase commit", "missed files"]
+      "suggested_keywords": [
+        "git-commit-phase.sh",
+        "files_touched",
+        "progress file",
+        "phase commit",
+        "missed files"
+      ]
     }
   ],
   "sapience_notes": [
@@ -79,8 +91,14 @@
     "session_id": "sess_1795676325_ca0835",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 3
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

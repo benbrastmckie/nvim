@@ -1513,10 +1513,11 @@
         {
           "path": "specs/702_narrow_handoff_to_print_slice/plans/01_narrow-handoff-print-slice.md",
           "type": "plan",
-          "summary": "Three-phase plan: narrow the handoff plus both suites as one atomic batch, correct the conclusion-stage contract, then redeploy and reconcile line counts."
+          "summary": "Three-phase plan: narrow the handoff plus both suites as one atomic batch, correct the conclusion-stage contract, then redeploy and reconcile line counts. All three phases completed."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Narrowed scripts/milestone-review-handoff.sh (370 -> 300 lines) to drop the review-stack-prepare.sh call pair and its success/refusal fork, stop writing review.ref, and print a single /slice line; retargeted both asserting test suites and the conclusion-stage.md contract paragraph to match; redeployed with a clean verify and 0-mismatch line-count reconciliation."
     },
     {
       "project_number": 699,
