@@ -9,7 +9,7 @@ this workflow detail stays available wherever CSLib is deployed.
 ## CSLib Extension: /pr Command
 
 For tasks with `task_type: "pr"` (CSLib pull request tasks), the workflow differs from the
-general `/merge` flow:
+general `/slice` flow:
 
 1. **skill-pr-implementation** (invoked via an implement-phase dispatch for N): Analyzes the git diff and
    composes `specs/{NNN}_{SLUG}/pr-description.md`. Transitions the task to `[PR READY]`.

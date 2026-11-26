@@ -42,7 +42,7 @@ here, not assumed:
 - **Shape precedent**: the nearest working model for an opt-in, narrowly-scoped, no-task-type
   utility extension with a command but no routing is `z3`/`formal`'s minimal shape, and for a
   no-task-routed command living beside `research`/`plan`/`implement`, `core`'s own `/tag`,
-  `/please`, `/merge` (each listed in `manifest.json` with no `routing_agents` entry).
+  `/please`, `/slice` (each listed in `manifest.json` with no `routing_agents` entry).
 
 ## Why `/approve` Is Never Dispatched
 

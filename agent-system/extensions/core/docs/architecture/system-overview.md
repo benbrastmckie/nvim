@@ -97,7 +97,7 @@ Commands are user-facing entry points invoked via `/command` syntax. They:
 | `/refresh` | Clean orphaned processes and old files |
 | `/tag` | Create and push semantic version tags for CI/CD deployment (user-only) |
 | `/spawn` | Spawn new tasks to unblock a blocked task |
-| `/merge` | Create a pull/merge request for the current branch (user-only) |
+| `/slice` | Propose, build, and track a stack of reviewable slices cut from the current work ref (user-only) |
 | `/please` | Authorize one otherwise-blocked git action for this single invocation (user-only) |
 
 ### Skills (Layer 2)

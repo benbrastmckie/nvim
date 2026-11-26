@@ -89,7 +89,7 @@ Read the metadata file from `specs/{N}_{SLUG}/.return-meta.json`.
 ### Stage 6: Update Task Status (Postflight — PR READY)
 
 **CRITICAL DIFFERENCE**: This skill calls `pr_ready` as the status target, NOT `implement`.
-This sets the task to `[PR READY]` instead of `[COMPLETED]`, directing the user to run `/merge`.
+This sets the task to `[PR READY]` instead of `[COMPLETED]`, directing the user to run `/pr {task_number}`.
 
 ```bash
 bash .claude/scripts/update-task-status.sh postflight "$task_number" pr_ready "$session_id"

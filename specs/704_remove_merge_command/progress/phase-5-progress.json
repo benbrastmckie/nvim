@@ -1,0 +1,19 @@
+{
+  "phase": 5,
+  "phase_name": "Rename the command in docs, tables, and other extensions",
+  "started_at": "2026-11-26T22:00:00Z",
+  "last_updated": "2026-11-26T22:25:00Z",
+  "objectives": [
+    {"id": 1, "description": "merge-sources/claudemd.md: rename table row cells + description cell", "status": "done", "files_touched": ["agent-system/extensions/core/merge-sources/claudemd.md"]},
+    {"id": 2, "description": "docs/architecture/system-overview.md: same treatment", "status": "done", "files_touched": ["agent-system/extensions/core/docs/architecture/system-overview.md"]},
+    {"id": 3, "description": "docs/guides/user-guide.md: table row, delete dedicated section + TOC anchor, rename five prose mentions", "status": "done", "files_touched": ["agent-system/extensions/core/docs/guides/user-guide.md"]},
+    {"id": 4, "description": "approvals/README.md: rename illustrative command list", "status": "done", "files_touched": ["agent-system/extensions/approvals/README.md"]},
+    {"id": 5, "description": "cslib/pr-command-workflow.md: rename 'general /merge flow'", "status": "done", "files_touched": ["agent-system/extensions/cslib/context/project/cslib/pr-command-workflow.md"]},
+    {"id": 6, "description": "cslib/skill-pr-implementation/SKILL.md: defect fix, replace /merge with /pr {task_number}", "status": "done", "files_touched": ["agent-system/extensions/cslib/skills/skill-pr-implementation/SKILL.md"]},
+    {"id": 7, "description": "Verify: anchored grep clean, no dead anchor, heading order correct, no new /slice Command section, verify-touched.sh green", "status": "done", "note": "verify-touched.sh SELECT: 41/43 passed, 2 EXPECTED pre-existing known-failures.txt rows, 0 NEW. OWED fallback (98 suites): 1 transient NEW failure (test-lint-state-writer-boundary.sh) that re-ran clean standalone (28/28) immediately after -- confirmed a sibling-contention flake matching a prior memory-context finding, not a Phase 5 regression. Recorded via issue-record.sh.", "files_touched": []}
+  ],
+  "current_objective": 7,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

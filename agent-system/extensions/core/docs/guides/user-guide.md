@@ -25,7 +25,6 @@ A comprehensive guide to using the `.claude/` task management system commands fo
 4. [Automation Commands](#automation-commands)
    - [/orchestrate](#orchestrate-command)
    - [/spawn](#spawn-command)
-   - [/merge](#merge-command)
    - [/please](#please-command) (user-only)
 5. [Utility Commands](#utility-commands)
    - [/meta](#meta-command)
@@ -125,7 +124,7 @@ Tasks progress through these statuses:
 | Implementing | `[IMPLEMENTING]` | `/orchestrate` (implement round in progress) |
 | Completed | `[COMPLETED]` | `/orchestrate` (implement round complete) |
 | Held | `[HOLD]` | Operator-set pause; not resumed by ordinary `/orchestrate N`. Lifted by an explicit `/orchestrate N --research\|--plan\|--implement` (admits the task for one dispatch; the hold itself persists afterward) or by an operator-run unhold |
-| PR Ready (`task_type: pr` only) | `[PR READY]` | `/orchestrate` (implementation complete, awaiting `/merge`) |
+| PR Ready (`task_type: pr` only) | `[PR READY]` | `/orchestrate` (implementation complete, awaiting `/slice`) |
 | Archived | (moved to archive) | `/todo` |
 
 **Exception statuses**: `[BLOCKED]`, `[ABANDONED]`, `[PARTIAL]`, `[EXPANDED]`
@@ -493,8 +492,8 @@ round completes). An operator can also lift it permanently via `update-task-stat
 ... unhold`, which restores the exact prior status.
 
 `[PR READY]` is reachable only for `task_type: pr`: implementation is complete and a PR is
-awaiting a user-invoked `/merge` to submit it. A bare `/orchestrate N` on a `[PR READY]` task
-does not push or open a PR itself -- only `/merge`, invoked directly by the user, does that.
+awaiting a user-invoked `/slice` to submit it. A bare `/orchestrate N` on a `[PR READY]` task
+does not push or open a PR itself -- only `/slice`, invoked directly by the user, does that.
 
 #### Cycle Budgets
 
@@ -561,25 +560,6 @@ Analyze blockers and spawn new tasks to overcome them.
 ```
 
 Creates new tasks (e.g., Task {N}: "Create API type definitions") and updates the source task's dependencies.
-
----
-
-### /merge Command
-
-Create a pull request or merge request for the current branch.
-
-```
-/merge
-```
-
-**Behavior**: Analyzes the current branch's changes relative to the main branch and creates a GitHub PR (or GitLab MR) with an auto-generated title and description. Uses `gh pr create` for GitHub repositories.
-
-**Prerequisites**: The current branch must have commits ahead of the main branch. A GitHub remote must be configured.
-
-**Example**:
-```
-/merge    # Creates a PR for the current branch
-```
 
 ---
 
@@ -770,7 +750,7 @@ each domain extension's own routing).
 | `/orchestrate` | `/orchestrate N[,N-N]` | Drive task(s) through full lifecycle autonomously |
 | `/orchestrate` | `/orchestrate N --research\|--plan\|--implement` | Force exactly one lifecycle phase and stop |
 | `/spawn` | `/spawn N [blocker]` | Spawn tasks to unblock a blocked task |
-| `/merge` | `/merge` | Create pull/merge request for current branch |
+| `/slice` | `/slice` | Propose, build, and track a stack of reviewable slices cut from the current work ref (user-only) |
 | `/please` | `/please push <remote> <branch>` | Authorize one blocked git push (user-only) |
 | `/tag` | `/tag [--patch|--minor|--major]` | Create semantic version tag (user-only) |
 | `/convert` | `/convert SOURCE [OUTPUT]` | Convert documents (requires `filetypes` extension) |
@@ -800,8 +780,8 @@ exactly one of these phases and stops there instead.
   prior status (via `preflight:unhold`, or a one-dispatch admission under an explicit
   `/orchestrate N --research\|--plan\|--implement`, after which the hold itself persists)
 - `[IMPLEMENTING]` -> `[PR READY]` (`task_type: pr` only; implementation complete, awaiting
-  `/merge`); `[PR READY]` -> `[IMPLEMENTING]` (if PR review finds issues) or `[COMPLETED]`
-  (after `/merge` submits the PR)
+  `/slice`); `[PR READY]` -> `[IMPLEMENTING]` (if PR review finds issues) or `[COMPLETED]`
+  (after `/slice` submits the PR)
 
 ### Language Routing
 

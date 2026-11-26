@@ -411,42 +411,42 @@ is the authority on it.
 
 ---
 
-### Phase 5: Rename the command in docs, tables, and other extensions [NOT STARTED]
+### Phase 5: Rename the command in docs, tables, and other extensions [COMPLETED]
 
 **Goal**: No doc or cross-extension file names `/merge` as a command, with `/merge`-specific
 documentation removed rather than rewritten, and the one pre-existing CSLib defect fixed to name
 the right command.
 
 **Tasks**:
-- [ ] `merge-sources/claudemd.md:116`: rename the command-table row's two `/merge` cells to
+- [x] `merge-sources/claudemd.md:116`: rename the command-table row's two `/merge` cells to
       `/slice`, and replace its description cell ("Create pull/merge request for current branch
       (user-only)") with the `/slice` wording already live at `core/README.md:44`, verbatim. No
       `/slice` row exists in this file, so this is a rename, not a delete. The description swap is
       a documented deviation from the dispatch's "change nothing else in it": keeping `/merge`'s
       description under `/slice`'s name would ship a false one-liner into every consumer's
-      generated CLAUDE.md. One table cell only — no new section, no runbook.
-- [ ] `docs/architecture/system-overview.md:100`: same treatment for the one command-table row.
-- [ ] `docs/guides/user-guide.md:773`: same treatment for the command-reference table row.
-- [ ] `docs/guides/user-guide.md`: DELETE the dedicated `### /merge Command` section — line 567
+      generated CLAUDE.md. One table cell only — no new section, no runbook. *(completed)*
+- [x] `docs/architecture/system-overview.md:100`: same treatment for the one command-table row. *(completed)*
+- [x] `docs/guides/user-guide.md:773`: same treatment for the command-reference table row. *(completed)*
+- [x] `docs/guides/user-guide.md`: DELETE the dedicated `### /merge Command` section — line 567
       through the line immediately before `### /please Command` (line 586 at plan time). Its
       content is `/merge`-specific (`/merge`, `/merge --draft`, `--assignee`, prerequisites
       phrased around the current branch versus main) and none of it carries over to `/slice`'s
       multi-step prompt flow, chosen target, and bar. A real `### /slice Command` section is
-      `stack_pr_redeploy_and_second_repo_demo`'s job, not this record's.
-- [ ] `docs/guides/user-guide.md:28`: DELETE the TOC entry `- [/merge](#merge-command)` rather
+      `stack_pr_redeploy_and_second_repo_demo`'s job, not this record's. *(completed: deletion left `/spawn Command` directly followed by `/please Command` with correct separator spacing)*
+- [x] `docs/guides/user-guide.md:28`: DELETE the TOC entry `- [/merge](#merge-command)` rather
       than repointing it — the heading it anchors is gone. Pair this with the section deletion in
-      one edit so no dead anchor is ever committed.
-- [ ] `docs/guides/user-guide.md:128`, `:496`, `:497`, `:803`, `:804`: rename `/merge` to `/slice`
-      in the `[PR READY]` prose, same reasoning as `status-markers.md`.
-- [ ] `approvals/README.md:45`: rename `/merge` to `/slice` in the illustrative
-      "`/tag`, `/please`, `/merge`" list.
-- [ ] `cslib/context/project/cslib/pr-command-workflow.md:12`: rename "general `/merge` flow" to
-      "general `/slice` flow".
-- [ ] `cslib/skills/skill-pr-implementation/SKILL.md:92`: this is NOT a rename. Replace `/merge`
+      one edit so no dead anchor is ever committed. *(completed)*
+- [x] `docs/guides/user-guide.md:128`, `:496`, `:497`, `:803`, `:804`: rename `/merge` to `/slice`
+      in the `[PR READY]` prose, same reasoning as `status-markers.md`. *(completed, at the file's post-deletion shifted line numbers)*
+- [x] `approvals/README.md:45`: rename `/merge` to `/slice` in the illustrative
+      "`/tag`, `/please`, `/merge`" list. *(completed)*
+- [x] `cslib/context/project/cslib/pr-command-workflow.md:12`: rename "general `/merge` flow" to
+      "general `/slice` flow". *(completed)*
+- [x] `cslib/skills/skill-pr-implementation/SKILL.md:92`: this is NOT a rename. Replace `/merge`
       with `/pr {task_number}`. That extension's own `pr-command-workflow.md` makes `/pr
       {task_number}` the single entry point for a `task_type: "pr"` task's submission; `/merge`
       was already wrong there and `/slice` would be equally wrong, since `/slice` is explicitly
-      the unrelated whole-branch path.
+      the unrelated whole-branch path. *(completed)*
 
 **Timing**: 1.25 hours
 
