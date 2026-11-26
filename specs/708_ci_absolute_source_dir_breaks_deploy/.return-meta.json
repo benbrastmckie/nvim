@@ -1,40 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795653152_2bccf4_708",
-  "dispatch_seq": 1,
-  "findings_count": 2,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/708_ci_absolute_source_dir_breaks_deploy/reports/01_ci-deploy-source-dir-resolution.md",
-      "summary": "Mechanically falsifies the dispatch's claimed root cause (.claude-extensions.json's absolute source_dir) via live reproduction, and identifies the true cause: deploy-headless.sh/verify-deploy.sh call ext_config.claude() with no argument at 4 call sites, so config.lua's global_dir defaults to ~/.config/nvim instead of the already-available MINIMAL_INIT_DIR, breaking on any machine whose HOME differs from the checkout path (e.g. GitHub Actions)."
+      "type": "plan",
+      "path": "specs/708_ci_absolute_source_dir_breaks_deploy/plans/01_ci-deploy-global-dir-plumbing.md",
+      "summary": "6-phase plan threading --minimal-init DIR through to the extension manager's global_dir at four ext_config.claude() call sites in deploy-headless.sh and verify-deploy.sh, with regression coverage and a foreign-path worktree demonstration."
     }
   ],
+  "phase_count": 6,
+  "estimated_hours": 4.25,
+  "dependency_waves": [[1], [2], [3], [4, 5], [6]],
+  "next_steps": "Run /orchestrate 708 to execute the plan",
   "memory_candidates": [
     {
-      "content": "deploy-headless.sh and verify-deploy.sh's --minimal-init DIR flag only threads DIR into the nvim runtime path (--clean --cmd set rtp+=DIR); it does NOT automatically become the extension-manager's global_dir. Both scripts call ext_config.claude()/manager creation with no argument, so config.lua's M.claude()/M.opencode() fall back to vim.fn.expand('~/.config/nvim') for global_extensions_dir, which only coincides with the real checkout on the authoring machine. This breaks extension discovery ('Extension not found: <name>') on any machine whose HOME differs from the checkout path (CI runners, second clones). Fix: thread MINIMAL_INIT_DIR through to ext_config.claude(MINIMAL_INIT_DIR) at all 4 call sites (deploy-headless.sh x2, verify-deploy.sh x2) when --minimal-init is active, guarding against passing an empty string (truthy in Lua's `global_dir or default` idiom).",
+      "content": "A CLI flag that threads a directory into one subsystem can silently fail to thread it into a second subsystem that resolves the same quantity independently, and $HOME coincidence on the authoring machine masks the gap completely. Concretely: deploy-headless.sh/verify-deploy.sh's --minimal-init DIR injected `--clean --cmd \"set rtp+=DIR\"` into the nvim invocation but did not pass DIR to ext_config.claude(global_dir), whose own fallback is vim.fn.expand(\"~/.config/nvim\"). On the authoring machine that fallback coincided with the real checkout; on any runner or second clone with a different $HOME it named a nonexistent directory, so manifest.lua's disk rescan of config.global_extensions_dir found nothing and reported 'Extension not found: core'. Two durable facts fell out: (1) .claude-extensions.json's recorded source_dir is write-only telemetry -- extension discovery rescans config.global_extensions_dir from disk on every call and the deploy engine never reads that field back to resolve copy sources, so an absolute, machine-specific value there is not a deploy-path defect; (2) when a reported root cause names a declaration file, reproduce by overriding only the environment with that file untouched before accepting the causal claim -- config.lua's `global_dir or expand(...)` also treats an empty string as truthy, so a shell caller must omit the argument entirely rather than pass an empty literal.",
       "category": "INSIGHT",
-      "source_artifact": "specs/708_ci_absolute_source_dir_breaks_deploy/reports/01_ci-deploy-source-dir-resolution.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["deploy-headless", "verify-deploy", "minimal-init", "global_dir", "extension manager"]
-    },
-    {
-      "content": ".claude-extensions.json's per-extension source_dir field is write-only telemetry in this repo's extension manager (lua/neotex/plugins/ai/shared/extensions): the deploy engine (manifest.lua's list_extensions/get_extension) always re-derives an extension's source path via a fresh directory scan of config.global_extensions_dir, never by reading source_dir back out of the JSON state file. source_dir IS read by roughly a dozen separate fail-soft helpers (common.sh repo-root fallback, central-log-lib.sh, deploy-freshness-lib.sh, check-deploy-freshness.sh, check-consumer-freshness.sh, deploy-root-guard.sh, system-defect-record.sh, source-store-path-lib.sh) and by human/agent-facing prose (source-store-deploy-boundary.md), all of which degrade gracefully (CANNOTVERIFY/?/IN_REPO fallback) rather than abort when source_dir doesn't exist on the current machine -- so an absolute, machine-specific source_dir is a real but non-fatal portability wart for those consumers, distinct from (and not the cause of) any deploy-breaking failure.",
-      "category": "PATTERN",
-      "source_artifact": "specs/708_ci_absolute_source_dir_breaks_deploy/reports/01_ci-deploy-source-dir-resolution.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["source_dir", "claude-extensions.json", "fail-soft", "extension manager", "source store"]
+      "source_artifact": "specs/708_ci_absolute_source_dir_breaks_deploy/plans/01_ci-deploy-global-dir-plumbing.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["deploy-headless", "minimal-init", "global_dir", "source_dir-telemetry", "home-coincidence-masking", "extension-discovery"]
     }
   ],
-  "claim_invalidations": [
-    {
-      "declaration_names": ["source_dir", ".claude-extensions.json absolute source_dir", "Extension not found: core"],
-      "kind": "refutation",
-      "claim": "The committed .claude-extensions.json's absolute, machine-rooted per-extension source_dir field is NOT the cause of the full-gate-suite CI deploy failure (DEPLOY_ERROR bootstrap: Extension not found: core) -- live reproduction in a scratch worktree shows the failure occurs and is fixed with that field completely untouched; the true cause is deploy-headless.sh/verify-deploy.sh calling ext_config.claude() with no argument, leaving config.lua's global_dir to default to ~/.config/nvim instead of the already-parsed MINIMAL_INIT_DIR.",
-      "evidence_path": "specs/708_ci_absolute_source_dir_breaks_deploy/reports/01_ci-deploy-source-dir-resolution.md"
-    }
-  ],
-  "next_steps": "Run /orchestrate 708 to create implementation plan"
+  "metadata": {
+    "session_id": "sess_1795653152_2bccf4_708",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 3
 }

@@ -1,0 +1,21 @@
+{
+  "status": "planned",
+  "dispatch_seq": 3,
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Wrote a 6-phase plan that fixes the CI deploy failure at its real cause rather than the one the description asserted: config.lua's M.claude(global_dir) falls back to ~/.config/nvim, and all four ext_config.claude() call sites in deploy-headless.sh and verify-deploy.sh call it with no argument even though both already hold the checkout path in MINIMAL_INIT_DIR. The research report's worktree reproduction falsified the description's absolute-source_dir root cause (failure reproduces and is fixed with .claude-extensions.json untouched), so the plan adopts neither dispatch shape (a) nor (b) as this record's work and records shape (b) as the preferred form for a separate deferred portability record. Phases: red-baseline reproduction, the two script fixes, regression coverage in test-deploy-propagation.sh, the contract written into ci-deploy-tree-bootstrap.md, then redeploy plus the foreign-path demonstration. Plan validates clean (0 warnings).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/708_ci_absolute_source_dir_breaks_deploy/plans/01_ci-deploy-global-dir-plumbing.md",
+      "summary": "6-phase plan threading --minimal-init DIR through to the extension manager's global_dir at four ext_config.claude() call sites, with regression coverage, the contract documented, and a foreign-path worktree demonstration."
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1795653152_2bccf4_708",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  }
+}
