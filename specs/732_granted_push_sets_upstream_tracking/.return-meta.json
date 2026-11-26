@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795676325_ca0835_732",
+  "dispatch_seq": 6,
+  "findings_count": 7,
+  "next_steps": "Run /orchestrate 732 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/732_granted_push_sets_upstream_tracking/reports/01_granted_push_upstream_tracking.md",
+      "summary": "Confirms root cause in git-push-granted.sh (no -u, no post-push tracking call), settles dispatch item 4 (no extra ref-form guard needed), establishes that guard-git-push.sh needs no change, and recommends a separate non-fatal post-push git branch --set-upstream-to call (over argv -u) so decision-point 2's repoint policy can be implemented cleanly; identifies the exact Display: line slot in please.md STEP 2 and the existing test fixture to extend."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In agent-system/extensions/core, guard-git-push.sh's PreToolUse hook pattern-matches only the literal Bash tool-call command string for 'git push' (via a grep on COMMAND_SCAN); it never sees a sanctioned wrapper script's own internal subprocess git-push call. Adding a new flag (e.g. -u) to a wrapper's internal PUSH_ARGS therefore requires zero change to that hook, since the hook's argv scanner already treats -u/--set-upstream as an inert no-op token for the case where a human types git push -u directly.",
+      "category": "PATTERN",
+      "source_artifact": "specs/732_granted_push_sets_upstream_tracking/reports/01_granted_push_upstream_tracking.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["guard-git-push", "push-grant", "PreToolUse hook", "argv scanning", "wrapper script"]
+    },
+    {
+      "content": "In push-grant-lib.sh's pg_grant_find_match, a push_branch grant can only be minted/matched when refs/heads/<ref> resolves at mint time; combined with pg_categorical_excluded's refusal of :ref deletion forms, multi-refspec pushes, and --mirror/--all/--tags/--prune, this guarantees every consumed push_branch grant names a plain, existing local branch. Useful precondition when reasoning about what ref shapes a grant-gated branch push can ever reach, without re-deriving it from the grammar in please.md.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/732_granted_push_sets_upstream_tracking/reports/01_granted_push_upstream_tracking.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["push-grant-lib", "grant minting", "push_branch", "ref validation"]
+    }
+  ]
+}

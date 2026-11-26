@@ -71,7 +71,7 @@ next_project_number: 738
 702 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
 726 [NOT STARTED] — META TASK. Source store resolved from...
-732 [RESEARCHING] — SOURCE STORE IS THE EDIT TARGET:...
+732 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
 736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
@@ -474,10 +474,11 @@ An open prompt that displays the request body it is about to publish, demonstrat
 ---
 
 ### 732. Granted push sets upstream tracking
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
+- **Research**: [732_granted_push_sets_upstream_tracking/reports/01_granted_push_upstream_tracking.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
