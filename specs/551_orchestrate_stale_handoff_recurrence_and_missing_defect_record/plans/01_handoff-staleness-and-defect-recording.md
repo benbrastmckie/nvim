@@ -439,7 +439,7 @@ vulnerable sites gained `--attributed-path-fallback`.
 
 ---
 
-### Phase 4: Record the Record-After-Recovery Principle and Close Out [NOT STARTED]
+### Phase 4: Record the Record-After-Recovery Principle and Close Out [COMPLETED]
 
 **Goal**: write the two newly-established authoring rules into
 `context/patterns/system-defect-discrimination.md`, correct the registry row that describes the
@@ -447,30 +447,30 @@ old recording placement, reconcile the derived line count, and discharge this ta
 
 **Tasks**:
 
-- [ ] Add a short subsection naming the principle: a detecting site whose defect is tied to a
+- [x] Add a short subsection naming the principle: a detecting site whose defect is tied to a
       *recoverable* outcome defers its record until recovery has run and failed. State that two
       sites in `orchestrate-cycle-postflight.sh` now follow it — the absent-handoff arm, which
       always did, and the stale/`dispatch_seq`-mismatch gates, which now do — and that a new
       detecting site added to that script is written record-after-recovery by default rather than
       re-deriving the question. Keep it to the principle and its two instances; do not restate the
       detection mechanics the registry already carries.
-- [ ] Update the Detection-point registry's `Stale-handoff gate` row: its current location text
+- [x] Update the Detection-point registry's `Stale-handoff gate` row: its current location text
       ("mtime staleness gate, before the handoff-present branch") describes the recording point
       that this task moved. Restate it as detection at the gate with recording deferred to the
       recovery-declined path, and note that a recovered outcome suppresses the record entirely.
       Confirm at implementation time that this row exists as described before editing it; if the
       registry has since been restructured, update whichever row now carries the stale-handoff
       gate's description rather than inventing one.
-- [ ] Add a Signal B authoring note in the attribution section: a call site whose only Signal B
+- [x] Add a Signal B authoring note in the attribution section: a call site whose only Signal B
       argument is `--dispatched-agent` pairs it with `--attributed-path-fallback` so the recorder
       can never refuse for want of attribution, and document the three-level precedence
       (`--attributed-path` > `--dispatched-agent`, glob then manifest > `--attributed-path-fallback`)
       with `scripts/system-defect-record.sh` named as the mechanical source of truth.
-- [ ] Reconcile `patterns/system-defect-discrimination.md`'s `line_count` entry in
+- [x] Reconcile `patterns/system-defect-discrimination.md`'s `line_count` entry *(completed: 583 -> 620)* in
       `agent-system/extensions/core/index-entries.json` against the file's new length.
-- [ ] Leave the dated 2026-09-02 live event census and the acceptance-criterion section untouched:
+- [x] Leave the dated 2026-09-02 live event census and the acceptance-criterion section untouched *(completed: untouched)*:
       they are a historical measurement, not a live claim about current recording behavior.
-- [ ] Run the scoped touched-path check over this phase's own files and record it, then state
+- [x] Run the scoped touched-path check over this phase's own files and record it *(completed: verify-touched.sh, 7/7 PASS)*, then state
       explicitly that the complete gate set is deferred to this orchestration's own close rather
       than independently invoked here.
 
@@ -488,12 +488,22 @@ old recording placement, reconcile the derived line count, and discharge this ta
 **Verification**:
 
 - `bash agent-system/extensions/core/scripts/verify-touched.sh agent-system/extensions/core/context/patterns/system-defect-discrimination.md agent-system/extensions/core/index-entries.json` reports a green narrowed pass — this phase's own in-dispatch obligation under `/orchestrate`.
+  *(Confirmed: 7/7 suites PASS -- test-system-defect-record-signal-b.sh, test-context-reachability.sh,
+  test-deploy-orphans.sh, test-index-entries-schema.sh, test-install-uninstall-extension.sh,
+  test-manifest-scripts-sync.sh, test-roadmap-command-registration.sh.)*
 - `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`
   reports no new doc-lint or task-reference-lint findings against the edited markdown (this
   repository's root is simultaneously the deploy consumer and the source store, so it is a valid
-  non-skipping `TARGET`).
+  non-skipping `TARGET`). *(Confirmed: Gate 4 (task-reference lint) PASS. Gate 3 (doc-lint)
+  reported FAIL, but none of its 6 findings name this phase's edited files -- 5 are the pre-
+  existing batch-wide deployed-script-content-drift artifact (also naming task 618's own
+  untouched files, confirming it is cross-task, not this phase's), and 1 is a Rule R line_count
+  mismatch for `context/standards/orchestrator-runtime-files.md`, which is task 618's own
+  declared `file_scope`, not this record's. No new finding against the edited markdown.)*
 - `bash agent-system/extensions/core/scripts/check-extension-docs.sh` (or the deploy's own Rule R
-  check) reports no `line_count` drift for the edited file.
+  check) reports no `line_count` drift for the edited file. *(Confirmed: the Rule R check for
+  `patterns/system-defect-discrimination.md` does not appear in the FAIL list; the entry's
+  `line_count` (620) matches the file's actual length.)*
 - **The complete gate set is deferred to the orchestration close**
   (`context/contracts/batch-gate-stage.md`'s once-per-invocation batch gate stage), not
   independently invoked by this phase. This phase declares `full` as its ceiling and discharges it

@@ -267,6 +267,43 @@ are the main noise vector this predicate exists to suppress — a violation that
 a named file is exactly the case where an automatically-filed task would have no actionable scope,
 and would instead train operators to ignore the mechanism's output.
 
+**Signal B call-site pairing requirement.** A call site whose only Signal B argument is
+`--dispatched-agent` pairs it with `--attributed-path-fallback` so the recorder can never refuse
+for want of attribution. `system-defect-record.sh` resolves Signal B in a three-level precedence —
+`--attributed-path` wins outright; failing that, `--dispatched-agent` (the glob route, then the
+`.claude-extensions.json` manifest route); failing both of those, `--attributed-path-fallback`,
+consulted only as a last resort and never able to satisfy the "at least one of `--attributed-path`
+or `--dispatched-agent` is required" check on its own. `scripts/system-defect-record.sh` is the
+mechanical source of truth for this precedence (see its own header comment); a new call site that
+supplies `--dispatched-agent` alone is written incorrectly by default and should instead pair it
+with a `--attributed-path-fallback` naming a known-good, always-resolvable source-store path (the
+calling script's own file, in `orchestrate-cycle-postflight.sh`'s case). This closes the gap a
+`--dispatched-agent`-only call site has in a repository where neither of the recorder's own
+resolution routes can resolve the agent's name — without it, the recorder refuses outright (exit
+3) and, if that refusal's stderr is masked (e.g. by a `2>/dev/null` on the call), the detection
+leaves no durable record at all, silently understating any recurrence count later drawn from
+`specs/events.jsonl`.
+
+## The record-after-recovery principle
+
+A detecting site whose defect is tied to a potentially-**recoverable** outcome defers its durable
+record until the recovery path has run and declined, rather than recording eagerly at the moment
+of detection. Recording eagerly risks manufacturing a defect row against a perfectly healthy
+dispatch: a present-but-stale or present-but-mismatched handoff can still be superseded by a
+clean, in-window, `dispatch_seq`-matched `.return-meta.json`, in which case the detection was never
+evidence of a broken writer in the first place.
+
+Two sites in `scripts/orchestrate-cycle-postflight.sh` follow this principle today. The
+absent-handoff arm always did: it never records when `orchestrate-recover-outcome.sh` reports
+`recovered=true`. The mtime-staleness and `dispatch_seq`-mismatch gates (the Stale-handoff gate
+row below) now do too — each captures its defect's class/site/message/attributed-path into a
+pending record at the moment of detection, deferring the actual `HANDOFF_STALE_OR_ABSENT` record
+until the recovery probe's outcome is known. A `recovered=true` outcome discards the pending
+record and emits a `NOTE:` explaining the supersession instead; a `recovered=false` outcome emits
+the pending record unchanged from what it would have recorded eagerly. A future detecting site
+added to this script whose defect could plausibly be superseded by a successful recovery should
+be written record-after-recovery by default, rather than re-deriving the question from scratch.
+
 ## A schema-conformant failure is always task work
 
 This is the load-bearing consequence, not a corollary — an implementer who loses this property
@@ -306,7 +343,7 @@ beside the existing banner** — the diagnosis is already in hand.
 | Site | File:line | What it detects | Defect class |
 |------|-----------|------------------|--------------|
 | Off-schema Tier C | `scripts/orchestrate-cycle-postflight.sh` (`--defect-class OFF_SCHEMA_STATUS` site, "cycle-postflight-tier-c") | `dispatch_status` outside the accept-list — the single shared per-task postflight body for every batch size and effort mode (the former single-task/multi-task engine split, and each one's separate mirrored site, no longer exist) | `OFF_SCHEMA_STATUS` |
-| Stale-handoff gate | `scripts/orchestrate-cycle-postflight.sh` (mtime staleness gate, before the handoff-present branch) | handoff mtime predates the dispatch window — may indicate a stale write, a hung writer, or a writer bug | `HANDOFF_STALE_OR_ABSENT` |
+| Stale-handoff gate | `scripts/orchestrate-cycle-postflight.sh` (mtime staleness gate and `dispatch_seq`-mismatch gate, both before the handoff-present branch) | handoff mtime predates the dispatch window, or its `dispatch_seq` does not match this cycle's minted value — may indicate a stale write, a hung writer, or a writer bug. Detection is at the gate, but recording follows the record-after-recovery principle above: the defect is captured as a pending record at the gate and only actually recorded once `orchestrate-recover-outcome.sh` has run and declined to recover a clean outcome; a `recovered=true` result suppresses the record entirely (with an explanatory `NOTE:` on stderr) rather than manufacturing a defect row against a healthy dispatch | `HANDOFF_STALE_OR_ABSENT` |
 | Stray-handoff sweep | `scripts/orchestrate-cycle-postflight.sh` (`--defect-class HANDOFF_MISLOCATED` site) | `HANDOFF_MISLOCATED` — a writer produced the handoff outside its task directory (moved to `.stray-handoff-{ts}.json` for inspection, never actioned further) | `HANDOFF_MISLOCATED` |
 | Completion-claim gate, Case 3/3 refuse | `scripts/skill-base.sh:729` | `META_MISSING_AFTER_NARRATION`-shaped: phase accounting absent/malformed AND no corroborating plan-marker signal — already logs the phrase `handoff-writer defect suspected` verbatim | `META_MISSING_AFTER_NARRATION` |
 | Recovery-declined sub-branch, detecting site `cycle-postflight-recovery-declined` | `scripts/orchestrate-cycle-postflight.sh` (WORK (d) absent-handoff branch, discriminated on `recover_json`'s `.reason`) | a `.return-meta.json` exists, was read, and recovery declined because the reported status could not be accepted as terminal (`STATUS_IN_PROGRESS`, `STATUS_NOT_SUCCESS`, `META_DISPATCH_SEQ_MISMATCH`) — attributed to the dispatched agent's own file via `--dispatched-agent`, never to `skill-orchestrate/SKILL.md`. The sibling `META_MISSING` sub-case (nothing usable produced at all) stays on the pre-existing `HANDOFF_STALE_OR_ABSENT` row above, unchanged. The recording site also computes a record-time-only stall/strand corroboration (named `rd_stall_*`/`rd_strand_*` in the script's own comments) and carries it in this row's message and in `issue-record.sh`'s `--tags-json`, so a reader can tell an abandoned wrap-up or a heartbeat-strand from an uncorroborated agent-contract violation; these record-time values are a pre-WORK-(i)-commit snapshot and can legitimately differ from the emitted `stall_suspected`/`stranded_suspected` fields computed later in the same script | `RECOVERY_DECLINED` |
