@@ -351,9 +351,15 @@
           "path": "specs/732_granted_push_sets_upstream_tracking/plans/01_granted-push-upstream-tracking.md",
           "type": "plan",
           "summary": "Four-phase plan (waves [1],[2,3],[4]), 3 hours, covering the repoint-and-report policy in the wrapper, five new test assertions in the existing Item 5 fixture family, the /please STEP 2 Tracking: line, and the redeploy. Validator passes with zero warnings."
+        },
+        {
+          "path": "specs/732_granted_push_sets_upstream_tracking/summaries/01_granted-push-upstream-tracking-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: what changed in git-push-granted.sh/test-guard-git-push.sh/please.md, decisions, the one plan deviation (deploy-headless.sh verify RED on a foreign gate-20 collision, deferred to batch close), and verification results."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Gave a granted branch push through /please a default outcome of upstream tracking configuration: git-push-granted.sh now repoints/sets branch.<name>.remote and branch.<name>.merge after a successful push, reports a repoint by name, and treats a tracking-call failure as non-fatal; please.md's pre-push summary states the effect; five new test-guard-git-push.sh assertions cover first-push, tag-push exclusion, force-with-lease, repoint-and-report, and non-fatal-failure cases. Redeployed via deploy-headless.sh and verified with the scoped touched-path check (98/98) and both named test suites (32/32, 55/55) clean."
     },
     {
       "project_number": 726,

@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "dispatch_seq": 7,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 9,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase plan, but the dispatch's root-cause premise is stale and that reshaped the scope. Commit 55d30c971 (operator-attributed, session sess_1795679327_76a8e3, not task-scoped) already added the post-push 'git branch --set-upstream-to' block at git-push-granted.sh:113-118 and it is already deployed, so decision-point 1 is settled in the tree and the headline symptom is closed. The plan therefore covers only the genuine residual: decision-point 2 settled as repoint-and-report plus non-fatal failure reporting (the landed code silently repoints and silently swallows its own failure), decision-point 3 settled as yes (a Tracking: line in /please STEP 2), the entirely absent test coverage for all four VERIFY BY cases, and a redeploy. Three behaviours the phases rest on were measured in a scratch fixture rather than assumed.",
+  "summary": "Resumed a re-dispatch of the same dispatch_seq (9) whose prior run had already landed and committed phases 1-3 (repoint/non-fatal tracking policy, five new test assertions, and please.md's pre-push summary line) and had already redeployed the two edited source files to the .claude/ mirror before dying on a backgrounded verify-touched.sh wait that no longer existed. Verified this against the committed tree and deployed-mirror mtimes rather than trusting it blind, then closed phase 4: ran deploy-headless.sh directly (landed, but verify-deploy.sh's gate 20 context-budget check reported RED on a foreign commit outside this task's file_scope, deferred per the dispatch's Batch Gate Deferral), ran the scoped verify-touched.sh check (98/98 passed), confirmed test-please-grant.sh (32/32) and test-guard-git-push.sh (55/55) clean, committed the remaining uncommitted test-file quoting fix plus phase-4's progress/handoff/plan-marker artifacts, and wrote the implementation summary.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/732_granted_push_sets_upstream_tracking/plans/01_granted-push-upstream-tracking.md",
-      "summary": "Four-phase plan (waves [1],[2,3],[4]), 3 hours, covering the repoint-and-report policy in the wrapper, five new test assertions in the existing Item 5 fixture family, the /please STEP 2 Tracking: line, and the redeploy. Validator passes with zero warnings."
+      "type": "summary",
+      "path": "specs/732_granted_push_sets_upstream_tracking/summaries/01_granted-push-upstream-tracking-summary.md",
+      "summary": "Full implementation summary: what changed in git-push-granted.sh/test-guard-git-push.sh/please.md, decisions, the one plan deviation (deploy-headless.sh verify RED on a foreign gate-20 collision, deferred to batch close), and verification results."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/732_granted_push_sets_upstream_tracking/handoffs/phase-4-handoff-20261126T130651Z.md",
+      "summary": "Phase-4-end handoff recording the resume verification, the foreign gate-20 collision, and the transient verify-touched.sh re-run finding."
     }
   ]
 }
