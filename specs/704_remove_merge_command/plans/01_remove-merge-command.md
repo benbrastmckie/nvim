@@ -483,48 +483,63 @@ line number is what fixes the end of the range.
 
 ---
 
-### Phase 6: Redeploy and discharge the VERIFY BY criteria [NOT STARTED]
+### Phase 6: Redeploy and discharge the VERIFY BY criteria [COMPLETED]
 
 **Goal**: The source-store removal is reflected in a deployed tree with `commands/merge.md` absent,
 and every VERIFY BY criterion is observed rather than asserted.
 
 **Tasks**:
-- [ ] Re-read the territory note before touching anything: sibling task 696 also declares
+- [x] Re-read the territory note before touching anything: sibling task 696 also declares
       `__WHOLE_TREE__` for this cycle. If a foreign commit, a foreign uncommitted modification, or
       a build this phase did not start is observed, STOP and report it after checking `git log` to
-      confirm the work is not this task's own.
-- [ ] Redeploy with the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`,
+      confirm the work is not this task's own. *(completed: task 696 already reached status
+      "implemented" with its own redeploy complete before this phase started; no foreign running
+      build observed; numerous OTHER sibling tasks have unrelated uncommitted changes elsewhere
+      in specs/**, none overlapping this task's file_scope)*
+- [x] Redeploy with the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`,
       with the Bash tool's own `timeout` parameter raised to `600000` (NOT its 120000ms default) —
-      `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Confirm `.claude/commands/merge.md` is absent from the deployed tree. If the redeploy left
+      `context/patterns/external-process-wait.md` Rule 1. *(completed)*
+- [x] Confirm `.claude/commands/merge.md` is absent from the deployed tree. If the redeploy left
       it behind, delete the stale deployed file (a disposable deploy artifact, not a hand-patch —
       `rules/source-store-deploy-boundary.md` forbids hand-AUTHORING there, not removing an
-      orphan) and re-run the deploy verify. Record either outcome via `issue-record.sh`.
-- [ ] Re-run the ruling's own search over the source store:
+      orphan) and re-run the deploy verify. Record either outcome via `issue-record.sh`. *(completed:
+      first redeploy's own verify FAILed on gate 13's orphan detection naming exactly this stale
+      file; removed it and re-ran deploy-headless.sh, which then reported PASS -- 41 check(s), 0
+      failure(s), RESULT=landed_verify_clean. Recorded via issue-record.sh.)*
+- [x] Re-run the ruling's own search over the source store:
       `grep -rnE '(^|[^a-zA-Z/.-])/merge\b' agent-system/extensions`. The only surviving hits must
       be the three `/merge-sources` false positives (`templates/claudemd-header.md`,
       `scripts/tests/test-lint-hook-registration-paths.sh`) and the deliberate absence-assertions
       in `scripts/milestone-review-handoff.sh`,
       `scripts/tests/test-milestone-review-handoff.sh` and
       `scripts/tests/test-orchestrate-conclusion-roadmap.sh`. No file may name `/merge` as a
-      command.
-- [ ] Run the second, differently shaped search: `grep -rl '/merge' agent-system/extensions`, and
+      command. *(completed: survivors are exactly those five files plus this task's own deliberate
+      negative-case literal in test-please-grant.sh -- no file names /merge as a command)*
+- [x] Run the second, differently shaped search: `grep -rl '/merge' agent-system/extensions`, and
       classify every hit it adds beyond the first search's set. Do not post-filter on
-      `/merge-sources` (the path collision noted in Phase 1).
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --check` and confirm CHECK PASSED
-      against the plan-time baseline of 608 entries, 608 exact.
-- [ ] Confirm the suite case directly: a typed `/merge` mints no grant, and `/please`, `/tag`,
+      `/merge-sources` (the path collision noted in Phase 1). *(completed: ~30 additional files,
+      all re-confirmed content false positives -- generic English, merge-sources/claudemd.md path
+      references, merge.lua, git config branch.*.merge keys, or approved/merged PR-state prose --
+      none naming /merge as a command)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --check` and confirm CHECK PASSED
+      against the plan-time baseline of 608 entries, 608 exact. *(completed: 608 entries, 608
+      exact, 0 mismatch -- CHECK PASSED)*
+- [x] Confirm the suite case directly: a typed `/merge` mints no grant, and `/please`, `/tag`,
       `/pr` mint as before — `bash .claude/scripts/tests/run-all.sh --only
-      test-please-grant.sh,test-guard-git-push.sh` green.
-- [ ] Confirm `git diff` on `rules/pr-prohibition.md` across the whole task shows only the name
-      substitution — the prohibitions textually unchanged apart from the name.
-- [ ] Run the scoped touched-path check over every path this task touched:
+      test-please-grant.sh,test-guard-git-push.sh` green. *(completed: 2 passed, 0 failed)*
+- [x] Confirm `git diff` on `rules/pr-prohibition.md` across the whole task shows only the name
+      substitution — the prohibitions textually unchanged apart from the name. *(completed:
+      confirmed via `git diff <pre-task-commit> -- rules/pr-prohibition.md`)*
+- [x] Run the scoped touched-path check over every path this task touched:
       `bash .claude/scripts/verify-touched.sh <all paths from Phases 2-5>`. Under `/orchestrate`,
       this plus the deploy verify is this phase's own in-dispatch obligation; the complete gate
       set is **deferred to the orchestration close** (the once-per-invocation batch gate stage,
       `context/contracts/batch-gate-stage.md`) and is never forgiven. Do not invoke the full
       battery independently here. If this plan is executed standalone, outside `/orchestrate`,
-      run `bash .claude/scripts/verify-deploy.sh` in full instead.
+      run `bash .claude/scripts/verify-deploy.sh` in full instead. *(completed: SELECT (70
+      suites) 69 passed/1 failed (1 EXPECTED pre-existing known-failures.txt row, 0 NEW); OWED
+      fallback (98 suites) 98 passed/0 failed. Full gate set deferred to the orchestration close
+      per this dispatch's own Batch Gate Deferral directive -- not invoked independently here.)*
 
 **Timing**: 1.0 hours
 
