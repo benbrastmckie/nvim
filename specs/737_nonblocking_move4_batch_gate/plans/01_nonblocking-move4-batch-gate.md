@@ -286,32 +286,32 @@ own suite, changing no externally visible signature and no other script's call c
 
 ---
 
-### Phase 2: Serialize the detached battery against a sibling session's [NOT STARTED]
+### Phase 2: Serialize the detached battery against a sibling session's [COMPLETED]
 
 **Goal**: Two detached, unnarrowed batteries queue instead of overlapping, using the existing
 `specs/.gate-lock` mutex rather than a new lock or a deadlocking marker wait.
 
 **Tasks**:
 
-- [ ] Bracket `orchestrate-batch-gate.sh`'s battery — from before the Capture snapshot through after
+- [x] Bracket `orchestrate-batch-gate.sh`'s battery — from before the Capture snapshot through after
       the Confirm snapshot — with `bash .claude/scripts/task-lock.sh gate-acquire "$session_id"
       [stale_sec]` and a matching `gate-release "$token"`, resolving the script via the existing
       `SCRIPT_DIR`. Size `stale_sec` for a complete battery rather than accepting a short default,
       and record the chosen value's reason in a comment.
-- [ ] Export `GATE_MUTEX_HELD=1` for the bracketed region so `verify-deploy.sh`'s and `run-all.sh`'s
+- [x] Export `GATE_MUTEX_HELD=1` for the bracketed region so `verify-deploy.sh`'s and `run-all.sh`'s
       own brackets run as guests with no nested acquire. Both are already wired for this
       (`verify-deploy.sh` and `tests/run-all.sh` each check `GATE_MUTEX_HELD` and print the
       "running as guest, no nested acquire" note), so this is a reuse, not new wiring. Unset it after
       release.
-- [ ] Preserve the inherited fail-open posture verbatim: on acquire-budget exhaustion, proceed
+- [x] Preserve the inherited fail-open posture verbatim: on acquire-budget exhaustion, proceed
       unserialized with a loud warning naming the holder, never refuse the battery. Do not introduce
       a new constant or alter `GATE_MUTEX_ACQUIRE_BUDGET_MS` / `GATE_MUTEX_STALE_SEC`.
-- [ ] Make release unconditional on every exit path out of the bracketed region, including the
+- [x] Make release unconditional on every exit path out of the bracketed region, including the
       `--dry-run` early exit, so a dry run can never leave the mutex held.
-- [ ] Add coverage to `scripts/tests/test-orchestrate-batch-gate.sh`: the mutex is acquired and
+- [x] Add coverage to `scripts/tests/test-orchestrate-batch-gate.sh`: the mutex is acquired and
       released around the battery; `GATE_MUTEX_HELD` is exported inside and cleared after; the
       fail-open branch proceeds with a warning rather than aborting.
-- [ ] Run the phase's covering check and commit each green sub-step.
+- [x] Run the phase's covering check and commit each green sub-step. *(completed: 65/65 test cases green against the source store, including Cases 26-28)*
 
 **Timing**: 1 hour
 

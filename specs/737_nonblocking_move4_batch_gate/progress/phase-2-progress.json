@@ -1,0 +1,59 @@
+{
+  "phase": 2,
+  "phase_name": "Serialize the detached battery against a sibling session's",
+  "started_at": "2026-11-26T05:07:56Z",
+  "last_updated": "2026-11-26T05:20:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Bracket the Capture/Confirm battery with gate-acquire/gate-release",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"]
+    },
+    {
+      "id": 2,
+      "description": "Export GATE_MUTEX_HELD=1 for the bracketed region, unset after release",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"]
+    },
+    {
+      "id": 3,
+      "description": "Preserve inherited fail-open posture verbatim, no new constants",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"]
+    },
+    {
+      "id": 4,
+      "description": "Make release unconditional on every exit path out of the bracketed region",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"]
+    },
+    {
+      "id": 5,
+      "description": "Add coverage: acquire/release, exported reentrancy flag, fail-open branch",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh"]
+    },
+    {
+      "id": 6,
+      "description": "Run the phase's covering check and commit each green sub-step",
+      "status": "done",
+      "files_touched": []
+    }
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "1/2",
+      "description": "Phase 1's and Phase 2's source edits to orchestrate-batch-gate.sh were authored and verified together in one pass; see phase-1-progress.json for the full note.",
+      "type": "altered",
+      "reason": "Both phases are fully sequential, touch the same file, and were verified together with a passing 65-case suite.",
+      "annotation": "*(deviation: altered — authored together with Phase 1; see phase-1-progress.json)*"
+    }
+  ],
+  "verification_notes": {
+    "two_process_demonstration": "Ran two orchestrate-batch-gate.sh invocations 0.3s apart against separate fixture state files in a scratch sandbox with a verify-deploy.sh stub sleeping 3s per call. battery.log timestamps: invocation A's battery ran START=1795669765.226 END=1795669768.234; invocation B's battery started only at 1795669768.318 (after A's end), ran to 1795669771.328. No overlap -- B queued behind A's held specs/.gate-lock mutex. specs/.gate-lock was absent after both completed (released)."
+  }
+}
