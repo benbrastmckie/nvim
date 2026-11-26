@@ -1,5 +1,5 @@
 ---
-next_project_number: 736
+next_project_number: 737
 ---
 
 # TODO
@@ -13,9 +13,9 @@ next_project_number: 736
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,718,723,726,730,732,734 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,719,724,728,731,733 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,702,718,723,730 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,720,729 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,719,728 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,646,663,671,679,680,684,686,689,696,702,718,726,730,732,734,736 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,665,703,706,719,723,728,731 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,646,684,702,718,730,736 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,472,480,492,513,561,576,588,590,594,609,674,704,720,724,729,733 | 439,479,491,509,512,533,552,556,570,577,593,664,703,706,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,595,641,694,717,721 | 454,472,492,539,561,580,594,704,720 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,596,642,688,722,725,735 | 501,518,577,581,595,641,721,724 | core-agent-system, neovim, orchestrator, ... |
 | 6 | 536,727 | 524,725,732,733 | core-agent-system, agent-system |
@@ -70,14 +70,15 @@ next_project_number: 736
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 702 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:... (see above)
-723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
-  └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
-    └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
-  └─ 733 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-    └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
 726 [NOT STARTED] — META TASK. Source store resolved from...
 732 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
+736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
+  └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
+    └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
+      └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
+    └─ 733 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+      └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension (see above)
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -200,6 +201,64 @@ next_project_number: 736
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 736. Fix three stacked-series correctness defects in /slice
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== THE OBSERVED PROBLEM ===
+
+/slice treats a stacked series as if every slice sat directly on the target. Three correctness defects follow, all measured in sf1-engine on 2026-11-25 on a nine-slice series (work ref integration/work against target main). The deployed .claude/** copy of both files was byte-identical to the source store at measurement time, so each line reference below is a source-store line reference.
+
+DEFECT 1 -- THE OPEN STEP USES THE WRONG BASE FOR A STACKED SLICE. commands/slice.md STEP 7 (line ~412) runs `gh pr create --base <target> --head slice/<series_id>/<id> ...` for every slice without discrimination. A slice built on an unmerged dependency has that dependency's commit as its recorded base_commit, not the target's; opened against the target, its published diff contains the parent slice's files as well as its own, which is exactly the property a stack of reviewable slices exists to avoid. Such a slice must be opened against the dependency's own branch, slice/<series_id>/<dep>.
+
+DEFECT 2 -- `status` MISSES OWN-PATH DRIFT. scripts/slice-series.sh status (lines ~903-922) computes rebuild_due solely by comparing the recorded base_commit against the current base -- the target commit, or the single unmerged dependency's commit. Nothing compares the slice's own content. A built slice whose declared paths have since changed on the work ref therefore reports rebuild_due=no while its published branch is stale. Measured: one slice had drifted by 21 files in its own declared paths, with its pull request open, and status still said no.
+
+DEFECT 3 -- TWO UNMERGED DEPENDENCIES RESOLVE NO BASE AT ALL. scripts/slice-series.sh build (line ~749, the `"${#unmerged_deps[@]}" -ge 2` arm -> `waiting`) and the matching status branch (~lines 916-922) give up whenever a slice has two or more unmerged dependencies. The slice simply cannot be built. But two unmerged dependencies do not always mean an ambiguous base: in a linear chain a <- b where a third slice c declares both a and b, b's commit already contains a's, so b is an unambiguous base and the refusal is spurious.
+
+=== WHAT THIS RECORD OWNS ===
+
+(a) The open step derives a stacked slice's base rather than assuming the target. For a slice with exactly one unmerged dependency, the request opens against slice/<series_id>/<dep>; for a slice with none, against the target, as now. The GitLab arm must be covered on the same terms as the GitHub arm, not left behind. The record must also state what happens to an ALREADY-OPEN request's base when its dependency merges -- the base retargets to the target -- and where that retarget is performed from.
+
+(b) rebuild_due (or a distinct, separately named field alongside it -- research decides which, see below) additionally compares the slice's BUILT TREE for its own declared paths against the current work ref's content for those same paths, so own-path drift is reported rather than silently absorbed.
+
+(c) Base resolution for multiple unmerged dependencies resolves to the dependency whose commit has every other unmerged dependency's commit as an ancestor, tested with `git merge-base --is-ancestor`. Both the build arm and the status arm use the same resolution. A genuine diamond -- two or more unmerged dependencies with no single tip among them -- continues to refuse, but is reported DISTINCTLY from the resolvable chain case, so an operator can tell "your series has an ambiguous base" from "this slice is merely waiting".
+
+=== WHAT TO SETTLE (research and planning decide these; do not pre-decide) ===
+
+1. Where the stacked base is DERIVED. Either the command prose computes it in STEP 7, or slice-series.sh emits it as a field on its own output (e.g. on the `next` / `status` line) and the command merely reads it. Prefer the second if it costs no new outward-facing capability: a base the script already computes for build is the same base the open step needs, and deriving it twice in two languages is a drift surface. Deciding this also decides where the dependency-merged retarget in (a) is driven from.
+
+2. Whether own-path drift belongs in rebuild_due or in a separate named field. One field is simpler to consume; two let a caller distinguish "your base moved" from "your own paths moved", which are different operator actions (re-derive onto a new base versus re-derive the same slice). Settle it by what the consumers actually branch on.
+
+3. How own-path drift is compared. Candidates include comparing the built ref's tree against the work ref's tree restricted to the slice's declared paths, and comparing per-path content hashes. The comparison must honour the declared path globs exactly as build does -- a drift check that resolves globs differently from the builder is a false-positive generator.
+
+4. Whether the ancestor-resolution in (c) changes the `waiting` vocabulary, and if so what the new state or sub-state for a genuine diamond is called.
+
+=== CONSTRAINTS THAT KEEP THIS SMALL ===
+
+RE-DERIVE, NEVER REBASE. The command's existing principle is unchanged by all three fixes: a stale slice is rebuilt from the work ref onto its base, never rebased.
+
+THE FORGE CALL STAYS WHERE IT IS. Only STEP 7 invokes the forge, and only on explicit user invocation. slice-series.sh's static assertion (no push, no checkout, no merge, no forge invocation) must still pass after this work; a derived base emitted on a script output line is data, not an outward-facing call.
+
+THE SCRIPT STAYS REPO-AGNOSTIC. No sf1-engine branch names, slice ids, or path names may appear in anything landing under agent-system/**. The slice ids and file counts in this description are evidence for this record only.
+
+=== TESTS ===
+
+Each of the three defects gets its own regression case in scripts/tests/test-slice-series.sh: a stacked slice whose derived base is its unmerged dependency rather than the target; a built slice whose own declared paths drifted on the work ref and which must therefore report drift; and a slice with two unmerged dependencies in a linear chain which must resolve to the descendant-most tip, paired with a genuine-diamond case which must still refuse and must be reported distinctly.
+
+=== ORDERING ===
+
+Shares commands/slice.md and scripts/slice-series.sh with slice_plan_flag_durable_division (723), slice_greenness_check_repo_agnostic (724), slice_reviewer_selection (725) and slice_submission_ergonomics_and_branch_readiness (733), and so serializes at width 1 with them. This record runs FIRST of the five: 723 depends on it, and 724, 725 and 733 follow transitively through 723. Rationale: base resolution is the foundation the other four build on -- a greenness check evaluated against the wrong base measures the wrong thing, and a durable division whose slices cannot resolve a base cannot be put in flight.
+
+=== VERIFY BY ===
+
+A stacked slice with one unmerged dependency opening against slice/<series_id>/<dep> and not the target, on both the GitHub and the GitLab arm; that same request's base retargeting to the target once the dependency merges; a built slice whose own declared paths changed on the work ref reporting drift where it previously reported rebuild_due=no; a linear chain a <- b with c depending on both building successfully onto b; a genuine diamond still refusing, with a message distinguishable from plain `waiting`; all three regression cases present and passing in scripts/tests/test-slice-series.sh; the script's static no-push/no-forge assertion still passing; no repository-specific name anywhere under agent-system/**.
+
+---
 
 ### 735. Distinguish a transient blocker from a permanent one instead of length-counting both
 - **Status**: [NOT STARTED]
@@ -786,13 +845,43 @@ covers the same ground. The greenness leg (check4) has no replacement yet. Both 
 that repository's difference against main and ship via its f9-release-pipeline slice, so retiring
 them is still cheap -- they have never existed on main.
 
+
+=== MEASURED ADDENDUM (2026-11-25): UNDECLARED CROSS-SLICE DEPENDENCIES ===
+
+The per-slice runs in sf1-engine on 2026-11-25 (nine-slice series, work ref integration/work
+against target main) turned up three cross-slice dependencies that the series document does not
+declare in depends_on at all: f3 needs f2, f5 needs f3, and f4 needs f7.
+
+This bears directly on what the greenness check this record designs can mean. A slice built
+without its real dependency present in its base cannot be green in isolation -- its failure is not
+a defect in the slice, it is the missing edge showing up as a red. A check that reports that as a
+plain failure teaches the operator to distrust the check.
+
+So the greenness check must:
+
+(a) Surface an undeclared dependency as its OWN NAMED FINDING, distinct from a genuine red. The
+    two call for opposite operator actions -- amend the division versus fix the code -- and a
+    single red conflates them.
+
+(b) Be evaluated against the slice's DECLARED base, not against a base silently widened to make
+    the slice pass. Widening the base to absorb an undeclared dependency would hide exactly the
+    signal in (a).
+
+Research decides, and the plan records, whether a detected-but-undeclared dependency is REPORTED
+ONLY (leaving the operator to amend the series document) or PROPOSED as a depends_on amendment the
+operator can accept. Reported-only is the smaller change and keeps the division operator-owned;
+a proposal is more useful but puts the checker in the business of editing the division.
+
+The slice ids above are evidence for this record only. Nothing landing under agent-system/** may
+name them, or any other sf1-engine-specific branch, slice, or path name.
+
 ---
 
 ### 723. Add a --plan flag to /slice for a durable, revisable slice division
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 710, Task 711, Task 716, Task 714, Task 715
+- **Dependencies**: Task 710, Task 711, Task 714, Task 715, Task 716, Task 736
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
