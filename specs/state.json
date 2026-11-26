@@ -6729,6 +6729,11 @@
           "path": "specs/452_baseline_relative_gate_criteria/plans/01_baseline-relative-gate-criteria.md",
           "type": "plan",
           "summary": "5-phase, 3.3-hour plan adding the baseline-relative verification-criterion rule to plan-format.md and propagating it to three pointer sites, with enforcement ruled advisory prose only."
+        },
+        {
+          "path": "specs/452_baseline_relative_gate_criteria/summaries/01_baseline-relative-gate-criteria-summary.md",
+          "type": "summary",
+          "summary": "Added the baseline-relative verification-criterion rule to plan-format.md and propagated it to three pointer sites; enforcement ruled advisory prose only; all five phases completed and deployed."
         }
       ],
       "created": "2026-10-19T04:37:20Z",

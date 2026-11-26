@@ -1,16 +1,98 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 27,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/452_baseline_relative_gate_criteria/summaries/01_baseline-relative-gate-criteria-summary.md",
+      "summary": "Added the baseline-relative verification-criterion rule to plan-format.md and propagated it to three pointer sites; enforcement ruled advisory prose only; all five phases completed and deployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a new ### subsection to plan-format.md stating when a phase's verification criterion over a repo-wide gate must be phrased baseline-relative rather than absolute, and propagated a pointer to it in the plan-format enforcement checklist, the planner agent's own contract, and the Lean plan-compliance rule. All five phases completed, enforcement ruled advisory prose only, and the source-store edits were deployed and confirmed byte-identical to the deployed tree."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/formats/plan-format.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/rules/plan-format-enforcement.md",
+    "agent-system/extensions/core/agents/planner-agent.md",
+    "agent-system/extensions/lean/rules/plan-compliance.md",
+    "__WHOLE_TREE__"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a markdown file under agent-system/extensions/core/context/ (or any file tracked in an extension's index-entries.json with a line_count field) grows or shrinks by editing, its index-entries.json line_count entry stales and the doc-lint gate (Rule R) FAILs until regenerated. Fix with: REPO_ROOT=\"$(pwd)\" bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write run from the repo root. The script's default deploy-root-guard refuses to run from inside the source-store scripts/ directory, but a deliberate source-store invocation via the REPO_ROOT override is explicitly supported for exactly this case.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/452_baseline_relative_gate_criteria/summaries/01_baseline-relative-gate-criteria-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["index-entries.json", "line_count", "doc-lint", "generate-context-line-counts.sh", "REPO_ROOT"]
+    },
+    {
+      "content": "verify-touched.sh (no arguments) derives its touched-path set from the whole shared working tree's git diff/working-tree state, not only from paths an invoker names. In a multi-task /orchestrate batch sharing one working tree, this means it will surface concurrent sibling tasks' own uncommitted in-flight edits as failing suites. Before treating such a failure as a regression, cross-reference the failing suite's exercised files against git status --short and the dispatch's declared Territory concurrent_siblings file_scope lists to confirm sibling attribution.",
+      "category": "PATTERN",
+      "source_artifact": "specs/452_baseline_relative_gate_criteria/summaries/01_baseline-relative-gate-criteria-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched.sh", "multi-task batch", "sibling drift", "territory", "concurrent edits"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "generate-context-line-counts.sh",
+      "value": "Refuses to run from the source-store scripts/ directory by default (deploy-root-guard fires, citing a bogus repo root), but supports a deliberate source-store invocation via REPO_ROOT=\"$(pwd)\" bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write run from the repo root -- it writes the SOURCE index-entries.json files, never the deployed copy, by design.",
+      "predicate": "measured behavior is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "Editing a line-count-tracked context/formats markdown file",
+      "value": "Adding or removing lines in a file with an index-entries.json line_count entry (e.g. plan-format.md) immediately stales that entry and causes the doc-lint gate's Rule R to FAIL until generate-context-line-counts.sh --write regenerates it -- an edit-time side effect easy to miss since the failure surfaces as an unrelated-looking 'line_count mismatch' error.",
+      "predicate": "non-obvious constraint is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/index-entries.json"
+    },
+    {
+      "subject": "deploy-headless.sh",
+      "value": "Can report RESULT=landed_verify_red: the whole-tree deploy itself succeeds (files are copied/regenerated correctly) even when its internal post-deploy verification battery reports a FAIL. The two outcomes (deploy landed vs. verify battery green) are reported separately, so a red verify after a deploy does not imply the deploy failed to land.",
+      "predicate": "measured behavior is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "gate-registry.data's input_corpus field",
+      "value": "Is fully populated for all 31 registered gates with a real grammar (e.g. gate 4 declares @repo,!specs/**), contrary to a prior research characterization that read as though it were empty. It is declared-but-unconsumed in a different sense: populated and queryable, but not yet resolved or consumed by any caller (per scripts/lib/gate-registry-lib.sh:57-59). This distinction mattered for correctly grounding an advisory-only enforcement ruling rather than an incorrect one.",
+      "predicate": "correction is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lib/gate-registry-lib.sh:57-59"
+    },
+    {
+      "subject": "Baseline-relative verification-criterion rule enforcement",
+      "value": "Decided advisory-prose-only rather than a validate-artifact.sh mechanical check, because a lint would need to resolve two facts a static scan of plan text cannot determine: whether a named gate is green at the task's starting commit, and whether an absolute criterion is paired with a deliberate in-scope cleanup phase. Flagging without being able to determine either false-flags the legitimate absolute-criterion case, which is worse than the defect the rule fixes.",
+      "predicate": "decision rationale is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/formats/plan-format.md"
+    },
+    {
+      "subject": "verify-touched.sh in a multi-task /orchestrate batch",
+      "value": "Derives its touched-path set from the whole shared working tree's git diff/working-tree state when invoked with no arguments, not only from an invoker's own edited files. This surfaces concurrent sibling tasks' uncommitted in-flight edits as failing suites attributable to this invocation, requiring cross-reference against git status and the dispatch's declared Territory to correctly attribute a failure to a sibling rather than the invoking task.",
+      "predicate": "measured behavior is",
+      "ko_type": "fact",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
   },
-  "dispatch_seq": 27,
   "proposed_file_scope": [
     "agent-system/extensions/core/index-entries.json"
   ]

@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "dispatch_seq": 24,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 27,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Authored a 5-phase plan adding one new ### subsection to plan-format.md, sited between the sibling entry-point rule (live at line 938, not the description's ~498) and the verification-sweep-independence rule, stating the baseline-relative criterion rule for both incident shapes (standing-count gate and multi-check aggregator), the plan-time baseline requirement with the dispatch-prose asymmetry argument, the escape hatch, and the preserved anti-vacuity constraint. Enforcement is ruled advisory prose only, so validate-artifact.sh and its test are deliberately untouched and recorded as reasoned exclusions. Propagation lands in rules/plan-format-enforcement.md (added to scope at plan time), planner-agent.md step 8, and lean/rules/plan-compliance.md, then deploys. Both repo-wide gates were measured green at starting commit 60433451c, so the plan's own criteria legitimately use the absolute form under the escape hatch it authors.",
+  "summary": "Added the new ### Baseline-relative criteria for a gate that is not green at the starting commit subsection to plan-format.md (Phase 1), echoed it in rules/plan-format-enforcement.md (Phase 2), propagated it to planner-agent.md step 8 (Phase 3), and pointed lean/rules/plan-compliance.md at it for the Lean aggregator case (Phase 4). Enforcement ruled advisory prose only; validate-artifact.sh and its test remain deliberately untouched. Phase 5 redeployed via deploy-headless.sh, confirmed all four edited files byte-identical to the deployed tree, ran the scoped touched-path check and the repo-wide task-reference lint (exit 0), and pinned all four acceptance fixtures by prose read-through. Residual FAILs observed during verification (doc-lint's commands/task.md drift; verify-touched.sh's two NEW-labeled failing suites) were confirmed via git status/git log to be concurrent sibling tasks 618/551's own in-flight edits, not this task's regression.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/452_baseline_relative_gate_criteria/plans/01_baseline-relative-gate-criteria.md",
       "summary": "5-phase, 3.3-hour plan adding the baseline-relative verification-criterion rule to plan-format.md and propagating it to three pointer sites, with enforcement ruled advisory prose only."
+    },
+    {
+      "type": "summary",
+      "path": "specs/452_baseline_relative_gate_criteria/summaries/01_baseline-relative-gate-criteria-summary.md",
+      "summary": "Added the baseline-relative verification-criterion rule to plan-format.md and propagated it to three pointer sites; enforcement ruled advisory prose only; all five phases completed and deployed."
     }
   ]
 }

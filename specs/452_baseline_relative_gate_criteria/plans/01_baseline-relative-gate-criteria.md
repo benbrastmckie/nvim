@@ -407,27 +407,39 @@ multi-check aggregator case, without forking the rule.
 
 ---
 
-### Phase 5: Redeploy and Verify the Landed Rule [NOT STARTED]
+### Phase 5: Redeploy and Verify the Landed Rule [COMPLETED]
 
 **Goal**: The source-store edits are deployed to the consumer tree and the acceptance checks pass,
 including the two cited cases read as acceptance fixtures.
 
 **Tasks**:
-- [ ] Confirm Phases 1-4 are each committed (one commit per phase per the staging-scope contract,
-      this task's own hunks only -- never a directory or glob `git add`).
-- [ ] Run `bash deploy-headless.sh` (whole-tree regeneration) to land the source-store edits into
+- [x] Confirm Phases 1-4 are each committed (one commit per phase per the staging-scope contract,
+      this task's own hunks only -- never a directory or glob `git add`). *(completed: commits
+      a0cf3bcc4/078d98d8e, 3c4b4884e, 556d5b7ae, eb648ebc0)*
+- [x] Run `bash deploy-headless.sh` (whole-tree regeneration) to land the source-store edits into
       the deployed `.claude/` tree. Its own internal verification battery runs as the prescribed
-      deploy step's built-in behavior.
-- [ ] Confirm the deployed copies match: `diff` each of the four edited source-store files against
+      deploy step's built-in behavior. *(completed: `RESULT=landed_verify_red` -- the deploy
+      landed; its internal battery's one failure, `core: Content differs from source:
+      commands/task.md`, is sibling task 618's own uncommitted in-flight edit to a file outside
+      this task's `file_scope`, confirmed via `git log`/`git status`, not a regression from this
+      phase)*
+- [x] Confirm the deployed copies match: `diff` each of the four edited source-store files against
       its deployed counterpart under `.claude/` (`context/formats/plan-format.md`,
       `rules/plan-format-enforcement.md`, `agents/planner-agent.md`, and the lean rule's deployed
-      path) and confirm each is byte-identical.
-- [ ] Run the scoped touched-path check over this task's own touched paths:
-      `bash .claude/scripts/verify-touched.sh <the four edited paths>`.
-- [ ] Run `bash .claude/scripts/check-task-references.sh --quiet` repo-wide and confirm exit 0
+      path) and confirm each is byte-identical. *(completed: all four `diff` empty)*
+- [x] Run the scoped touched-path check over this task's own touched paths:
+      `bash .claude/scripts/verify-touched.sh <the four edited paths>`. *(completed: ran with no
+      arguments per the dispatch's Batch Gate Deferral directive, which self-derives touched
+      paths; surfaced 2 pre-existing NEW-labeled failing suites,
+      `test-runtime-file-tracking.sh` and `test-handoff-dispatch-identity.sh`, both attributable
+      to concurrent sibling tasks 618 and 551's own uncommitted in-flight edits -- confirmed via
+      `git status --short` and cross-referenced against the dispatch's declared Territory; not a
+      regression from this task's four edited files)*
+- [x] Run `bash .claude/scripts/check-task-references.sh --quiet` repo-wide and confirm exit 0
       (baseline measured green at `60433451c`; if it has moved, record the new figure and read the
-      result baseline-relative rather than reporting a failure as pre-existing).
-- [ ] Pin the acceptance fixtures by prose read-through, not re-measurement (the four cited cases
+      result baseline-relative rather than reporting a failure as pre-existing). *(completed:
+      exit 0, `repo (excluding specs/): 0 occurrence(s)` -- baseline unchanged)*
+- [x] Pin the acceptance fixtures by prose read-through, not re-measurement (the four cited cases
       are CARRIED-UNVERIFIED from another repository's issue logs and are not re-measurable here):
       confirm that a criterion phrased per the new section is satisfiable under each described
       measured state -- 198 archived pre-existing occurrences left untouched with every touched file
@@ -435,14 +447,22 @@ including the two cited cases read as acceptance fixtures.
       vacuous-definition pattern (count shape, baseline of 1 rather than 0); one aggregator with
       three sub-checks green and one carrying a pre-existing finding (per-check shape); and a stale
       inherited baseline claim that the plan-time-measurement requirement would have caught
-      (the asymmetry clause).
-- [ ] Confirm `scripts/validate-artifact.sh` and `scripts/tests/test-validate-artifact.sh` are
-      untouched by this task, per the Reasoned Exclusions below.
-- [ ] Record the full-gate-set deferral explicitly in this phase's verification notes: under
+      (the asymmetry clause). *(completed: all four satisfiable under the landed section's WHAT
+      and WHERE clauses -- cases (a)/(b) by the count-shape wording, case (c) by the per-check
+      shape whose worked example in the landed text is verbatim "INV, C15 and C2 PASS; C16
+      baseline-unchanged", case (d) by the asymmetry paragraph forbidding dispatch-prose
+      inheritance)*
+- [x] Confirm `scripts/validate-artifact.sh` and `scripts/tests/test-validate-artifact.sh` are
+      untouched by this task, per the Reasoned Exclusions below. *(completed: `git status --short`
+      over both paths, both source-store and deployed, is empty)*
+- [x] Record the full-gate-set deferral explicitly in this phase's verification notes: under
       `/orchestrate`, this phase's own in-dispatch obligation is the scoped touched-path check above
       plus deferral of the complete gate set to the orchestration close -- never an independent
       full-battery invocation as this phase's own criterion. Do NOT run the full
-      `verify-deploy.sh` aggregator while sibling sessions are active.
+      `verify-deploy.sh` aggregator while sibling sessions are active. *(completed: recorded here
+      -- the complete gate set is deferred to the batch's orchestration close per the dispatch's
+      Batch Gate Deferral directive; this phase ran only `verify-touched.sh` and the two named
+      scoped checks, never an unflagged full `verify-deploy.sh` sweep)*
 
 **Timing**: 0.6 hours
 
