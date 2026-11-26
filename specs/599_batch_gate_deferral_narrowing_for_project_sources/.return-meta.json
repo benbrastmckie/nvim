@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795724032_e67c80_599",
+  "dispatch_seq": 16,
+  "findings_count": 6,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/599_batch_gate_deferral_narrowing_for_project_sources/reports/01_project-gates-narrowing-form.md",
+      "summary": "Resolves the FACE 2 decision fork (declare project_gates from the target repo's own gate set, following the closing_gate precedent), identifies the already-reserved verification_scope.project_gates field as the implementation surface, and documents an independent live defect (no-argument verify-touched.sh invocation) plus stale batch-gate-stage.md text that must be reconciled."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "verification_scope.project_gates in .claude-extensions.json is a reserved-but-unresolved field (repo-level-declarations.md) explicitly earmarked for the project-sources narrowing record. Its sibling field, verification_scope.closing_gate, was already resolved by a prior task: a repo declares one shell command emitting ^FINDING-prefixed lines, and Move 4's batch gate stage (orchestrate-batch-gate.sh) runs it in place of verify-deploy.sh for the once-per-batch full close. This closing_gate resolution is the load-bearing precedent for how project_gates should resolve too: declare-and-resolve, not decline-and-say-so.",
+      "category": "PATTERN",
+      "source_artifact": "specs/599_batch_gate_deferral_narrowing_for_project_sources/reports/01_project-gates-narrowing-form.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["verification_scope", "project_gates", "closing_gate", "batch-gate-deferral", "repo-level-declarations"]
+    },
+    {
+      "content": "scripts/verify-touched.sh's default (no-PATH-argument) touched-path derivation is the union of the full uncommitted working tree PLUS everything committed since the repo's default branch diverged -- not just a single dispatch's own edits. Any directive or doc that names the bare no-argument invocation as the narrowing form for a single phase's own touched files will widen to the whole branch's history, not that phase's edits; the fix is to pass the phase's own touched/modified files as explicit PATH arguments, which verify-touched.sh documents as overriding the default derivation entirely.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/599_batch_gate_deferral_narrowing_for_project_sources/reports/01_project-gates-narrowing-form.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["verify-touched.sh", "batch-gate-deferral", "touched-path-derivation", "narrowing", "orchestrate-build-dispatch"]
+    },
+    {
+      "content": "context/contracts/batch-gate-stage.md's 'Narrowing-invocation paths are resolved, not hardcoded' section still describes the first Mechanism A narrowing form as a scoped run-all.sh --only SUITE[,SUITE...], which is stale: orchestrate-build-dispatch.sh and plan-format.md's Batch-aware deferral subsection were both already updated (task 650) to resolve/name verify-touched.sh instead. A reader relying on batch-gate-stage.md's own text for the current narrowing-form name will get it wrong; check orchestrate-build-dispatch.sh's live resolved_verify_touched/resolved_verify_deploy candidate arrays instead.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/599_batch_gate_deferral_narrowing_for_project_sources/reports/01_project-gates-narrowing-form.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["batch-gate-stage.md", "documentation-drift", "verify-touched.sh", "narrowing-form"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 599 to create implementation plan"
+}
