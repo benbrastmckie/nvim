@@ -1,15 +1,15 @@
 {
-  "status": "planned",
-  "dispatch_seq": 8,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 10,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a 4-phase plan adopting remedy (a) in a refined form (corpus-matched narrowed --only-gate 10 tier, not a bare no-op) plus remedy (d) (internal per-snapshot timeout), and explicitly rejecting (b) and (c) with recorded rationale. Two design hazards found at plan time and designed around: the narrowed path must still reach batch-gate-pending marker removal (the existing no-op is safe only because the marker writer gates on the same .implement_agents predicate), and gate 10 is the only lifecycle-reachable validate-state.sh --deep caller with input_corpus specs/state.json,specs/TODO.md, so a total no-op would drop the one gate matching a specs-only batch. Carried-figure re-check: tests/test-gate-lock.sh is now GREEN (27/0), so the baseline names one standing red suite (tests/test-lint-unit-integration-boundary.sh, 4 violations across 212 suites), not two. File scope avoids verify-deploy.sh, deploy-baseline-lib.sh and the suite-selection data files, so no serializing edge to the adjacent cost/suite-selection records is owed.",
+  "summary": "Implemented all 4 plan phases: a deploy-tree overlap predicate on orchestrate-batch-gate.sh's shared verify-deploy battery (scope: full vs narrowed, --only-gate 10 on a narrowed run), an internal BATCH_GATE_BATTERY_TIMEOUT_SEC wall-clock bound on each Capture/Confirm snapshot, a full amendment of context/contracts/batch-gate-stage.md recording the mechanism and the three rejected alternatives, and a redeploy with baseline-relative close verification (test-gate-lock.sh 27/27 green, test-lint-unit-integration-boundary.sh unchanged at 14 passed/1 failed/4 pre-existing violations). A design gap not addressed by the report/plan (a declared verification_scope.closing_gate command's interaction with the new narrowed tier) was resolved during implementation: scope is forced back to full whenever a closing_gate command is declared. The complete gate set was deferred to this invocation's own batch-gate stage per this task's own Batch Gate Deferral directive, never run independently.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/plans/01_narrow-batch-gate-verify-deploy.md",
-      "summary": "4-phase plan: deploy-tree predicate plus corpus-matched narrowed gate tier, internal wall-clock bound, contract amendment with rejected alternatives, redeploy and baseline-relative close."
+      "type": "summary",
+      "path": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/summaries/01_narrow-batch-gate-verify-deploy-summary.md",
+      "summary": "All 4 plan phases complete: deploy-tree-scoped narrowed gate tier, internal wall-clock bound, contract amendment, redeploy and baseline-relative close verification."
     }
   ]
 }
