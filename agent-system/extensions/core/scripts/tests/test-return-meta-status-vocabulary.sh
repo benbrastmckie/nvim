@@ -157,6 +157,175 @@ else
 fi
 
 # =====================================================================
+# (e) Two-tier registry: return_meta_extension_terminal_statuses, the three union predicates,
+# malformed-manifest tolerance, the registry-side "completed" drop, and no-side-effects/no-leak
+# sourcing. All against a FIXTURE manifest root via RETURN_META_EXTENSION_MANIFEST_ROOTS, never
+# the real repo (which is covered separately below), so this family is independent of corpus
+# drift.
+# =====================================================================
+FIXTURE_ROOT="$(mktemp -d)"
+trap 'rm -rf "$FIXTURE_ROOT"' EXIT
+
+mkdir -p "$FIXTURE_ROOT/extA" "$FIXTURE_ROOT/extB" "$FIXTURE_ROOT/extMalformed"
+cat > "$FIXTURE_ROOT/extA/manifest.json" <<'EOF'
+{
+  "name": "extA",
+  "version": "1.0.0",
+  "description": "fixture",
+  "return_meta_terminal_statuses": {
+    "fixture_value_a": "rationale a",
+    "completed": "must be dropped by the reader regardless of declaration"
+  }
+}
+EOF
+cat > "$FIXTURE_ROOT/extB/manifest.json" <<'EOF'
+{
+  "name": "extB",
+  "version": "1.0.0",
+  "description": "fixture",
+  "return_meta_terminal_statuses": {
+    "fixture_value_b": "rationale b"
+  }
+}
+EOF
+# Malformed JSON -- must contribute nothing and must NOT abort the scan or hide siblings.
+echo '{ this is not valid json' > "$FIXTURE_ROOT/extMalformed/manifest.json"
+
+REGISTRY_OUT="$(RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" return_meta_extension_terminal_statuses)"
+REGISTRY_RC=$?
+
+if [[ "$REGISTRY_RC" -eq 0 ]]; then
+  common_test_pass "return_meta_extension_terminal_statuses tolerates a malformed sibling manifest (exit 0)"
+else
+  common_test_fail "return_meta_extension_terminal_statuses exited $REGISTRY_RC against a malformed-sibling fixture root (expected 0)"
+fi
+
+if echo "$REGISTRY_OUT" | grep -qx "fixture_value_a" && echo "$REGISTRY_OUT" | grep -qx "fixture_value_b"; then
+  common_test_pass "return_meta_extension_terminal_statuses resolves both well-formed fixture manifests' values"
+else
+  common_test_fail "return_meta_extension_terminal_statuses did not resolve both fixture values; got: $REGISTRY_OUT"
+fi
+
+if echo "$REGISTRY_OUT" | grep -qx "completed"; then
+  common_test_fail "return_meta_extension_terminal_statuses ADMITTED 'completed' from a fixture declaration (must drop unconditionally, D5)"
+else
+  common_test_pass "return_meta_extension_terminal_statuses drops a fixture-declared 'completed' unconditionally (D5)"
+fi
+
+if RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" is_return_meta_extension_terminal_status "fixture_value_a"; then
+  common_test_pass "is_return_meta_extension_terminal_status accepts a registered fixture value"
+else
+  common_test_fail "is_return_meta_extension_terminal_status REJECTED a registered fixture value 'fixture_value_a'"
+fi
+if RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" is_return_meta_extension_terminal_status "unregistered_value"; then
+  common_test_fail "is_return_meta_extension_terminal_status ACCEPTED an unregistered value"
+else
+  common_test_pass "is_return_meta_extension_terminal_status correctly rejects an unregistered value"
+fi
+if RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" is_return_meta_extension_terminal_status "completed"; then
+  common_test_fail "is_return_meta_extension_terminal_status ACCEPTED 'completed' even though a fixture manifest declared it"
+else
+  common_test_pass "is_return_meta_extension_terminal_status correctly rejects 'completed' despite a fixture declaration"
+fi
+
+# is_return_meta_terminal_status: two-tier union truth table.
+if RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" is_return_meta_terminal_status "implemented"; then
+  common_test_pass "is_return_meta_terminal_status accepts a canonical member (implemented)"
+else
+  common_test_fail "is_return_meta_terminal_status REJECTED canonical member 'implemented'"
+fi
+if RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" is_return_meta_terminal_status "fixture_value_a"; then
+  common_test_pass "is_return_meta_terminal_status accepts a registered fixture value"
+else
+  common_test_fail "is_return_meta_terminal_status REJECTED a registered fixture value"
+fi
+if RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" is_return_meta_terminal_status "completed"; then
+  common_test_fail "is_return_meta_terminal_status ACCEPTED 'completed'"
+else
+  common_test_pass "is_return_meta_terminal_status correctly rejects 'completed' under the union too"
+fi
+if RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" is_return_meta_terminal_status "frobnicated"; then
+  common_test_fail "is_return_meta_terminal_status ACCEPTED an unknown garbage value"
+else
+  common_test_pass "is_return_meta_terminal_status correctly rejects an unknown garbage value"
+fi
+
+# is_return_meta_recovered_success_status (D4): canonical-3 OR registered, NOT a widening of
+# RETURN_META_SUCCESS_STATUSES itself.
+if RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" is_return_meta_recovered_success_status "implemented"; then
+  common_test_pass "is_return_meta_recovered_success_status accepts a canonical success-subset member"
+else
+  common_test_fail "is_return_meta_recovered_success_status REJECTED canonical success-subset member 'implemented'"
+fi
+if RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" is_return_meta_recovered_success_status "fixture_value_a"; then
+  common_test_pass "is_return_meta_recovered_success_status accepts a registered fixture value"
+else
+  common_test_fail "is_return_meta_recovered_success_status REJECTED a registered fixture value"
+fi
+if RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" is_return_meta_recovered_success_status "partial"; then
+  common_test_fail "is_return_meta_recovered_success_status ACCEPTED 'partial' (canonical member, but outside the 3-value success subset AND not registered)"
+else
+  common_test_pass "is_return_meta_recovered_success_status correctly rejects 'partial' (not in the success subset, not registered)"
+fi
+if [[ "${#RETURN_META_SUCCESS_STATUSES[@]}" -eq 3 ]]; then
+  common_test_pass "RETURN_META_SUCCESS_STATUSES is still exactly 3 values after exercising the recovered-success union (D4: no widening)"
+else
+  common_test_fail "RETURN_META_SUCCESS_STATUSES changed size after exercising is_return_meta_recovered_success_status -- expected 3, got ${#RETURN_META_SUCCESS_STATUSES[@]}"
+fi
+
+# Real-corpus sanity (Phase 1 verification bullet): against the real repo (no override), the
+# registry resolves to exactly the four named values. REPO_ROOT is already set above by
+# common_test_repo_root.
+REAL_REGISTRY_OUT="$(REPO_ROOT="$REPO_ROOT" return_meta_extension_terminal_statuses | sort)"
+EXPECTED_REAL_REGISTRY="$(printf '%s\n' assembled consulted converted description_updated | sort)"
+if [[ "$REAL_REGISTRY_OUT" == "$EXPECTED_REAL_REGISTRY" ]]; then
+  common_test_pass "return_meta_extension_terminal_statuses against the real repo emits exactly the four registered values"
+else
+  common_test_fail "return_meta_extension_terminal_statuses against the real repo did not match the expected four values"
+  common_test_info "expected: $EXPECTED_REAL_REGISTRY"
+  common_test_info "actual:   $REAL_REGISTRY_OUT"
+fi
+
+# No side effects at source time / no variable leak after calling every new function (matches
+# manifest-routing-lib.sh's no-leak contract -- see the library's own header).
+LEAK_PROBE_SCRIPT="$(mktemp)"
+cat > "$LEAK_PROBE_SCRIPT" <<EOF_PROBE
+set -uo pipefail
+before=\$(compgen -v 2>/dev/null | sort)
+# shellcheck disable=SC1090
+. "$LIB"
+RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" return_meta_extension_terminal_statuses >/dev/null
+RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" is_return_meta_terminal_status implemented >/dev/null || true
+RETURN_META_EXTENSION_MANIFEST_ROOTS="$FIXTURE_ROOT" is_return_meta_recovered_success_status implemented >/dev/null || true
+after=\$(compgen -v 2>/dev/null | sort)
+comm -13 <(echo "\$before") <(echo "\$after") | grep "_rmes_"
+EOF_PROBE
+LEAKED_VARS="$(bash "$LEAK_PROBE_SCRIPT" 2>/dev/null || true)"
+rm -f "$LEAK_PROBE_SCRIPT"
+if [[ -z "$LEAKED_VARS" ]]; then
+  common_test_pass "no _rmes_-prefixed variable leaks into the caller's shell after sourcing and calling the new functions"
+else
+  common_test_fail "leaked _rmes_-prefixed variable(s) after calling the new functions: $LEAKED_VARS"
+fi
+
+# No filesystem access at source time: sourcing the library alone (no function call) in a bare
+# shell with a nonexistent CWD-relative root must not touch the filesystem or error.
+SOURCE_ONLY_SCRIPT="$(mktemp)"
+cat > "$SOURCE_ONLY_SCRIPT" <<EOF_SRC
+set -euo pipefail
+# shellcheck disable=SC1090
+. "$LIB"
+echo "sourced-ok"
+EOF_SRC
+SOURCE_ONLY_OUT="$(cd /tmp && bash "$SOURCE_ONLY_SCRIPT" 2>&1)"
+rm -f "$SOURCE_ONLY_SCRIPT"
+if [[ "$SOURCE_ONLY_OUT" == "sourced-ok" ]]; then
+  common_test_pass "sourcing the library alone performs no filesystem access and raises no error"
+else
+  common_test_fail "sourcing the library alone did not cleanly produce 'sourced-ok': $SOURCE_ONLY_OUT"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

@@ -1,0 +1,48 @@
+{
+  "phase": 4,
+  "phase_name": "Test Coverage and Suite Registration",
+  "started_at": "2026-11-26T14:45:00Z",
+  "last_updated": "2026-11-26T15:30:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Extend test-return-meta-status-vocabulary.sh with registry/predicate/leak assertion family",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/tests/test-return-meta-status-vocabulary.sh"
+      ]
+    },
+    {
+      "id": 2,
+      "description": "Extend test-validate-return-meta.sh with registered-value fixture manifests and accept/reject cases",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh"
+      ]
+    },
+    {
+      "id": 3,
+      "description": "Add test-lint-agent-contracts.sh collision-detector cases",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh"
+      ]
+    },
+    {
+      "id": 4,
+      "description": "Confirm suite-classification.data rows and suite-resolver coverage for touched manifest.json paths",
+      "status": "done",
+      "files_touched": []
+    }
+  ],
+  "current_objective": 4,
+  "approaches_tried": [
+    {
+      "approach": "Run bash .claude/scripts/verify-touched.sh (no args) in foreground to confirm manifest.json suite resolution",
+      "result": "partial",
+      "reason": "Harness auto-backgrounded it past the 120s default Bash timeout; the backgrounded run duplicated into two concurrent run-all.sh invocations (118 suites each against the stale deployed tree). Killed both stray processes once the needed evidence (the printed OWED/fallback list, which showed zero manifest.json/script escalations) was captured from the log -- did not wait for the full 118-suite battery to finish, since that would also be testing against the stale pre-deploy tree and is properly Phase 6's job."
+    }
+  ],
+  "handoff_count": 0,
+  "deviations": []
+}

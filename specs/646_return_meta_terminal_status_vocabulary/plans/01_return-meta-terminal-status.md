@@ -359,27 +359,38 @@ too and record why.
 
 ---
 
-### Phase 4: Test Coverage and Suite Registration [NOT STARTED]
+### Phase 4: Test Coverage and Suite Registration [COMPLETED]
 
 **Goal**: Acceptance criterion 2 is met: each of the four values plus both rejection cases is
 covered, in registered suites.
 
 **Tasks**:
 
-- [ ] Extend `test-return-meta-status-vocabulary.sh` with a fifth assertion family: registry
+- [x] Extend `test-return-meta-status-vocabulary.sh` with a fifth assertion family: registry
       reading against a fixture manifest root (all four values resolve; a declared `completed` is
       dropped; a malformed manifest contributes nothing while its siblings still resolve), the
       three new predicates' truth tables, and the no-side-effects/no-leak sourcing assertions.
-- [ ] Extend `test-validate-return-meta.sh` with six fixture cases: one per named value
+      *(completed: 44/44 pass, 17 new assertions added)*
+- [x] Extend `test-validate-return-meta.sh` with six fixture cases: one per named value
       (accepted), `completed` (rejected, byte-identical message), and a garbage value (rejected).
-- [ ] Add a case asserting empty `artifacts` stays legal under a registered value.
-- [ ] Add a `test-lint-agent-contracts.sh` case for the collision detector.
-- [ ] Confirm both extended suites' rows in `suite-classification.data` still carry the correct
-      class (`unit` for both — neither new case deploys or spawns).
-- [ ] Resolve each touched `manifest.json` path through the suite resolver; where resolution
+      *(completed: 30/30 pass, 9 new cases added -- 4 registered-value accepts + empty-artifacts
+      + garbage-reject + completed-still-rejected, exceeding the minimum 6)*
+- [x] Add a case asserting empty `artifacts` stays legal under a registered value. *(completed:
+      "registered-empty-artifacts-legal" case)*
+- [x] Add a `test-lint-agent-contracts.sh` case for the collision detector. *(completed: 61/61
+      pass, 4 new assertions covering all three collision classes plus the clean-declaration
+      negative)*
+- [x] Confirm both extended suites' rows in `suite-classification.data` still carry the correct
+      class (`unit` for both — neither new case deploys or spawns). *(completed: verified via
+      grep -- all three suites, including test-lint-agent-contracts.sh, already registered
+      `unit`, no change needed)*
+- [x] Resolve each touched `manifest.json` path through the suite resolver; where resolution
       misses, add a `suite-selection-map.data` row mapping
       `agent-system/extensions/*/manifest.json` to the covering suites rather than accepting a
-      NO-SUITE-BY-CLASS escalation.
+      NO-SUITE-BY-CLASS escalation. *(completed: ran `verify-touched.sh` over the cumulative
+      touched set through Phase 4; its printed OWED/fallback list contains only `specs/**` plan
+      and milestone paths -- no `manifest.json` or script path escalated, so no
+      `suite-selection-map.data` row is needed)*
 
 **Timing**: 1.5 hours
 

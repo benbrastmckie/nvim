@@ -969,6 +969,36 @@ $ARTIFACTS_TEMPLATE_BLOCK
 "modified_files": []
 EOF
 
+# =====================================================================
+# Check E registry-collision fixtures: two fake extension manifests exercising all three
+# collision classes (completed, canonical-member collision, cross-extension duplicate) in one
+# tree, plus a clean declaration that must NOT be flagged.
+# =====================================================================
+mkdir -p "$WORKDIR/agent-system/extensions/collision-fixture-a" \
+  "$WORKDIR/agent-system/extensions/collision-fixture-b"
+cat > "$WORKDIR/agent-system/extensions/collision-fixture-a/manifest.json" <<'EOF'
+{
+  "name": "collision-fixture-a",
+  "version": "1.0.0",
+  "description": "fixture",
+  "return_meta_terminal_statuses": {
+    "completed": "must FAIL -- forbidden at every tier",
+    "implemented": "must FAIL -- collides with a canonical RETURN_META_STATUS_VALUES member",
+    "fixture_shared_value": "must PASS on its own merit (owned by collision-fixture-a)"
+  }
+}
+EOF
+cat > "$WORKDIR/agent-system/extensions/collision-fixture-b/manifest.json" <<'EOF'
+{
+  "name": "collision-fixture-b",
+  "version": "1.0.0",
+  "description": "fixture",
+  "return_meta_terminal_statuses": {
+    "fixture_shared_value": "must FAIL -- already registered by collision-fixture-a"
+  }
+}
+EOF
+
 result="$(run_lint)"
 code="${result%%$'\x1e'*}"
 out="${result#*$'\x1e'}"
@@ -1110,6 +1140,40 @@ if echo "$out" | grep -F "meta-builder-agent.md" | grep -q "FAIL"; then
   common_test_fail "negative: meta-builder-agent.md fixture (Check E exclusion) unexpectedly failed a check"
 else
   common_test_pass "negative: meta-builder-agent.md fixture (Check E exclusion) produces no FAIL against it"
+fi
+
+# =====================================================================
+# Check E registry-collision detector assertions
+# =====================================================================
+
+# Positive: collision-fixture-a declares "completed" -- must FAIL naming it.
+if echo "$out" | grep -qF "collision-fixture-a/manifest.json: return_meta_terminal_statuses declares 'completed'"; then
+  common_test_pass "positive: collision-fixture-a's 'completed' declaration FAILs the collision detector"
+else
+  common_test_fail "positive: expected a collision-detector FAIL for collision-fixture-a's 'completed' declaration, not found in output"
+fi
+
+# Positive: collision-fixture-a declares "implemented" (a canonical member) -- must FAIL.
+if echo "$out" | grep -qF "collision-fixture-a/manifest.json: return_meta_terminal_statuses declares 'implemented', which collides with a canonical"; then
+  common_test_pass "positive: collision-fixture-a's canonical-member collision ('implemented') FAILs the collision detector"
+else
+  common_test_fail "positive: expected a collision-detector FAIL for collision-fixture-a's canonical-member collision, not found in output"
+fi
+
+# Positive: collision-fixture-b re-declares "fixture_shared_value", already owned by
+# collision-fixture-a -- must FAIL naming the cross-extension duplicate.
+if echo "$out" | grep -qF "collision-fixture-b/manifest.json: return_meta_terminal_statuses declares 'fixture_shared_value', already registered by collision-fixture-a/manifest.json"; then
+  common_test_pass "positive: collision-fixture-b's cross-extension duplicate FAILs the collision detector"
+else
+  common_test_fail "positive: expected a collision-detector FAIL for collision-fixture-b's cross-extension duplicate, not found in output"
+fi
+
+# Negative: collision-fixture-a's first-come declaration of "fixture_shared_value" itself is
+# clean -- an explicit PASS line, not swept up by either sibling's FAIL.
+if echo "$out" | grep -qF "collision-fixture-a/manifest.json: return_meta_terminal_statuses declares 'fixture_shared_value' with no collision"; then
+  common_test_pass "negative: collision-fixture-a's own 'fixture_shared_value' declaration explicitly passes the collision detector"
+else
+  common_test_fail "negative: expected an explicit collision-detector PASS line for collision-fixture-a's 'fixture_shared_value', not found in output"
 fi
 
 # =====================================================================

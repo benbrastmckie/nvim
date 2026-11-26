@@ -56,6 +56,30 @@ build_fixture_repo() {
   cp "$validator_src_dir"/lib/*.sh "$root/.claude/scripts/lib/" 2>/dev/null || true
   printf '# fixture plan\n\nSynthetic scratch-repo fixture artifact; never resolved against the live specs/ tree.\n' \
     > "$root/specs/999_fixture_task/plans/01_fixture-plan.md"
+
+  # Registered extension-local terminal-status manifests, in the real deployed-tree shape
+  # ($root/.claude/extensions/*/manifest.json), so the validator's DEFAULT (non-override) registry
+  # resolution exercises the real two-tier mechanism end to end, not an env-var shortcut. Mirrors
+  # the four real manifest declarations (core/description_updated, filetypes/converted,
+  # founder/consulted, present/assembled).
+  mkdir -p "$root/.claude/extensions/core" "$root/.claude/extensions/filetypes" \
+    "$root/.claude/extensions/founder" "$root/.claude/extensions/present"
+  cat > "$root/.claude/extensions/core/manifest.json" <<'EOF'
+{"name": "core", "version": "1.0.0", "description": "fixture",
+ "return_meta_terminal_statuses": {"description_updated": "fixture rationale"}}
+EOF
+  cat > "$root/.claude/extensions/filetypes/manifest.json" <<'EOF'
+{"name": "filetypes", "version": "1.0.0", "description": "fixture",
+ "return_meta_terminal_statuses": {"converted": "fixture rationale"}}
+EOF
+  cat > "$root/.claude/extensions/founder/manifest.json" <<'EOF'
+{"name": "founder", "version": "1.0.0", "description": "fixture",
+ "return_meta_terminal_statuses": {"consulted": "fixture rationale"}}
+EOF
+  cat > "$root/.claude/extensions/present/manifest.json" <<'EOF'
+{"name": "present", "version": "1.0.0", "description": "fixture",
+ "return_meta_terminal_statuses": {"assembled": "fixture rationale"}}
+EOF
 }
 
 FIXTURE_REPO="$WORKDIR/fixture-repo"
@@ -301,6 +325,76 @@ assert_exit "partial-progress-absent" 0 "{
   ],
   \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"a\", \"b\"]}
 }"
+
+# =====================================================================
+# Cases 16-19: each of the four registered extension-local values is accepted (acceptance
+# criterion 1), via the real deploy-tree-shaped fixture manifests build_fixture_repo() wrote
+# above -- no RETURN_META_EXTENSION_MANIFEST_ROOTS override, exercising the default resolution
+# path end to end.
+# =====================================================================
+assert_exit "registered-description_updated" 0 "{
+  \"status\": \"description_updated\",
+  \"artifacts\": [],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"reviser-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"a\", \"b\"]}
+}"
+
+assert_exit "registered-converted" 0 "{
+  \"status\": \"converted\",
+  \"artifacts\": [
+    {\"type\": \"implementation\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"Converted file.\"}
+  ],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"document-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"a\", \"b\"]}
+}"
+
+assert_exit "registered-consulted" 0 "{
+  \"status\": \"consulted\",
+  \"artifacts\": [
+    {\"type\": \"implementation\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"Consultation notes.\"}
+  ],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"legal-analysis-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"a\", \"b\"]}
+}"
+
+assert_exit "registered-assembled" 0 "{
+  \"status\": \"assembled\",
+  \"artifacts\": [
+    {\"type\": \"implementation\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"Assembled deck.\"}
+  ],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"pptx-assembly-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"a\", \"b\"]}
+}"
+
+# =====================================================================
+# Case 20: empty artifacts stays legal under a registered value (falls into Check 3's `*)` arm,
+# never the researched/planned/implemented non-empty-required arm) -- the exact shape
+# description_updated's own emitting surface uses (no plan exists to point at on this path).
+# =====================================================================
+assert_exit "registered-empty-artifacts-legal" 0 '{
+  "status": "description_updated",
+  "artifacts": [],
+  "metadata": {"session_id": "sess_1", "agent_type": "reviser-agent", "delegation_depth": 1, "delegation_path": ["a", "b"]}
+}'
+
+# =====================================================================
+# Case 21: an unknown garbage value is still rejected, naming the two-tier repair in its message
+# =====================================================================
+assert_exit "unknown-garbage-value-rejected" 1 '{
+  "status": "frobnicated",
+  "artifacts": [],
+  "metadata": {"session_id": "sess_1", "agent_type": "test-agent", "delegation_depth": 1, "delegation_path": ["a", "b"]}
+}'
+assert_output_contains "unknown-garbage-value-rejected" "return_meta_terminal_statuses"
+
+# =====================================================================
+# Case 22: "completed" is still rejected even though a different value is registered in this
+# fixture repo -- the registry never legalizes "completed" (D5, validator-side barrier).
+# =====================================================================
+assert_exit "completed-still-rejected-with-registry-present" 1 '{
+  "status": "completed",
+  "artifacts": [
+    {"type": "plan", "path": "specs/999_fixture_task/plans/01_fixture-plan.md", "summary": "x"}
+  ],
+  "metadata": {"session_id": "sess_1", "agent_type": "test-agent", "delegation_depth": 1, "delegation_path": ["a", "b"]}
+}'
+assert_output_contains "completed-still-rejected-with-registry-present" "explicitly forbidden"
 
 # =====================================================================
 # Summary
