@@ -1,22 +1,17 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/452_baseline_relative_gate_criteria/plans/01_baseline-relative-gate-criteria.md",
-      "summary": "5-phase, 3.3-hour plan adding the baseline-relative verification-criterion rule to plan-format.md and propagating it to three pointer sites, with enforcement ruled advisory prose only."
-    }
-  ],
-  "phase_count": 5,
-  "estimated_hours": 3.3,
-  "dependency_waves": [[1], [2, 3, 4], [5]],
-  "next_steps": "Run /orchestrate 452 to execute the plan",
-  "memory_candidates": [],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1795724032_e67c80_452",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1795724032_e67c80",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ]
   },
-  "dispatch_seq": 24
+  "dispatch_seq": 27,
+  "proposed_file_scope": [
+    "agent-system/extensions/core/index-entries.json"
+  ]
 }

@@ -947,6 +947,72 @@ broken identically on both sides of that diff makes "no new findings" vacuously 
 nothing distinguishes that from a genuine clean pass. **Enforcement level**: advisory prose only
 — there is no corresponding `scripts/validate-artifact.sh` check today.
 
+### Baseline-relative criteria for a gate that is not green at the starting commit
+
+**WHEN this rule binds**: a phase's verification criterion invokes a gate whose scope exceeds
+the phase's own edit scope — a repo-wide lint, a tree-wide grep, a multi-check aggregate sweep —
+AND that gate is not green at the task's starting commit.
+
+**WHAT the criterion must then say**, covering both shapes a non-green gate can take, since one
+wording does not express the other. For a standing-finding-COUNT gate, the criterion is a
+baseline-relative verdict — "no NEW findings relative to the recorded baseline", or
+"baseline-unchanged at N" — never an absolute "exits 0" or "count is 0". For a multi-check
+AGGREGATOR whose single exit code conflates independent checks, the criterion is a PER-CHECK
+assertion naming which sub-checks must pass and which is held at baseline, of the form "INV, C15
+and C2 PASS; C16 baseline-unchanged", read per-check rather than by the script's exit code alone.
+
+**WHERE the baseline comes from**: measured at PLAN time against the task's starting commit
+(naming that commit) and recorded IN the plan, so the implementer compares against a number the
+plan committed to rather than one it discovers mid-phase and could rationalize. A baseline
+inherited as dispatch or hand-off prose instead of measured this way is forbidden, and not
+merely as a matter of process hygiene: such a baseline decays silently and in the dangerous
+direction — a stale "this gate currently fails for a pre-existing reason" note has an
+implementer dismiss a genuinely NEW failure as pre-existing — whereas a baseline measured at
+plan time against a named starting commit cannot decay without the comparison itself becoming
+visibly stale.
+
+A recorded baseline is a third object, distinct from the two neighboring obligations in this
+document, and forked into neither. It is not the forward-looking estimate the
+`### Counts-are-hypotheses obligation` section above governs, and it is not a figure carried into
+this plan from another record, which falls under `context/formats/report-format.md`'s
+`## Carried-Figure Discipline`. It is a measurement this plan makes once, against the starting
+commit, and then holds fixed as a load-bearing comparison point. Both sections are pointed at by
+name here; neither is restated.
+
+This rule does not relax the sibling section's anti-vacuity constraint above: "no new findings"
+still requires the gate to RUN at its full repo scope with its exit status checked, never a
+stdout-diff-only comparison — a tool broken identically on both sides of that diff makes "no new
+findings" vacuously true regardless of which wording convention frames it.
+
+Separately, this rule does not substitute for, and is not substituted for by, the existing
+facilities that narrow which gates and paths a non-final phase legitimately runs:
+`scripts/check-task-references.sh`'s optional `PATH_SCOPE` argument (documented in its own usage
+header) and `scripts/verify-deploy.sh --only-gate N[,M,...]`, covered by the three-way markdown
+sub-case taxonomy and the zero-check-under-filter condition earlier in this `## Verification
+Tiers` section. Those facilities answer a companion question — how broadly a given phase's own
+verification must run — while this rule answers how to phrase the pass/fail wording for a gate
+that is owed at full scope and is not green at HEAD. Scoping away from a non-green corpus does
+not discharge a full-scope gate that is actually owed in full, and baseline tracking is not
+required where simple scoping already covers a non-final phase's own blast radius.
+
+**Escape hatch**: an absolute criterion remains correct and preferred when the named gate IS
+green at the starting commit. A plan may also legitimately demand an absolute result as a
+deliberate in-scope cleanup of existing findings — in which case that cleanup is part of the
+task's own scope and MUST appear in a phase's `Files to modify`.
+
+**Enforcement level**: advisory prose only — there is no corresponding
+`scripts/validate-artifact.sh` check today, for two reasons. First, a registry-coverage
+boundary: `gate-registry.data`'s `input_corpus` field is populated per gate, but the registry
+covers only `verify-deploy.sh`'s own numbered gates, while a plan criterion routinely names a
+tool like `check-task-references.sh` directly — a check keyed on the registry would miss exactly
+those invocations, and a hand-maintained second list would drift against `gate-registry.data`.
+Second, undecidability at lint time: whether a named gate is green at the task's starting
+commit, and whether an absolute criterion is paired with a deliberate in-scope cleanup phase, are
+both facts a static scan of plan text cannot determine. Flagging without being able to determine
+either false-flags the legitimate absolute case above, which is worse than the defect this rule
+fixes. `input_corpus`'s otherwise-unconsumed state is the plausible future hook should a later
+record choose to wire a mechanical check to it.
+
 ### Verification sweep independence
 
 A phase's verification criteria that re-sweep an enumeration a prior phase or artifact already

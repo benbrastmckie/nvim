@@ -1,7 +1,7 @@
 # Implementation Plan: Task #452
 
 - **Task**: 452 - Require a verification criterion over a repo-wide gate with standing pre-existing findings to be baseline-relative, not absolute
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.3 hours
 - **Dependencies**: 328, 360, 385, 435, 446, 448, 451 (all seven confirmed `implemented`/archived at research time -- no outstanding blocker)
 - **Research Inputs**: specs/452_baseline_relative_gate_criteria/reports/01_baseline-relative-gate-criteria.md
@@ -183,25 +183,27 @@ Phases within the same wave can execute in parallel. Phases 2, 3 and 4 each poin
 section by its heading string, so the heading must exist first; they touch three disjoint files and
 do not interact with each other.
 
-### Phase 1: Author the Baseline-Relative Criterion Rule in plan-format.md [NOT STARTED]
+### Phase 1: Author the Baseline-Relative Criterion Rule in plan-format.md [COMPLETED]
 
 **Goal**: The new `###` subsection exists in `plan-format.md`, sited between the sibling
 entry-point rule and the verification-sweep-independence rule, stating the complete rule with its
 own enforcement-level line.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/context/formats/plan-format.md` immediately before
+- [x] Re-read `agent-system/extensions/core/context/formats/plan-format.md` immediately before
       editing (a sibling task declares this same file this cycle). Locate the insertion point by
       grepping for the two bracketing heading strings, never by the line numbers recorded in this
-      plan.
-- [ ] Insert a new `###` subsection immediately after the sibling section's closing
+      plan. *(completed: grep confirmed bracketing headings at lines 938/950, matching the plan's
+      Scope Hypothesis)*
+- [x] Insert a new `###` subsection immediately after the sibling section's closing
       `**Enforcement level**:` sentence and immediately before `### Verification sweep
       independence`. Suggested heading: `### Baseline-relative criteria for a gate that is not
       green at the starting commit`. Both bracketing heading strings stay byte-identical.
-- [ ] State **WHEN the rule binds**: a phase's verification criterion invokes a gate whose scope
+      *(completed)*
+- [x] State **WHEN the rule binds**: a phase's verification criterion invokes a gate whose scope
       exceeds the phase's own edit scope (a repo-wide lint, a tree-wide grep, a multi-check
-      aggregate sweep) AND that gate is not green at the task's starting commit.
-- [ ] State **WHAT the criterion must then say**, covering BOTH shapes in distinct sentences, since
+      aggregate sweep) AND that gate is not green at the task's starting commit. *(completed)*
+- [x] State **WHAT the criterion must then say**, covering BOTH shapes in distinct sentences, since
       one wording does not express the other:
       - a standing-finding-COUNT gate: a baseline-relative verdict -- "no NEW findings relative to
         the recorded baseline", or "baseline-unchanged at N" -- never an absolute "exits 0" or
@@ -209,45 +211,50 @@ own enforcement-level line.
       - a multi-check AGGREGATOR whose single exit code conflates independent checks: a PER-CHECK
         assertion naming which sub-checks must pass and which is held at baseline (the operable
         shape is of the form "INV, C15 and C2 PASS; C16 baseline-unchanged"), read per-check rather
-        than by the script's exit code alone.
-- [ ] State **WHERE the baseline comes from**: measured at PLAN time against the task's starting
+        than by the script's exit code alone. *(completed)*
+- [x] State **WHERE the baseline comes from**: measured at PLAN time against the task's starting
       commit (naming that commit) and recorded IN the plan, so the implementer compares against a
       number the plan committed to rather than one it discovers mid-phase and could rationalize.
-- [ ] State the **asymmetry argument** for why the dispatch-prose route is forbidden, not merely
+      *(completed)*
+- [x] State the **asymmetry argument** for why the dispatch-prose route is forbidden, not merely
       that plan-time measurement is required: a baseline inherited as dispatch or hand-off prose
       decays silently and in the DANGEROUS direction -- a stale "this gate currently exits 1 for a
       pre-existing reason" note has an implementer dismiss a genuinely NEW failure as pre-existing
       -- whereas a baseline measured at plan time against a named starting commit cannot decay
-      without the comparison itself becoming visibly stale.
-- [ ] State how a recorded baseline **interacts with the two existing obligations without forking
+      without the comparison itself becoming visibly stale. *(completed)*
+- [x] State how a recorded baseline **interacts with the two existing obligations without forking
       either**: it is not the forward-looking estimate `### Counts-are-hypotheses obligation`
       governs, and not a figure carried from another record subject to
       `context/formats/report-format.md`'s `## Carried-Figure Discipline`; it is a measurement the
       plan makes once and holds fixed. Point at both sections by name; restate neither.
-- [ ] Preserve the **anti-vacuity constraint** in the new section's own text: "no new findings"
+      *(completed)*
+- [x] Preserve the **anti-vacuity constraint** in the new section's own text: "no new findings"
       means the gate still RUNS at full repo scope and its exit status is still checked. A
       stdout-diff-only comparison never satisfies a baseline-relative criterion -- a tool broken
       identically on both sides of that diff makes "no new findings" vacuously true. Cross-reference
-      the sibling section for the full rationale.
-- [ ] State the **escape hatch** explicitly, in its own paragraph: an absolute criterion remains
+      the sibling section for the full rationale. *(completed)*
+- [x] State the **escape hatch** explicitly, in its own paragraph: an absolute criterion remains
       correct and PREFERRED when the gate IS green at the starting commit; and a plan may
       legitimately demand an absolute result as a deliberate in-scope cleanup, in which case the
       cleanup is part of the task's scope and MUST appear in a phase's `Files to modify`.
-- [ ] In a separately marked paragraph, name the existing facilities answering the **companion
+      *(completed)*
+- [x] In a separately marked paragraph, name the existing facilities answering the **companion
       scoping problem** -- `scripts/check-task-references.sh`'s optional `PATH_SCOPE` argument
       (documented in its own usage header) and `scripts/verify-deploy.sh --only-gate N[,M,...]` --
       and cross-reference `## Verification Tiers`' existing three-way markdown sub-case taxonomy
       and its zero-check-under-filter condition. State that these are not a substitute for
       baseline-relative phrasing where a full-scope gate is owed in full, and that baseline
       tracking is not required where simple scoping already covers a non-final phase's own blast
-      radius.
-- [ ] Add the section's own `**Enforcement level**:` line stating **advisory prose only** with no
+      radius. *(completed)*
+- [x] Add the section's own `**Enforcement level**:` line stating **advisory prose only** with no
       corresponding `scripts/validate-artifact.sh` check, and record the two reasoned-exclusion
       grounds from this plan's Decisions section (registry coverage boundary; undecidability of
       green-at-HEAD and of a deliberate in-scope cleanup at lint time), naming
       `gate-registry.data`'s unconsumed `input_corpus` field as the plausible future hook.
-- [ ] Confirm the authored prose carries no task-number reference and no record-versioning language
-      (this file lands under `agent-system/**`; both rules bind there).
+      *(completed)*
+- [x] Confirm the authored prose carries no task-number reference and no record-versioning language
+      (this file lands under `agent-system/**`; both rules bind there). *(completed: grep for
+      task-number and record-versioning patterns over the new section found none)*
 
 **Timing**: 1.5 hours
 
