@@ -251,11 +251,16 @@ if echo "$LAST_STDERR" | grep -q "STALE HANDOFF"; then
 else
   common_test_fail "acceptance (1): no STALE HANDOFF notice in stderr"
 fi
-if jq -e '.detected_defects | map(select(.defect_class == "HANDOFF_STALE_OR_ABSENT")) | length >= 1' \
+if jq -e '.detected_defects | map(select(.defect_class == "HANDOFF_STALE_OR_ABSENT")) | length == 0' \
      "$WORKDIR/specs/701_candidate/.orchestrator-loop-guard" >/dev/null 2>&1; then
-  common_test_pass "acceptance (1): HANDOFF_STALE_OR_ABSENT recorded in the loop guard"
+  common_test_pass "acceptance (1): record-after-recovery -- zero HANDOFF_STALE_OR_ABSENT rows, since recovery succeeded (recovered=true) and suppressed the pending record"
 else
-  common_test_fail "acceptance (1): no HANDOFF_STALE_OR_ABSENT recorded"
+  common_test_fail "acceptance (1): expected zero HANDOFF_STALE_OR_ABSENT rows on a recovered outcome"
+fi
+if echo "$LAST_STDERR" | grep -q "NOTE: a stale/mismatched handoff (HANDOFF_STALE_OR_ABSENT"; then
+  common_test_pass "acceptance (1): suppression NOTE printed on stderr for the recovered outcome"
+else
+  common_test_fail "acceptance (1): expected a suppression NOTE on stderr, got: $LAST_STDERR"
 fi
 # Dispatch's arm (c): the genuinely-stale-handoff path fires the stale-handoff gate,
 # unconditionally, before WORK (d) is ever reached (recovery here is recovered=true) -- this
@@ -305,11 +310,106 @@ if echo "$LAST_STDERR" | grep -q "DISPATCH_SEQ MISMATCH"; then
 else
   common_test_fail "acceptance (2): no DISPATCH_SEQ MISMATCH notice in stderr"
 fi
-if jq -e '.detected_defects | map(select(.defect_class == "HANDOFF_STALE_OR_ABSENT")) | length >= 1' \
+if jq -e '.detected_defects | map(select(.defect_class == "HANDOFF_STALE_OR_ABSENT")) | length == 0' \
      "$WORKDIR/specs/702_candidate/.orchestrator-loop-guard" >/dev/null 2>&1; then
-  common_test_pass "acceptance (2): HANDOFF_STALE_OR_ABSENT recorded despite the newer mtime"
+  common_test_pass "acceptance (2): record-after-recovery -- zero HANDOFF_STALE_OR_ABSENT rows despite the newer mtime, since recovery succeeded and suppressed the pending record"
 else
-  common_test_fail "acceptance (2): no HANDOFF_STALE_OR_ABSENT recorded"
+  common_test_fail "acceptance (2): expected zero HANDOFF_STALE_OR_ABSENT rows on a recovered outcome"
+fi
+if echo "$LAST_STDERR" | grep -q "NOTE: a stale/mismatched handoff (HANDOFF_STALE_OR_ABSENT"; then
+  common_test_pass "acceptance (2): suppression NOTE printed on stderr for the recovered outcome"
+else
+  common_test_fail "acceptance (2): expected a suppression NOTE on stderr, got: $LAST_STDERR"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Regression (record-after-recovery, declined side): a present stale-mtime handoff with NO
+# .return-meta.json at all -- recovery necessarily declines (nothing to recover from), so the
+# deferred record must still fire, unchanged in class/site/attribution from the pre-deferral
+# eager record. This is the direct proof the relocation did not become a silent deletion.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Regression: stale-mtime handoff with no .return-meta.json -- recovery declines, deferred record still fires"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/710_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 710, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #710", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/710_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 2, "detected_defects": [], "infra_failures": 0}
+EOF
+# A stale handoff, and deliberately NO .return-meta.json anywhere -- recovery cannot succeed.
+cat > "$WORKDIR/specs/710_candidate/.orchestrator-handoff.json" <<'EOF'
+{"status": "planned", "dispatch_seq": 1, "phases_completed": 0, "phases_total": 0}
+EOF
+future_window=$(( $(now_ts) + 500 ))
+run_sut specs/710_candidate --session sess_710 --phase implement --task-type general \
+  --agent general-implementation-agent --loop-guard-file specs/710_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 2 --dispatch-start-ts "$future_window" 710
+
+if jq -e '.detected_defects | map(select(.defect_class == "HANDOFF_STALE_OR_ABSENT")) | length == 1' \
+     "$WORKDIR/specs/710_candidate/.orchestrator-loop-guard" >/dev/null 2>&1; then
+  common_test_pass "regression (declined, stale): exactly one HANDOFF_STALE_OR_ABSENT row recorded when recovery has nothing to recover from"
+else
+  common_test_fail "regression (declined, stale): expected exactly one HANDOFF_STALE_OR_ABSENT row"
+fi
+stale_detecting_site=$(jq -r '.detected_defects[-1].detecting_site' "$WORKDIR/specs/710_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$stale_detecting_site" = "skill-orchestrate/SKILL.md:cycle-postflight-stale-handoff" ]; then
+  common_test_pass "regression (declined, stale): detecting_site unchanged ($stale_detecting_site)"
+else
+  common_test_fail "regression (declined, stale): expected detecting_site=skill-orchestrate/SKILL.md:cycle-postflight-stale-handoff, got $stale_detecting_site"
+fi
+stale_attributed_path=$(jq -r '.detected_defects[-1].attributed_source_path' "$WORKDIR/specs/710_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$stale_attributed_path" = "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md" ]; then
+  common_test_pass "regression (declined, stale): attribution unchanged ($stale_attributed_path)"
+else
+  common_test_fail "regression (declined, stale): expected attributed_source_path=skill-orchestrate/SKILL.md, got $stale_attributed_path"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Regression (record-after-recovery, declined side): a present dispatch_seq-mismatched handoff
+# with NO .return-meta.json at all -- recovery declines, deferred record still fires at the
+# mismatch site (older direction, unchanged attribution).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Regression: dispatch_seq-mismatched handoff with no .return-meta.json -- recovery declines, deferred record still fires at the mismatch site"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/711_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 711, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #711", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/711_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 5, "detected_defects": [], "infra_failures": 0}
+EOF
+# Fresh mtime (in-window), but dispatch_seq=3 does not match this cycle's minted 5 -- the mtime
+# gate alone would pass; the mismatch gate must still catch it. Deliberately NO .return-meta.json.
+window_start=$(( $(now_ts) - 5 ))
+cat > "$WORKDIR/specs/711_candidate/.orchestrator-handoff.json" <<'EOF'
+{"status": "planned", "dispatch_seq": 3}
+EOF
+run_sut specs/711_candidate --session sess_711 --phase implement --task-type general \
+  --agent general-implementation-agent --loop-guard-file specs/711_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 5 --dispatch-start-ts "$window_start" 711
+
+if jq -e '.detected_defects | map(select(.defect_class == "HANDOFF_STALE_OR_ABSENT")) | length == 1' \
+     "$WORKDIR/specs/711_candidate/.orchestrator-loop-guard" >/dev/null 2>&1; then
+  common_test_pass "regression (declined, mismatch): exactly one HANDOFF_STALE_OR_ABSENT row recorded when recovery has nothing to recover from"
+else
+  common_test_fail "regression (declined, mismatch): expected exactly one HANDOFF_STALE_OR_ABSENT row"
+fi
+mismatch_detecting_site=$(jq -r '.detected_defects[-1].detecting_site' "$WORKDIR/specs/711_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$mismatch_detecting_site" = "skill-orchestrate/SKILL.md:cycle-postflight-dispatch-seq-mismatch" ]; then
+  common_test_pass "regression (declined, mismatch): detecting_site is the (older-direction) mismatch site ($mismatch_detecting_site)"
+else
+  common_test_fail "regression (declined, mismatch): expected detecting_site=skill-orchestrate/SKILL.md:cycle-postflight-dispatch-seq-mismatch, got $mismatch_detecting_site"
+fi
+mismatch_attributed_path_regr=$(jq -r '.detected_defects[-1].attributed_source_path' "$WORKDIR/specs/711_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$mismatch_attributed_path_regr" = "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md" ]; then
+  common_test_pass "regression (declined, mismatch): attribution unchanged ($mismatch_attributed_path_regr)"
+else
+  common_test_fail "regression (declined, mismatch): expected attributed_source_path=skill-orchestrate/SKILL.md, got $mismatch_attributed_path_regr"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════

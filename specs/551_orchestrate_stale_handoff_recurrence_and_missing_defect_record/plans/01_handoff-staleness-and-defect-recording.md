@@ -273,7 +273,7 @@ resolution without overriding per-agent attribution.
 
 ---
 
-### Phase 2: Record the Stale/Mismatch Defect Only After Recovery Has Failed [IN PROGRESS]
+### Phase 2: Record the Stale/Mismatch Defect Only After Recovery Has Failed [COMPLETED]
 
 **Goal**: relocate the `HANDOFF_STALE_OR_ABSENT` recording for the mtime-staleness and
 `dispatch_seq`-mismatch gates so it fires only once `orchestrate-recover-outcome.sh` has run and
@@ -282,53 +282,53 @@ record-only-when-not-recovered discipline.
 
 **Tasks**:
 
-- [ ] Immediately before the `handoff_stale=false` initialization, initialize four empty pending
+- [x] Immediately before the `handoff_stale=false` initialization, initialize four empty pending
       variables (`pending_defect_class`, `pending_defect_site`, `pending_defect_message`,
       `pending_defect_attributed_path`).
-- [ ] In the mtime-staleness arm: keep `handoff_stale=true` and both stderr `ERROR:`/explanatory
+- [x] In the mtime-staleness arm: keep `handoff_stale=true` and both stderr `ERROR:`/explanatory
       lines exactly as written. Replace the inline `system-defect-record.sh` call and its paired
       `skill_orchestrate_append_detected_defect` with assignment of the four pending variables
       (class `HANDOFF_STALE_OR_ABSENT`, site `${detecting_site_prefix}:cycle-postflight-stale-handoff`,
       the existing `handoff mtime $handoff_mtime predates this dispatch window ($dispatch_start_ts)`
       message, path `$attributed_path`).
-- [ ] In the `dispatch_seq`-mismatch arm: same treatment, preserving each direction's own already-
+- [x] In the `dispatch_seq`-mismatch arm: same treatment, preserving each direction's own already-
       computed `$mismatch_site`, `$mismatch_detail`, and `$mismatch_attributed_path` verbatim, so
       the `older`/`newer` attribution split and the `-newer` site suffix are carried through
       untouched.
-- [ ] Verify (do not assume) that at most one pending record can exist: the mismatch gate is
+- [x] Verify (do not assume) that at most one pending record can exist *(completed: confirmed -- the mismatch gate's outer condition `[ -f "$handoff_file" ] && [ "$handoff_stale" != "true" ]` is false once the mtime gate has already set handoff_stale=true, so at most one of the two gates ever populates pending_defect_*)*: the mismatch gate is
       guarded by `[ -f "$handoff_file" ] && [ "$handoff_stale" != "true" ]`, so it is unreachable
       once the mtime gate has fired. Record the confirmation in the phase's verification notes.
-- [ ] In the `recovered = "true"` branch, when a pending record exists: emit one
+- [x] In the `recovered = "true"` branch, when a pending record exists: emit one
       `${notice_prefix} NOTE:` line stating that the stale/`dispatch_seq`-mismatched handoff was
       superseded by a clean outcome recovered from this dispatch's own `.return-meta.json`, that
       the leftover file is the expected inter-cycle state rather than a writer fault, and that no
       defect is recorded. Clear the pending variables.
-- [ ] In the `recovered != "true"` branch, immediately before the existing
+- [x] In the `recovered != "true"` branch, immediately before the existing
       `if [ ! -f "$handoff_file" ]; then` block, emit any pending record: the
       `system-defect-record.sh` call and the `skill_orchestrate_append_detected_defect` append,
       both using the four captured values, with the call shape (including the
       `|| echo "Note: system-defect recording failed (non-fatal)"` fallback) copied from the
       relocated site rather than rewritten.
-- [ ] Relocate both gates' `[dry-run] would record ...` lines to the same two decision points, so
+- [x] Relocate both gates' `[dry-run] would record ...` lines to the same two decision points, so
       a `--dry-run` postflight narrates suppression and recording exactly where a live run performs
       them.
-- [ ] Update acceptance (1) in `scripts/tests/test-orchestrate-cycle-postflight.sh` (stale mtime,
+- [x] Update acceptance (1) in `scripts/tests/test-orchestrate-cycle-postflight.sh` (stale mtime,
       recovery succeeds with `implemented` 6/6): invert the `HANDOFF_STALE_OR_ABSENT >= 1`
       assertion to `== 0`, add an assertion for the new suppression NOTE on stderr, and leave the
       existing `STALE HANDOFF` stderr assertion, the recovered-outcome assertion, and the zero-
       `RECOVERY_DECLINED` assertion unchanged.
-- [ ] Update acceptance (2) (`dispatch_seq` mismatch with a newer in-window mtime, recovery
+- [x] Update acceptance (2) (`dispatch_seq` mismatch with a newer in-window mtime, recovery
       succeeds) the same way: `HANDOFF_STALE_OR_ABSENT == 0` plus the suppression NOTE, with the
       `DISPATCH_SEQ MISMATCH` stderr assertion and the recovered-outcome assertion unchanged.
-- [ ] Add two new fixtures covering the recovery-declined side of the branch: a present stale-mtime
+- [x] Add two new fixtures covering the recovery-declined side of the branch: a present stale-mtime
       handoff with **no** `.return-meta.json` → exactly one `HANDOFF_STALE_OR_ABSENT` row at
       `:cycle-postflight-stale-handoff` attributed to `skill-orchestrate/SKILL.md`; and a present
       `dispatch_seq`-mismatched handoff with no `.return-meta.json` → exactly one row at the
       mismatch site. These are the regression tests that the relocation did not become a deletion.
-- [ ] Re-run and confirm acceptance (4b) and (4c) pass unchanged: both have no `.return-meta.json`,
+- [x] Re-run and confirm acceptance (4b) and (4c) pass unchanged *(completed: confirmed PASS, unchanged)*: both have no `.return-meta.json`,
       so recovery declines and the deferred record still fires, and both read
       `detected_defects[-1]` — assert that index still resolves to the stale row.
-- [ ] Re-run and confirm fixtures (A), (C), (H), (I) pass unchanged: all four are absent-handoff
+- [x] Re-run and confirm fixtures (A), (C), (H), (I) pass unchanged *(completed: confirmed PASS, unchanged)*: all four are absent-handoff
       shapes and never reach either relocated gate.
 
 **Timing**: 1.5 hours

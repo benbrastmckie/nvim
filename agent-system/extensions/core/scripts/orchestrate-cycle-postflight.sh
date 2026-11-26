@@ -654,6 +654,19 @@ for stray in "${PROJECT_ROOT}/.orchestrator-handoff.json" "${PROJECT_ROOT}/specs
 done
 
 # ─── WORK (a): Handoff read guarded by both gates ──────────────────────────────────────────────
+# pending_defect_*: captures a stale-mtime or dispatch_seq-mismatch defect at DETECTION time
+# without recording it yet. The record itself is deferred until WORK (b)'s recovery probe below
+# has run: a `recovered=true` outcome clears these and emits a suppression NOTE instead (the
+# leftover handoff is the expected inter-cycle state, not a writer fault — see this script's
+# record-after-recovery principle, mirroring the absent-handoff arm's own long-standing
+# discipline); a `recovered=false` outcome emits exactly this captured record, unchanged in
+# class/site/message/path from what used to be recorded eagerly here. At most one of the two
+# gates below can populate these (the mismatch gate is guarded by
+# `[ "$handoff_stale" != "true" ]`, unreachable once the mtime gate has already fired).
+pending_defect_class=""
+pending_defect_site=""
+pending_defect_message=""
+pending_defect_attributed_path=""
 handoff_stale=false
 if [ -f "$handoff_file" ]; then
   handoff_mtime=$(stat -c %Y "$handoff_file" 2>/dev/null || stat -f %m "$handoff_file" 2>/dev/null || echo 0)
@@ -661,22 +674,13 @@ if [ -f "$handoff_file" ]; then
     handoff_stale=true
     echo "${notice_prefix} ERROR: STALE HANDOFF — $handoff_file has mtime $handoff_mtime, older than this dispatch window ($dispatch_start_ts)." >&2
     echo "${notice_prefix} This dispatch did not write it. Treating as a missing handoff, not a successful read." >&2
-    if is_live; then
-      record_result=$(bash "${SCRIPT_DIR}/system-defect-record.sh" \
-        --defect-class HANDOFF_STALE_OR_ABSENT \
-        --detecting-site "${detecting_site_prefix}:cycle-postflight-stale-handoff" \
-        --task "$task_number" --session "$session_id" \
-        --message "handoff mtime $handoff_mtime predates this dispatch window ($dispatch_start_ts)" \
-        --attributed-path "$attributed_path" \
-        2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
-      skill_orchestrate_append_detected_defect "$defect_store" "$notice_prefix" \
-        "HANDOFF_STALE_OR_ABSENT" "$attributed_path" \
-        "${detecting_site_prefix}:cycle-postflight-stale-handoff" \
-        "handoff mtime $handoff_mtime predates this dispatch window ($dispatch_start_ts)" \
-        "$record_result"
-    else
-      echo "${notice_prefix} [dry-run] would record HANDOFF_STALE_OR_ABSENT (stale) — no write performed." >&2
-    fi
+    # Captured, not recorded yet — see this block's own header comment above. Recording is
+    # deferred until WORK (b)'s recovery probe below has run and declined; a recovered=true
+    # outcome suppresses this entirely instead.
+    pending_defect_class="HANDOFF_STALE_OR_ABSENT"
+    pending_defect_site="${detecting_site_prefix}:cycle-postflight-stale-handoff"
+    pending_defect_message="handoff mtime $handoff_mtime predates this dispatch window ($dispatch_start_ts)"
+    pending_defect_attributed_path="$attributed_path"
   fi
 fi
 
@@ -715,22 +719,14 @@ if [ -f "$handoff_file" ] && [ "$handoff_stale" != "true" ]; then
       mismatch_detail="handoff dispatch_seq=$handoff_dispatch_seq does not match this cycle's minted dispatch_seq=${expected_dispatch_seq}"
       echo "${notice_prefix} ERROR: DISPATCH_SEQ MISMATCH (older) — handoff carries dispatch_seq=$handoff_dispatch_seq, this cycle minted dispatch_seq=${expected_dispatch_seq}. This handoff was NOT written by the current dispatch (a still-live predecessor's late write, or a stale copy) — treating as missing." >&2
     fi
-    if is_live; then
-      record_result=$(bash "${SCRIPT_DIR}/system-defect-record.sh" \
-        --defect-class HANDOFF_STALE_OR_ABSENT \
-        --detecting-site "$mismatch_site" \
-        --task "$task_number" --session "$session_id" \
-        --message "$mismatch_detail" \
-        --attributed-path "$mismatch_attributed_path" \
-        2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
-      skill_orchestrate_append_detected_defect "$defect_store" "$notice_prefix" \
-        "HANDOFF_STALE_OR_ABSENT" "$mismatch_attributed_path" \
-        "$mismatch_site" \
-        "$mismatch_detail" \
-        "$record_result"
-    else
-      echo "${notice_prefix} [dry-run] would record HANDOFF_STALE_OR_ABSENT (dispatch_seq mismatch, direction=$seq_direction, attributed_path=$mismatch_attributed_path) — no write performed." >&2
-    fi
+    # Captured, not recorded yet — same deferral as the mtime gate above. This gate is
+    # unreachable once the mtime gate has already set handoff_stale=true (guarded by
+    # `[ "$handoff_stale" != "true" ]` on this whole block), so at most one of the two gates ever
+    # populates pending_defect_*.
+    pending_defect_class="HANDOFF_STALE_OR_ABSENT"
+    pending_defect_site="$mismatch_site"
+    pending_defect_message="$mismatch_detail"
+    pending_defect_attributed_path="$mismatch_attributed_path"
   elif [ -n "$expected_dispatch_seq" ]; then
     echo "${notice_prefix} dispatch_seq match ($handoff_dispatch_seq) — handoff confirmed as this dispatch's own report." >&2
   fi
@@ -916,6 +912,20 @@ else
   fi
 
   if [ "$recovered" = "true" ]; then
+    # Record-after-recovery: a pending stale-mtime or dispatch_seq-mismatch defect captured above
+    # is SUPPRESSED here, never recorded — a clean, in-window, dispatch_seq-matched
+    # .return-meta.json was just read, so the leftover/mismatched handoff this cycle found was the
+    # NORMAL inter-cycle state (it is deliberately never deleted — see orchestrate-build-dispatch.sh
+    # and orchestrate-cycle-plan.sh, both of which read it forward across cycles), not evidence of
+    # a broken writer. Nothing is written either way (dry-run or live) — suppression has no side
+    # effect to gate on is_live.
+    if [ -n "$pending_defect_class" ]; then
+      echo "${notice_prefix} NOTE: a stale/mismatched handoff (${pending_defect_class} at ${pending_defect_site}) was superseded by a clean outcome recovered from this dispatch's own .return-meta.json — the leftover handoff is the expected inter-cycle state, not a writer fault. No defect recorded." >&2
+      pending_defect_class=""
+      pending_defect_site=""
+      pending_defect_message=""
+      pending_defect_attributed_path=""
+    fi
     dispatch_status=$(echo "$recover_json" | jq -r '.status')
     phases_completed=$(echo "$recover_json" | jq -r '.phases_completed // 0')
     phases_total=$(echo "$recover_json" | jq -r '.phases_total // 0')
@@ -1021,6 +1031,31 @@ else
       # can legitimately diverge from it, by design, on exactly this declined-recovery path.
       dispatch_status="$out_recovered_reported_status"
       echo "${notice_prefix} .return-meta.json reports status=${out_recovered_reported_status} (not recovered as a successful outcome)." >&2
+    fi
+
+    # Record-after-recovery: recovery just declined (recovered != true), so a pending stale-mtime
+    # or dispatch_seq-mismatch defect captured above is emitted now, exactly as it would have been
+    # recorded eagerly before this deferral — same class/site/message/attributed-path, same
+    # non-fatal call shape. Unreachable for a present-but-stale/mismatched handoff that was never
+    # captured (pending_defect_class empty) — i.e. ordinary handoff-absent dispatches never reach
+    # this branch at all, since they never populate pending_defect_* in WORK (a) above.
+    if [ -n "$pending_defect_class" ]; then
+      if is_live; then
+        record_result=$(bash "${SCRIPT_DIR}/system-defect-record.sh" \
+          --defect-class "$pending_defect_class" \
+          --detecting-site "$pending_defect_site" \
+          --task "$task_number" --session "$session_id" \
+          --message "$pending_defect_message" \
+          --attributed-path "$pending_defect_attributed_path" \
+          2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
+        skill_orchestrate_append_detected_defect "$defect_store" "$notice_prefix" \
+          "$pending_defect_class" "$pending_defect_attributed_path" \
+          "$pending_defect_site" \
+          "$pending_defect_message" \
+          "$record_result"
+      else
+        echo "${notice_prefix} [dry-run] would record ${pending_defect_class} (deferred from gate ${pending_defect_site}, attributed_path=${pending_defect_attributed_path}: ${pending_defect_message}) — no write performed." >&2
+      fi
     fi
 
     if [ ! -f "$handoff_file" ]; then
