@@ -1027,7 +1027,15 @@
         703
       ],
       "roadmap_annotation": "removes /merge, after the precondition that /slice has opened one real request is checked",
-      "session_id": "sess_1795699824_fb6ce0_704"
+      "session_id": "sess_1795699824_fb6ce0_704",
+      "artifacts": [
+        {
+          "path": "specs/704_remove_merge_command/reports/01_remove-merge-command.md",
+          "type": "report",
+          "summary": "Re-enumerates the remove-/merge work-list (18 files, down from the ruling's carried 27, plus the deleted command file itself and one newly-found file, commands/slice.md), classifies each file's required edit as delete/remove/rename rather than a blind rename, and flags a pre-existing defect in cslib/skills/skill-pr-implementation/SKILL.md unrelated to the rename."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 703,
