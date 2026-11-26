@@ -238,25 +238,27 @@ manifest also needs a declaration.
 
 ---
 
-### Phase 2: Validator and Recovery-Arm Wiring [NOT STARTED]
+### Phase 2: Validator and Recovery-Arm Wiring [COMPLETED]
 
 **Goal**: Both direct consumers of the vocabulary accept a registered value, and
 `orchestrate-recover-outcome.sh`'s deferred note is replaced by the decision.
 
 **Tasks**:
 
-- [ ] `validate-return-meta.sh` Check 2: accept `status` iff `is_return_meta_terminal_status`,
+- [x] `validate-return-meta.sh` Check 2: accept `status` iff `is_return_meta_terminal_status`,
       keeping the existing `RETURN_META_FORBIDDEN_STATUS` branch strictly ahead of it (D5).
-- [ ] Rewrite Check 2's FAIL message to name both tiers and the repair ("declare it in the
-      owning extension's manifest"), not just the canonical list.
-- [ ] Update the `--help` vocabulary bullet to describe the two-tier model.
-- [ ] Confirm (do not change) that Check 3's artifacts arm leaves empty `artifacts` legal for a
+      *(completed)*
+- [x] Rewrite Check 2's FAIL message to name both tiers and the repair ("declare it in the
+      owning extension's manifest"), not just the canonical list. *(completed)*
+- [x] Update the `--help` vocabulary bullet to describe the two-tier model. *(completed)*
+- [x] Confirm (do not change) that Check 3's artifacts arm leaves empty `artifacts` legal for a
       registered value — it falls into the `*)` arm, which the `description_updated` path
-      requires.
-- [ ] `orchestrate-recover-outcome.sh`: change the success-arm guard to
-      `is_return_meta_recovered_success_status`.
-- [ ] Replace that script's `DEFERRED FOLLOW-UP` block with a statement of the decision and a
-      pointer to the registry, keeping the surrounding restructuring note intact.
+      requires. *(completed: confirmed unchanged, verified live via the description_updated
+      fixture)*
+- [x] `orchestrate-recover-outcome.sh`: change the success-arm guard to
+      `is_return_meta_recovered_success_status`. *(completed)*
+- [x] Replace that script's `DEFERRED FOLLOW-UP` block with a statement of the decision and a
+      pointer to the registry, keeping the surrounding restructuring note intact. *(completed)*
 
 **Timing**: 1.25 hours
 

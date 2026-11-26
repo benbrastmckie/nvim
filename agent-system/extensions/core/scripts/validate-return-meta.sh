@@ -101,9 +101,12 @@ while [[ $# -gt 0 ]]; do
       echo ""
       echo "Validation rules:"
       echo "  - JSON must be parsable."
-      echo "  - status must be drawn from the normative vocabulary (in_progress | researched |"
-      echo "    planned | implemented | partial | failed | blocked); 'completed' is rejected"
-      echo "    explicitly."
+      echo "  - status must be drawn from the two-tier vocabulary: the canonical 8 (in_progress |"
+      echo "    researched | planned | implemented | needs_research | partial | failed | blocked)"
+      echo "    OR a value an extension has registered in its own manifest.json under"
+      echo "    return_meta_terminal_statuses (e.g. description_updated, converted, consulted,"
+      echo "    assembled). 'completed' is rejected explicitly and unconditionally, regardless of"
+      echo "    any registration."
       echo "  - artifacts must be present and be a JSON array."
       echo "  - Every element must be an OBJECT carrying non-empty type, path, and summary. A"
       echo "    bare string element is a FAIL naming the offending index and the exact repair."
@@ -201,8 +204,15 @@ status=$(jq -r '.status // ""' "$META_FILE")
 # ─── Check 2: status value validation ───────────────────────────────────────────────────────────
 # Normative vocabulary per context/formats/return-metadata-file.md's status table, sourced from
 # lib/return-meta-status-vocabulary.sh -- never hardcoded here, so this validator, the recovery
-# arm, and lint-agent-contracts.sh's Check E all read one definition.
-if is_return_meta_status "$status"; then
+# arm, and lint-agent-contracts.sh's Check E all read one definition. Two-tier union: accepts the
+# canonical 8 OR a value a manifest.json has declared under `return_meta_terminal_statuses`
+# (is_return_meta_terminal_status), NOT the canonical-only is_return_meta_status -- that is the
+# whole point of the registry: a legitimate extension-local terminal outcome
+# (description_updated/converted/consulted/assembled/...) is not a lifecycle-phase name and so is
+# never added to the canonical array itself. The forbidden-value branch below runs strictly ahead
+# of this union and is unconditional: "completed" is rejected regardless of any registration
+# (D5's validator-side barrier, independent of the registry reader's own drop).
+if is_return_meta_terminal_status "$status"; then
   status_valid=true
 else
   status_valid=false
@@ -212,7 +222,7 @@ if [[ "$status" == "$RETURN_META_FORBIDDEN_STATUS" ]]; then
 elif [[ "$status_valid" == "true" ]]; then
   log_pass "status value is valid: $status"
 else
-  log_fail "status value invalid: '$status' (expected one of: ${RETURN_META_STATUS_VALUES[*]})"
+  log_fail "status value invalid: '$status' (expected one of the canonical values: ${RETURN_META_STATUS_VALUES[*]}; or a value registered by an extension's manifest.json under return_meta_terminal_statuses -- to add a new one, declare it there rather than widening this script)"
 fi
 
 # ─── Check 3: artifacts is present and is a JSON array ─────────────────────────────────────────

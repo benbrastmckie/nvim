@@ -279,20 +279,23 @@ roadmap_items=$(echo "$meta_json" | jq -c '.completion_data.roadmap_items // []'
 
 # ─── Success-arm dispatch, sourced from lib/return-meta-status-vocabulary.sh ────────────────────
 # Restructured from a `case "$status" in researched|planned|implemented) ... ;; ...` literal
-# match into this `if`/`elif` chain reading `is_return_meta_success_status` so the accepted
-# success set has exactly one definition, shared with validate-return-meta.sh and
+# match into this `if`/`elif` chain reading `is_return_meta_recovered_success_status` so the
+# accepted success set has exactly one definition, shared with validate-return-meta.sh and
 # lint-agent-contracts.sh's Check E — semantics-preserving only, every arm's body and exit code
 # unchanged from the case statement it replaces.
 #
-# DEFERRED FOLLOW-UP (recorded, not acted on here): the 3-value success subset
-# (researched|planned|implemented) is narrower than the set of intentionally-designed
-# non-canonical success vocabularies used by bona fide registered phase-routing targets (e.g.
-# "consulted", "converted", "assembled"). Any such agent dispatched under `orchestrator_mode:
-# true` has a genuinely successful outcome misclassified as STATUS_NOT_SUCCESS today — the same
-# defect class the inline-terminal-status-contracts plan fixes, triggered by an intentional value
-# instead of an accidental one. Widening this arm (or formalizing a per-extension accepted-status
-# registry) is that plan's recorded Deferred Follow-Up item 2 — not decided or acted on here.
-if is_return_meta_success_status "$status"; then
+# DECIDED (previously a deferred follow-up): the 3-value canonical success subset
+# (researched|planned|implemented, $RETURN_META_SUCCESS_STATUSES, unchanged) is narrower than the
+# set of intentionally-designed non-canonical success vocabularies used by bona fide registered
+# extension-local terminal statuses (e.g. "consulted", "converted", "assembled",
+# "description_updated"). Rather than widening RETURN_META_SUCCESS_STATUSES itself (which stays a
+# documented, test-asserted 3-value canonical subset), this guard calls
+# `is_return_meta_recovered_success_status`, the union predicate (canonical-3 OR a value
+# registered in an extension's manifest.json under return_meta_terminal_statuses) added in
+# return-meta-status-vocabulary.sh. A dispatch under `orchestrator_mode: true` returning a
+# registered value is now recognized as a recovered success on this no-handoff fallback path
+# instead of STATUS_NOT_SUCCESS.
+if is_return_meta_recovered_success_status "$status"; then
   # General empty-value detection signal (evaluated only on this recovered=true path — see
   # the script header's "General empty-value detection signal" section for the full rationale
   # and the Item C decision this is the alternative to).
