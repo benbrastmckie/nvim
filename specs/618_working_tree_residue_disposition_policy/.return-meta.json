@@ -1,5 +1,5 @@
 {
-  "status": "planned",
+  "status": "in_progress",
   "artifacts": [
     {
       "type": "plan",
@@ -16,15 +16,27 @@
       "category": "PATTERN",
       "source_artifact": "specs/618_working_tree_residue_disposition_policy/plans/01_working-tree-residue-disposition.md",
       "confidence": 0.9,
-      "suggested_keywords": ["validate-artifact", "tier-justification", "suite-selection", "plan-authoring", "verify-touched"]
+      "suggested_keywords": [
+        "validate-artifact",
+        "tier-justification",
+        "suite-selection",
+        "plan-authoring",
+        "verify-touched"
+      ]
     }
   ],
   "metadata": {
-    "session_id": "sess_1795724032_e67c80_618",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1795724032_e67c80",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 0,
+    "phases_total": 7
   },
   "next_steps": "Run /orchestrate 618 to execute the plan",
-  "dispatch_seq": 25
+  "dispatch_seq": 28
 }

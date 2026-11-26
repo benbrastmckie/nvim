@@ -1,0 +1,27 @@
+{
+  "phase": 1,
+  "phase_name": "Class 1 — Widen the Post-Deploy-Reconcile Commit Pathspec",
+  "started_at": "2026-11-26T00:00:00Z",
+  "last_updated": "2026-11-26T00:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read redeploy-checkpoint-lib.sh promotion branch", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Resolve candidate's task directory via task_lookup_dir", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lib/redeploy-checkpoint-lib.sh"]},
+    {"id": 3, "description": "Build widened commit pathspec array", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lib/redeploy-checkpoint-lib.sh"]},
+    {"id": 4, "description": "Replace stale justification comment", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lib/redeploy-checkpoint-lib.sh"]},
+    {"id": 5, "description": "Extend test-redeploy-checkpoint-promotion.sh with widened-pathspec case", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh"]}
+  ],
+  "current_objective": 5,
+  "approaches_tried": [
+    {"approach": "Case H originally built a task dir with NO plan file at all to test the file-absent degradation for both plan and issues.jsonl in one case", "result": "failed", "reason": "A totally-absent plan file triggers a separate, pre-existing fatal path: update-task-status.sh's postflight-implement plan-file write exits 3 ('retryable') when no plans/*.md exists, so reconcile-task-status.sh's own exit code is nonzero and redeploy-checkpoint-lib.sh classifies the outcome as 'refused' rather than 'promoted' -- the commit branch (and therefore the pathspec builder) never runs. Revised Case H to keep the plan file present and omit only issues.jsonl; the plan-file-absent degradation is covered at the unit level instead (find -print -quit naturally yields nothing when plans/ is absent)."}
+  ],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "1.5",
+      "description": "Extend test-redeploy-checkpoint-promotion.sh with a case asserting a fixture missing the plan file and issues.jsonl yields a pathspec with neither",
+      "type": "altered",
+      "reason": "A totally-absent plan file is a separate, pre-existing fatal path in update-task-status.sh (exit 3 at postflight implement) unrelated to this widening; the full-stack test cannot reach the 'promoted' branch at all in that combination. Case H instead omits only issues.jsonl against a present plan file; the plan-file-absent degradation is proven at the unit level (the find idiom used by the pathspec builder).",
+      "annotation": "*(completed: added Case G/H; a totally-absent plan file is a separate pre-existing fatal path in update-task-status.sh unrelated to this widening, so that specific sub-combination is proven at the unit level via the find idiom rather than through full-stack promotion -- see the suite's Case H header comment)*"
+    }
+  ]
+}

@@ -269,11 +269,32 @@ if [ "$dry_run" != "true" ] && [ "$_pdr_candidates_json" != "[]" ]; then
       # says an earlier status from whichever cycle's postflight ran last -- a committed record
       # that CONTRADICTS the state it is supposed to reflect.
       #
-      # Explicit two-entry pathspec only (never a directory/glob pathspec, per
-      # context/standards/git-staging-scope.md): reconcile-task-status.sh's own link_artifact
-      # writes ONLY $STATE_FILE and regenerates TODO.md via generate-todo.sh -- the task
-      # directory's own deliverable was already committed by an earlier commit, so it has
-      # nothing left to stage here.
+      # Explicit, named-file pathspec only (never a directory/glob pathspec, per
+      # context/standards/git-staging-scope.md) -- widened from the original two-entry form.
+      # The comment this replaces asserted "the task directory's own deliverable was already
+      # committed by an earlier commit, so it has nothing left to stage here"; that premise is
+      # FALSE on this path (verified by reading both scripts directly, not assumed -- see
+      # context/standards/working-tree-residue-disposition.md's Class 1 row):
+      # reconcile-task-status.sh's `implementing`/`partial` arms call
+      # `update-task-status.sh postflight <N> implement <session> --phase-check=refuse`
+      # immediately before this commit fires, in the SAME call chain. That call rewrites the
+      # plan's `- **Status**:` line via update-plan-status.sh AND clears
+      # skill_postflight_update's `deploy_pending`/`deploy_pending_reason` markers in
+      # `.return-meta.json` -- both freshly dirty, uncommitted files this commit must also name,
+      # or they strand as residue for a human to find later. `issues.jsonl` is appended too, when
+      # a dispatch logged to it, for the same reason. Each of the three is appended to the
+      # pathspec only when it exists on disk, so a never-planned or never-logged task never hands
+      # git-commit-scoped.sh a nonexistent path.
+      _pdr_name="$(jq -r --argjson t "$_pdr_t" '.active_projects[]? | select(.project_number == $t) | .project_name' "$STATE_FILE" 2>/dev/null)"
+      _pdr_commit_paths=("$STATE_FILE" "$(dirname "$STATE_FILE")/TODO.md")
+      if [ -n "$_pdr_name" ] && [ "$_pdr_name" != "null" ]; then
+        _pdr_task_dir_rel="$(task_lookup_dir "$_pdr_t" "$_pdr_name" "$_pdr_project_root")"
+        _pdr_task_dir="${_pdr_project_root}/${_pdr_task_dir_rel}"
+        [ -f "$_pdr_task_dir/.return-meta.json" ] && _pdr_commit_paths+=("$_pdr_task_dir/.return-meta.json")
+        _pdr_plan_match="$(find "$_pdr_task_dir/plans" -maxdepth 1 -name '*.md' -print -quit 2>/dev/null || true)"
+        [ -n "$_pdr_plan_match" ] && _pdr_commit_paths+=("$_pdr_plan_match")
+        [ -f "$_pdr_task_dir/issues.jsonl" ] && _pdr_commit_paths+=("$_pdr_task_dir/issues.jsonl")
+      fi
       #
       # No per-call-site `>&2`: git-commit-scoped.sh prints its own commit summary to stdout,
       # but the entry-point `exec 3>&1 1>&2` redirect (near the top of this script) already
@@ -294,7 +315,7 @@ if [ "$dry_run" != "true" ] && [ "$_pdr_candidates_json" != "[]" ]; then
         --message "task ${_pdr_t}: complete implementation (post-deploy reconcile)" \
         --session "$session_id" \
         --task "$_pdr_t" \
-        -- "$STATE_FILE" "$(dirname "$STATE_FILE")/TODO.md" \
+        -- "${_pdr_commit_paths[@]}" \
         || _pdr_commit_rc=$?
       case "$_pdr_commit_rc" in
         0) : ;;

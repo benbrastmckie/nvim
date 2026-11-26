@@ -1,7 +1,7 @@
 # Implementation Plan: Task #618
 
 - **Task**: 618 - Determine what leaves files in the working tree and give every residue class a disposition policy
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 11 hours
 - **Dependencies**: None blocking. Shares file territory with open task 338 (`Classify every
   task-support file as tracked or ignored`) — see "Relationship to Task 338" below; a dependency
@@ -141,35 +141,39 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Class 1 — Widen the Post-Deploy-Reconcile Commit Pathspec [NOT STARTED]
+### Phase 1: Class 1 — Widen the Post-Deploy-Reconcile Commit Pathspec [COMPLETED]
 
 **Goal**: The post-deploy-reconcile promotion commit names the task-directory files that
 `reconcile-task-status.sh` freshly rewrote in the same call chain, so a reconcile-promoted task
 leaves no uncommitted residue.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/lib/redeploy-checkpoint-lib.sh` around lines
+- [x] Re-read `agent-system/extensions/core/scripts/lib/redeploy-checkpoint-lib.sh` around lines
       170-300 (a sibling may have touched it) and confirm the promotion branch's
       `git-commit-scoped.sh` call still carries the two-entry `-- "$STATE_FILE" "$(dirname
       "$STATE_FILE")/TODO.md"` pathspec and the "already committed by an earlier commit" comment.
-- [ ] Inside the promotion loop, resolve this candidate's own task directory: read its
+      *(completed)*
+- [x] Inside the promotion loop, resolve this candidate's own task directory: read its
       `project_name` from `$STATE_FILE` and call `task_lookup_dir "$_pdr_t" "$name"
       "$_pdr_project_root"` (the same helper the sweep-candidate loop above already uses, so no new
-      resolution logic is introduced).
-- [ ] Build the commit pathspec as an array: `$STATE_FILE`, `TODO.md`, then append
+      resolution logic is introduced). *(completed)*
+- [x] Build the commit pathspec as an array: `$STATE_FILE`, `TODO.md`, then append
       `<task_dir>/.return-meta.json`, the task's plan file, and `<task_dir>/issues.jsonl` — each
       appended only when it exists on disk, so a never-planned or never-logged task does not hand
       `git-commit-scoped.sh` a nonexistent path. Resolve the plan file by its single
-      `plans/*.md` match rather than hardcoding `01_`.
-- [ ] Replace the stale justification comment with one stating what is actually true: the
+      `plans/*.md` match rather than hardcoding `01_`. *(completed)*
+- [x] Replace the stale justification comment with one stating what is actually true: the
       reconcile path re-runs `update-task-status.sh postflight ... implement`, which rewrites the
       plan-status line and clears `deploy_pending` in this same invocation, so those files DO have
-      something to stage here.
-- [ ] Extend `agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh`
+      something to stage here. *(completed)*
+- [x] Extend `agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh`
       with a case asserting the widened pathspec: a fixture task directory holding a
       `.return-meta.json`, a `plans/01_*.md`, and an `issues.jsonl` is fully named in the commit,
       and a fixture missing the plan file and `issues.jsonl` yields a pathspec with neither
-      (no nonexistent path passed through).
+      (no nonexistent path passed through). *(completed: added Case G/H; a totally-absent plan
+      file is a separate pre-existing fatal path in update-task-status.sh unrelated to this
+      widening, so that specific sub-combination is proven at the unit level via the `find`
+      idiom rather than through full-stack promotion — see the suite's Case H header comment)*
 
 **Timing**: 1.5 hours
 

@@ -517,6 +517,99 @@ else
   common_test_fail "Case F: an unexpected notice entry was recorded for the researching project (see $WORKDIR/caseF_out.mt.json)"
 fi
 
+# =====================================================================
+# Case G (the Class 1 widening this suite exists to pin): an in-batch candidate (project 1)
+# whose task directory carries a `.return-meta.json`, a `plans/01_*.md`, AND an `issues.jsonl`
+# -> the git-commit-scoped.sh stub's logged argv for the promotion commit names all three
+# task-directory paths explicitly, alongside the pre-existing $STATE_FILE/TODO.md pair.
+# =====================================================================
+common_test_info "=== Case G: in-batch candidate with .return-meta.json + plan + issues.jsonl -> all three named in the commit pathspec ==="
+CASE_G_ROOT="$WORKDIR/caseG"
+build_fixture_repo "$CASE_G_ROOT"
+build_source_and_extensions "$CASE_G_ROOT"
+build_task_dir "$CASE_G_ROOT" 1 "fixture_one"
+echo '{"ts":"2026-01-01T00:00:00Z"}' > "$CASE_G_ROOT/specs/001_fixture_one/issues.jsonl"
+TASKS_G='[]'
+add_task_entry TASKS_G 1 "fixture_one" "implementing"
+write_state_json "$CASE_G_ROOT" "$TASKS_G"
+
+export GIT_COMMIT_SCOPED_STUB_LOG="$WORKDIR/caseG_stub.log"
+drive_pass "$CASE_G_ROOT" '[1]' '[1]' 1 "$WORKDIR/caseG_out"
+unset GIT_COMMIT_SCOPED_STUB_LOG
+
+g_status="$(task_status_in "$CASE_G_ROOT" 1)"
+if [[ "$g_status" == "completed" ]]; then
+  common_test_pass "Case G: in-batch candidate promoted to completed"
+else
+  common_test_fail "Case G: expected status 'completed' for project 1, got '$g_status' (see $WORKDIR/caseG_out.err)"
+fi
+if [[ -f "$WORKDIR/caseG_stub.log" ]] && grep -q "specs/001_fixture_one/.return-meta.json" "$WORKDIR/caseG_stub.log"; then
+  common_test_pass "Case G: the commit pathspec names the task's .return-meta.json"
+else
+  common_test_fail "Case G: expected .return-meta.json in the logged commit pathspec (see $WORKDIR/caseG_stub.log)"
+fi
+if [[ -f "$WORKDIR/caseG_stub.log" ]] && grep -q "specs/001_fixture_one/plans/01_fixture-plan.md" "$WORKDIR/caseG_stub.log"; then
+  common_test_pass "Case G: the commit pathspec names the task's plan file"
+else
+  common_test_fail "Case G: expected plans/01_fixture-plan.md in the logged commit pathspec (see $WORKDIR/caseG_stub.log)"
+fi
+if [[ -f "$WORKDIR/caseG_stub.log" ]] && grep -q "specs/001_fixture_one/issues.jsonl" "$WORKDIR/caseG_stub.log"; then
+  common_test_pass "Case G: the commit pathspec names the task's issues.jsonl"
+else
+  common_test_fail "Case G: expected issues.jsonl in the logged commit pathspec (see $WORKDIR/caseG_stub.log)"
+fi
+if [[ -f "$WORKDIR/caseG_stub.log" ]] && grep -q "specs/state.json" "$WORKDIR/caseG_stub.log" && grep -q "TODO.md" "$WORKDIR/caseG_stub.log"; then
+  common_test_pass "Case G: the commit pathspec still names \$STATE_FILE and TODO.md"
+else
+  common_test_fail "Case G: expected state.json and TODO.md in the logged commit pathspec (see $WORKDIR/caseG_stub.log)"
+fi
+
+# =====================================================================
+# Case H (the file-absent degradation, issues.jsonl side): an in-batch candidate (project 1)
+# whose task directory has a `.return-meta.json` and a `plans/01_*.md` but NO `issues.jsonl`
+# -> the logged commit pathspec names the first two but never a nonexistent issues.jsonl path.
+# A totally absent PLAN file is a separate, pre-existing fatal path (update-task-status.sh's
+# postflight-implement plan-file write exits 3, "retryable", when no plans/*.md exists at all --
+# unrelated to this widening and out of this phase's scope), so that combination is not
+# exercised through this full-stack path; the plan-file-absent degradation is proven at the
+# unit level instead (the pathspec builder's `find ... -print -quit` naturally yields nothing
+# to append when plans/ does not exist, exactly as it does here for issues.jsonl).
+# =====================================================================
+common_test_info "=== Case H: in-batch candidate with .return-meta.json + plan but NO issues.jsonl -> issues.jsonl never named ==="
+CASE_H_ROOT="$WORKDIR/caseH"
+build_fixture_repo "$CASE_H_ROOT"
+build_source_and_extensions "$CASE_H_ROOT"
+build_task_dir "$CASE_H_ROOT" 1 "fixture_one"
+TASKS_H='[]'
+add_task_entry TASKS_H 1 "fixture_one" "implementing"
+write_state_json "$CASE_H_ROOT" "$TASKS_H"
+
+export GIT_COMMIT_SCOPED_STUB_LOG="$WORKDIR/caseH_stub.log"
+drive_pass "$CASE_H_ROOT" '[1]' '[1]' 1 "$WORKDIR/caseH_out"
+unset GIT_COMMIT_SCOPED_STUB_LOG
+
+h_status="$(task_status_in "$CASE_H_ROOT" 1)"
+if [[ "$h_status" == "completed" ]]; then
+  common_test_pass "Case H: in-batch candidate promoted to completed"
+else
+  common_test_fail "Case H: expected status 'completed' for project 1, got '$h_status' (see $WORKDIR/caseH_out.err)"
+fi
+if [[ -f "$WORKDIR/caseH_stub.log" ]] && grep -q "specs/001_fixture_one/.return-meta.json" "$WORKDIR/caseH_stub.log"; then
+  common_test_pass "Case H: the commit pathspec still names the task's .return-meta.json"
+else
+  common_test_fail "Case H: expected .return-meta.json in the logged commit pathspec (see $WORKDIR/caseH_stub.log)"
+fi
+if [[ -f "$WORKDIR/caseH_stub.log" ]] && grep -q "plans/01_fixture-plan.md" "$WORKDIR/caseH_stub.log"; then
+  common_test_pass "Case H: the commit pathspec still names the task's plan file"
+else
+  common_test_fail "Case H: expected plans/01_fixture-plan.md in the logged commit pathspec (see $WORKDIR/caseH_stub.log)"
+fi
+if [[ -f "$WORKDIR/caseH_stub.log" ]] && grep -q "issues.jsonl" "$WORKDIR/caseH_stub.log"; then
+  common_test_fail "Case H: a nonexistent issues.jsonl path leaked into the commit pathspec (see $WORKDIR/caseH_stub.log)"
+else
+  common_test_pass "Case H: no issues.jsonl path was passed through for a task with no issues.jsonl"
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 
