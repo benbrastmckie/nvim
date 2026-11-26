@@ -389,6 +389,9 @@ wrapper_code=$?
 remote_sha="$(git -C "$repo" ls-remote origin feature-x 2>/dev/null | cut -f1)"
 local_sha="$(git -C "$repo" rev-parse feature-x)"
 remaining="$(grant_count_in "$repo")"
+tracking_remote="$(git -C "$repo" config --get branch.feature-x.remote 2>/dev/null)"
+tracking_merge="$(git -C "$repo" config --get branch.feature-x.merge 2>/dev/null)"
+vv_out="$(git -C "$repo" branch -vv)"
 # The consume is now BUFFERED, not appended (see push-grant-lib.sh's pg_grant_consume) -- drain
 # it via the deployed-shaped library copy `deployify` placed in the fixture, the same copy the
 # wrapper itself sourced, before reading the tail of specs/events.jsonl below.
@@ -406,6 +409,118 @@ case "$events_line" in
   *)
     common_test_fail "success: expected a push_grant_consumed audit line, got: $events_line" ;;
 esac
+vv_ok=0
+case "$vv_out" in
+  *'[origin/feature-x]'*) vv_ok=1 ;;
+esac
+if [ "$tracking_remote" = "origin" ] && [ "$tracking_merge" = "refs/heads/feature-x" ] && [ "$vv_ok" -eq 1 ]; then
+  common_test_pass "tracking: first push of a new branch sets branch.feature-x.remote/merge and 'git branch -vv' shows [origin/feature-x]"
+else
+  common_test_fail "tracking: expected remote=origin merge=refs/heads/feature-x and [origin/feature-x] in -vv, got remote=$tracking_remote merge=$tracking_merge vv=[$vv_out]"
+fi
+
+# =====================================================================
+# Tracking: a tag pushed through the wrapper's --tag path must set no tracking configuration on
+# any branch -- the is_tag guard is untouched by the Phase 1 edit and this pins it directly
+# through the wrapper rather than only through the hook's classification path.
+# =====================================================================
+tag_track_repo="$(make_push_fixture)"
+deployify "$tag_track_repo"
+git -C "$tag_track_repo" tag -a v2.0.0 -m "release" >/dev/null 2>&1
+mint_grant_in "$tag_track_repo" push_tag origin "refs/tags/*" 0 "tag push" tag
+tag_track_out="$( cd "$tag_track_repo" && bash .claude/scripts/git-push-granted.sh --remote origin --ref v2.0.0 --tag 2>&1 )"
+tag_track_code=$?
+feature_remote_after_tag="$(git -C "$tag_track_repo" config --get branch.feature-x.remote 2>/dev/null)"
+master_remote_after_tag="$(git -C "$tag_track_repo" config --get branch.master.remote 2>/dev/null)"
+rm -rf "$tag_track_repo"
+if [ "$tag_track_code" -eq 0 ] && [ -z "$feature_remote_after_tag" ] && [ -z "$master_remote_after_tag" ]; then
+  common_test_pass "tracking: a tag push through --tag sets no branch.*.remote/merge tracking config"
+else
+  common_test_fail "tracking: expected tag push to leave no tracking config, got exit=$tag_track_code feature_remote=$feature_remote_after_tag master_remote=$master_remote_after_tag (out: $tag_track_out)"
+fi
+
+# =====================================================================
+# Tracking invariance: a --force-with-lease push of an already-tracking branch must leave the
+# existing tracking configuration exactly as it was.
+# =====================================================================
+lease_repo="$(make_push_fixture)"
+deployify "$lease_repo"
+mint_grant_in "$lease_repo" push_branch origin feature-x 0 "x" please
+( cd "$lease_repo" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x ) >/dev/null 2>&1
+tracking_remote_before_lease="$(git -C "$lease_repo" config --get branch.feature-x.remote 2>/dev/null)"
+tracking_merge_before_lease="$(git -C "$lease_repo" config --get branch.feature-x.merge 2>/dev/null)"
+echo "line two" >> "${lease_repo}/tracked.txt"
+git -C "$lease_repo" add tracked.txt
+git -C "$lease_repo" commit -q -m "follow-up commit for force-with-lease case"
+mint_grant_in "$lease_repo" push_branch origin feature-x lease "x" please
+lease_out="$( cd "$lease_repo" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x --force-with-lease 2>&1 )"
+lease_code=$?
+lease_remote_sha="$(git -C "$lease_repo" ls-remote origin feature-x 2>/dev/null | cut -f1)"
+lease_local_sha="$(git -C "$lease_repo" rev-parse feature-x)"
+tracking_remote_after_lease="$(git -C "$lease_repo" config --get branch.feature-x.remote 2>/dev/null)"
+tracking_merge_after_lease="$(git -C "$lease_repo" config --get branch.feature-x.merge 2>/dev/null)"
+rm -rf "$lease_repo"
+if [ "$lease_code" -eq 0 ] && [ "$lease_remote_sha" = "$lease_local_sha" ] \
+  && [ "$tracking_remote_after_lease" = "$tracking_remote_before_lease" ] \
+  && [ "$tracking_merge_after_lease" = "$tracking_merge_before_lease" ]; then
+  common_test_pass "tracking: --force-with-lease on an already-tracking branch moves the remote ref and leaves tracking config unchanged"
+else
+  common_test_fail "tracking: expected lease push to move remote and leave tracking unchanged, got exit=$lease_code remote_sha=$lease_remote_sha local_sha=$lease_local_sha before=[$tracking_remote_before_lease/$tracking_merge_before_lease] after=[$tracking_remote_after_lease/$tracking_merge_after_lease] (out: $lease_out)"
+fi
+
+# =====================================================================
+# Repoint-and-report: a branch already tracking a DIFFERENT ref is repointed to the pushed ref,
+# and the wrapper's output names the prior upstream -- the positive-observable form, so this
+# case cannot pass by the report line being silently absent.
+# =====================================================================
+repoint_repo="$(make_push_fixture)"
+deployify "$repoint_repo"
+git -C "$repoint_repo" branch other-branch master >/dev/null 2>&1
+git -C "$repoint_repo" push -q origin other-branch >/dev/null 2>&1
+git -C "$repoint_repo" fetch -q origin >/dev/null 2>&1
+git -C "$repoint_repo" branch --set-upstream-to=origin/other-branch feature-x >/dev/null 2>&1
+mint_grant_in "$repoint_repo" push_branch origin feature-x 0 "x" please
+repoint_out="$( cd "$repoint_repo" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x 2>&1 )"
+repoint_code=$?
+repoint_upstream="$(git -C "$repoint_repo" rev-parse --abbrev-ref --symbolic-full-name feature-x@{u} 2>/dev/null)"
+rm -rf "$repoint_repo"
+case "$repoint_out" in
+  *"repointed from tracking origin/other-branch to origin/feature-x"*) repoint_named=1 ;;
+  *) repoint_named=0 ;;
+esac
+if [ "$repoint_code" -eq 0 ] && [ "$repoint_upstream" = "origin/feature-x" ] && [ "$repoint_named" -eq 1 ]; then
+  common_test_pass "tracking: a branch already tracking a different ref is repointed to the pushed ref and the repoint is named in the wrapper's output"
+else
+  common_test_fail "tracking: expected repoint to origin/feature-x with the prior upstream named, got exit=$repoint_code upstream=$repoint_upstream named=$repoint_named (out: $repoint_out)"
+fi
+
+# =====================================================================
+# Induced tracking failure: when the post-push tracking call itself fails (the remote's fetch
+# refspec is removed so refs/remotes/origin/feature-x is never created), the wrapper must still
+# exit 0, the remote ref must still have moved, and a warning naming the ref must reach stderr --
+# the measured reproduction this plan's own Measured Behaviour table records.
+# =====================================================================
+fail_repo="$(make_push_fixture)"
+deployify "$fail_repo"
+git -C "$fail_repo" config --unset-all remote.origin.fetch
+mint_grant_in "$fail_repo" push_branch origin feature-x 0 "x" please
+fail_err_file="$(mktemp -p "$WORKDIR")"
+fail_out="$( cd "$fail_repo" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x 2>"$fail_err_file" )"
+fail_code=$?
+fail_err="$(cat "$fail_err_file")"
+rm -f "$fail_err_file"
+fail_remote_sha="$(git -C "$fail_repo" ls-remote origin feature-x 2>/dev/null | cut -f1)"
+fail_local_sha="$(git -C "$fail_repo" rev-parse feature-x)"
+rm -rf "$fail_repo"
+case "$fail_err" in
+  *"WARNING"*"feature-x"*"track"*) fail_warning=1 ;;
+  *) fail_warning=0 ;;
+esac
+if [ "$fail_code" -eq 0 ] && [ "$fail_remote_sha" = "$fail_local_sha" ] && [ "$fail_warning" -eq 1 ]; then
+  common_test_pass "tracking: a tracking-call failure after a successful push still exits 0, moves the remote ref, and warns on stderr naming the ref"
+else
+  common_test_fail "tracking: expected exit 0 + remote moved + stderr warning naming feature-x, got exit=$fail_code remote_sha=$fail_remote_sha local_sha=$fail_local_sha err=[$fail_err] out=[$fail_out]"
+fi
 
 # =====================================================================
 # Regression: consume-side mirror of please-grant's /tag clean-tree pin -- a successful wrapper

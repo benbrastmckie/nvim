@@ -234,7 +234,7 @@ committing.
 
 ---
 
-### Phase 2: Pin the tracking behaviour with tests [NOT STARTED]
+### Phase 2: Pin the tracking behaviour with tests [COMPLETED]
 
 **Goal**: Every `VERIFY BY` case is asserted mechanically in the existing Item 5 fixture family,
 including the repoint case the dispatch requires be "demonstrated either way rather than left
@@ -242,27 +242,29 @@ untested" and the induced-failure case proving the push still succeeds.
 
 **Tasks**:
 
-- [ ] Add a new-branch case extending the Item 5 success block: after the wrapper call, assert
+- [x] Add a new-branch case extending the Item 5 success block: after the wrapper call, assert
       `git -C "$repo" config --get branch.feature-x.remote` is `origin` and
       `branch.feature-x.merge` is `refs/heads/feature-x`, and that
-      `git -C "$repo" branch -vv` names `[origin/feature-x]`.
-- [ ] Add a tag-push negative case: invoke the wrapper through its `--tag` path with a matching
+      `git -C "$repo" branch -vv` names `[origin/feature-x]`. *(completed)*
+- [x] Add a tag-push negative case: invoke the wrapper through its `--tag` path with a matching
       tag grant and assert that neither `branch.<name>.remote` nor `branch.<name>.merge` is set
-      for any branch, and that no tag acquires tracking config.
-- [ ] Add a `--force-with-lease` case over an already-tracking branch, asserting the remote ref
-      moves and the tracking config is unchanged from its pre-push value.
-- [ ] Add the repoint case: create a second branch on the fixture remote, point `feature-x` at it
+      for any branch, and that no tag acquires tracking config. *(completed)*
+- [x] Add a `--force-with-lease` case over an already-tracking branch, asserting the remote ref
+      moves and the tracking config is unchanged from its pre-push value. *(completed)*
+- [x] Add the repoint case: create a second branch on the fixture remote, point `feature-x` at it
       with `git branch --set-upstream-to=origin/<other> feature-x`, then run the wrapper and
       assert both that the upstream is now `origin/feature-x` and that the wrapper's output names
       the prior upstream — the positive-observable form, so the report line cannot pass by being
-      absent.
-- [ ] Add the induced-failure case: make the tracking call fail by removing the remote's fetch
+      absent. *(completed)*
+- [x] Add the induced-failure case: make the tracking call fail by removing the remote's fetch
       refspec (`git config --unset-all remote.<name>.fetch`) so `refs/remotes/<name>/feature-x`
       is never created, then assert the wrapper still exits 0, the remote ref still moved, and a
       warning naming the ref reached stderr. This is the measured reproduction recorded in the
-      Measured Behaviour table above.
-- [ ] Run the two suites and confirm every new assertion passes and no existing one regresses.
-- [ ] Record issues and wins via `issue-record.sh` as they arise.
+      Measured Behaviour table above. *(completed)*
+- [x] Run the two suites and confirm every new assertion passes and no existing one regresses.
+      *(completed: 55 passed, 0 failed via direct source-store run; verify-touched.sh's own
+      deployed-mirror run is a pre-redeploy stale-code artifact -- see phase verification notes)*
+- [x] Record issues and wins via `issue-record.sh` as they arise. *(completed: no deviations)*
 
 **Timing**: 1.5 hours
 
