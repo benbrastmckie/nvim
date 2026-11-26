@@ -8,18 +8,18 @@
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
-| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 11/14 | prepared |
+| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 12/14 | prepared |
 | [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 0/5 | none |
 | [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 1/2 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 0/10 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 1/15 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 9/23 | none |
-| [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 0/7 | none |
+| [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 1/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 6/22 | none |
 | [M14: Repo-specific Lean standards tooling moves into the shared extensions](#milestone-m14) | planned | 1/3 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 5/8 | none |
-| [M1: Current work](#milestone-m1) | active | 10/60 | none |
+| [M1: Current work](#milestone-m1) | active | 11/60 | none |
 | [M3: Batch worktree isolation off a per-batch branch](#milestone-m3) | planned | - | none |
 
 See also: [Rules, conventions and repo context](#roadmap-context)
@@ -34,7 +34,7 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 
 Make /slice the single user-invoked path from a work-branch tip to a reviewable stack of pull requests on a chosen target, with an oversized slice signed off at the proposal prompt, and delete every other route to review.
 
-- **Progress**: active -- 5/6 batches, 11/14 tasks done -- Two routes still to delete and the second-repo doc-parity demo remains; the size sign-off and the CI fresh checkout landed.
+- **Progress**: active -- 5/6 batches, 12/14 tasks done -- Two routes still to delete and the second-repo doc-parity demo remains; the size sign-off and the CI fresh checkout landed.
 - **Review**: prepared on `refs/heads/master` (updated 2026-11-24)
 - **Gate**: /slice exists with check, build and status; an oversized slice is signed off at the proposal prompt; one real slice has been pushed by a typed grant and opened as a pull request on a chosen target whose CI deploys from a fresh checkout; the inference route and /merge are deleted; and the handoff, the branch docs and the operator runbook name /slice.
 
@@ -48,14 +48,14 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 
 **Batch 5** (done) -- Settle the size sign-off at the proposal prompt, where the operator judges the bar
 
-**Batch 6** -- Narrow the handoff, delete both routes it replaces, then prove doc parity in a second repo (1/4 done)
+**Batch 6** -- Narrow the handoff, delete both routes it replaces, then prove doc parity in a second repo (2/4 done)
 
 ```
-/orchestrate 703, 704, 694
-694 blocked:703,704 stack_pr_redeploy_and_second_repo_demo   <- acceptance is one real slice pushed and opened in a second repository, so it stays last
-703 blocked:646     delete_review_stack_inference_route   <- deletes the review-base inference route: builder A, the flag and its four refusals
-704 blocked:703     remove_merge_command   <- removes /merge, after the precondition that /slice has opened one real request is checked
+/orchestrate 704, 694
+694 blocked:704     stack_pr_redeploy_and_second_repo_demo   <- acceptance is one real slice pushed and opened in a second repository, so it stays last
+704 ready           remove_merge_command   <- removes /merge, after the precondition that /slice has opened one real request is checked
 702 done            narrow_handoff_to_print_slice
+703 done            delete_review_stack_inference_route
 ```
 
 <a id="milestone-m10"></a>
@@ -295,7 +295,7 @@ Settle which paths a phase commit may drop and from which root, and land the pha
 
 Make the handoff one dispatch writes mean the same thing at every authoring site and every consumer: a declared blockers shape, a terminal-status vocabulary, a stale handoff recorded as a defect, and an aux revision that can clear the blocker it answers.
 
-- **Progress**: planned -- 0/4 batches, 0/7 tasks done -- 551 and 577 are ready now; the admission contract and the transient/permanent split wait on the handoff-validator repair.
+- **Progress**: planned -- 0/4 batches, 1/7 tasks done -- 551 and 577 are ready now; the admission contract and the transient/permanent split wait on the handoff-validator repair.
 - **Review**: none
 - **Gate**: Every handoff-authoring site states the blockers shape it writes; a blocker-triggered aux revision clears its blocker through triage; a stale or schema-violating handoff leaves a ledger entry; a pending user question is not charged as a failure; a superseded in-flight dispatch is refused at consumption time; and a transient stop is told from a permanent blocker.
 
@@ -307,12 +307,12 @@ Make the handoff one dispatch writes mean the same thing at every authoring site
 551 ready           Close the recurring stale-handoff defect and find out why the return-meta sch...
 ```
 
-**Batch 2** -- A non-failure outcome must not read as a failure: the status vocabulary and the charged question
+**Batch 2** -- A non-failure outcome must not read as a failure: the status vocabulary and the charged question (1/2 done)
 
 ```
-/orchestrate 646, 609
+/orchestrate 609
 609 blocked:577     Stop a pending user question from charging its own task into failed_tasks and...
-646 ready           Decide and implement how .return-meta.json's status vocabulary admits non-pha...
+646 done            Decide and implement how .return-meta.json's status vocabulary admits non-pha...
 ```
 
 **Batch 3** -- Then the blockers admission contract at every authoring site, and the superseded-dispatch refusal
@@ -441,7 +441,7 @@ Make a repository bindable to a shared Sapience project and workable by a second
 
 Work already scheduled when this store adopted milestones. Divide it into real milestones on a later /roadmap run.
 
-- **Progress**: active -- 2/20 batches, 10/60 tasks done -- The undivided bucket. The verification-battery, email and Lean-standards clusters have been lifted out; what remains is still mixed.
+- **Progress**: active -- 2/20 batches, 11/60 tasks done -- The undivided bucket. The verification-battery, email and Lean-standards clusters have been lifted out; what remains is still mixed.
 - **Review**: none
 
 **Batch 1** (done) -- Support a gitignored specs tree: price the durability exposure, then the predicate and demotion fix
@@ -458,13 +458,13 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 613 ready           Make session liveness distinguish a dead same-process session so an orphaned ...
 ```
 
-**Batch 4** -- Orchestration cycles spent on nothing: the double redeploy, the oversized plan, the batch gate
+**Batch 4** -- Orchestration cycles spent on nothing: the double redeploy, the oversized plan, the batch gate (1/3 done)
 
 ```
-/orchestrate 688, 689, 696
+/orchestrate 688, 689
 688 blocked:501     dispatch_redeploy_clears_staleness_verdict
 689 ready           oversized_plan_phase_count_advisory
-696 ready           narrow_batch_gate_stage_verify_deploy_invocation
+696 done            narrow_batch_gate_stage_verify_deploy_invocation
 ```
 
 **Batch 5** -- Two false validator failures, plus the plan-time record of the path-set rule behind one fix
