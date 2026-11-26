@@ -322,28 +322,30 @@ verification-criteria rule.
 
 ---
 
-### Phase 3: Propagate to the Planner's Own Contract [NOT STARTED]
+### Phase 3: Propagate to the Planner's Own Contract [COMPLETED]
 
 **Goal**: `agents/planner-agent.md`'s step 8 instructs the planner to phrase a criterion
 baseline-relative when it names a gate not green at the starting commit, and to record the measured
 baseline in the plan.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/agents/planner-agent.md` immediately before editing.
-- [ ] Add one bullet to step 8 ("Assign a Verification Tier per Phase", around line 216) stating:
+- [x] Re-read `agent-system/extensions/core/agents/planner-agent.md` immediately before editing.
+      *(completed)*
+- [x] Add one bullet to step 8 ("Assign a Verification Tier per Phase", around line 216) stating:
       when a phase's verification criterion names a gate whose scope exceeds the phase's edit scope,
       measure that gate at plan time against the task's starting commit; if it is not green, phrase
       the criterion baseline-relative (count shape or per-check aggregator shape) and record the
       measured baseline and the commit in the plan. Point at `plan-format.md`'s new subsection by
       its heading string for the full rule, consistent with every other bullet in this step, which
-      names the authoritative section rather than restating it.
-- [ ] Add one `**MUST NOT**:` bullet in the same step: do not inherit a baseline from dispatch or
+      names the authoritative section rather than restating it. *(completed)*
+- [x] Add one `**MUST NOT**:` bullet in the same step: do not inherit a baseline from dispatch or
       hand-off prose, and do not phrase an absolute criterion over a gate measured non-green --
       naming the asymmetry (a stale inherited baseline fails in the direction of dismissing a real
-      new failure) in one clause, not a paragraph.
-- [ ] Keep both bullets in the existing style of that step: short, pointer-first, no restatement of
-      `plan-format.md`'s content.
-- [ ] Confirm no task-number reference and no record-versioning language in the added bullets.
+      new failure) in one clause, not a paragraph. *(completed)*
+- [x] Keep both bullets in the existing style of that step: short, pointer-first, no restatement of
+      `plan-format.md`'s content. *(completed)*
+- [x] Confirm no task-number reference and no record-versioning language in the added bullets.
+      *(completed)*
 
 **Timing**: 0.5 hours
 

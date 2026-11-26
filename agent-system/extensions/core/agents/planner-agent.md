@@ -245,6 +245,15 @@ Apply task-breakdown.md guidelines:
    - **MUST NOT**: do not satisfy `**Tier Justification**:` with a generic throwaway phrase
      ("to be safe", "cheaper", "faster"). Name the covering check or the blast radius, in the
      one-line shape `context/workflows/task-breakdown.md`'s worked examples demonstrate.
+   - When a phase's verification criterion names a gate whose scope exceeds that phase's own edit
+     scope, measure that gate at plan time against the task's starting commit; if it is not green,
+     phrase the criterion baseline-relative — a count shape or a per-check aggregator shape — and
+     record the measured baseline and the starting commit in the plan. See
+     `context/formats/plan-format.md`'s "Baseline-relative criteria for a gate that is not green
+     at the starting commit" subsection for the full rule.
+   - **MUST NOT**: do not inherit a baseline from dispatch or hand-off prose, and do not phrase an
+     absolute criterion over a gate measured non-green at the starting commit — a stale inherited
+     baseline fails in the direction of dismissing a real new failure as pre-existing.
 
 9. **Declare a Whole-Tree-Claim Phase Honestly**
    - If any phase's steps invoke whole-tree regeneration (the deploy script, or the extension
