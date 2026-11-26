@@ -1,0 +1,18 @@
+{
+  "status": "planned",
+  "task_number": 618,
+  "phase": "plan",
+  "session_id": "sess_1795724032_e67c80_618",
+  "dispatch_seq": 25,
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Authored a seven-phase per-class disposition plan from the research report, re-measuring the census live (44 entries; Class 1 now 20 entries across 9 completed task directories, not the dispatch's 16-of-35). Corrected two research recommendations at authoring time: Class B's fix cannot widen the roadmap-regenerate commit (the handoff script runs after it fires, so a second scoped commit is needed), and the .plan-revised.json ignore must go through runtime-file-patterns.sh's generator because specs/.gitignore's pattern block is generated, not hand-editable. Verified every mechanism claim against source directly (redeploy-checkpoint-lib.sh:273-297, reconcile-task-status.sh:685/745, state.lua's M.write chokepoint, skill-meta's two-entry pathspec). Plan passes validate-artifact.sh --strict with zero warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/618_working_tree_residue_disposition_policy/plans/01_working-tree-residue-disposition.md",
+      "summary": "Seven-phase per-class working-tree residue disposition plan: three commit-pathspec widenings, one write-location guard, two ignore dispositions through the canonical generator, an advisory detection check, and the policy record."
+    }
+  ]
+}
