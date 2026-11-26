@@ -575,7 +575,8 @@ if [ -f "$rm_meta_file" ]; then
         --task "$task_number" --session "$session_id" \
         --message "$rm_partial_progress_fails" \
         --dispatched-agent "$agent_name" \
-        2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
+        --attributed-path-fallback "$attributed_path" \
+        ) || echo "Note: system-defect recording failed (non-fatal)" >&2
       # Local agent-name -> agent-file resolver, mirroring the RECOVERY_DECLINED block's own
       # nullglob verbatim, falling back to $attributed_path (skill-orchestrate/SKILL.md) when
       # unresolved.
@@ -638,7 +639,7 @@ for stray in "${PROJECT_ROOT}/.orchestrator-handoff.json" "${PROJECT_ROOT}/specs
         --message "stray handoff found at $stray, outside its task directory" \
         --attributed-path "$attributed_path" \
         --extra-detail-json "$(jq -c -n --arg stray "$stray" '{stray_path: $stray}')" \
-        2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
+        ) || echo "Note: system-defect recording failed (non-fatal)" >&2
       skill_orchestrate_append_detected_defect "$defect_store" "$notice_prefix" \
         "HANDOFF_MISLOCATED" "$attributed_path" \
         "${detecting_site_prefix}:cycle-postflight-stray-handoff" \
@@ -814,8 +815,9 @@ if [ -f "$handoff_file" ] && [ "$handoff_stale" != "true" ]; then
           --task "$task_number" --session "$session_id" \
           --message "handoff at $handoff_file failed validate-handoff.sh's required-field checks" \
           --dispatched-agent "$agent_name" \
+          --attributed-path-fallback "$attributed_path" \
           "${hv_extra_detail_args[@]}" \
-          2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
+          ) || echo "Note: system-defect recording failed (non-fatal)" >&2
         # Local agent-name -> agent-file resolver, mirroring the return-meta schema probe block's
         # own nullglob verbatim, falling back to $attributed_path (skill-orchestrate/SKILL.md)
         # when unresolved.
@@ -888,7 +890,7 @@ if [ -f "$handoff_file" ] && [ "$handoff_stale" != "true" ]; then
           --task "$task_number" --session "$session_id" \
           --message "advisory probe over .return-meta.json on the handoff-present path found a non-empty artifacts array yielding no path" \
           --attributed-path "$attributed_path" \
-          2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
+          ) || echo "Note: system-defect recording failed (non-fatal)" >&2
         skill_orchestrate_append_detected_defect "$defect_store" "$notice_prefix" \
           "ARTIFACTS_SHAPE_MISMATCH" "$attributed_path" \
           "${detecting_site_prefix}:cycle-postflight-handoff-present-probe" \
@@ -970,7 +972,7 @@ else
           --task "$task_number" --session "$session_id" \
           --message "recovered return-meta carried a non-empty artifacts array yielding no path" \
           --attributed-path "$attributed_path" \
-          2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
+          ) || echo "Note: system-defect recording failed (non-fatal)" >&2
         skill_orchestrate_append_detected_defect "$defect_store" "$notice_prefix" \
           "ARTIFACTS_SHAPE_MISMATCH" "$attributed_path" \
           "${detecting_site_prefix}:cycle-postflight-recovered" \
@@ -1047,7 +1049,7 @@ else
           --task "$task_number" --session "$session_id" \
           --message "$pending_defect_message" \
           --attributed-path "$pending_defect_attributed_path" \
-          2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
+          ) || echo "Note: system-defect recording failed (non-fatal)" >&2
         skill_orchestrate_append_detected_defect "$defect_store" "$notice_prefix" \
           "$pending_defect_class" "$pending_defect_attributed_path" \
           "$pending_defect_site" \
@@ -1145,7 +1147,8 @@ else
                 --task "$task_number" --session "$session_id" \
                 --message "$recovery_declined_detail" \
                 --dispatched-agent "$agent_name" \
-                2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
+                --attributed-path-fallback "$attributed_path" \
+                ) || echo "Note: system-defect recording failed (non-fatal)" >&2
               skill_orchestrate_append_detected_defect "$defect_store" "$notice_prefix" \
                 "RECOVERY_DECLINED" "$recovery_declined_agent_path" \
                 "${detecting_site_prefix}:cycle-postflight-recovery-declined" \
@@ -1189,7 +1192,7 @@ else
                 --task "$task_number" --session "$session_id" \
                 --message "agent '${agent_name}' produced no handoff and return-meta recovery also declined (transport_error=${transport_error:-false}, meta_touched=${meta_touched})" \
                 --attributed-path "$attributed_path" \
-                2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
+                ) || echo "Note: system-defect recording failed (non-fatal)" >&2
               skill_orchestrate_append_detected_defect "$defect_store" "$notice_prefix" \
                 "HANDOFF_STALE_OR_ABSENT" "$attributed_path" \
                 "${detecting_site_prefix}:cycle-postflight-absent-expected-writer" \
@@ -1507,7 +1510,7 @@ if [ "$have_outcome" = "true" ]; then
             --task "$task_number" --session "$session_id" \
             --message "researched dispatch reported success but report file or .return-meta.json is missing or empty (artifact_path='${artifact_path:-<empty>}')" \
             --attributed-path "$attributed_path" \
-            2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
+            ) || echo "Note: system-defect recording failed (non-fatal)" >&2
           skill_orchestrate_append_detected_defect "$defect_store" "$notice_prefix" \
             "ARTIFACTS_MISSING_ON_SUCCESS" "$attributed_path" \
             "${detecting_site_prefix}:cycle-postflight-research-report-gate" \
@@ -1904,7 +1907,7 @@ ${skel_bullets}" \
           --task "$task_number" --session "$session_id" \
           --message "dispatch_status '${offschema_display}' is off-schema" \
           --attributed-path "$attributed_path" \
-          2>/dev/null) || echo "Note: system-defect recording failed (non-fatal)" >&2
+          ) || echo "Note: system-defect recording failed (non-fatal)" >&2
         skill_orchestrate_append_detected_defect "$defect_store" "$notice_prefix" \
           "OFF_SCHEMA_STATUS" "$attributed_path" "${detecting_site_prefix}:cycle-postflight-tier-c" \
           "dispatch_status '${offschema_display}' is off-schema" "$record_result"

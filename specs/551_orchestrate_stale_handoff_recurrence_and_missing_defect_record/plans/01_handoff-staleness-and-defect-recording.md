@@ -360,28 +360,28 @@ record-only-when-not-recovered discipline.
 
 ---
 
-### Phase 3: Make Every Call Site Attributable and Every Refusal Visible [NOT STARTED]
+### Phase 3: Make Every Call Site Attributable and Every Refusal Visible [COMPLETED]
 
 **Goal**: close Item 2 — no `system-defect-record.sh` call in this script can be refused for want
 of Signal B attribution, and a refusal or suppression reaches stderr instead of `/dev/null`.
 
 **Tasks**:
 
-- [ ] Add `--attributed-path-fallback "$attributed_path"` to the three calls that supply
+- [x] Add `--attributed-path-fallback "$attributed_path"` to the three calls that supply
       `--dispatched-agent` as their only Signal B argument: `RETURN_META_SCHEMA_VIOLATION`
       (`:cycle-postflight-return-meta-schema`), `HANDOFF_VALIDATION_FAILED`
       (`:cycle-postflight-handoff-validation`), and `RECOVERY_DECLINED`
       (`:cycle-postflight-recovery-declined`). Leave `--dispatched-agent` in place at all three and
       leave the three local `*_agent_path` resolvers that feed the loop-guard row exactly where
       they are (per `## Decisions` D2 — no reordering).
-- [ ] Drop the `2>/dev/null` from every `system-defect-record.sh` invocation in this script, so the
+- [x] Drop the `2>/dev/null` from every `system-defect-record.sh` invocation in this script, so the
       recorder's own stderr — exit-3 `REFUSING: Signal B attribution unresolvable`, exit-2
       `REFUSING: recursion status indeterminate`, and the exit-0 `SUPPRESSED: duplicate` /
       `SUPPRESSED: ... recursion-guarded pipeline file` notices — reaches the dispatch's stderr.
       Keep each call's `|| echo "Note: system-defect recording failed (non-fatal)"` fallback and
       its command substitution exactly as they are: only the stderr redirect is removed, never
       merged into stdout (which would corrupt `record_result`).
-- [ ] Add a fixture to `scripts/tests/test-orchestrate-cycle-postflight.sh` proving the Item 2 fix
+- [x] Add a fixture to `scripts/tests/test-orchestrate-cycle-postflight.sh` proving the Item 2 fix *(completed: Case 850)*
       at the durable-ledger level: a sandbox with **no** `stub_agent_file` call and no
       `.claude-extensions.json`, driven into the `RETURN_META_SCHEMA_VIOLATION` probe (a
       `.return-meta.json` whose `partial_progress` is present alongside `status: "blocked"` —
@@ -389,11 +389,11 @@ of Signal B attribution, and a refusal or suppression reaches stderr instead of 
       `system_defect` row with `defect_class == "RETURN_META_SCHEMA_VIOLATION"` lands in the
       sandbox's `specs/events.jsonl`. Before this phase, the same fixture produces only the
       non-fatal note and no row.
-- [ ] Add a companion negative control in the same fixture family: with `stub_agent_file` called,
+- [x] Add a companion negative control in the same fixture family *(completed: Case 851)*: with `stub_agent_file` called,
       assert the row's `attributed_source_path` names the agent file, not
       `skill-orchestrate/SKILL.md` — pinning that the fallback did not displace per-agent
       attribution.
-- [ ] Review every newly-visible stderr line produced by the unmasking across the whole suite run
+- [x] Review every newly-visible stderr line produced by the unmasking across the whole suite run *(completed: full suite re-run, 389 passed, 0 failed -- no newly-visible recorder stderr text tripped any existing assertion)*
       and confirm none of it trips an existing assertion; record what newly appears.
 
 **Timing**: 1 hour
@@ -409,6 +409,16 @@ of Signal B attribution, and a refusal or suppression reaches stderr instead of 
 (`grep -c -- '--defect-class' ...` cross-checked per site for the attribution flags, and
 `grep -c '2>/dev/null) || echo "Note: system-defect recording failed'` = 11); confirm both again
 at implementation time before editing, since the file is long-lived and actively maintained.
+
+**Re-confirmed at implementation time (corrected)**: the **11** figure was measured BEFORE
+Phase 2 ran. Phase 2 collapsed the mtime-staleness and dispatch_seq-mismatch gates' two separate
+`system-defect-record.sh` calls into one shared deferred-emission call site, so by the time
+Phase 3 began editing, the live count was **10** call sites total (confirmed:
+`grep -c 'bash "${SCRIPT_DIR}/system-defect-record.sh"' agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh`
+= 10), all 10 carrying the mask. The **3** needing the new argument is unaffected (none of the
+three vulnerable sites — `RETURN_META_SCHEMA_VIOLATION`, `HANDOFF_VALIDATION_FAILED`,
+`RECOVERY_DECLINED` — is one of the two gates Phase 2 merged). All 10 masks were dropped; all 3
+vulnerable sites gained `--attributed-path-fallback`.
 
 **Files to modify**:
 

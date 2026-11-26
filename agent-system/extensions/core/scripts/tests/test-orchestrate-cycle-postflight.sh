@@ -3314,6 +3314,109 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 850: Item 2 durable-ledger proof -- an unresolvable --dispatched-agent (no stub_agent_file
+# call, no .claude-extensions.json: both of system-defect-record.sh's agent-resolution routes
+# fail inside this sandbox) must still land a durable system_defect row for
+# RETURN_META_SCHEMA_VIOLATION, via the new --attributed-path-fallback. Trigger shape is the
+# cited incident's own: partial_progress present alongside status='blocked' (validate-return-
+# meta.sh Check 6's "must be absent unless status is in_progress or partial" failure). BEFORE
+# this phase's fix, this exact fixture produced only the non-fatal note on stderr and no row at
+# all (the recorder refused with exit 3, masked by 2>/dev/null) -- this is the direct proof the
+# recording path is now repaired, not merely argued about.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 850: RETURN_META_SCHEMA_VIOLATION lands a durable row even when --dispatched-agent cannot resolve by either route"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/850_candidate/summaries"
+echo x > "$WORKDIR/specs/850_candidate/summaries/01_x-summary.md"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 850, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #850 -- Item 2 durable-ledger proof, unresolvable agent", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/850_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+# Deliberately NO stub_agent_file call and NO .claude-extensions.json -- --dispatched-agent
+# "general-implementation-agent" cannot resolve by either of system-defect-record.sh's routes.
+cat > "$WORKDIR/specs/850_candidate/.return-meta.json" <<'EOF'
+{"status":"blocked","dispatch_seq":1,"partial_progress":{"stage":"needs_input","details":"blocked on a choice"},"artifacts":[{"type":"summary","path":"specs/850_candidate/summaries/01_x-summary.md","summary":"y"}],"metadata":{}}
+EOF
+window_start=$(( $(now_ts) - 5 ))
+run_sut specs/850_candidate --session sess_850 --phase implement --task-type general \
+  --agent general-implementation-agent --loop-guard-file specs/850_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" 850
+
+if echo "$LAST_STDERR" | grep -q "system-defect recording failed"; then
+  common_test_fail "case 850: recorder still refuses (non-fatal note present) -- the fallback did not rescue this call, got: $LAST_STDERR"
+else
+  common_test_pass "case 850: no 'system-defect recording failed' note -- the recorder no longer refuses this call"
+fi
+case_850_defect_count=$(jq '.detected_defects | map(select(.defect_class == "RETURN_META_SCHEMA_VIOLATION")) | length' \
+  "$WORKDIR/specs/850_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$case_850_defect_count" = "1" ]; then
+  common_test_pass "case 850: exactly one RETURN_META_SCHEMA_VIOLATION defect row recorded in the loop guard"
+else
+  common_test_fail "case 850: expected exactly 1 RETURN_META_SCHEMA_VIOLATION defect, got $case_850_defect_count"
+fi
+# The direct proof at the durable-ledger level, not just the loop-guard mirror: a system_defect
+# row with defect_class=RETURN_META_SCHEMA_VIOLATION must land in the sandbox's specs/events.jsonl.
+if [ -f "$WORKDIR/specs/events.jsonl" ] && \
+   jq -e 'select(.event_type == "system_defect" and (.detail.defect_class // "") == "RETURN_META_SCHEMA_VIOLATION")' \
+     "$WORKDIR/specs/events.jsonl" >/dev/null 2>&1; then
+  common_test_pass "case 850: a durable system_defect row for RETURN_META_SCHEMA_VIOLATION landed in specs/events.jsonl"
+else
+  common_test_fail "case 850: expected a durable system_defect/RETURN_META_SCHEMA_VIOLATION row in specs/events.jsonl, found none"
+fi
+case_850_attributed_path=$(jq -r '.detected_defects[] | select(.defect_class == "RETURN_META_SCHEMA_VIOLATION") | .attributed_source_path' \
+  "$WORKDIR/specs/850_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$case_850_attributed_path" = "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md" ]; then
+  common_test_pass "case 850: attributed to the fallback path (skill-orchestrate/SKILL.md), since neither agent-resolution route could resolve"
+else
+  common_test_fail "case 850: expected fallback attribution to skill-orchestrate/SKILL.md, got $case_850_attributed_path"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 851: companion negative control for Case 850 -- same trigger shape, but stub_agent_file IS
+# called, so the glob route resolves. Pins that the fallback never displaces per-agent attribution
+# when a real resolution route succeeds (no fidelity loss, per Decision D1).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 851: negative control -- a resolvable agent still attributes to the agent file, never to the fallback"
+setup_sandbox
+stub_agent_file general-implementation-agent
+mkdir -p "$WORKDIR/specs/851_candidate/summaries"
+echo x > "$WORKDIR/specs/851_candidate/summaries/01_x-summary.md"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 851, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #851 -- Item 2 attribution negative control, resolvable agent", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/851_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+cat > "$WORKDIR/specs/851_candidate/.return-meta.json" <<'EOF'
+{"status":"blocked","dispatch_seq":1,"partial_progress":{"stage":"needs_input","details":"blocked on a choice"},"artifacts":[{"type":"summary","path":"specs/851_candidate/summaries/01_x-summary.md","summary":"y"}],"metadata":{}}
+EOF
+window_start=$(( $(now_ts) - 5 ))
+run_sut specs/851_candidate --session sess_851 --phase implement --task-type general \
+  --agent general-implementation-agent --loop-guard-file specs/851_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" 851
+
+case_851_attributed_path=$(jq -r '.detected_defects[] | select(.defect_class == "RETURN_META_SCHEMA_VIOLATION") | .attributed_source_path' \
+  "$WORKDIR/specs/851_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$case_851_attributed_path" = "agent-system/extensions/core/agents/general-implementation-agent.md" ]; then
+  common_test_pass "case 851: attributed to the resolved agent file, not the fallback (no fidelity loss)"
+else
+  common_test_fail "case 851: expected attribution to the agent file, got $case_851_attributed_path"
+fi
+if [ -f "$WORKDIR/specs/events.jsonl" ] && \
+   jq -e 'select(.event_type == "system_defect" and (.detail.defect_class // "") == "RETURN_META_SCHEMA_VIOLATION" and (.detail.attributed_source_path // "") == "agent-system/extensions/core/agents/general-implementation-agent.md")' \
+     "$WORKDIR/specs/events.jsonl" >/dev/null 2>&1; then
+  common_test_pass "case 851: the durable events.jsonl row also carries the agent-file attribution"
+else
+  common_test_fail "case 851: expected the durable row's attributed_source_path to name the agent file"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Case 953: a fully well-formed .return-meta.json (no partial_progress field, everything else
 # valid) produces no probe output at all.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
