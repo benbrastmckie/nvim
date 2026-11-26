@@ -39,21 +39,39 @@
       "category": "CONFIG",
       "source_artifact": "specs/704_remove_merge_command/summaries/01_remove-merge-command-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["verify-touched.sh", "run-all.sh", "jobs-flag", "owed-fallback", "misparse"]
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "run-all.sh",
+        "jobs-flag",
+        "owed-fallback",
+        "misparse"
+      ]
     },
     {
       "content": "Never externally timeout-kill a run-all.sh/verify-touched.sh invocation mid-flight on a shared working tree. Its per-suite wrapping (timeout -k 5 600 bash <suite>.sh) survives a kill of the parent run-all.sh process, becomes orphaned/reparented, and keeps running independently -- contending with and stalling a later fresh invocation of the same suite. Prefer launching via nohup ... & disown and waiting with a kill -0 loop on the captured PID, letting each suite's own internal timeout self-govern instead.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/704_remove_merge_command/summaries/01_remove-merge-command-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["run-all.sh", "orphaned-process", "bounded-wait", "kill-0", "self-inflicted-contention"]
+      "suggested_keywords": [
+        "run-all.sh",
+        "orphaned-process",
+        "bounded-wait",
+        "kill-0",
+        "self-inflicted-contention"
+      ]
     },
     {
       "content": "A suite reported as a NEW failure during a verify-touched.sh OWED-fallback full-tree sweep (test-lint-state-writer-boundary.sh observed twice) can be a transient false positive caused by a concurrently-dispatched sibling task's in-flight uncommitted edit elsewhere in the shared working tree, not a real regression. Always re-run the one named suite standalone before trusting a NEW tag from a full-tree sweep under multi-task /orchestrate batches.",
       "category": "PATTERN",
       "source_artifact": "specs/704_remove_merge_command/summaries/01_remove-merge-command-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["owed-fallback", "transient-failure", "sibling-contention", "verify-touched.sh", "false-positive"]
+      "suggested_keywords": [
+        "owed-fallback",
+        "transient-failure",
+        "sibling-contention",
+        "verify-touched.sh",
+        "false-positive"
+      ]
     }
   ],
   "sapience_notes": [
@@ -104,7 +122,11 @@
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

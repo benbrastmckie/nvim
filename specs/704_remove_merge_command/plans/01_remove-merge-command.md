@@ -1,7 +1,7 @@
 # Implementation Plan: Task #704
 
 - **Task**: 704 - remove_merge_command
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.75 hours
 - **Dependencies**: slice_command_build, bind_push_grant_to_pushed_ref, narrow_handoff_to_print_slice, delete_review_stack_inference_route (all confirmed done — see Premise Re-Validation)
 - **Research Inputs**: specs/704_remove_merge_command/reports/01_remove-merge-command.md
