@@ -11,7 +11,11 @@
     "session_id": "sess_1795699824_fb6ce0",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   },
@@ -43,14 +47,26 @@
       "category": "PATTERN",
       "source_artifact": "specs/646_return_meta_terminal_status_vocabulary/summaries/01_return-meta-terminal-status-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["return-meta", "status-vocabulary", "registry", "two-tier", "manifest.json"]
+      "suggested_keywords": [
+        "return-meta",
+        "status-vocabulary",
+        "registry",
+        "two-tier",
+        "manifest.json"
+      ]
     },
     {
       "content": "run-all.sh's suite-selection heuristic resolves a touched manifest.json path by generic cross-reference grep, which can fan a small touched-file set out to 100+ suites (most unrelated to the actual change), several of which (test-gate-lock.sh, test-four-tier-conflict.sh, test-state-write-concurrency.sh, test-state-write-regen-timing.sh) run SERIALIZED, not in the parallel pool, and can each take minutes. When a task's own directly-relevant suites already pass and the touched paths are config/manifest files, prefer running those specific suites by hand plus verify-deploy.sh --only-gate N[,M] --skip-unchanged for the non-suite gates, rather than repeatedly re-invoking gate 8's own wrapper (verify-touched.sh / --gate8-touched) hoping it completes faster on retry -- it will not; the fan-out and the slow serialized suites are structural, not transient.",
       "category": "INSIGHT",
       "source_artifact": "specs/646_return_meta_terminal_status_vocabulary/summaries/01_return-meta-terminal-status-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["run-all.sh", "gate8", "suite-selection", "verify-touched", "serialized-suites"]
+      "suggested_keywords": [
+        "run-all.sh",
+        "gate8",
+        "suite-selection",
+        "verify-touched",
+        "serialized-suites"
+      ]
     }
   ],
   "sapience_notes": [
@@ -105,5 +121,7 @@
   "dispatch_seq": 3,
   "proposed_file_scope": [
     "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
-  ]
+  ],
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

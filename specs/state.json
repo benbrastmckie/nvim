@@ -4585,6 +4585,7 @@
       "file_scope": [
         "__WHOLE_TREE__",
         "agent-system/extensions/core/agents/reviser-agent.md",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/context/formats/return-metadata-file.md",
         "agent-system/extensions/core/docs/architecture/handoff-schema.md",
         "agent-system/extensions/core/index-entries.json",
@@ -4838,9 +4839,15 @@
           "path": "specs/646_return_meta_terminal_status_vocabulary/plans/01_return-meta-terminal-status.md",
           "type": "plan",
           "summary": "6-phase Option (b) plan: per-extension terminal-status registry, union-consulting validator and recovery arm, workaround convergence, tests, docs, deploy."
+        },
+        {
+          "path": "specs/646_return_meta_terminal_status_vocabulary/summaries/01_return-meta-terminal-status-summary.md",
+          "type": "summary",
+          "summary": "All six plan phases completed: two-tier return-meta status registry implemented, 11 values registered, three workarounds converged, tests extended, documentation written, deploy landed clean."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Implemented a two-tier .return-meta.json status vocabulary: the canonical 8-value enum plus a per-extension manifest.json-declared terminal-status registry, consulted as a union by validate-return-meta.sh, orchestrate-recover-outcome.sh, and lint-agent-contracts.sh. Registered 11 confirmed genuine values across core/filetypes/founder/present (the originally-named 4 plus 7 more found by a full-corpus classification sweep), converged three existing workarounds onto the one mechanism, extended test coverage across three suites, documented the two-tier model and classification inventory, and landed a clean deploy (RESULT=landed_verify_clean)."
     },
     {
       "project_name": "repropagate_bounded_wait_agent_bullets",

@@ -2624,6 +2624,7 @@ VERIFICATION. The declared generated paths render collapsed in review. Nothing t
 - **Dependencies**: None
 - **Research**: [646_return_meta_terminal_status_vocabulary/reports/01_return-meta-terminal-status.md]
 - **Plan**: [646_return_meta_terminal_status_vocabulary/plans/01_return-meta-terminal-status.md]
+- **Summary**: [646_return_meta_terminal_status_vocabulary/summaries/01_return-meta-terminal-status-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted in this description and elsewhere in specs/**.
 
