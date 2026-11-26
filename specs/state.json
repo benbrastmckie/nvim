@@ -254,10 +254,11 @@
         {
           "path": "specs/737_nonblocking_move4_batch_gate/plans/01_nonblocking-move4-batch-gate.md",
           "type": "plan",
-          "summary": "Six phases, 8 hours, fully sequential waves; validate-artifact.sh clean with zero warnings and nine harvested file_scope entries including the __WHOLE_TREE__ sentinel."
+          "summary": "Six phases, all [COMPLETED]."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Removed Move 4's blocking wait on the batch gate stage's complete verify-deploy.sh battery: the detached gate script now binds a red close's verdict to task status from its own tail, serializes against a sibling session's battery via the existing specs/.gate-lock mutex, and warns loudly on a reap-window state-file loss. The consolidated-output renderer gained a three-way discriminator (present/pending/absent) plus a startup-scan close_battery_obligations sub-result. All six plan phases completed, redeployed clean (41 checks, 0 failures), and the detachment/discharge/status-binding mechanics were demonstrated live against the real deployed scripts in a scratch sandbox."
     },
     {
       "project_number": 734,

@@ -1,17 +1,22 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 737,
-  "session_id": "sess_1795667811_4a803d_737",
-  "dispatch_seq": 2,
-  "phases_completed": 0,
+  "session_id": "sess_1795667811_4a803d",
+  "dispatch_seq": 3,
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Wrote a six-phase implementation plan for making Move 4's batch gate stage non-blocking. The plan establishes that the change is a wait excision rather than a detachment rewrite (the launch form is already correct and empirically confirmed), relocates orchestrate-close-status-bind.sh into the detached gate's own tail to close the one dependent that genuinely breaks, and resolves the newly-identified concurrency hazard by reusing task-lock.sh's existing specs/.gate-lock mutex with its already-wired GATE_MUTEX_HELD reentrancy flag rather than research's skip-and-defer. All four dispatch-named design questions are answered explicitly in a Decisions section, including the sharpest one: a task can be reported completed and then demoted by a red close arriving afterwards, accepted by design with the report's verdicts declared provisional and specs/state.json authoritative.",
+  "summary": "Removed Move 4's blocking wait on the batch gate stage's complete verify-deploy.sh battery across six phases: the detached gate script (orchestrate-batch-gate.sh) now binds a red close's verdict to task status from its own tail, serializes against a sibling session's battery via the existing specs/.gate-lock mutex (GATE_MUTEX_HELD guest reentrancy), and warns loudly on a reap-window state-file loss; Move 4's blocking kill-0 wait is removed in favor of a fire-and-forget nohup launch; the consolidated-output renderer gained a three-way discriminator (present/pending/absent) plus a startup-scan close_battery_obligations sub-result; contract and format docs updated accordingly. Redeployed clean (41 checks, 0 failures) after trimming skill-orchestrate/SKILL.md to fit its orchestrator context budget ceiling, and the detachment/discharge/status-binding mechanics were demonstrated live against the real deployed scripts in a scratch sandbox. This phase's own verify-touched.sh scoped check surfaced and fixed a real test-isolation bug (ambient GATE_MUTEX_HELD leaking into the SUT) and found one unrelated, confirmed-pre-existing flaky suite (test-lint-state-writer-boundary.sh) left unfixed as out of scope.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/737_nonblocking_move4_batch_gate/plans/01_nonblocking-move4-batch-gate.md",
-      "summary": "Six phases, 8 hours, fully sequential waves; validate-artifact.sh clean with zero warnings and nine harvested file_scope entries including the __WHOLE_TREE__ sentinel."
+      "summary": "Six phases, all [COMPLETED]."
+    },
+    {
+      "type": "summary",
+      "path": "specs/737_nonblocking_move4_batch_gate/summaries/01_nonblocking-move4-batch-gate-summary.md",
+      "summary": "Full implementation summary: what changed, decisions, two recorded plan deviations, verification results, impacts, and follow-ups."
     }
   ]
 }
