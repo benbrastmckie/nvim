@@ -351,7 +351,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Metadata file schema for subagent returns",
-      "line_count": 964,
+      "line_count": 986,
       "keywords": [
         "format",
         "metadata",
@@ -946,7 +946,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Bounded, PID-liveness, one-waiter-per-log idiom for blocking on a detached local command",
-      "line_count": 502,
+      "line_count": 516,
       "keywords": [
         "bounded-wait",
         "kill-0",
@@ -2629,7 +2629,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Batch gate stage (Move 4): the once-per-invocation shared verify-deploy.sh gate run, with confirmation and per-task finding attribution, for a multi-task /orchestrate batch; single-task/bare-implement invariance; coexistence boundary with the conclusion stage",
-      "line_count": 440,
+      "line_count": 520,
       "keywords": [
         "batch-gate-stage",
         "move-4",
@@ -3487,7 +3487,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Consolidated-output template for /orchestrate batch (multi-task) results, with per-section rendering gates",
-      "line_count": 353,
+      "line_count": 420,
       "keywords": [
         "patterns",
         "orchestrate",

@@ -117,9 +117,17 @@ EOF
 
 run_sut() {
   # Usage: run_sut [extra args...]
+  # Isolation: GATE_MUTEX_HELD must never leak in from this test SCRIPT's own ambient
+  # environment -- when this suite is itself invoked by an outer run-all.sh/verify-deploy.sh
+  # pass that is for real holding the repository's own specs/.gate-lock mutex (e.g. an
+  # unnarrowed cost-class battery), that outer process's own exported GATE_MUTEX_HELD=1 would
+  # otherwise be inherited by every `bash "$SUT"` child below, making Cases 26-28 (which assert
+  # on the mutex's OWN acquire/release/guest behavior) silently observe the outer invocation's
+  # state instead of this test's own fixture. `env -u` strips it for this one invocation only,
+  # leaving the parent test-script shell's own environment (and every other variable) untouched.
   local stdout_file stderr_file
   stdout_file="$(mktemp)"; stderr_file="$(mktemp)"
-  bash "$SUT" "$@" >"$stdout_file" 2>"$stderr_file"
+  env -u GATE_MUTEX_HELD bash "$SUT" "$@" >"$stdout_file" 2>"$stderr_file"
   LAST_EXIT=$?
   LAST_STDOUT="$(cat "$stdout_file")"
   LAST_STDERR="$(cat "$stderr_file")"

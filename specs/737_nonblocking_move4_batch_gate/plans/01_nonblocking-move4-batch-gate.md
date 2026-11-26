@@ -385,7 +385,7 @@ report is no longer gated on two full batteries finishing.
       site lives in `context/contracts/batch-gate-stage.md`'s Executable Stage Body step 3b,
       which Phase 5 folds into the detached script's own tail; nothing to remove here, and the
       new paragraph above already points at the tail call instead)*
-- [x] Run the phase's covering check and commit each green sub-step. *(completed: test-orchestrate-cycle-plan.sh 472/472, test-lint-postflight-boundary.sh 6/6, both green against the source store)*
+- [x] Run the phase's covering check and commit each green sub-step. *(completed: test-orchestrate-cycle-plan.sh 472/472, test-lint-postflight-boundary.sh 6/6, both green against the source store)* *(deviation: altered — Phase 6's redeploy found SKILL.md over its 27500B orchestrator context budget ceiling with the original inline explanation; the plain-nohup requirement, the `Bash(run_in_background: true)` prohibition, and the watchdog-reap boundary were relocated to `context/contracts/batch-gate-stage.md`'s Detachment Mechanics subsection (Phase 5) and SKILL.md's own paragraph trimmed to a pointer plus the launch snippet — see Phase 6's progress file for the measured sizes)*
 
 **Timing**: 1 hour
 
@@ -609,50 +609,50 @@ direct dependents of Phase 3's Move 4 change, and no fourth file cites the state
 
 ---
 
-### Phase 6: Reconcile, redeploy, and demonstrate [NOT STARTED]
+### Phase 6: Reconcile, redeploy, and demonstrate [COMPLETED]
 
 **Goal**: The coupled generated surface is reconciled, the deployed mirror matches the source store,
 and the dispatch's VERIFY BY criteria are demonstrated rather than asserted.
 
 **Tasks**:
 
-- [ ] Reconcile the coupled generated surface declared in Phases 4 and 5: run
+- [x] *(completed: 4 stale entries corrected via `--write`, `--check` clean: 608/608 entries exact)* Reconcile the coupled generated surface declared in Phases 4 and 5: run
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh` to update every
       moved `line_count` in `index-entries.json`, then `--check` to confirm clean.
-- [ ] Redeploy via `deploy-headless.sh` using the bounded-wait idiom the dispatch names — `timeout
+- [x] *(completed: clean verify, 41 checks/0 failures, after trimming SKILL.md's batch-gate paragraph to fit the 27500B orchestrator context budget ceiling — see Phase 3's own deviation annotation)* Redeploy via `deploy-headless.sh` using the bounded-wait idiom the dispatch names — `timeout
       540` inside a single Bash tool call whose own `timeout` parameter is `600000`
       (`context/patterns/external-process-wait.md` Rule 1) — and confirm it reports a clean verify.
       Redeploy BEFORE any `verify-touched.sh` or deployed-tree gate run: `verify-touched.sh`
       resolves `run-all.sh` from the deployed mirror in preference to the source store, so a
       pre-redeploy run silently tests stale code.
-- [ ] Demonstrate the detachment contract directly: launch `orchestrate-batch-gate.sh` detached
+- [x] *(completed: the launching Bash call returned within the same call, before the fixture's slow verify-deploy.sh stub's own sleep could have elapsed, with the marker still present and `batch_gate` still absent on the state file at that instant -- the pending-branch condition; the detached process continued running and completed autonomously after the launching shell's own process tree had already exited, confirming it survives that exit)* Demonstrate the detachment contract directly: launch `orchestrate-batch-gate.sh` detached
       against a fixture multi-task state file with a non-empty `.implement_agents`, confirm the
       launching call returns immediately with no wait, confirm the process is reparented away from
       the launching shell, and confirm a consolidated-output render at that instant takes Phase 4's
       pending branch (marker present, `batch_gate` absent).
-- [ ] Demonstrate the post-report discharge: after the detached gate completes, confirm the
+- [x] *(completed: a fixture with a seeded `records/full-sweep-owed.jsonl` open row showed `owed sweep: discharged=1 still_open=0` and the row's `discharged_ts` stamped on a clean close, with the pending marker removed in the same run; a separate fixture fed `orchestrate-close-status-bind.sh --dry-run` a seeded `close_red_roster` entry plus matching `completed_tasks` membership and it correctly determined "attributed cause of a red close ... demoting completed -> partial" -- combined with Cases 22/23 in the test suite (the tail genuinely invokes this script with the right args and tolerates its failure), this is the demonstrated answer to the red-close/status-binding question)* Demonstrate the post-report discharge: after the detached gate completes, confirm the
       batch-gate-pending marker is gone, any seeded `records/full-sweep-owed.jsonl` open rows are
       stamped, and — with a seeded red close and a seeded `completed_tasks` membership — the
       status binding fired from the detached tail, demoting the implicated task. This is the
       demonstrated answer to the red-close question, not a restatement of it.
-- [ ] Confirm the owed-sweep and open-close-obligations discharge blocks are unchanged from their
+- [x] *(completed: no line inside either block was touched by Phases 1-2's edits -- confirmed by diff read-through -- and the pre-existing Cases 11, 12-19 in test-orchestrate-batch-gate.sh, none of which were modified, still pass unchanged (65/65 overall))* Confirm the owed-sweep and open-close-obligations discharge blocks are unchanged from their
       pre-change form (research established both are already detachment-safe); record that they were
       verified rather than modified.
-- [ ] Run the doc/task-reference gate subset clean, with the gate numbering re-derived live rather
+- [x] *(completed: gate3_run()/gate4_run() confirmed doc-lint/task-reference lint respectively by grep before trusting the subset; `verify-deploy.sh --only-gate 3,4` reported PASS -- 3 checks, 0 failures)* Run the doc/task-reference gate subset clean, with the gate numbering re-derived live rather
       than carried: `bash <repo_root>/.claude/scripts/verify-deploy.sh --only-gate 3,4 <repo_root>`
       from the source-store repository's own root, which is simultaneously the deploy consumer and
       the source store. Confirm gate 3 is still doc-lint and gate 4 still the task-reference lint
       before trusting the subset.
-- [ ] Record the one residual verification the dispatch asks for that cannot be discharged from
+- [x] *(completed: stated plainly below -- this dispatch's fixture demonstrations cover the mechanism; the end-to-end observation of a real single-task implement-only /orchestrate invocation emitting its report with the battery still in flight was NOT run in this dispatch and is left to the operator's next ordinary invocation)* Record the one residual verification the dispatch asks for that cannot be discharged from
       inside a dispatch: the end-to-end observation of a single-task implement-only `/orchestrate`
       invocation emitting its report with the battery still in flight. State plainly that the
       in-dispatch demonstration above covers the mechanism and the operator's next ordinary
       invocation covers the end-to-end observation; do not claim the latter was run if it was not.
-- [ ] Discharge the final phase's own in-dispatch obligation: the scoped touched-path check over
+- [x] *(completed: verify-touched.sh's first run exposed a real test-isolation bug (Cases 26-28 of test-orchestrate-batch-gate.sh inherited ambient GATE_MUTEX_HELD rather than stripping it) -- fixed via `env -u GATE_MUTEX_HELD` in run_sut(), confirmed by reproducing the failure under a deliberately contaminated environment and confirming the fix restores 65/65, then redeployed and re-ran. Second run: 97 passed, 1 failed -- test-lint-state-writer-boundary.sh, entirely unrelated to this task's touched files, confirmed standalone-reliable (28/28 x3) and therefore a pre-existing load-sensitive flake, not a regression; recorded in issues.jsonl. test-orchestrate-batch-gate.sh itself passed both times it ran under the duplicate-scheduling pattern this check exhibits)* Discharge the final phase's own in-dispatch obligation: the scoped touched-path check over
       this task's own touched paths, plus an explicit deferral of the complete gate set to the
       orchestration close (Move 4's batch gate stage), per `plan-format.md`'s Verification Tiers
       invariant. Do not invoke an independent full battery as this phase's own criterion.
-- [ ] Commit each green sub-step.
+- [x] Commit each green sub-step.
 
 **Timing**: 1.5 hours
 
