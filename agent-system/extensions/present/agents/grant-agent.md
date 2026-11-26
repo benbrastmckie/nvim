@@ -432,13 +432,16 @@ branch:
 `.return-meta.json` status vocabulary** (`in_progress`, `researched`, `planned`, `implemented`,
 `needs_research`, `partial`, `failed`, `blocked` — see
 `context/formats/return-metadata-file.md`). Only `researched`, `partial`, and `failed` in the
-table above are canonical members. This is a recorded, deliberate choice, not an oversight:
-promoting `drafted` (and, by the same reasoning, `tracked`/`assembled`) into the canonical
-vocabulary, versus moving these workflow-conditioned outcomes to a distinct `workflow_status`
-sub-field, versus leaving them exactly as they are today, is an open follow-up question — not
-decided here. `orchestrate-recover-outcome.sh`'s success-outcome arm does not currently treat
-any of these three as a recovered-success signal; see that script's own deferred-follow-up
-comment at its success arm.
+table above are canonical members. This is DECIDED, not an open follow-up question: the system
+uses a declared, per-extension terminal-status registry (two-tier model) rather than promoting
+every such value into the canonical vocabulary or moving them to a separate field. `assembled` IS
+registered today, in this extension's own `present/manifest.json` under
+`return_meta_terminal_statuses` — `validate-return-meta.sh` accepts it and
+`orchestrate-recover-outcome.sh`'s success-outcome arm (`is_return_meta_recovered_success_status`)
+recognizes it as a recovered success. `drafted`/`tracked` are NOT currently registered (out of
+this decision's named scope); the route to register either, if ever warranted, is the same one
+`assembled` already took — add one entry to `present/manifest.json`'s
+`return_meta_terminal_statuses` object. Nothing else needs to change.
 
 Use the Write tool to create this file.
 

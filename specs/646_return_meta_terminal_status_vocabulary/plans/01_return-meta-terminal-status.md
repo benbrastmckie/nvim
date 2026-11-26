@@ -288,29 +288,41 @@ because both scripts are grep-referenced by the orchestrate-cycle suites.
 
 ---
 
-### Phase 3: Converge the Three Workaround Sites [NOT STARTED]
+### Phase 3: Converge the Three Workaround Sites [COMPLETED]
 
 **Goal**: The lint exclusion list, the postflight probe comment, and the `grant-agent.md` note
 all point at the one mechanism instead of each restating the now-closed question.
 
 **Tasks**:
 
-- [ ] `lint-agent-contracts.sh` Check E Detector A: accept a registered extension-local terminal
+- [x] `lint-agent-contracts.sh` Check E Detector A: accept a registered extension-local terminal
       status as conformant (canonical non-`in_progress` member OR registered value), leaving
-      Detector B's unconditional `completed` prohibition exactly as it is.
-- [ ] Prune `EXCLUDED_TERMINAL_STATUS_RELATIVE_PATHS` of the two entries the registry now covers
+      Detector B's unconditional `completed` prohibition exactly as it is. *(completed)*
+- [x] Prune `EXCLUDED_TERMINAL_STATUS_RELATIVE_PATHS` of the two entries the registry now covers
       on their own merit (`present/agents/pptx-assembly-agent.md`,
       `present/agents/slidev-assembly-agent.md`), and rewrite the array's SCOPE comment to state
       the registry rule. Leave the five console-only/no-terminal-metadata entries in place —
-      they are excluded for a different, unrelated reason.
-- [ ] Add a Check E collision detector: FAIL when a declared value collides with a canonical
+      they are excluded for a different, unrelated reason. *(completed: verified live --
+      pptx-assembly-agent.md and slidev-assembly-agent.md now pass Detector A on the registry
+      tier alone; the 5 remaining entries unchanged)*
+- [x] Add a Check E collision detector: FAIL when a declared value collides with a canonical
       member, with `completed`, or with another extension's declaration (Risk row 2).
-- [ ] `orchestrate-cycle-postflight.sh` WORK (l): rewrite the `CRITICAL:` comment per D6 — the
+      *(completed: `check_e_registry_collisions`, verified against a fixture declaring
+      `completed`, a canonical member, and a cross-extension duplicate -- all three FAIL)*
+- [x] `orchestrate-cycle-postflight.sh` WORK (l): rewrite the `CRITICAL:` comment per D6 — the
       status-vocabulary reason is resolved by the registry; the filter remains because the probe
       is deliberately scoped to the `partial_progress` schema family. No behavior change.
-- [ ] `present/agents/grant-agent.md`: replace the status-by-workflow table's "open follow-up
+      *(completed)*
+- [x] `present/agents/grant-agent.md`: replace the status-by-workflow table's "open follow-up
       question — not decided here" note with the decision and the declaration route, without
       changing the table's values (`drafted`/`tracked` registration is Phase 5's call under D7).
+      *(completed)*
+- [x] Additionally resolved `lint-agent-contracts.sh`'s own "Deferred follow-up insertion point"
+      items 1-2 (the same question's third Phase-3 restatement site, implied by Phase 6's
+      "all five sites" grep sweep though not separately itemized above) — replaced with DECIDED
+      statements; Check D's unrelated body-skeleton-drift deferral is left untouched.
+      *(deviation: added — not a separately itemized task above, but required to satisfy the
+      plan's own "all five deferred-question comment sites" acceptance bar; see Deviations)*
 
 **Timing**: 1.5 hours
 

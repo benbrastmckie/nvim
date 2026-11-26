@@ -22,13 +22,17 @@
 #      NOT write `.return-meta.json` at all -- see that fragment's classification rule) is
 #      skipped, not failed.
 #   E. Terminal-metadata status presence: every non-excluded dispatchable agent must carry a
-#      fenced `"status": "<value>"` line for a value drawn from
-#      scripts/lib/return-meta-status-vocabulary.sh's 8-value canonical enum, other than
-#      `in_progress` (never a terminal outcome). Independently, EVERY dispatchable agent --
-#      excluded or not -- fails if it carries a literal `"status": "completed"` key/value pair
-#      anywhere in its body (the value the vocabulary explicitly forbids). A recorded exclusion
-#      list (agents using a legitimate extension-local, non-canonical terminal vocabulary) is
-#      skipped by the presence detector only, never by the completed-value prohibition.
+#      fenced `"status": "<value>"` line for a value drawn from the TWO-TIER union --
+#      scripts/lib/return-meta-status-vocabulary.sh's 8-value canonical enum (other than
+#      `in_progress`, never a terminal outcome) OR a value an extension has registered in its own
+#      manifest.json under `return_meta_terminal_statuses`. Independently, EVERY dispatchable
+#      agent -- excluded or not -- fails if it carries a literal `"status": "completed"` key/value
+#      pair anywhere in its body (the value the vocabulary explicitly forbids, at neither tier). A
+#      recorded exclusion list (agents writing no canonical-OR-registered terminal status
+#      anywhere) is skipped by the presence detector only, never by the completed-value
+#      prohibition. A separate collision detector FAILs a manifest-declared registry value that
+#      collides with a canonical member, with "completed", or with another extension's
+#      declaration.
 #   G. Plan-level-Status ownership bullet presence, for the curated in-scope agent set defined
 #      by the classification rule in context/contracts/plan-status-ownership.md (an agent must
 #      carry the bullet iff its contract instructs editing a `### Phase N: ... [MARKER]` heading
@@ -504,10 +508,10 @@ check_f_artifacts_template() {
 # treatment (fail, then rewrite to a concrete value at the call site) -- not an accident of the
 # regex.
 #
-# Recorded exclusions: dispatchable agents whose file carries NO canonical-vocabulary status
+# Recorded exclusions: dispatchable agents whose file carries NO canonical-OR-registered status
 # anywhere (Detector A would otherwise FAIL them), confirmed by reading each file's full
 # terminal-metadata behavior -- never inferred from `routing_agents` membership, which does NOT
-# predict canonical-vocabulary use.
+# predict canonical-or-registered vocabulary use.
 #
 # SCOPE, RE-VERIFIED LIVE against the real source store while authoring this check (the plan's
 # own "13 entries" scope hypothesis was WRONG -- do not trust it uncritically):
@@ -516,19 +520,26 @@ check_f_artifacts_template() {
 # vocabulary for their SUCCESS branch (converted/edited/scraped/consulted/etc.), but every one of
 # them ALSO carries a genuine `"status": "failed"` and/or `"status": "partial"` branch for their
 # error path -- both of which ARE canonical members. Detector A does not distinguish a success
-# branch from a failure branch; it only requires ANY non-`in_progress` canonical member present
-# anywhere. These 8 files therefore already PASS Detector A on their own merit and are
-# deliberately NOT listed below -- adding them would be excluding a file that is not actually
+# branch from a failure branch; it only requires ANY non-`in_progress` canonical-or-registered
+# member present anywhere. These 8 files therefore already PASS Detector A on their own merit and
+# are deliberately NOT listed below -- adding them would be excluding a file that is not actually
 # unfixed, contradicting the "a file that is merely unfixed gets fixed, never excluded" rule.
 # The same reasoning keeps `founder/agents/project-agent.md` and `present/agents/grant-agent.md`
 # off this list: both carry a passing `"researched"` example alongside their agent-local values.
 #
-# Only 6 files genuinely carry NO canonical-vocabulary status anywhere in the file (confirmed by
-# a full `"status":` occurrence grep against each, not by routing-registration inference):
+# REGISTRY RULE (two-tier model -- see return-meta-status-vocabulary.sh's own header): a
+# dispatchable agent whose only non-`in_progress` status is a value its OWNING extension has
+# registered in manifest.json under `return_meta_terminal_statuses` passes Detector A on the
+# registry tier alone, with no exclusion-list entry needed. This is why
+# `present/agents/pptx-assembly-agent.md` and `slidev-assembly-agent.md` (both carry only
+# `"status": "assembled"`, now registered by `present/manifest.json`) were REMOVED from the list
+# below -- the registry closes the gap that used to require excluding them, on their own merit,
+# not by broadening the exclusion mechanism.
+#
+# Only 5 files genuinely carry NO canonical-OR-registered status anywhere in the file (confirmed
+# by a full `"status":` occurrence grep against each, not by routing-registration inference):
 EXCLUDED_TERMINAL_STATUS_RELATIVE_PATHS=(
   "agent-system/extensions/core/agents/meta-builder-agent.md"
-  "agent-system/extensions/present/agents/pptx-assembly-agent.md"
-  "agent-system/extensions/present/agents/slidev-assembly-agent.md"
   "agent-system/extensions/core/agents/code-reviewer-agent.md"
   "agent-system/extensions/literature/agents/literature-agent.md"
   "agent-system/extensions/core/agents/roadmap-agent.md"
@@ -558,7 +569,7 @@ check_e_terminal_metadata_presence() {
     rel="$(rel_path "$f")"
 
     # Detector B runs unconditionally, before the exclusion check -- "completed" is forbidden
-    # everywhere, regardless of an agent's vocabulary.
+    # everywhere, regardless of an agent's vocabulary, at neither tier.
     if grep -qE '"status"[[:space:]]*:[[:space:]]*"completed"' "$f"; then
       log_fail "$rel: carries a literal \"status\": \"completed\" key/value pair -- forbidden (triggers Claude stop behavior); use \"implemented\" instead"
       continue
@@ -578,10 +589,24 @@ check_e_terminal_metadata_presence() {
         break
       fi
     done
+    if [[ "$found" != "true" ]]; then
+      # Registry tier: accept a status value an extension has registered in its own manifest.json
+      # under return_meta_terminal_statuses -- the union half of is_return_meta_terminal_status,
+      # inlined here (rather than calling that predicate per-member) so the FAIL/PASS message can
+      # still name which concrete value matched.
+      local reg_value
+      while IFS= read -r reg_value; do
+        [[ -z "$reg_value" ]] && continue
+        if grep -qE "\"status\"[[:space:]]*:[[:space:]]*\"${reg_value}\"" "$f"; then
+          found=true
+          break
+        fi
+      done < <(return_meta_extension_terminal_statuses)
+    fi
     if [[ "$found" == "true" ]]; then
       log_pass "$rel: carries a conformant terminal status"
     else
-      log_fail "$rel: no conformant terminal status found (expected one of: ${RETURN_META_STATUS_VALUES[*]}, excluding in_progress) -- either add one or add a reasoned exclusion entry to EXCLUDED_TERMINAL_STATUS_RELATIVE_PATHS"
+      log_fail "$rel: no conformant terminal status found (expected one of the canonical values: ${RETURN_META_STATUS_VALUES[*]}, excluding in_progress; or a value registered by an extension's manifest.json under return_meta_terminal_statuses) -- either add one, register a new value in the owning extension's manifest.json, or add a reasoned exclusion entry to EXCLUDED_TERMINAL_STATUS_RELATIVE_PATHS"
     fi
   done < <(enumerate_dispatchable_agents)
 
@@ -590,6 +615,63 @@ check_e_terminal_metadata_presence() {
   else
     log_pass "Check E: scanned all dispatchable agents for terminal-metadata status presence"
   fi
+}
+
+# ── Check E (collision detector): registry-declared value collisions ───────────────────────────
+# FAILs a manifest.json's `return_meta_terminal_statuses` declaration that collides with a
+# canonical RETURN_META_STATUS_VALUES member, with "completed", or with another extension's own
+# declaration of the identical value. "completed" is unconditionally forbidden at every tier
+# (D5); a value already legal as a canonical member needs no registration and registering it is
+# a FAIL, not a no-op; a value declared by two different extensions is ambiguous about which
+# extension "owns" it and is a FAIL for the second declaration encountered (glob order). Scans
+# every `agent-system/extensions/*/manifest.json` under this script's own $AGENTS_ROOT
+# (source-store scope, consistent with the rest of this script).
+check_e_registry_collisions() {
+  echo ""
+  echo "--- Check E: registry-declared terminal-status collisions ---"
+
+  local any_declaration=false
+  declare -A _lac_owner=()
+  local manifest ext_name keys value is_canonical member
+
+  for manifest in "$AGENTS_ROOT"/*/manifest.json; do
+    [[ -f "$manifest" ]] || continue
+    ext_name=$(jq -r '.name // empty' "$manifest" 2>/dev/null) || continue
+    [[ -z "$ext_name" ]] && ext_name="$(basename "$(dirname "$manifest")")"
+    keys=$(jq -r 'if (.return_meta_terminal_statuses | type) == "object" then (.return_meta_terminal_statuses | keys[]) else empty end' "$manifest" 2>/dev/null) || continue
+    [[ -z "$keys" ]] && continue
+    while IFS= read -r value; do
+      [[ -z "$value" ]] && continue
+      any_declaration=true
+
+      if [[ "$value" == "completed" ]]; then
+        log_fail "${ext_name}/manifest.json: return_meta_terminal_statuses declares 'completed', which is forbidden at every tier (D5) -- remove it"
+        continue
+      fi
+
+      is_canonical=false
+      for member in "${RETURN_META_STATUS_VALUES[@]}"; do
+        [[ "$value" == "$member" ]] && { is_canonical=true; break; }
+      done
+      if [[ "$is_canonical" == "true" ]]; then
+        log_fail "${ext_name}/manifest.json: return_meta_terminal_statuses declares '${value}', which collides with a canonical RETURN_META_STATUS_VALUES member -- remove it (already legal without registration)"
+        continue
+      fi
+
+      if [[ -n "${_lac_owner[$value]:-}" ]] && [[ "${_lac_owner[$value]}" != "$ext_name" ]]; then
+        log_fail "${ext_name}/manifest.json: return_meta_terminal_statuses declares '${value}', already registered by ${_lac_owner[$value]}/manifest.json -- cross-extension duplicate"
+        continue
+      fi
+
+      _lac_owner["$value"]="$ext_name"
+      log_pass "${ext_name}/manifest.json: return_meta_terminal_statuses declares '${value}' with no collision"
+    done <<< "$keys"
+  done
+
+  if [[ "$any_declaration" == "false" ]]; then
+    log_info "Check E: no extension declares return_meta_terminal_statuses -- nothing to check for collisions"
+  fi
+  unset _lac_owner
 }
 
 # ── Check G: plan-level-Status ownership bullet presence ────────────────────────────────────
@@ -1435,25 +1517,21 @@ check_n_curated_array_completeness() {
 # Check E (terminal-metadata status presence + completed-value prohibition) IS IMPLEMENTED,
 # above -- it is no longer part of this deferral. It is a STATIC lint over agent-body examples
 # only: it prevents the WORKED EXAMPLE an agent reads from drifting, but cannot by itself stop
-# an agent that writes "completed" anyway despite a correct example in front of it. Two related,
-# deliberately deferred follow-up questions this check's existence does NOT answer (recorded in
-# the same plan's "Deferred Follow-Up Tasks" section, items 1-2 -- read that section for the
-# full rationale before acting on either):
-#   1. WIRE A RUNTIME VALIDATOR INTO THE DISPATCH READ PATH. validate-return-meta.sh already
-#      rejects "completed" with the right message and has ZERO runtime callers -- it would have
-#      caught the incident this task's plan was written to fix, and did not run. The two live,
-#      currently-unguarded chokepoints are orchestrate-recover-outcome.sh's read and
-#      skill-base.sh's skill_read_metadata() (the base-mode path). Blocked on item 2 below: wiring
-#      the 8-value rejection in today would newly break several registered agents' intentional
-#      non-canonical vocabularies (e.g. legal-analysis-agent's "consulted",
-#      slidev-assembly-agent's "assembled", every filetypes/* vocabulary).
-#   2. WIDEN orchestrate-recover-outcome.sh's SUCCESS-OUTCOME ACCEPTANCE SET. Its 3-value arm
-#      (researched|planned|implemented) is narrower than the set of intentionally-designed
-#      success vocabularies bona fide registered phase-routing targets use. Any such agent
-#      dispatched under orchestrator_mode: true has a genuinely successful outcome misclassified
-#      as STATUS_NOT_SUCCESS today -- the same defect class this task's plan fixes, triggered by
-#      an intentional value instead of an accidental one. See that script's own success-arm
-#      comment (Phase 3 of the same plan) for the seam this would extend.
+# an agent that writes "completed" anyway despite a correct example in front of it. Two related
+# questions this check's existence does not by itself answer are now DECIDED, not deferred:
+#   1. RUNTIME VALIDATION AT THE DISPATCH READ PATH. validate-return-meta.sh's Check 2 now accepts
+#      the two-tier union (canonical 8 OR a value registered in an extension's manifest.json
+#      under return_meta_terminal_statuses -- see return-meta-status-vocabulary.sh's own header),
+#      so wiring it into a runtime read path no longer breaks any registered agent's intentional
+#      non-canonical vocabulary (legal-analysis-agent's "consulted", slidev-assembly-agent's
+#      "assembled", every filetypes/* vocabulary) -- that blocker is closed. Actually wiring
+#      validate-return-meta.sh into orchestrate-recover-outcome.sh's read or skill-base.sh's
+#      skill_read_metadata() chokepoint remains a separate, not-yet-scheduled piece of work; this
+#      comment records only that the PRECONDITION for doing so safely now holds.
+#   2. orchestrate-recover-outcome.sh's SUCCESS-OUTCOME ACCEPTANCE SET. Resolved: its
+#      success-arm guard now calls is_return_meta_recovered_success_status (canonical-3 OR
+#      registered), not the 3-value-only is_return_meta_success_status -- see that script's own
+#      success-arm comment for detail. RETURN_META_SUCCESS_STATUSES itself stays exactly 3 values.
 
 # ── Main ─────────────────────────────────────────────────────────────────────────────────────
 main() {
@@ -1468,6 +1546,7 @@ main() {
   check_c_no_task_references_bullet
   check_f_artifacts_template
   check_e_terminal_metadata_presence
+  check_e_registry_collisions
   check_g_plan_status_ownership_bullet
   check_h_bounded_wait_contract_bullet
   check_i_heartbeat_mechanization_adoption

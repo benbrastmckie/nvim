@@ -551,12 +551,17 @@ detecting_site_prefix="skill-orchestrate/SKILL.md"
 # hoisting.
 #
 # CRITICAL: filters to partial_progress-specific [FAIL] lines only. NEVER branches on the
-# validator's aggregate exit code: that would re-fire Check 2 (status vocabulary) for every
-# agent with an intentional non-canonical success vocabulary (legal-analysis-agent's
-# "consulted", slidev-assembly-agent's "assembled", every filetypes/* vocabulary),
-# resurrecting the deliberately-deferred blocker recorded at lint-agent-contracts.sh's Deferred
-# Follow-Up items 1/2 and manufacturing continuous false-positive noise against agents behaving
-# exactly as designed.
+# validator's aggregate exit code. The status-vocabulary false positive this filter used to guard
+# against (every agent with an intentional non-canonical success vocabulary -- legal-analysis-
+# agent's "consulted", slidev-assembly-agent's "assembled", every filetypes/* vocabulary --
+# re-firing Check 2 and manufacturing continuous noise against agents behaving exactly as
+# designed) is now RESOLVED: validate-return-meta.sh's Check 2 accepts any value an extension has
+# registered in its own manifest.json under return_meta_terminal_statuses (the two-tier
+# vocabulary in return-meta-status-vocabulary.sh), so those agents' aggregate exit code is clean
+# on their own merit. This filter stays scoped to partial_progress regardless: broadening it to
+# the aggregate exit code would newly surface every OTHER check's output as warn-noise here too,
+# which is an independent reason this probe stays scoped to the one schema family it advertises
+# (WORK (l): return-meta schema probe), not a status-vocabulary workaround.
 rm_meta_file="${TASK_DIR}/.return-meta.json"
 if [ -f "$rm_meta_file" ]; then
   rm_validate_output=$(bash "${SCRIPT_DIR}/validate-return-meta.sh" "$rm_meta_file" 2>&1 || true)
