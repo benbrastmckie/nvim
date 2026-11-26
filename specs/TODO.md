@@ -34,7 +34,7 @@ next_project_number: 738
   └─ 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
     └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
   └─ 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
-452 [NOT STARTED] — Require a verification criterion over a repo-wide gate with...
+452 [RESEARCHING] — Require a verification criterion over a repo-wide gate with...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 456 [NOT STARTED] — Exempt private npm/Cargo manifests from /tag's version gate
 475 [NOT STARTED] — Close the audit-evidence gate internal --argjson hole: a...
@@ -59,14 +59,14 @@ next_project_number: 738
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
   └─ 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
 613 [NOT STARTED] — Make session liveness distinguish a dead same-process session...
-618 [NOT STARTED] — Determine what leaves files in the working tree and give...
-680 [NOT STARTED] — Fix gate-cache-lib.sh so verify-deploy.sh --skip-unchanged...
-684 [NOT STARTED] — Sweep and fix stale command and sub-mode references across...
+618 [RESEARCHING] — Determine what leaves files in the working tree and give...
+680 [RESEARCHING] — Fix gate-cache-lib.sh so verify-deploy.sh --skip-unchanged...
+684 [RESEARCHING] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
-704 [PLANNED] — SOURCE STORE IS THE EDIT TARGET:...
+704 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-726 [NOT STARTED] — META TASK. Source store resolved from...
+726 [RESEARCHING] — META TASK. Source store resolved from...
 736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
     └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
@@ -159,13 +159,13 @@ next_project_number: 738
         └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 545 [NOT STARTED] — Report a reversed validate-artifact.sh invocation as an...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
-551 [NOT STARTED] — Close the recurring stale-handoff defect and find out why the...
+551 [RESEARCHING] — Close the recurring stale-handoff defect and find out why the...
   └─ 577 [NOT STARTED] — Make a blocker-triggered aux plan-revision consumable by...
     └─ 609 [NOT STARTED] — Stop a pending user question from charging its own task into...
 556 [NOT STARTED] — Fix validate-handoff.sh crash-as-false-negative and settle...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
 560 [RESEARCHED] — Clear the three standing verify-deploy findings blocking a...
-599 [NOT STARTED] — Give the batch-gate-deferral directive a narrowing form that...
+599 [RESEARCHING] — Give the batch-gate-deferral directive a narrowing form that...
   └─ 592 [NOT STARTED] — Re-verify or timestamp a task recorded starting position at...
   └─ 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
     └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
@@ -731,7 +731,7 @@ Behind the three open `/slice` feature records (`slice_plan_flag_durable_divisio
 ---
 
 ### 726. Populate suite selection map for narrowing
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -1805,7 +1805,7 @@ The suite for the command surface is scripts/tests/test-slice-series.sh. A comma
 ---
 
 ### 704. Remove merge command
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 699, Task 700, Task 702, Task 703
@@ -2173,7 +2173,7 @@ VERIFICATION CRITERIA THIS TASK OWNS:
 ---
 
 ### 684. Sweep and fix stale command and sub-mode references across the source store
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -2286,7 +2286,7 @@ What this changes here, and what it does not:
 ---
 
 ### 680. Gate cache key in deployed repos
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -2977,7 +2977,7 @@ PROVENANCE: surfaced as a Reasoned Exclusion in the /todo consolidation record's
 ---
 
 ### 618. Determine what leaves files in the working tree and give every residue class a disposition policy
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -3343,7 +3343,7 @@ missing check. Verify the live roster contents before relying on any count state
 
 ### 599. Give the batch-gate-deferral directive a narrowing form that covers a phase touching only project sources, not the agent-system deploy tree
 - **Effort**: medium
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 597
@@ -5955,7 +5955,7 @@ as a number resolving to an unrelated record here.
 
 ### 551. Close the recurring stale-handoff defect and find out why the return-meta schema violation left no record
 - **Effort**: medium
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -9743,7 +9743,7 @@ DUPLICATE CHECK PERFORMED. No open task names literature-briefing.sh. 404 (compl
 ---
 
 ### 452. Require a verification criterion over a repo-wide gate with standing pre-existing findings to be baseline-relative, not absolute
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 328, Task 360, Task 385, Task 435, Task 446, Task 448, Task 451

@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/704_remove_merge_command/plans/01_remove-merge-command.md",
-      "summary": "6-phase plan to delete /merge, narrow the push-grant mint-prefix set from four to three, and rewrite 18 source-store files to name /slice, with a precondition abort gate and a terminal redeploy/verify phase."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 12,
   "metadata": {
-    "session_id": "sess_1795699824_fb6ce0_704",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 5.75,
-    "dependency_waves": 4
-  },
-  "memory_candidates": [
-    {
-      "content": "An anchored grep whose output includes the file path can be silently narrowed by a post-filter meant to drop a false-positive content class. Searching for '/merge' as a command with `grep -rnE '(^|[^a-zA-Z/.-])/merge\\b'` produces hits whose only false-positive class is the directory name 'merge-sources'; the obvious `| grep -v '/merge-sources'` also drops every legitimate hit inside the file `core/merge-sources/claudemd.md`, because that string appears in its PATH, not its content. The correct discrimination is per-file content re-grep, never a post-filter applied to path-prefixed output. The same hazard applies to any enumeration where the token being filtered can appear in a directory name on the search path.",
-      "category": "PATTERN",
-      "source_artifact": "specs/704_remove_merge_command/plans/01_remove-merge-command.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["grep-enumeration", "false-positive-filter", "path-vs-content", "work-list-reenumeration", "search-shape"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 704 to execute the plan",
-  "dispatch_seq": 11
+    "session_id": "sess_1795724032_e67c80",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

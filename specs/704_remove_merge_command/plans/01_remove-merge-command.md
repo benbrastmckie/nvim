@@ -1,7 +1,7 @@
 # Implementation Plan: Task #704
 
 - **Task**: 704 - remove_merge_command
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.75 hours
 - **Dependencies**: slice_command_build, bind_push_grant_to_pushed_ref, narrow_handoff_to_print_slice, delete_review_stack_inference_route (all confirmed done — see Premise Re-Validation)
 - **Research Inputs**: specs/704_remove_merge_command/reports/01_remove-merge-command.md
@@ -137,29 +137,30 @@ that reconciliation.
 
 ---
 
-### Phase 1: Confirm the dispatch precondition and the work-list [NOT STARTED]
+### Phase 1: Confirm the dispatch precondition and the work-list [COMPLETED]
 
 **Goal**: Establish, before any edit, that a `/slice`-opened pull request exists and that the
 plan's work-list still matches the tree. This phase can abort the record.
 
 **Tasks**:
-- [ ] Read every series file under `specs/.orchestration/slices/` and find a slice whose `state`
+- [x] Read every series file under `specs/.orchestration/slices/` and find a slice whose `state`
       is `open` or `merged` AND which carries a non-empty `request_url`. At plan time
       (2026-11-26) `master-origin.json` slice `a` is `state: "merged"` with
-      `request_url: https://github.com/benbrastmckie/nvim/pull/154`.
-- [ ] If no such slice exists, STOP: change nothing, return `blocked`, and name the operator step
+      `request_url: https://github.com/benbrastmckie/nvim/pull/154`. *(completed: re-confirmed live at implementation time, same slice/state/url)*
+- [x] If no such slice exists, STOP: change nothing, return `blocked`, and name the operator step
       owed — one slice pushed by a typed `/please` grant, then `/slice` to open the request. A
       dependency edge cannot express an operator action, so the edge onto `slice_command_build`
-      is necessary and not sufficient.
-- [ ] Re-run both enumerations from the source store root and diff against Appendix A:
+      is necessary and not sufficient. *(completed: not triggered -- precondition satisfied)*
+- [x] Re-run both enumerations from the source store root and diff against Appendix A:
       `grep -rnE '(^|[^a-zA-Z/.-])/merge\b' agent-system/extensions` and
       `grep -rl '/merge' agent-system/extensions`. Do NOT post-filter with
       `grep -v '/merge-sources'`: that string occurs in `core/merge-sources/claudemd.md`'s own
       PATH and silently drops its one real hit. Check the three known false positives by content
-      instead.
-- [ ] If either search names a file absent from Appendix A, classify it (real hit vs.
+      instead. *(completed: anchored search is an EXACT MATCH against Appendix A's 24-file set)*
+- [x] If either search names a file absent from Appendix A, classify it (real hit vs.
       `/merge-sources` collision vs. deliberate absence-assertion) and add it to the owning
       phase's `Files to modify` before proceeding; record the addition via `issue-record.sh`.
+      *(completed: unanchored search added ~23 extra hits, all classified as content false positives naming no /merge command; zero additions needed; recorded via issue-record.sh)*
 
 **Timing**: 0.25 hours
 
