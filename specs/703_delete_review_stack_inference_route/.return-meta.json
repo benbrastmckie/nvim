@@ -28,14 +28,25 @@
       "category": "PATTERN",
       "source_artifact": "specs/703_delete_review_stack_inference_route/summaries/01_delete-review-stack-route-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["deploy-headless", "orphan-detection", "verify-deploy", "gate-13", "source-store-deletion"]
+      "suggested_keywords": [
+        "deploy-headless",
+        "orphan-detection",
+        "verify-deploy",
+        "gate-13",
+        "source-store-deletion"
+      ]
     },
     {
       "content": "scripts/verify-touched.sh accepts explicit touched-path arguments (PATH...) that override its default derive-from-working-tree-plus-committed-diff behavior. When operating inside a shared working tree during a concurrent multi-task /orchestrate batch (many uncommitted sibling-task edits present simultaneously), passing each phase's own declared file paths explicitly keeps the resolved suite set scoped to that phase's actual blast radius instead of pulling in every sibling's unrelated changes via the default dirty-tree derivation.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/703_delete_review_stack_inference_route/summaries/01_delete-review-stack-route-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verify-touched", "multi-task-batch", "scoped-verification", "shared-working-tree"]
+      "suggested_keywords": [
+        "verify-touched",
+        "multi-task-batch",
+        "scoped-verification",
+        "shared-working-tree"
+      ]
     }
   ],
   "sapience_notes": [
@@ -92,8 +103,14 @@
     "session_id": "sess_1795699824_fb6ce0",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

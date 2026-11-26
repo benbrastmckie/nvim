@@ -1293,10 +1293,11 @@
         {
           "path": "specs/703_delete_review_stack_inference_route/plans/01_delete-review-stack-route.md",
           "type": "plan",
-          "summary": "4-phase plan (2.5h) deleting review-stack-prepare.sh, its suite, three registry rows, the review_base declaration surface, and re-pointing two ref-plumbing citations to slice-series.sh, closing with line-count regeneration and redeploy."
+          "summary": "4-phase plan, all phases [COMPLETED]."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Deleted the review-stack inference route (script, suite, registry rows, review_base declaration surface) from the source store, re-pointed the kept ref-plumbing technique to scripts/slice-series.sh, regenerated line counts, and redeployed to a clean verify with both deleted files confirmed absent from .claude/."
     },
     {
       "project_number": 702,
