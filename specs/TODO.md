@@ -61,7 +61,7 @@ next_project_number: 738
 613 [NOT STARTED] — Make session liveness distinguish a dead same-process session...
 618 [RESEARCHING] — Determine what leaves files in the working tree and give...
 680 [RESEARCHING] — Fix gate-cache-lib.sh so verify-deploy.sh --skip-unchanged...
-684 [RESEARCHING] — Sweep and fix stale command and sub-mode references across...
+684 [RESEARCHED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
@@ -2173,10 +2173,11 @@ VERIFICATION CRITERIA THIS TASK OWNS:
 ---
 
 ### 684. Sweep and fix stale command and sub-mode references across the source store
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
+- **Research**: [684_sweep_stale_command_and_submode_references/reports/01_sweep-stale-command-references.md]
 
 **Description**: Sweep the source store for slash-command references that name a command or sub-mode that does not exist or does not accept what is named, fix every one, and extend the existing lint so the class cannot silently return.
 

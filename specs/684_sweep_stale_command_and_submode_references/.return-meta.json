@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795724032_e67c80_684",
+  "dispatch_seq": 13,
+  "findings_count": 5,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/684_sweep_stale_command_and_submode_references/reports/01_sweep-stale-command-references.md",
+      "summary": "Re-derives M1-M5 evidence, resolves Q1-Q4 design questions for the flag-level lint extension using existing command-file conventions (argument-hint frontmatter, Sub-Mode Dispatch list, top-level bullet list) plus a negative-context exclusion rule, and lists the confirmed fix set and false positives."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "agent-system command files (agent-system/extensions/*/commands/*.md) declare accepted flags via one of three conventions with no corpus-wide fourth case found across all 52 non-README files: frontmatter 'argument-hint:' (45 files), a <argument_parsing> 'Sub-Mode Dispatch (first match wins, N total)' numbered list (7 files), or a top-level bullet list '- `--flag`: description' directly under Input/Purpose (email.md, task.md, orchestrate.md, others). A flag mentioned only in prose/Error-Handling/a moved-to-elsewhere sentence, outside these structured locations, should be treated as NOT accepted -- this is how distill.md documents --auto/--revise/--learn as real while --meta/--review/--dream (moved to /telemetry) are mentioned only in prose.",
+      "category": "PATTERN",
+      "source_artifact": "specs/684_sweep_stale_command_and_submode_references/reports/01_sweep-stale-command-references.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["command-flags", "argument-hint", "sub-mode-dispatch", "lint-design", "flag-acceptance"]
+    },
+    {
+      "content": "lint-dead-command-recommendations.sh (agent-system/extensions/core/scripts/lint/) scans only *.md and *.json via lint_corpus_scan_collect_files -- it never includes *.sh. Runtime error messages in shell scripts (e.g. zotero-chunk.sh, zotero-attach-chunks.sh referencing a dead '/zotero --setup' command) are invisible to it. Any future widening of this lint's matched shape needs a SEPARATE decision to add '*.sh' to the glob set, since shell echo/comment references to a dead command are never backtick-delimited the way markdown prose is.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/684_sweep_stale_command_and_submode_references/reports/01_sweep-stale-command-references.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["lint-scope", "file-types", "dead-command-recommendations", "shell-scripts"]
+    },
+    {
+      "content": "agent-system/extensions/*/commands/sheet.md has two independent definitions (filetypes/ and founder/ extensions) with different accepted flags -- filetypes/commands/sheet.md has no --quick; founder/commands/sheet.md documents and implements --quick. A naive first-match command-name-to-file lookup silently resolves to the wrong one. Any command-name-keyed lookup over this corpus must handle a basename resolving to 2+ files deliberately (any-may-accept plus a one-time ambiguity finding), never by first match.",
+      "category": "PATTERN",
+      "source_artifact": "specs/684_sweep_stale_command_and_submode_references/reports/01_sweep-stale-command-references.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["duplicate-basename", "sheet-command", "command-resolution", "ambiguity"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 684 to create implementation plan"
+}
