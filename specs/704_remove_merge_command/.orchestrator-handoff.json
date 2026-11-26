@@ -1,0 +1,17 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "dispatch_seq": 11,
+  "summary": "Wrote a 6-phase, 5.75-hour plan for removing /merge from the source store, built on the research report's corrected 18-file enumeration (re-confirmed live with zero drift). Phase 1 is an abort gate re-checking the slice precondition (satisfied today: slice 'a' merged, PR 154). Phases 2-5 are file-disjoint edit phases grouped by disposition class -- command-surface deletion (atomic-batch, since manifest/file/README-row are red in any intermediate state), push-grant narrowing, rules/context renames, and docs/cross-extension renames. Phase 6 redeploys and discharges VERIFY BY, declaring __WHOLE_TREE__ so batch admission serializes it against sibling 696. Two description corrections are recorded: the please-grant.sh mint arm is a shared merge||pr disjunct (not a merge-only block), and templates/claudemd-header.md is a /merge-sources false positive needing no edit. Plan validates with 0 warnings.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/704_remove_merge_command/plans/01_remove-merge-command.md",
+      "summary": "6-phase plan to delete /merge, narrow the push-grant prefix set to three, and rewrite 18 files, with a precondition abort gate and a terminal redeploy/verify phase."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 6,
+  "blockers": [],
+  "next_action_hint": "Dispatch the implement phase; Phase 1 re-checks the slice precondition before any edit and returns blocked if no open/merged slice with a request_url exists."
+}

@@ -1,32 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795699824_fb6ce0_704",
-  "dispatch_seq": 9,
-  "findings_count": 21,
-  "next_steps": "Run /orchestrate 704 to create implementation plan",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/704_remove_merge_command/reports/01_remove-merge-command.md",
-      "summary": "Re-enumerates the remove-/merge work-list (18 files, down from the ruling's carried 27, plus the deleted command file itself and one newly-found file, commands/slice.md), classifies each file's required edit as delete/remove/rename rather than a blind rename, and flags a pre-existing defect in cslib/skills/skill-pr-implementation/SKILL.md unrelated to the rename."
+      "type": "plan",
+      "path": "specs/704_remove_merge_command/plans/01_remove-merge-command.md",
+      "summary": "6-phase plan to delete /merge, narrow the push-grant mint-prefix set from four to three, and rewrite 18 source-store files to name /slice, with a precondition abort gate and a terminal redeploy/verify phase."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1795699824_fb6ce0_704",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 5.75,
+    "dependency_waves": 4
+  },
   "memory_candidates": [
     {
-      "content": "A grep for a slash-command name anchored with a trailing \\b word boundary (e.g. `(^|[^a-zA-Z/.-])/merge\\b`) produces false positives against any `/merge-sources` style directory name in this codebase, because \\b fires on the hyphen. Any enumeration of command-name references in agent-system/** built this way must manually verify hits, not trust the count.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/704_remove_merge_command/reports/01_remove-merge-command.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["grep", "word-boundary", "false-positive", "merge-sources", "command-enumeration"]
-    },
-    {
-      "content": "When a ruling removes a command and tells successors to 'rewrite every remaining reference to name the replacement,' the surviving references are not homogeneous: some are a straightforward rename, some are deliberate absence-checks in test suites (and must NOT be renamed, since the test is checking the old name no longer appears), some are push-grant-style prefix lists that need the entry removed with no replacement added, and newly-built files that post-date the ruling's own measurement can carry self-referential mentions (a command's own doc describing itself as not the same as the command being deleted) that a blind substitution would turn into a circular self-reference. Classify each hit's edit type before applying any mechanical substitution.",
+      "content": "An anchored grep whose output includes the file path can be silently narrowed by a post-filter meant to drop a false-positive content class. Searching for '/merge' as a command with `grep -rnE '(^|[^a-zA-Z/.-])/merge\\b'` produces hits whose only false-positive class is the directory name 'merge-sources'; the obvious `| grep -v '/merge-sources'` also drops every legitimate hit inside the file `core/merge-sources/claudemd.md`, because that string appears in its PATH, not its content. The correct discrimination is per-file content re-grep, never a post-filter applied to path-prefixed output. The same hazard applies to any enumeration where the token being filtered can appear in a directory name on the search path.",
       "category": "PATTERN",
-      "source_artifact": "specs/704_remove_merge_command/reports/01_remove-merge-command.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["command-removal", "rename-vs-remove", "test-absence-assertion", "self-reference", "ruling-successor"]
+      "source_artifact": "specs/704_remove_merge_command/plans/01_remove-merge-command.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["grep-enumeration", "false-positive-filter", "path-vs-content", "work-list-reenumeration", "search-shape"]
     }
-  ]
+  ],
+  "next_steps": "Run /orchestrate 704 to execute the plan",
+  "dispatch_seq": 11
 }
