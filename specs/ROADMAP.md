@@ -8,7 +8,7 @@
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
-| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 8/14 | prepared |
+| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 9/14 | prepared |
 | [M10: /slice reaches full functionality: plan it, prove it green, name a reviewer](#milestone-m10) | planned | 0/3 | none |
 | [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 0/1 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 0/10 | none |
@@ -32,7 +32,7 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 
 Make /slice the single user-invoked path from a work-branch tip to a reviewable stack of pull requests on a chosen target, with an oversized slice signed off at the proposal prompt, and delete every other route to review.
 
-- **Progress**: active -- 4/6 batches, 8/14 tasks done -- Two routes still to delete and CI still deploys absolute source paths; the size sign-off landed.
+- **Progress**: active -- 4/6 batches, 9/14 tasks done -- Two routes still to delete and CI still deploys absolute source paths; the size sign-off landed.
 - **Review**: prepared on `refs/heads/master` (updated 2026-11-24)
 - **Gate**: /slice exists with check, build and status; an oversized slice is signed off at the proposal prompt; one real slice has been pushed by a typed grant and opened as a pull request on a chosen target whose CI deploys from a fresh checkout; the inference route and /merge are deleted; and the handoff, the branch docs and the operator runbook name /slice.
 
@@ -42,12 +42,12 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 
 **Batch 3** (done) -- Close the built /slice: the work is merged, so this is a forced close, not fresh work
 
-**Batch 4** -- Make a slice request reviewable: CI that deploys a fresh checkout, and an honest push summary
+**Batch 4** -- Make a slice request reviewable: CI that deploys a fresh checkout, and an honest push summary (1/2 done)
 
 ```
-/orchestrate 708, 707
-707 ready           Fix the remote-ref probe in the /please confirmation summary   <- the absent-ref fallback never fires, so the pre-push summary shows a meaningless remote SHA
-708 ready           CI deploy fails because .claude-extensions.json declares absolute source_dir ...   <- CI's deploy step has failed eight consecutive runs, the slice branch among them, so every request opens red
+/orchestrate 707
+707 PARTIAL         Fix the remote-ref probe in the /please confirmation summary   <- the absent-ref fallback never fires, so the pre-push summary shows a meaningless remote SHA
+708 done            CI deploy fails because .claude-extensions.json declares absolute source_dir ...
 ```
 
 **Batch 5** (done) -- Settle the size sign-off at the proposal prompt, where the operator judges the bar
@@ -598,5 +598,7 @@ Run each batch in its own worktree off its own batch branch so concurrent dispat
 720 blocked:719     Port the preserved email UI layer onto the notmuch adapter
 721 blocked:720     Rewire the leader-m email keymaps and which-key surface
 722 blocked:721     Port retained tests, verify, and retire the himalaya tree
+728 blocked:530     Promote the Mathlib lint/CI toolchain cluster from cslib into the lean extension
+729 blocked:728     Generalize cslib's /vet into a repo-agnostic standards-conformance gate in core
 718 ready           Audit the himalaya UI tree and settle the notmuch.nvim integration contract
 ```
