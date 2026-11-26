@@ -10,15 +10,16 @@
 # itself launches a headless `nvim`) rather than sourcing a library directly, since the code
 # under test is the Lua deploy engine, not a shell function.
 #
-# Source resolution: deploy-headless.sh always reads extension SOURCE content from the real
-# `~/.config/nvim` checkout (global_source_dir has no override plumbed through
-# `sync.load_all_globally`'s `config` argument -- see manager.load's counterpart, which DOES
-# accept a source override via extensions/config.lua's `global_dir` parameter). This harness
-# therefore does not fabricate a fixture extension tree; it deploys the real core manifest's
-# declared entries into a scratch TARGET and checks them there. This is deliberately hermetic on
-# the TARGET side (a fresh git repo under mktemp, discarded on exit) even though the SOURCE side
-# is the live checkout -- matching deploy-headless.sh's own real usage (one global source, many
-# target repos).
+# Source resolution: deploy-headless.sh resolves extension SOURCE content from the directory
+# named by an explicit `--minimal-init DIR`, threaded through to the extension manager's
+# `global_dir` (`config.global_extensions_dir = global_dir .. "/agent-system/extensions"`) as
+# well as to the nvim runtime path; absent that flag, the manager's own `~/.config/nvim` default
+# applies -- see `extensions/config.lua`'s `M.claude(global_dir)`. This harness therefore does
+# not fabricate a fixture extension tree; it deploys the real core manifest's declared entries
+# into a scratch TARGET and checks them there. This is deliberately hermetic on the TARGET side
+# (a fresh git repo under mktemp, discarded on exit) even where the SOURCE side names a real
+# checkout -- matching deploy-headless.sh's own real usage (one global source, many target
+# repos).
 #
 # Canary file: `scripts/lib/phase-heading-patterns.sh` is used as Assertions A/B/D's concrete
 # example. It is a real, pre-existing `provides.scripts` entry naming a subdirectory path
@@ -399,6 +400,36 @@ PYEOF
       common_test_fail "Assertion G: forced reload (deploy-headless.sh resync) did not complete; cannot check convergence"
     fi
   fi
+fi
+
+# =====================================================================
+# Assertion H (foreign-$HOME landed deploy): deploy-headless.sh --minimal-init DIR threads DIR
+# through to the extension manager's global_dir as well as to the nvim runtime path, so a deploy
+# still lands when $HOME points at an environment with no agent-system/extensions of its own --
+# the CI-runner / foreign-checkout case this harness's header above now documents. Bounded via
+# `timeout` so an unexpected hang cannot block the suite indefinitely (matching this harness's
+# existing bounded-subprocess convention: every suite file is itself already wrapped in
+# run-all.sh's own `timeout -k 5 600`).
+# =====================================================================
+common_test_info "Assertion H: foreign-\$HOME landed deploy (--minimal-init DIR threads global_dir)"
+FOREIGN_HOME="$(mktemp -d)"
+# DIR is REPO_ROOT (the real nvim config directory, which holds both the lua/neotex/... runtime
+# modules and agent-system/extensions) -- NOT TARGET (a throwaway scratch git repo with neither).
+# This mirrors the general --minimal-init contract: DIR is the nvim config directory, never
+# assumed equal to the deploy TARGET_REPO (see this script's own header and deploy-headless.sh's).
+FOREIGN_OUTPUT="$(timeout 120 env HOME="$FOREIGN_HOME" bash "$DEPLOY_SCRIPT" --minimal-init "$REPO_ROOT" "$TARGET" 2>&1)"
+FOREIGN_CODE=$?
+rm -rf "$FOREIGN_HOME"
+if [[ "$FOREIGN_CODE" -eq 124 ]]; then
+  common_test_fail "Assertion H: foreign-\$HOME deploy timed out (120s bound exceeded)"
+elif echo "$FOREIGN_OUTPUT" | grep -q "Extension not found"; then
+  common_test_fail "Assertion H: foreign-\$HOME deploy reported 'Extension not found' text -- global_dir plumbing regressed. Output:"
+  echo "$FOREIGN_OUTPUT" | sed 's/^/    /'
+elif echo "$FOREIGN_OUTPUT" | grep -q "RESULT=not_landed"; then
+  common_test_fail "Assertion H: foreign-\$HOME deploy reported RESULT=not_landed. Output:"
+  echo "$FOREIGN_OUTPUT" | sed 's/^/    /'
+else
+  common_test_pass "Assertion H: foreign-\$HOME deploy landed with no 'Extension not found' text and no RESULT=not_landed line"
 fi
 
 # =====================================================================

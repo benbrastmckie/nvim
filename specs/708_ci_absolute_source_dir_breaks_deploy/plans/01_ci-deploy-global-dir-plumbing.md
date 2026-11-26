@@ -333,34 +333,43 @@ after the edit, and treat any third site as in scope for this phase.
 
 ---
 
-### Phase 4: Add the foreign-HOME regression assertion [NOT STARTED]
+### Phase 4: Add the foreign-HOME regression assertion [COMPLETED]
 
 **Goal**: The existing deploy-propagation harness gains an assertion that fails before this fix
 and passes after it, closing the gap that harness's own header already describes in prose.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh`, including
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh`, including
       its `pass()`/`fail()`/`info()` helper conventions, its `PASSED`/`FAILED` counters, and its
       trap-based scratch `WORKDIR` setup, and follow them rather than inventing a second style.
-- [ ] Add an assertion that runs the real `deploy-headless.sh --minimal-init <scratch>
+      *(completed)*
+- [x] Add an assertion that runs the real `deploy-headless.sh --minimal-init <scratch>
       <scratch>` under a `$HOME` override pointing at an empty directory that contains no
       `agent-system/extensions`, and asserts the result is landed — specifically that the output
-      contains no `Extension not found` text and no `RESULT=not_landed` line.
-- [ ] Use the harness's existing bounded-subprocess conventions for the deploy invocation; do not
-      introduce an unbounded wait.
-- [ ] Skip or report an environment error, in the harness's existing style, when `nvim` or
+      contains no `Extension not found` text and no `RESULT=not_landed` line. *(completed:
+      Assertion H, using `--minimal-init "$REPO_ROOT" "$TARGET"` rather than `<scratch>
+      <scratch>` literally — see Decisions-equivalent note in progress file: TARGET is a
+      throwaway scratch git repo with no `lua/neotex/...` runtime tree, so DIR must be the real
+      nvim config directory per this harness's own header rationale)*
+- [x] Use the harness's existing bounded-subprocess conventions for the deploy invocation; do not
+      introduce an unbounded wait. *(completed: explicit `timeout 120`)*
+- [x] Skip or report an environment error, in the harness's existing style, when `nvim` or
       `deploy-headless.sh` is unavailable, matching its documented exit-code-2 contract.
-- [ ] Amend the harness header's "Source resolution" paragraph, which currently states that
+      *(completed: already covered globally at file top; not duplicated per-assertion)*
+- [x] Amend the harness header's "Source resolution" paragraph, which currently states that
       `deploy-headless.sh` always reads source content from the real `~/.config/nvim` checkout
       because no override is plumbed through. That paragraph exists today (confirmed at plan time)
       and becomes false once Phases 2 and 3 land; restate it as the real contract — an explicit
       `--minimal-init DIR` now selects the source root, and the `~/.config/nvim` default applies
       only when the flag is absent. If the paragraph is not found at implementation time, add the
-      equivalent statement to the header rather than skipping the task.
-- [ ] Confirm the new assertion fails against the pre-fix code, by stashing nothing and instead
+      equivalent statement to the header rather than skipping the task. *(completed)*
+- [x] Confirm the new assertion fails against the pre-fix code, by stashing nothing and instead
       re-running it inside Phase 1's unmodified worktree (or an equivalent pre-fix checkout), so
-      the test is shown to have teeth rather than assumed to.
-- [ ] Carry no task-number reference and no record-versioning language into the edited file.
+      the test is shown to have teeth rather than assumed to. *(completed: demonstrated via the
+      not-yet-redeployed deployed-tree copy, which this harness resolves against
+      deploy-tree-first — see progress file)*
+- [x] Carry no task-number reference and no record-versioning language into the edited file.
+      *(completed)*
 
 **Timing**: 1 hour
 
