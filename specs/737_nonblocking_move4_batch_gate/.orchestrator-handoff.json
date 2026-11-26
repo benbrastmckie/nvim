@@ -1,0 +1,17 @@
+{
+  "status": "planned",
+  "task_number": 737,
+  "session_id": "sess_1795667811_4a803d_737",
+  "dispatch_seq": 2,
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Wrote a six-phase implementation plan for making Move 4's batch gate stage non-blocking. The plan establishes that the change is a wait excision rather than a detachment rewrite (the launch form is already correct and empirically confirmed), relocates orchestrate-close-status-bind.sh into the detached gate's own tail to close the one dependent that genuinely breaks, and resolves the newly-identified concurrency hazard by reusing task-lock.sh's existing specs/.gate-lock mutex with its already-wired GATE_MUTEX_HELD reentrancy flag rather than research's skip-and-defer. All four dispatch-named design questions are answered explicitly in a Decisions section, including the sharpest one: a task can be reported completed and then demoted by a red close arriving afterwards, accepted by design with the report's verdicts declared provisional and specs/state.json authoritative.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/737_nonblocking_move4_batch_gate/plans/01_nonblocking-move4-batch-gate.md",
+      "summary": "Six phases, 8 hours, fully sequential waves; validate-artifact.sh clean with zero warnings and nine harvested file_scope entries including the __WHOLE_TREE__ sentinel."
+    }
+  ]
+}

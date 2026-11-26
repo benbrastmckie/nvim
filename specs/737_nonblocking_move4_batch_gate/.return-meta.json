@@ -1,39 +1,22 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795667811_4a803d_737",
-  "dispatch_seq": 1,
-  "findings_count": 9,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/737_nonblocking_move4_batch_gate/reports/01_nonblocking-move4-batch-gate.md",
-      "summary": "Research into making skill-orchestrate's Move 4 batch gate stage non-blocking: confirms the gate's launch mechanics already survive session end (empirically tested), identifies that orchestrate-close-status-bind.sh must be relocated into the detached script's own tail to preserve the completed->partial demotion, proposes the batch-gate-pending marker as the three-way discriminator for consolidated-output rendering, settles return-metadata as absent-with-a-pending-marker (never backfilled), and surfaces a new concurrency hazard (two concurrent detached batteries) and a dead-code gap (close_battery_obligations never rendered) not named in the dispatch."
+      "type": "plan",
+      "path": "specs/737_nonblocking_move4_batch_gate/plans/01_nonblocking-move4-batch-gate.md",
+      "summary": "Six-phase plan removing Move 4's blocking batch-gate wait: detached-tail status binding, gate-lock serialization, Move 4 wait excision, three-way render discriminator plus the close_battery_obligations wiring, contract updates, and a reconcile/redeploy/demonstrate close."
     }
   ],
-  "memory_candidates": [
-    {
-      "content": "In this Claude Code harness, a plain foreground Bash call that ends with `cmd >log 2>&1 & disown` is NOT tracked by the harness as a background task at all (no task id issued) and the child process is reparented away from the launching wrapper process within ~1 second, to an external subreaper -- structurally outside the harness's own process tree from that point on. By contrast, `Bash(run_in_background: true)` spawns a dedicated wrapper bash process the harness tracks; `TaskStop` against that task id kills the entire tracked tree (wrapper + child) with one call. Empirically measured via ps pid/ppid/pgid/sid inspection, not merely inferred from docs.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/737_nonblocking_move4_batch_gate/reports/01_nonblocking-move4-batch-gate.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["nohup", "disown", "run_in_background", "TaskStop", "process-reparenting", "detached-process"]
-    },
-    {
-      "content": "When a stage that writes a durable side effect (a state-file key) is followed by a SEPARATE script that reads that side effect and performs a status-mutating action, relocating the first stage to run detached/asynchronously breaks the second stage silently unless the second stage's call is relocated to run at the tail of the first stage's own (now-detached) body. The second stage's own synchronous call site, left in place, becomes a permanent no-op for anything the detached run discovers later -- not a late report, a dropped one. General pattern for any 'stage A writes, stage B binds' pair being converted from synchronous to detached.",
-      "category": "PATTERN",
-      "source_artifact": "specs/737_nonblocking_move4_batch_gate/reports/01_nonblocking-move4-batch-gate.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["detached-stage", "status-binding", "synchronous-to-async-migration", "silent-regression"]
-    },
-    {
-      "content": "Converting a blocking stage to a detached one removes whatever natural throttle the blocking behavior provided against a second overlapping invocation of the same stage. Even when the underlying resource contention isn't new (e.g. verify-deploy.sh's gates were already only partially mutex-protected), the blocking stage's own duration was implicitly rate-limiting how often the contention could actually occur in practice. The fix is usually cheaper than a new lock: reuse whatever pending/marker signal the blocking stage already left behind to refuse a second launch while the first is still live, rather than building new mutual-exclusion.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/737_nonblocking_move4_batch_gate/reports/01_nonblocking-move4-batch-gate.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["blocking-to-async", "implicit-throttle", "concurrency-hazard", "marker-reuse"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 737 to create implementation plan"
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1795667811_4a803d_737",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 8,
+    "dependency_waves": [[1], [2], [3], [4], [5], [6]]
+  },
+  "next_steps": "Run /orchestrate 737 to execute the plan",
+  "dispatch_seq": 2
 }
