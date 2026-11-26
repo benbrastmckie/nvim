@@ -536,6 +536,44 @@ if grep -nE 'git[[:space:]]+push|git-push-granted\.sh|\bgh[[:space:]]+pr\b|\bgla
 else
   common_test_pass "Case H: milestone-review-handoff.sh contains no git push/git-push-granted.sh/gh pr/glab mr invocation"
 fi
+# Class B second-commit assertion: a SEPARATE commit (never a widening of the roadmap-regenerate
+# commit above it, since milestone-review-handoff.sh runs after that commit has already fired)
+# lands naming exactly the prepared file plus specs/state.json.
+caseH_handoff_commit="$(git -C "$SCRATCH_H" log --format='%H' --grep='^orchestrate conclusion: milestone review handoff$' -1)"
+if [ -n "$caseH_handoff_commit" ]; then
+  common_test_pass "Case H: a second, separate commit lands with message 'orchestrate conclusion: milestone review handoff'"
+  caseH_handoff_files="$(git -C "$SCRATCH_H" show --name-only --format= "$caseH_handoff_commit" | grep -v '^$' | sort)"
+  caseH_expected_files="$(printf '%s\n' "specs/milestones/M1-review-handoff.md" "specs/state.json" | sort)"
+  if [ "$caseH_handoff_files" = "$caseH_expected_files" ]; then
+    common_test_pass "Case H: the second commit names exactly specs/milestones/M1-review-handoff.md and specs/state.json"
+  else
+    common_test_fail "Case H: expected exactly specs/milestones/M1-review-handoff.md and specs/state.json in the second commit, got: $caseH_handoff_files"
+  fi
+else
+  common_test_fail "Case H: expected a second commit 'orchestrate conclusion: milestone review handoff' -- none found in $(git -C "$SCRATCH_H" log --format='%s')"
+fi
+
+# =====================================================================================
+# Case H2: the no-milestone-prepared skip -- when no milestone's review transitions none ->
+# prepared this invocation (Case A/B's shape: no roadmap_milestones at all), the SECOND commit
+# never fires, since there is no PREPARED: line for it to parse.
+# =====================================================================================
+common_test_info "Case H2: no milestone prepared -> the second (handoff) commit never fires"
+SCRATCH_H2="$(build_sandbox)"
+write_state "$SCRATCH_H2" 909
+jq '.active_projects[0].status = "completed"' "$SCRATCH_H2/specs/state.json" > "$SCRATCH_H2/specs/state.json.new" \
+  && mv "$SCRATCH_H2/specs/state.json.new" "$SCRATCH_H2/specs/state.json"
+write_generated_roadmap_stale "$SCRATCH_H2"
+git -C "$SCRATCH_H2" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_H2" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[909]'
+run_sut "$SCRATCH_H2" --session sess_caseH2 --state-file "$MT_STATE"
+caseH2_handoff_commit="$(git -C "$SCRATCH_H2" log --format='%H' --grep='^orchestrate conclusion: milestone review handoff$' -1)"
+if [ "$LAST_EXIT" -eq 0 ] && [ -z "$caseH2_handoff_commit" ]; then
+  common_test_pass "Case H2: no roadmap_milestones -> no second (handoff) commit fires, exit 0"
+else
+  common_test_fail "Case H2: expected exit 0 and no handoff commit, got exit=$LAST_EXIT handoff_commit=$caseH2_handoff_commit"
+fi
 
 # =====================================================================================
 # Case I: a handoff failure is non-fatal -- the roadmap regenerate and its commit still

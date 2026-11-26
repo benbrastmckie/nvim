@@ -253,8 +253,34 @@ esac
 # and specs/decisions/branch-topology-and-landing-strategy.md, ruling R8.
 HANDOFF_SCRIPT="${SCRIPT_DIR}/milestone-review-handoff.sh"
 if [ "$verdict" = "generated" ] && [ "$dry_run" != "true" ] && [ -f "$HANDOFF_SCRIPT" ]; then
-  handoff_output="$(bash "$HANDOFF_SCRIPT" --session "$session_id" 2>&1)" || true
-  printf '%s\n' "$handoff_output" >&2
+  # Stdout captured SEPARATELY from stderr (not folded together as `2>&1` did before this
+  # change) so the `PREPARED:` stdout contract (see milestone-review-handoff.sh's own header)
+  # can be parsed without every diagnostic line also matching the grep below.
+  _ocr_handoff_stderr="$(mktemp)"
+  handoff_stdout="$(bash "$HANDOFF_SCRIPT" --session "$session_id" 2>"$_ocr_handoff_stderr")" || true
+  cat "$_ocr_handoff_stderr" >&2
+  rm -f "$_ocr_handoff_stderr"
+  unset _ocr_handoff_stderr
+
+  mapfile -t prepared_paths < <(printf '%s\n' "$handoff_stdout" | grep '^PREPARED: ' | sed 's/^PREPARED: //')
+
+  # A SECOND, separate scoped commit -- never a widening of the roadmap-regenerate commit
+  # above -- because milestone-review-handoff.sh runs AFTER that commit has already fired, so
+  # the prepared file(s) do not exist yet at that commit's own time. See
+  # context/standards/working-tree-residue-disposition.md's Class B row.
+  if [ "${#prepared_paths[@]}" -gt 0 ]; then
+    handoff_commit_rc=0
+    bash "$COMMIT_SCRIPT" --session "$session_id" \
+      --message "orchestrate conclusion: milestone review handoff" \
+      -- "${prepared_paths[@]}" "${SPECS_DIR}/state.json" || handoff_commit_rc=$?
+    case "$handoff_commit_rc" in
+      0) : ;;
+      1) : ;; # nothing to commit -- routine, not an error
+      *)
+        echo "WARNING: orchestrate-conclusion-roadmap.sh: git-commit-scoped.sh exited ${handoff_commit_rc} for the milestone review handoff; treating as no commit (non-fatal -- the handoff's own files are already on disk)" >&2
+        ;;
+    esac
+  fi
 fi
 
 # ─── Advisory batch lint: every verdict ────────────────────────────────────────────────────────

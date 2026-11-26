@@ -257,38 +257,42 @@ holding one file.
 
 ---
 
-### Phase 3: Class B — A Commit Site for `specs/milestones/*.md` [NOT STARTED]
+### Phase 3: Class B — A Commit Site for `specs/milestones/*.md` [COMPLETED]
 
 **Goal**: A prepared milestone review-handoff file is committed by the conclusion stage that
 wrote it, instead of accumulating untracked under `specs/milestones/`.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/milestone-review-handoff.sh` and confirm it
+- [x] Re-read `agent-system/extensions/core/scripts/milestone-review-handoff.sh` and confirm it
       still writes `specs/milestones/${mid}-review-handoff.md` (line ~244) with every diagnostic
-      on stderr and **nothing on stdout** — the free channel this phase uses.
-- [ ] Add one machine-readable stdout line per prepared milestone, immediately after the
+      on stderr and **nothing on stdout** — the free channel this phase uses. *(completed)*
+- [x] Add one machine-readable stdout line per prepared milestone, immediately after the
       `review.state=prepared` state write succeeds and only on the real (non-`--dry-run`) path:
       a fixed-prefix line naming the written path, e.g. `PREPARED: specs/milestones/<mid>-review-handoff.md`.
       Document the line in the script's own header as a stdout contract so a later edit does not
-      repurpose the channel.
-- [ ] In `agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh`, capture the
+      repurpose the channel. *(completed)*
+- [x] In `agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh`, capture the
       handoff invocation's stdout separately from its stderr (today both are folded into
       `handoff_output` at line ~256), parse the `PREPARED:` lines, and fire a **second, separate**
       scoped `git-commit-scoped.sh` commit after the handoff call naming each prepared path plus
       `specs/state.json` (which `milestone-review-handoff.sh` also writes, via `state-write.sh`,
       for the `review.state` field). Message: `orchestrate conclusion: milestone review handoff`.
-- [ ] Make that commit non-fatal on every nonzero exit, matching the existing roadmap-regenerate
+      *(completed)*
+- [x] Make that commit non-fatal on every nonzero exit, matching the existing roadmap-regenerate
       commit's own `case` arms (0 / 1 "nothing to commit" / anything else warns), and skip it
-      entirely when no `PREPARED:` line was emitted.
-- [ ] Record, in a comment at the new commit site, why this is a second commit rather than a
+      entirely when no `PREPARED:` line was emitted. *(completed)*
+- [x] Record, in a comment at the new commit site, why this is a second commit rather than a
       widening of the roadmap-regenerate commit above it: the handoff script runs after that
-      commit has already fired, so the file does not exist yet at that point.
-- [ ] Extend `agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh` with a
+      commit has already fired, so the file does not exist yet at that point. *(completed)*
+- [x] Extend `agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh` with a
       case asserting the `PREPARED:` stdout line's exact shape on the real path and its absence
       under `--dry-run`, and
       `agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh` with a
       case asserting the second commit fires with exactly the prepared path plus `specs/state.json`
-      and does not fire when no milestone was prepared.
+      and does not fire when no milestone was prepared. *(completed: Case 7b plus the dry-run
+      absence check in test-milestone-review-handoff.sh (21/0); Case H's second-commit pathspec
+      pin plus new Case H2 (no-milestone-prepared skip) in
+      test-orchestrate-conclusion-roadmap.sh (38/0))*
 
 **Timing**: 2 hours
 

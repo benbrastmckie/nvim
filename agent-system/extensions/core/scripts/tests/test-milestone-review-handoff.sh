@@ -286,6 +286,25 @@ if [ "$dry_state" = "none" ] && grep -q "\[dry-run\] would write review.state=pr
 else
   common_test_fail "--dry-run: expected review.state=none and a would-write line -- got state=$dry_state output=$LAST_OUTPUT"
 fi
+if grep -qE '^PREPARED: ' <<< "$LAST_OUTPUT"; then
+  common_test_fail "--dry-run: a PREPARED: line must never be emitted under --dry-run -- got: $LAST_OUTPUT"
+else
+  common_test_pass "--dry-run: no PREPARED: line is emitted"
+fi
+
+# =====================================================================
+# Case 7b: the STDOUT CONTRACT -- on the real (non-dry-run) path, a prepared milestone emits
+# exactly one `PREPARED: specs/milestones/<mid>-review-handoff.md` line naming the file this
+# script just wrote, so a caller (orchestrate-conclusion-roadmap.sh) can commit it.
+# =====================================================================
+prepared_repo="$(make_fixture_repo "yes")"
+run_handoff "$prepared_repo"
+rm -rf "$prepared_repo"
+if grep -qxF "PREPARED: specs/milestones/M1-review-handoff.md" <<< "$LAST_OUTPUT"; then
+  common_test_pass "STDOUT CONTRACT: PREPARED: specs/milestones/M1-review-handoff.md is emitted on the real path"
+else
+  common_test_fail "STDOUT CONTRACT: expected a PREPARED: specs/milestones/M1-review-handoff.md line -- got LAST_OUTPUT=$LAST_OUTPUT"
+fi
 
 # =====================================================================
 # Case 8: not-yet-done milestone (b_done < b) prepares nothing.

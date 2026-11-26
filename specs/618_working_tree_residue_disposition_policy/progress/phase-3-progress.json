@@ -1,0 +1,18 @@
+{
+  "phase": 3,
+  "phase_name": "Class B — A Commit Site for specs/milestones/*.md",
+  "started_at": "2026-11-26T00:40:00Z",
+  "last_updated": "2026-11-26T01:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read milestone-review-handoff.sh stdout/stderr shape", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Add PREPARED: stdout contract line + header doc", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/milestone-review-handoff.sh"]},
+    {"id": 3, "description": "Capture handoff stdout separately, fire second scoped commit", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh"]},
+    {"id": 4, "description": "Non-fatal commit handling, skip when no PREPARED: line", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh"]},
+    {"id": 5, "description": "Record second-commit rationale comment", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh"]},
+    {"id": 6, "description": "Extend both test suites with new cases", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh", "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh"]}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

@@ -51,6 +51,20 @@
 # Exit codes: 0 always (this is an advisory, non-fatal step; a per-milestone problem is a named
 # warning, never a fatal exit, so a caller invoking this non-fatally never needs special exit-
 # code handling beyond "did it run").
+#
+# STDOUT CONTRACT
+# ----------------
+# Every diagnostic above is written to STDERR; stdout carries only this one machine-readable
+# line per milestone actually prepared, and ONLY on the real (non-`--dry-run`) path, immediately
+# after that milestone's review.state="prepared" write succeeds:
+#
+#   PREPARED: specs/milestones/<mid>-review-handoff.md
+#
+# This is the free channel the writer this script's output currently has no commit site for
+# consumes: orchestrate-conclusion-roadmap.sh captures stdout separately from stderr, parses
+# these lines, and fires a second scoped commit naming each prepared path (see that script's own
+# header and context/standards/working-tree-residue-disposition.md's Class B row). A future edit
+# MUST NOT repurpose stdout for any other output -- it is a parsed contract, not a free-form log.
 
 set -uo pipefail
 
@@ -280,11 +294,19 @@ while [ "$i" -lt "$count" ]; do
     echo "NOTE: [milestone-review-handoff] [dry-run] would write review.state=prepared for milestone ${mid}; would write ${summary_path}." >&2
   else
     today="$(common_timestamp_date)"
-    bash "$STATE_WRITE" \
+    if bash "$STATE_WRITE" \
       '(.roadmap_milestones[] | select(.id == $mid)).review = {"state": "prepared", "updated": $today}' \
       --session-id "$session_id" \
       --arg mid "$mid" --arg today "$today" \
-      >/dev/null 2>&1 || echo "WARNING: [milestone-review-handoff] state-write.sh failed for milestone ${mid}; review fields not persisted this invocation." >&2
+      >/dev/null 2>&1; then
+      # STDOUT CONTRACT (see header): the one machine-readable line a caller parses to learn
+      # which milestone(s) this invocation prepared, so it can commit the file this script just
+      # wrote above (summary_path) alongside the state.json write. Only on success, and only
+      # here -- never on the dry-run branch or on a failed state-write.sh call.
+      echo "PREPARED: ${summary_path}"
+    else
+      echo "WARNING: [milestone-review-handoff] state-write.sh failed for milestone ${mid}; review fields not persisted this invocation." >&2
+    fi
   fi
 
   echo "" >&2
