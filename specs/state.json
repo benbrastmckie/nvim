@@ -171,7 +171,8 @@
           "semantic": true
         },
         "degradations_count": 46
-      }
+      },
+      "roadmap_annotation": "the narrowing data files are effectively empty, so an ordinary edit resolves to a near-full battery"
     },
     {
       "project_number": 724,
@@ -182,7 +183,8 @@
       "priority": "high",
       "topic": "core-agent-system",
       "dependencies": [
-        711
+        711,
+        723
       ],
       "file_scope": [
         "agent-system/extensions/core/commands/slice.md",
@@ -191,7 +193,8 @@
       ],
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json; it is /home/benjamin/.config/nvim/agent-system/extensions/core on this filesystem). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== THE OBSERVED PROBLEM ===\n\n/slice can build and open slices, but nothing can tell whether a slice is green on its own tree.\nThe command record states this itself, beneath its own proposal table: \"No per-slice check ran;\nnothing here proves slice b builds or passes without slice c.\"\n\nThe capability exists, but only as a repo-local tool in one consuming repository, and it is\ncurrently unrunnable. In sf1-engine, integration/tools/build-pr-slices.sh owns check4_one_slice,\nwhich: (a) runs the diagnostics entry script once on the real tree and caches the set of checks it\nreports FAIL (check4_load_reference); (b) runs the project test suite once for the same purpose\n(check4_load_runtests_reference); (c) runs each slice's archived tree and classifies every failure\nas known-failing-baseline vs a NEW regression that slice introduces. That classification -- \"does\nthis slice break anything that was not already broken\" -- is the question a slice gate must answer,\nbecause the baseline is not green and will not be.\n\nMeasured live in sf1-engine on 2026-11-25:\n  - `bash integration/tools/build-pr-slices.sh --list` aborts immediately:\n    \"ERROR: [build-pr-slices] could not find section 3's slice table header (expected exactly:\n    | # | Slice | Paths | Files | Lines | Closes | Depends on | State |) in vision/pr-series.md\".\n    That table was replaced by the JSON seed plus slice-series.sh; the tool parses a document shape\n    that no longer exists.\n  - The tool builds refs/heads/pr/<id>; slice-series.sh builds refs/heads/slice/<series>/<id>.\n    `git for-each-ref refs/heads/pr/` returns 0 refs. The two mechanisms do not meet.\n  - The baseline it would classify against is substantially red and declared as such in\n    integration/base-gate-green.md: diagnose.sh reports 30 checks / 26 pass / 2 standing fails\n    (c3-switchlint, c7-gatecoverage) / 2 deferred, and a live run-tests.sh measurement recorded\n    57 suites at 31 PASS / 26 FAIL with no single shared root cause.\n\nThere is also a CI bootstrap inversion that makes the local check load-bearing rather than a\nconvenience: origin/main carries no .github/ at all (0 files), and the only workflow\n(.github/workflows/diagnostics.yml) is itself carried by a slice (f4-measurement-gate) that is\ndependency-blocked behind two other slices. PR #60 confirms the consequence --\n`gh pr checks 60` returns \"no checks reported on the ... branch\". Every slice that merges before\nthe gate slice lands merges with nothing run against it.\n\n=== THE INTENDED OUTCOME ===\n\nThe greenness capability becomes a repo-agnostic facility of the core extension, driven by\nslice-series.sh and the series JSON, not by a markdown table in one repository.\n\nPer-repo entry points must come from declarations rather than hardcoded paths. <project-root>/\n.claude-extensions.json ALREADY declares verification_scope with the fields this needs --\nproject_suite_roots, closing_gate, project_gates, tree_roots (verified present in sf1-engine's\nown declaration) -- and that is the natural source for the per-repo test and gate commands,\ninstead of the hardcoded diagnose.sh / run-tests.sh pair the repo-local tool assumes. A repository\nthat declares no verification_scope must get an explicit skipped-no-command report, never a\nfalse green.\n\nThe reference-run-once, classify-per-slice structure is the part worth preserving: a slice gate\nthat re-measured the baseline per slice would be unaffordable (the run-tests reference alone was\nclocked at 2m08s under a 900s timeout) and would also mis-attribute standing failures.\n\nDecide, and record, the fate of the consuming repo's now-superseded tools:\nintegration/tools/build-pr-slices.sh and its sibling integration/tools/negctrl-pr-slices.sh --\nrepair, retire, or supersede. Note that sf1-engine's vision/pr-series.md previously named\n`build-pr-slices.sh --check1-only` as its exhaustiveness audit command; that reference has already\nbeen repointed at `slice-series.sh check`, whose assigned / unassigned / in_two_slices output\ncovers the same ground. The greenness leg (check4) has no replacement yet. Both tools are new in\nthat repository's difference against main and ship via its f9-release-pipeline slice, so retiring\nthem is still cheap -- they have never existed on main.\n",
       "created": "2026-11-25",
-      "last_updated": "2026-11-25"
+      "last_updated": "2026-11-25",
+      "roadmap_annotation": "nothing today proves one slice builds or passes without the next; the only such tool is repo-local and unrunnable"
     },
     {
       "project_number": 725,
@@ -202,8 +205,10 @@
       "priority": "medium",
       "topic": "core-agent-system",
       "dependencies": [
+        581,
         711,
-        581
+        723,
+        724
       ],
       "file_scope": [
         "agent-system/extensions/core/commands/slice.md",
@@ -212,7 +217,8 @@
       ],
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json; it is /home/benjamin/.config/nvim/agent-system/extensions/core on this filesystem). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== THE OBSERVED PROBLEM ===\n\n/slice opens a pull request with nobody assigned to review it. The command record has no reviewer\nstep anywhere: STEP 7 calls `gh pr create --base <target> --head <branch> --title <title>\n--body-file <path>` (and the glab equivalent) and never requests a review. There is no reviewer\nfield in the series document schema either, so a reviewer assigned by hand afterwards is not\nrecorded and does not survive into any later /slice invocation's status report.\n\nObserved live on 2026-11-25: the first real slice series opened PR #60 in sf1-engine with an empty\nreviewRequests list. A maintainer had to be attached by hand afterwards\n(`gh pr edit 60 --add-reviewer <login>`), outside the command entirely.\n\n=== THE INTENDED OUTCOME ===\n\n/slice offers reviewer selection when it opens a request, sourced live from the forge, and records\nthe choice in the series document beside request_url.\n\nThe candidate set must be assembled from MULTIPLE sources, because the obvious one is not\nsufficient. Measured in sf1-engine: `gh api repos/<owner>/<repo>/collaborators` returned exactly\none login (the repository owner, who is the person running the command and therefore the one\ncandidate who should NOT be offered), and `gh api orgs/<org>/members` returned empty. The actual\nactive contributor -- author of a dozen recent pull requests including every one merged into main\nin the preceding weeks -- appeared in NEITHER. They were visible only via `gh pr list` author data\nand `git log` authorship. A reviewer picker built on the collaborators endpoint alone would have\noffered nobody usable on the very first repository it ran in.\n\nSo: union the collaborators/maintainers endpoint, recent pull-request authors, and recent commit\nauthorship on the target branch; exclude the invoking user; and always offer free entry as the\nlast option, since none of the three sources is guaranteed non-empty or complete.\n\nRepo-agnostic across forges, detecting the platform the same way the open step already does:\n`gh pr edit <n> --add-reviewer <login>` on GitHub, `glab mr update <n> --reviewer <login>` on\nGitLab. A forge whose CLI is unavailable or unauthenticated must degrade to printing the typed\nline for the operator, never fail the open that already succeeded -- the request is open at that\npoint and a failed reviewer attach must not leave the series document inconsistent with the forge.\n\nCOORDINATION: this adds another AskUserQuestion selection surface. It must adopt the shared option\nrenderer rather than hand-rolling a sixth one, and must respect the real four-option ceiling --\na reviewer list will exceed four candidates immediately, so the ceiling is load-bearing here, not\ntheoretical.\n",
       "created": "2026-11-25",
-      "last_updated": "2026-11-25"
+      "last_updated": "2026-11-25",
+      "roadmap_annotation": "the first real request opened with an empty reviewer list and a maintainer attached by hand afterwards"
     },
     {
       "project_number": 723,
@@ -236,7 +242,8 @@
       "description": "SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== THE OBSERVED PROBLEM ===\n\n/slice's proposal (STEP 4) is ephemeral and single-sourced. The candidate series document is drafted in a throwaway location, shown once as a table, and exists durably only after \"approve\" -- at which point STEP 5 writes it AND builds refs in the same breath. There is no state between \"nothing written\" and \"series in flight\". And after the milestone-derived partition (710), the only drafter is roadmap_milestones: a division that is not one-slice-per-milestone has no supported route in.\n\nMeasured on a real branch (sf1-engine, integration/work, 2026-11-25): 731 commits and 1,491 files ahead of main, whose milestones (P1, S2, ... N7) do not correspond to the reviewable units. The division that was actually published for review -- nine feature slices -- was hand-authored as a committed file (integration/slice-series-seed.json), validated repeatedly over several days with `slice-series.sh check <file>` (which already accepts an arbitrary document path and writes nothing), cited from an issue, and then had to be put in flight by hand: cp the seed over specs/.orchestration/slices/<series-id>.json and call `slice-series.sh build` directly, bypassing /slice STEP 1-5 entirely. The mechanism (check on any path) already supports a durable plan; the command has no surface for it.\n\n=== THE INTENDED LIFECYCLE THIS CLOSES ===\n\nA work branch accumulates several features -> it matures -> the operator PLANS the division into slices, as a durable artifact that can be read, revised, committed and reviewed over days, with no refs built and no series in flight -> only then is the plan put in flight and submitted one slice at a time. Today the plan stage does not exist as a command surface.\n\n=== WHAT THIS RECORD OWNS ===\n\n(a) `/slice --plan`. Runs STEP 1-4 as now (resolution, target, bar, milestone-derived draft, check, the proposal table), but on approval writes the candidate document to a PLAN path and STOPS: no series document under specs/.orchestration/slices/, no build, no refs, no push line. Re-running `/slice --plan` when a plan exists re-checks it against the current work ref and shows the table with what moved (new unassigned paths, changed counts) rather than re-deriving from scratch and discarding the operator's edits.\n\n(b) `/slice` (no flag) with a plan present for this work-ref/target pair: STEP 4 uses the plan as the proposal source INSTEAD of re-deriving from milestones. It still runs check, still shows the table, still requires the explicit \"approve\" -- the plan answers \"what is the division\", never \"is it approved\". With no plan present, behaviour is exactly as now.\n\n(c) The plan is hand-editable and hand-authorable. The milestone derivation is the default DRAFTER of a plan, not the only admissible source: a plan whose slices are not one-per-milestone is valid if check passes. This does not reopen the partition inversion -- the default draft stays milestone-derived, the diff stays a defect detector, and no feature-detection heuristic returns. It adds one thing: a declared, operator-owned division outranks a derived one.\n\n(d) Staleness is refused by name, not silently absorbed: a plan whose check now fails against the current work ref (path_unassigned after new commits, glob_empty after a removal) blocks the no-flag path with check's own refusal and directs the operator to `/slice --plan`.\n\n=== WHAT TO SETTLE (research and planning decide these; do not pre-decide) ===\n\n1. Where the plan lives. A tracked path the repository declares (sf1-engine chose integration/slice-series-seed.json so the division could be linked from an issue and reviewed) versus a fixed path under specs/. specs/ is gitignored in some deployed repositories and tracked in others, and a plan under specs/ is excluded from every slice by the specs/ exclusion (716) -- which may be exactly right or exactly wrong depending on whether the plan is itself a deliverable. If declared, reuse the .claude-extensions.json surface that already carries integration_branch; coordinate with other open records targeting that file.\n\n2. Whether a plan needs any schema beyond the series document's own. Prefer NONE: sf1-engine's seed is a plain series document with empty commit fields and every slice at state \"proposed\", and check accepts it as-is. A second schema is a second thing to drift.\n\n3. How the no-flag path finds a plan and what it does with one whose series_id collides with an in-flight series document (observed: the seed and a stale in-flight document shared an id, and the stale one silently won). Coordinate with abandon (715).\n\n4. Whether `--plan` should also accept a path argument to check an operator-authored file, or whether that is just `slice-series.sh check <path>` and needs only a line of documentation.\n\n=== CONSTRAINTS THAT KEEP THIS SMALL ===\n\nNO NEW OUTWARD-FACING CAPABILITY. --plan writes one local file and stops. slice-series.sh's static assertion (no push, checkout, merge, or forge invocation) must still pass; ideally slice-series.sh needs no change at all, since check already takes an arbitrary path.\n\nNO SECOND SOURCE OF TRUTH FOR MILESTONES. A plan records paths and slice identity, as a series document does. It does not transcribe milestone prose, rosters, or generated counts (primary_goals forbids transcribing a generated count).\n\nTHE APPROVE GATE IS UNCHANGED. A plan never substitutes for the explicit approve at prompt 2, and /slice remains user-only.\n\n=== ORDERING ===\n\nAfter the whole cut batch: shares commands/slice.md (and possibly scripts/slice-series.sh) with partition (710), one-at-a-time build (711), specs exclusion (716), request body (714) and abandon (715), and serializes at width 1 behind them. It needs 710's STEP 4 as the default drafter, 711's `next`/`build --only` so a plan put in flight is submitted one slice at a time, and 715 for the id-collision case in item 3.\n\n=== VERIFY BY ===\n\n`/slice --plan` on a branch with ready milestones leaving a plan file and NO series document, NO slice refs; a hand-edit to that plan (regrouping two slices) surviving a second `/slice --plan` and appearing in the no-flag proposal table; `/slice` with no plan present behaving byte-identically to before; a plan made stale by a new commit refused by name on the no-flag path; sf1-engine's existing nine-slice seed accepted as a plan unmodified; the script's static no-push/no-forge assertion still passing.",
       "created": "2026-11-25T19:49:40Z",
       "last_updated": "2026-11-25T19:49:40Z",
-      "audit_override": "Every duplicate/subset-of-open verdict is a file_scope path match against the sibling cut records (partition, one-at-a-time build, specs exclusion, request body, abandon) sharing commands/slice.md and scripts/slice-series.sh; resolved by declared dependencies on all five, serialized at width 1 behind them. Remaining verdicts are scope-blind with semantic_score under 0.38. Verified by search of active_projects that no open record proposes a plan stage, a durable proposal, or a seed-document input for /slice."
+      "audit_override": "Every duplicate/subset-of-open verdict is a file_scope path match against the sibling cut records (partition, one-at-a-time build, specs exclusion, request body, abandon) sharing commands/slice.md and scripts/slice-series.sh; resolved by declared dependencies on all five, serialized at width 1 behind them. Remaining verdicts are scope-blind with semantic_score under 0.38. Verified by search of active_projects that no open record proposes a plan stage, a durable proposal, or a seed-document input for /slice.",
+      "roadmap_annotation": "the proposal is ephemeral and milestone-derived only, so a hand-authored division has no supported route in"
     },
     {
       "project_number": 715,
@@ -20755,7 +20762,8 @@
       "created": "2026-11-25T23:14:06Z",
       "last_updated": "2026-11-25T23:14:06Z",
       "artifacts": [],
-      "audit_override": "Backlog audit (audit-task-proposals.sh, 2026-11-25) returned 208 covered-by-closed, 45 scope-blind, 17 duplicate-of-open, 8 overlaps-open, 3 superset-of-open. The only verdicts carrying real shared paths are the three open /slice feature records (slice_plan_flag_durable_division, slice_greenness_check_repo_agnostic, slice_reviewer_selection), resolved by declared dependencies on all three so commands/slice.md and scripts/slice-series.sh are settled before they move; remove_merge_command at 0.44, resolved by excluding commands/merge.md from this record's membership so that record keeps sole ownership of the deletion and its operator precondition is not inherited; and audit_and_consolidate_git_management_surfaces at 0.43, a related but distinct audit, resolved by citation rather than an edge since this record does its own boundary research. Remaining high-score verdicts carried zero shared paths and are the known weak-predicate false-positive class. User reviewed and confirmed this disposition at the pre-delegation confirmation gate."
+      "audit_override": "Backlog audit (audit-task-proposals.sh, 2026-11-25) returned 208 covered-by-closed, 45 scope-blind, 17 duplicate-of-open, 8 overlaps-open, 3 superset-of-open. The only verdicts carrying real shared paths are the three open /slice feature records (slice_plan_flag_durable_division, slice_greenness_check_repo_agnostic, slice_reviewer_selection), resolved by declared dependencies on all three so commands/slice.md and scripts/slice-series.sh are settled before they move; remove_merge_command at 0.44, resolved by excluding commands/merge.md from this record's membership so that record keeps sole ownership of the deletion and its operator precondition is not inherited; and audit_and_consolidate_git_management_surfaces at 0.43, a related but distinct audit, resolved by citation rather than an edge since this record does its own boundary research. Remaining high-score verdicts carried zero shared paths and are the known weak-predicate false-positive class. User reviewed and confirmed this disposition at the pre-delegation confirmation gate.",
+      "roadmap_annotation": "research-first: the extraction boundary is a per-surface verdict, and the unload test is the acceptance bar"
     }
   ],
   "completed_projects": [],
@@ -20845,29 +20853,16 @@
       "aim": "Make the cut real: a slice is a roadmap milestone rather than a diff partition, admitted only against a work branch declared mature, built and pushed one at a time in declared roadmap order, and carrying a request body a reviewer can act on -- with a supported way back from a wrong cut.",
       "gate": "/slice refuses a work branch failing a state-computable maturity predicate; a slice is one milestone whose file set is its members' union minus specs/, with any other unattributable path reported as a defect; next and build --only act on one slice in roadmap array order past merged milestones; its request body derives from its milestone; and a discarded series can be abandoned locally.",
       "progress": {
-        "status": "active",
-        "note": "The size sign-off landed, so the cut is dispatchable now: 710 -> 711 -> 716 -> 714 -> 715, one chain at width 1."
+        "status": "closed",
+        "closed": "2026-11-25",
+        "note": "The cut is milestone-derived, specs/-excluded, built one slice at a time, with a derived request body and a local abandon."
       },
-      "batches": [
-        {
-          "task_ids": [
-            709
-          ],
-          "description": "Declare the work branch and a maturity predicate, so the cut has an admission check at all",
-          "rationale": "HEAD OF THE MILESTONE, AND ITS OWN BATCH -- NOW THE LANDED HEAD. 709 is complete: integration_branch is declared in .claude-extensions.json, milestone-maturity-lib.sh carries the predicate and the candidate resolver, and /slice STEP 1 runs the admission check. It stays its own batch rather than folding into the open cut below, so this milestone's done-count reports the half that is built while the open batch's /orchestrate line names only runnable work.\n\nWHY IT WAS FIRST, ON THE RECORD'S OWN TERMS. commands/slice.md referenced 'a repository that declares integration_branch' with nothing behind it, so half this vocabulary sat in prose and unimplemented. Everything downstream in this milestone presupposes an admission check: a milestone-derived partition is only meaningful against a branch declared mature enough to cut.\n\nTWO EDGES ONTO 709, BOTH FROM MEASURED UNORDERED OVERLAPS (not from co-membership), recorded so the ordering is not re-litigated:\n\n(a) 705 depends on 709. Both claimed commands/slice.md and both read dependencies [699] only, so they shared a wave and would have written that file concurrently. Direction chosen toward 709 first: 709's admission check runs before proposal, 705 reshapes the proposal prompt itself. BOTH ARE NOW COMPLETED -- the edge is settled, not a live ordering constraint, and nothing downstream should be parked behind it.\n\n(b) 703 depends on 709. Both claim context/standards/repo-level-declarations.md, unordered at the time. 709 is completed, so the overlap is closed and 703 is the only remaining open claimant of that file; the edge stays recorded but serializes nothing.\n\nDELIBERATE EXCLUSION, HONOURED. 709's description forbade adding scripts/validate-state.sh to its file_scope; the predicate belongs where /slice reads it, and it landed in milestone-maturity-lib.sh instead. A later record must not widen the predicate back into the validator -- that siting was the sole cause of two unrelated territory collisions."
-        },
-        {
-          "task_ids": [
-            710,
-            711,
-            716,
-            714,
-            715
-          ],
-          "description": "Invert the partition to milestone-derived, exclude specs/, then build, review and reverse a slice",
-          "rationale": "ONE BATCH, SERIALIZED TO WIDTH 1 BY ITS OWN EDGES. All five members declare BOTH commands/slice.md and scripts/slice-series.sh, and measured 2026-11-25 these five are the ONLY open claimants of either file -- two narrow paths, neither a registration manifest nor a repo-root gate script, so batch-orchestration-guardrails.md rule 1 makes them territory-mandatory together. The chain 710 -> 711 -> 716 -> 714 -> 715 collapses the batch to width 1 across waves 1, 2, 3, 4 and 5, which is exactly what every member's own BATCH TERRITORY section asks for. Splitting it buys no concurrency and costs in-batch collision visibility on the two files every member rewrites. Five members is under MAX_TASKS.\n\n716 JOINS THE BATCH RATHER THAN TRAILING IT, AND ONE EDGE PAID FOR THAT. Before this pass 716 (deps 710, 711) sat unordered against both 714 (deps 710, 711) and 715 (deps 711, 714) while sharing both narrow files with them -- 714 and 716 were the SAME WAVE, so they would have written slice.md and slice-series.sh concurrently. A serializing edge was added so 714 depends on 716, which orders 715 transitively as well. The direction is forced by the subject matter, not by convenience: the specs/ exclusion must be inside the file-set computation before anything derives a request body (714) or an abandon (715) from that file set. 716's third path, scripts/tests/test-slice-series.sh, has no other open claimant at all.\n\nWHY 716 IS IN M9 AND NOT AFTER IT. The exclusion has to apply BEFORE the milestone-derived partition's unattributable-path defect check, which is 710's own work -- otherwise every slice reports its own task artifacts as defects. specs/ is tracked on the work branch so task artifacts are durable, and this exclusion is the only thing keeping them out of a pull request. That makes it a clause of this milestone's gate, not follow-on cleanup.\n\nTHE FIFTH SLICE.MD CLAIMANT IS NOW A MEMBER, NOT AN EXCLUSION. This batch previously recorded 705 as a deliberately-elsewhere claimant carrying M5's size-sign-off clause. 705 is completed, so it is no longer an open claimant of anything, and the open claimant set of both narrow files is exactly this batch.\n\nDISPATCHABLE NOW. 710's predecessors (709 and 705) are both completed, so the head of this batch is wave 1 and nothing in this milestone waits on anything outside it. An operator can walk the single /orchestrate line printed here from start to finish without re-deriving any grouping."
-        }
-      ]
+      "batches": [],
+      "review": {
+        "state": "prepared",
+        "ref": "refs/heads/master",
+        "updated": "2026-11-26"
+      }
     },
     {
       "id": "M5",
@@ -20938,6 +20933,52 @@
       ]
     },
     {
+      "id": "M10",
+      "title": "/slice reaches full functionality: plan it, prove it green, name a reviewer",
+      "aim": "Close the three things the first real slice series had to do by hand: author and revise the division as a durable artifact, prove a slice green on its own tree against a red baseline, and name a reviewer when the request opens.",
+      "gate": "/slice --plan leaves a durable, hand-editable division that the no-flag path consumes and refuses by name when stale; a per-slice green check driven by the series JSON and declared verification_scope classifies new regressions against a once-run reference and skips loudly where no command is declared; and an opened request carries a reviewer picked from a live multi-source candidate set.",
+      "progress": {
+        "status": "planned",
+        "note": "The plan stage and the green check are ready now; the reviewer picker waits on the shared option renderer."
+      },
+      "batches": [
+        {
+          "task_ids": [
+            723,
+            724
+          ],
+          "description": "Give the division a durable plan stage, then a green gate per slice, on the same two files",
+          "rationale": "Both are ready (their cut-batch predecessors are closed) and both claim commands/slice.md and scripts/slice-series.sh as narrow territory, with 724 adding test-slice-series.sh. Unordered co-claimants, so a serializing edge was added (724 depends on 723) rather than leaving the overlap bare: the plan stage reshapes STEP 4's proposal source, and the green check adds a step that reads whatever the proposal source produced, so the plan surface is the one that should settle first. Width 1 by construction; that is the point."
+        },
+        {
+          "task_ids": [
+            725
+          ],
+          "description": "Offer a reviewer when the request opens, through the shared option renderer it must adopt",
+          "rationale": "Separate batch because 725 waits on the shared AskUserQuestion option renderer, which sits in Current work's backlog-and-selection batch and is itself three records deep. Its territory is identical to 724's three files, so edges onto 723 and 724 were added; the renderer dependency is what keeps it out of batch 1, not the territory."
+        }
+      ]
+    },
+    {
+      "id": "M11",
+      "title": "The agent system's git surfaces leave core for a git extension",
+      "aim": "Move /slice, /please and /tag out of the core extension on a boundary research determines surface by surface, so core keeps only the git machinery every task's own postflight commit depends on.",
+      "gate": "Every candidate and every core-side git surface carries a move-or-stay verdict with its reason; no core file imports, sources or hard-paths an extension file; the push prohibition still applies with the extension unloaded; and deploy plus a full phase-transition commit are clean both with the extension loaded and without it.",
+      "progress": {
+        "status": "planned",
+        "note": "Research-first, and ordered behind the three /slice feature records so the files it moves are settled before they move."
+      },
+      "batches": [
+        {
+          "task_ids": [
+            727
+          ],
+          "description": "Extract the git surfaces on a researched boundary, with the unload test as the acceptance bar",
+          "rationale": "Kept out of the deletion milestone deliberately: this is a re-partition of the shared store, not a removal from it, and that milestone's gate is about deletion and residue. Kept out of the /slice functionality milestone too, because its membership reaches /please and /tag and its acceptance bar is the unload test, which neither of those gates covers. commands/merge.md is excluded from membership by the record's own ruling, so no edge onto the merge-removal record."
+        }
+      ]
+    },
+    {
       "id": "M8",
       "title": "Delete what the agent system no longer needs",
       "aim": "Remove the surfaces the operator has ruled out and the residue the system leaves behind: the memory extension and its command, references to commands that do not exist, untracked litter, and content sitting in the wrong store.",
@@ -20983,6 +21024,25 @@
           ],
           "description": "Get what does not belong out of the shared store: leaked domain files, then the mis-sited records",
           "rationale": "Three records with one subject: content sitting in a store that is not its own. Four domain files belonging to consuming repos sit in the shared source store; the task records themselves were filed in the wrong repository, first seven of them and then the delta accumulated since, which is already edged in order. The migrations share specs/state.json and TODO.md with each other and are ordered; the leaked-file record is disjoint from both. It does share plan-file-scope-harvest.sh with two records in other milestones, unordered against both -- reported as a proposed three-way serialization rather than decided here."
+        }
+      ]
+    },
+    {
+      "id": "M12",
+      "title": "The verification battery narrows to what an edit actually touched",
+      "aim": "Make suite narrowing effective rather than nominal: declare what the specs/ artifacts and the hot source directories map to, so an ordinary edit stops resolving to a near-full battery and a phase stops closing with exclusions it did not earn.",
+      "gate": "A tree dirty with specs/ artifacts alone resolves to a stated, materially smaller suite set than it resolves to today; declared-row coverage is reported as a number; no path that previously resolved to a real suite now resolves to none; and a narrowed pass is still never rendered as a full one.",
+      "progress": {
+        "status": "planned",
+        "note": "Sited alone: the cost consumer and the batch-gate invocation sit in Current work until that bucket is divided."
+      },
+      "batches": [
+        {
+          "task_ids": [
+            726
+          ],
+          "description": "Populate the narrowing declarations the built selection mechanism has nothing to resolve against",
+          "rationale": "Not sited in Current work, whose aim is work already scheduled when this store adopted milestones: this record was created after them. Its natural co-members (the suite/gate cost consumer, the roster staleness check, the batch-gate verify-deploy invocation) are still in that bucket and should migrate here when a full pass divides it. No dependency edge owed yet: its four paths are disjoint from all of theirs, and the one real coordination point is the cost-class default whose hints file the cost consumer owns, which its own territory notes already name."
         }
       ]
     },

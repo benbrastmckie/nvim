@@ -7,9 +7,12 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | active | 6/6 | none |
+| [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
 | [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 8/14 | prepared |
+| [M10: /slice reaches full functionality: plan it, prove it green, name a reviewer](#milestone-m10) | planned | 0/3 | none |
+| [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 0/1 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 0/10 | none |
+| [M12: The verification battery narrows to what an edit actually touched](#milestone-m12) | planned | 0/1 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 9/23 | none |
 | [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 0/6 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 6/22 | none |
@@ -22,15 +25,7 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 <a id="milestone-m9"></a>
 ## M9: Cut slices from milestones one at a time, verified, until the branch is covered
 
-Make the cut real: a slice is a roadmap milestone rather than a diff partition, admitted only against a work branch declared mature, built and pushed one at a time in declared roadmap order, and carrying a request body a reviewer can act on -- with a supported way back from a wrong cut.
-
-- **Progress**: active -- 2/2 batches, 6/6 tasks done -- The size sign-off landed, so the cut is dispatchable now: 710 -> 711 -> 716 -> 714 -> 715, one chain at width 1.
-- **Review**: none
-- **Gate**: /slice refuses a work branch failing a state-computable maturity predicate; a slice is one milestone whose file set is its members' union minus specs/, with any other unattributable path reported as a defect; next and build --only act on one slice in roadmap array order past merged milestones; its request body derives from its milestone; and a discarded series can be abandoned locally.
-
-**Batch 1** (done) -- Declare the work branch and a maturity predicate, so the cut has an admission check at all
-
-**Batch 2** (done) -- Invert the partition to milestone-derived, exclude specs/, then build, review and reverse a slice
+Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26) -- The cut is milestone-derived, specs/-excluded, built one slice at a time, with a derived request body and a local abandon.
 
 <a id="milestone-m5"></a>
 ## M5: /slice: the one path from a work branch to a stack of review pull requests
@@ -65,6 +60,46 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 703 blocked:646,702 delete_review_stack_inference_route   <- deletes the review-base inference route: builder A, the flag and its four refusals
 704 blocked:702,703 remove_merge_command   <- removes /merge, after the precondition that /slice has opened one real request is checked
 702 ready           narrow_handoff_to_print_slice   <- narrows milestone-review-handoff.sh to print /slice instead of composing the review-stack call
+```
+
+<a id="milestone-m10"></a>
+## M10: /slice reaches full functionality: plan it, prove it green, name a reviewer
+
+Close the three things the first real slice series had to do by hand: author and revise the division as a durable artifact, prove a slice green on its own tree against a red baseline, and name a reviewer when the request opens.
+
+- **Progress**: planned -- 0/2 batches, 0/3 tasks done -- The plan stage and the green check are ready now; the reviewer picker waits on the shared option renderer.
+- **Review**: none
+- **Gate**: /slice --plan leaves a durable, hand-editable division that the no-flag path consumes and refuses by name when stale; a per-slice green check driven by the series JSON and declared verification_scope classifies new regressions against a once-run reference and skips loudly where no command is declared; and an opened request carries a reviewer picked from a live multi-source candidate set.
+
+**Batch 1** -- Give the division a durable plan stage, then a green gate per slice, on the same two files
+
+```
+/orchestrate 723, 724
+724 blocked:723     Make the per-slice greenness check repo-agnostic and agent-system-provided   <- nothing today proves one slice builds or passes without the next; the only such tool is repo-local and unrunnable
+723 ready           Add a --plan flag to /slice for a durable, revisable slice division   <- the proposal is ephemeral and milestone-derived only, so a hand-authored division has no supported route in
+```
+
+**Batch 2** -- Offer a reviewer when the request opens, through the shared option renderer it must adopt
+
+```
+/orchestrate 725
+725 blocked:581,723,724  Offer reviewers when /slice opens a request   <- the first real request opened with an empty reviewer list and a maintainer attached by hand afterwards
+```
+
+<a id="milestone-m11"></a>
+## M11: The agent system's git surfaces leave core for a git extension
+
+Move /slice, /please and /tag out of the core extension on a boundary research determines surface by surface, so core keeps only the git machinery every task's own postflight commit depends on.
+
+- **Progress**: planned -- 0/1 batches, 0/1 tasks done -- Research-first, and ordered behind the three /slice feature records so the files it moves are settled before they move.
+- **Review**: none
+- **Gate**: Every candidate and every core-side git surface carries a move-or-stay verdict with its reason; no core file imports, sources or hard-paths an extension file; the push prohibition still applies with the extension unloaded; and deploy plus a full phase-transition commit are clean both with the extension loaded and without it.
+
+**Batch 1** -- Extract the git surfaces on a researched boundary, with the unload test as the acceptance bar
+
+```
+/orchestrate 727
+727 blocked:723,724,725  Extract the agent system's git surfaces into a git extension   <- research-first: the extraction boundary is a per-surface verdict, and the unload test is the acceptance bar
 ```
 
 <a id="milestone-m8"></a>
@@ -108,6 +143,22 @@ Remove the surfaces the operator has ruled out and the residue the system leaves
 481 blocked:390     Rule on and migrate the 32-record mis-sited agent-system task delta accumulat...
 390 ready           Migrate seven mis-sited agent-system tasks out of BimodalLogic and retire one...
 457 ready           Repo-specific content has leaked into the shared agent-system source store
+```
+
+<a id="milestone-m12"></a>
+## M12: The verification battery narrows to what an edit actually touched
+
+Make suite narrowing effective rather than nominal: declare what the specs/ artifacts and the hot source directories map to, so an ordinary edit stops resolving to a near-full battery and a phase stops closing with exclusions it did not earn.
+
+- **Progress**: planned -- 0/1 batches, 0/1 tasks done -- Sited alone: the cost consumer and the batch-gate invocation sit in Current work until that bucket is divided.
+- **Review**: none
+- **Gate**: A tree dirty with specs/ artifacts alone resolves to a stated, materially smaller suite set than it resolves to today; declared-row coverage is reported as a number; no path that previously resolved to a real suite now resolves to none; and a narrowed pass is still never rendered as a full one.
+
+**Batch 1** -- Populate the narrowing declarations the built selection mechanism has nothing to resolve against
+
+```
+/orchestrate 726
+726 ready           populate_suite_selection_map_for_narrowing   <- the narrowing data files are effectively empty, so an ordinary edit resolves to a near-full battery
 ```
 
 <a id="milestone-m4"></a>
@@ -547,10 +598,5 @@ Run each batch in its own worktree off its own batch branch so concurrent dispat
 720 blocked:719     Port the preserved email UI layer onto the notmuch adapter
 721 blocked:720     Rewire the leader-m email keymaps and which-key surface
 722 blocked:721     Port retained tests, verify, and retire the himalaya tree
-725 blocked:581     Offer reviewers when /slice opens a request
-727 blocked:723,724,725  Extract the agent system's git surfaces into a git extension
 718 ready           Audit the himalaya UI tree and settle the notmuch.nvim integration contract
-723 ready           Add a --plan flag to /slice for a durable, revisable slice division
-724 ready           Make the per-slice greenness check repo-agnostic and agent-system-provided
-726 ready           populate_suite_selection_map_for_narrowing
 ```
