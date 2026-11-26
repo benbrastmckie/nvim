@@ -1031,23 +1031,23 @@
     {
       "project_number": 703,
       "project_name": "delete_review_stack_inference_route",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**. Sibling records are named below by slug, never by number.\n\nRULING: specs/decisions/slice-command-one-path-to-review.md. Read the sections named below before researching; they are cited by heading so they can be found after any renumbering. Figures in this description were measured on 2026-11-24 against the source store and are to be re-measured by this record's own research, not carried.\n\n=== WHAT THIS RECORD OWNS: DELETE THE INFERENCE ROUTE ===\n\n\"One survivor, and what is deleted\", rows 2; \"Basis\" (builder A is deleted); \"Review base\" (the key, the flag, the four refusals and the documentation section are removed); \"What is discarded\"; \"Successors\", row 3. Expect a backlog-audit match against restack_review_stack_when_parent_merges, whose restack subcommand is deleted with the rest of the script; the match is the reversal of a closed deliverable, not a duplicate.\n\nTHE RULING'S ORDERING FOR THIS RECORD IS OVERTURNED BY THE TREE. It is carried there as \"ordered after nothing; it has no caller\". It has a caller now: scripts/milestone-review-handoff.sh calls the script, and two context documents cite it as the live implementation of the ref-plumbing idiom. A search for the script's name over the source store returns eleven files. This record is therefore ordered after narrow_handoff_to_print_slice, which removes the call, and after slice_bar_measurement_and_declaration, which edits the same declarations document. Deleting before the handoff is narrowed would pin a live caller to its refusal arm and leave two suites asserting behaviour that no longer exists.\n\nDELETE. scripts/review-stack-prepare.sh (1,572 lines, 74,125 bytes), all four subcommands; scripts/tests/test-review-stack-prepare.sh (1,136 lines); their rows in manifest.json (two rows) and scripts/tests/suite-classification.data (one row).\n\nEDIT. context/standards/repo-level-declarations.md: delete the section \"The `review_base` Declaration\" AND the two Overview sentences that introduce the key (ten lines name review_base in that file: two in the Overview near lines 16 and 19, eight in the section; the ruling's line range covers only the section). context/standards/orchestrator-runtime-files.md: delete the row for the review-stack manifest. context/patterns/ref-plumbing-landing.md and context/standards/git-workflow-narrative.md: re-point every citation of the deleted script to the /slice script as the live implementation of the technique (compare-and-swap ref move, commit-tree), keeping the technique; the second file also carries a review.ref mention left for this record by narrow_handoff_to_print_slice. Confirm at research time that the handoff, its suite and test-orchestrate-conclusion-roadmap.sh no longer name the script; if any still does, that is the predecessor's unfinished work, not a reason to widen this record.\n\nNOT THIS RECORD'S. Consumer-repository builders are retired by their own repositories (\"Basis\", closing paragraph). The /merge mentions inside the two deleted files disappear with them; every other /merge reference is remove_merge_command's.\n\n=== TERRITORY ===\n\nscripts/review-stack-prepare.sh; scripts/tests/test-review-stack-prepare.sh; manifest.json; scripts/tests/suite-classification.data; context/standards/repo-level-declarations.md; context/standards/orchestrator-runtime-files.md; context/patterns/ref-plumbing-landing.md; context/standards/git-workflow-narrative.md; index-entries.json. Ordered after narrow_handoff_to_print_slice and slice_bar_measurement_and_declaration. The second edge exists for one shared document and may be reversed with no other change if deleting first is preferred.\n\n=== VERIFY BY ===\n\nA search of the source store for the script's name, for review_base and for --review-base returning nothing; the manifest and classification rows gone and their own lints green; generate-context-line-counts.sh --check clean; deploy-headless.sh reporting a clean verify with the two files absent from the deployed tree.",
       "topic": "core-agent-system",
       "file_scope": [
-        "agent-system/extensions/core/scripts/review-stack-prepare.sh",
-        "agent-system/extensions/core/scripts/tests/test-review-stack-prepare.sh",
-        "agent-system/extensions/core/manifest.json",
-        "agent-system/extensions/core/scripts/tests/suite-classification.data",
-        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
-        "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
         "agent-system/extensions/core/context/patterns/ref-plumbing-landing.md",
         "agent-system/extensions/core/context/standards/git-workflow-narrative.md",
-        "agent-system/extensions/core/index-entries.json"
+        "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/review-stack-prepare.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/test-review-stack-prepare.sh"
       ],
       "created": "2026-11-24T12:45:43Z",
-      "last_updated": "2026-11-24T12:45:43Z",
+      "last_updated": "2026-11-26T15:39:19Z",
       "audit_verdict": {
         "proposal": {
           "id": "delete_review_stack_inference_route",
@@ -1281,7 +1281,16 @@
         702,
         709
       ],
-      "roadmap_annotation": "deletes the review-base inference route: builder A, the flag and its four refusals"
+      "roadmap_annotation": "deletes the review-base inference route: builder A, the flag and its four refusals",
+      "session_id": "sess_1795699824_fb6ce0",
+      "artifacts": [
+        {
+          "path": "specs/703_delete_review_stack_inference_route/reports/01_delete-review-stack-route.md",
+          "type": "report",
+          "summary": "Confirms both ordering predecessors are resolved and catalogs the exact delete/edit targets (review-stack-prepare.sh, its suite, manifest/classification rows, repo-level-declarations.md's review_base section, and the two context-doc re-pointing edits including a stale narrative paragraph left by the handoff-narrowing predecessor) for the deletion of the review-stack inference route."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 702,
@@ -2009,7 +2018,14 @@
           "semantic": true
         },
         "degradations_count": 46
-      }
+      },
+      "file_scope": [
+        "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh",
+        "agent-system/extensions/core/scripts/verify-deploy.sh",
+        "agent-system/extensions/core/context/contracts/batch-gate-stage.md",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh",
+        "agent-system/extensions/core/scripts/lib/suite-selection-lib.sh"
+      ]
     },
     {
       "project_number": 694,

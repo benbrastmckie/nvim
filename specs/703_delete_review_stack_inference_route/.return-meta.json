@@ -1,0 +1,47 @@
+{
+  "status": "researched",
+  "dispatch_seq": 4,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/703_delete_review_stack_inference_route/reports/01_delete-review-stack-route.md",
+      "summary": "Confirms both ordering predecessors are resolved and catalogs the exact delete/edit targets (review-stack-prepare.sh, its suite, manifest/classification rows, repo-level-declarations.md's review_base section, and the two context-doc re-pointing edits including a stale narrative paragraph left by the handoff-narrowing predecessor) for the deletion of the review-stack inference route."
+    }
+  ],
+  "next_steps": "Run /orchestrate 703 to create the implementation plan",
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/review-stack-prepare.sh",
+    "agent-system/extensions/core/scripts/tests/test-review-stack-prepare.sh",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/context/patterns/ref-plumbing-landing.md",
+    "agent-system/extensions/core/context/standards/git-workflow-narrative.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "metadata": {
+    "session_id": "sess_1795699824_fb6ce0_703",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 8,
+    "issue_log_contribution": 2
+  },
+  "memory_candidates": [
+    {
+      "content": "When a task description's ordering edge names a sibling task record by slug, check whether that sibling was ever created and still exists before treating the edge as live — a referenced predecessor can be abandoned before creation (its own abandonment commit may explicitly say so), and the ruling document's own amendment notes should be re-read for a dropped-edge statement rather than assumed current from the task description alone.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/703_delete_review_stack_inference_route/reports/01_delete-review-stack-route.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["ordering-edge", "task-dependency", "abandoned-task", "decision-record-amendment"]
+    },
+    {
+      "content": "A 'narrow the caller' task that edits only the calling script, not every narrative document that describes the caller's old behavior in prose, can leave a stale paragraph behind (e.g. a git-workflow narrative still describing fields/commands a handoff script no longer writes/prints). A later task touching the same narrative file for an unrelated citation re-point should grep the whole file for the old behavior's literal strings, not just the cited line, before assuming the file needs only the one named edit.",
+      "category": "PATTERN",
+      "source_artifact": "specs/703_delete_review_stack_inference_route/reports/01_delete-review-stack-route.md",
+      "confidence": 0.6,
+      "suggested_keywords": ["stale-documentation", "narrowing-task", "cross-reference", "narrative-drift"]
+    }
+  ]
+}

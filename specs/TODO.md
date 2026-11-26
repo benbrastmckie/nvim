@@ -64,7 +64,7 @@ next_project_number: 738
 684 [NOT STARTED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
-703 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+703 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 704 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
     └─ 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
 726 [NOT STARTED] — META TASK. Source store resolved from...
@@ -1841,10 +1841,11 @@ The ruling's search, and a second differently shaped one, returning no file that
 ---
 
 ### 703. Delete review stack inference route
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 646, Task 702, Task 709
+- **Research**: [703_delete_review_stack_inference_route/reports/01_delete-review-stack-route.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**. Sibling records are named below by slug, never by number.
 
