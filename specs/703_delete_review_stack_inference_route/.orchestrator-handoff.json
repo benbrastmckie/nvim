@@ -1,0 +1,17 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Wrote a 4-phase implementation plan for deleting the review-stack inference route: delete the script and its suite plus their three registry rows (Phase 1), remove the review_base declaration surface and the review-stack runtime-files row (Phase 2), re-point both ref-plumbing citations to slice-series.sh's ss_cmd_build and correct the stale handoff paragraph (Phase 3), then regenerate line counts, verify and redeploy (Phase 4). Every carried figure in the description re-measured exact; the research's 12-file correction to the description's 11 is re-confirmed. One scope consequence neither the ruling nor the research named is handled inside Phase 2: deleting the review-stack Class Table row leaves the adjacent slice-series row with two dangling cross-references to it.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/703_delete_review_stack_inference_route/plans/01_delete-review-stack-route.md",
+      "summary": "4-phase plan (2.5h) deleting review-stack-prepare.sh, its suite, three registry rows, the review_base declaration surface, and re-pointing two ref-plumbing citations to slice-series.sh, closing with line-count regeneration and redeploy."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 4,
+  "blockers": [],
+  "next_action_hint": "Dispatch the implement phase against plans/01_delete-review-stack-route.md; Phase 1 begins with the two git rm deletions and the three registry-row removals.",
+  "dispatch_seq": 5
+}
