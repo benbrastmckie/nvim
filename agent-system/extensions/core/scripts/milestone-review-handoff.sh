@@ -1,20 +1,14 @@
 #!/usr/bin/env bash
 # milestone-review-handoff.sh - Prepares, and only prepares, the push and review request for a
 # milestone whose derived batch-done count reaches its batch count. It records
-# review.state="prepared" plus review.ref, drafts a review summary, and calls
-# review-stack-prepare.sh to cut and show the milestone's review stack: on success it prints
-# that stack as the final output; on refusal (including a missing or non-executable
-# review-stack-prepare.sh) it prints the refusal reason and the literal /please push-request
-# command for the integration branch alone, with no /merge line -- it NEVER pushes, NEVER
-# creates a PR/MR, and NEVER mints a push grant. See
+# review.state="prepared", drafts a review summary, and prints one line, `/slice`, for the user
+# to run themselves -- it NEVER pushes, NEVER creates a PR/MR, and NEVER mints a push grant. See
 # specs/decisions/branch-topology-and-landing-strategy.md, ruling R8, for the ruling this
 # implements, and rules/pr-prohibition.md for the prohibition it honors.
 #
 # THIS SCRIPT NEVER CALLS: git push, git-push-granted.sh, gh, glab, or /merge, and never writes
 # the push-grant store. Grepping this file for any of those (outside this header and this
-# assertion's own strings) should return nothing; the test suite asserts it. It shells out to
-# review-stack-prepare.sh to cut and show the stack, which likewise never pushes, never calls a
-# forge, and never touches HEAD, the index or the working tree.
+# assertion's own strings) should return nothing; the test suite asserts it.
 #
 # WHAT IT REVIEWS
 # ---------------
@@ -45,15 +39,10 @@
 #    A task whose proof has a non-empty `shared_paths` is flagged: its work in those files
 #    cannot be separated from another writer's by path.
 # 5. Drafts specs/milestones/<id>-review-handoff.md from that list and writes
-#    review.state="prepared", review.ref="refs/heads/<integration branch>",
-#    review.updated=<YYYY-MM-DD> via state-write.sh. Leaves review.request empty (no PR exists
-#    yet) and leaves progress.status untouched.
-# 6. Calls review-stack-prepare.sh to cut and show the milestone's review stack. On success,
-#    prints that stack as the final output. On refusal (including a missing or non-executable
-#    review-stack-prepare.sh), prints the refusal reason and the /please push-request command
-#    for the integration branch alone, with no /merge line. Both arms print a line stating that
-#    a push grant is bound to HEAD at mint time, so a commit by another session in between means
-#    typing the grant again, and that this system will not run any of these on its own.
+#    review.state="prepared", review.updated=<YYYY-MM-DD> via state-write.sh. Leaves
+#    review.request empty (no PR exists yet) and leaves progress.status untouched.
+# 6. Prints one line, `/slice`, for the user to run themselves, plus a line stating that this
+#    system will not run any of these on its own.
 #
 # USAGE
 # -----
@@ -78,7 +67,6 @@ STATE_FILE="specs/state.json"
 ARCHIVE_STATE_FILE="specs/archive/state.json"
 SPECS_DIR="${PROJECT_ROOT}/specs"
 STATE_WRITE="${SCRIPT_DIR}/state-write.sh"
-rsp_script="${SCRIPT_DIR}/review-stack-prepare.sh"
 
 session_id=""
 dry_run="false"
@@ -243,7 +231,6 @@ while [ "$i" -lt "$count" ]; do
     echo "WARNING: [milestone-review-handoff] milestone ${mid} reports all batches done but its integration branch cannot be resolved to a commit (resolved name: '${integration_branch:-none}'); preparing nothing for this milestone." >&2
     continue
   fi
-  review_ref="refs/heads/${integration_branch}"
 
   task_lines=""
   shared_tasks=""
@@ -253,39 +240,6 @@ while [ "$i" -lt "$count" ]; do
       shared_tasks="${shared_tasks:+${shared_tasks}, }${task}"
     fi
   done
-
-  # Cut and show the milestone's review stack, non-fatally. Never threads this script's own
-  # --dry-run into either call (cut --dry-run writes no manifest, so a following show would
-  # refuse manifest_missing even though cut exited 0). rsp_show_output is only ever show's own
-  # stdout -- cut's own "UNIT NN: ..." lines are captured for their exit code alone and never
-  # surfaced.
-  rsp_ok="false"
-  rsp_reason_line=""
-  rsp_show_output=""
-  if [ ! -x "$rsp_script" ]; then
-    rsp_reason_line="REFUSED: review-stack-prepare.sh: script_missing: ${rsp_script} not found or not executable beside milestone-review-handoff.sh"
-  else
-    rsp_cut_output="$(bash "$rsp_script" cut --milestone "$mid" 2>&1)"
-    rsp_cut_code=$?
-    if [ "$rsp_cut_code" -ne 0 ]; then
-      rsp_reason_line="$(printf '%s\n' "$rsp_cut_output" | grep '^REFUSED:' | head -n 1)"
-      [ -n "$rsp_reason_line" ] || rsp_reason_line="REFUSED: review-stack-prepare.sh: cut_failed: exited ${rsp_cut_code} with no REFUSED: line"
-    else
-      rsp_show_err="$(mktemp)"
-      rsp_show_output="$(bash "$rsp_script" show --stack-id "$mid" 2>"$rsp_show_err")"
-      rsp_show_code=$?
-      rsp_show_stderr="$(cat "$rsp_show_err" 2>/dev/null)"
-      rm -f "$rsp_show_err"
-      if [ "$rsp_show_code" -ne 0 ]; then
-        rsp_reason_line="$(printf '%s\n' "$rsp_show_stderr" | grep '^REFUSED:' | head -n 1)"
-        [ -n "$rsp_reason_line" ] || rsp_reason_line="REFUSED: review-stack-prepare.sh: show_failed: exited ${rsp_show_code} with no REFUSED: line"
-        rsp_show_output=""
-      else
-        rsp_ok="true"
-      fi
-    fi
-  fi
-  head_bind_line="A /please push grant is bound to the commit at HEAD when it is typed; a commit by another session in between means typing the grant again."
 
   summary_path="specs/milestones/${mid}-review-handoff.md"
   {
@@ -311,42 +265,25 @@ while [ "$i" -lt "$count" ]; do
       echo "unit."
     fi
     echo ""
-    if [ "$rsp_ok" = "true" ]; then
-      echo "## Review Stack"
-      echo ""
-      echo "This handoff was PREPARED only -- nothing was pushed and no PR/MR was opened. The"
-      echo "review stack below was cut by review-stack-prepare.sh; push and open each entry"
-      echo "yourself when ready:"
-      echo ""
-      echo '```'
-      printf '%s\n' "$rsp_show_output"
-      echo '```'
-      echo ""
-      echo "$head_bind_line"
-    else
-      echo "## Next Step"
-      echo ""
-      echo "This handoff was PREPARED only -- nothing was pushed and no PR/MR was opened."
-      echo "${rsp_reason_line}"
-      echo ""
-      echo "Run the command below yourself when ready:"
-      echo ""
-      echo '```'
-      echo "/please push ${integration_branch}"
-      echo '```'
-      echo ""
-      echo "$head_bind_line"
-    fi
+    echo "## Next Step"
+    echo ""
+    echo "This handoff was PREPARED only -- nothing was pushed and no PR/MR was opened."
+    echo ""
+    echo "Run the command below yourself when ready:"
+    echo ""
+    echo '```'
+    echo "/slice"
+    echo '```'
   } > "$summary_path"
 
   if [ "$dry_run" = "true" ]; then
-    echo "NOTE: [milestone-review-handoff] [dry-run] would write review.state=prepared, review.ref=${review_ref} for milestone ${mid}; would write ${summary_path}." >&2
+    echo "NOTE: [milestone-review-handoff] [dry-run] would write review.state=prepared for milestone ${mid}; would write ${summary_path}." >&2
   else
     today="$(common_timestamp_date)"
     bash "$STATE_WRITE" \
-      '(.roadmap_milestones[] | select(.id == $mid)).review = {"state": "prepared", "ref": $ref, "updated": $today}' \
+      '(.roadmap_milestones[] | select(.id == $mid)).review = {"state": "prepared", "updated": $today}' \
       --session-id "$session_id" \
-      --arg mid "$mid" --arg ref "$review_ref" --arg today "$today" \
+      --arg mid "$mid" --arg today "$today" \
       >/dev/null 2>&1 || echo "WARNING: [milestone-review-handoff] state-write.sh failed for milestone ${mid}; review fields not persisted this invocation." >&2
   fi
 
@@ -355,15 +292,8 @@ while [ "$i" -lt "$count" ]; do
   if [ -n "$shared_tasks" ]; then
     echo "NOTE: task(s) ${shared_tasks} share files with another writer; see ${summary_path}." >&2
   fi
-  if [ "$rsp_ok" = "true" ]; then
-    echo "Review stack (push and open each entry yourself when ready):" >&2
-    printf '%s\n' "$rsp_show_output" >&2
-  else
-    echo "${rsp_reason_line}" >&2
-    echo "To push, run:" >&2
-    echo "  /please push ${integration_branch}" >&2
-  fi
-  echo "$head_bind_line" >&2
+  echo "Run the command below yourself when ready:" >&2
+  echo "  /slice" >&2
   echo "This system will not run any of these on its own." >&2
 done
 

@@ -17,7 +17,6 @@ HANDOFF="$SCRIPT_DIR/../milestone-review-handoff.sh"
 TASKLOCK="$SCRIPT_DIR/../task-lock.sh"
 STATEWRITE="$SCRIPT_DIR/../state-write.sh"
 GUARD="$SCRIPT_DIR/../deploy-root-guard.sh"
-RSP="$SCRIPT_DIR/../review-stack-prepare.sh"
 
 PASSED=0
 FAILED=0
@@ -49,7 +48,6 @@ install_scripts() {
   cp "$GUARD" "$d/.claude/scripts/deploy-root-guard.sh"
   cp "$STATEWRITE" "$d/.claude/scripts/state-write.sh"
   cp "$HANDOFF" "$d/.claude/scripts/milestone-review-handoff.sh"
-  cp "$RSP" "$d/.claude/scripts/review-stack-prepare.sh"
   chmod +x "$d"/.claude/scripts/*.sh
 }
 
@@ -110,26 +108,6 @@ EOF
   echo "$d"
 }
 
-# make_success_fixture_repo -- wraps make_fixture_repo "yes" with a declared review_base and a
-# file:// remote whose path embeds github.com/..., so review-stack-prepare.sh's resolver chain
-# (review_base/remote/platform) and `cut --milestone M1` can succeed, following
-# test-review-stack-prepare.sh's own make_fixture_repo (lines 49-75): tags the root ("seed")
-# commit "basepoint", declares {"review_base": "basepoint"} in .claude-extensions.json, and adds
-# a bare remote reachable over file:// at a path containing "github.com/...". Leaves
-# make_fixture_repo itself declaring no review_base, so every other case keeps the refusal arm.
-make_success_fixture_repo() {
-  local d bare root
-  d="$(make_fixture_repo "yes")"
-  root="$(git -C "$d" rev-list --max-parents=0 HEAD)"
-  git -C "$d" tag basepoint "$root"
-  bare="$(mktemp -d -p "$WORKDIR")/github.com/fixture/repo.git"
-  mkdir -p "$(dirname "$bare")"
-  git init -q --bare "$bare"
-  git -C "$d" remote add origin "file://${bare}"
-  printf '{"review_base": "basepoint"}' > "$d/.claude-extensions.json"
-  printf '%s' "$d"
-}
-
 LAST_OUTPUT=""
 LAST_CODE=0
 run_handoff() {
@@ -143,7 +121,7 @@ summary_of() { cat "$1/specs/milestones/M1-review-handoff.md" 2>/dev/null; }
 
 # =====================================================================
 # Case 1: fires-once-on-transition -- a fully-done milestone transitions none -> prepared
-# exactly once, with review.ref naming the integration branch; a second invocation is a no-op.
+# exactly once, with no review.ref written; a second invocation is a no-op.
 # =====================================================================
 fire_repo="$(make_fixture_repo "yes")"
 fire_end="$(git -C "$fire_repo" log -1 --format=%H --grep='^task 931 phase 2')"
@@ -163,10 +141,10 @@ second_review="$(review_of "$fire_repo")"
 progress_status_after="$(jq -r '.roadmap_milestones[0].progress.status' "$fire_repo/specs/state.json")"
 rm -rf "$fire_repo"
 if [ "$first_code" -eq 0 ] && [ "$(echo "$first_review" | jq -r '.state')" = "prepared" ] \
-   && [ "$(echo "$first_review" | jq -r '.ref')" = "refs/heads/${BRANCH}" ]; then
-  common_test_pass "fires-once (1st call): review.state transitions none -> prepared with review.ref naming the integration branch"
+   && [ "$(echo "$first_review" | jq -r '.ref // "absent"')" = "absent" ]; then
+  common_test_pass "fires-once (1st call): review.state transitions none -> prepared, with no review.ref written"
 else
-  common_test_fail "fires-once (1st call): expected review.state=prepared, review.ref=refs/heads/${BRANCH} -- got code=$first_code review=$first_review output=$first_output"
+  common_test_fail "fires-once (1st call): expected review.state=prepared with no review.ref -- got code=$first_code review=$first_review output=$first_output"
 fi
 if [ "$second_code" -eq 0 ] && [ "$second_review" = "$first_review" ]; then
   common_test_pass "fires-once (2nd call): a second invocation leaves the already-prepared review untouched (no re-fire)"
@@ -206,47 +184,17 @@ else
 fi
 
 # =====================================================================
-# Case 3: refusal-arm output -- the default fixture declares no review_base, so cut refuses
-# review_base_undeclared: a REFUSED: review-stack-prepare.sh: review_base_undeclared: ... reason
-# line is printed, the /please push request for the integration branch is printed alone, the
-# HEAD-binding line is printed, the system states it will not run any of these on its own, and
-# no bare /merge line appears anywhere in the output.
+# Case 3: single output contract -- every finished milestone prints exactly one actionable
+# line, `/slice`, with no REFUSED: line, no /please line, and no /merge line anywhere in the
+# output.
 # =====================================================================
-if grep -qE "^REFUSED: review-stack-prepare\.sh: review_base_undeclared: " <<< "$first_output" \
-   && grep -q "^  /please push ${BRANCH}$" <<< "$first_output" \
-   && grep -qi "bound to the commit at HEAD" <<< "$first_output" \
-   && grep -qi "will not run" <<< "$first_output" \
+if grep -qE '^  */slice$' <<< "$first_output" \
+   && ! grep -qE '^REFUSED:' <<< "$first_output" \
+   && ! grep -q '/please' <<< "$first_output" \
    && ! grep -qE "^  ?/merge( |$)" <<< "$first_output"; then
-  common_test_pass "refusal-arm output: REFUSED review_base_undeclared reason, /please push alone, HEAD-binding line, will-not-run statement, and no /merge line"
+  common_test_pass "single output contract: the one-line /slice recommendation, no REFUSED:, no /please, no /merge"
 else
-  common_test_fail "refusal-arm output: expected a REFUSED: review-stack-prepare.sh: review_base_undeclared: line, /please push ${BRANCH} alone, the HEAD-binding line, a will-not-run statement, and no /merge line -- got: $first_output"
-fi
-
-# =====================================================================
-# Case 3b: success-arm output -- a milestone fixture with a declared review_base and a
-# github-shaped remote lets `cut --milestone M1` succeed; `show`'s per-entry stack (observed:
-# two independent units, one per task, since 931/932 share no path and no dependency edge)
-# lands in both the summary file and on stderr, with the HEAD-binding line, and neither the old
-# bare `/merge` line nor the old no-remote `/please push ${BRANCH}` pair appears.
-# =====================================================================
-success_repo="$(make_success_fixture_repo)"
-run_handoff "$success_repo"
-success_output="$LAST_OUTPUT"
-success_summary="$(summary_of "$success_repo")"
-rm -rf "$success_repo"
-success_pr_count="$(grep -cE '^PR [0-9]+: branch=.* base=.* title=.* body_path=' <<< "$success_output")"
-if [ "$success_pr_count" -eq 2 ] \
-   && grep -qE '^  /please push origin review/M1/01-' <<< "$success_output" \
-   && grep -qE '^  /please push origin review/M1/02-' <<< "$success_output" \
-   && grep -q '^/merge --stack M1$' <<< "$success_output" \
-   && grep -qi "bound to the commit at HEAD" <<< "$success_output" \
-   && grep -q "## Review Stack" <<< "$success_summary" \
-   && grep -qE '^PR [0-9]+: branch=' <<< "$success_summary" \
-   && ! grep -qE '^  ?/merge$' <<< "$success_output" \
-   && ! grep -q "/please push ${BRANCH}\$" <<< "$success_output"; then
-  common_test_pass "success-arm output: show's per-entry stack (2 PR entries) in the summary and on stderr, with the HEAD-binding line and no stale /merge or no-remote /please line"
-else
-  common_test_fail "success-arm output: expected 2 PR entries, two /please push origin lines, one /merge --stack M1 line, the HEAD-binding line, and a ## Review Stack summary section -- got output: $success_output -- summary: $success_summary"
+  common_test_fail "single output contract: expected an output line of /slice with no REFUSED:/\`/please\`/\`/merge\` text -- got: $first_output"
 fi
 
 # =====================================================================
@@ -289,12 +237,13 @@ fi
 record_repo="$(make_fixture_repo "yes")"
 git -C "$record_repo" switch -q -c elsewhere
 run_handoff "$record_repo"
-record_ref="$(review_of "$record_repo" | jq -r '.ref')"
+record_state="$(review_of "$record_repo" | jq -r '.state')"
+record_summary="$(summary_of "$record_repo")"
 rm -rf "$record_repo"
-if [ "$record_ref" = "refs/heads/${BRANCH}" ]; then
+if [ "$record_state" = "prepared" ] && grep -q "review of \`${BRANCH}\`" <<< "$record_summary"; then
   common_test_pass "branch resolution: the batch record's integration branch wins over the checked-out branch"
 else
-  common_test_fail "branch resolution: expected refs/heads/${BRANCH} from the batch record, got '$record_ref'"
+  common_test_fail "branch resolution: expected review.state=prepared and the summary naming ${BRANCH} -- got state='$record_state' summary=$record_summary"
 fi
 
 declared_repo="$(make_fixture_repo "yes")"
@@ -302,12 +251,13 @@ rm -rf "$declared_repo/specs/.orchestration"
 echo "{\"version\":\"1.0.0\",\"extensions\":{},\"integration_branch\":\"${BRANCH}\"}" > "$declared_repo/.claude-extensions.json"
 git -C "$declared_repo" switch -q -c elsewhere
 run_handoff "$declared_repo"
-declared_ref="$(review_of "$declared_repo" | jq -r '.ref')"
+declared_state="$(review_of "$declared_repo" | jq -r '.state')"
+declared_summary="$(summary_of "$declared_repo")"
 rm -rf "$declared_repo"
-if [ "$declared_ref" = "refs/heads/${BRANCH}" ]; then
+if [ "$declared_state" = "prepared" ] && grep -q "review of \`${BRANCH}\`" <<< "$declared_summary"; then
   common_test_pass "branch resolution: with no batch record, the declared integration_branch is used"
 else
-  common_test_fail "branch resolution: expected refs/heads/${BRANCH} from the declaration, got '$declared_ref'"
+  common_test_fail "branch resolution: expected review.state=prepared and the summary naming ${BRANCH} -- got state='$declared_state' summary=$declared_summary"
 fi
 
 detached_repo="$(make_fixture_repo "yes")"
@@ -331,7 +281,7 @@ dry_repo="$(make_fixture_repo "yes")"
 run_handoff "$dry_repo" --dry-run
 dry_state="$(review_of "$dry_repo" | jq -r '.state')"
 rm -rf "$dry_repo"
-if [ "$dry_state" = "none" ] && grep -q "\[dry-run\] would write review.state=prepared, review.ref=refs/heads/${BRANCH}" <<< "$LAST_OUTPUT"; then
+if [ "$dry_state" = "none" ] && grep -q "\[dry-run\] would write review.state=prepared for milestone" <<< "$LAST_OUTPUT"; then
   common_test_pass "--dry-run: reports the write it would make and leaves review.state none"
 else
   common_test_fail "--dry-run: expected review.state=none and a would-write line -- got state=$dry_state output=$LAST_OUTPUT"
@@ -389,6 +339,18 @@ if [ -z "$ref_write_hits" ]; then
   common_test_pass "static check: milestone-review-handoff.sh contains no ref-writing or branch-switching git call"
 else
   common_test_fail "static check: found ref-writing call(s): $ref_write_hits"
+fi
+
+# =====================================================================
+# Case 11: the handoff contains no occurrence of review-stack-prepare, review.ref, the literal
+# /please push command, or the old /merge --stack command -- the task's own VERIFY BY search,
+# mechanized.
+# =====================================================================
+retired_hits="$(grep -nE 'review-stack-prepare|review\.ref|/please push|/merge --stack' "$HANDOFF" || true)"
+if [ -z "$retired_hits" ]; then
+  common_test_pass "static check: milestone-review-handoff.sh contains no review-stack-prepare, review.ref, /please push, or /merge --stack occurrence"
+else
+  common_test_fail "static check: found retired string(s): $retired_hits"
 fi
 
 echo ""

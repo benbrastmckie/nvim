@@ -485,11 +485,11 @@ fi
 
 # =====================================================================================
 # Case H: milestone handoff wiring -- a fully-done milestone produces review.state="prepared"
-# with review.ref naming the integration branch, a specs/milestones/<id>-review-handoff.md file,
-# and the refusal-arm's REFUSED reason plus the literal /please push command alone (no /merge
-# line) on stderr -- fired from THIS SUT's own non-fatal call site, not a direct call to
-# milestone-review-handoff.sh. The sandbox below deliberately does not install
-# review-stack-prepare.sh, which is what makes the refusal arm the arm under test here.
+# with no review.ref, a specs/milestones/<id>-review-handoff.md file, and the single-line
+# `/slice` recommendation on stderr (no REFUSED: line, no /please line, no /merge line) -- fired
+# from THIS SUT's own non-fatal call site, not a direct call to milestone-review-handoff.sh. The
+# handoff never calls review-stack-prepare.sh at all, so there is no fork and no refusal arm to
+# select between.
 # =====================================================================================
 common_test_info "Case H: milestone handoff fires from orchestrate-conclusion-roadmap.sh after a successful regenerate"
 SCRATCH_H="$(build_sandbox)"
@@ -500,7 +500,6 @@ jq '.active_projects[0].status = "completed" | .roadmap_milestones = [{"id": "M1
 write_generated_roadmap_stale "$SCRATCH_H"
 git -C "$SCRATCH_H" add specs/ROADMAP.md specs/state.json
 git -C "$SCRATCH_H" commit -q -m "seed"
-caseH_branch="$(git -C "$SCRATCH_H" symbolic-ref --short HEAD)"
 mt_state_write "$MT_STATE" '[909]'
 run_sut "$SCRATCH_H" --session sess_caseH --state-file "$MT_STATE"
 
@@ -514,22 +513,23 @@ if grep -q "MILESTONE REVIEW READY: milestone M1" <<< "$LAST_STDERR"; then
 else
   common_test_fail "Case H: expected a MILESTONE REVIEW READY notice. stderr=$LAST_STDERR"
 fi
-if grep -q "^REFUSED: review-stack-prepare\.sh: " <<< "$LAST_STDERR" \
-   && grep -q "/please push ${caseH_branch}\$" <<< "$LAST_STDERR" \
+if grep -qE '^  */slice$' <<< "$LAST_STDERR" \
+   && ! grep -q "^REFUSED:" <<< "$LAST_STDERR" \
+   && ! grep -q "/please" <<< "$LAST_STDERR" \
    && ! grep -qE "^  ?/merge( |\$)" <<< "$LAST_STDERR"; then
-  common_test_pass "Case H: the refusal-arm reason and literal /please push line are printed, with no /merge line"
+  common_test_pass "Case H: the single-line /slice recommendation is printed, with no REFUSED:, /please, or /merge line"
 else
-  common_test_fail "Case H: expected a REFUSED: review-stack-prepare.sh: line and literal /please push ${caseH_branch} line with no /merge line. stderr=$LAST_STDERR"
+  common_test_fail "Case H: expected a /slice line with no REFUSED:/\`/please\`/\`/merge\` text. stderr=$LAST_STDERR"
 fi
 if [ -f "$SCRATCH_H/specs/milestones/M1-review-handoff.md" ] && grep -q -- "^- task 909" "$SCRATCH_H/specs/milestones/M1-review-handoff.md"; then
   common_test_pass "Case H: specs/milestones/M1-review-handoff.md is written and lists the milestone's task"
 else
   common_test_fail "Case H: expected specs/milestones/M1-review-handoff.md listing the milestone's task"
 fi
-if jq -e --arg ref "refs/heads/${caseH_branch}" '.roadmap_milestones[0].review.state == "prepared" and .roadmap_milestones[0].review.ref == $ref' "$SCRATCH_H/specs/state.json" >/dev/null 2>&1; then
-  common_test_pass "Case H: state.json's review.state is 'prepared' with review.ref set"
+if jq -e '.roadmap_milestones[0].review.state == "prepared" and (.roadmap_milestones[0].review.ref == null)' "$SCRATCH_H/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "Case H: state.json's review.state is 'prepared' with no review.ref"
 else
-  common_test_fail "Case H: expected review.state=prepared and review.ref set in state.json: $(cat "$SCRATCH_H/specs/state.json")"
+  common_test_fail "Case H: expected review.state=prepared and no review.ref in state.json: $(cat "$SCRATCH_H/specs/state.json")"
 fi
 if grep -nE 'git[[:space:]]+push|git-push-granted\.sh|\bgh[[:space:]]+pr\b|\bglab[[:space:]]+mr\b' "$HANDOFF_SRC" | grep -v '^[0-9]*:#' | grep -v "NEVER CALLS" >/dev/null 2>&1; then
   common_test_fail "Case H: milestone-review-handoff.sh contains a forbidden push/PR invocation"
