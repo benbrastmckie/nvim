@@ -110,5 +110,12 @@ if ! git "${PUSH_ARGS[@]}"; then
   exit 2
 fi
 
+# Track the pushed branch, as `git push -u` would, so branch-aware tools (lazygit's pull-request
+# markers among them) can resolve its remote. Set after the push, not as a push flag, so the push
+# command the grant was minted for is unchanged; never fatal.
+if [ "${is_tag:-0}" != 1 ] && git show-ref --verify --quiet "refs/heads/${ref}"; then
+  git branch --set-upstream-to="${remote}/${ref}" "$ref" >/dev/null 2>&1 || true
+fi
+
 echo "git-push-granted.sh: pushed ${remote} ${ref} (force=${force})."
 exit 0
