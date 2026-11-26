@@ -1,32 +1,29 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795676325_ca0835_732",
-  "dispatch_seq": 6,
-  "findings_count": 7,
-  "next_steps": "Run /orchestrate 732 to create implementation plan",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/732_granted_push_sets_upstream_tracking/reports/01_granted_push_upstream_tracking.md",
-      "summary": "Confirms root cause in git-push-granted.sh (no -u, no post-push tracking call), settles dispatch item 4 (no extra ref-form guard needed), establishes that guard-git-push.sh needs no change, and recommends a separate non-fatal post-push git branch --set-upstream-to call (over argv -u) so decision-point 2's repoint policy can be implemented cleanly; identifies the exact Display: line slot in please.md STEP 2 and the existing test fixture to extend."
+      "type": "plan",
+      "path": "specs/732_granted_push_sets_upstream_tracking/plans/01_granted-push-upstream-tracking.md",
+      "summary": "Four-phase plan for the residual work after an out-of-band commit already landed the post-push tracking call: settle the repoint policy as repoint-and-report plus non-fatal failure reporting, pin all VERIFY BY cases in the existing test fixture family, state the tracking effect in /please STEP 2, then redeploy and verify."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1795676325_ca0835_732",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 3,
+    "dependency_waves": [[1], [2, 3], [4]]
+  },
   "memory_candidates": [
     {
-      "content": "In agent-system/extensions/core, guard-git-push.sh's PreToolUse hook pattern-matches only the literal Bash tool-call command string for 'git push' (via a grep on COMMAND_SCAN); it never sees a sanctioned wrapper script's own internal subprocess git-push call. Adding a new flag (e.g. -u) to a wrapper's internal PUSH_ARGS therefore requires zero change to that hook, since the hook's argv scanner already treats -u/--set-upstream as an inert no-op token for the case where a human types git push -u directly.",
+      "content": "When a plan dispatch's description and its research report agree on a root cause located at specific lines of a named file, git blame those exact lines before decomposing phases. A bug-fix record's defect can be closed out-of-band between the research and plan dispatches by a non-task-scoped operator commit, leaving the dispatch premise stale and the research report quoting pre-fix content. The correct response is rescoping rather than abandonment: a minimal out-of-band fix typically closes the headline symptom while leaving the record's explicitly enumerated open decisions (policy choices, operator disclosure, test coverage) entirely unaddressed, so the residual is still real and still the record's own work. Detect it by comparing the file's live content against the report's quoted snippet, then git log/blame the file to confirm the change is neither this task's own work nor a concurrent sibling's uncommitted edit before treating it as a premise change rather than a territory violation.",
       "category": "PATTERN",
-      "source_artifact": "specs/732_granted_push_sets_upstream_tracking/reports/01_granted_push_upstream_tracking.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["guard-git-push", "push-grant", "PreToolUse hook", "argv scanning", "wrapper script"]
-    },
-    {
-      "content": "In push-grant-lib.sh's pg_grant_find_match, a push_branch grant can only be minted/matched when refs/heads/<ref> resolves at mint time; combined with pg_categorical_excluded's refusal of :ref deletion forms, multi-refspec pushes, and --mirror/--all/--tags/--prune, this guarantees every consumed push_branch grant names a plain, existing local branch. Useful precondition when reasoning about what ref shapes a grant-gated branch push can ever reach, without re-deriving it from the grammar in please.md.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/732_granted_push_sets_upstream_tracking/reports/01_granted_push_upstream_tracking.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["push-grant-lib", "grant minting", "push_branch", "ref validation"]
+      "source_artifact": "specs/732_granted_push_sets_upstream_tracking/plans/01_granted-push-upstream-tracking.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["premise-drift", "plan-authoring", "git-blame", "stale-research", "rescoping", "carried-figure-discipline"]
     }
-  ]
+  ],
+  "dispatch_seq": 7
 }

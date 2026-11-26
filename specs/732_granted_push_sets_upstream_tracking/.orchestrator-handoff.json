@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "dispatch_seq": 7,
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a four-phase plan, but the dispatch's root-cause premise is stale and that reshaped the scope. Commit 55d30c971 (operator-attributed, session sess_1795679327_76a8e3, not task-scoped) already added the post-push 'git branch --set-upstream-to' block at git-push-granted.sh:113-118 and it is already deployed, so decision-point 1 is settled in the tree and the headline symptom is closed. The plan therefore covers only the genuine residual: decision-point 2 settled as repoint-and-report plus non-fatal failure reporting (the landed code silently repoints and silently swallows its own failure), decision-point 3 settled as yes (a Tracking: line in /please STEP 2), the entirely absent test coverage for all four VERIFY BY cases, and a redeploy. Three behaviours the phases rest on were measured in a scratch fixture rather than assumed.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/732_granted_push_sets_upstream_tracking/plans/01_granted-push-upstream-tracking.md",
+      "summary": "Four-phase plan (waves [1],[2,3],[4]), 3 hours, covering the repoint-and-report policy in the wrapper, five new test assertions in the existing Item 5 fixture family, the /please STEP 2 Tracking: line, and the redeploy. Validator passes with zero warnings."
+    }
+  ]
+}
