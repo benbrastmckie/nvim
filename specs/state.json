@@ -3055,12 +3055,12 @@
     {
       "project_number": 680,
       "project_name": "gate_cache_key_in_deployed_repos",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "Fix gate-cache-lib.sh so verify-deploy.sh --skip-unchanged can compute a cache key in a deployed (consumer) repository, and repair test-deploy-baseline-lib.sh's failing warm-cache control case. agent-system/extensions/core/scripts/lib/gate-cache-lib.sh resolves its implementation-digest inputs only under `<root>/agent-system/extensions/core/...` (verify-deploy.sh, the registry-declared paths, and scripts/lib -- around the three `$_root/agent-system/extensions` lookups). A consumer repo that receives only the regenerated .claude/ mirror has no agent-system/ directory, so gate_cache_composite_key returns the CANNOT_COMPUTE sentinel, no specs/.gate-cache/gateN.json is ever written, and --skip-unchanged silently degrades to a full run on every invocation in every deployed repo (fail-open, safe, but the cache is inert). Observed in a deploy-only repo: `bash .claude/scripts/tests/test-deploy-baseline-lib.sh` reports 29 passed, 1 failed -- \"control: a genuinely matching warm-cache entry was expected to skip gate 1 but did not\" -- followed by `chmod: cannot access .../specs/.gate-cache/gate1.json`, because the test symlinks `$VD_REPO_ROOT/agent-system` into its scratch target and that path does not exist there; every agent that runs verify-touched.sh's fallback sweep in such a repo re-reports this as a new failure. Deliver: (1) a layout fallback in gate-cache-lib.sh that resolves the same inputs under `<root>/.claude/scripts/...` when `<root>/agent-system/extensions` is absent, keeping the source-store layout authoritative when present and keeping the sentinel/fail-open behavior when neither resolves; (2) test-deploy-baseline-lib.sh's scratch setup linking whichever layout exists so the control and the three corruption classes run in both layouts; (3) a test-gate-cache-lib.sh case covering the deployed layout. Acceptance: both suites pass from the source store and from a deployed copy, and a second `verify-deploy.sh --skip-unchanged --only-gate 1` in a deployed repo prints SKIP-CACHED. Edit the source store only, then redeploy.",
       "topic": "core-agent-system",
       "created": "2026-11-21T15:14:29Z",
-      "last_updated": "2026-11-26T22:35:44Z",
+      "last_updated": "2026-11-26T22:54:13Z",
       "audit_verdict": {
         "proposal": {
           "id": "gate_cache_key_in_deployed_repos",
@@ -3280,15 +3280,25 @@
         },
         "degradations_count": 46
       },
-      "session_id": "sess_1795724032_e67c80_680",
+      "session_id": "sess_1795724032_e67c80",
       "artifacts": [
         {
           "path": "specs/680_gate_cache_key_in_deployed_repos/reports/01_gate-cache-deployed-layout.md",
           "type": "report",
           "summary": "Confirms gate-cache-lib.sh's deployed-layout fallback already exists and works in production (verified live); the real defect is test-deploy-baseline-lib.sh's scratch setup never populating a deployed-layout verify-deploy.sh/scripts-lib fallback target, plus a missing dedicated deployed-layout case in test-gate-cache-lib.sh. Includes a verified minimal fix for the test harness."
+        },
+        {
+          "path": "specs/680_gate_cache_key_in_deployed_repos/plans/01_gate-cache-deployed-layout.md",
+          "type": "plan",
+          "summary": "4-phase plan: confirm the already-present gate-cache-lib.sh fallback, fix test-deploy-baseline-lib.sh's layout-fragile scratch setup, add a deployed-layout case to test-gate-cache-lib.sh, then redeploy and verify both suites from both layouts."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/scripts/tests/test-deploy-baseline-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-gate-cache-lib.sh"
+      ]
     },
     {
       "project_number": 679,

@@ -1,32 +1,29 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795724032_e67c80_680",
-  "dispatch_seq": 15,
-  "findings_count": 4,
-  "next_steps": "Run /orchestrate 680 to create implementation plan",
+  "status": "planned",
+  "dispatch_seq": 22,
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/680_gate_cache_key_in_deployed_repos/reports/01_gate-cache-deployed-layout.md",
-      "summary": "Confirms gate-cache-lib.sh's deployed-layout fallback already exists and works in production (verified live); the real defect is test-deploy-baseline-lib.sh's scratch setup never populating a deployed-layout verify-deploy.sh/scripts-lib fallback target, plus a missing dedicated deployed-layout case in test-gate-cache-lib.sh. Includes a verified minimal fix for the test harness."
+      "type": "plan",
+      "path": "specs/680_gate_cache_key_in_deployed_repos/plans/01_gate-cache-deployed-layout.md",
+      "summary": "4-phase, 3-hour plan scoping real work to two test files; dispatch item (1) recorded as verified-already-satisfied rather than edited."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1795724032_e67c80_680",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 3,
+    "dependency_waves": 3
+  },
   "memory_candidates": [
     {
-      "content": "Before implementing a dispatch that frames a library as 'missing a fallback,' grep the library directly for the lookups named in the dispatch and check their commit history: in task 680 (gate-cache-lib.sh), all three named `agent-system/extensions` lookups already had a `.claude/scripts/...` fallback from an earlier task (task 416), and the described failure was entirely in a test harness's scratch-fixture setup, not in the library. A live double-repo reproduction (one genuine deployed-only consumer repo, no agent-system/ dir at all) proved production already worked before writing any fix.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/680_gate_cache_key_in_deployed_repos/reports/01_gate-cache-deployed-layout.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["gate-cache-lib", "deployed-layout", "fallback-verification", "test-harness-fixture", "false-positive-diagnosis"]
-    },
-    {
-      "content": "A test scratch-fixture that symlinks a real subtree (e.g. `ln -s \"$REPO_ROOT/agent-system\" \"$SCRATCH/agent-system\"`) to supply inputs a library resolves relative to a TARGET root is layout-fragile: it only works when the repo the SUITE itself executes from happens to have that subtree. Such a fixture must branch on `-d \"$REPO_ROOT/agent-system/extensions\"` the same way the library itself does, symlinking the deployed `.claude/scripts/...` fallback paths instead when absent -- otherwise the suite silently passes from a source-store checkout while failing from a deployed-only one.",
+      "content": "A task description can be premised on a defect that a prior task already fixed. Task 680's dispatch asked for a .claude/scripts/... layout fallback in gate-cache-lib.sh that task 416 had already shipped (commits 95b8dfab5, 713d54675), and whose end-to-end acceptance criterion already held live. The observable symptom the description quoted (29 passed / 1 failed in test-deploy-baseline-lib.sh from a deploy-only repo) was real, but its cause was a test-fixture gap, not the named production gap: the fixture's unconditional `ln -s $REPO_ROOT/agent-system $SCRATCH/agent-system` dangles in a repo that has no source-store tree, so the production fallback had nothing to find. The generalizable planning move is to split a described defect into its symptom and its asserted cause, and re-verify the cause against live code before scoping any phase to fix it -- a plan that takes the asserted cause on faith authors a no-op diff over already-correct logic, or worse a duplicate implementation of it.",
       "category": "PATTERN",
-      "source_artifact": "specs/680_gate_cache_key_in_deployed_repos/reports/01_gate-cache-deployed-layout.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["scratch-fixture", "symlink", "source-store-vs-deployed", "test-isolation", "verify-deploy"]
+      "source_artifact": "specs/680_gate_cache_key_in_deployed_repos/plans/01_gate-cache-deployed-layout.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["premise-revalidation", "already-fixed", "test-fixture-gap", "layout-fallback", "plan-scoping", "carried-figure"]
     }
   ]
 }
