@@ -284,34 +284,34 @@ assertion split differed, but 0 failed is the binding part.
 
 ---
 
-### Phase 3: Narrow the recorded tradeoff and register the third failure kind [NOT STARTED]
+### Phase 3: Narrow the recorded tradeoff and register the third failure kind [COMPLETED]
 
 **Goal**: the two context files that currently describe only the abandoned-wrap-up and
 heartbeat-strand kinds reflect the implemented behavior, and the paragraph asserting the now-refuted
 premise is narrowed to the sub-cases the fix does not cover.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/context/patterns/infra-failure-discrimination.md`
+- [x] Re-read `agent-system/extensions/core/context/patterns/infra-failure-discrimination.md` *(completed)*
       lines ~60-80 immediately before editing.
-- [ ] Narrow the **Accepted residual false-negative** paragraph (lines ~68-71) rather than deleting
+- [x] Narrow the **Accepted residual false-negative** paragraph (lines ~68-71) rather than deleting *(completed)*
       it: the conservative rationale still holds for every `decline_reason` other than
       `STATUS_IN_PROGRESS`, for a present-but-stale or `dispatch_seq`-mismatched handoff, and for
       the corroborated-work sub-case. State plainly which conjunction is now exempt and which
       remain charged. Write it as the current design, with no narration of what the paragraph used
       to say — `rules/no-record-versioning-in-deliverables.md` forbids "previously" / "no longer" /
       "superseded" framing in anything landing under `agent-system/**`.
-- [ ] In the same file, state that the exemption is bounded by the unchanged `infra_failures`
+- [x] In the same file, state that the exemption is bounded by the unchanged `infra_failures` *(completed)*
       counter and its `MAX_INFRA_FAILURES=3` cap, so the new path is not an unbounded escape.
-- [ ] Add a short registry entry for the third recoverable-failure kind to
+- [x] Add a short registry entry for the third recoverable-failure kind to *(completed)*
       `agent-system/extensions/core/context/patterns/system-defect-discrimination.md`, alongside
       the existing two kinds, naming its signature (`transport_error=true` +
       `decline_reason=STATUS_IN_PROGRESS` + handoff absent + no stall/strand corroboration), its
       remedy (a fresh dispatch at the same `dispatch_seq`; nothing to resume), and the fact that it
       resolves to an uncharged `verdict=defer`. Match the surrounding entries' heading depth and
       prose register rather than inventing a new section shape.
-- [ ] Use no task numbers in either file (`rules/no-task-references-in-deliverables.md`); cite the
+- [x] Use no task numbers in either file (`rules/no-task-references-in-deliverables.md`); cite the *(completed)*
       script, the condition, and the signal names as the durable anchors.
-- [ ] Record issues/wins via `issue-record.sh` as they arise.
+- [x] Record issues/wins via `issue-record.sh` as they arise. *(completed)*
 
 **Timing**: 0.5 hours
 

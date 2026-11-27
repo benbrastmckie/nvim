@@ -65,10 +65,30 @@ with `status: "in_progress"` **before any substantive work** (Stage 0). So an un
 `.return-meta.json` — one whose mtime predates the dispatch window's `dispatch_start_ts` — is the
 strongest available evidence that the subagent never reached its own first tool call.
 
-**Accepted residual false-negative**: a subagent that writes early metadata and *then* dies to a
-transport failure is charged a genuine cycle. This is a deliberately conservative choice: it is
-safer to occasionally over-charge a rare edge case than to under-charge and let the exemption
-path become a loophole.
+**Narrowed residual false-negative, scoped to the RECOVERY_DECLINED sub-case**: a subagent that
+writes early metadata and then dies to a transport failure is charged a genuine cycle UNLESS the
+dispatch also lands inside `orchestrate-cycle-postflight.sh`'s RECOVERY_DECLINED arm (handoff
+genuinely absent, `handoff_expected=true`, and return-meta recovery declined) on
+`decline_reason = STATUS_IN_PROGRESS`, with neither of its two record-time corroboration signals
+set: no commit for the task landed inside the dispatch window, and `dispatch-strand-probe.sh`
+did not report a stranded heartbeat. That exact conjunction — `dispatch_was_transport_error =
+true` AND record-time-uncorroborated `STATUS_IN_PROGRESS` — is infra-exempt (uncharged,
+`verdict=defer`): the agent's own early-metadata write landed and nothing else did, so there is
+nothing to resume and a fresh dispatch at the same `dispatch_seq` trivially re-does the lost
+work. Every other combination still charges a genuine cycle and keeps the conservative posture
+this pattern describes: `decline_reason = META_DISPATCH_SEQ_MISMATCH` or `STATUS_NOT_SUCCESS`; a
+present-but-stale or `dispatch_seq`-mismatched handoff (these never reach the RECOVERY_DECLINED
+arm at all, since they are recorded and handled before it); and the corroborated-work sub-case —
+a commit landed inside the dispatch window, or the heartbeat probe reports stranded — which keeps
+its own resume-and-finish remedy (one re-prompt) via `stall_suspected`/`stranded_suspected`,
+never this exemption. Outside the RECOVERY_DECLINED arm entirely, `dispatch_was_transport_error =
+true AND meta_touched = false` remains the only exemption path, exactly as the Classification
+above states.
+
+This exemption is bounded by the same unchanged `infra_failures` counter and its
+`MAX_INFRA_FAILURES=3` cap (below) — it is not an unbounded escape from the work-cycle budget;
+three transport deaths landing in the RECOVERY_DECLINED shape within one run still halt the run
+exactly as three of the original shape would.
 
 ## The counter and its cap
 

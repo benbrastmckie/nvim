@@ -1,0 +1,15 @@
+{
+  "phase": 3,
+  "phase_name": "Narrow the recorded tradeoff and register the third failure kind",
+  "started_at": "2026-11-27T00:00:00Z",
+  "last_updated": "2026-11-27T00:00:00Z",
+  "objectives": [
+    {"id": 1, "description": "Narrow the Accepted residual false-negative paragraph in infra-failure-discrimination.md", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/infra-failure-discrimination.md"]},
+    {"id": 2, "description": "State the infra_failures/MAX_INFRA_FAILURES=3 cap bound in the same file", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/infra-failure-discrimination.md"]},
+    {"id": 3, "description": "Add registry entry for the third recoverable-failure kind to system-defect-discrimination.md", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/system-defect-discrimination.md"]},
+    {"id": 4, "description": "Verify no task-reference or record-versioning findings introduced", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 4,
+  "approaches_tried": [],
+  "handoff_count": 0
+}
