@@ -1,0 +1,21 @@
+{
+  "phase": 3,
+  "phase_name": "Cover the emission with a new test group",
+  "started_at": "2026-11-27T00:35:00Z",
+  "last_updated": "2026-11-27T01:00:00Z",
+  "objectives": [
+    {"id": 1, "description": "Confirm last group number (23) and number new group (24)", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Add Group 24 with cases (a)-(f)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"]},
+    {"id": 3, "description": "Restore fixture state at group end", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"]},
+    {"id": 4, "description": "Run suite, confirm 0 failed and pass count +8 over baseline", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Deliberate-break check: confirm Group 24 fails when emission gate flipped, then revert", "status": "done", "files_touched": []}
+  ],
+  "current_objective": null,
+  "approaches_tried": [
+    {"approach": "--seq 24e1/24e2 (alphanumeric) for hash-stability case (e)", "result": "failed", "reason": "cycle_plan_dispatch_hash()'s strip regex for dispatch_seq is digits-only ([0-9]+), so alphanumeric seq values were not stripped, producing a false hash mismatch"}
+  ],
+  "deviations": [
+    {"task_id": "3.2", "description": "case (e) --seq values for the two compared builds", "type": "altered", "reason": "switched from alphanumeric (24e1/24e2) to purely numeric (2401/2402) --seq values so cycle_plan_dispatch_hash()'s digits-only strip regex correctly removes the per-cycle-varying dispatch_seq line", "annotation": "*(deviation: altered -- seq values made purely numeric for the hash-strip regex)*"}
+  ],
+  "handoff_count": 0
+}

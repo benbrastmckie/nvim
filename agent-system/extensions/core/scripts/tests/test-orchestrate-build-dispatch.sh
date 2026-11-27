@@ -2050,6 +2050,109 @@ fi
 build_fixture
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 24: deploy_ordering_instruction -- "## Deploy Ordering" emitted into every implement-phase
+# dispatch body and no other phase's, not suppressed (or produced) by --clean either way, and a
+# hash-stability companion pin proving the block is byte-identical across a plan-content edit
+# (never DERIVED from the plan file), reusing Group 18's own cycle_plan_dispatch_hash()
+# extraction rather than a hand-reimplemented stand-in.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 24: deploy_ordering_instruction block (phase gating, --clean non-suppression, hash stability)"
+
+# (a) phase=implement: block present, and both halves of the rule are present -- a future reword
+# that drops either half (the BEFORE requirement or the no-trailing-edit consequence) fails here.
+run_sut implement --seq 24a --dispatch-start-ts 1234567890
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_dplo="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content_dplo" "## Deploy Ordering" "(a) phase=implement: block present"
+  assert_contains "$content_dplo" "must land BEFORE this" "(a) phase=implement: names the precede-the-deploy half of the rule"
+  assert_contains "$content_dplo" "A source edit landing after the deploy re-stales the tree" "(a) phase=implement: names the no-trailing-edit consequence half of the rule"
+else
+  common_test_fail "(a) phase=implement: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# (b) phase=research: block absent (phase-gated).
+run_sut research --clean --seq 24b
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_dplo_research="$(cat "$LAST_DISPATCH_FILE")"
+  assert_not_contains "$content_dplo_research" "## Deploy Ordering" "(b) phase=research: block absent (phase-gated)"
+else
+  common_test_fail "(b) phase=research: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# (c) phase=plan: block absent (phase-gated).
+run_sut plan --clean --seq 24c
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_dplo_plan="$(cat "$LAST_DISPATCH_FILE")"
+  assert_not_contains "$content_dplo_plan" "## Deploy Ordering" "(c) phase=plan: block absent (phase-gated)"
+else
+  common_test_fail "(c) phase=plan: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# (d) phase=implement --clean: the block is STILL emitted -- --clean suppresses memory_context
+# (retrieval), never this emission instruction. Matches sapience_notes_instruction's own (b)
+# precedent.
+run_sut implement --clean --seq 24d --dispatch-start-ts 1234567890
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_dplo_noclean="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content_dplo_noclean" "## Deploy Ordering" "(d) phase=implement --clean: block still present (not suppressed by --clean)"
+else
+  common_test_fail "(d) phase=implement --clean: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# (e) hash-stability companion pin -- same harness as Group 18: build two implement dispatches
+# with the plan file edited between them and differing dispatch_seq/dispatch_start_ts, and assert
+# the digests EQUAL with the new block present. This is the mechanical proof that
+# deploy_ordering_instruction is not plan-derived, not an assertion taken on faith.
+if [ -n "$g18_hash_fn" ]; then
+  run_sut implement --clean --seq 2401 --dispatch-start-ts 3333333333
+  if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+    g24_f1="$WORKDIR/g24-dispatch-1.md"
+    cp "$LAST_DISPATCH_FILE" "$g24_f1"
+  else
+    common_test_fail "(e) hash-stability: first implement build did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+  fi
+
+  echo "### Phase 3: Added between Group 24 builds [NOT STARTED]" >> "$FIXTURE/${TASK_DIR_REL}/plans/01_fixture-plan.md"
+
+  run_sut implement --clean --seq 2402 --dispatch-start-ts 4444444444
+  if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+    g24_f2="$WORKDIR/g24-dispatch-2.md"
+    cp "$LAST_DISPATCH_FILE" "$g24_f2"
+  else
+    common_test_fail "(e) hash-stability: second implement build did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+  fi
+
+  if [ -n "${g24_f1:-}" ] && [ -n "${g24_f2:-}" ]; then
+    g24_h1=$(bash -c "$g18_hash_fn"$'\n''cycle_plan_dispatch_hash "$1"' _ "$g24_f1")
+    g24_h2=$(bash -c "$g18_hash_fn"$'\n''cycle_plan_dispatch_hash "$1"' _ "$g24_f2")
+    if [ -n "$g24_h1" ] && [ "$g24_h1" = "$g24_h2" ]; then
+      common_test_pass "(e) hash-stability: implement dispatch hashes equal across a plan-content edit with deploy_ordering_instruction present (block is not plan-derived)"
+    else
+      common_test_fail "(e) hash-stability: implement dispatch hashes differ (h1=$g24_h1 h2=$g24_h2) -- deploy_ordering_instruction may have introduced per-cycle-varying content"
+    fi
+  else
+    common_test_fail "(e) hash-stability: could not compute hashes (missing a build)"
+  fi
+
+  # (f) re-assert no mtime/sha256/date/stat-derived content in an implement body carrying the new
+  # block.
+  if [ -n "${g24_f1:-}" ]; then
+    if grep -nE 'mtime|sha256|date \+%s|stat ' "$g24_f1" >/dev/null 2>&1; then
+      common_test_fail "(f) implement dispatch body (with deploy_ordering_instruction) contains mtime/sha256/date/stat-derived content"
+    else
+      common_test_pass "(f) implement dispatch body (with deploy_ordering_instruction) contains no mtime/sha256/date/stat-derived content"
+    fi
+  else
+    common_test_fail "(f) could not check for mtime/sha256/date/stat-derived content (missing build)"
+  fi
+else
+  common_test_fail "Group 24: cycle_plan_dispatch_hash() extraction unavailable (g18_hash_fn empty) -- cannot run hash-stability companion pin"
+fi
+
+# Restore fixture state (case (e) appended to the fixture plan file).
+build_fixture
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Summary
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""

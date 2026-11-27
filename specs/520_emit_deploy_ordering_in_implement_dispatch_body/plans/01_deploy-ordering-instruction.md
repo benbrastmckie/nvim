@@ -318,17 +318,18 @@ the only check covering the GENUINE-caller reclassification hazard.
 
 ---
 
-### Phase 3: Cover the emission with a new test group [NOT STARTED]
+### Phase 3: Cover the emission with a new test group [COMPLETED]
 
 **Goal**: The emission is pinned by its own test group, including a regression guard proving the
 hash-stability claim rather than asserting it in prose.
 
 **Tasks**:
-- [ ] Confirm the last existing group's number by reading the end of the suite (measured as
+- [x] Confirm the last existing group's number by reading the end of the suite (measured as
       **Group 23**, `sapience_notes_instruction`, at line 1980 — not Group 19 as the research
       report states). Number the new group accordingly and append it after that group's fixture
-      restore, before the Summary block.
-- [ ] Add the group with these cases, following Group 23's structural shape:
+      restore, before the Summary block. *(completed: confirmed Group 23 is last; new group is
+      Group 24)*
+- [x] Add the group with these cases, following Group 23's structural shape:
       (a) `phase=implement`: `## Deploy Ordering` present, and the body names both halves of the
       rule (an assertion on the "must land BEFORE" phrasing and one on the "may land after"
       phrasing, so a future reword that drops half the rule fails);
@@ -342,11 +343,13 @@ hash-stability claim rather than asserting it in prose.
       the digests EQUAL with the new block present — the mechanical proof that the block is not
       plan-derived;
       (f) re-assert `grep -nE 'mtime|sha256|date \+%s|stat '` finds nothing in the implement body
-      carrying the new block.
-- [ ] Restore fixture state at the group's end (`build_fixture`), matching the convention every
-      other group follows, since case (e) appends to the fixture plan file.
-- [ ] Run the suite; confirm 0 failed and that the pass count has risen above the Phase 1
-      baseline by the number of cases added.
+      carrying the new block. *(completed: all six cases (a)-(f) added; deviation noted below on
+      the --seq values used for case (e))*
+- [x] Restore fixture state at the group's end (`build_fixture`), matching the convention every
+      other group follows, since case (e) appends to the fixture plan file. *(completed)*
+- [x] Run the suite; confirm 0 failed and that the pass count has risen above the Phase 1
+      baseline by the number of cases added. *(completed: 257 passed / 0 failed, +8 over the 249
+      baseline, matching Group 24's 8 assertions)*
 
 **Timing**: 1 hour
 
