@@ -1,7 +1,7 @@
 # Implementation Plan: Task #514
 
 - **Task**: 514 - Convergence guard blind to zero-dispatch cycles
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None (declared file_scope overlaps #420 and #487; serialization, not dependency — the admission gate's file-scope collision deferral handles it mechanically)
 - **Research Inputs**: specs/514_convergence_guard_blind_to_zero_dispatch_cycles/reports/01_convergence-guard-blind-spot.md
@@ -156,21 +156,21 @@ Recorded here so the implementer does not re-litigate them:
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Re-site the guard's evaluation and switch its predicate to the emitted dispatch set [NOT STARTED]
+### Phase 1: Re-site the guard's evaluation and switch its predicate to the emitted dispatch set [COMPLETED]
 
 **Goal**: `.consecutive_no_dispatch_cycles` reflects what the cycle actually emitted, on both
 emit paths, with a `stop_message` that names the classes it covers.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` immediately
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` immediately
       before editing (a sibling dispatch shares this working tree) and re-derive the current line
       numbers for: the guard block, the dry-run `emit_and_exit` call, and the terminal
       `emit_and_exit` call. Do not trust this plan's numbers.
-- [ ] Enumerate every `emit_and_exit` call site (`grep -n 'emit_and_exit'`). Confirm that only
+- [x] Enumerate every `emit_and_exit` call site (`grep -n 'emit_and_exit'`). Confirm that only
       the dry-run exit and the terminal exit are the two *post-composition* sites; every other
       call is an early exit carrying its own stop verdict and must NOT gain a guard call.
-- [ ] At the old guard block's position, replace the `if`/`else` block with a
+- [x] At the old guard block's position, replace the `if`/`else` block with a
       `convergence_guard_evaluate()` function definition carrying the block's narrative comment,
       updated to state: what it compares and why (`out_dispatch_rows`, the finally-emitted set,
       not the read-only probe); that evaluation is deferred to the two terminal emit sites so
@@ -178,24 +178,24 @@ emit paths, with a `stop_message` that names the classes it covers.
       its say first; that an aux-only composition counts as no dispatch, consistent with the
       `plan_cache` write guard's own deliberate exclusion; and that under `--dry-run` the
       arithmetic is read-only because `mt_save` is a no-op there.
-- [ ] Function body: `[ "${#out_dispatch_rows[@]}" -eq 0 ] && [ "${#eligible_tasks[@]}" -gt 0 ]`
+- [x] Function body: `[ "${#out_dispatch_rows[@]}" -eq 0 ] && [ "${#eligible_tasks[@]}" -gt 0 ]`
       increments `.consecutive_no_dispatch_cycles` and, at `>= 3`, sets `stop_reason=
       "convergence_guard"` plus the refreshed `stop_message`; the `else` branch resets to 0.
       The function sets globals only and returns — it never calls `emit_and_exit`.
-- [ ] Refresh `stop_message` to name the exclusion classes the guard now covers: unresolvable
+- [x] Refresh `stop_message` to name the exclusion classes the guard now covers: unresolvable
       project_name, lock acquired by another session at acquire time, acquire error,
       `orchestrate-build-dispatch.sh` failure, identity-seq mismatch, the identical-dispatch
       halt, and an H1 hard-mode phase-selection refusal. Retain the `--allow-self-modifying`
       operator hint but no longer present the tie-breaker as the sole or primary cause. Keep the
       wording textually distinct from the identical-dispatch halt's own blocked-row reason.
-- [ ] Insert `convergence_guard_evaluate` immediately before the dry-run
+- [x] Insert `convergence_guard_evaluate` immediately before the dry-run
       `emit_and_exit "$cycle_count"`, after the dry-run row-building loop's `done`.
-- [ ] Insert `convergence_guard_evaluate` immediately before the terminal
+- [x] Insert `convergence_guard_evaluate` immediately before the terminal
       `emit_and_exit "$new_cycle_count"`, after the `.cycle_count` write, the
       batch-gate-pending marker block, and the close-battery-obligations block.
-- [ ] Do not edit the `plan_cache` write guard, `emit_and_exit`'s body, the probe loop, the
+- [x] Do not edit the `plan_cache` write guard, `emit_and_exit`'s body, the probe loop, the
       threshold, or the `convergence_guard` token.
-- [ ] `bash -n` the edited file.
+- [x] `bash -n` the edited file. *(completed: no syntax errors)*
 
 **Timing**: 1.5 hours
 

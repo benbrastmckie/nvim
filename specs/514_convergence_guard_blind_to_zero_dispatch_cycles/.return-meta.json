@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/plans/01_convergence-guard-emitted-dispatch.md",
-      "summary": "4-phase plan re-siting the convergence guard as a function evaluated at both terminal emit sites against out_dispatch_rows, refreshing its stop_message, adding its first regression coverage, correcting two doc passages, and redeploying."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 12,
   "metadata": {
-    "session_id": "sess_1795800472_5c4f06_514",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 4,
-    "dependency_waves": 3
-  },
-  "memory_candidates": [
-    {
-      "content": "validate-artifact.sh's Tier Justification under-verification check reads any test-suite basename appearing in a justification's text as a suite-list claim, then demands the rest of suite_selection_select's output for that phase's touched paths. A phase whose touched path IS a test suite (e.g. scripts/tests/test-foo.sh) therefore trips the warning even when the justification only names verify-touched.sh and the path, because the path string itself contains the basename. A sibling phase naming a non-test script path does not trip it. Fix at authoring time by naming the selector's complete output for that path alongside verify-touched.sh; the warning is advisory (exit 0) but silencing it is cheap.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/plans/01_convergence-guard-emitted-dispatch.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["validate-artifact", "tier-justification", "suite-selection", "plan-authoring", "verify-touched"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 514 to execute the plan",
-  "dispatch_seq": 7
+    "session_id": "sess_1795800472_5c4f06",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

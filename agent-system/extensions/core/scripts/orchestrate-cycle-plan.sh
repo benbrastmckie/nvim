@@ -2244,19 +2244,47 @@ for t in "${dispatch_candidates[@]}"; do
 done
 
 # ── Convergence guard ─────────────────────────────────────────────────────────────────────────────
-if [ "${#probed_dispatch[@]}" -eq 0 ] && [ "${#eligible_tasks[@]}" -gt 0 ]; then
-  new_counter=$(( $(mt_get '.consecutive_no_dispatch_cycles') + 1 ))
-  mt_set --argjson c "$new_counter" '.consecutive_no_dispatch_cycles = $c'
-  mt_save
-  if [ "$new_counter" -ge 3 ]; then
-    stop_reason="convergence_guard"
-    stop_message="$new_counter consecutive cycles with zero dispatched tasks; likely a tie-breaker defect, a deploy_checkpoint exclusion interacting with the batch, or an unexpected file_scope_collision/session_active chain. Pass --allow-self-modifying only if the tie-breaker itself is confirmed broken."
-    emit_and_exit "$cycle_count"
+# Evaluated at BOTH terminal emit sites (the dry-run emit_and_exit and the live
+# emit_and_exit) via the function defined below, each against that path's own
+# fully-populated out_dispatch_rows -- never against probed_dispatch, which is only the
+# read-only task-lock.sh check PROBE built above. Admission defer, acquire-time lock failure,
+# acquire error, orchestrate-build-dispatch.sh failure, identity-seq mismatch, the
+# identical-dispatch halt, and the H1 hard-mode phase-selection refusal all narrow the
+# candidate set further downstream of this comment's own position, before a row is ever
+# appended to out_dispatch_rows. Deferring evaluation to the two terminal sites is what lets
+# every one of those exclusions have its say first, so the counter reflects what the cycle
+# actually emitted rather than what merely passed the early lock probe.
+#
+# An aux-only composition (>=1 out_aux_dispatch_rows, zero out_dispatch_rows) counts as NO
+# dispatch for this guard -- inherited for free from reusing out_dispatch_rows, no extra logic
+# needed. Consistent by construction with the plan_cache write guard above (see its own
+# comment at this script's Item (b)), which gates on the identical
+# ${#out_dispatch_rows[@]} -gt 0 predicate and deliberately excludes an aux-only composition
+# for the same reason.
+#
+# Under --dry-run, mt_save is a no-op (see its own definition above), so this function's
+# counter arithmetic is read-only on that path: the dry-run preview reports the verdict it
+# would produce without persisting it, exactly today's dry-run posture.
+#
+# The function sets the stop_reason/stop_message globals (and the persisted counter) only, and
+# returns -- it never calls emit_and_exit itself. Each call site already reaches its own
+# unconditional emit_and_exit immediately afterward, so leaving that call to the caller means
+# this function cannot skip a side-effect block (the live site's .cycle_count write,
+# batch-gate-pending marker, and close-battery-obligations block) that runs ahead of it.
+convergence_guard_evaluate() {
+  if [ "${#out_dispatch_rows[@]}" -eq 0 ] && [ "${#eligible_tasks[@]}" -gt 0 ]; then
+    new_counter=$(( $(mt_get '.consecutive_no_dispatch_cycles') + 1 ))
+    mt_set --argjson c "$new_counter" '.consecutive_no_dispatch_cycles = $c'
+    mt_save
+    if [ "$new_counter" -ge 3 ]; then
+      stop_reason="convergence_guard"
+      stop_message="$new_counter consecutive cycles with zero dispatched tasks; likely an acquire-time lock conflict (another session holds the task lock), an orchestrate-build-dispatch.sh failure, an identity-seq mismatch, the identical-dispatch halt, an H1 hard-mode phase-selection refusal, or an unresolvable project_name -- or, less likely since it is deferred upstream of this guard, a tie-breaker defect. Pass --allow-self-modifying only if the tie-breaker itself is confirmed broken."
+    fi
+  else
+    mt_set '.consecutive_no_dispatch_cycles = 0'
+    mt_save
   fi
-else
-  mt_set '.consecutive_no_dispatch_cycles = 0'
-  mt_save
-fi
+}
 
 # ── Resolve agent per candidate (needed for both dry-run rendering and live dispatch) ────────────
 # Phase 5 (artifact-based plan admission): the `plan)` arm below takes a THIRD argument,
@@ -2715,6 +2743,7 @@ if [ "$dry_run" = "true" ]; then
     out_dispatch_rows+=("$(jq -n -c --argjson t "$t" --arg p "$g" --arg a "$agent" --argjson force "$dry_force_json" --arg focus "$dry_focus" --argjson adv "$dry_adv_frag" \
       '{task: $t, phase: $p, agent: $a, model: null, dispatch_file: null, force: $force, focus: $focus} + $adv')")
   done
+  convergence_guard_evaluate
   emit_and_exit "$cycle_count"
 fi
 
@@ -3285,6 +3314,7 @@ _bgo_stale_json="$(echo "$_bgo_roster_json" | jq -c '[.[] | select(.stale == tru
 [ -z "$_bgo_stale_json" ] && _bgo_stale_json='[]'
 mt_set --argjson obl "$_bgo_stale_json" '.close_battery_obligations = $obl'
 
+convergence_guard_evaluate
 emit_and_exit "$new_cycle_count"
 }
 orchestrate_cycle_plan_main
