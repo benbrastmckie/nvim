@@ -1,8 +1,17 @@
 #!/usr/bin/env bash
-# lint-dead-command-recommendations.sh - Flag a literal `Next: /X` or `Run /X` recommendation
-# line, OR any other backticked (or shell-string/comment) `/X[ --flag]` command reference, that
-# names a command with no definition file anywhere under agent-system/extensions/*/commands/*.md,
-# or a flag that command does not accept.
+# lint-dead-command-recommendations.sh - Flag a dead-command recommendation: a `Next:`- or
+# `Run`-prefixed line, OR any other backticked (or shell-string/comment) slash-command reference
+# (optionally carrying a ` --flag`), naming a command with no definition file anywhere under
+# agent-system/extensions/*/commands/*.md, or a flag that command does not accept.
+#
+# NOTE: described in prose above, with no backtick-quoted slash-command example, because this
+# file's own comments are scanned as corpus content once *.sh is in the scanned set (see SCANNED
+# FILE TYPES below), and an illustrative example reproducing the exact Next:-or-Run-prefixed
+# shape this lint's own Layer 2a classifies would cause this header to flag itself on every run.
+# Most of this file's other illustrative examples further down are a different, already-accepted
+# case -- reported, not rewritten, as this lint's own known residual rather than an allowlist
+# entry -- because they do not reproduce that one anchored, exclusion-free shape; this header
+# line did, which is why it alone is rephrased instead of reported.
 #
 # WHY THIS EXISTS
 # ----------------
@@ -193,9 +202,9 @@
 # This is a regex-only, line-oriented content lint. It cannot see a reference assembled across
 # more than one physical line, built up via string concatenation/interpolation, or named only
 # indirectly through a variable. A clean run means "no line carrying the literal `Next:` or `Run`
-# keyword, and no other backticked or shell-string/comment `/X[ --flag]` reference, names an
-# undefined command or an unaccepted flag", never "every possible reference in this corpus is
-# runnable". The widened shape
+# keyword, and no other backticked or shell-string/comment slash-command reference (optionally
+# carrying a ` --flag`), names an undefined command or an unaccepted flag", never "every possible
+# reference in this corpus is runnable". The widened shape
 # is also deliberately scoped to a SINGLE command token per span: a comma- or slash-separated list
 # of alternative command names in one span (there are none in this corpus) is not specially
 # parsed.
