@@ -1,7 +1,7 @@
 # Implementation Plan: Task #599
 
 - **Task**: 599 - Batch Gate Deferral Narrowing for Project Sources
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7 hours
 - **Dependencies**: None blocking. Shares file territory with concurrent sibling 452 (plan-format.md) and must stay clear of sibling 726's four files -- see Risks & Mitigations.
 - **Research Inputs**: specs/599_batch_gate_deferral_narrowing_for_project_sources/reports/01_project-gates-narrowing-form.md
@@ -165,46 +165,46 @@ and no roadmap phases are added.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Resolve `project_gates` -- reader, schema, decision record [NOT STARTED]
+### Phase 1: Resolve `project_gates` -- reader, schema, decision record [COMPLETED]
 
 **Goal**: `verification_scope.project_gates` stops being a reserved name and becomes a read,
 documented, tested declaration with the same depth of writeup `closing_gate` already has.
 
 **Tasks**:
-- [ ] Re-read `scripts/lib/verification-scope-lib.sh` immediately before editing (sibling
+- [x] Re-read `scripts/lib/verification-scope-lib.sh` immediately before editing (sibling
       concurrency on a shared tree).
-- [ ] Add `verification_scope_project_gates <repo_root>` as the library's sixth exported function,
+- [x] Add `verification_scope_project_gates <repo_root>` as the library's sixth exported function,
       structurally modeled on `verification_scope_closing_gate`: load the object via
       `_vsl_load_scope_json`, emit one compact JSON object per line for each well-formed entry,
       emit nothing for absent / malformed / not-an-array / declared-as-a-string (the current
       reserved placeholder value). Never `exit`, never set shell options, always return 0,
       `_vsl_`-prefix any new internal.
-- [ ] Define the entry shape inside the reader's own validation: `name` (non-empty string),
+- [x] Define the entry shape inside the reader's own validation: `name` (non-empty string),
       `command` (non-empty string), `input_corpus` (non-empty array of repo-root-relative path
       prefixes, mirroring `gate-registry.data`'s field of the same name), and `accepts_paths`
       (boolean, default `false` -- whether the command takes explicit touched-path arguments
       appended). A malformed entry is dropped; its well-formed siblings are kept.
-- [ ] Update the library header: replace `"project_gates": ...,` in the declaration-point JSON
+- [x] Update the library header: replace `"project_gates": ...,` in the declaration-point JSON
       block with the real shape; rewrite the "`project_gates` is a RESERVED field name... this
       library does not read or validate it" paragraph to state the resolution and name function
       (f); change "Five exported functions" to six and add (f)'s own entry; add
       `scripts/orchestrate-build-dispatch.sh` to the Consumers list.
-- [ ] Extend `scripts/tests/test-verification-scope-lib.sh`: narrow the existing
+- [x] Extend `scripts/tests/test-verification-scope-lib.sh`: narrow the existing
       reserved-fields-ignored case to `closing_gate` alone, then add cases for a well-formed
       two-entry array (both emitted, in declaration order), a malformed entry beside a
       well-formed one (only the well-formed one emitted), the key absent (empty output), and the
       key declared as the bare string `"reserved"` (empty output, no crash -- the
       backward-compatibility case).
-- [ ] Rewrite `context/standards/repo-level-declarations.md`'s Entry Schema `project_gates`
+- [x] Rewrite `context/standards/repo-level-declarations.md`'s Entry Schema `project_gates`
       bullet from the RESERVED stub into the full field writeup (shape, per-field defaults,
       the `accepts_paths` semantics, the consumer), update the Entry Schema JSON block, and add
       the matching fail-open table rows (`project_gates` absent / malformed / entry malformed).
-- [ ] Rewrite that document's "Decisions Settled" `project_gates` bullet to `closing_gate`'s
+- [x] Rewrite that document's "Decisions Settled" `project_gates` bullet to `closing_gate`'s
       depth: consumer, invocation contract, fail-open row, and the explicit statement that **no**
       loud-failure exception applies to this field -- an undeclared or unmatched `project_gates`
       falls to the existing OWED-NOT-PAID plus once-per-batch-close path, which is itself
       never-forgiven, so there is nothing here for a synthetic finding to protect against.
-- [ ] Record each issue and win via `issue-record.sh` as it arises.
+- [x] Record each issue and win via `issue-record.sh` as it arises.
 
 **Timing**: 1.5 hours
 

@@ -1,22 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/599_batch_gate_deferral_narrowing_for_project_sources/plans/01_project-gates-narrowing-form.md",
-      "summary": "5-phase plan (7h) resolving verification_scope.project_gates as a third declaration-resolved narrowing form, fixing the no-argument verify-touched.sh directive defect, and reconciling the three surfaces required to agree."
-    }
-  ],
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 36,
   "metadata": {
-    "session_id": "sess_1795724032_e67c80_599",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 7,
-    "dependency_waves": 4
-  },
-  "next_steps": "Run /orchestrate 599 to execute the plan",
-  "dispatch_seq": 23
+    "session_id": "sess_1795724032_e67c80",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

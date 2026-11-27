@@ -25,18 +25,26 @@
 #         "command": "<a single shell command string, or omitted for the default backend>",
 #         "compose": "union" | "replace"
 #       },
-#       "project_gates": ...,
+#       "project_gates": [
+#         {
+#           "name": "<short identifier>",
+#           "command": "<a single shell command string>",
+#           "input_corpus": ["<repo-root-relative path prefix>", "..."],
+#           "accepts_paths": false
+#         },
+#         "..."
+#       ],
 #       "closing_gate": "<a single shell command string emitting ^FINDING -prefixed lines, or omitted>"
 #     }
 #   }
 #
-# `project_gates` is a RESERVED field name on this same object (owned by the project-sources
-# narrowing record; see repo-level-declarations.md) -- this library does not read or validate it,
-# so a future reader adding it does not need to touch this file. `closing_gate` has its own
-# reader: function (e) below (see repo-level-declarations.md's "Decisions Settled" section for
-# the field's own resolution).
+# `project_gates` resolves the consumer repository's OWN declared project-specific gates (a Lean
+# build, a typst sync check -- anything outside the deploy tree's own shell suites) as a third
+# narrowing form for the `## Batch Gate Deferral` directive, never hardcoded into this agent
+# system: function (f) below. `closing_gate` has its own reader: function (e) below (see
+# repo-level-declarations.md's "Decisions Settled" section for both fields' resolution).
 #
-# Five exported functions:
+# Six exported functions:
 #
 #   (a) verification_scope_tree_roots <repo_root> - prints one repo-root-relative tree root per
 #       line. Default (undeclared/malformed): the single resolved repository root (today's
@@ -60,6 +68,17 @@
 #       string, or nothing when undeclared/not a string. Default (undeclared, malformed): no
 #       declared closing gate; the caller's own default (`verify-deploy.sh`) applies.
 #
+#   (f) verification_scope_project_gates <repo_root> - prints one compact JSON object per line,
+#       one per well-formed `project_gates` array entry, in declaration order. An entry is
+#       well-formed when it carries a non-empty string `name`, a non-empty string `command`, and
+#       a non-empty array-of-non-empty-strings `input_corpus`; `accepts_paths` is carried through
+#       when it is literally `true`, else normalized to `false`. A malformed entry (wrong type,
+#       missing field, empty string/array) is dropped silently; its well-formed siblings are
+#       still emitted. Default (key absent, not an array, or declared as the legacy reserved
+#       string): empty output, rc 0 -- "nothing declared" degrades to the existing
+#       `verify-touched.sh` OWED-NOT-PAID classification plus the once-per-batch close, never a
+#       block.
+#
 # Fail-open posture (absolute, no exceptions -- same table shape as
 # derived-artifact-probe-lib.sh's own): a missing .claude-extensions.json, a missing `jq`, an
 # absent `verification_scope` key, or a malformed entry all yield the stated defaults above, NEVER
@@ -75,6 +94,8 @@
 #   - scripts/lib/suite-resolver-lib.sh (the declared-backend invocation; reads (c) and (d))
 #   - scripts/report-suite-coverage.sh (the coverage report; reads (a))
 #   - scripts/orchestrate-batch-gate.sh (the orchestration-close stage; reads (e))
+#   - scripts/orchestrate-build-dispatch.sh (the composed `## Batch Gate Deferral` directive's
+#     third narrowing form; reads (f))
 
 # _vsl_load_scope_json <repo_root> -- stdout: the raw (unvalidated) `verification_scope` object
 # from <repo_root>/.claude-extensions.json, or "{}" for every absence/cannot-parse case. Never
@@ -183,5 +204,45 @@ verification_scope_closing_gate() {
   scope_json="$(_vsl_load_scope_json "$repo_root")"
   cmd="$(echo "$scope_json" | jq -r 'if (.closing_gate | type) == "string" then .closing_gate else "" end' 2>/dev/null)"
   [ -n "$cmd" ] && printf '%s\n' "$cmd"
+  return 0
+}
+
+# verification_scope_project_gates <repo_root>
+# Prints one compact JSON object per line -- {name, command, input_corpus, accepts_paths} -- one
+# per well-formed `project_gates` array entry, in declaration order. Default (key absent, not an
+# array -- including the legacy reserved string placeholder -- or an empty array): empty output,
+# rc 0. A malformed entry (non-object, missing/empty/wrong-typed `name`/`command`/`input_corpus`)
+# is dropped; its well-formed siblings are still emitted. `accepts_paths` is normalized to a
+# boolean: literal `true` is carried through, everything else (absent, non-boolean, `false`)
+# becomes `false` -- this field alone never disqualifies an otherwise well-formed entry. See
+# context/standards/repo-level-declarations.md's "The verification_scope Entry Schema" section
+# for the full field writeup consumed by scripts/orchestrate-build-dispatch.sh.
+verification_scope_project_gates() {
+  local repo_root="${1:?verification_scope_project_gates: repo_root required}"
+  local scope_json gates_json
+  scope_json="$(_vsl_load_scope_json "$repo_root")"
+  gates_json="$(echo "$scope_json" | jq -c '.project_gates // null' 2>/dev/null)"
+
+  if ! echo "$gates_json" | jq -e 'type == "array"' >/dev/null 2>&1; then
+    return 0
+  fi
+
+  echo "$gates_json" | jq -c '
+    .[] |
+    select(
+      type == "object" and
+      ((.name // null) | type) == "string" and ((.name) | length) > 0 and
+      ((.command // null) | type) == "string" and ((.command) | length) > 0 and
+      ((.input_corpus // null) | type) == "array" and
+      ((.input_corpus | length) > 0) and
+      (.input_corpus | all(type == "string" and length > 0))
+    ) |
+    {
+      name: .name,
+      command: .command,
+      input_corpus: .input_corpus,
+      accepts_paths: (if .accepts_paths == true then true else false end)
+    }
+  ' 2>/dev/null
   return 0
 }

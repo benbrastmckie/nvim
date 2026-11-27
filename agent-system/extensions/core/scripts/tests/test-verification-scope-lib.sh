@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # test-verification-scope-lib.sh - Narrow, fixture-driven suite for
-# scripts/lib/verification-scope-lib.sh's five public readers.
+# scripts/lib/verification-scope-lib.sh's six public readers.
 #
 # The library's load-bearing property is its ABSOLUTE fail-open posture: a missing
 # .claude-extensions.json, an unparseable one, an absent `verification_scope` key, or a malformed
@@ -97,11 +97,12 @@ assert_lines "tree_roots: three declared roots print one per line, in order" \
 .opencode
 isolated" "$out" "$rc"
 
-# A `verification_scope` sibling key must not disturb the loader's own two keys, and the
-# RESERVED project_gates/closing_gate fields must be ignored rather than tripping validation.
-root="$(plant_scope with-reserved '{"extensions": {"core": {"source_dir": "/x"}}, "version": 1, "verification_scope": {"tree_roots": ["."], "project_gates": "reserved", "closing_gate": "reserved"}}')"
+# A `verification_scope` sibling key must not disturb the loader's own two keys. `closing_gate`
+# is the remaining field tree_roots never reads; its presence (reserved-looking value or not)
+# must not trip validation.
+root="$(plant_scope with-reserved '{"extensions": {"core": {"source_dir": "/x"}}, "version": 1, "verification_scope": {"tree_roots": ["."], "closing_gate": "reserved"}}')"
 out="$(verification_scope_tree_roots "$root")"; rc=$?
-assert_lines "tree_roots: RESERVED project_gates/closing_gate fields are ignored, not rejected" \
+assert_lines "tree_roots: a closing_gate sibling key present does not disturb tree_roots" \
   "." "$out" "$rc"
 
 # --- project_suite_roots ----------------------------------------------------------------------
@@ -191,6 +192,63 @@ assert_lines "closing_gate: a non-string (number) value is malformed and prints 
 root="$(plant_scope cg-non-string-obj '{"verification_scope": {"closing_gate": {"nested": true}}}')"
 out="$(verification_scope_closing_gate "$root")"; rc=$?
 assert_lines "closing_gate: a non-string (object) value is malformed and prints nothing" "" "$out" "$rc"
+
+# --- project_gates ------------------------------------------------------------------------------
+
+root="$(plant_scope pg-no-file "")"
+out="$(verification_scope_project_gates "$root")"; rc=$?
+assert_lines "project_gates: absent file defaults to empty output" "" "$out" "$rc"
+
+root="$(plant_scope pg-undeclared '{"verification_scope": {"tree_roots": ["."]}}')"
+out="$(verification_scope_project_gates "$root")"; rc=$?
+assert_lines "project_gates: key absent on an otherwise-populated object defaults to empty output" "" "$out" "$rc"
+
+root="$(plant_scope pg-legacy-reserved-string '{"verification_scope": {"project_gates": "reserved"}}')"
+out="$(verification_scope_project_gates "$root")"; rc=$?
+assert_lines "project_gates: legacy reserved-string placeholder yields empty output, no crash" "" "$out" "$rc"
+
+root="$(plant_scope pg-empty-array '{"verification_scope": {"project_gates": []}}')"
+out="$(verification_scope_project_gates "$root")"; rc=$?
+assert_lines "project_gates: declared-but-empty array defaults to empty output" "" "$out" "$rc"
+
+root="$(plant_scope pg-two-entries '{"verification_scope": {"project_gates": [
+  {"name": "lean-build", "command": "lake build", "input_corpus": ["FormalSystem"], "accepts_paths": false},
+  {"name": "typst-sync", "command": "bash scripts/typst-sync-check.sh", "input_corpus": ["typst"], "accepts_paths": true}
+]}}')"
+out="$(verification_scope_project_gates "$root")"; rc=$?
+assert_lines "project_gates: well-formed two-entry array is emitted in full, in declaration order" \
+  '{"name":"lean-build","command":"lake build","input_corpus":["FormalSystem"],"accepts_paths":false}
+{"name":"typst-sync","command":"bash scripts/typst-sync-check.sh","input_corpus":["typst"],"accepts_paths":true}' \
+  "$out" "$rc"
+
+root="$(plant_scope pg-malformed-beside-good '{"verification_scope": {"project_gates": [
+  {"name": "", "command": "lake build", "input_corpus": ["FormalSystem"]},
+  {"name": "no-corpus", "command": "lake build"},
+  {"name": "empty-corpus", "command": "lake build", "input_corpus": []},
+  {"name": "bad-corpus-member", "command": "lake build", "input_corpus": ["x", 7]},
+  "not-an-object",
+  {"name": "typst-sync", "command": "bash scripts/typst-sync-check.sh", "input_corpus": ["typst"]}
+]}}')"
+out="$(verification_scope_project_gates "$root")"; rc=$?
+assert_lines "project_gates: malformed entries are dropped; the well-formed sibling is kept" \
+  '{"name":"typst-sync","command":"bash scripts/typst-sync-check.sh","input_corpus":["typst"],"accepts_paths":false}' \
+  "$out" "$rc"
+
+root="$(plant_scope pg-accepts-paths-default '{"verification_scope": {"project_gates": [
+  {"name": "no-flag", "command": "lake build", "input_corpus": ["FormalSystem"]},
+  {"name": "false-flag", "command": "lake build", "input_corpus": ["FormalSystem"], "accepts_paths": false},
+  {"name": "non-bool-flag", "command": "lake build", "input_corpus": ["FormalSystem"], "accepts_paths": "yes"}
+]}}')"
+out="$(verification_scope_project_gates "$root")"; rc=$?
+assert_lines "project_gates: accepts_paths absent, false, or non-boolean all normalize to false" \
+  '{"name":"no-flag","command":"lake build","input_corpus":["FormalSystem"],"accepts_paths":false}
+{"name":"false-flag","command":"lake build","input_corpus":["FormalSystem"],"accepts_paths":false}
+{"name":"non-bool-flag","command":"lake build","input_corpus":["FormalSystem"],"accepts_paths":false}' \
+  "$out" "$rc"
+
+root="$(plant_scope pg-not-an-array '{"verification_scope": {"project_gates": {"name": "lake build"}}}')"
+out="$(verification_scope_project_gates "$root")"; rc=$?
+assert_lines "project_gates: an object (not an array) value defaults to empty output" "" "$out" "$rc"
 
 # --- sourcing posture -------------------------------------------------------------------------
 # The header commits to setting NO shell options in the caller. A regression here silently

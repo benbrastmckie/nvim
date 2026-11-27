@@ -132,17 +132,27 @@ recorded trigger to promote it to `scripts/lib/`.
       "command": "<a single shell command string>",
       "compose": "union"
     },
-    "project_gates": "<reserved for the project-sources record>",
-    "closing_gate": "<reserved for the orchestration-close record>"
+    "project_gates": [
+      {
+        "name": "<short identifier>",
+        "command": "<a single shell command string>",
+        "input_corpus": ["<repo-root-relative path prefix>", "..."],
+        "accepts_paths": false
+      },
+      "..."
+    ],
+    "closing_gate": "<a single shell command string emitting ^FINDING -prefixed lines, or omitted>"
   }
 }
 ```
 
 One object, one key, read by `scripts/lib/verification-scope-lib.sh`
 (`verification_scope_tree_roots` / `verification_scope_project_suite_roots` /
-`verification_scope_resolver_command` / `verification_scope_resolver_compose`) and consumed by
+`verification_scope_resolver_command` / `verification_scope_resolver_compose` /
+`verification_scope_closing_gate` / `verification_scope_project_gates`) and consumed by
 `scripts/verify-touched.sh`, `scripts/lib/suite-resolver-lib.sh`, `scripts/validate-artifact.sh`,
-and `scripts/report-suite-coverage.sh`.
+`scripts/report-suite-coverage.sh`, `scripts/orchestrate-batch-gate.sh`, and
+`scripts/orchestrate-build-dispatch.sh`.
 
 - `tree_roots` (array of strings, optional) — the repository tree(s) a touched-path scoped run
   covers (a consumer repository running a copied `.claude/` tree under several deploy roots, or
@@ -176,15 +186,40 @@ and `scripts/report-suite-coverage.sh`.
   below for the field's own resolution, including the one deliberate loud-failure exception to
   this surface's fail-open posture (a declared-but-unusable command never reads as a clean,
   empty result).
-- `project_gates` — a RESERVED field name on this same object, for the project-sources narrowing
-  record (see "Decisions Settled" below). `verification-scope-lib.sh` does not read or validate
-  it; it is named here so that record adds a field to this one object rather than declaring a
-  second, competing top-level key.
+- `project_gates` (array of objects, optional) — the consumer repository's OWN declared
+  project-specific gates (a Lean build, a typst sync check, a module-invariant lint -- anything
+  outside the deploy tree's own shell suites), resolved as a third narrowing form by the composed
+  `## Batch Gate Deferral` directive (`scripts/orchestrate-build-dispatch.sh`) alongside
+  `verify-touched.sh` and `verify-deploy.sh --only-gate`. Repository-specific gate names are
+  never hardcoded into this agent system; a repository that wants one declares it here. Each
+  entry:
+  - `name` (non-empty string, required) — a short identifier the directive names in its emitted
+    prose.
+  - `command` (non-empty string, required) — a single shell command invoked from the repository
+    root.
+  - `input_corpus` (array of non-empty strings, required, non-empty) — repo-root-relative path
+    prefixes this gate covers, the same field shape `scripts/gate-registry.data` already uses for
+    its own rows. The directive uses this to tell a reader whether the entry reaches what a phase
+    touched.
+  - `accepts_paths` (boolean, optional, default `false`) — whether `command` takes explicit
+    touched-path arguments appended. An entry with `accepts_paths: true` is named with the
+    instruction to append the phase's own touched paths; one without is named with the
+    instruction to run `command` DETACHED under a bounded `kill -0` wait
+    (`context/patterns/bounded-build-waiter.md`), never as a bare foreground call a dispatch's
+    own tool-call ceiling can abandon mid-run.
+  A malformed entry (wrong type, missing or empty `name`/`command`/`input_corpus`, or a
+  non-string/empty member inside `input_corpus`) is dropped; its well-formed siblings are still
+  resolved. Default when the key is absent, not an array (including the legacy placeholder
+  string this field once held), or an empty array: no third narrowing form at all -- the
+  directive falls to its existing NO APPLICABLE NARROWING FORM clause (`verify-touched.sh`'s own
+  OWED-NOT-PAID classification plus the once-per-batch close), never a dead form naming a command
+  nobody declared. Read by `verification_scope_project_gates`; see "Decisions Settled" below for
+  the field's resolution.
 
 **Why one key, not three.** `.claude-extensions.json`'s hand-authored-sibling-key surface already
 hosts `derived_artifact_probes` and `coupled_generated_surfaces` above; a third concern
 (verification topology) reuses the same surface rather than adding a fourth. `project_gates` and
-`closing_gate` reserve room on `verification_scope` itself for the two adjacent records' own
+`closing_gate` both resolve on `verification_scope` itself, for the two adjacent records' own
 needs, rather than each adding its own sibling key — "not a second declaration surface" applies
 across records, not only within one.
 
@@ -200,6 +235,8 @@ across records, not only within one.
 | `resolver.command` absent | no declared backend; default backend only |
 | `resolver.compose` absent or not `union`/`replace` | `"union"` |
 | `closing_gate` absent, empty, or not a string | no declared closing gate; the caller's own default (`verify-deploy.sh`) applies |
+| `project_gates` absent, not an array (including the legacy placeholder string), or an empty array | no third narrowing form; the directive's existing NO APPLICABLE NARROWING FORM clause applies |
+| A `project_gates` entry malformed (missing/empty `name`, `command`, or `input_corpus`; a non-string/empty `input_corpus` member) | that one entry is dropped; its well-formed siblings are still resolved |
 
 A repository that declares nothing — this repository included — is byte-for-byte unaffected: the
 reader returns exactly today's one-tree, no-project-roots, default-backend-only behaviour, with
@@ -226,11 +263,25 @@ actually needed it, rather than leaving the reservation's own eventual resolutio
   `orchestrate-batch-gate.sh`'s `_bg_closing_gate_snapshot`, rather than read as a clean, empty
   result — silently treating an unusable command as "nothing found" would be worse than a loud,
   attributed failure a human can act on.
-- **`project_gates`**: still reserved, unresolved by this record. Owned by the project-sources
-  narrowing record named in "Why one key, not three" above; this record's own closing-gate
-  resolution does not touch it. A future reader resolving `project_gates` should read this
-  document's existing `project_gates`/`closing_gate` bullet in the Entry Schema above before
-  adding a second, competing declaration surface.
+- **`project_gates`**: resolved, following the `closing_gate` precedent on the same object. The
+  project-sources narrowing record (this one) is this field's consumer: the composed
+  `## Batch Gate Deferral` directive (`scripts/orchestrate-build-dispatch.sh`) resolves it via
+  `verification_scope_project_gates` and names each well-formed entry as a third narrowing form,
+  alongside `verify-touched.sh` and `verify-deploy.sh --only-gate`, when the entry's
+  `input_corpus` reaches a phase's touched files. Declining-to-supersede was considered and
+  rejected: a bare "cannot express a narrowing for this criterion" statement would add words
+  without adding a check, since `verify-touched.sh`'s own OWED-NOT-PAID classification plus the
+  once-per-batch close already give an unreachable path a durable, never-forgiven debt record.
+  Hardcoding a set of well-known project-check names (always try `lake build`, always try a
+  typst checker) directly into the composer was also considered and rejected, because it
+  reintroduces the repository-specific-names-in-core problem this record exists to avoid. Unlike
+  `closing_gate`, **no** loud-failure exception applies here: an undeclared or unmatched
+  `project_gates` entry falls to the existing OWED-NOT-PAID-plus-once-per-batch-close path, which
+  is itself never-forgiven, so there is nothing for a synthetic finding to protect against that
+  the existing fallback does not already cover. See `scripts/lib/verification-scope-lib.sh`'s
+  `verification_scope_project_gates` function for the reader and
+  `context/contracts/batch-gate-stage.md`'s "Narrowing-invocation paths are resolved, not
+  hardcoded" section for the directive's own consumption.
 
 ## The `integration_branch` Declaration
 
