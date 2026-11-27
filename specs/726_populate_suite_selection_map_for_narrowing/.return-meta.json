@@ -27,21 +27,39 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/726_populate_suite_selection_map_for_narrowing/summaries/01_populate-suite-selection-map-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["suite-resolver-lib", "grep-stratum", "probing", "false-positive", "suite-selection"]
+      "suggested_keywords": [
+        "suite-resolver-lib",
+        "grep-stratum",
+        "probing",
+        "false-positive",
+        "suite-selection"
+      ]
     },
     {
       "content": "jq, given no top-level array/comma wrapper, natively parses a stream of back-to-back JSON values from a single file in ONE invocation (jq -e . file.jsonl exits 0 for a valid multi-document JSONL file, ignores blank lines, and correctly exits non-zero if any one document is malformed) -- no need to loop per-line and spawn one jq subprocess per line. Confirmed directly: rewriting a JSONL-validation loop from one jq call per line to one jq call per file cut a test suite's wall time from ~2000ms to ~1100ms on a 65-file/378-line corpus.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/726_populate_suite_selection_map_for_narrowing/summaries/01_populate-suite-selection-map-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["jq", "jsonl", "performance", "subprocess-overhead", "test-suite"]
+      "suggested_keywords": [
+        "jq",
+        "jsonl",
+        "performance",
+        "subprocess-overhead",
+        "test-suite"
+      ]
     },
     {
       "content": "A shellcheck disable directive's explanation must NOT be on the same physical line as the directive itself (# shellcheck disable=SC2034 -- some comment fails to parse with SC1072/SC1073, 'Expected = after directive key'). Put the explanation on the comment line(s) immediately ABOVE the bare `# shellcheck disable=SCNNNN` line instead.",
       "category": "INSIGHT",
       "source_artifact": "specs/726_populate_suite_selection_map_for_narrowing/summaries/01_populate-suite-selection-map-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["shellcheck", "disable-directive", "syntax", "SC1072", "SC1073"]
+      "suggested_keywords": [
+        "shellcheck",
+        "disable-directive",
+        "syntax",
+        "SC1072",
+        "SC1073"
+      ]
     }
   ],
   "sapience_notes": [
@@ -98,8 +116,14 @@
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

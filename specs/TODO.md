@@ -812,6 +812,7 @@ Behind the three open `/slice` feature records (`slice_plan_flag_durable_divisio
 - **Dependencies**: None
 - **Research**: [726_populate_suite_selection_map_for_narrowing/reports/01_populate-suite-selection-map.md]
 - **Plan**: [726_populate_suite_selection_map_for_narrowing/plans/01_populate-suite-selection-map.md]
+- **Summary**: [726_populate_suite_selection_map_for_narrowing/summaries/01_populate-suite-selection-map-summary.md]
 
 **Description**: META TASK. Source store resolved from .claude-extensions.json: all edits land under agent-system/extensions/core/, never under .claude/** (a hand-authored file there is silently wiped by the next regeneration -- see rules/source-store-deploy-boundary.md). Re-derive source_dir per-extension from .extensions.<name>.source_dir rather than trusting any path quoted here, then REDEPLOY via deploy-headless.sh.
 

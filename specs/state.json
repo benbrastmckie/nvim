@@ -550,9 +550,15 @@
           "path": "specs/726_populate_suite_selection_map_for_narrowing/plans/01_populate-suite-selection-map.md",
           "type": "plan",
           "summary": "Six-phase plan: freeze baseline; new live-corpus artifact suite; noclass rows for artifact subpaths plus commands/*.md; data-file shape suite; suite-side reachability line; deploy and measure."
+        },
+        {
+          "path": "specs/726_populate_suite_selection_map_for_narrowing/summaries/01_populate-suite-selection-map-summary.md",
+          "type": "summary",
+          "summary": "Full before/after account: 149->95 suite narrowing, 5 new declaration rows, 2 new suites, 1 new report-suite-coverage.sh line, redeploy confirmed byte-identical, no regressions."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Populated suite-selection-map.data and suite-selection-noclass.data with honest, suite-backed rows for specs/ artifact subpaths and commands/*.md, added the two suites that make those rows non-inert, added a suite-side reachability number to report-suite-coverage.sh, and measured a 149->95-suite (~36%) narrowing of the realistic specs-only touched set after redeploying, with no regression against any previously-resolved path."
     },
     {
       "project_number": 724,
