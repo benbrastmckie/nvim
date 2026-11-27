@@ -1,0 +1,18 @@
+{
+  "status": "planned",
+  "task_number": 574,
+  "phase": "plan",
+  "session_id": "sess_1795800472_5c4f06_574",
+  "dispatch_seq": 8,
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a four-phase plan correcting the cycle-budget contract prose across six source-store files so it states the implemented mechanism: an unclamped batch-wide pool (ntasks * per_task_max_cycles, 5 base / 13 under --hard) whose eligibility gate tests the SUM of every batched task's cycle_counts. Every carried claim was re-derived live against starting commit 3623fc2 with zero corrections needed: all six clamped-formula occurrences, all four per-task-stop sites, both --hard multiplier sites, the gate expression, and MAX_TASKS=8's upstream enforcement in commands/orchestrate.md. Three of the research report's open questions are ruled on in the plan's Decisions section: the naming spread is settled by a canonical-names synonym block rather than a corpus-wide rename, and both the orchestrate-cycle-plan.sh comment citation and batch-admit-schema.md are excluded. validate-artifact.sh passes with 0 warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/plans/01_shared-pool-cycle-budget-docs.md",
+      "summary": "Four-phase plan: canonical-names anchor plus orchestrate-state-machine.md corrections; user-guide.md and commands/orchestrate.md; the task-lock/reap triad comments; residue sweep, no-behavior-change confirmation, and redeploy."
+    }
+  ]
+}
