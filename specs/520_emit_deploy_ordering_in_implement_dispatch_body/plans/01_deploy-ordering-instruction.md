@@ -1,7 +1,7 @@
 # Implementation Plan: Task #520
 
 - **Task**: 520 - Emit deploy-ordering instruction in implement dispatch body
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: None blocking. Non-blocking file-territory overlap on
   `orchestrate-build-dispatch.sh` with open tasks 360, 435, 449, 450, 487 (recorded at the

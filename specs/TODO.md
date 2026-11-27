@@ -13,10 +13,10 @@ next_project_number: 740
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,520,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,574,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,479,481,523,533,540,544,546,552,565,583,588,590,594,605,609,613,630,664,694,717,719,723,728,731 | 383,390,399,410,431,438,453,509,511,512,520,530,539,542,556,563,570,574,577,586,593,629,704,706,718,730,736 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,473,480,492,501,513,518,561,576,592,595,674,720,724,729,738 | 439,472,479,491,533,539,552,565,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
-| 4 | 524,571,581,596,641,688,721,733,735,739 | 454,492,501,518,561,577,580,595,720,724,738 | core-agent-system, neovim, orchestrator, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,521,522,525,529,530,539,542,545,550,556,559,560,563,565,566,570,574,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,472,474,479,481,523,533,540,544,546,552,583,588,590,592,594,605,609,613,630,664,694,717,719,723,728,731,738 | 383,390,399,410,431,438,453,509,511,512,530,539,542,556,563,565,570,574,577,586,593,629,704,706,718,730,736 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,473,480,492,501,513,518,561,576,595,674,720,724,729,739 | 439,472,479,491,533,539,552,594,664,719,723,728,738 | core-agent-system, extensions, neovim, ... |
+| 4 | 524,571,581,596,641,688,721,733,735 | 454,492,501,518,561,577,580,595,720,724 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722,725 | 524,581,641,721,733 | core-agent-system, neovim, agent-system |
 | 6 | 548,727 | 536,725 | core-agent-system, agent-system |
 | 7 | 553,598 | 548 | agent-system |
@@ -42,10 +42,9 @@ next_project_number: 740
         └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-520 [IMPLEMENTING] — Emit deploy ordering in implement dispatch body
-  └─ 565 [RESEARCHED] — Resolve archived prior-art paths when composing dispatch and...
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
 525 [NOT STARTED] — Repair the always-failing extensions-directory fallback in...
+565 [RESEARCHED] — Resolve archived prior-art paths when composing dispatch and...
 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 574 [PLANNED] — Correct the cycle-budget contract to state shared-pool...
   └─ 613 [PLANNED] — Make session liveness distinguish a dead same-process session...
@@ -7676,12 +7675,13 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 ---
 
 ### 520. Emit deploy ordering in implement dispatch body
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [520_emit_deploy_ordering_in_implement_dispatch_body/reports/01_deploy-ordering-instruction.md]
 - **Plan**: [520_emit_deploy_ordering_in_implement_dispatch_body/plans/01_deploy-ordering-instruction.md]
+- **Summary**: [520_emit_deploy_ordering_in_implement_dispatch_body/summaries/01_deploy-ordering-instruction-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

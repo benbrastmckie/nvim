@@ -21,7 +21,13 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/520_emit_deploy_ordering_in_implement_dispatch_body/summaries/01_deploy-ordering-instruction-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["hash-stability-test", "dispatch-seq-strip-regex", "numeric-seq-values", "test-harness-reuse", "cycle_plan_dispatch_hash"]
+      "suggested_keywords": [
+        "hash-stability-test",
+        "dispatch-seq-strip-regex",
+        "numeric-seq-values",
+        "test-harness-reuse",
+        "cycle_plan_dispatch_hash"
+      ]
     }
   ],
   "sapience_notes": [
@@ -76,7 +82,11 @@
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }
