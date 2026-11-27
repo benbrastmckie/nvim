@@ -1,12 +1,105 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 38,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/726_populate_suite_selection_map_for_narrowing/summaries/01_populate-suite-selection-map-summary.md",
+      "summary": "All 6 phases completed: two new suites (live-corpus artifact check, static data-shape check), 5 new declaration rows, a suite-side reachability line, redeployed, with the realistic specs-only touched set narrowed from 149 to 95 suites and zero regressions."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Populated suite-selection-map.data and suite-selection-noclass.data with honest, suite-backed rows for specs/ artifact subpaths and commands/*.md, added the two suites that make those rows non-inert, added a suite-side reachability number to report-suite-coverage.sh, and measured a 149->95-suite (~36%) narrowing of the realistic specs-only touched set after redeploying, with no regression against any previously-resolved path."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/report-suite-coverage.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
+    "agent-system/extensions/core/scripts/tests/suite-selection-noclass.data",
+    "agent-system/extensions/core/scripts/tests/test-specs-artifact-corpus.sh",
+    "agent-system/extensions/core/scripts/tests/test-suite-selection-data-shape.sh",
+    "specs/726_populate_suite_selection_map_for_narrowing/records/suite-selection-baseline.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When probing scripts/lib/suite-resolver-lib.sh's suite_resolver_resolve with a representative path for a glob row (e.g. to confirm a specs/*/reports/* class is genuinely UNRESOLVED before adding a noclass row), always use a REAL, existing file -- never a synthetic placeholder basename like '01_x.md'. The default backend's grep stratum matches on literal basename text appearing anywhere in any suite's source, and a generic placeholder name can coincidentally collide with example/fixture text in an unrelated suite, producing a false SELECT that looks like the path already resolves when it does not.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/726_populate_suite_selection_map_for_narrowing/summaries/01_populate-suite-selection-map-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["suite-resolver-lib", "grep-stratum", "probing", "false-positive", "suite-selection"]
+    },
+    {
+      "content": "jq, given no top-level array/comma wrapper, natively parses a stream of back-to-back JSON values from a single file in ONE invocation (jq -e . file.jsonl exits 0 for a valid multi-document JSONL file, ignores blank lines, and correctly exits non-zero if any one document is malformed) -- no need to loop per-line and spawn one jq subprocess per line. Confirmed directly: rewriting a JSONL-validation loop from one jq call per line to one jq call per file cut a test suite's wall time from ~2000ms to ~1100ms on a 65-file/378-line corpus.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/726_populate_suite_selection_map_for_narrowing/summaries/01_populate-suite-selection-map-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["jq", "jsonl", "performance", "subprocess-overhead", "test-suite"]
+    },
+    {
+      "content": "A shellcheck disable directive's explanation must NOT be on the same physical line as the directive itself (# shellcheck disable=SC2034 -- some comment fails to parse with SC1072/SC1073, 'Expected = after directive key'). Put the explanation on the comment line(s) immediately ABOVE the bare `# shellcheck disable=SCNNNN` line instead.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/726_populate_suite_selection_map_for_narrowing/summaries/01_populate-suite-selection-map-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["shellcheck", "disable-directive", "syntax", "SC1072", "SC1073"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "verify-touched.sh / run-all.sh under heavy concurrent machine load",
+      "value": "A resolved --only battery of 45-98 suites that would normally take a few minutes can take 7+ hours (or hit run-all.sh's own 600-second per-suite timeout on an individually-fast suite) when several other orchestration sessions are concurrently active on the same shared machine. The same suites run standalone, individually, in well under their normal time. Prefer running the specific directly-relevant suites individually with bounded timeouts over re-running a large --only battery when the machine is under heavy concurrent load.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/726_populate_suite_selection_map_for_narrowing/progress/phase-2-progress.json"
+    },
+    {
+      "subject": "scripts/lib/suite-resolver-lib.sh's grep stratum",
+      "value": "The default resolution backend's stratum (b) is a plain grep -l -F lookup for the touched file's literal basename across every suite's source text, independent of path or directory. This means a generic/placeholder basename can coincidentally resolve SELECT purely because that literal string appears as example text inside an unrelated suite's fixture or comment -- not because any suite actually covers that file's real content. Always verify a resolution claim against the suite's own source, not just the resolver's verdict, when the path is synthetic.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/suite-resolver-lib.sh"
+    },
+    {
+      "subject": "git ls-files and intent-to-add",
+      "value": "scripts/sync-manifest-scripts.sh (and likely other tooling built on `git ls-files`) does not see a brand-new file until it is at least `git add -N`'d (intent-to-add). A freshly Write-created file that is still fully untracked will be silently absent from any check that enumerates via `git ls-files`, even though it exists on disk and even though --check correctly reports zero drift (comparing two empty/absent sets). `git add -N` makes the file visible to such tooling without staging its content.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/sync-manifest-scripts.sh"
+    },
+    {
+      "subject": "Phase ordering for a plan that both populates suite-selection data AND redeploys",
+      "value": "A suite-classification.data/suite-cost-hints.txt/manifest.json edit made in the source store, before a redeploy phase runs, will correctly resolve via verify-touched.sh to suites that exercise deploy-vs-source drift (e.g. a gate3 content-drift check or a suite that runs a real verify-deploy.sh pass) -- and those suites will correctly FAIL, because the deployed tree genuinely does not yet match the source store. This is expected and by design when the plan defers deployment to a later phase; it should not be read as a defect in the earlier phase's edits.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "specs/726_populate_suite_selection_map_for_narrowing/plans/01_populate-suite-selection-map.md"
+    },
+    {
+      "subject": "suite-selection-noclass.data's empty-lints-field hazard",
+      "value": "An empty middle field in scripts/tests/suite-selection-noclass.data is mechanically INERT, not a valid zero-suite declaration: _umf_noclass_lookup returns the empty string verbatim and unmapped_fallback_classify's `[ -n ... ]` test then falls the path through to OWED exactly as if no row existed at all. A row intended to declare 'this path class affects no suite's outcome' cannot be expressed today -- it requires a real suite that genuinely reads the class. scripts/verify-touched.sh's own preflight does NOT catch this condition (an empty middle field still parses as exactly three TAB-separated fields).",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh"
+    },
+    {
+      "subject": "suite-cost-hints.txt's stale-row population mismatch",
+      "value": "scripts/tests/suite-cost-hints.txt (156 non-comment rows measured) contains rows for suites belonging to extensions not currently loaded in a given deploy (e.g. lean/literature/books/approve/zotero/typst suites absent when those extensions aren't active). suite_selection_by_cost_class's free/moderate/slow buckets are computed from the hints file's rows directly, without checking the named suite actually exists on disk -- so free+moderate+slow can legitimately exceed the number of suites those buckets' names would suggest are discovered, while the separate 'unknown' bucket correctly computes only against genuinely discovered suites. This is pre-existing behavior, not a defect introduced by any one task.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/lib/suite-selection-lib.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
     "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "phases_completed": 6,
     "phases_total": 6
   }
 }
