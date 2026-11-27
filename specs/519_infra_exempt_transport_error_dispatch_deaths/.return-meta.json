@@ -1,10 +1,111 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 13,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/519_infra_exempt_transport_error_dispatch_deaths/summaries/01_transport-error-infra-exempt-defer-summary.md",
+      "summary": "Widened the infra-exemption condition with one measured disjunct, pinned it and both hard-constraint boundaries with three fixtures, narrowed the two context docs, and redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Widened orchestrate-cycle-postflight.sh's infra-exemption to also exempt a transport-killed dispatch whose .return-meta.json already carries status=in_progress with no stall/strand corroboration, pinned the new behavior and both hard-constraint boundaries with three new suite fixtures (392 passed / 0 failed, up from 389), narrowed infra-failure-discrimination.md and extended system-defect-discrimination.md's registry, and redeployed the change into the deployed .claude/ tree."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/context/patterns/infra-failure-discrimination.md",
+    "agent-system/extensions/core/context/patterns/system-defect-discrimination.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "orchestrate-cycle-postflight.sh runs 'set -uo pipefail', and its RECOVERY_DECLINED corroboration variables (rd_stall_corroborated, rd_strand_corroborated, etc.) are assigned ONLY inside one case arm nested under 'handoff absent' + 'handoff_expected=true'. Any new condition that needs to consume them at a structurally-later site (e.g. the infra-exemption check further down) must route through a boolean pre-initialized 'false' at a point that dominates both the assignment site and the read site -- never a direct rd_* read or a '${var:-default}' papering-over, since the latter silently defaults to charging the cycle instead of raising a real unbound-variable error if the dominance is ever broken by a future edit.",
+      "category": "PATTERN",
+      "source_artifact": "specs/519_infra_exempt_transport_error_dispatch_deaths/summaries/01_transport-error-infra-exempt-defer-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "orchestrate-cycle-postflight",
+        "set -u",
+        "variable-dominance",
+        "infra-exemption",
+        "RECOVERY_DECLINED"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's OWED-NOT-PAID fallback (--cost-class free) is the correct discharge for a touched doc/context file with no mapped test suite: pass --task-dir so the OWED classification is durably recorded to records/full-sweep-owed.jsonl for the once-per-batch close, rather than silently skipping it or escalating to an unscoped full gate sweep (which queues behind specs/.gate-lock and stalls every sibling dispatch in a multi-task batch).",
+      "category": "PATTERN",
+      "source_artifact": "specs/519_infra_exempt_transport_error_dispatch_deaths/summaries/01_transport-error-infra-exempt-defer-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "OWED-NOT-PAID",
+        "batch-gate-deferral",
+        "full-sweep-owed"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-postflight.sh infra-exemption",
+      "predicate": "decision is",
+      "value": "Widened to also exempt decline_reason=STATUS_IN_PROGRESS with transport_error=true and neither record-time stall nor strand corroboration, keyed by a new rd_transport_recoverable boolean ORed into the meta_touched=false disjunct; transport_error stays the sole outer AND term, unweakened, so a genuinely-stalled dispatch (transport_error=false) is never exempted by this alone.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "orchestrate-cycle-postflight.sh set -uo pipefail constraint",
+      "predicate": "finding is",
+      "value": "The RECOVERY_DECLINED arm's rd_stall_corroborated/rd_strand_corroborated/etc. variables are assigned only inside one case arm nested under handoff-absent + handoff_expected=true. Reading any rd_* variable at a structurally later site without a dominating pre-initialization is a hard unbound-variable abort under set -u, not a silently-false read -- the single most load-bearing implementation constraint when widening this script's conditions.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "test-orchestrate-cycle-postflight.sh baseline",
+      "predicate": "finding is",
+      "value": "Measured 389 passed / 0 failed at the starting commit before this task's edits; after adding three fixtures pinning the new exemption and both hard-constraint boundaries, rose to 392 passed / 0 failed. A non-vacuousness negative check (temporarily reverting the condition widening) confirmed the new fixture actually exercises the new code rather than passing vacuously -- it failed as expected while the two boundary fixtures still passed.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "deploy-headless.sh exit semantics",
+      "predicate": "correction is",
+      "value": "A non-zero exit (RESULT=landed_verify_red) does not mean the redeploy itself failed -- it means the file copy landed but the inline full verify-deploy.sh call found unrelated red findings elsewhere in the tree. Confirmed the deployed copy byte-matched the source store on every changed line despite the non-zero exit.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "verify-touched.sh OWED-NOT-PAID discharge",
+      "predicate": "finding is",
+      "value": "A touched path with no mapped suite and no matching class (e.g. a context/patterns/*.md doc) runs the declared --cost-class free fallback set and, when --task-dir is passed, durably records the OWED classification to <task_dir>/records/full-sweep-owed.jsonl for the once-per-batch close to discharge later -- this is the sanctioned narrow-invocation path under a multi-task batch, never an unscoped full gate sweep.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "repo-wide gate state at this measurement",
+      "predicate": "finding is",
+      "value": "lint-dead-command-recommendations.sh reported 99 pre-existing violations across 30 files, and check-task-references.sh found one unexempted citation in an untracked root-level .return-meta.json -- both pre-existing, unrelated to this task's four touched files, and surfaced only because deploy-headless.sh's inline verify-deploy.sh runs the full battery on every redeploy regardless of which task triggered it.",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  }
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

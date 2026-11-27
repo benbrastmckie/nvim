@@ -7757,6 +7757,7 @@ weigh that precedent before committing to in-body emission here.
 - **Dependencies**: None
 - **Research**: [519_infra_exempt_transport_error_dispatch_deaths/reports/01_transport-error-infra-exemption.md]
 - **Plan**: [519_infra_exempt_transport_error_dispatch_deaths/plans/01_transport-error-infra-exempt-defer.md]
+- **Summary**: [519_infra_exempt_transport_error_dispatch_deaths/summaries/01_transport-error-infra-exempt-defer-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

@@ -1,15 +1,15 @@
 {
-  "status": "planned",
-  "dispatch_seq": 9,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 13,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a 4-phase plan adjudicating the transport-death decline in favor of the postflight side: widen orchestrate-cycle-postflight.sh's infra-exemption by one measured disjunct, pin it plus both hard-constraint boundaries with three suite fixtures, narrow the recorded accepted-false-negative paragraph and register the third recoverable-failure kind, then redeploy. The research report's cited lines, variable scopes, and three named closed records were re-verified against live source and all hold. Two plan-time additions matter: the script runs 'set -uo pipefail', so the report's direct rd_stall_corroborated/rd_strand_corroborated read at the exemption site would abort postflight -- the plan routes the conjunction through one pre-initialized boolean instead; and the postflight suite measured 389 passed / 0 failed at starting commit 3623fc246, so absolute verification criteria are permitted.",
+  "summary": "Widened orchestrate-cycle-postflight.sh's infra-exemption to also exempt a transport-killed dispatch whose .return-meta.json already carries status=in_progress with no record-time stall/strand corroboration (verdict=defer, uncharged), keeping transport_error as the sole outer AND term unweakened. Pinned the new behavior and both hard-constraint boundaries with three new suite fixtures (392 passed / 0 failed, up from the 389 baseline), with a non-vacuousness negative check confirming the new fixture is not vacuous. Narrowed infra-failure-discrimination.md's accepted-false-negative paragraph and extended system-defect-discrimination.md's registry row for the third recoverable-failure kind. Redeployed via deploy-headless.sh; the deployed copy was confirmed byte-identical to the source store on every changed line, and the postflight suite re-ran green post-redeploy.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/519_infra_exempt_transport_error_dispatch_deaths/plans/01_transport-error-infra-exempt-defer.md",
-      "summary": "4-phase postflight-side plan: widen the infra-exemption disjunct, add three boundary fixtures, narrow the two context records, redeploy."
+      "type": "summary",
+      "path": "specs/519_infra_exempt_transport_error_dispatch_deaths/summaries/01_transport-error-infra-exempt-defer-summary.md",
+      "summary": "Widened the infra-exemption condition with one measured disjunct, pinned it and both hard-constraint boundaries with three fixtures, narrowed the two context docs, and redeployed."
     }
   ]
 }
