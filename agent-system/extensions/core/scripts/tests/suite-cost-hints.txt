@@ -170,3 +170,4 @@ test-gate3-strict-equivalence.sh,1242
 test-gate3-parallel-equivalence.sh,2093
 test-specs-artifact-corpus.sh,1200
 test-suite-selection-data-shape.sh,650
+test-task-lookup-lib.sh,48

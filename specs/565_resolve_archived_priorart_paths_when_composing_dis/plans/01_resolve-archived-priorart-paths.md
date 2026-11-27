@@ -278,40 +278,40 @@ relying on it; the hypothesis is this plan's, not a measured fact at implement t
 
 ---
 
-### Phase 2: Dedicated unit suite plus its two registry rows [NOT STARTED]
+### Phase 2: Dedicated unit suite plus its two registry rows [COMPLETED]
 
 **Goal**: The four VERIFY fixtures, and the three further shapes this plan identified, are pinned
 by a direct-source unit suite that gate 8 discovers and classifies.
 
 **Tasks**:
-- [ ] Create `agent-system/extensions/core/scripts/tests/test-task-lookup-lib.sh` on
+- [x] Create `agent-system/extensions/core/scripts/tests/test-task-lookup-lib.sh` on
       `test-common-lib.sh`'s structural model: `source "$SCRIPT_DIR/../lib/common.sh"` and call
       `common_test_pass`/`common_test_fail`/`common_test_info` (harness shape (b) —
       `lint-test-harness-adoption.sh` flags a bare `pass`/`fail`/`info` call with neither a local
       definition nor a `lib/common.sh` source). `mktemp -d` workdir with a `trap ... EXIT`
       cleanup; exit 0 all-pass / 1 any-fail / 2 environment error.
-- [ ] Build one fixture repo root holding both an active task directory
+- [x] Build one fixture repo root holding both an active task directory
       (`specs/{NNN}_{slug}/reports/01_x.md`) and an archived one
       (`specs/archive/{MMM}_{slug}/reports/01_y.md`).
-- [ ] Fixture (a): a literal `specs/{MMM}_{slug}/reports/01_y.md` whose task is archived resolves
+- [x] Fixture (a): a literal `specs/{MMM}_{slug}/reports/01_y.md` whose task is archived resolves
       to `specs/archive/{MMM}_{slug}/reports/01_y.md`.
-- [ ] Fixture (b): an active task's path resolves unchanged, byte-identical.
-- [ ] Fixture (c): an unresolvable path (a number matching no task on either side, and separately
+- [x] Fixture (b): an active task's path resolves unchanged, byte-identical. *(completed)*
+- [x] Fixture (c): an unresolvable path (a number matching no task on either side, and separately
       a string that is not a `specs/` path at all) returns nonzero with empty stdout, and through
       `task_lookup_resolve_text` carries the marker.
-- [ ] Fixture (d): a path whose DIRECTORY half resolves but whose trailing segments do not exist
+- [x] Fixture (d): a path whose DIRECTORY half resolves but whose trailing segments do not exist
       under either location is still reported unresolved, never silently half-resolved.
-- [ ] Fixture (e): a cross-repo absolute citation (an absolute path whose prefix is not the
+- [x] Fixture (e): a cross-repo absolute citation (an absolute path whose prefix is not the
       fixture's `repo_root`) is left verbatim and unmarked.
-- [ ] Fixture (f): a match embedded in an absolute path UNDER `repo_root` keeps its absolute
+- [x] Fixture (f): a match embedded in an absolute path UNDER `repo_root` keeps its absolute
       prefix and gets the archive-resolved tail.
-- [ ] Fixture (g): multi-match text with one resolvable and one unresolvable citation resolves
+- [x] Fixture (g): multi-match text with one resolvable and one unresolvable citation resolves
       the first and marks only the second; and re-running the pass over already-marked text adds
       no second marker.
-- [ ] Add one row to `agent-system/extensions/core/scripts/tests/suite-classification.data`:
+- [x] Add one row to `agent-system/extensions/core/scripts/tests/suite-classification.data`:
       `test-task-lookup-lib.sh<TAB>unit<TAB><reason>`. This is commit-blocking, not advisory —
       see the Risks table.
-- [ ] Measure the new suite's wall time and append one `basename,wall_ms` row to
+- [x] Measure the new suite's wall time and append one `basename,wall_ms` row to
       `agent-system/extensions/core/scripts/tests/suite-cost-hints.txt`. Append one row only; do
       NOT re-run `measure-gate-costs.sh --regen-hints`, which would re-measure all 172 rows of an
       advisory-only file whose missing row produces a gate 8 `[COST-DRIFT]` WARN-FINDING rather

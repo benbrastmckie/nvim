@@ -225,6 +225,7 @@ test-suite-selection-data-shape.sh	unit	-
 test-sweep-invalidated-claims.sh	unit	-
 test-system-defect-record-signal-b.sh	unit	-
 test-task-landing-verify.sh	unit	-
+test-task-lookup-lib.sh	unit	-
 test-task-lock-liveness.sh	unit	-
 test-task-lock-queue.sh	unit	-
 test-task-reference-patterns-lib.sh	unit	-
