@@ -18,6 +18,20 @@ rule, and the deduplication rule. It defines no recorder script, wires no detect
 changes no command — those are downstream work that must encode, not re-derive, the answers
 below.
 
+**Out of scope, named here to prevent a plausible misclassification**:
+`scripts/task-landing-verify.sh`'s V4 blob-equality check is a different mechanism from every
+detector in the registry below, and a V4 refusal is not itself evidence of a Signal A violation.
+V4 refuses when a commit outside a task's own attribution — most often a concurrent sibling task,
+on a shared, non-isolated working tree, doing its own legitimate work — changes a path the task
+also touched, after that task's end commit. The usual concrete shape is two tasks' commits both
+landing in a shared, auto-generated bookkeeping file (an extension's `index-entries.json`, kept
+in sync by `generate-context-line-counts.sh`): the refusal names a real path divergence, but the
+divergence is ordinary territory overlap on generated metadata, not a bug in an agent definition,
+skill, hook, or script. Confirm by re-running that generator in `--check` mode against the whole
+extension; a clean report (no mismatch, no null, no missing source) means there is no content
+drift left to reconcile, and the refusal should be treated as the expected cost of concurrent,
+non-isolated batches rather than recorded as any instance in the registry below.
+
 ## The motivating case
 
 An autonomous run dispatched a research agent for two tasks. Both produced correct, fully

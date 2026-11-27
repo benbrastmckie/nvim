@@ -1094,7 +1094,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Discriminating an agent-system defect from ordinary task-work failure via a two-signal (schema violation + source-store attribution) predicate, plus the detection-point registry, recursion guard, dedup rule, the record-after-recovery principle, the Signal B call-site pairing requirement, and the live-cycle acceptance-criterion decision",
-      "line_count": 620,
+      "line_count": 634,
       "keywords": [
         "patterns",
         "orchestrate",
