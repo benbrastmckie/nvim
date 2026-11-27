@@ -301,24 +301,24 @@ rather than extending the fixture harness, and report which fallback was taken.
 
 ---
 
-### Phase 3: Bring the two doc passages asserting the old predicate into agreement [NOT STARTED]
+### Phase 3: Bring the two doc passages asserting the old predicate into agreement [COMPLETED]
 
 **Goal**: no doc states the superseded predicate as a current fact.
 
 **Tasks**:
 
-- [ ] Re-read both files immediately before editing (`orchestrate-state-machine.md` is also in a
+- [x] Re-read both files immediately before editing (`orchestrate-state-machine.md` is also in a
       concurrently planning sibling's declared `file_scope`); if a foreign uncommitted
       modification or foreign commit is present in either, stop and report it per the territory
       contract rather than proceeding.
-- [ ] In `context/patterns/batch-orchestration-guardrails.md`, correct the "Relationship to the
+- [x] In `context/patterns/batch-orchestration-guardrails.md`, correct the "Relationship to the
       existing convergence guard" paragraph: it currently says the guard watches only the
       self-modifying case and that "the guard's trigger condition is unchanged". Restate it as
       what the guard now does — compares the cycle's emitted dispatch set, so it covers every
       zero-dispatch cause, not only the self-modifying one — while preserving the paragraph's
       actual point, that the forward-progress invariant is a separate, independently detected
       legibility requirement layered on top rather than a widening of the guard.
-- [ ] In `docs/architecture/orchestrate-state-machine.md`, correct the
+- [x] In `docs/architecture/orchestrate-state-machine.md`, correct the
       `consecutive_no_dispatch_cycles` field semantics in the invocation-scoped field list: it
       currently reads "increments on any cycle where `eligible_tasks` was non-empty but the
       self-modification gate deferred every member of it". Restate as: increments on any cycle
@@ -327,8 +327,8 @@ rather than extending the fixture harness, and report which fallback was taken.
       mismatch, identical-dispatch halt, or H1 refusal — and resets to 0 on any cycle emitting at
       least one. Note that an aux-only composition counts as zero, consistent with the
       `plan_cache` write guard.
-- [ ] Keep both edits to the passages named above; do not restructure surrounding sections.
-- [ ] No task-number references and no record-versioning language ("previously", "no longer",
+- [x] Keep both edits to the passages named above; do not restructure surrounding sections.
+- [x] No task-number references and no record-versioning language ("previously", "no longer",
       "v2", "supersedes") in either file — both land under `agent-system/**`. State the current
       design only.
 

@@ -1873,12 +1873,15 @@ deferral all count identically.
    against its own static, single-pass admission analysis.
 
 **Relationship to the existing convergence guard**: the `consecutive_no_dispatch_cycles` guard
-prevents ONE specific non-convergence mode — a mutually-colliding self-modifying set spinning to
-the cycle cap. The forward-progress invariant is the GENERAL outcome-legibility requirement
-covering every cause, including `file_scope_collision` (both scopes) and out-of-batch unmet
-predecessors, not only the self-modifying case the guard watches. This is a legibility requirement
-layered on top of the guard, not a widening of it: the guard's trigger condition is unchanged, and
-the invariant is detected independently, at loop exit, regardless of whether the guard ever fired.
+compares the cycle's actually-emitted dispatch set (evaluated at each of the two terminal emit
+sites, after every admission, acquire, build, identity, identical-dispatch, and H1 exclusion has
+had its say), so it covers every zero-dispatch cause — a mutually-colliding self-modifying set
+spinning to the cycle cap, an acquire-time lock conflict, a build failure, and the rest — not
+only the self-modifying case. The forward-progress invariant is a separate, GENERAL
+outcome-legibility requirement covering every cause, including `file_scope_collision` (both
+scopes) and out-of-batch unmet predecessors. This is a legibility requirement layered on top of
+the guard, not a widening of it: the invariant is detected independently, at loop exit, regardless
+of whether the guard ever fired.
 
 **Empirical finding**: the predecessor narrowing of the self-modification defer (recorded above
 under "The Same-Cycle Narrowing and Its Hazard Accounting") did not shrink this requirement. The
