@@ -1,0 +1,18 @@
+{
+  "phase": 1,
+  "phase_name": "Confirm item (1) and capture pre-fix baselines",
+  "started_at": "2026-11-27T05:00:00Z",
+  "last_updated": "2026-11-27T05:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Read gate-cache-lib.sh fallback sites and confirm line numbers", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Write scratchpad helper to build deployed-only consumer repo", "status": "done", "files_touched": []},
+    {"id": 3, "description": "Baseline A: verify-deploy.sh --skip-unchanged --only-gate 1 twice", "status": "done", "files_touched": []},
+    {"id": 4, "description": "Baseline B: unmodified test-deploy-baseline-lib.sh", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Baseline C: unmodified test-gate-cache-lib.sh", "status": "done", "files_touched": []},
+    {"id": 6, "description": "Record item (1) confirmation in issue log", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

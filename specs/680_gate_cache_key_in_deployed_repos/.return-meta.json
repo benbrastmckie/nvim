@@ -1,29 +1,10 @@
 {
-  "status": "planned",
-  "dispatch_seq": 22,
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/680_gate_cache_key_in_deployed_repos/plans/01_gate-cache-deployed-layout.md",
-      "summary": "4-phase, 3-hour plan scoping real work to two test files; dispatch item (1) recorded as verified-already-satisfied rather than edited."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 33,
   "metadata": {
-    "session_id": "sess_1795724032_e67c80_680",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 3,
-    "dependency_waves": 3
-  },
-  "memory_candidates": [
-    {
-      "content": "A task description can be premised on a defect that a prior task already fixed. Task 680's dispatch asked for a .claude/scripts/... layout fallback in gate-cache-lib.sh that task 416 had already shipped (commits 95b8dfab5, 713d54675), and whose end-to-end acceptance criterion already held live. The observable symptom the description quoted (29 passed / 1 failed in test-deploy-baseline-lib.sh from a deploy-only repo) was real, but its cause was a test-fixture gap, not the named production gap: the fixture's unconditional `ln -s $REPO_ROOT/agent-system $SCRATCH/agent-system` dangles in a repo that has no source-store tree, so the production fallback had nothing to find. The generalizable planning move is to split a described defect into its symptom and its asserted cause, and re-verify the cause against live code before scoping any phase to fix it -- a plan that takes the asserted cause on faith authors a no-op diff over already-correct logic, or worse a duplicate implementation of it.",
-      "category": "PATTERN",
-      "source_artifact": "specs/680_gate_cache_key_in_deployed_repos/plans/01_gate-cache-deployed-layout.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["premise-revalidation", "already-fixed", "test-fixture-gap", "layout-fallback", "plan-scoping", "carried-figure"]
-    }
-  ]
+    "session_id": "sess_1795724032_e67c80",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

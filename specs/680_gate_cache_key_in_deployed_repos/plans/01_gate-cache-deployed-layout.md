@@ -1,7 +1,7 @@
 # Implementation Plan: Task #680
 
 - **Task**: 680 - Gate cache key in deployed repos
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/680_gate_cache_key_in_deployed_repos/reports/01_gate-cache-deployed-layout.md
@@ -127,37 +127,43 @@ no roadmap phases added.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Confirm item (1) and capture pre-fix baselines [NOT STARTED]
+### Phase 1: Confirm item (1) and capture pre-fix baselines [COMPLETED]
 
 **Goal**: Discharge dispatch item (1) as a recorded confirmation rather than an edit, and
 establish the reusable deployed-only consumer-repo probe recipe plus the three pre-fix baselines
 every later phase compares against.
 
 **Tasks**:
-- [ ] Read `agent-system/extensions/core/scripts/lib/gate-cache-lib.sh` lines 455-475, 515-532,
+- [x] Read `agent-system/extensions/core/scripts/lib/gate-cache-lib.sh` lines 455-475, 515-532,
       and 541-580. Confirm by direct reading that `gate_cache_resolve_verify_deploy`,
       `gate_cache_resolve_ref`'s `sh:` case, and `gate_cache_libdir_digest` each fall back to a
       `<root>/.claude/...` path, and that `gate_cache_target_mode` is a discriminator with no
-      fallback to add. Record the confirmed line numbers (they may have shifted).
-- [ ] Write a re-runnable scratchpad helper that builds a deployed-only consumer repo: a fresh
+      fallback to add. Record the confirmed line numbers (they may have shifted). *(completed:
+      confirmed at lines 459/461-462 (resolve_verify_deploy), 468 (target_mode discriminator, no
+      fallback), 520/522 (resolve_ref sh: case), 551/552 (libdir_digest) -- unchanged from
+      research's figures)*
+- [x] Write a re-runnable scratchpad helper that builds a deployed-only consumer repo: a fresh
       empty directory, `cp -a` of this repo's `.claude/` tree into it, `git init`, an initial
       commit, and an assertion that no `agent-system` directory exists anywhere under it. Keep
-      the helper in the session scratchpad, never in the repository.
-- [ ] Baseline A: from that scratch repo, run
+      the helper in the session scratchpad, never in the repository. *(completed)*
+- [x] Baseline A: from that scratch repo, run
       `bash .claude/scripts/verify-deploy.sh --skip-unchanged --only-gate 1 <scratch>` twice.
       Expect run 1 to write `specs/.gate-cache/gate1.json` with a real 40-character `key` (not
       `CANNOT_COMPUTE`) and run 2 to print `[SKIP-CACHED] gate1`. Record both outputs. This is
-      item (1)'s acceptance evidence.
-- [ ] Baseline B: from that scratch repo, run the **unmodified**
+      item (1)'s acceptance evidence. *(completed: key=ca42df5e8f857aadd65bcac43d3d7c570cb47d65,
+      run 2 printed `[SKIP-CACHED] gate1`)*
+- [x] Baseline B: from that scratch repo, run the **unmodified**
       `bash .claude/scripts/tests/test-deploy-baseline-lib.sh`. Expect `29 passed, 1 failed` with
       the control failure text and the `chmod: cannot access .../gate1.json` noise. Record the
-      actual counts and text.
-- [ ] Baseline C: from that scratch repo, run the unmodified
+      actual counts and text. *(completed: exactly 29 passed, 1 failed, matching quoted control
+      text and chmod noise)*
+- [x] Baseline C: from that scratch repo, run the unmodified
       `bash .claude/scripts/tests/test-gate-cache-lib.sh`. Expect `28 passed, 0 failed`. Record
-      the actual counts.
-- [ ] Record the confirmation of item (1) and any baseline divergence in the task's issue log
+      the actual counts. *(completed: exactly 28 passed, 0 failed)*
+- [x] Record the confirmation of item (1) and any baseline divergence in the task's issue log
       (`issue-record.sh`), so the "already satisfied" verdict is traceable and a changed baseline
-      does not silently reshape Phases 2-4.
+      does not silently reshape Phases 2-4. *(completed: all three baselines matched the plan's
+      carried hypotheses exactly, no divergence)*
 
 **Timing**: 0.5 hours
 
