@@ -1070,7 +1070,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Distinguishing Agent-tool transport failures from genuine orchestrate work cycles",
-      "line_count": 136,
+      "line_count": 156,
       "keywords": [
         "patterns",
         "orchestrate",
