@@ -190,7 +190,7 @@ processed_count=$(( pdf_count + djvu_count - unprocessed_count ))
 - {file2}
 ...
 
-Run `/literature --convert` to convert all, or `/literature --scan` to see details.
+Run `/literature --convert` to convert all, or bare `/literature` to see details.
 {end if}
 
 {if entry_count > 0 and md_count != entry_count}
@@ -410,7 +410,7 @@ global_index="${LITERATURE_DIR:-$HOME/Projects/Literature}/index.json"
 
 entry_count=$(jq '.entries | length' specs/literature-index.json)
 if [ "$entry_count" -eq 0 ]; then
-  echo "Sub-index is empty. Run: /literature --subindex add <doc_id>"
+  echo "Sub-index is empty. Run: /literature --index FILE to add an entry"
   exit 0
 fi
 

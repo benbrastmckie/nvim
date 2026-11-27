@@ -9,7 +9,7 @@ Full pipeline ingestion: convert PDF/DJVU to markdown, chunk hierarchically, ind
 ```bash
 if [ -z "$file" ]; then
   echo "Error: --ingest requires a path or --zotero key."
-  echo "Usage: /literature --ingest <path> | /literature --ingest --zotero <key>"
+  echo "Usage: literature-ingest.sh <path> | literature-ingest.sh --zotero <key>"
   exit 1
 fi
 ```
@@ -45,25 +45,25 @@ Where:
 The `literature-ingest.sh` script outputs a summary to stdout on completion. Relay this output to the user verbatim, then add:
 
 ```
-To search the ingested literature: /literature --search "query"
-Or use --lit flag in research/plan/implement commands to enable agent search.
+To search the ingested literature: invoke skill-literature's mode=search with "query"
+Or use the --lit flag with /orchestrate to enable agent search.
 ```
 
 ## Ingest Examples
 
 ```bash
 # Ingest a single PDF
-/literature --ingest ~/Papers/modal-logic.pdf
+literature-ingest.sh ~/Papers/modal-logic.pdf
 
 # Ingest all PDFs in a directory
-/literature --ingest ~/Papers/modal-logic/
+literature-ingest.sh ~/Papers/modal-logic/
 
 # Ingest from Zotero (requires zotero-library.json)
-/literature --ingest --zotero "BlackburnDeRijkeVenema2001"
+literature-ingest.sh --zotero "BlackburnDeRijkeVenema2001"
 
 # Ingest and skip local loading prompt
-/literature --ingest ~/Papers/modal-logic.pdf --no-local
+literature-ingest.sh ~/Papers/modal-logic.pdf --no-local
 
 # Ingest and automatically load into specs/literature/
-/literature --ingest ~/Papers/modal-logic.pdf --local
+literature-ingest.sh ~/Papers/modal-logic.pdf --local
 ```

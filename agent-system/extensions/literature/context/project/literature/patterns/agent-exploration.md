@@ -109,9 +109,10 @@ match nothing even when every individual word is present in the library.
 From a shell variable, expand unquoted (or use an array): "${TERMS[@]}".
 
 A matched Zotero entry is not yet part of the searchable corpus above — import it first via
-`/literature --search` so it becomes available to `literature-search.sh`. The two tools compose:
-`zotero-search.sh` to find candidates in the library, `/literature --search` to bring one into
-the corpus, `literature-search.sh` to search it thereafter.
+skill-literature's `mode=search` invocation so it becomes available to `literature-search.sh`.
+The two tools compose: `zotero-search.sh` to find candidates in the library, skill-literature's
+`mode=search` invocation to bring one into the corpus, `literature-search.sh` to search it
+thereafter.
 
 ## Selectivity Principle
 

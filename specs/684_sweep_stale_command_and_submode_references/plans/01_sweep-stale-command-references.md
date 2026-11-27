@@ -559,30 +559,50 @@ be exactly `deprecated/README.md:29` (exempt by absence assertion) and nothing e
 
 ---
 
-### Phase 5: Retire the `/literature --search|--scan|--task` references [NOT STARTED]
+### Phase 5: Retire the `/literature --search|--scan|--task` references [COMPLETED]
 
 **Goal**: every `/literature` reference names an invocation the command actually accepts, and the
 Zotero-search capability is cited as the skill mode that implements it rather than as a flag that
 does not exist.
 
 **Tasks**:
-- [ ] Re-derive the occurrence list; planning found 9 occurrences across 7 files, including
-      `literature/index-entries.json:745`, which the research report did not list.
-- [ ] Confirm against `literature/commands/literature.md` that the accepted set is `--rebuild`
+- [x] Re-derive the occurrence list; planning found 9 occurrences across 7 files, including
+      `literature/index-entries.json:745`, which the research report did not list. *(completed:
+      re-grepped live, confirmed 9 occurrences across the same 7 files)*
+- [x] Confirm against `literature/commands/literature.md` that the accepted set is `--rebuild`
       (`[--dry-run]`), `--validate`, `--index FILE`, `--convert [FILE]`, bare, path-like, numeric
-      and text — and that its own "Unknown flag" message enumerates the same set.
-- [ ] Rewrite `skill-literature/SKILL.md:193`'s `/literature --scan` to bare `/literature`.
-- [ ] Rewrite the `--search` references to name `skill-literature`'s `mode=search` invocation
+      and text — and that its own "Unknown flag" message enumerates the same set. *(completed)*
+- [x] Rewrite `skill-literature/SKILL.md:193`'s `/literature --scan` to bare `/literature`.
+      *(completed)*
+- [x] Rewrite the `--search` references to name `skill-literature`'s `mode=search` invocation
       rather than a slash-flag, in `agent-exploration.md` (two sites), `skill-cite/SKILL.md` (two
       sites, one inside an embedded JSON `description` string), `literature-search-mode.md`'s own
-      usage-error message, `literature-ingest-mode.md`, and `literature-agent.md`.
-- [ ] Rewrite `literature-agent.md:119`'s `/literature --task N` in the same pass — a third
-      unaccepted flag in the same class.
-- [ ] Rewrite `literature/index-entries.json:745`'s hand-authored `summary` field (only
-      `line_count` in that file is generated, so this field is directly editable).
-- [ ] Apply no fix for `/sheet --quick`: adjudicated a false positive. Confirm the widened lint
-      exempts it via the Q2 any-may-accept rule rather than by accident.
-- [ ] Record issues/wins via `issue-record.sh` as they arise.
+      usage-error message, `literature-ingest-mode.md`, and `literature-agent.md`. *(completed)*
+- [x] Rewrite `literature-agent.md:119`'s `/literature --task N` in the same pass — a third
+      unaccepted flag in the same class. *(completed: "--task N" named no real syntax at all
+      (bare `/literature N` triggers the UNRELATED Mode A Discover capability, not this
+      Search-to-Import pipeline); dropped from the sentence rather than inventing a replacement,
+      matching the `/errors --fix N` precedent)*
+- [x] Rewrite `literature/index-entries.json:745`'s hand-authored `summary` field (only
+      `line_count` in that file is generated, so this field is directly editable). *(completed)*
+- [x] Apply no fix for `/sheet --quick`: adjudicated a false positive. Confirm the widened lint
+      exempts it via the Q2 any-may-accept rule rather than by accident. *(completed: confirmed —
+      exactly one structural finding emitted for the ambiguous `/sheet` basename, zero violations)*
+- [x] Record issues/wins via `issue-record.sh` as they arise. *(completed)*
+
+**Deviation beyond the plan's named scope**: re-running the widened lint over the edited files
+surfaced two FURTHER unaccepted `/literature` flags the dispatch's M3 evidence did not name:
+`--ingest` (8 occurrences, `literature-ingest-mode.md` + `skill-literature/SKILL.md` +
+`index-entries.json:830`) and `--subindex` (1 occurrence, `skill-literature/SKILL.md:413`).
+Both are the SAME defect class this phase exists to retire (`/literature` does not parse either
+flag at all per its own argument-hint/Unknown-flag enumeration), so both are fixed here rather
+than deferred to Phase 6 as an unclassified residual: `--ingest` is repointed to
+`literature-ingest.sh` (the real script `mode=ingest` already delegates to, confirmed via
+`handle_ingest()`'s cross-reference in `literature-rebuild-mode.md` and the script's own
+`Usage:` header) by bare basename for the direct examples, and to "skill-literature's
+`mode=ingest` invocation" for the agent-facing error message, matching the `--search`
+precedent; `--subindex` (already flagged dead by the corpus's own `skill-literature/SKILL.md:447`
+annotation) is repointed to the real `--index FILE` flag that performs the same role.
 
 **Timing**: 1 hour
 
@@ -605,12 +625,15 @@ occurrence. Confirm by re-grepping `/literature --scan`, `/literature --search` 
 - `agent-system/extensions/literature/context/project/literature/patterns/literature-search-mode.md` - its own usage-error message names `mode=search`
 - `agent-system/extensions/literature/context/project/literature/patterns/literature-ingest-mode.md` - `--search` reference names `mode=search`
 - `agent-system/extensions/literature/agents/literature-agent.md` - `--search` and `--task N` references corrected
-- `agent-system/extensions/literature/index-entries.json` - hand-authored `summary` field corrected; `line_count` for the three edited context files reconciled in Phase 6
+- `agent-system/extensions/literature/index-entries.json` - hand-authored `summary` field corrected (line 745 `--search`, plus line 830 `--ingest` -- see deviation note above); `line_count` for the edited context files reconciled in Phase 6
+- `agent-system/extensions/literature/context/project/literature/patterns/literature-ingest-mode.md` - ADDITIONALLY: 7 `--ingest` occurrences repointed to `literature-ingest.sh` (deviation, see above)
+- `agent-system/extensions/literature/skills/skill-literature/SKILL.md` - ADDITIONALLY: one `--ingest` error message repointed to "skill-literature's mode=ingest invocation"; one `--subindex` occurrence repointed to the real `--index FILE` flag (deviation, see above)
 
 **Verification**:
-- `grep -rn '/literature --scan\|/literature --search\|/literature --task' agent-system/extensions`
+- `grep -rn '/literature --scan\|/literature --search\|/literature --task\|/literature --ingest\|/literature --subindex' agent-system/extensions`
   returns nothing.
-- The widened lint reports zero violations across these seven files.
+- The widened lint reports zero violations across these seven files (plus the two additional
+  files touched by the `--ingest`/`--subindex` deviation).
 - `/sheet --quick` is exempt, and the summary emits exactly one `/sheet` structural finding.
 
 ---

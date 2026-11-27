@@ -464,7 +464,7 @@ For each selected citation:
 
 ```bash
 title="Verify citation: {claim truncated 60 chars}"
-description="Locate or obtain source for the following unverified citation:\n\n> {source_text}\n\n**Extracted from**: \`{source_file}:{line_number}\`\n**Pattern type**: {pattern_type}\n**Confidence score**: {confidence}\n\n## Verification Steps\n\n- [ ] Search Literature/ index by keyword\n- [ ] Search Zotero library via /literature --search\n- [ ] If found: add entry to specs/literature/index.json\n- [ ] If not found: obtain PDF and run /literature --convert\n- [ ] Update claim in source artifact with proper citation key\n\n## Search Hints\n\nQuery terms extracted: {query_terms}"
+description="Locate or obtain source for the following unverified citation:\n\n> {source_text}\n\n**Extracted from**: \`{source_file}:{line_number}\`\n**Pattern type**: {pattern_type}\n**Confidence score**: {confidence}\n\n## Verification Steps\n\n- [ ] Search Literature/ index by keyword\n- [ ] Search Zotero library via skill-literature's mode=search invocation\n- [ ] If found: add entry to specs/literature/index.json\n- [ ] If not found: obtain PDF and run /literature --convert\n- [ ] Update claim in source artifact with proper citation key\n\n## Search Hints\n\nQuery terms extracted: {query_terms}"
 
 slug=$(echo "$title" | tr '[:upper:]' '[:lower:]' | tr ' ' '_' | tr -cd 'a-z0-9_' | cut -c1-50)
 
@@ -578,7 +578,7 @@ bash .claude/scripts/generate-todo.sh \
 **Next Steps**:
 1. Review new tasks in TODO.md
 2. Run `/orchestrate {first_task_num}` to begin locating sources
-3. Use `/literature --search "query"` to search the Zotero library
+3. Use skill-literature's `mode=search` invocation (query "query") to search the Zotero library
 ```
 
 ### Step 13: Git Commit (Postflight)

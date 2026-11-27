@@ -742,7 +742,7 @@
       "path": "project/literature/patterns/literature-search-mode.md",
       "domain": "project",
       "subdomain": "literature",
-      "summary": "Complete specification for /literature --search mode (Zotero library + Literature/ index cross-reference, scoring, multi-select results, Step 7 routing into the import pipeline for pdf_available entries) -- extracted from skill-literature/SKILL.md per the mode-gated section loading convention",
+      "summary": "Complete specification for skill-literature's mode=search (Zotero library + Literature/ index cross-reference, scoring, multi-select results, Step 7 routing into the import pipeline for pdf_available entries) -- extracted from skill-literature/SKILL.md per the mode-gated section loading convention",
       "line_count": 292,
       "keywords": [
         "literature",
@@ -827,7 +827,7 @@
       "path": "project/literature/patterns/literature-ingest-mode.md",
       "domain": "project",
       "subdomain": "literature",
-      "summary": "Complete specification for /literature --ingest mode (full pipeline ingestion via literature-ingest.sh: convert, chunk, FTS5 index, optional local load) -- extracted from skill-literature/SKILL.md per the mode-gated section loading convention",
+      "summary": "Complete specification for skill-literature's mode=ingest (full pipeline ingestion via literature-ingest.sh: convert, chunk, FTS5 index, optional local load) -- extracted from skill-literature/SKILL.md per the mode-gated section loading convention",
       "line_count": 69,
       "keywords": [
         "literature",

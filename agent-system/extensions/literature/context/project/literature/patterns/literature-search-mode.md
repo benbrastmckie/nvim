@@ -25,7 +25,7 @@ done
 
 # Validate query is not empty
 if [ -z "$query" ]; then
-  echo "Error: search mode requires a query. Usage: /literature --search \"modal logic\""
+  echo "Error: search mode requires a query. Invoke skill-literature with mode=search and a query, e.g. \"modal logic\""
   exit 1
 fi
 
