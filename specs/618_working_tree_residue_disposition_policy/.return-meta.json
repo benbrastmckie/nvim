@@ -43,7 +43,7 @@
     "phases_total": 7
   },
   "next_steps": "Task complete. Follow-ups recorded in the summary and policy record: the new sixth residue class (root-level .return-meta.json from a /meta global-prompt-mode dispatch), the pre-existing test-handoff-dispatch-identity.sh failure, the merge_spec.lua hook-orphan-count drift, and the root .pid writer remain unidentified -- none is reopened by this task.",
-  "dispatch_seq": 28,
+  "dispatch_seq": 31,
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh",
     "specs/archive/328_systematic_script_and_test_corpus_efficiency/.plan-revised.json",
@@ -80,7 +80,7 @@
     "specs/.gitignore"
   ],
   "completion_data": {
-    "completion_summary": "Closed three commit-pathspec omissions (Classes 1, 2, B), one write-location defect (Class 4), gave two ephemeral entries an ignore disposition through the canonical generator (Classes A, 3a), confirmed three durable stores already correct (3b/3c/3d), built an advisory detection mechanism (check-working-tree-residue.sh), and landed the full policy record with its structural ruling and a dependency edge sequencing the related open task-support-file sweep after this one."
+    "completion_summary": "Closed three commit-pathspec omissions (Classes 1, 2, B), one write-location defect (Class 4), gave two ephemeral entries an ignore disposition through the canonical generator (Classes A, 3a), confirmed three durable stores already correct (3b/3c/3d), built an advisory detection mechanism (check-working-tree-residue.sh), and landed the full policy record with its structural ruling and a dependency edge sequencing the related open task-support-file sweep after this one. This dispatch additionally closed the two verify-deploy findings (gate13 orphan .claude/manifest.json, gate3 Rule S missing index entry) that had withheld the task from reconcile: deleted the stray deployed orphan file directly, and confirmed the gate3 source fix was already committed by a concurrent sibling task this same cycle, awaiting only the next redeploy to converge."
   },
   "sapience_notes": [
     {
@@ -132,6 +132,14 @@
       "predicate": "finding is",
       "ko_type": "finding",
       "confidence": 0.8
+    },
+    {
+      "subject": "Self-attribution screen findings can already be source-fixed by a concurrent sibling",
+      "value": "finding is: a verify-deploy finding the Inter-Cycle Redeploy Checkpoint attributes to a task's modified_files is not necessarily still open in the source store by the time a re-dispatch addresses it -- a concurrently-dispatching sibling task this same cycle can independently commit the identical source-store fix first (confirmed here: an index-entries.json row the sibling task 452 added at 16:27:08, after this dispatch's own 16:23:26 start_ts, was byte-identical to the fix this dispatch was about to author, producing a zero-diff no-op edit). The correct response is to diff the live file against HEAD before concluding a source change is still needed, and to distinguish a genuinely-stale DEPLOYED artifact (which converges on the next scheduled redeploy, not an out-of-turn one triggered mid-cycle) from a genuinely-unfixed SOURCE defect.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/index-entries.json"
     }
   ],
   "deploy_pending": true,

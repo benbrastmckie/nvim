@@ -73,6 +73,29 @@ durable policy record with the full per-class ruling.
 - The root `.pid`'s writer remains unidentified after a bounded repo-wide sweep; finding it is a named follow-up, not reopened here.
 - The detection mechanism has no `suite-selection-map.data` entry yet; registering it belongs to the task that owns that file this cycle.
 
+## Gate Finding Closure
+
+A self-attribution screen withheld this task from reconcile over two verify-deploy findings
+attributed to its own `modified_files`, closed as follows:
+
+- `gate13 orphan file: manifest.json` — the deployed tree carried a stray, byte-identical
+  duplicate of the core extension's manifest at the deploy root (`.claude/manifest.json`),
+  distinct from its correctly-declared deploy path (`.claude/extensions/core/manifest.json`).
+  No active extension declares a root-level `manifest.json`, and no script reads it there,
+  confirmed by a repo-wide grep. Deleted directly from the deployed tree (a `.claude/`-scoped
+  cleanup, not a source-store edit — `.claude/` is gitignored, so this required no commit). A
+  direct `manager.find_orphans` headless re-run confirms zero orphans and zero ghost index rows
+  afterward.
+- `gate3 [project-wide] FAIL: Rule S: deployed context/standards/working-tree-residue-disposition.md has no entry in .claude/context/index.json`
+  — the source-store fix (an `index-entries.json` row for this record) was already committed by
+  a concurrently-dispatching sibling task this same cycle before this dispatch reached it;
+  confirmed byte-identical, zero-diff against HEAD. The deployed `.claude/context/index.json` is
+  still stale relative to that commit (it predates the fix), which is what Rule S is actually
+  reporting — it resolves at the next redeploy that merges the now-committed entry, per the
+  Inter-Cycle Redeploy Checkpoint's own deferred-convergence design; this dispatch deliberately
+  does not force an out-of-turn redeploy while other dispatches may still be in flight this
+  cycle.
+
 ## References
 
 - Plan: `specs/618_working_tree_residue_disposition_policy/plans/01_working-tree-residue-disposition.md`
