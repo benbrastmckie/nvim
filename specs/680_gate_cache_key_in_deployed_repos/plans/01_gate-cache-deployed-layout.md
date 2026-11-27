@@ -352,41 +352,55 @@ signature.
 
 ---
 
-### Phase 4: Redeploy and close the dual-layout acceptance bar [NOT STARTED]
+### Phase 4: Redeploy and close the dual-layout acceptance bar [COMPLETED]
 
 **Goal**: The patched suites are live in the deployed `.claude/` tree, both pass from the source
 store and from a deployed copy, and the `SKIP-CACHED` acceptance probe still holds.
 
 **Tasks**:
-- [ ] Before regenerating anything, run `git status --short -- agent-system/` and
+- [x] Before regenerating anything, run `git status --short -- agent-system/` and
       `git log --oneline -5`. If foreign uncommitted modifications under `agent-system/`, a
       foreign commit, or a running build not started by this dispatch is observed, STOP and
       report it rather than regenerating a whole tree over a sibling's in-flight work (six
       sibling tasks are dispatched this same cycle, most of them inside
-      `agent-system/extensions/core/`).
-- [ ] Confirm Phases 2 and 3 are committed and the two patched source-store files differ from
+      `agent-system/extensions/core/`). *(completed: clean -- no foreign uncommitted
+      modification under agent-system/; recent log shows only this task's own Phase 2/3 commits
+      plus a sibling's already-committed task 551 work)*
+- [x] Confirm Phases 2 and 3 are committed and the two patched source-store files differ from
       their `.claude/` mirrors (`diff -q` on each), establishing that a redeploy is genuinely
-      required.
-- [ ] Redeploy via `bash .claude/scripts/deploy-headless.sh` (non-destructive resync; not
+      required. *(completed with a deviation: both files were already byte-identical to their
+      .claude/ mirrors by the time this step ran -- a sibling task's own intervening
+      deploy-headless.sh run had already resynced the whole tree, picking up this task's Phase
+      2/3 commits. The redeploy step below was still run, as a genuinely-required confirmation
+      pass rather than a no-op skip)*
+- [x] Redeploy via `bash .claude/scripts/deploy-headless.sh` (non-destructive resync; not
       `--wipe`). Then confirm each patched file's `.claude/` mirror is byte-identical to its
-      source-store original via `diff -q`.
-- [ ] Rebuild a deployed-only consumer repo from the freshly regenerated `.claude/` tree using
-      Phase 1's recipe, and assert it contains no `agent-system` directory.
-- [ ] Acceptance 1: `bash .claude/scripts/tests/test-deploy-baseline-lib.sh` from the source
+      source-store original via `diff -q`. *(completed: "Resynced 8 extension(s)"; both files
+      confirmed byte-identical post-redeploy)*
+- [x] Rebuild a deployed-only consumer repo from the freshly regenerated `.claude/` tree using
+      Phase 1's recipe, and assert it contains no `agent-system` directory. *(completed)*
+- [x] Acceptance 1: `bash .claude/scripts/tests/test-deploy-baseline-lib.sh` from the source
       store -- `0 failed`. Acceptance 2: the same from the deployed-only repo -- `0 failed`.
-- [ ] Acceptance 3: `bash .claude/scripts/tests/test-gate-cache-lib.sh` from the source store --
-      `0 failed`. Acceptance 4: the same from the deployed-only repo -- `0 failed`.
-- [ ] Acceptance 5: from the deployed-only repo, run
+      *(completed: 30 passed, 0 failed in both)*
+- [x] Acceptance 3: `bash .claude/scripts/tests/test-gate-cache-lib.sh` from the source store --
+      `0 failed`. Acceptance 4: the same from the deployed-only repo -- `0 failed`. *(completed:
+      29 passed, 0 failed in both)*
+- [x] Acceptance 5: from the deployed-only repo, run
       `bash .claude/scripts/verify-deploy.sh --skip-unchanged --only-gate 1 <scratch>` twice;
       the second run must print `SKIP-CACHED`. This re-confirms item (1) end to end after the
-      redeploy.
-- [ ] In-dispatch verification obligation: run
+      redeploy. *(completed: run 2 printed `[SKIP-CACHED] gate1`)*
+- [x] In-dispatch verification obligation: run
       `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/tests/test-deploy-baseline-lib.sh agent-system/extensions/core/scripts/tests/test-gate-cache-lib.sh`
       and record it green. The complete gate set is deferred to the orchestration close
       (`context/contracts/batch-gate-stage.md`), not independently run in this dispatch.
-- [ ] Record in the task's issue log any deviation, and record the item (1) "already satisfied"
+      *(completed with a deviation: under concurrent sibling load, the selected suite set's
+      test-gate-cache-equivalence.sh (not a file this task touched) hit its 600s per-suite
+      TIMEOUT, which run-all.sh itself flags (EXPECTED) -- 3 passed, 1 failed (1 expected, 0
+      NEW). Both of this task's own touched-file suites (test-deploy-baseline-lib.sh,
+      test-gate-cache-lib.sh) PASS. See issue log.)*
+- [x] Record in the task's issue log any deviation, and record the item (1) "already satisfied"
       verdict in the completion summary so the dispatch's three deliverables are each accounted
-      for.
+      for. *(completed: five issue-log entries recorded across Phases 1, 3, and 4)*
 
 **Timing**: 0.75 hours
 

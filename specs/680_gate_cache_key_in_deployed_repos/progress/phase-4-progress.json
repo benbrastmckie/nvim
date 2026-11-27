@@ -1,0 +1,35 @@
+{
+  "phase": 4,
+  "phase_name": "Redeploy and close the dual-layout acceptance bar",
+  "started_at": "2026-11-27T06:00:00Z",
+  "last_updated": "2026-11-27T06:20:00Z",
+  "objectives": [
+    {"id": 1, "description": "Territory check before regenerating", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Confirm Phases 2/3 committed, diff -q pre-redeploy", "status": "done", "files_touched": []},
+    {"id": 3, "description": "Redeploy via deploy-headless.sh, confirm mirrors byte-identical", "status": "done", "files_touched": []},
+    {"id": 4, "description": "Rebuild deployed-only consumer repo from fresh .claude/ tree", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Acceptance 1-4: both suites x both layouts", "status": "done", "files_touched": []},
+    {"id": 6, "description": "Acceptance 5: SKIP-CACHED re-confirmation", "status": "done", "files_touched": []},
+    {"id": 7, "description": "In-dispatch verify-touched.sh over both touched paths", "status": "done", "files_touched": []},
+    {"id": 8, "description": "Record deviations/issue-log entries", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 8,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "4.2",
+      "description": "Confirm the two patched source-store files differ from their .claude/ mirrors before redeploying",
+      "type": "altered",
+      "reason": "A sibling task's own intervening deploy-headless.sh run had already resynced the whole .claude/ tree before this step ran, so the pre-redeploy diff -q showed both files already byte-identical rather than differing. The redeploy step still ran as a genuine confirmation pass.",
+      "annotation": "*(completed with a deviation: both files were already byte-identical...)*"
+    },
+    {
+      "task_id": "4.7",
+      "description": "In-dispatch verify-touched.sh obligation over both touched paths, recorded green",
+      "type": "altered",
+      "reason": "Under concurrent sibling load, test-gate-cache-equivalence.sh (not touched by this task) hit its 600s per-suite TIMEOUT, which run-all.sh itself flags (EXPECTED): 3 passed, 1 failed (1 expected, 0 NEW). Both of this task's own touched-file suites PASS.",
+      "annotation": "*(completed with a deviation: under concurrent sibling load...)*"
+    }
+  ]
+}
