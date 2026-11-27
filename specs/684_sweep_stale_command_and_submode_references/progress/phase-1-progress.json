@@ -1,0 +1,26 @@
+{
+  "phase": 1,
+  "phase_name": "Flag-level acceptance with the mention-versus-accept discrimination",
+  "started_at": "2026-11-26T00:00:00Z",
+  "last_updated": "2026-11-26T00:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "Per-command resolving-file map (CMD_FILES)", "status": "done",
+     "files_touched": ["agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"]},
+    {"id": 2, "description": "Accepted-flag builder (4 conventions, incl. table row added during implementation) + negative-context exclusion", "status": "done",
+     "files_touched": ["agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"]},
+    {"id": 3, "description": "classify_line flag-level extension + Q2 any-may-accept + structural finding (subshell bug fixed: ambiguity reporting moved to outer call site)", "status": "done",
+     "files_touched": ["agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"]},
+    {"id": 4, "description": "Header FLAG-LEVEL ACCEPTANCE section", "status": "done",
+     "files_touched": ["agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"]},
+    {"id": 5, "description": "Fixture Cases 6, 7, 8 + confirm Cases 1-5 unmodified (23/23 pass)", "status": "done",
+     "files_touched": ["agent-system/extensions/core/scripts/tests/test-lint-dead-command-recommendations.sh"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [
+    {"approach": "call maybe_report_ambiguous_basename from inside classify_line", "result": "failed", "reason": "classify_line is invoked as verdict=\"$(classify_line ...)\", a command substitution subshell; array mutations there are lost on subshell exit. Fixed by returning EXEMPT_FLAG:/VIOLATION_FLAG: prefixes and calling maybe_report_ambiguous_basename from the outer, non-subshell loop instead."}
+  ],
+  "handoff_count": 0,
+  "deviations": [
+    {"task_id": "1.3", "description": "Three-convention union covers all 52 non-README command files with no gaps (project-overview.md, recap.md the two expected empties)", "type": "altered", "reason": "Measured 13 empties, not 2. 12 confirmed legitimately flag-less (every -- substring belonged to a different command's own flag, or shell/jq flags in example code). The 13th, certify.md, had 5 real flags documented only in a Markdown flag-reference table -- a shape shared by 20 other command files. Added a 4th harvesting convention (table row) per the plan's own contingency (\"a third empty is a fourth convention to add\"), confirmed it resolves to 12 legitimate empties with no remaining gap.", "annotation": "*(deviation: altered -- 4th convention (table row) added; 12 legitimate empties confirmed, not 2)*"}
+  ]
+}

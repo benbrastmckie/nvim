@@ -1,7 +1,7 @@
 # Implementation Plan: Task #684
 
 - **Task**: 684 - Sweep stale command and sub-mode references
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: None blocking. A sibling record (deleting the memory extension) is ordered
   AFTER this one; nothing here pre-empts it.
@@ -221,7 +221,7 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Flag-level acceptance with the mention-versus-accept discrimination [NOT STARTED]
+### Phase 1: Flag-level acceptance with the mention-versus-accept discrimination [COMPLETED]
 
 **Goal**: `lint-dead-command-recommendations.sh` validates a named flag against a per-command
 accepted-flag set derived at run time from the command files themselves, and the false-pass trap is
@@ -229,38 +229,58 @@ closed by a fixture rather than by assertion. The matched shape is still the exi
 `Next:`/`Run` recommendation line at the end of this phase — widening is Phase 2.
 
 **Tasks**:
-- [ ] Re-read `scripts/lint/lint-dead-command-recommendations.sh` and
+- [x] Re-read `scripts/lint/lint-dead-command-recommendations.sh` and
       `scripts/tests/test-lint-dead-command-recommendations.sh` in full immediately before editing
-      (siblings are live on this tree this cycle).
-- [ ] Replace `VALID_SET[name]=1` with a structure that also records every resolving file per
+      (siblings are live on this tree this cycle). *(completed)*
+- [x] Replace `VALID_SET[name]=1` with a structure that also records every resolving file per
       command name (`/sheet` resolves to two), keeping `collect_commands_from_root`'s existing
       Shape A / Shape B walk and its case-insensitive `README.md` exclusion unchanged, and keeping
       the additive scan-path union that lets a fixture introduce a synthetic command.
-- [ ] Add an accepted-flag builder that, per command file, harvests `--[A-Za-z][A-Za-z0-9-]*`
+      *(completed: added CMD_FILES[name] alongside VALID_SET[name], deduped via `_cmdfiles_add`)*
+- [x] Add an accepted-flag builder that, per command file, harvests `--[A-Za-z][A-Za-z0-9-]*`
       tokens from: (a) the frontmatter `argument-hint:` line; (b) the `<argument_parsing>` Sub-Mode
       Dispatch numbered list; (c) a top-level `` - `--flag`: `` bullet list under **Input**/Purpose.
-- [ ] Add the negative-context exclusion (Q4 Rule 1): a token whose containing line or enclosing
+      *(deviation: altered — a 4th convention (Markdown flag-reference table row) was added; see
+      Phase 1's own Scope Hypothesis re-measurement below)*
+- [x] Add the negative-context exclusion (Q4 Rule 1): a token whose containing line or enclosing
       section is a moved/removed/unavailable/deprecated sentence, or sits inside an
-      `Error Handling` / `<error_handling>` block, is NOT harvested as accepted.
-- [ ] Extend `classify_line` to parse a flag following the command name and emit a distinct
+      `Error Handling` / `<error_handling>` block, is NOT harvested as accepted. *(completed)*
+- [x] Extend `classify_line` to parse a flag following the command name and emit a distinct
       violation message for "command exists but does not accept this flag", keeping the existing
-      "no definition file" message verbatim for the command-name case.
-- [ ] Implement Q2: an occurrence is EXEMPT when any resolving file accepts the flag; emit exactly
-      one summary-level structural finding per ambiguous basename.
-- [ ] Extend the lint header with a FLAG-LEVEL ACCEPTANCE section in the register of its existing
+      "no definition file" message verbatim for the command-name case. *(completed)*
+- [x] Implement Q2: an occurrence is EXEMPT when any resolving file accepts the flag; emit exactly
+      one summary-level structural finding per ambiguous basename. *(completed: ambiguity
+      reporting had to be moved to the outer, non-subshell call site — `classify_line` runs inside
+      `verdict="$(classify_line ...)"`, so a global-array mutation made inside it is lost when
+      that command-substitution subshell exits)*
+- [x] Extend the lint header with a FLAG-LEVEL ACCEPTANCE section in the register of its existing
       NET-SIZE RATIONALE / DETECTION MODEL sections, stating the three conventions, the
-      negative-context exclusion, and the Q2 verdict.
-- [ ] Add fixture Case 6 (false-pass trap): a synthetic `commands/fakecmd.md` whose Purpose
+      negative-context exclusion, and the Q2 verdict. *(completed: documents all four conventions)*
+- [x] Add fixture Case 6 (false-pass trap): a synthetic `commands/fakecmd.md` whose Purpose
       paragraph says `` `--retired` moved to `/othercmd` `` and whose Sub-Mode Dispatch list
       contains only `--live`; assert `` `/fakecmd --retired` `` is FLAGGED and
       `` `/fakecmd --live` `` is not. Build it from a synthetic command, never from
-      `/distill --meta`, which the sibling deletion will remove.
-- [ ] Add fixture Case 7 (run-time enumeration at the flag level): a second synthetic command with
-      a synthetic accepted flag changes the verdict with no edit to the lint.
-- [ ] Add fixture Case 8 (Q2): a basename resolving to two fixture files, one accepting the flag,
+      `/distill --meta`, which the sibling deletion will remove. *(completed)*
+- [x] Add fixture Case 7 (run-time enumeration at the flag level): a second synthetic command with
+      a synthetic accepted flag changes the verdict with no edit to the lint. *(completed)*
+- [x] Add fixture Case 8 (Q2): a basename resolving to two fixture files, one accepting the flag,
       asserting the occurrence is exempt and exactly one structural finding is emitted.
-- [ ] Confirm existing fixture Cases 1-5 pass unmodified.
-- [ ] Record issues/wins via `issue-record.sh` as they arise.
+      *(completed)*
+- [x] Confirm existing fixture Cases 1-5 pass unmodified. *(completed: 23/23 cases pass against
+      the source-store copy, `CORE_TEST_SUBJECT_MODE=source-store`)*
+- [x] Record issues/wins via `issue-record.sh` as they arise. *(completed)*
+
+**Scope Hypothesis re-measurement (recorded per the phase's own obligation)**: the three-convention
+union was asserted to cover all 52 non-README command files with exactly 2 legitimate empties
+(`project-overview.md`, `recap.md`). Measured: 13 empties. 12 confirmed legitimately flag-less —
+every `--` substring in them belongs to a different command's own flag cited in passing, or to a
+shell/`jq` flag inside example code, never to a flag the command itself accepts. The 13th,
+`certify.md`, documents 5 real flags (`--no-build`, `--no-shake`, `--no-write`, `--only`,
+`--check`) only in a Markdown flag-reference table — a shape also used by 20 other command files
+(`orchestrate.md`, `lean.md`, `lake.md`, `pr.md`, `books.md`, `slides.md`, and 15 more). Per this
+phase's own contingency ("a third empty is a fourth convention to add"), a 4th harvesting
+convention (a table row whose first cell is a backtick-wrapped flag) was added; re-measurement
+confirms exactly 12 legitimate empties remain, with no third gap.
 
 **Timing**: 2 hours
 

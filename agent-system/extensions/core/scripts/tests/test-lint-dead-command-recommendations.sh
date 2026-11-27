@@ -189,6 +189,160 @@ $(cat "$WORKDIR/readme-out.txt")"
 fi
 
 # =====================================================================
+# Case 6 (false-pass trap, flag-level): a synthetic command file whose Purpose paragraph MENTIONS
+# a flag only in a moved-away sentence (prose -- matches none of the three accepted-flag
+# conventions) and whose Sub-Mode Dispatch list names a different, genuinely accepted flag. A
+# naive implementation that greps the whole command file for the literal flag text would find
+# `--retired` present and wrongly treat it as accepted; the positional-convention design must not.
+# =====================================================================
+common_test_info "=== false-pass trap: a command file mentioning a flag only as moved/removed ==="
+
+CASE6_DIR="$WORKDIR/case6-falsepass"
+mkdir -p "$CASE6_DIR/commands"
+cat > "$CASE6_DIR/commands/fakecmd-434.md" << 'EOF'
+# Command: /fakecmd-434
+
+**Purpose**: Does fake things for this fixture only. `--retired` moved to `/othercmd-434`.
+
+<argument_parsing>
+  <step_1>
+    **Sub-Mode Dispatch** (first match wins, 1 sub-modes total):
+    1. `--live` -> Does the live thing.
+  </step_1>
+</argument_parsing>
+EOF
+cat > "$CASE6_DIR/usage.md" << 'EOF'
+Next: /fakecmd-434 --retired to proceed.
+Run /fakecmd-434 --live to proceed.
+EOF
+
+CASE6_OUT="$WORKDIR/case6-out.txt"
+bash "$LINT_SCRIPT" --verbose "$CASE6_DIR" >"$CASE6_OUT" 2>&1
+CASE6_RC=$?
+
+if [[ "$CASE6_RC" -ne 0 ]]; then
+  common_test_pass "lint exits non-zero: the moved-away flag mention does not create a false pass"
+else
+  common_test_fail "lint exited 0 despite the moved-away-flag fixture (expected the retired flag to be flagged):
+$(cat "$CASE6_OUT")"
+fi
+if grep -qE 'fakecmd-434.*does not accept --retired|--retired.*does not accept' "$CASE6_OUT"; then
+  common_test_pass "lint flags /fakecmd-434 --retired as a non-accepted flag"
+else
+  common_test_fail "lint did not flag /fakecmd-434 --retired as a non-accepted flag:
+$(cat "$CASE6_OUT")"
+fi
+if grep -qE '\[VIOLATION\].*fakecmd-434 --live|fakecmd-434.*--live.*VIOLATION' "$CASE6_OUT"; then
+  common_test_fail "lint wrongly flagged /fakecmd-434 --live, a genuinely accepted flag:
+$(cat "$CASE6_OUT")"
+else
+  common_test_pass "lint does not flag /fakecmd-434 --live, which the Sub-Mode Dispatch list accepts"
+fi
+
+# =====================================================================
+# Case 7 (run-time enumeration at the flag level): a second synthetic command whose Sub-Mode
+# Dispatch list names a synthetic accepted flag changes the verdict with no edit to the lint --
+# the flag-level analogue of Case 3's command-level self-updating-behavior proof.
+# =====================================================================
+common_test_info "=== run-time enumeration at the flag level ==="
+
+CASE7_DIR="$WORKDIR/case7-runtime-flag"
+mkdir -p "$CASE7_DIR/commands"
+cat > "$CASE7_DIR/commands/newcmd2-434.md" << 'EOF'
+# Command: /newcmd2-434
+
+**Purpose**: A synthetic command used only to prove flag-level enumeration is derived, not
+hardcoded.
+
+<argument_parsing>
+  <step_1>
+    **Sub-Mode Dispatch** (first match wins, 1 sub-modes total):
+    1. `--newflag-434` -> A synthetic accepted flag.
+  </step_1>
+</argument_parsing>
+EOF
+cat > "$CASE7_DIR/usage.md" << 'EOF'
+Run /newcmd2-434 --newflag-434 to proceed.
+Run /newcmd2-434 --notaflag-434 to proceed.
+EOF
+
+CASE7_OUT="$WORKDIR/case7-out.txt"
+bash "$LINT_SCRIPT" --verbose "$CASE7_DIR" >"$CASE7_OUT" 2>&1
+CASE7_RC=$?
+
+if [[ "$CASE7_RC" -ne 0 ]]; then
+  common_test_pass "lint exits non-zero: the synthetic unaccepted flag is still caught"
+else
+  common_test_fail "lint exited 0 despite /newcmd2-434 --notaflag-434 (expected a violation):
+$(cat "$CASE7_OUT")"
+fi
+if grep -q "newcmd2-434 --newflag-434" "$CASE7_OUT" && ! grep -qE '\[VIOLATION\].*newflag-434' "$CASE7_OUT"; then
+  common_test_pass "lint accepts the synthetic flag declared only by this fixture's commands/ file"
+else
+  common_test_fail "lint did not accept the fixture-declared synthetic flag --newflag-434:
+$(cat "$CASE7_OUT")"
+fi
+if grep -qE '\[VIOLATION\].*notaflag-434' "$CASE7_OUT"; then
+  common_test_pass "lint flags the synthetic flag the fixture command does not declare"
+else
+  common_test_fail "lint did not flag --notaflag-434, which no fixture file declares:
+$(cat "$CASE7_OUT")"
+fi
+
+# =====================================================================
+# Case 8 (Q2 -- duplicate basename, any-may-accept): a command name resolving to two fixture
+# commands/*.md files, where only ONE of the two accepts the referenced flag. The occurrence must
+# be exempt (any-may-accept), and the summary must emit exactly one structural finding for this
+# basename -- not zero (silent ambiguity) and not one per occurrence (severity machinery the lint
+# does not have).
+# =====================================================================
+common_test_info "=== Q2: duplicate basename is any-may-accept, with one structural finding ==="
+
+CASE8_DIR="$WORKDIR/case8-dup"
+mkdir -p "$CASE8_DIR/extA/commands" "$CASE8_DIR/extB/commands"
+cat > "$CASE8_DIR/extA/commands/dupcmd-434.md" << 'EOF'
+# Command: /dupcmd-434
+
+<argument_parsing>
+  <step_1>
+    **Sub-Mode Dispatch** (first match wins, 1 sub-modes total):
+    1. `--shared-434` -> Accepted by extA's copy only.
+  </step_1>
+</argument_parsing>
+EOF
+cat > "$CASE8_DIR/extB/commands/dupcmd-434.md" << 'EOF'
+# Command: /dupcmd-434
+
+<argument_parsing>
+  <step_1>
+    **Sub-Mode Dispatch** (first match wins, 1 sub-modes total):
+    1. `--other-434` -> A different flag; does not accept --shared-434.
+  </step_1>
+</argument_parsing>
+EOF
+cat > "$CASE8_DIR/usage.md" << 'EOF'
+Run /dupcmd-434 --shared-434 to proceed.
+EOF
+
+CASE8_OUT="$WORKDIR/case8-out.txt"
+bash "$LINT_SCRIPT" "$CASE8_DIR" >"$CASE8_OUT" 2>&1
+CASE8_RC=$?
+
+if [[ "$CASE8_RC" -eq 0 ]]; then
+  common_test_pass "lint exits 0: any-may-accept exempts the occurrence (extA's copy accepts it)"
+else
+  common_test_fail "lint rejected /dupcmd-434 --shared-434 despite extA's copy accepting it (any-may-accept):
+$(cat "$CASE8_OUT")"
+fi
+CASE8_FINDING_COUNT="$(grep -c 'dupcmd-434 resolves to 2 commands' "$CASE8_OUT" || true)"
+if [[ "$CASE8_FINDING_COUNT" -eq 1 ]]; then
+  common_test_pass "lint emits exactly one structural finding for the ambiguous /dupcmd-434 basename"
+else
+  common_test_fail "lint emitted $CASE8_FINDING_COUNT structural findings for /dupcmd-434 (expected exactly 1):
+$(cat "$CASE8_OUT")"
+fi
+
+# =====================================================================
 # External-source-store fixture: a synthetic root holding a .claude-extensions.json whose
 # core.source_dir resolves to THIS repository's own source store, and no local
 # agent-system/extensions directory anywhere in the fixture tree. The lint script (plus its two
