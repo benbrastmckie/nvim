@@ -1,18 +1,122 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 35,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/684_sweep_stale_command_and_submode_references/summaries/01_sweep-stale-command-references-summary.md",
+      "summary": "All six plan phases COMPLETED. lint-dead-command-recommendations.sh extended to flag-level validation and widened matched shape; every confirmed stale command/sub-mode reference (M1 /distill--meta, M2 /zotero--setup and /errors--fix, M3 /literature flags) fixed; the lint's violation count fell from a naive 522 to 97 fully-classified, by-design residuals (none allowlisted); deployed tree regenerated."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Extended lint-dead-command-recommendations.sh to flag-level validation with a widened matched shape and four structural/exclusion layers, retired every confirmed stale command/sub-mode reference across core/literature/nvim/books/present extensions, added a new standards file documenting the flag-acceptance conventions, and redeployed. The lint's violations fell from a naive 522 to 97 fully-classified residuals, none fixed by design and none allowlisted."
+  },
+  "modified_files": [
+    "agent-system/extensions/books/context/project/books/patterns/books-revise-submode.md",
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+    "agent-system/extensions/core/context/formats/events-format.md",
+    "agent-system/extensions/core/context/guides/hard-mode-routing.md",
+    "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md",
+    "agent-system/extensions/core/context/standards/command-flag-declaration-conventions.md",
+    "agent-system/extensions/core/hooks/wezterm-preflight-status.sh",
+    "agent-system/extensions/core/hooks/wezterm-task-number.sh",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-dead-command-recommendations.sh",
+    "agent-system/extensions/core/scripts/validate-context-budgets.sh",
+    "agent-system/extensions/literature/agents/literature-agent.md",
+    "agent-system/extensions/literature/context/project/literature/patterns/agent-exploration.md",
+    "agent-system/extensions/literature/context/project/literature/patterns/literature-ingest-mode.md",
+    "agent-system/extensions/literature/context/project/literature/patterns/literature-rebuild-mode.md",
+    "agent-system/extensions/literature/context/project/literature/patterns/literature-search-mode.md",
+    "agent-system/extensions/literature/index-entries.json",
+    "agent-system/extensions/literature/scripts/deprecated/zotero-index-add.sh",
+    "agent-system/extensions/literature/scripts/deprecated/zotero-index-remove.sh",
+    "agent-system/extensions/literature/scripts/zotero-attach-chunks.sh",
+    "agent-system/extensions/literature/scripts/zotero-chunk.sh",
+    "agent-system/extensions/literature/scripts/zotero-write.sh",
+    "agent-system/extensions/literature/skills/skill-cite/SKILL.md",
+    "agent-system/extensions/literature/skills/skill-literature/SKILL.md",
+    "agent-system/extensions/nvim/context/project/neovim/hooks/wezterm-integration.md",
+    "agent-system/extensions/nvim/index-entries.json",
+    "agent-system/extensions/present/skills/skill-slide-critic/SKILL.md"
+  ],
+  "proposed_file_scope": [
+    "agent-system/extensions/literature/context/project/literature/patterns/literature-rebuild-mode.md",
+    "agent-system/extensions/present/skills/skill-slide-critic/SKILL.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When widening a reference-hygiene lint from a narrow recommendation shape to 'any backticked/quoted/commented command reference' over a documentation+script corpus, the false-positive tail is dominated by structural idioms, not random noise: (1) a markdown '`X`/Y' construction meaning 'X, or Y' in ordinary prose (distinguish from a genuine quoted reference by whether the matched span closes on ITS OWN trailing delimiter, not merely whether a delimiter precedes it); (2) the lint's own test fixtures and self-documentation, once the scan reaches *.sh/test files; (3) sed/awk pattern-match syntax ('/pattern/ { action }', '~ /pattern/'); (4) hyphen-suffix-attachment ('/orchestrate-only', '/fix-it-style') where an adjectival suffix attaches to a real-looking token with no separating boundary; (5) HTML tags, href targets, and ASCII box-drawing route diagrams in web-development docs. A minimum-2-character, lowercase-first-character identifier requirement closes an entire class (sed/awk single-letter flags, HTML closing tags, markdown ALL-CAPS tag markers) for free, since this corpus's real command names are uniformly lowercase and >= 2 characters.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/684_sweep_stale_command_and_submode_references/summaries/01_sweep-stale-command-references-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["lint-widening", "false-positive-taxonomy", "backtick-alternative-idiom", "structural-narrowing", "command-reference-hygiene"]
+    },
+    {
+      "content": "A bash function invoked via command substitution (`verdict=\"$(some_func ...)\"`) that ends its last executed branch with a bare `$flag_var && echo ...` statement is safe under `set -e` at call sites that ALSO use command substitution or are themselves inside conditionals -- but if that SAME function is instead called as a bare statement (not wrapped in `$(...)`), the function's own exit status (propagated from the exempted inner `&&` list) is NOT exempt from `set -e` at that call site, and the whole script dies silently with no error message, only a truncated output stream. Confirmed by minimal repro. Fix: end any function that might be called as a bare statement with an explicit `return 0`, regardless of what its last conditional branch's exit status would otherwise be.",
+      "category": "PATTERN",
+      "source_artifact": "specs/684_sweep_stale_command_and_submode_references/summaries/01_sweep-stale-command-references-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["bash", "set-e", "exit-status-propagation", "command-substitution", "function-return"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lint-dead-command-recommendations.sh widened-shape false-positive taxonomy",
+      "value": "Widening a dead-command-reference lint from a narrow 'Next:/Run' recommendation shape to any backticked/quoted/commented reference over a ~1400-file bash+markdown+JSON corpus produced a naive 522 candidates; structural narrowing (no second slash, lowercase-first-char, min-2-char identifier, dot-excluded boundaries) plus six named shape rules (HTML tag, href/route, redirect-rule, backtick/quote-alternative prose idiom, awk/sed pattern-match, colon-label idiom) and a test-harness-basename file exclusion closed it to 97 durable residuals with zero per-item allowlist entries.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "bash set -e exit-status propagation through a function called as a bare statement",
+      "value": "A function whose last executed statement is `$cond && echo ...` returns the exit status of that conditional (1 when $cond is false) even though bash exempts non-final commands in a && list from triggering set -e. When THIS function is itself called as a bare statement (not inside $(...) or another conditional), its own propagated exit status DOES trigger set -e at the call site and kills the script silently, with output truncated mid-stream rather than an error message -- even though the identical `$cond && echo` line at top-level script scope (not inside any function) does not trigger set -e. Confirmed via a minimal 6-line repro.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh (process_verdict function)"
+    },
+    {
+      "subject": "literature extension's Mode: Search and Mode: Ingest invocation path",
+      "value": "skill-literature's Mode: Search (mode=search) and Mode: Ingest (mode=ingest) are dispatched by direct agent/skill invocation, never by the /literature command's own argument-parsing dispatch (which only recognizes --rebuild/--validate/--index/--convert/bare/path-like/numeric/text). Multiple files across the literature extension (agent-exploration.md, literature-agent.md, skill-cite/SKILL.md, literature-ingest-mode.md) incorrectly documented these as /literature --search/--task/--ingest slash-flags, which the command never parsed.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/literature/skills/skill-literature/SKILL.md"
+    },
+    {
+      "subject": "--lit is an /orchestrate flag, never a /literature flag",
+      "value": "literature-rebuild-mode.md's fallback setup-flow message told the operator to run '/literature --lit on any command', but --lit is documented and implemented (literature-lit-flag-resolve.sh) as a flag of /orchestrate (used with --research/--plan/--implement), never a flag /literature itself accepts. Corrected to 'the --lit flag with /orchestrate on any task'.",
+      "predicate": "finding is",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/literature/context/project/literature/patterns/literature-rebuild-mode.md"
+    },
+    {
+      "subject": "present extension's slide-critique trigger command",
+      "value": "skill-slide-critic/SKILL.md's own Trigger Conditions section named a bare '/critique' command with no definition file anywhere in the corpus. The actual, documented trigger is '/slides N --critic' (confirmed via present/commands/slides.md's own syntax table, which explicitly maps '/slides N --critic' to skill-slide-critic).",
+      "predicate": "finding is",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/present/skills/skill-slide-critic/SKILL.md"
+    },
+    {
+      "subject": "agent-frontmatter-standard.md live-vs-historical stale-reference ambiguity",
+      "value": "agent-frontmatter-standard.md:217-247 describes model/effort override flags (--fast/--hard/--opus/etc.) as passed directly on /research, /plan, and /implement commands, with 7 concrete current-looking invocation examples, and carries NO historical/superseded framing -- unlike ~70 other bare-triad-reference occurrences in the same corpus (command-structure.md, multi-task-operations.md, context-discovery.md) which explicitly self-identify as historical prose. This is a genuinely live-documentation defect distinct from the self-identifying-historical-prose class a reference-hygiene sweep is scoped to leave alone, and was reported as a follow-up recommendation rather than mechanically rewritten (the fix is a substantive multi-paragraph content rewrite, not a reference substitution).",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
-  },
-  "proposed_file_scope": [
-    "agent-system/extensions/literature/context/project/literature/patterns/literature-rebuild-mode.md",
-    "agent-system/extensions/present/skills/skill-slide-critic/SKILL.md"
-  ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
+  }
 }
