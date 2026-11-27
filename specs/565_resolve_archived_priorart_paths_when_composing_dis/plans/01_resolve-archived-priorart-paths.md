@@ -1,7 +1,7 @@
 # Implementation Plan: Task #565
 
 - **Task**: 565 - Resolve archived prior-art paths when composing dispatch
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.8 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md
