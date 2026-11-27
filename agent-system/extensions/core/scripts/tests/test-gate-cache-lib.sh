@@ -27,6 +27,11 @@
 #     to a miss, a non-green verdict degrades to a miss, a write refuses to persist the
 #     sentinel as a key, concurrent writes to distinct gate ids under one store directory never
 #     cross-contaminate, and the store directory resolves outside .claude/ by construction.
+#   - the deployed-layout fallback (no agent-system/ directory anywhere): gate_cache_target_mode
+#     reports "deployed", the implementation digest resolves against .claude/scripts/... rather
+#     than returning the sentinel, and a change to the synthetic invoke body is still detected
+#     through that fallback -- a standing regression pin independent of which repo runs this
+#     suite.
 #
 # Exit codes: 0 -- all cases PASS; 1 -- at least one case FAILED; 2 -- environment error (the
 # library was not found).
@@ -469,6 +474,38 @@ case "$(gate_cache_store_dir "$STORE_ROOT")" in
     common_test_pass "case25: the cache store resolves outside .claude/, surviving a deploy-headless.sh regeneration by construction"
     ;;
 esac
+
+# Case 26: the deployed-layout fallback (.claude/scripts/verify-deploy.sh and
+# .claude/scripts/lib) is what is actually hashed in a genuinely deployed-only tree -- no
+# agent-system/ directory anywhere -- rather than an accidental pass-through. Uses its own
+# scratch root, never synth_root or synth_vd_dir: Case 13 deliberately populates synth_root with
+# agent-system/extensions, and gate_cache_libdir_digest memoizes per root in
+# GATE_CACHE_LIBDIR_DIGEST_MEMO, so a shared root could mask this case's own digest.
+synth_deployed_root="$WORKDIR/synth-deployed"
+mkdir -p "$synth_deployed_root/.claude/scripts/lib"
+cat > "$synth_deployed_root/.claude/scripts/verify-deploy.sh" << 'EOF'
+#!/usr/bin/env bash
+gate199_run() {
+if gate_selected 199; then
+say "199. synthetic deployed-layout gate for test-gate-cache-lib.sh"
+CURRENT_GATE="gate199"
+echo "original deployed body"
+fi
+}
+EOF
+echo '# synthetic lib file pinning the .claude/scripts/lib fallback' \
+  > "$synth_deployed_root/.claude/scripts/lib/synthetic-deployed-lib.sh"
+
+mode_deployed="$(gate_cache_target_mode "$synth_deployed_root")"
+i_deployed_before="$(gate_cache_implementation_digest 199 "$synth_deployed_root" "$REAL_DATA")"
+sed -i 's/original deployed body/CHANGED deployed body/' "$synth_deployed_root/.claude/scripts/verify-deploy.sh"
+i_deployed_after="$(gate_cache_implementation_digest 199 "$synth_deployed_root" "$REAL_DATA")"
+if [ "$mode_deployed" = "deployed" ] && [ "$i_deployed_before" != "$GATE_CACHE_SENTINEL" ] \
+  && [ "$i_deployed_after" != "$GATE_CACHE_SENTINEL" ] && [ "$i_deployed_before" != "$i_deployed_after" ]; then
+  common_test_pass "case26: the .claude/scripts/... deployed-layout fallback is pinned -- gate_cache_target_mode reports deployed for an agent-system-free root, the implementation digest is a real non-sentinel value resolved through that fallback, and a change to the synthetic invoke body is detected through it"
+else
+  common_test_fail "case26: deployed-layout fallback pin failed (mode=$mode_deployed before=$i_deployed_before after=$i_deployed_after)"
+fi
 
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"

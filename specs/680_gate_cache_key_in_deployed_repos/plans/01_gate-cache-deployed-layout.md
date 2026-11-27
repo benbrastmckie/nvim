@@ -272,42 +272,47 @@ change is confined to one test file's own fixture setup with no externally visib
 
 ---
 
-### Phase 3: Add a deployed-layout case to `test-gate-cache-lib.sh` [NOT STARTED]
+### Phase 3: Add a deployed-layout case to `test-gate-cache-lib.sh` [COMPLETED]
 
 **Goal**: A standing regression pin for the `.claude/scripts/...` fallback that holds regardless
 of which repo runs the suite (dispatch item 3).
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-gate-cache-lib.sh` Case 12 (the
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-gate-cache-lib.sh` Case 12 (the
       synthetic single-function `verify-deploy.sh` pattern, at authoring time lines 250-273) and
       Case 13 (target-mode discrimination, 275-290), and the suite's tail (the final `echo ""` /
-      `Results:` block). Confirm the shapes before editing.
-- [ ] Add a new case appended after the last existing case and before the `Results:` block, using
+      `Results:` block). Confirm the shapes before editing. *(completed: shapes confirmed
+      unchanged)*
+- [x] Add a new case appended after the last existing case and before the `Results:` block, using
       its own scratch root -- `$WORKDIR/synth-deployed`, never `synth_root` and never
       `synth_vd_dir`, because Case 13 deliberately populates `synth_root` with
-      `agent-system/extensions`.
-- [ ] Populate that root with `.claude/scripts/verify-deploy.sh` holding a synthetic single-gate
+      `agent-system/extensions`. *(completed: Case 26, root $WORKDIR/synth-deployed)*
+- [x] Populate that root with `.claude/scripts/verify-deploy.sh` holding a synthetic single-gate
       function body (mirroring Case 12's `gate99_run` shape, with its own distinct gate id so it
       cannot collide with Case 12's memoized state) and at least one `.claude/scripts/lib/*.sh`
-      file. Create NO `agent-system` directory anywhere under that root.
-- [ ] Assert three things: (a) `gate_cache_target_mode "$synth_deployed_root"` echoes `deployed`;
+      file. Create NO `agent-system` directory anywhere under that root. *(completed: gate199_run,
+      synthetic-deployed-lib.sh)*
+- [x] Assert three things: (a) `gate_cache_target_mode "$synth_deployed_root"` echoes `deployed`;
       (b) `gate_cache_implementation_digest <id> "$synth_deployed_root" "$REAL_DATA"` returns a
       value that is not `$GATE_CACHE_SENTINEL`; (c) changing the synthetic function body changes
       that digest, proving the `.claude/scripts/...` fallback is what is actually being hashed
-      rather than an accidental pass-through.
-- [ ] Note that `gate_cache_libdir_digest` memoizes per root in `GATE_CACHE_LIBDIR_DIGEST_MEMO`;
+      rather than an accidental pass-through. *(completed: all three asserted in one condition)*
+- [x] Note that `gate_cache_libdir_digest` memoizes per root in `GATE_CACHE_LIBDIR_DIGEST_MEMO`;
       use a root distinct from every other case's so the memo cannot mask the assertion, and if
       the body-change delta must survive a lib-directory perturbation, account for the memo
-      explicitly rather than assuming a recompute.
-- [ ] Extend the suite header's `# Coverage:` bullet list with one line naming the new
+      explicitly rather than assuming a recompute. *(completed: distinct root used; lib directory
+      itself is never perturbed in this case, so no explicit memo-bypass was needed)*
+- [x] Extend the suite header's `# Coverage:` bullet list with one line naming the new
       deployed-layout fallback coverage, so the header stays an accurate index of the suite.
-- [ ] Re-run `bash agent-system/extensions/core/scripts/tests/test-gate-cache-lib.sh` from the
+      *(completed)*
+- [x] Re-run `bash agent-system/extensions/core/scripts/tests/test-gate-cache-lib.sh` from the
       source store and from a freshly built deployed-only consumer repo. Expect `0 failed` in
-      both, with one more pass than Baseline C's 28.
-- [ ] Sanity-check the new case actually pins something: temporarily perturb
+      both, with one more pass than Baseline C's 28. *(completed: 29 passed, 0 failed in both)*
+- [x] Sanity-check the new case actually pins something: temporarily perturb
       `gate_cache_libdir_digest`'s `.claude/scripts/lib` fallback line in a scratch copy of
       `gate-cache-lib.sh` (never the real file) and confirm the new case fails. Restore/discard
-      the scratch copy.
+      the scratch copy. *(completed: perturbed resolve_verify_deploy's .claude fallback in a
+      scratch copy, case26 failed as expected -- 28 passed, 1 failed; scratch copy discarded)*
 
 **Timing**: 1 hour
 
