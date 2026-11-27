@@ -362,27 +362,27 @@ assessment too.
 
 ---
 
-### Phase 4: Redeploy the source store and close the gate obligation [NOT STARTED]
+### Phase 4: Redeploy the source store and close the gate obligation [COMPLETED]
 
 **Goal**: the deployed `.claude/` tree carries the fix, and the orchestration's gate obligation
 is discharged or explicitly deferred.
 
 **Tasks**:
 
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` from the repository root to regenerate the
+- [x] Run `bash .claude/scripts/deploy-headless.sh` from the repository root to regenerate the
       deployed tree from the source store. Treat exit `0`/`3`/`4` as landed; a non-landed exit
-      (`1`/`2`) is a blocker to report, not to work around.
-- [ ] Confirm byte-identity of the deployed mirror against the source store for all four files
+      (`1`/`2`) is a blocker to report, not to work around. *(completed: exit 3, landed_verify_red -- landed; see verification notes for the two unrelated fast-gate findings)*
+- [x] Confirm byte-identity of the deployed mirror against the source store for all four files
       this task touched: `scripts/orchestrate-cycle-plan.sh`,
       `scripts/tests/test-orchestrate-cycle-plan.sh`,
       `context/patterns/batch-orchestration-guardrails.md`,
       `docs/architecture/orchestrate-state-machine.md` (each `cmp -s` between
       `agent-system/extensions/core/<path>` and `.claude/<path>`).
-- [ ] Run the scoped touched-path check over this task's whole changed set:
+- [x] Run the scoped touched-path check over this task's whole changed set:
       `bash .claude/scripts/verify-touched.sh` with all four paths in one invocation.
-- [ ] Run `bash .claude/scripts/tests/test-orchestrate-cycle-plan.sh` against the **deployed**
+- [x] Run `bash .claude/scripts/tests/test-orchestrate-cycle-plan.sh` against the **deployed**
       copy once, confirming the deployed script and suite agree with the source-store result.
-- [ ] Record the complete gate set as deferred to the orchestration close (Move 4), not run
+- [x] Record the complete gate set as deferred to the orchestration close (Move 4), not run
       independently here.
 
 **Timing**: 0.5 hours
