@@ -1,0 +1,40 @@
+{
+  "status": "researched",
+  "task_number": 565,
+  "session_id": "sess_1795800472_5c4f06_565",
+  "dispatch_seq": 5,
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md",
+      "summary": "Confirms task_lookup_dir() lacks a literal-path resolver; enumerates the two real dispatch-composing surfaces (orchestrate-build-dispatch.sh, orchestrate-build-aux-dispatch.sh); finds no dedicated task-lookup-lib.sh unit-test file exists; surfaces an undeclared territory overlap with concurrent sibling task 520 on orchestrate-build-dispatch.sh."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "scripts/lib/task-lookup-lib.sh's task_lookup_dir() is directory-only and always returns a path (falling back to the active-path shape when neither active nor archive exists) -- it never signals not-found. Any new consumer needing a hard existence signal for a literal specs/{NNN}_{SLUG}/... path string (not just a directory) must add its own existence check on the full reassembled path; task_lookup_dir's own fallback behavior cannot be reused as a resolved/unresolved signal.",
+      "category": "PATTERN",
+      "source_artifact": "specs/565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["task-lookup-lib", "task_lookup_dir", "archive-resolution", "path-resolver", "specs-path"]
+    },
+    {
+      "content": "The literal specs/(archive/)?([0-9]{3})_([^/]+)/ regex (capturing an optional archive/ prefix, the padded task number, and the slug) already appears in scripts/check-working-tree-residue.sh:130 as a precedent for parsing a free-text specs/ task-directory citation into (number, slug, remainder) components -- reuse this shape rather than inventing a new regex when a script needs to parse a literal specs/ path string.",
+      "category": "PATTERN",
+      "source_artifact": "specs/565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["regex", "specs-path-parsing", "check-working-tree-residue", "BASH_REMATCH"]
+    },
+    {
+      "content": "Roughly half of scripts/lib/*.sh files in agent-system/extensions/core (e.g. common.sh, source-store-path-lib.sh, verification-scope-lib.sh) carry a dedicated direct-source-and-call test-{lib}.sh unit suite (model: test-common-lib.sh), but this is not universal -- task-lookup-lib.sh, despite being sourced by ~35 consumers, has no such dedicated file and is covered only indirectly through consumer integration suites (test-orchestrate-cycle-plan.sh Group 21, test-orchestrate-predispatch-review.sh, test-git-commit-scoped.sh, test-redeploy-checkpoint-promotion.sh). Check for a dedicated unit-test file by name before assuming 'the existing suite covering X' names one.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["test-coverage-gap", "lib-test-convention", "task-lookup-lib", "shell-script-testing"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 565 to create implementation plan"
+}
