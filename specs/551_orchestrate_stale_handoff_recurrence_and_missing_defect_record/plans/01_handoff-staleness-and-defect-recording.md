@@ -1,7 +1,7 @@
 # Implementation Plan: Task #551
 
 - **Task**: 551 - orchestrate_stale_handoff_recurrence_and_missing_defect_record
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.5 hours
 - **Dependencies**: None (file_scope deliberately disjoint from task 834's)
 - **Research Inputs**: specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/reports/01_handoff_staleness_and_missing_defect_record.md

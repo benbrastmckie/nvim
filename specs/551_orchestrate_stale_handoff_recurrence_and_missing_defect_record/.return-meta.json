@@ -120,7 +120,5 @@
     ],
     "phases_completed": 4,
     "phases_total": 4
-  },
-  "deploy_pending": false,
-  "deploy_pending_reason": "This dispatch (seq 34) resolved a task-landing-verify.sh V4 refusal by editing system-defect-discrimination.md and index-entries.json (line_count 620 -> 634) under the task's subject convention, then ran deploy-headless.sh to converge .claude/. The deploy landed; its own fast-gate verify reported RESULT=landed_verify_red, but the sole failing gate (task-reference lint) named an unrelated, untracked repo-root .return-meta.json from a different session's /meta task-creation flow, not this task's work (recorded separately in issues.jsonl, not acted on -- out of this task's file_scope). Confirmed both of this dispatch's own touched files are byte-identical / line_count-identical between the source store and the deployed tree. task-landing-verify.sh --check re-run after every commit in this dispatch: LANDING-VERIFIED, end commit 1045212f5753, 6/6 paths matching tip."
+  }
 }
