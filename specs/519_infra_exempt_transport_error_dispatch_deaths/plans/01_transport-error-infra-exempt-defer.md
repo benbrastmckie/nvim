@@ -341,22 +341,22 @@ check exists and no mechanical check covers the content.
 
 ---
 
-### Phase 4: Redeploy and verify in the deployed tree [NOT STARTED]
+### Phase 4: Redeploy and verify in the deployed tree [COMPLETED]
 
 **Goal**: the source-store change is present in the deployed `.claude/` tree, and the touched-path
 checks pass against what is actually deployed.
 
 **Tasks**:
-- [ ] Confirm Phases 1-3 are committed and the working tree holds no uncommitted hunks of this
+- [x] Confirm Phases 1-3 are committed and the working tree holds no uncommitted hunks of this *(completed)*
       task's own files.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` from the repository root (non-destructive
+- [x] Run `bash .claude/scripts/deploy-headless.sh` from the repository root (non-destructive *(completed)*
       resync; never `--wipe`). This regenerates the entire deployed tree, which is why
       `__WHOLE_TREE__` is declared below.
-- [ ] Confirm the widened condition and the new boolean are present in the **deployed** copy
+- [x] Confirm the widened condition and the new boolean are present in the **deployed** copy *(completed)*
       `.claude/scripts/orchestrate-cycle-postflight.sh`, not only in the source store — a
       source-store-only edit is not sufficient for any check whose subject resolves deploy-tree-first.
-- [ ] Run the postflight suite once more after the redeploy.
-- [ ] Record issues/wins via `issue-record.sh` as they arise, and attest explicitly in the handoff
+- [x] Run the postflight suite once more after the redeploy. *(completed)*
+- [x] Record issues/wins via `issue-record.sh` as they arise, and attest explicitly in the handoff *(completed)*
       if there is genuinely nothing to record.
 
 **Timing**: 0.5 hours
@@ -386,19 +386,19 @@ checks pass against what is actually deployed.
 
 ## Testing & Validation
 
-- [ ] `test-orchestrate-cycle-postflight.sh` reports 0 failed, with a pass count above the measured
+- [x] `test-orchestrate-cycle-postflight.sh` reports 0 failed, with a pass count above the measured *(verified)*
       389 baseline at starting commit `3623fc246`.
-- [ ] Fixture (1) fails when Phase 1's condition change is temporarily reverted (the
+- [x] Fixture (1) fails when Phase 1's condition change is temporarily reverted (the *(verified)*
       non-vacuousness check), and passes with it in place.
-- [ ] Fixture (2) confirms `status=in_progress` without `transport_error` is still charged and still
+- [x] Fixture (2) confirms `status=in_progress` without `transport_error` is still charged and still *(verified)*
       reports `failed` (Hard Constraint #2).
-- [ ] Fixture (3) confirms a corroborated stall keeps `verdict=failed` and `stall_suspected=true`.
-- [ ] No fixture asserts anything about the handoff-present branch, and `grep` confirms no edit
+- [x] Fixture (3) confirms a corroborated stall keeps `verdict=failed` and `stall_suspected=true`. *(verified)*
+- [x] No fixture asserts anything about the handoff-present branch, and `grep` confirms no edit *(verified)*
       landed inside it (Hard Constraint #1).
-- [ ] `bash -n` passes for both edited shell files.
-- [ ] `check-task-references.sh` and the record-versioning grep report no new finding in either
+- [x] `bash -n` passes for both edited shell files. *(verified)*
+- [x] `check-task-references.sh` and the record-versioning grep report no new finding in either *(verified)*
       edited markdown file.
-- [ ] The deployed `.claude/scripts/orchestrate-cycle-postflight.sh` carries the change after
+- [x] The deployed `.claude/scripts/orchestrate-cycle-postflight.sh` carries the change after *(verified)*
       redeploy.
 
 ## Artifacts & Outputs
