@@ -1,40 +1,30 @@
 {
-  "status": "researched",
-  "task_number": 565,
-  "session_id": "sess_1795800472_5c4f06_565",
-  "dispatch_seq": 5,
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "findings_count": 7,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md",
-      "summary": "Confirms task_lookup_dir() lacks a literal-path resolver; enumerates the two real dispatch-composing surfaces (orchestrate-build-dispatch.sh, orchestrate-build-aux-dispatch.sh); finds no dedicated task-lookup-lib.sh unit-test file exists; surfaces an undeclared territory overlap with concurrent sibling task 520 on orchestrate-build-dispatch.sh."
+      "type": "plan",
+      "path": "specs/565_resolve_archived_priorart_paths_when_composing_dis/plans/01_resolve-archived-priorart-paths.md",
+      "summary": "5-phase plan: literal-path archive resolver plus shared text pass in task-lookup-lib.sh, a dedicated unit suite with seven fixtures, resolve-on-compose wiring in both dispatch composers, and a redeploy/no-second-copy close."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1795800472_5c4f06_565",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 4.8,
+    "dependency_waves": 4
+  },
   "memory_candidates": [
     {
-      "content": "scripts/lib/task-lookup-lib.sh's task_lookup_dir() is directory-only and always returns a path (falling back to the active-path shape when neither active nor archive exists) -- it never signals not-found. Any new consumer needing a hard existence signal for a literal specs/{NNN}_{SLUG}/... path string (not just a directory) must add its own existence check on the full reassembled path; task_lookup_dir's own fallback behavior cannot be reused as a resolved/unresolved signal.",
-      "category": "PATTERN",
-      "source_artifact": "specs/565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["task-lookup-lib", "task_lookup_dir", "archive-resolution", "path-resolver", "specs-path"]
-    },
-    {
-      "content": "The literal specs/(archive/)?([0-9]{3})_([^/]+)/ regex (capturing an optional archive/ prefix, the padded task number, and the slug) already appears in scripts/check-working-tree-residue.sh:130 as a precedent for parsing a free-text specs/ task-directory citation into (number, slug, remainder) components -- reuse this shape rather than inventing a new regex when a script needs to parse a literal specs/ path string.",
-      "category": "PATTERN",
-      "source_artifact": "specs/565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["regex", "specs-path-parsing", "check-working-tree-residue", "BASH_REMATCH"]
-    },
-    {
-      "content": "Roughly half of scripts/lib/*.sh files in agent-system/extensions/core (e.g. common.sh, source-store-path-lib.sh, verification-scope-lib.sh) carry a dedicated direct-source-and-call test-{lib}.sh unit suite (model: test-common-lib.sh), but this is not universal -- task-lookup-lib.sh, despite being sourced by ~35 consumers, has no such dedicated file and is covered only indirectly through consumer integration suites (test-orchestrate-cycle-plan.sh Group 21, test-orchestrate-predispatch-review.sh, test-git-commit-scoped.sh, test-redeploy-checkpoint-promotion.sh). Check for a dedicated unit-test file by name before assuming 'the existing suite covering X' names one.",
+      "content": "verify-touched.sh resolves run-all.sh deploy-tree-first (its _vt_resolve_run_all_sh tries <root>/.claude/scripts/tests/run-all.sh before <root>/agent-system/extensions/core/scripts/tests/run-all.sh). A narrowed pass over a source-store file that has been EDITED but not yet redeployed therefore exercises the stale deployed mirror, and its green verdict proves nothing about the edit -- the same vacuity lint-subject-resolution-declaration.sh's header documents for hand-rolled subject resolution. Two honest options for an in-phase check on a source-store edit: run deploy-headless.sh first, or invoke the SOURCE-STORE copy of run-all.sh directly (which selects MODE=source-store by detecting core/manifest.json three levels up) with suite_selection_select's own measured output as --only. The second avoids a whole-tree regeneration per phase, and the --only list is not hand-assembled when it is the selector's recorded output.",
       "category": "INSIGHT",
-      "source_artifact": "specs/565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["test-coverage-gap", "lib-test-convention", "task-lookup-lib", "shell-script-testing"]
+      "source_artifact": "specs/565_resolve_archived_priorart_paths_when_composing_dis/plans/01_resolve-archived-priorart-paths.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched", "deploy-tree-first", "source-store", "run-all", "vacuous-verification", "suite-selection"]
     }
   ],
-  "next_steps": "Run /orchestrate 565 to create implementation plan"
+  "next_steps": "Run /orchestrate 565 to execute the plan",
+  "dispatch_seq": 15
 }

@@ -13593,7 +13593,7 @@
     {
       "project_number": 565,
       "project_name": "resolve_archived_priorart_paths_when_composing_dis",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Resolve archived prior-art paths when composing dispatch and task-description context",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: Conclusion stage (channel b, agent-system change) of an /orchestrate invocation over BimodalLogic:#902 (re-assess the L-plus ZTime completeness NO-GO against CSLib omega-automata), user-approved at the lead level and dispatched to the meta builder for task creation only. FILED HERE, NOT IN BIMODALLOGIC: an agent-system change belongs in the repository that owns the source store, matching the standing precedent set by the records for the settled-user-decision route and baseline-relative gate criteria, both filed here from this same channel. BimodalLogic carries only the deployed, disposable .claude/ tree; a record filed there whose edit targets resolve only under this store cannot be worked or committed from there, which is why the audit-verdict argv record filed there was abandoned as mis-sited by owner direction, and why the mis-sited-delta migration records exist.\n\nRESOLVING THE SOURCE STORE, because the originating session got this wrong and the correction is load-bearing: source_dir is a PER-EXTENSION key, not a top-level one. Resolve with `jq -r '.extensions.core.source_dir' .claude-extensions.json`, which yields /home/benjamin/.config/nvim/agent-system/extensions/core. The originating issue entry read the top level, found no source_dir, and concluded the source store was unreachable; that conclusion is FALSE -- the store exists and every file named below was confirmed present at filing time.\n\nCITATION: entry iss_1794230655121_OUsWrN in BimodalLogic:specs/902_reassess_lplus_ztime_nogo_cslib_omega_automata/issues.jsonl (class: stale path in composed dispatch, severity minor, resolution worked_around by one extra find call). Read that entry's what_happened before editing.\n\nTHE DEFECT. Task descriptions and composed dispatch context cite prior art by its LIVE task-directory path, specs/{NNN}_{SLUG}/.... The /todo archival step MOVES that directory to specs/archive/{NNN}_{SLUG}/, so every such citation becomes a dead path the moment the cited task is archived. Measured instance: a dispatch cited prior art at specs/736_.../summaries/01_cslib-omega-automata-survey-summary.md while the real path was specs/archive/736_cslib_omega_automata_survey_and_e3_reopen_check/summaries/01_cslib-omega-automata-survey-summary.md.\n\nWHY THE MEASURED COST UNDERSTATES THE DEFECT. In the cited run the cost was one extra find call, because that agent searched. The failure mode that matters is the silent one: a dispatched agent that reads the named path, gets nothing, and proceeds on a thinner evidence base than the composer intended -- without ever reporting that the prior art it was pointed at was unreadable. The citation looks authoritative and resolves to nothing. This is systematic, not incidental: every prior-art citation in every description ages into this state as its cited task archives.\n\nWHY THIS IS CHEAP. The archive-awareness rule is already defined as executable data in agent-system/extensions/core/scripts/lib/task-lookup-lib.sh, whose task_lookup_dir <project_number> <project_name> <repo_root> resolves active-then-archive-then-new, and whose own header states that every consumer sources it rather than hand-copying the jq. What is missing is a resolver for a LITERAL specs/{NNN}_{SLUG}/... PATH STRING -- the form that actually appears in prose -- plus its use at the surfaces that compose prior-art paths into a dispatch.\n\nTHE ASK:\n(1) Add the string-path resolver as a function in task-lookup-lib.sh itself, not as a second copy of the archive-normalization rule anywhere else. It takes a literal specs/{NNN}_{SLUG}/... path and returns the path that EXISTS, resolving the directory half through the same active-then-archive precedence task_lookup_dir already implements while preserving the remainder of the path verbatim.\n(2) Add a resolve-on-compose step: before a prior-art path is emitted into a dispatch prompt, resolve it and emit the resolved path.\n(3) Where a path cannot be resolved, say so EXPLICITLY in the composed context rather than passing an unverified path through. A named miss is recoverable by the receiving agent; a plausible dead path is not. This is the half that turns the silent failure mode into a loud one, and it is the more important half.\n(4) Enumerate the composition surfaces by grepping the source store for literal specs/ path interpolation in the dispatch-composing scripts, skills and agents, and wire each one. Do not special-case a single caller. Re-derive the surface list at implement time rather than trusting any list written into this description.\n\nVERIFY: extend the existing suite covering task-lookup-lib.sh with fixtures pinning (a) a literal specs/{NNN}_{SLUG}/reports/... path whose task is archived resolving to its specs/archive/... location, (b) an active task's path resolving unchanged, (c) an unresolvable path reported as unresolved rather than passed through, and (d) a path whose trailing segments do not exist under either location still reported as unresolved rather than silently half-resolved. Confirm by grep that no second copy of the archive-normalization rule was introduced.\n\nTERRITORY. Mechanical overlap with the settled-user-decision-route record on skills/skill-orchestrate/SKILL.md; the two touch different sections of that file and the subject matter is disjoint, so no dependency edge is filed, matching how this backlog treats shared-file-disjoint-subject pairs. Re-check at admission time and file an edge if either has narrowed onto the same section. The concrete composition-surface list this task will edit is not yet fixed (see ask (4)), so re-run the overlap predicates once it is derived.\n\nNON-GOALS. No hand-authored file under any deployed .claude/** tree; no un-archiving and no change to what /todo archival moves; no rewriting of prior-art citations already frozen in completed task artifacts, which are historical records; no change to task_lookup_dir's existing signature or precedence.",
@@ -13602,7 +13602,15 @@
         520
       ],
       "file_scope": [
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/scripts/lib/task-lookup-lib.sh",
+        "agent-system/extensions/core/scripts/orchestrate-build-aux-dispatch.sh",
+        "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-build-aux-dispatch.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/tests/test-task-lookup-lib.sh",
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "artifacts": [
@@ -13610,6 +13618,11 @@
           "path": "specs/565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md",
           "type": "report",
           "summary": "Confirms task_lookup_dir() lacks a literal-path resolver; enumerates the two real dispatch-composing surfaces (orchestrate-build-dispatch.sh, orchestrate-build-aux-dispatch.sh); finds no dedicated task-lookup-lib.sh unit-test file exists; surfaces an undeclared territory overlap with concurrent sibling task 520 on orchestrate-build-dispatch.sh."
+        },
+        {
+          "path": "specs/565_resolve_archived_priorart_paths_when_composing_dis/plans/01_resolve-archived-priorart-paths.md",
+          "type": "plan",
+          "summary": "5-phase plan for the literal-path archive resolver and its resolve-on-compose wiring into both dispatch composers, with measured gate baselines."
         }
       ],
       "audit_verdict": {
@@ -13835,7 +13848,7 @@
         },
         "degradations_count": 41
       },
-      "last_updated": "2026-11-27T17:41:02Z",
+      "last_updated": "2026-11-27T20:09:54Z",
       "session_id": "sess_1795800472_5c4f06",
       "next_artifact_number": 2
     },

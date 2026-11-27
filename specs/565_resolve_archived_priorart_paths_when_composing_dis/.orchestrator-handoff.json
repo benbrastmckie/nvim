@@ -1,0 +1,17 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Wrote a 5-phase plan adding task_lookup_resolve_path and task_lookup_resolve_text to task-lookup-lib.sh, a dedicated unit suite with the four VERIFY fixtures plus three more the plan identified, and resolve-on-compose wiring in both dispatch composers. Plan-time premise re-validation dissolved the research report's one flagged risk (sibling task 520 is now completed, so no dependency edge is needed) and found the declared file_scope names a SKILL.md with zero specs/ interpolation while omitting both composers. Three gate baselines were measured against starting commit 36a7b718a and recorded in the plan: the main 42-suite narrowed set is green, but Phase 2's 11-suite set carries two pre-existing NEW failures and the unit/integration lint already reports 2 violations (source-store) / 5 (deployed), so those criteria are phrased per-check and baseline-relative. Also caught a commit-blocking coupled surface the research missed: a new suite needs a suite-classification.data row or test-lint-unit-integration-boundary.sh Case 8 fails.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/565_resolve_archived_priorart_paths_when_composing_dis/plans/01_resolve-archived-priorart-paths.md",
+      "summary": "5-phase plan for the literal-path archive resolver and its resolve-on-compose wiring into both dispatch composers, with measured gate baselines."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 5,
+  "blockers": [],
+  "dispatch_seq": 15,
+  "next_action_hint": "Dispatch implement for task 565; Phase 1's first task re-derives the composition-surface list per ask (4) before any edit."
+}
