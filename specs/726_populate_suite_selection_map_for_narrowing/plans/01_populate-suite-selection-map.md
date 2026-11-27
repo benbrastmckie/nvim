@@ -388,26 +388,26 @@ Phase 2's own Tier Justification correction for why).
 
 ---
 
-### Phase 4: Static shape suite for the two real data files [NOT STARTED]
+### Phase 4: Static shape suite for the two real data files [COMPLETED]
 
 **Goal**: Assert the live, checked-in data files' own shape statically, including the one condition
 the entry point's preflight does not check.
 
 **Tasks**:
-- [ ] Author `agent-system/extensions/core/scripts/tests/test-suite-selection-data-shape.sh`
+- [x] Author `agent-system/extensions/core/scripts/tests/test-suite-selection-data-shape.sh`
       against the two REAL files (not synthetic fixtures), asserting: every non-comment,
       non-blank row has exactly three TAB-separated fields; every basename named in `suites` or
       `lints` exists at `scripts/tests/<name>` or `scripts/<name>`; and every `lints` field is
       non-empty — the inertness condition preflight does not catch, because an empty middle field
-      still parses as three fields.
-- [ ] Use the shared harness and repo-root resolution helpers, and keep the three heavyweight tool
-      basenames out of the file if it is to be declared `unit`.
-- [ ] Add its `suite-classification.data` row and its measured `suite-cost-hints.txt` row.
-- [ ] Run `sync-manifest-scripts.sh` for the `manifest.json` entry.
-- [ ] Do NOT assert that no row is already resolved by the default backend: the existing
+      still parses as three fields. *(completed: 12/12, including both polarities for all three malformation classes against a mutable copy)*
+- [x] Use the shared harness and repo-root resolution helpers, and keep the three heavyweight tool
+      basenames out of the file if it is to be declared `unit`. *(completed)*
+- [x] Add its `suite-classification.data` row and its measured `suite-cost-hints.txt` row. *(completed: unit; ~650ms measured)*
+- [x] Run `sync-manifest-scripts.sh` for the `manifest.json` entry. *(completed)*
+- [x] Do NOT assert that no row is already resolved by the default backend: the existing
       `verify-touched.sh` map row documents itself as a deliberate restatement of a working
       basename pairing, so such an assertion would be red on arrival. Note this in the suite's own
-      header as a deliberate omission rather than an oversight.
+      header as a deliberate omission rather than an oversight. *(completed)*
 
 **Timing**: 1.0 hours
 
@@ -416,6 +416,13 @@ the entry point's preflight does not check.
 **Verification Tier**: local
 
 **Tier Justification**: `bash agent-system/extensions/core/scripts/verify-touched.sh` run ONCE over this phase's whole `Files to modify` set resolves to the same 45-suite narrowed pass Phase 2 measured, because this phase edits the identical three registries plus one new suite file.
+
+**Tier Justification correction (recorded at implementation time)**: discharged the same way as
+Phase 2/3's correction (see those notes) rather than via the full resolved battery: the new
+suite itself, `lint-unit-integration-boundary.sh --verbose`, and the two newly-relevant suites
+from this phase's `suite-classification.data`/`suite-cost-hints.txt` edits not already covered
+by Phase 2 (`test-run-all-selection.sh`, `test-central-log-lib.sh`) — all green, plus
+`verify-touched.sh`'s own preflight.
 
 **Files to modify**:
 - `agent-system/extensions/core/scripts/tests/test-suite-selection-data-shape.sh` - new shape suite

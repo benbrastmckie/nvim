@@ -221,6 +221,7 @@ test-stall-reprompt-wiring.sh	unit	-
 test-status-vocabulary.sh	unit	-
 test-subagent-postflight-marker.sh	unit	-
 test-suite-resolver-lib.sh	unit	-
+test-suite-selection-data-shape.sh	unit	-
 test-sweep-invalidated-claims.sh	unit	-
 test-system-defect-record-signal-b.sh	unit	-
 test-task-landing-verify.sh	unit	-

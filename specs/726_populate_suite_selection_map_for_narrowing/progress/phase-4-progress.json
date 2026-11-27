@@ -1,0 +1,25 @@
+{
+  "phase": 4,
+  "phase_name": "Static shape suite for the two real data files",
+  "started_at": "2026-11-27T16:12:00Z",
+  "last_updated": "2026-11-27T16:25:00Z",
+  "objectives": [
+    {"id": 1, "description": "Author test-suite-selection-data-shape.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-suite-selection-data-shape.sh"]},
+    {"id": 2, "description": "Use shared harness and repo-root resolution helpers", "status": "done", "files_touched": []},
+    {"id": 3, "description": "Add suite-classification.data and suite-cost-hints.txt rows", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/suite-classification.data", "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt"]},
+    {"id": 4, "description": "Run sync-manifest-scripts.sh", "status": "done", "files_touched": ["agent-system/extensions/core/manifest.json"]},
+    {"id": 5, "description": "Do not assert no-row-already-resolved", "status": "done", "files_touched": []}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "4.tier-justification",
+      "description": "The narrowed check named in Phase 4's Tier Justification runs green",
+      "type": "altered",
+      "reason": "Same discharge pattern established in Phase 2/3: the resolved set is wide (driven by manifest.json) and includes deploy-sensitive/load-sensitive suites not practical to re-run as a full battery on this machine. Discharged by running directly, foreground, bounded: the new suite itself (12/12, including both polarities per malformation class), lint-unit-integration-boundary.sh --verbose (clean of new violations), test-run-all-selection.sh (40/40) and test-central-log-lib.sh (15/15) -- the two newly-relevant suites from the suite-classification.data/suite-cost-hints.txt edits not already covered by Phase 2's verification -- plus verify-touched.sh's own preflight.",
+      "annotation": "*(deviation: altered — narrowed-check Tier Justification discharged via direct per-suite verification, same pattern as Phases 2-3)*"
+    }
+  ]
+}
