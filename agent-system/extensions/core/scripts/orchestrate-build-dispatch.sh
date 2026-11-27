@@ -698,6 +698,24 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
     # cut -d: -f1, then a sed -n START,END slice per phase) so a reader of either script
     # recognizes the same pattern rather than a third hand-rolled variant.
     _bgd_full_tier_phases=()
+    # Resolve the consumer repository's OWN declared project-specific gates (a Lean build, a
+    # typst sync check, a module-invariant lint -- anything outside the deploy tree's own shell
+    # suites) as a third narrowing form, and its declared closing_gate (for the
+    # NO APPLICABLE NARROWING FORM clause's own wording below) -- same SCRIPT_DIR-relative,
+    # existence-checked sourcing pattern as lib/phase-heading-patterns.sh just below. Resolved
+    # from a repository-level declaration, never hardcoded into this agent system -- see
+    # context/contracts/batch-gate-stage.md's "Narrowing-invocation paths are resolved, not
+    # hardcoded" section.
+    _bgd_vslib="${SCRIPT_DIR}/lib/verification-scope-lib.sh"
+    _bgd_project_gates_lines=()
+    _bgd_closing_gate=""
+    if [ -f "$_bgd_vslib" ]; then
+      # shellcheck disable=SC1090
+      . "$_bgd_vslib"
+      mapfile -t _bgd_project_gates_lines < <(verification_scope_project_gates "$SKILL_REPO_ROOT")
+      _bgd_closing_gate="$(verification_scope_closing_gate "$SKILL_REPO_ROOT")"
+    fi
+
     _bgd_phlib="${SCRIPT_DIR}/lib/phase-heading-patterns.sh"
     if [ -n "$plan_path" ] && [ -f "$plan_path" ] && [ -f "$_bgd_phlib" ]; then
       # shellcheck disable=SC1090
@@ -806,6 +824,50 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
       echo "scoped and so runs unscoped, run it DETACHED with a bounded \`kill -0\` wait per"
       echo "\`context/patterns/bounded-build-waiter.md\` rather than as a bare foreground call"
       echo "this dispatch's own tool-call ceiling can abandon mid-run."
+      if [ "${#_bgd_project_gates_lines[@]}" -gt 0 ]; then
+        echo ""
+        echo "DECLARED PROJECT GATE(S): this repository's own \`.claude-extensions.json\`"
+        echo "declares the following \`verification_scope.project_gates\` as ADDITIONAL scoped"
+        echo "narrowing forms, resolved from the repository's own declaration rather than"
+        echo "hardcoded into this agent system. Each is named with its own \`input_corpus\` so a"
+        echo "reader can tell for itself whether it reaches what this phase touched; running one"
+        echo "and recording the result is the scoped discharge for the paths it covers, exactly"
+        echo "as for the two forms above."
+        for _bgd_pg_line in "${_bgd_project_gates_lines[@]}"; do
+          _bgd_pg_name="$(printf '%s' "$_bgd_pg_line" | jq -r '.name // ""' 2>/dev/null)"
+          _bgd_pg_cmd="$(printf '%s' "$_bgd_pg_line" | jq -r '.command // ""' 2>/dev/null)"
+          _bgd_pg_corpus="$(printf '%s' "$_bgd_pg_line" | jq -r '(.input_corpus // []) | join(", ")' 2>/dev/null)"
+          _bgd_pg_accepts="$(printf '%s' "$_bgd_pg_line" | jq -r '.accepts_paths // false' 2>/dev/null)"
+          echo ""
+          echo "- \`${_bgd_pg_name}\`: \`${_bgd_pg_cmd}\` — covers: ${_bgd_pg_corpus}"
+          if [ "$_bgd_pg_accepts" = "true" ]; then
+            echo "  Accepts explicit path arguments: append this phase's own touched paths, the"
+            echo "  same way as \`verify-touched.sh\` above."
+          else
+            echo "  Does not accept path arguments: run it DETACHED with a bounded \`kill -0\`"
+            echo "  wait per \`context/patterns/bounded-build-waiter.md\` — scoped-now trades a"
+            echo "  full invocation for immediacy, so this choice is stated explicitly rather"
+            echo "  than taken silently."
+          fi
+        done
+      fi
+      echo ""
+      echo "NO APPLICABLE NARROWING FORM: if a path this phase touched is reached by none of the"
+      echo "forms above — including any declared project gate's own \`input_corpus\` — that is a"
+      echo "DIFFERENT condition from UNMAPPABLE CRITERION above (a criterion no form can express;"
+      echo "this is a touched path no form reaches), and it is never waived, dropped, or treated"
+      echo "as satisfied by a narrowing that does not actually reach it."
+      echo "\`verify-touched.sh\`'s own OWED-NOT-PAID classification already covers this case: the"
+      echo "path is recorded as owed rather than met with silence, picked up by the"
+      echo "once-per-invocation close —"
+      if [ -n "$_bgd_closing_gate" ]; then
+        echo "the declared \`verification_scope.closing_gate\` command (\`${_bgd_closing_gate}\`)"
+      else
+        echo "\`verify-deploy.sh\` (no \`closing_gate\` declared in this repository)"
+      fi
+      echo "— run exactly once for the whole batch. The recorded scoped discharge in this case:"
+      echo "name which form(s) ran, over which paths, and state explicitly that the touched path"
+      echo "outside all of them is deferred to that once-per-batch close, never forgiven."
     else
       # DEGRADATION: neither candidate exists at ${SKILL_REPO_ROOT} (no deployed .claude/
       # mirror and no agent-system/ source-store tree). Naming a path that cannot resolve

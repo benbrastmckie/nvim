@@ -301,43 +301,43 @@ entry point resolves and runs exactly that set.
 
 ---
 
-### Phase 3: The third narrowing form, and the no-applicable-form clause [NOT STARTED]
+### Phase 3: The third narrowing form, and the no-applicable-form clause [COMPLETED]
 
 **Goal**: The directive resolves the consumer repository's declared project gates and names the
 matching ones as a third narrowing form; when no form reaches a touched path, it says so and
 names the sanctioned discharge instead of leaving the reader to guess.
 
 **Tasks**:
-- [ ] Re-read the deferral block immediately before editing.
-- [ ] Inside the existing `[ "$phase" = "implement" ] && [ "$batch_gate_deferral_flag" = "true" ]`
+- [x] Re-read the deferral block immediately before editing.
+- [x] Inside the existing `[ "$phase" = "implement" ] && [ "$batch_gate_deferral_flag" = "true" ]`
       conjunct only -- never outside it -- source `lib/verification-scope-lib.sh` via the same
       `SCRIPT_DIR`-relative, existence-checked pattern the block already uses for
       `lib/phase-heading-patterns.sh`, and call
       `verification_scope_project_gates "$SKILL_REPO_ROOT"`.
-- [ ] When one or more entries resolve: emit a third narrowing form naming each entry's `name`,
+- [x] When one or more entries resolve: emit a third narrowing form naming each entry's `name`,
       its `command`, and its `input_corpus` prefixes (so a reader can tell for itself whether the
       entry reaches what this phase touched), carrying the same "record this as the scoped
       discharge" obligation the existing two forms carry.
-- [ ] Render the `accepts_paths` distinction: an entry that accepts path arguments is named with
+- [x] Render the `accepts_paths` distinction: an entry that accepts path arguments is named with
       the instruction to append this phase's own touched paths; one that does not is named with
       the instruction to run it DETACHED under `context/patterns/bounded-build-waiter.md`'s
       bounded `kill -0` wait, and the directive states the run-now-scoped versus
       defer-to-the-close trade-off as an explicit choice rather than silently taking the
       expensive side.
-- [ ] Emit the NO APPLICABLE NARROWING FORM clause whenever a touched path is reached by none of
+- [x] Emit the NO APPLICABLE NARROWING FORM clause whenever a touched path is reached by none of
       the three forms: state that explicitly, point at `verify-touched.sh`'s own OWED-NOT-PAID
       classification plus the once-per-invocation close (the declared
       `verification_scope.closing_gate` where one exists, `verify-deploy.sh` otherwise), and
       define what counts as a recorded scoped discharge -- the phase's verification notes name
       which form ran, over which paths, and state that the complete set is deferred to the
       orchestration close, never waived.
-- [ ] When no `project_gates` are declared (this repository's state today), emit no third form at
+- [x] When no `project_gates` are declared (this repository's state today), emit no third form at
       all -- only the fallback clause. Never a dead form naming a command nobody declared.
-- [ ] Add Group 19 cases: a planted `.claude-extensions.json` carrying a well-formed
+- [x] Add Group 19 cases: a planted `.claude-extensions.json` carrying a well-formed
       `project_gates` entry whose `input_corpus` covers a path outside the deploy tree (directive
       names that entry's command and corpus); no `project_gates` declared (no third form, fallback
       clause present); and the flag-absent byte-identity case still passing unchanged.
-- [ ] Record each issue and win via `issue-record.sh` as it arises.
+- [x] Record each issue and win via `issue-record.sh` as it arises.
 
 **Timing**: 2 hours
 

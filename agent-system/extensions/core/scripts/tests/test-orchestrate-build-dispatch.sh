@@ -1510,12 +1510,38 @@ if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
   assert_contains "$content_bgd_resolved" "<PATH...>" "implement (--batch-gate-deferral, deployed candidates present): names explicit PATH... arguments for verify-touched.sh"
   assert_contains "$content_bgd_resolved" "THIS PHASE'S OWN touched" "implement (--batch-gate-deferral, deployed candidates present): instructs appending this phase's own touched paths"
   assert_not_contains "$content_bgd_resolved" "no arguments" "implement (--batch-gate-deferral, deployed candidates present): no longer carries the literal 'no arguments' phrasing"
+  assert_contains "$content_bgd_resolved" "NO APPLICABLE NARROWING FORM:" "implement (--batch-gate-deferral, deployed candidates present): fallback clause present even with no project_gates declared"
+  assert_not_contains "$content_bgd_resolved" "DECLARED PROJECT GATE" "implement (--batch-gate-deferral, no project_gates declared): no third form emitted when none is declared"
 else
   common_test_fail "implement (--batch-gate-deferral, deployed candidates present): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
 fi
-# Restore the fixture to its original shape (no narrowing-invocation candidates) so later groups
-# are unaffected by these two stub files.
-rm -f "$FIXTURE/.claude/scripts/verify-touched.sh" "$FIXTURE/.claude/scripts/verify-deploy.sh"
+
+# project_gates declared positive case: plant a well-formed `verification_scope.project_gates`
+# entry in $FIXTURE/.claude-extensions.json (the deployed verify-touched.sh/verify-deploy.sh
+# stubs from the case above are still present) and confirm the directive names that entry's
+# command and input_corpus as a third narrowing form, while the fallback clause still appears
+# (it is unconditional, not contingent on whether a declaration resolves).
+cat > "$FIXTURE/.claude-extensions.json" <<'EOF'
+{"verification_scope": {"project_gates": [
+  {"name": "lean-build", "command": "lake build", "input_corpus": ["FormalSystem"], "accepts_paths": false}
+]}}
+EOF
+run_sut implement --clean --seq 19 --dispatch-start-ts 1234567890 --batch-gate-deferral
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_bgd_pg="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content_bgd_pg" "DECLARED PROJECT GATE(S):" "implement (--batch-gate-deferral, project_gates declared): third-form heading present"
+  assert_contains "$content_bgd_pg" "lean-build" "implement (--batch-gate-deferral, project_gates declared): names the declared entry's name"
+  assert_contains "$content_bgd_pg" "lake build" "implement (--batch-gate-deferral, project_gates declared): names the declared entry's command"
+  assert_contains "$content_bgd_pg" "FormalSystem" "implement (--batch-gate-deferral, project_gates declared): names the declared entry's input_corpus"
+  assert_contains "$content_bgd_pg" "Does not accept path arguments" "implement (--batch-gate-deferral, project_gates declared): accepts_paths: false renders the DETACHED instruction"
+  assert_contains "$content_bgd_pg" "NO APPLICABLE NARROWING FORM:" "implement (--batch-gate-deferral, project_gates declared): fallback clause still present alongside the third form"
+else
+  common_test_fail "implement (--batch-gate-deferral, project_gates declared): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Restore the fixture to its original shape (no narrowing-invocation candidates, no
+# .claude-extensions.json) so later groups are unaffected by these stub files.
+rm -f "$FIXTURE/.claude/scripts/verify-touched.sh" "$FIXTURE/.claude/scripts/verify-deploy.sh" "$FIXTURE/.claude-extensions.json"
 
 # Full-tier phase-scan cases: the directive's wording must name every phase of $plan_path
 # declaring `**Verification Tier**: full`, not only the plan's literal final phase, and must
