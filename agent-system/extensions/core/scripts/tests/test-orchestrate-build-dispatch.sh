@@ -2153,6 +2153,89 @@ fi
 build_fixture
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 25: resolve-on-compose (task-lookup-lib.sh's task_lookup_resolve_text) -- a citation in
+# $description to a since-archived task's live specs/{NNN}_{SLUG}/ path resolves to its
+# specs/archive/{NNN}_{SLUG}/ location in the composed "## Description" (and "User focus:") text;
+# an unresolvable citation carries the inline marker; an active task's own citation is emitted
+# byte-identical; and description_fingerprint (computed against the RAW description) is
+# unaffected -- resolution must never reach it (Decision: "Resolve into a SEPARATE variable
+# consumed only at the emission point").
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 25: resolve-on-compose (archived-citation resolution, unresolved marker, active byte-identity, --focus, fingerprint negative control)"
+
+G25_ARCHIVED_PADDED="560"
+G25_ARCHIVED_SLUG="g25_archived_fixture"
+mkdir -p "$FIXTURE/specs/archive/${G25_ARCHIVED_PADDED}_${G25_ARCHIVED_SLUG}/reports"
+echo "archived fixture report" > "$FIXTURE/specs/archive/${G25_ARCHIVED_PADDED}_${G25_ARCHIVED_SLUG}/reports/01_archived.md"
+G25_ARCHIVED_LIVE_CITATION="specs/${G25_ARCHIVED_PADDED}_${G25_ARCHIVED_SLUG}/reports/01_archived.md"
+G25_ARCHIVED_RESOLVED="specs/archive/${G25_ARCHIVED_PADDED}_${G25_ARCHIVED_SLUG}/reports/01_archived.md"
+G25_NONEXISTENT_PATH="specs/777_g25_nonexistent_fixture/reports/01_missing.md"
+G25_MARKER='[UNRESOLVED PRIOR-ART PATH: not found under specs/ or specs/archive/]'
+G25_ACTIVE_CITATION="${TASK_DIR_REL}/reports/01_fixture-report.md"
+
+G25_DESC="See ${G25_ARCHIVED_LIVE_CITATION} and ${G25_NONEXISTENT_PATH} and ${G25_ACTIVE_CITATION} for context."
+cat > "$FIXTURE/specs/state.json" <<EOF
+{
+  "active_projects": [
+    {
+      "project_number": ${TASK_NUM},
+      "project_name": "${PROJECT}",
+      "task_type": "general",
+      "status": "researched",
+      "description": "${G25_DESC}",
+      "next_artifact_number": 2,
+      "artifacts": [
+        {"type": "report", "path": "${TASK_DIR_REL}/reports/01_fixture-report.md", "summary": "fixture report"}
+      ]
+    }
+  ]
+}
+EOF
+rm -f "$DECISIONS_FILE"
+
+run_sut implement --clean --seq 25 --dispatch-start-ts 1234567890 --focus "See ${G25_ARCHIVED_LIVE_CITATION} too."
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_g25="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content_g25" "$G25_ARCHIVED_RESOLVED" "(a) archived task's live-path citation resolves to its specs/archive/... location in ## Description"
+  assert_not_contains "$content_g25" "${G25_ARCHIVED_LIVE_CITATION} ${G25_MARKER}" "(a) resolved citation is not ALSO marked unresolved"
+  assert_contains "$content_g25" "${G25_NONEXISTENT_PATH} ${G25_MARKER}" "(b) unresolvable citation carries the inline marker in ## Description"
+  assert_contains "$content_g25" "$G25_ACTIVE_CITATION" "(c) active task's own citation present (byte-identical form)"
+  assert_contains "$content_g25" "User focus: See ${G25_ARCHIVED_RESOLVED} too." "(d) --focus line resolves the same archived citation"
+else
+  common_test_fail "Group 25: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# (e) negative control: description_fingerprint is a sha256 of the RAW $description (with the
+# archived citation still embedded, unresolved). An entry carrying that exact fingerprint must
+# render with NO "POTENTIALLY SUPERSEDED" marker -- if resolution had leaked into the fingerprint
+# computation, the SUT's internally-computed digest would differ from the one computed here
+# against the raw text, and the marker would wrongly appear.
+g25_fp="$(printf '%s' "$G25_DESC" | sha256sum | awk '{print $1}')"
+cat > "$DECISIONS_FILE" <<EOF
+[
+  {
+    "question": "Any question",
+    "answer": "Any answer",
+    "cycle": 1,
+    "timestamp": "2026-01-01T00:00:00Z",
+    "description_fingerprint": "${g25_fp}"
+  }
+]
+EOF
+run_sut implement --clean --seq 2501 --dispatch-start-ts 1234567890
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_g25_fp="$(cat "$LAST_DISPATCH_FILE")"
+  assert_not_contains "$content_g25_fp" "POTENTIALLY SUPERSEDED" "(e) negative control: fingerprint computed from the RAW description (archived citation unresolved) matches -- resolution never reached description_fingerprint"
+else
+  common_test_fail "(e) negative control: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Restore fixture state (this group added an archive/ fixture directory, a decisions file, and a
+# custom description).
+rm -f "$DECISIONS_FILE"
+build_fixture
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Summary
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""

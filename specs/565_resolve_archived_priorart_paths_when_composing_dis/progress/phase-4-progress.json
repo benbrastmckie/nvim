@@ -1,0 +1,17 @@
+{
+  "phase": 4,
+  "phase_name": "End-to-end resolve-on-compose coverage in both composer suites",
+  "started_at": "2026-11-27T01:10:00Z",
+  "last_updated": "2026-11-27T01:40:00Z",
+  "objectives": [
+    {"id": 1, "description": "Group 25 in test-orchestrate-build-dispatch.sh: archived resolution, unresolved marker, active byte-identity, --focus, fingerprint negative control", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"]},
+    {"id": 2, "description": "Resolve-on-compose group in test-orchestrate-build-aux-dispatch.sh: ## Description and ## Prompt, including TASK_DIR_ABS byte-identity", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-build-aux-dispatch.sh"]}
+  ],
+  "current_objective": 2,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [],
+  "notes": [
+    "lint-fixture-dependency-declaration.sh exits 0 as required, but neither suite is actually in its selection population (0 suites selected) since neither copies the composer script into a sandbox -- both invoke it directly via SKILL_REPO_ROOT. The plan's stated mechanism for why the lint passes does not match how either suite works; annotated inline on the plan's verification criterion and recorded as an issue."
+  ]
+}

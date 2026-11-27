@@ -255,6 +255,100 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Resolve-on-compose (task-lookup-lib.sh's task_lookup_resolve_text) -- a citation in $description
+# to a since-archived task's live specs/{NNN}_{SLUG}/ path resolves to its specs/archive/... path
+# in the composed "## Description" text; an unresolvable citation carries the inline marker; the
+# same substitution applies to "## Prompt" via a citation embedded in --blocker-desc; and the
+# ${TASK_DIR_ABS}-embedded output-file instruction (e.g. '.../.blocker-research.json') already
+# asserted present verbatim above (naming a file about to be WRITTEN, not read) stays
+# byte-identical -- this IS fixture (h)'s real call site, and the pre-existing assertions above
+# already regression-guard it since this whole suite must stay green.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Resolve-on-compose (## Description and ## Prompt): archived-citation resolution, unresolved marker"
+
+RESOLVE_ARCHIVED_PADDED="560"
+RESOLVE_ARCHIVED_SLUG="aux_g_archived_fixture"
+mkdir -p "$FIXTURE/specs/archive/${RESOLVE_ARCHIVED_PADDED}_${RESOLVE_ARCHIVED_SLUG}/reports"
+echo "archived fixture report" > "$FIXTURE/specs/archive/${RESOLVE_ARCHIVED_PADDED}_${RESOLVE_ARCHIVED_SLUG}/reports/01_archived.md"
+RESOLVE_ARCHIVED_LIVE_CITATION="specs/${RESOLVE_ARCHIVED_PADDED}_${RESOLVE_ARCHIVED_SLUG}/reports/01_archived.md"
+RESOLVE_ARCHIVED_RESOLVED="specs/archive/${RESOLVE_ARCHIVED_PADDED}_${RESOLVE_ARCHIVED_SLUG}/reports/01_archived.md"
+RESOLVE_NONEXISTENT_PATH="specs/778_aux_g_nonexistent_fixture/reports/01_missing.md"
+RESOLVE_MARKER='[UNRESOLVED PRIOR-ART PATH: not found under specs/ or specs/archive/]'
+
+cat > "$FIXTURE/specs/state.json" <<EOF
+{
+  "active_projects": [
+    {
+      "project_number": ${TASK_NUM},
+      "project_name": "${PROJECT}",
+      "task_type": "general",
+      "status": "implementing",
+      "description": "See ${RESOLVE_ARCHIVED_LIVE_CITATION} and ${RESOLVE_NONEXISTENT_PATH} for context."
+    }
+  ]
+}
+EOF
+
+run_sut "$TASK_NUM" "divergence-audit" --target "x" --verbatim-goal "y"
+DFR=$(jqf '.dispatch_file')
+if [ -f "$DFR" ]; then
+  if grep -qF -- "$RESOLVE_ARCHIVED_RESOLVED" "$DFR"; then
+    common_test_pass "## Description: archived task's live-path citation resolves to its specs/archive/... location"
+  else
+    common_test_fail "## Description: expected to find '$RESOLVE_ARCHIVED_RESOLVED'"
+  fi
+  if grep -qF -- "${RESOLVE_ARCHIVED_LIVE_CITATION} ${RESOLVE_MARKER}" "$DFR"; then
+    common_test_fail "## Description: resolved citation was ALSO marked unresolved (should not be)"
+  else
+    common_test_pass "## Description: resolved citation is not ALSO marked unresolved"
+  fi
+  if grep -qF -- "${RESOLVE_NONEXISTENT_PATH} ${RESOLVE_MARKER}" "$DFR"; then
+    common_test_pass "## Description: unresolvable citation carries the inline marker"
+  else
+    common_test_fail "## Description: expected to find '${RESOLVE_NONEXISTENT_PATH} ${RESOLVE_MARKER}'"
+  fi
+else
+  common_test_fail "resolve-on-compose (## Description): dispatch file missing (exit=$LAST_EXIT stdout=$LAST_STDOUT stderr=$LAST_STDERR)"
+fi
+
+run_sut "$TASK_NUM" "blocker-research" --blocker-desc "see ${RESOLVE_ARCHIVED_LIVE_CITATION} for prior findings"
+DFP=$(jqf '.dispatch_file')
+if [ -f "$DFP" ]; then
+  if grep -qF -- "$RESOLVE_ARCHIVED_RESOLVED" "$DFP"; then
+    common_test_pass "## Prompt: archived task's live-path citation (embedded via --blocker-desc) resolves to its specs/archive/... location"
+  else
+    common_test_fail "## Prompt: expected to find '$RESOLVE_ARCHIVED_RESOLVED'"
+  fi
+  if grep -qF -- ".blocker-research.json" "$DFP"; then
+    common_test_pass "## Prompt: the \${TASK_DIR_ABS}-embedded .blocker-research.json output-file instruction is still present"
+  else
+    common_test_fail "## Prompt: .blocker-research.json output-file instruction missing"
+  fi
+  if grep -qF -- "${FIXTURE}/${TASK_DIR_REL}/.blocker-research.json" "$DFP"; then
+    common_test_pass "## Prompt: the \${TASK_DIR_ABS}-embedded output-file path is byte-identical (not marked unresolved despite the file not yet existing)"
+  else
+    common_test_fail "## Prompt: expected the absolute output-file path byte-identical, not found"
+  fi
+else
+  common_test_fail "resolve-on-compose (## Prompt): dispatch file missing (exit=$LAST_EXIT stdout=$LAST_STDOUT stderr=$LAST_STDERR)"
+fi
+
+# Restore fixture state (this group added an archive/ directory and a custom description).
+cat > "$FIXTURE/specs/state.json" <<EOF
+{
+  "active_projects": [
+    {
+      "project_number": ${TASK_NUM},
+      "project_name": "${PROJECT}",
+      "task_type": "general",
+      "status": "implementing",
+      "description": "Fixture task description for orchestrate-build-aux-dispatch.sh test suite."
+    }
+  ]
+}
+EOF
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then

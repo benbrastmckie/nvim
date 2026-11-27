@@ -424,27 +424,27 @@ emission points, with the fingerprint and retrieval inputs untouched.
 
 ---
 
-### Phase 4: End-to-end resolve-on-compose coverage in both composer suites [NOT STARTED]
+### Phase 4: End-to-end resolve-on-compose coverage in both composer suites [COMPLETED]
 
 **Goal**: The substitution is proven to fire in a real composed dispatch file, not only in the
 library, and the negative controls are pinned.
 
 **Tasks**:
-- [ ] In `test-orchestrate-build-dispatch.sh`, add a group whose fixture holds an ARCHIVED task
+- [x] In `test-orchestrate-build-dispatch.sh`, add a group whose fixture holds an ARCHIVED task
       directory and a `description` citing that task's live `specs/{NNN}_{slug}/...` path. Assert
       the composed `.dispatch/{seq}.md` carries the `specs/archive/...` path and not the live one.
-- [ ] Assert an unresolvable citation in the same fixture's description reaches the composed file
+- [x] Assert an unresolvable citation in the same fixture's description reaches the composed file
       carrying the `[UNRESOLVED PRIOR-ART PATH: ...]` marker.
-- [ ] Assert an ACTIVE task's citation is emitted byte-identical (VERIFY fixture (b) at the
+- [x] Assert an ACTIVE task's citation is emitted byte-identical (VERIFY fixture (b) at the
       composer level — the no-visible-change common case).
-- [ ] Assert the same for the `User focus:` line via `--focus`.
-- [ ] Negative control: assert `description_fingerprint`-driven supersession marking behaves
+- [x] Assert the same for the `User focus:` line via `--focus`. *(completed)*
+- [x] Negative control: assert `description_fingerprint`-driven supersession marking behaves
       identically for a description containing an archived citation, proving resolution did not
       reach the fingerprint.
-- [ ] In `test-orchestrate-build-aux-dispatch.sh`, add the parallel assertions for its
+- [x] In `test-orchestrate-build-aux-dispatch.sh`, add the parallel assertions for its
       `## Description` and `## Prompt` sections, including the `TASK_DIR_ABS`-embedded-match
       byte-identity case.
-- [ ] Neither suite changes class, so both keep their existing `suite-classification.data` rows.
+- [x] Neither suite changes class, so both keep their existing `suite-classification.data` rows. *(completed: no row edits needed)*
 
 **Timing**: 1.2 hours
 
@@ -467,8 +467,17 @@ re-measured.
 - The `run-all.sh --only ... --fail-on-new` invocation named in the Tier Justification exits 0,
   with the new assertions reported PASS.
 - `bash agent-system/extensions/core/scripts/lint/lint-fixture-dependency-declaration.sh agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh agent-system/extensions/core/scripts/tests/test-orchestrate-build-aux-dispatch.sh`
-  exits 0 — a copied script's new mandatory `lib/` dependency must appear in the suite's declared
-  copy list, and `task-lookup-lib.sh` is exactly such a new dependency of both composers.
+  exits 0. *(verified: exits 0, "Suites selected: 0, Total violations: 0" — but NOT for the
+  reason stated above. This lint's own suite-selection predicate requires a `require_file` call
+  or a named `REQUIRED_*` array AND a `cp` line whose destination resolves under a sandbox root;
+  neither suite copies `orchestrate-build-dispatch.sh`/`orchestrate-build-aux-dispatch.sh` into a
+  sandbox at all -- both invoke the real source-store script directly via a `SKILL_REPO_ROOT`
+  environment override, confirmed by grep for `require_file`/`REQUIRED_`/sandbox-destination `cp`
+  across both files (none found). So neither suite is in this lint's population and there is no
+  "declared copy list" for either composer to appear in. The criterion's pass/fail outcome is
+  correct -- the lint exits 0 -- but the premise that `task-lookup-lib.sh` is "a new dependency
+  [that] must appear in the suite's declared copy list" does not describe how either suite
+  actually works.)*
 
 ---
 
