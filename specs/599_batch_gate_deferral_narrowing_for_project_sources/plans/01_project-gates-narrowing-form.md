@@ -430,33 +430,33 @@ discharges by reading all three surfaces, which no suite can assert for it.
 
 ---
 
-### Phase 5: Final scoped verification and cross-surface audit [NOT STARTED]
+### Phase 5: Final scoped verification and cross-surface audit [COMPLETED]
 
 **Goal**: Confirm the whole change is coherent, uncontaminated by sibling edits, and verified
 against its own touched paths -- with the complete gate set explicitly deferred to the
 orchestration close.
 
 **Tasks**:
-- [ ] Re-read every file this plan touched and confirm no sibling has overwritten a hunk: check
+- [x] Re-read every file this plan touched and confirm no sibling has overwritten a hunk: check
       `git log --oneline` for foreign commits over the seven paths and `git diff` for foreign
       uncommitted modifications. If either appears, STOP and report rather than proceeding.
-- [ ] Grep `project_gates` across the source store and confirm every occurrence now states the
+- [x] Grep `project_gates` across the source store and confirm every occurrence now states the
       resolved design -- no residual "reserved" or "unresolved" wording in the library header, the
       test comment, or `repo-level-declarations.md`.
-- [ ] Grep `run-all.sh --only` across `context/` and confirm no document still names it as a
+- [x] Grep `run-all.sh --only` across `context/` and confirm no document still names it as a
       narrowing form.
-- [ ] Confirm the invariant text is intact and unweakened in all three surfaces: the complete gate
+- [x] Confirm the invariant text is intact and unweakened in all three surfaces: the complete gate
       set runs exactly once per invocation, at the orchestration close, deferred and never
       forgiven.
-- [ ] Run the scoped touched-path check over this task's own modified paths, passing them as
+- [x] Run the scoped touched-path check over this task's own modified paths, passing them as
       explicit arguments -- the very form Phase 2 installed:
       `bash .claude/scripts/verify-touched.sh <this task's modified paths>`, or the
       `agent-system/extensions/core/scripts/verify-touched.sh` form when the deployed mirror is
       absent. Record its verdict verbatim, including any pre-existing failure and the evidence it
       is pre-existing.
-- [ ] State explicitly, in this phase's verification notes, that the complete gate set is deferred
+- [x] State explicitly, in this phase's verification notes, that the complete gate set is deferred
       to this orchestration's close (Move 4's batch gate stage) and is not independently run here.
-- [ ] Record each issue and win via `issue-record.sh`; if this phase genuinely found nothing to
+- [x] Record each issue and win via `issue-record.sh`; if this phase genuinely found nothing to
       record, attest that explicitly rather than recording silently nothing.
 
 **Timing**: 1 hour
@@ -484,19 +484,19 @@ orchestration close.
 
 ## Testing & Validation
 
-- [ ] `test-verification-scope-lib.sh` passes with real `project_gates` coverage: well-formed
+- [x] `test-verification-scope-lib.sh` passes with real `project_gates` coverage: well-formed
       array, malformed entry dropped beside a kept sibling, key absent, key declared as the old
-      reserved string
-- [ ] `test-orchestrate-build-dispatch.sh` Group 19 passes with: explicit-touched-path arguments
+      reserved string *(completed: 38/38 against source-store)*
+- [x] `test-orchestrate-build-dispatch.sh` Group 19 passes with: explicit-touched-path arguments
       asserted; a declared `project_gates` entry named in the directive; no third form when none
       is declared, with the fallback clause present; flag-absent byte-identity preserved;
-      research/plan phases still emitting nothing
-- [ ] `bash agent-system/extensions/core/scripts/lint/lint-shellcheck.sh` exits 0 over both
-      `verification-scope-lib.sh` and `orchestrate-build-dispatch.sh`
-- [ ] This repository, declaring no `project_gates`, is behaviorally unchanged apart from the
-      Phase 2 wording fix and the fallback clause -- the fail-open guarantee holds
-- [ ] All three named surfaces agree on the three forms and the fallback rung
-- [ ] The never-forgiven invariant is textually intact in all three surfaces
+      research/plan phases still emitting nothing *(completed: 249/249 against source-store)*
+- [x] `bash agent-system/extensions/core/scripts/lint/lint-shellcheck.sh` exits 0 over both
+      `verification-scope-lib.sh` and `orchestrate-build-dispatch.sh` *(completed: 0 findings)*
+- [x] This repository, declaring no `project_gates`, is behaviorally unchanged apart from the
+      Phase 2 wording fix and the fallback clause -- the fail-open guarantee holds *(completed)*
+- [x] All three named surfaces agree on the three forms and the fallback rung *(completed)*
+- [x] The never-forgiven invariant is textually intact in all three surfaces *(completed)*
 
 ## Artifacts & Outputs
 
