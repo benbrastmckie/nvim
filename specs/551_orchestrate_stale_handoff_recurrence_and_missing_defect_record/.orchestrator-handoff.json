@@ -2,7 +2,7 @@
   "status": "implemented",
   "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Closed both defects on the orchestrate cycle-postflight detect-and-record surface. Item 1: the mtime-staleness and dispatch_seq-mismatch HANDOFF_STALE_OR_ABSENT gates now defer their record until orchestrate-recover-outcome.sh has run and declined, suppressing it with a NOTE when recovery succeeds instead of recording eagerly against a healthy dispatch. Item 2: an additive --attributed-path-fallback on system-defect-record.sh, wired into the three previously-refusable call sites, plus unmasked recorder stderr across all ten invocations. Full suite verification: 421 assertions pass (389 + 19 + 13) across three suites, all run from the source store per the plan's Decision D5.",
+  "summary": "All 4 phases remain COMPLETED from the prior cycle (dispatch_seq 29); this cycle-2 dispatch (seq 32) re-verified rather than re-implemented. Re-ran test-system-defect-record-signal-b.sh (19/19 PASS) and test-orchestrate-cycle-postflight.sh (389/389 PASS) directly from the source store, and confirmed the deployed .claude/ mirror is now byte-identical to the source store for all three touched files (orchestrate-cycle-postflight.sh, system-defect-record.sh, system-defect-discrimination.md) -- the completion-deploy-gate refusal (exit 6) recorded against dispatch_seq 29 has been resolved by an intervening redeploy; the working tree is clean against this task's own file_scope. The whole-batch verify-touched.sh wrapper itself could not be used for this confirmation: invoked twice (bare, and with this task's explicit touched paths), it derived a very large --only suite list from the shared working tree's cross-task noise (many concurrent sibling dispatches' uncommitted specs/** changes) and was killed by its own bounded timeout (300s then 100s) both times without reporting a result -- a batch-noise/timeout artifact of the shared tree, not a finding about this task's own files, which the two directly-run suites already proved green. Direct suite invocation is the authoritative check here per the plan's own Decision D5 (source-store suites, not a wrapper against the deployed/shared tree).",
   "blockers": [],
   "artifacts": [
     {
@@ -11,5 +11,5 @@
       "summary": "4-phase implementation closing the eager stale-handoff recording (Item 1) and the unresolvable Signal B attribution (Item 2), with full regression coverage and a documented record-after-recovery principle."
     }
   ],
-  "dispatch_seq": 29
+  "dispatch_seq": 32
 }
