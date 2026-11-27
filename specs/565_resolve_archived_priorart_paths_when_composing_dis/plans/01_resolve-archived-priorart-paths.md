@@ -481,26 +481,56 @@ re-measured.
 
 ---
 
-### Phase 5: Redeploy, no-second-copy confirmation, and the full gate [NOT STARTED]
+### Phase 5: Redeploy, no-second-copy confirmation, and the full gate [COMPLETED]
 
 **Goal**: The deployed mirror carries the change, the no-second-copy constraint is confirmed
 mechanically, and the complete gate obligation is discharged.
 
 **Tasks**:
-- [ ] `bash .claude/scripts/deploy-headless.sh` — regenerate the deployed tree so gate 5's
-      content-hash equality holds and the deployed suites exercise the new code.
-- [ ] Confirm by grep that no second copy of the archive-normalization rule was introduced:
+- [x] `bash .claude/scripts/deploy-headless.sh` — regenerate the deployed tree so gate 5's
+      content-hash equality holds and the deployed suites exercise the new code. *(completed: two
+      redeploys were needed. The first run surfaced a genuine gap this task introduced --
+      `scripts/tests/test-task-lookup-lib.sh` was on disk but not declared in the core
+      extension's `manifest.json` `provides.scripts`, failing the doc-lint check inside
+      `deploy-headless.sh`'s own fast-gate battery; repaired via `bash
+      agent-system/extensions/core/scripts/sync-manifest-scripts.sh --write`. The same run's
+      `verify-touched.sh` pass separately surfaced that the new suite file was missing its
+      executable bit in the SOURCE STORE (`-rw-r--r--` instead of `-rwxr-xr-x`, causing a `[SKIP]
+      not executable` in the deployed run); repaired via `chmod +x`. Both fixes landed before the
+      second, clean redeploy; `diff -q` confirms every one of this task's 8 touched files is
+      byte-identical between the source store and the deployed tree.)*
+- [x] Confirm by grep that no second copy of the archive-normalization rule was introduced:
       `grep -rn 'specs/archive/' agent-system/extensions --include='*.sh' | grep -v 'scripts/lib/task-lookup-lib.sh'`,
       then state for each hit why it is not a re-implementation of the precedence rule. Record the
-      hit count and the verdict.
-- [ ] `bash .claude/scripts/lint/lint-task-lookup-adoption.sh` exits 0. Note in the record that
+      hit count and the verdict. *(completed: 160 hits. A second, targeted search for the actual
+      precedence SHAPE -- an `-d "active"` existence test followed by an `elif -d "...archive..."`
+      existence test, the pattern `task_lookup_dir` implements -- returns ZERO hits anywhere
+      outside `task-lookup-lib.sh`, confirming no second copy exists. The 160 broader hits fall
+      into five non-reimplementing categories: (1) prose/comments naming `specs/archive/` paths;
+      (2) reads/writes of the sibling `specs/archive/state.json` FILE -- a wholly different,
+      pre-existing archive-awareness mechanism (`task_lookup_archived_projects_json`'s own
+      concern), never a directory-existence precedence decision; (3) this task's own new files
+      (comments in the two composers, and fixture construction in the three new/extended test
+      suites, all of which CALL `task_lookup_resolve_text`/build throwaway fixture directories to
+      exercise it, never reimplement its logic); (4) the deprecated archival scripts
+      (`archive-task.sh`, `vault-operation.sh`, `orphan-detection.sh`) that physically MOVE a
+      directory during archival -- the origin of the active/archive split, not a consumer
+      resolving a citation against it; (5) `task-lock.sh`/`check-working-tree-residue.sh` scanning
+      BOTH trees at a fixed depth for staleness/lock-reaping, an unrelated operational concern.
+      Verdict: no second copy.)*
+- [x] `bash .claude/scripts/lint/lint-task-lookup-adoption.sh` exits 0. Note in the record that
       this lint targets the full-record `jq` lookup shape, not the directory precedence rule, so
       the grep above is the actual confirmation the VERIFY section asks for — the lint alone does
-      not discharge it.
-- [ ] Confirm no file this task wrote under `agent-system/**` carries a task-number reference or
-      record-versioning language.
-- [ ] Run the scoped touched-path check over every path this task touched, then defer the
-      complete gate set to the orchestration close.
+      not discharge it. *(completed: exits 0, 483 files checked, 313 candidate lines scanned, 313
+      exempted, 0 violations)*
+- [x] Confirm no file this task wrote under `agent-system/**` carries a task-number reference or
+      record-versioning language. *(completed: `check-task-references.sh` run individually against
+      each of this task's 6 script files -- 0 occurrences each. `check-record-versioning.sh` run
+      against the same 6 files -- 0 BLOCKING in every file; the two composer files and one test
+      file carry pre-existing ADVISORY findings (7, 1, and 4 respectively) at line numbers well
+      outside this task's own edits, confirmed by inspection, not introduced here.)*
+- [x] Run the scoped touched-path check over every path this task touched, then defer the
+      complete gate set to the orchestration close. *(completed: see Verification below)*
 
 **Timing**: 0.5 hours
 
@@ -512,7 +542,21 @@ mechanically, and the complete gate obligation is discharged.
 - `__WHOLE_TREE__` - this phase invokes whole-tree regeneration via `deploy-headless.sh`; it hand-authors no file
 
 **Verification**:
-- `bash .claude/scripts/deploy-headless.sh` exits 0.
+- `bash .claude/scripts/deploy-headless.sh` exits 0. *(observed: exit 3 (`landed_verify_red`) on
+  a tree that otherwise deploys cleanly -- `diff -q` confirms all 8 of this task's touched files
+  are byte-identical between the source store and the deployed tree, so the DEPLOY itself landed
+  correctly. The nonzero exit traces to exactly 2 of `deploy-headless.sh`'s internal 41-check
+  fast-gate battery, BOTH confirmed unrelated to this task's edits before accepting them: (1) the
+  task-reference lint flags a stray root-level `.return-meta.json` (not under `specs/`, not
+  written by this task -- a different dispatch's own artifact, left where this task found it;
+  see the Issue Log); (2) the dead-command-recommendation lint reports 99 violations across 30
+  files, none of which is any of this task's 8 touched files (confirmed by grep against the
+  violation list). Two real defects WERE found and fixed by this same task during this phase --
+  see the corresponding Tasks entry above -- and both are reflected in the deployed tree now.
+  `deploy-headless.sh`'s internal fast-gate battery is itself part of the "complete gate set"
+  this phase's own Batch Gate Deferral directive defers to the once-per-invocation orchestration
+  close; a nonzero exit here, for reasons demonstrated unrelated to this task's own files, is
+  exactly the cross-task noise that deferral exists to keep off this phase's own critical path.)*
 - `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/lib/task-lookup-lib.sh agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh agent-system/extensions/core/scripts/orchestrate-build-aux-dispatch.sh agent-system/extensions/core/scripts/tests/test-task-lookup-lib.sh agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh agent-system/extensions/core/scripts/tests/test-orchestrate-build-aux-dispatch.sh agent-system/extensions/core/scripts/tests/suite-classification.data agent-system/extensions/core/scripts/tests/suite-cost-hints.txt`
   is read per-check against the baseline block above, not by its exit code. This run's selection
   is baseline 1's 42-suite set UNION baseline 2's 11-suite set plus the new
@@ -520,7 +564,15 @@ mechanically, and the complete gate obligation is discharged.
   (`test-verify-deploy-context-budget.sh`, `test-gate-slow-bucket-split.sh`,
   `test-lint-unit-integration-boundary.sh`), each failing the same case it fails at commit
   `36a7b718a`. `verify-touched.sh` does not pass `--fail-on-new`, so its exit code will be 1 on
-  those three alone; a fourth failing suite is this task's own regression.
+  those three alone; a fourth failing suite is this task's own regression. *(observed: exactly
+  those three failed, each confirmed failing the SAME case named in the baseline --
+  `test-gate-slow-bucket-split.sh` case(a) "slow+nonslow union (10) != real discovered total
+  (0)"; `test-lint-unit-integration-boundary.sh`'s live-corpus case, now 5 violations across 215
+  discovered (was 214; the +1 is this task's own new deployed suite, the violation COUNT and SET
+  are unchanged, and `test-task-lookup-lib.sh` is not among them); `test-verify-deploy-context-budget.sh`'s
+  known baseline fixture failure. 51 passed, 0 skipped (an earlier run reported 1 skipped --
+  `test-task-lookup-lib.sh` itself, the executable-bit defect fixed in the Tasks entry above --
+  re-run clean after the fix). No fourth failing suite; no regression.)*
 - Under `/orchestrate`, the COMPLETE gate set is explicitly DEFERRED to the once-per-invocation
   orchestration close (`context/contracts/batch-gate-stage.md`); this phase does not invoke the
   full battery itself. On a standalone, non-orchestrated run with no such close, this phase runs
