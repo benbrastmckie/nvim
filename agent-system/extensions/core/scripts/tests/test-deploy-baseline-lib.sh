@@ -484,17 +484,26 @@ if [ -f "$VERIFY_DEPLOY_REAL" ]; then
     echo "x" > "$VD_SCRATCH/.claude/$relf"
   done
   # The real repository root is resolved via common_test_repo_root (git rev-parse
-  # --show-toplevel first, fixed-depth fallback only outside a git work tree), so this is
-  # correct whether this suite runs from the source store or from its deployed copy. It is
-  # symlinked in so the scratch target's own implementation-digest component resolves against
-  # the REAL verify-deploy.sh/gate-registry.data/scripts/lib, while its CORPUS (the .claude/
-  # tree above) stays entirely scratch-local and isolated.
+  # --show-toplevel first, fixed-depth fallback only outside a git work tree). The scratch
+  # target's own implementation-digest component must resolve against the REAL
+  # verify-deploy.sh/gate-registry.data/scripts/lib, while its CORPUS (the .claude/ tree above)
+  # stays entirely scratch-local and isolated -- so the symlinking below branches on which
+  # layout the real repository root actually has: the source-store case (agent-system/extensions
+  # present) symlinks the whole agent-system/ tree in, as a single unit; the deployed-only case
+  # (no agent-system/ directory anywhere) instead symlinks the two real .claude/scripts inputs
+  # individually, and deliberately gets no agent-system symlink, so gate_cache_target_mode
+  # reports "deployed" for the scratch target rather than seeing a dangling link.
   VD_REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
   if [ -z "$VD_REPO_ROOT" ]; then
     echo "ERROR: could not resolve repository root from $SCRIPT_DIR" >&2
     exit 2
   fi
-  ln -s "$VD_REPO_ROOT/agent-system" "$VD_SCRATCH/agent-system"
+  if [ -d "$VD_REPO_ROOT/agent-system/extensions" ]; then
+    ln -s "$VD_REPO_ROOT/agent-system" "$VD_SCRATCH/agent-system"
+  else
+    ln -s "$VD_REPO_ROOT/.claude/scripts/verify-deploy.sh" "$VD_SCRATCH/.claude/scripts/verify-deploy.sh"
+    ln -s "$VD_REPO_ROOT/.claude/scripts/lib" "$VD_SCRATCH/.claude/scripts/lib"
+  fi
   mkdir -p "$VD_SCRATCH/specs/.gate-cache"
 
   vd_full_run_check() {

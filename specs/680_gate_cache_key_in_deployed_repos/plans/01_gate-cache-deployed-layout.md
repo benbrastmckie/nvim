@@ -200,39 +200,42 @@ three baseline commands the task list names (the two `verify-deploy.sh --skip-un
 
 ---
 
-### Phase 2: Make `test-deploy-baseline-lib.sh`'s scratch setup layout-aware [NOT STARTED]
+### Phase 2: Make `test-deploy-baseline-lib.sh`'s scratch setup layout-aware [COMPLETED]
 
 **Goal**: The suite's control case and its three fail-open corruption classes pass whether the
 suite is invoked from the source store or from a deployed-only consumer repo (dispatch item 2).
 
 **Tasks**:
-- [ ] Re-read the scratch-setup block in
+- [x] Re-read the scratch-setup block in
       `agent-system/extensions/core/scripts/tests/test-deploy-baseline-lib.sh` immediately before
       the `vd_full_run_check` function definition (at authoring time: the comment block at lines
       486-491, the `VD_REPO_ROOT` resolution at 492-496, the unconditional `ln -s` at 497, and the
       `mkdir -p "$VD_SCRATCH/specs/.gate-cache"` at 498). Confirm the shape before editing -- a
-      sibling task may have touched the file.
-- [ ] Replace the unconditional `ln -s "$VD_REPO_ROOT/agent-system" "$VD_SCRATCH/agent-system"`
+      sibling task may have touched the file. *(completed: shape confirmed unchanged at live
+      lines 485-498)*
+- [x] Replace the unconditional `ln -s "$VD_REPO_ROOT/agent-system" "$VD_SCRATCH/agent-system"`
       with a branch on `[ -d "$VD_REPO_ROOT/agent-system/extensions" ]`: the existing
       whole-directory `agent-system` symlink in the source-store case; in the deployed case,
       `ln -s "$VD_REPO_ROOT/.claude/scripts/verify-deploy.sh" "$VD_SCRATCH/.claude/scripts/verify-deploy.sh"`
       and `ln -s "$VD_REPO_ROOT/.claude/scripts/lib" "$VD_SCRATCH/.claude/scripts/lib"`, and
       deliberately NO `agent-system` symlink, so `gate_cache_target_mode` reports `deployed` for
-      the scratch target rather than seeing a dangling link.
-- [ ] Leave `mkdir -p "$VD_SCRATCH/specs/.gate-cache"` outside the branch -- it is needed in both
-      layouts.
-- [ ] Correct the comment block above the branch. Its current claim that the setup "is correct
+      the scratch target rather than seeing a dangling link. *(completed)*
+- [x] Leave `mkdir -p "$VD_SCRATCH/specs/.gate-cache"` outside the branch -- it is needed in both
+      layouts. *(completed)*
+- [x] Correct the comment block above the branch. Its current claim that the setup "is correct
       whether this suite runs from the source store or from its deployed copy" was false of the
       unconditional symlink; rewrite it to state what the branch actually does and why the
       deployed arm links the two real inputs individually instead of a tree. State the current
-      design only -- no narration of the prior form.
-- [ ] Re-run `bash agent-system/extensions/core/scripts/tests/test-deploy-baseline-lib.sh` from
+      design only -- no narration of the prior form. *(completed)*
+- [x] Re-run `bash agent-system/extensions/core/scripts/tests/test-deploy-baseline-lib.sh` from
       the source store. Expect the pre-existing count plus the control still passing, with no new
-      failure.
-- [ ] Re-run the suite from a freshly built deployed-only consumer repo (Phase 1's recipe,
+      failure. *(completed: 30 passed, 0 failed)*
+- [x] Re-run the suite from a freshly built deployed-only consumer repo (Phase 1's recipe,
       rebuilt so it carries the patched file through the repo copy -- or by invoking the
       source-store suite with its own `SCRIPT_DIR` inside the scratch repo, whichever the Phase 1
-      recipe established). Expect `0 failed` and one more pass than Baseline B's 29.
+      recipe established). Expect `0 failed` and one more pass than Baseline B's 29. *(completed:
+      30 passed, 0 failed, no chmod noise -- rebuilt scratch repo with the patched test file
+      overlaid, per the recipe's own escape clause)*
 
 **Timing**: 0.75 hours
 
