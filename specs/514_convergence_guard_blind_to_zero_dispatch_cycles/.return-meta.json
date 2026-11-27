@@ -1,15 +1,95 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 12,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/summaries/01_convergence-guard-emitted-dispatch-summary.md",
+      "summary": "Re-sited the convergence guard as a function evaluated at both terminal emit sites against out_dispatch_rows, refreshed its stop_message, added its first regression coverage (Group 40, Cases A-G), corrected two doc passages, and redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Re-sited orchestrate-cycle-plan.sh's convergence guard from a read-only lock-probe predicate to a function evaluated against the cycle's actually-emitted dispatch set at both terminal emit sites, closing the blind spot where every downstream exclusion (admission, acquire, build, identity, identical-dispatch, H1) left stop_reason=convergence_guard unreachable. Added the guard's first regression coverage (7 new cases, 487/487 passing), corrected two doc passages asserting the superseded predicate, and redeployed the source store with confirmed byte-identity."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "orchestrate-cycle-plan.sh's mt_json initializer gates its READ of the session-scoped mt_state_file on `dry_run != true` -- the identical condition mt_save() already gates its WRITE on (both at the same site). Consequence: a --dry-run invocation never reads a pre-existing persisted field either, not only never persists one. Any pre-seeded value on disk is invisible to a dry-run computation; a single dry-run cycle always starts every mt_json field from its jq `//=` default. Verified empirically (not just read from source) via a probe run with a pre-seeded counter that remained untouched on disk and uninfluential on the computed result.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/summaries/01_convergence-guard-emitted-dispatch-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["orchestrate-cycle-plan", "dry-run", "mt_state_file", "mt_json", "read-gate"]
+    },
+    {
+      "content": "Test-fixture technique for distinguishing a read-only probe exclusion from a later real-acquire exclusion in orchestrate-cycle-plan.sh's test suite (test-orchestrate-cycle-plan.sh): install a thin task-lock.sh wrapper in $WORKDIR/.claude/scripts/ that backs up the real binary, delegates every subcommand to it via `exec`, except the one subcommand under test (e.g. `acquire`), which it forces to fail/exit with a fixed code -- then restore the real binary immediately after the case, before any later case that needs genuine lock semantics. This simulates a TOCTOU race between an earlier read-only check and a later mutating acquire without needing real concurrency.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/summaries/01_convergence-guard-emitted-dispatch-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["test-fixture", "task-lock.sh", "wrapper-stub", "TOCTOU", "orchestrate-cycle-plan"]
+    },
+    {
+      "content": "generate-context-line-counts.sh must be invoked from the DEPLOYED .claude/scripts/ tree (bash .claude/scripts/generate-context-line-counts.sh --write), never from the agent-system source store directly -- it refuses by design with a clear error when run from the source store, since its own relative '../..' path resolution assumes a deployed tree. Needed whenever a context/docs .md file under a line-count-tracked extension changes line count (e.g. index-entries.json's declared line_count field for that file goes stale and trips doc-lint's Rule R).",
+      "category": "CONFIG",
+      "source_artifact": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/summaries/01_convergence-guard-emitted-dispatch-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["generate-context-line-counts", "index-entries.json", "doc-lint", "deployed-tree", "source-store"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-plan.sh --dry-run mt_state_file semantics",
+      "value": "The mt_json initializer gates its READ of the session-scoped mt_state_file on `dry_run != true`, the same condition mt_save() gates its WRITE on. A --dry-run invocation therefore never reads a pre-existing persisted field, not only never persists one -- every field starts from its jq default on every dry-run cycle regardless of disk state. Verified empirically with a probe run.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh:578"
+    },
+    {
+      "subject": "Convergence-guard re-siting design principle",
+      "value": "A per-cycle 'did anything happen' counter guard must be evaluated against the FINAL emitted output array, not an early read-only candidate set, whenever downstream exclusion paths can still narrow that candidate set to empty after the guard's original evaluation point. Siting the guard early is cheap but silently blind to every later exclusion; the correct fix re-sites evaluation to the terminal emit point(s) rather than widening the early predicate.",
+      "predicate": "decision is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh:2246"
+    },
+    {
+      "subject": "generate-context-line-counts.sh invocation requirement",
+      "value": "Must be run from the deployed .claude/scripts/ tree, never from the agent-system source store directly -- it refuses by design, since its relative path resolution assumes a deployed tree with '../..' resolving to the real repo root.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh (verify-deploy.sh gate 24) timeout under shared-tree concurrent load",
+      "value": "Gate 24 was killed at its 30s budget during a deploy-headless.sh run under measured contention (entry load 12.47, kill-time load 12.26); a standalone re-run with a 120s budget completed normally in well under that time and reported 99 pre-existing violations scattered across 30 files system-wide, unrelated to the task in progress. This is a load-correlated transient, not a reliable regression signal by itself when the shared repository has multiple concurrent /orchestrate dispatches.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "Reusing an existing array as a new guard's predicate inherits its exclusions for free",
+      "value": "When a new per-cycle guard needs the same 'did this composition produce anything real' semantics an existing guard (the plan_cache write guard, gated on ${#out_dispatch_rows[@]} -gt 0) already has, reusing that same array as the new guard's predicate makes the two guards' aux-only-exclusion behavior consistent by construction, with zero duplicated logic and zero risk of the two drifting apart later.",
+      "predicate": "decision is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh:796"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/index-entries.json"

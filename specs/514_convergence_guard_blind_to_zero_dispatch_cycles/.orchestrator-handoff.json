@@ -1,18 +1,18 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 514,
-  "phase": "plan",
-  "session_id": "sess_1795800472_5c4f06_514",
-  "dispatch_seq": 7,
-  "phases_completed": 0,
+  "phase": "implement",
+  "session_id": "sess_1795800472_5c4f06",
+  "dispatch_seq": 12,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a 4-phase implementation plan for the convergence-guard blind spot. The plan converts the in-place guard block into a convergence_guard_evaluate() function called at both terminal emit sites (dry-run and live), each testing the fully-populated out_dispatch_rows instead of the read-only probe array, which covers all seven downstream narrowing paths including the H1 hard-mode refusal research newly identified. Remaining phases add the guard's first regression coverage (5 required cases plus 2 conditional), correct the two doc passages that assert the superseded predicate as current fact, and redeploy. Every figure carried from the research report was re-verified clean against the live script, and the target suite's baseline was measured fresh at 472 passed / 0 failed on commit 3623fc246.",
+  "summary": "Re-sited orchestrate-cycle-plan.sh's convergence guard from a read-only lock-probe predicate (probed_dispatch) to a convergence_guard_evaluate() function evaluated against the cycle's actually-emitted out_dispatch_rows at both terminal emit sites (dry-run and live), closing the blind spot where every downstream exclusion (admission defer, acquire-time lock failure, acquire error, build failure, identity-seq mismatch, the identical-dispatch halt, and an H1 hard-mode refusal) left stop_reason=convergence_guard unreachable. Added the guard's first regression coverage (Group 40, Cases A-G; 487/487 passing, up from a 472-baseline with zero prior coverage), corrected two doc passages asserting the superseded predicate, and redeployed the source store with confirmed byte-identity for all four touched files. One genuine plan-premise correction was found and recorded (Phase 2's dry-run Case E: --dry-run never reads the mt_state_file either, not only never persists it, so a single dry-run cycle cannot reach the stop threshold regardless of a pre-seeded counter -- the assertion was corrected to pin the actually-true behavior).",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/plans/01_convergence-guard-emitted-dispatch.md",
-      "summary": "4-phase plan: re-site and re-predicate the guard, add regression coverage, correct two doc passages, redeploy."
+      "type": "summary",
+      "path": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/summaries/01_convergence-guard-emitted-dispatch-summary.md",
+      "summary": "Implementation summary covering all four phases: guard re-siting, regression coverage, doc corrections, and redeploy."
     }
   ]
 }
