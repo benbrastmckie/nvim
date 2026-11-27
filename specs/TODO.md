@@ -13,9 +13,9 @@ next_project_number: 740
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,556,559,560,563,566,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,523,533,540,544,546,552,565,570,574,583,588,590,594,605,609,630,664,694,717,719,723,728,731 | 383,390,399,410,431,438,453,509,511,512,514,519,520,530,539,542,563,577,586,593,629,704,706,718,730,736 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,592,595,613,674,720,724,729,738 | 439,479,491,533,539,552,556,565,570,574,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,519,520,521,522,525,529,530,539,542,545,550,556,559,560,563,566,574,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,523,533,540,544,546,552,565,570,583,588,590,594,605,609,613,630,664,694,717,719,723,728,731 | 383,390,399,410,431,438,453,509,511,512,519,520,530,539,542,563,574,577,586,593,629,704,706,718,730,736 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,472,480,492,513,561,576,592,595,674,720,724,729,738 | 439,479,491,533,539,552,556,565,570,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,596,641,721,733,739 | 454,472,492,561,580,595,720,724,738 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,642,688,722,725,735 | 501,518,577,581,641,721,733 | core-agent-system, neovim, orchestrator, ... |
 | 6 | 536,727 | 524,725 | core-agent-system, agent-system |
@@ -49,6 +49,8 @@ next_project_number: 740
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
 525 [NOT STARTED] — Repair the always-failing extensions-directory fallback in...
 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
+574 [PLANNED] — Correct the cycle-budget contract to state shared-pool...
+  └─ 613 [PLANNED] — Make session liveness distinguish a dead same-process session...
 575 [NOT STARTED] — Stop the cross-phase ceiling check reading a stop-word as a...
 579 [NOT STARTED] — Record the selector's full-path-set aggregation rule in the...
 580 [NOT STARTED] — Correct the interactive-selection threshold model to...
@@ -71,8 +73,6 @@ next_project_number: 740
   └─ 492 [NOT STARTED] — Make backlog-audit corroboration computable and gate the... (see above)
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
-574 [PLANNED] — Correct the cycle-budget contract to state shared-pool...
-  └─ 613 [PLANNED] — Make session liveness distinguish a dead same-process session...
 588 [NOT STARTED] — Bar a pre-redeploy plan step from naming a...
 735 [NOT STARTED] — Distinguish a transient blocker from a permanent one instead...
 
@@ -117,7 +117,6 @@ next_project_number: 740
 
 ### Orchestrator
 
-514 [IMPLEMENTING] — Convergence guard blind to zero-dispatch cycles
 665 [NOT STARTED] — Record the last dispatching orchestration batch in a...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
@@ -7971,12 +7970,13 @@ DUPLICATE CHECK PERFORMED against the full open backlog and the closed corpus vi
 ---
 
 ### 514. Convergence guard blind to zero-dispatch cycles
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [514_convergence_guard_blind_to_zero_dispatch_cycles/reports/01_convergence-guard-blind-spot.md]
 - **Plan**: [514_convergence_guard_blind_to_zero_dispatch_cycles/plans/01_convergence-guard-emitted-dispatch.md]
+- **Summary**: [514_convergence_guard_blind_to_zero_dispatch_cycles/summaries/01_convergence-guard-emitted-dispatch-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

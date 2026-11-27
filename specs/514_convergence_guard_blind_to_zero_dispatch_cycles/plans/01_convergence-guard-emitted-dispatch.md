@@ -1,7 +1,7 @@
 # Implementation Plan: Task #514
 
 - **Task**: 514 - Convergence guard blind to zero-dispatch cycles
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: None (declared file_scope overlaps #420 and #487; serialization, not dependency — the admission gate's file-scope collision deferral handles it mechanically)
 - **Research Inputs**: specs/514_convergence_guard_blind_to_zero_dispatch_cycles/reports/01_convergence-guard-blind-spot.md

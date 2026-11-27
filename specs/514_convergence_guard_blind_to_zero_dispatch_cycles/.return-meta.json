@@ -24,21 +24,39 @@
       "category": "INSIGHT",
       "source_artifact": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/summaries/01_convergence-guard-emitted-dispatch-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["orchestrate-cycle-plan", "dry-run", "mt_state_file", "mt_json", "read-gate"]
+      "suggested_keywords": [
+        "orchestrate-cycle-plan",
+        "dry-run",
+        "mt_state_file",
+        "mt_json",
+        "read-gate"
+      ]
     },
     {
       "content": "Test-fixture technique for distinguishing a read-only probe exclusion from a later real-acquire exclusion in orchestrate-cycle-plan.sh's test suite (test-orchestrate-cycle-plan.sh): install a thin task-lock.sh wrapper in $WORKDIR/.claude/scripts/ that backs up the real binary, delegates every subcommand to it via `exec`, except the one subcommand under test (e.g. `acquire`), which it forces to fail/exit with a fixed code -- then restore the real binary immediately after the case, before any later case that needs genuine lock semantics. This simulates a TOCTOU race between an earlier read-only check and a later mutating acquire without needing real concurrency.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/summaries/01_convergence-guard-emitted-dispatch-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["test-fixture", "task-lock.sh", "wrapper-stub", "TOCTOU", "orchestrate-cycle-plan"]
+      "suggested_keywords": [
+        "test-fixture",
+        "task-lock.sh",
+        "wrapper-stub",
+        "TOCTOU",
+        "orchestrate-cycle-plan"
+      ]
     },
     {
       "content": "generate-context-line-counts.sh must be invoked from the DEPLOYED .claude/scripts/ tree (bash .claude/scripts/generate-context-line-counts.sh --write), never from the agent-system source store directly -- it refuses by design with a clear error when run from the source store, since its own relative '../..' path resolution assumes a deployed tree. Needed whenever a context/docs .md file under a line-count-tracked extension changes line count (e.g. index-entries.json's declared line_count field for that file goes stale and trips doc-lint's Rule R).",
       "category": "CONFIG",
       "source_artifact": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/summaries/01_convergence-guard-emitted-dispatch-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["generate-context-line-counts", "index-entries.json", "doc-lint", "deployed-tree", "source-store"]
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "index-entries.json",
+        "doc-lint",
+        "deployed-tree",
+        "source-store"
+      ]
     }
   ],
   "sapience_notes": [
@@ -87,7 +105,11 @@
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   },
