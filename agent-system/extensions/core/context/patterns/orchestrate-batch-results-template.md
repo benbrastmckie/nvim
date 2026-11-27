@@ -348,12 +348,12 @@ proposals`). When approved, lists the fix(es) applied with their `{task, entry_i
 **Channel (b) — Agent-system changes**: {channel_b_outcome} (`recorded — N proposals` /
 `not recorded — no proposals`). When recorded, names each proposal's `class`, `severity_max`, and
 citations now durable in `specs/events.jsonl` (`event_type: "conclusion_proposal_recorded"`),
-awaiting the batched, dedup-aware consumer, `/distill --meta`.
+awaiting the batched, dedup-aware consumer, `/telemetry --meta`.
 
 **Channel (c) — Follow-up tasks**: {channel_c_outcome} (`recorded — N proposals` /
 `not recorded — no proposals`). When recorded, names each proposal's `class`, `severity_max`, and
 citations now durable in `specs/events.jsonl` (`event_type: "conclusion_proposal_recorded"`),
-awaiting the batched, dedup-aware consumer, `/distill --meta`.
+awaiting the batched, dedup-aware consumer, `/telemetry --meta`.
 
 **Unknown-class tally**: {unknown_classes_table} — one row per `class` outside the 18-class seed
 enum, with its cross-task count.

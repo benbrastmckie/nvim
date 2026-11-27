@@ -21,7 +21,7 @@ principles from it apply directly to this sub-mode:
 - **Evaluator outside the loop.** Propose-then-human-review, never auto-apply. `--revise` never
   treats its own prior output as evidence, and no candidate becomes a task without the
   Interactive Selection gate below. This is the same rule that governs `/distill --revise` and
-  `/distill --meta`; it governs this sub-mode identically.
+  `/telemetry --meta`; it governs this sub-mode identically.
 - **CAPTURE ONLY.** The observation records this sub-mode reads are what each task's postflight
   captured, not a live telemetry read. `--revise` reports its evidence dated and sourced
   accordingly — never implying the observation evidence was gathered just now.

@@ -332,7 +332,7 @@ bash .claude/scripts/git-commit-scoped.sh --session "$session_id" \
 A channel (b) with zero classified proposals is skipped entirely — no event line, no commit.
 `override_rationale` is non-null only when the orchestrator's channel judgment visibly overrode
 a proposal's `suggested_channel_hints` (the Hint-Versus-Decision Rule above). This evidence is
-consumed later, deliberately and in batches, by `/distill --meta` — never dispatched or acted on
+consumed later, deliberately and in batches, by `/telemetry --meta` — never dispatched or acted on
 by this stage itself.
 
 ### Step 4c — Channel (c) recording: follow-up-task evidence
@@ -362,7 +362,7 @@ bash .claude/scripts/git-commit-scoped.sh --session "$session_id" \
 
 A channel (c) with zero classified proposals is skipped entirely — no event line, no commit. No
 task is created, no task directory is populated, and `specs/state.json` is not written. This
-evidence is consumed later, deliberately and in batches, by `/distill --meta` — never created as
+evidence is consumed later, deliberately and in batches, by `/telemetry --meta` — never created as
 a child task by this stage itself.
 
 ### Step 5 — Roadmap update
@@ -502,7 +502,7 @@ never reaches.
 Emit the conclusion report: the wins summary, channel (a)'s outcome (approved-and-executed,
 declined, or not-asked-because-empty) with its citations, channels (b) and (c)'s outcome
 (recorded-to-`specs/events.jsonl` with a proposal count, or not-recorded-because-empty) naming
-`/distill --meta` as the command that will consume it, the unknown-class tally, the
+`/telemetry --meta` as the command that will consume it, the unknown-class tally, the
 zero-contribution dispatch list (`no_contribution_tasks[]`, cross-referenced with
 `context/contracts/phase-closure.md`'s mandatory-attempt requirement — a listed task either
 genuinely had nothing to record, or skipped the attestation). Render per

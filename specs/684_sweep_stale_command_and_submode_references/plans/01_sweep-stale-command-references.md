@@ -414,26 +414,34 @@ not the predicate.
 
 ---
 
-### Phase 3: Repoint the `/distill --meta` citations to `/telemetry --meta` [NOT STARTED]
+### Phase 3: Repoint the `/distill --meta` citations to `/telemetry --meta` [COMPLETED]
 
 **Goal**: all seven `/distill --meta` occurrences cite `/telemetry --meta`, the command that
 actually accepts the flag, with no occurrence of `/distill --meta` remaining under
 `agent-system/**`.
 
 **Tasks**:
-- [ ] Re-derive the occurrence list immediately before editing (a sibling may have moved lines; the
+- [x] Re-derive the occurrence list immediately before editing (a sibling may have moved lines; the
       description warned of uncommitted edits to two of these files, and planning found the tree
-      clean there).
-- [ ] Confirm `core/commands/telemetry.md` accepts `--meta` via the accepted-flag builder from
-      Phase 1, not by eye.
-- [ ] Rewrite `orchestrate-batch-results-template.md`'s two channel-render lines.
-- [ ] Rewrite `conclusion-stage.md`'s three occurrences (Step 4b, Step 4c, Step 6's report
-      instruction).
-- [ ] Rewrite `events-format.md`'s `conclusion_proposal_recorded` row consumer clause.
-- [ ] Rewrite `books-revise-submode.md`'s sub-mode governance sentence.
-- [ ] Confirm each rewrite leaves the surrounding sentence true of `/telemetry --meta` rather than
-      only substituting a token.
-- [ ] Record issues/wins via `issue-record.sh` as they arise.
+      clean there). *(completed: re-grepped live, found exactly 7 occurrences across the same 4
+      files at the same line numbers the plan recorded — no sibling had moved them)*
+- [x] Confirm `core/commands/telemetry.md` accepts `--meta` via the accepted-flag builder from
+      Phase 1, not by eye. *(completed: ran the lint itself against a copy of telemetry.md with a
+      `Next: /telemetry --meta` fixture line — verdict "EXEMPT: /telemetry accepts --meta",
+      harvested from the Sub-Mode Dispatch list and the Error Handling usage message)*
+- [x] Rewrite `orchestrate-batch-results-template.md`'s two channel-render lines. *(completed)*
+- [x] Rewrite `conclusion-stage.md`'s three occurrences (Step 4b, Step 4c, Step 6's report
+      instruction). *(completed)*
+- [x] Rewrite `events-format.md`'s `conclusion_proposal_recorded` row consumer clause.
+      *(completed)*
+- [x] Rewrite `books-revise-submode.md`'s sub-mode governance sentence. *(completed — left the
+      sentence's other reference, `/distill --revise`, untouched: that flag is genuinely accepted
+      by `/distill` and was never part of M1)*
+- [x] Confirm each rewrite leaves the surrounding sentence true of `/telemetry --meta` rather than
+      only substituting a token. *(completed: each of the 7 sentences re-read correctly after the
+      substitution — all describe `/telemetry --meta` as the batched/deferred consumer of
+      recorded evidence, which is exactly the relationship research confirmed)*
+- [x] Record issues/wins via `issue-record.sh` as they arise. *(completed)*
 
 **Timing**: 45 minutes
 
