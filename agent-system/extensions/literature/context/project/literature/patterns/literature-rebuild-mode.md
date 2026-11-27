@@ -45,10 +45,10 @@ duplicating `literature-create-setup-task.sh`'s state.json-mutation logic inline
       else
         echo "Could not auto-create a setup task: $(cat /tmp/rebuild-setup-task-rationale.txt)"
         echo "Run .claude/extensions/literature/scripts/literature-create-setup-task.sh manually,"
-        echo "or use /literature --lit on any command to trigger the same interactive setup flow."
+        echo "or use the --lit flag with /orchestrate on any task to trigger the same interactive setup flow."
       fi
     else
-      echo "literature-create-setup-task.sh not found — use /literature --lit on any command"
+      echo "literature-create-setup-task.sh not found — use the --lit flag with /orchestrate on any task"
       echo "to trigger the same interactive sub-index setup flow."
     fi
     return 0   # never error, never present the job picker with nothing to check

@@ -30,7 +30,7 @@ Note: This skill runs delegation then interactive Q&A. Context is loaded by the 
 ## Trigger Conditions
 
 This skill activates when:
-- `/critique` command with task number input
+- `/slides N --critic` with task number input
 - A research-phase dispatch (via `/orchestrate`) on a task with `task_type: "present:slides"` and `workflow_type: "slides_critique"`
 - Present extension is available
 - Task has existing slide materials to review (research reports, plans, or assembled slides)
