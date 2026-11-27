@@ -44,7 +44,7 @@ next_project_number: 740
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 519 [RESEARCHED] — Infra exempt transport error dispatch deaths
-520 [RESEARCHING] — Emit deploy ordering in implement dispatch body
+520 [RESEARCHED] — Emit deploy ordering in implement dispatch body
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
 525 [NOT STARTED] — Repair the always-failing extensions-directory fallback in...
 565 [RESEARCHING] — Resolve archived prior-art paths when composing dispatch and...
@@ -7675,10 +7675,11 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 ---
 
 ### 520. Emit deploy ordering in implement dispatch body
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
+- **Research**: [520_emit_deploy_ordering_in_implement_dispatch_body/reports/01_deploy-ordering-instruction.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

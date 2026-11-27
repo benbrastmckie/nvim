@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795800472_5c4f06_520",
+  "dispatch_seq": 4,
+  "findings_count": 6,
+  "next_steps": "Run /orchestrate 520 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/520_emit_deploy_ordering_in_implement_dispatch_body/reports/01_deploy-ordering-instruction.md",
+      "summary": "Confirms the defect's mechanics (postflight completion-deploy gate, exit 6), verifies the dispatch addendum's named Group 18 obstacle is avoidable with a static, phase-gated (non-plan-derived) instruction block, cites the sibling task 487 precedent that chose a side-channel instead (foreclosed here by this task's Scope), and recommends concrete insertion point, wording constraints, and test coverage."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "orchestrate-build-dispatch.sh's test-orchestrate-build-dispatch.sh Group 18 (~lines 1395-1443) asserts two implement-phase dispatch bodies hash equal across a plan-file content edit, using cycle_plan_dispatch_hash() byte-extracted live from orchestrate-cycle-plan.sh. This only proves insensitivity to PLAN-FILE content, not a ban on adding new static sections. A new dispatch-body block gated solely on a value Group 18 holds constant across its two builds (e.g. $phase) does not trip the hash-equality assertion. The pin's second assertion does grep the body for literal 'mtime|sha256|date \\+%s|stat ' substrings though, so any new wording must avoid those four substrings verbatim regardless of whether the content is otherwise static.",
+      "category": "PATTERN",
+      "source_artifact": "specs/520_emit_deploy_ordering_in_implement_dispatch_body/reports/01_deploy-ordering-instruction.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["orchestrate-build-dispatch", "Group 18", "cycle_plan_dispatch_hash", "dispatch body", "plan-content sensitivity"]
+    },
+    {
+      "content": "Task 487 (identical_dispatch_halt_despite_phase_progress) hit the same Group 18 wall for a genuinely plan/progress-derived feature (emitting PHASES COMPLETED: N of M into every implement dispatch) and, rather than amending Group 18, rejected the in-body mechanism outright and persisted the signal as a new side-channel field read without incrementing on a hash match -- reasoning that correctness resting on a body line staying outside a hash strip pattern is drift-fragile. That precedent is the right move only when the content is genuinely variable; for fully static, phase-gated-only content the simpler in-body static-block design (no Group 18 amendment, no side-channel) remains correct and cheaper.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/520_emit_deploy_ordering_in_implement_dispatch_body/reports/01_deploy-ordering-instruction.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["task 487", "side-channel", "identical dispatch streak", "drift-fragile", "dispatch body design"]
+    }
+  ]
+}
