@@ -598,10 +598,15 @@ repository, or the parallel `bash agent-system/extensions/core/scripts/verify-to
 `bash agent-system/extensions/core/scripts/verify-deploy.sh --only-gate
 N[,M...] --skip-unchanged` form when the dispatch is composed from inside the agent-system
 source-store repository itself — covering only the files that dispatch itself touched.
-`verify-touched.sh` with no arguments derives those touched paths itself (working tree plus the
-committed diff against its own determined base) and resolves, classifies, and runs the narrowed
-`run-all.sh` pass underneath — "narrow" means naming this one command, never hand-assembling a
-`run-all.sh --only SUITE[,SUITE...]` invocation. The
+The directive appends THIS phase's own touched paths to `verify-touched.sh` as explicit
+`PATH...` arguments — which `verify-touched.sh` documents as overriding its own default
+derivation entirely — rather than invoking it with no arguments: the no-argument form's default
+derivation is the union of the working tree plus everything committed since its own determined
+base, which under a multi-task batch on one shared tree is every sibling's edits too, not this
+phase's, and is the mechanism behind a measured branch-wide suite-count widening.
+`verify-touched.sh` resolves, classifies, and runs the narrowed `run-all.sh` pass underneath
+those explicit paths — "narrow" means naming this one command, scoped to this phase's own
+paths, never hand-assembling a `run-all.sh --only SUITE[,SUITE...]` invocation. The
 directive names the qualifying phase(s) by number, derived by scanning the plan for every phase
 section declaring `**Verification Tier**: full` regardless of that phase's own status marker
 (content-derived, not status-derived, so the rendered set stays stable across cycles while the

@@ -243,31 +243,31 @@ different shape means adopt that shape and say so, rather than landing a competi
 
 ---
 
-### Phase 2: Stop the directive instructing the branch-wide invocation [NOT STARTED]
+### Phase 2: Stop the directive instructing the branch-wide invocation [COMPLETED]
 
 **Goal**: The directive names `verify-touched.sh` **with this phase's own touched paths as
 explicit arguments**, and states why the bare no-argument form is wrong under batch concurrency.
 
 **Tasks**:
-- [ ] Re-read the `## Batch Gate Deferral` block in `scripts/orchestrate-build-dispatch.sh`
+- [x] Re-read the `## Batch Gate Deferral` block in `scripts/orchestrate-build-dispatch.sh`
       immediately before editing.
-- [ ] Replace the `"(no arguments: it derives touched paths itself from the working tree plus the
+- [x] Replace the `"(no arguments: it derives touched paths itself from the working tree plus the
       committed diff against its own determined base..."` wording with text instructing the agent
       to append the files **this phase itself** touched as explicit `PATH...` arguments (which
       `verify-touched.sh` documents as "overriding the default derivation entirely"), and naming
       the hazard plainly: the bare form's default derivation is the union of the working tree and
       everything committed since the determined base, which under a multi-task batch on one
       shared tree is every sibling's edits too, not this phase's.
-- [ ] Do **not** attempt to interpolate literal paths -- the composer has no access to them at
+- [x] Do **not** attempt to interpolate literal paths -- the composer has no access to them at
       dispatch-build time. Keep the resolved-script-path interpolation exactly as it is, and keep
       the "never a hand-assembled `run-all.sh --only SUITE[,SUITE...]`" clause.
-- [ ] Apply the same wording change to `context/formats/plan-format.md`'s "Batch-aware deferral"
+- [x] Apply the same wording change to `context/formats/plan-format.md`'s "Batch-aware deferral"
       sentence beginning "`verify-touched.sh` with no arguments derives those touched paths
       itself", keeping the surrounding "narrow means naming this one command" ruling intact.
-- [ ] Add a Group 19 case to `scripts/tests/test-orchestrate-build-dispatch.sh`, inside the
+- [x] Add a Group 19 case to `scripts/tests/test-orchestrate-build-dispatch.sh`, inside the
       existing resolved-candidate positive block, asserting the emitted directive names explicit
       touched-path arguments and no longer carries the literal "no arguments" phrasing.
-- [ ] Record each issue and win via `issue-record.sh` as it arises.
+- [x] Record each issue and win via `issue-record.sh` as it arises.
 
 **Timing**: 1 hour
 

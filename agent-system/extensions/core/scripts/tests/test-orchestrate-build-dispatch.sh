@@ -1507,6 +1507,9 @@ if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
   assert_not_contains "$content_bgd_resolved" "agent-system/extensions/core/scripts/" "implement (--batch-gate-deferral, deployed candidates present): does not also print the bare source-store path"
   assert_contains "$content_bgd_resolved" "CHEAP PROBE:" "implement (--batch-gate-deferral, deployed candidates present): CHEAP PROBE paragraph present"
   assert_contains "$content_bgd_resolved" "NO ADDITIONAL FULL SWEEP:" "implement (--batch-gate-deferral, deployed candidates present): NO ADDITIONAL FULL SWEEP paragraph present"
+  assert_contains "$content_bgd_resolved" "<PATH...>" "implement (--batch-gate-deferral, deployed candidates present): names explicit PATH... arguments for verify-touched.sh"
+  assert_contains "$content_bgd_resolved" "THIS PHASE'S OWN touched" "implement (--batch-gate-deferral, deployed candidates present): instructs appending this phase's own touched paths"
+  assert_not_contains "$content_bgd_resolved" "no arguments" "implement (--batch-gate-deferral, deployed candidates present): no longer carries the literal 'no arguments' phrasing"
 else
   common_test_fail "implement (--batch-gate-deferral, deployed candidates present): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
 fi
