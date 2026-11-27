@@ -61,7 +61,7 @@ next_project_number: 740
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
   └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-726 [PLANNED] — META TASK. Source store resolved from...
+726 [IMPLEMENTING] — META TASK. Source store resolved from...
 736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
     └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
@@ -806,7 +806,7 @@ Behind the three open `/slice` feature records (`slice_plan_flag_durable_divisio
 ---
 
 ### 726. Populate suite selection map for narrowing
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None

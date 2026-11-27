@@ -1,7 +1,7 @@
 # Implementation Plan: Task #726
 
 - **Task**: 726 - Populate the suite-selection map and no-suite class rows so touched-path verification actually narrows
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.5 hours
 - **Dependencies**: None blocking. Territory edges: #650 (closed, built the mechanism), #696 (closed, no shared surface), #599 (concurrent this cycle, disjoint file_scope)
 - **Research Inputs**: specs/726_populate_suite_selection_map_for_narrowing/reports/01_populate-suite-selection-map.md
@@ -184,30 +184,31 @@ required (`roadmap_flag` absent).
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Freeze the before-baseline and the unconverged rosters [NOT STARTED]
+### Phase 1: Freeze the before-baseline and the unconverged rosters [COMPLETED]
 
 **Goal**: Capture, in one durable record, every number Phase 6's acceptance criterion compares
 against — before any file in the source store changes.
 
 **Tasks**:
-- [ ] Re-derive the suite inventory and cost-class populations by sourcing
+- [x] Re-derive the suite inventory and cost-class populations by sourcing
       `agent-system/extensions/core/scripts/lib/suite-selection-lib.sh` and calling
       `_ssl_discovered_basenames` and `suite_selection_by_cost_class {free,moderate,slow,unknown}`
       (the function takes the class as its only argument; it reads the tests dir from its own
-      `_SSL_TESTS_DIR`, so passing a repo root silently returns nothing).
-- [ ] Re-derive per-path resolution via `suite_resolver_resolve <repo_root> <path>` for: the three
+      `_SSL_TESTS_DIR`, so passing a repo root silently returns nothing). *(completed: 193 suites, free 101/moderate 46/slow 9/unknown 60 — +1 drift from plan's 192, see baseline file)*
+- [x] Re-derive per-path resolution via `suite_resolver_resolve <repo_root> <path>` for: the three
       `specs/` top-level files, this task's `.return-meta.json` / `issues.jsonl` / `metrics.jsonl`,
       and one representative each of `reports/`, `plans/`, `summaries/`, `handoffs/`, `records/`.
-- [ ] Record the union sizes for the realistic specs-only touched set, both with and without the
-      `free` fallback added, as the before/after pair Phase 6 re-measures.
-- [ ] Capture the unconverged rosters:
+      *(completed)*
+- [x] Record the union sizes for the realistic specs-only touched set, both with and without the
+      `free` fallback added, as the before/after pair Phase 6 re-measures. *(completed: 149 before, 90 after)*
+- [x] Capture the unconverged rosters:
       `report-suite-coverage.sh --path-scope agent-system/extensions/core/scripts` and
-      `--path-scope agent-system`. Save both rosters verbatim.
-- [ ] Capture the current pass/fail status of `test-gate-lock.sh` and
+      `--path-scope agent-system`. Save both rosters verbatim. *(completed: 24 and 763 respectively)*
+- [x] Capture the current pass/fail status of `test-gate-lock.sh` and
       `test-lint-unit-integration-boundary.sh` so their pre-existing red is on record before any
-      edit lands.
-- [ ] Write all of the above to
-      `specs/726_populate_suite_selection_map_for_narrowing/records/suite-selection-baseline.md`.
+      edit lands. *(deviation: altered — test-gate-lock.sh is measured GREEN, not red; see baseline record)*
+- [x] Write all of the above to
+      `specs/726_populate_suite_selection_map_for_narrowing/records/suite-selection-baseline.md`. *(completed)*
 
 **Timing**: 0.5 hours
 

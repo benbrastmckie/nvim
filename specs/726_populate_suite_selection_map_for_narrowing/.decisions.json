@@ -1,0 +1,10 @@
+[
+  {
+    "question": "Measured this dispatch: the data-file remedy this record can deliver takes a realistic specs-only touched set from 148 suites to 90, but the residual ~88-suite floor is set by the default backend's grep stratum resolving specs/state.json to 83 of 192 suites on a coincidental literal-basename match, which no map or noclass row can reach under the first-resolved-wins order. The record's description places the resolver interface out of scope. Should a separate record be opened for grep-stratum precision (or map-row precedence), or should this record widen to include it?",
+    "answer": "Open a separate record for grep-stratum precision / map-row precedence; land this record's data-file remedy as planned (148 -> 90)",
+    "cycle": 1,
+    "timestamp": "2026-11-26T22:56:09Z",
+    "description_fingerprint": "84c5339561f337ea5ebd912df2eecf0ebc93b3e68ab9b7d3a2d747e256d74635",
+    "obligation": "Keeps this record inside the scope its description declares while making the residual floor a visible, owned item rather than an unexplained shortfall in the after-measurement."
+  }
+]

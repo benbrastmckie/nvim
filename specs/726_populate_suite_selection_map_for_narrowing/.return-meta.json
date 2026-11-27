@@ -1,40 +1,12 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/726_populate_suite_selection_map_for_narrowing/plans/01_populate-suite-selection-map.md",
-      "summary": "Six-phase, 5.5h plan populating the suite-selection class rows behind one new live-corpus artifact suite, documenting the scripts/ residue as visible debt, adding a data-file shape suite and a suite-side reachability number, then redeploying and stating before/after narrowed counts."
-    }
-  ],
-  "next_steps": "Run /orchestrate 726 to execute the plan",
-  "phase_count": 6,
-  "estimated_hours": 5.5,
-  "dependency_waves": 5,
-  "user_decision": {
-    "question": "Measured this dispatch: the data-file remedy this record can deliver takes a realistic specs-only touched set from 148 suites to 90, but the residual ~88-suite floor is set by the default backend's grep stratum resolving specs/state.json to 83 of 192 suites on a coincidental literal-basename match, which no map or noclass row can reach under the first-resolved-wins order. The record's description places the resolver interface out of scope. Should a separate record be opened for grep-stratum precision (or map-row precedence), or should this record widen to include it?",
-    "options": [
-      "Open a separate record for grep-stratum precision / map-row precedence; land this record's data-file remedy as planned (148 -> 90)",
-      "Widen this record to change the resolver's precedence or the grep stratum, accepting a mechanism change its own description excludes"
-    ],
-    "recommended": "Open a separate record for grep-stratum precision / map-row precedence; land this record's data-file remedy as planned (148 -> 90)",
-    "blocking": false,
-    "obligation": "Keeps this record inside the scope its description declares (no entry-point, resolver-interface or classifier change) while making the residual floor a visible, owned item rather than an unexplained shortfall in the after-measurement."
-  },
-  "memory_candidates": [
-    {
-      "content": "The suite-selection resolver is two-stage and first-resolved-wins: suite_resolver_resolve calls the default backend (strict test-<thing>.sh basename pairing, then a grep -l -F lookup for the touched file's literal basename across every suite file) and only consults the explicit suite-selection-map.data / suite-selection-noclass.data rows for a path the default backend leaves UNRESOLVED. Two consequences bite any attempt to tune narrowing by editing those data files: (1) a row for a recurring basename the grep stratum already matches is unreachable dead weight -- measured, specs/state.json resolves to 83 of 192 suites, specs/TODO.md 21, .return-meta.json 20, purely on coincidental literal-string matches inside suite fixtures, and no row can narrow that; (2) a noclass row with an empty lints field is mechanically inert, because _umf_noclass_lookup returns the empty string and unmapped_fallback_classify's [ -n ] test then falls the path through to OWED exactly as if no row existed -- so a legitimate 'this path class affects no suite' declaration cannot be expressed, and the row needs a real suite that genuinely reads the class.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/726_populate_suite_selection_map_for_narrowing/plans/01_populate-suite-selection-map.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["suite-selection", "verify-touched", "resolver-precedence", "noclass-data", "grep-stratum", "narrowing"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 38,
   "metadata": {
-    "session_id": "sess_1795724032_e67c80_726",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 21
+    "session_id": "sess_1795724032_e67c80",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 6
+  }
 }
