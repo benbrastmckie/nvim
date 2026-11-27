@@ -21,21 +21,37 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/680_gate_cache_key_in_deployed_repos/summaries/01_gate-cache-deployed-layout-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["deployed-layout-fixture", "scratch-repo", "verify-deploy", "gate-cache", "deploy-headless"]
+      "suggested_keywords": [
+        "deployed-layout-fixture",
+        "scratch-repo",
+        "verify-deploy",
+        "gate-cache",
+        "deploy-headless"
+      ]
     },
     {
       "content": "When adding a regression test case that asserts a fallback code path is genuinely exercised (not an accidental pass-through), include a perturbation sanity check: break the specific fallback line in a scratch COPY of the library under test (never the real file), re-run the suite, and confirm the new case fails. This is the only way to be confident the new assertion actually pins the behavior rather than trivially passing.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/680_gate_cache_key_in_deployed_repos/summaries/01_gate-cache-deployed-layout-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["perturbation-test", "regression-pin", "sanity-check", "test-authoring"]
+      "suggested_keywords": [
+        "perturbation-test",
+        "regression-pin",
+        "sanity-check",
+        "test-authoring"
+      ]
     },
     {
       "content": "gate_cache_libdir_digest (agent-system/extensions/core/scripts/lib/gate-cache-lib.sh) memoizes its result PER ROOT (not per gate id) in the global GATE_CACHE_LIBDIR_DIGEST_MEMO associative array. Any new synthetic test case computing an implementation digest must use a scratch root distinct from every other case's root in the same suite process, or the memo can silently mask the new case's own assertion.",
       "category": "INSIGHT",
       "source_artifact": "specs/680_gate_cache_key_in_deployed_repos/summaries/01_gate-cache-deployed-layout-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["gate-cache-lib", "memoization", "test-isolation", "scratch-root"]
+      "suggested_keywords": [
+        "gate-cache-lib",
+        "memoization",
+        "test-isolation",
+        "scratch-root"
+      ]
     }
   ],
   "sapience_notes": [
@@ -84,7 +100,11 @@
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }

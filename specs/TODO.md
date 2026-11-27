@@ -13,7 +13,7 @@ next_project_number: 740
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,566,574,575,579,580,586,599,613,629,631,632,640,663,665,671,679,680,684,686,689,694,717,718,726,730,736,738 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,566,574,575,579,580,586,599,613,629,631,632,640,663,665,671,679,684,686,689,694,717,718,726,730,736,738 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,474,479,481,523,533,540,544,546,552,570,577,583,588,592,593,605,630,664,706,719,723,728,731,739 | 383,390,399,410,431,438,453,509,511,519,530,539,542,551,563,586,599,629,684,718,730,736,738 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,472,480,492,513,561,576,590,594,609,674,720,724,729 | 439,479,491,512,533,552,556,570,577,593,664,706,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,595,641,721,733 | 454,472,492,539,561,580,594,720,724 | core-agent-system, neovim, file-scope-lifecycle, ... |
@@ -58,7 +58,6 @@ next_project_number: 740
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
   └─ 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
 613 [NOT STARTED] — Make session liveness distinguish a dead same-process session...
-680 [IMPLEMENTING] — Fix gate-cache-lib.sh so verify-deploy.sh --skip-unchanged...
 684 [PLANNED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
     └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
@@ -2370,12 +2369,13 @@ What this changes here, and what it does not:
 ---
 
 ### 680. Gate cache key in deployed repos
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [680_gate_cache_key_in_deployed_repos/reports/01_gate-cache-deployed-layout.md]
 - **Plan**: [680_gate_cache_key_in_deployed_repos/plans/01_gate-cache-deployed-layout.md]
+- **Summary**: [680_gate_cache_key_in_deployed_repos/summaries/01_gate-cache-deployed-layout-summary.md]
 
 **Description**: Fix gate-cache-lib.sh so verify-deploy.sh --skip-unchanged can compute a cache key in a deployed (consumer) repository, and repair test-deploy-baseline-lib.sh's failing warm-cache control case. agent-system/extensions/core/scripts/lib/gate-cache-lib.sh resolves its implementation-digest inputs only under `<root>/agent-system/extensions/core/...` (verify-deploy.sh, the registry-declared paths, and scripts/lib -- around the three `$_root/agent-system/extensions` lookups). A consumer repo that receives only the regenerated .claude/ mirror has no agent-system/ directory, so gate_cache_composite_key returns the CANNOT_COMPUTE sentinel, no specs/.gate-cache/gateN.json is ever written, and --skip-unchanged silently degrades to a full run on every invocation in every deployed repo (fail-open, safe, but the cache is inert). Observed in a deploy-only repo: `bash .claude/scripts/tests/test-deploy-baseline-lib.sh` reports 29 passed, 1 failed -- "control: a genuinely matching warm-cache entry was expected to skip gate 1 but did not" -- followed by `chmod: cannot access .../specs/.gate-cache/gate1.json`, because the test symlinks `$VD_REPO_ROOT/agent-system` into its scratch target and that path does not exist there; every agent that runs verify-touched.sh's fallback sweep in such a repo re-reports this as a new failure. Deliver: (1) a layout fallback in gate-cache-lib.sh that resolves the same inputs under `<root>/.claude/scripts/...` when `<root>/agent-system/extensions` is absent, keeping the source-store layout authoritative when present and keeping the sentinel/fail-open behavior when neither resolves; (2) test-deploy-baseline-lib.sh's scratch setup linking whichever layout exists so the control and the three corruption classes run in both layouts; (3) a test-gate-cache-lib.sh case covering the deployed layout. Acceptance: both suites pass from the source store and from a deployed copy, and a second `verify-deploy.sh --skip-unchanged --only-gate 1` in a deployed repo prints SKIP-CACHED. Edit the source store only, then redeploy.
 
