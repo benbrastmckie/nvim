@@ -6053,6 +6053,7 @@ as a number resolving to an unrelated record here.
 - **Dependencies**: None
 - **Research**: [551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/reports/01_handoff_staleness_and_missing_defect_record.md]
 - **Plan**: [551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/plans/01_handoff-staleness-and-defect-recording.md]
+- **Summary**: [551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/summaries/01_handoff-staleness-and-defect-recording-summary.md]
 
 **Description**: Close one surface carrying two separately-visible defects in the orchestrate cycle-postflight
 detection-and-recording path: a stale-handoff detection that has fired six times over four weeks

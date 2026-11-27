@@ -1,15 +1,15 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Authored a 4-phase, 4.5-hour plan closing both defects on the orchestrate cycle-postflight detect-and-record surface. Item 1 is fixed by deferring the stale/dispatch_seq-mismatch HANDOFF_STALE_OR_ABSENT record until orchestrate-recover-outcome.sh has run and failed, mirroring the already-correct absent-handoff arm. Item 2 is fixed by an additive --attributed-path-fallback flag on system-defect-record.sh wired into the three --dispatched-agent-only call sites, plus unmasking the 2>/dev/null on all eleven recorder invocations. All four dispatch-flagged carried figures were re-derived; one (the addendum's '--dispatched-agent can never resolve' premise) is falsified and the plan was rescoped to the narrower real gap.",
+  "summary": "Closed both defects on the orchestrate cycle-postflight detect-and-record surface. Item 1: the mtime-staleness and dispatch_seq-mismatch HANDOFF_STALE_OR_ABSENT gates now defer their record until orchestrate-recover-outcome.sh has run and declined, suppressing it with a NOTE when recovery succeeds instead of recording eagerly against a healthy dispatch. Item 2: an additive --attributed-path-fallback on system-defect-record.sh, wired into the three previously-refusable call sites, plus unmasked recorder stderr across all ten invocations. Full suite verification: 421 assertions pass (389 + 19 + 13) across three suites, all run from the source store per the plan's Decision D5.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/plans/01_handoff-staleness-and-defect-recording.md",
-      "summary": "4-phase plan: recorder attribution-fallback flag, deferred stale-handoff recording, call-site wiring plus stderr unmasking, and the record-after-recovery principle documented."
+      "type": "summary",
+      "path": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/summaries/01_handoff-staleness-and-defect-recording-summary.md",
+      "summary": "4-phase implementation closing the eager stale-handoff recording (Item 1) and the unresolvable Signal B attribution (Item 2), with full regression coverage and a documented record-after-recovery principle."
     }
   ],
-  "dispatch_seq": 26
+  "dispatch_seq": 29
 }

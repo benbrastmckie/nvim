@@ -13108,6 +13108,11 @@
           "path": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/plans/01_handoff-staleness-and-defect-recording.md",
           "type": "plan",
           "summary": "4-phase plan: recorder attribution-fallback flag, deferred stale-handoff recording, call-site wiring plus stderr unmasking, and the record-after-recovery principle documented."
+        },
+        {
+          "path": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/summaries/01_handoff-staleness-and-defect-recording-summary.md",
+          "type": "summary",
+          "summary": "4-phase implementation closing the eager stale-handoff recording (Item 1) and the unresolvable Signal B attribution (Item 2), with full regression coverage and a documented record-after-recovery principle."
         }
       ],
       "created": "2026-11-03T06:35:50Z",
@@ -13124,7 +13129,8 @@
       },
       "audit_override": "cross-repo relocation of 34 already-created, already-audited meta records out of BimodalLogic, under the user ruling that all meta records live in this repository; these are not new proposals. audit-task-proposals.sh cannot run over this corpus: jq argv overflow at 24 and at 3-per-chunk, the defect closed task 858 did not fix.",
       "session_id": "sess_1795724032_e67c80",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Deferred HANDOFF_STALE_OR_ABSENT recording in orchestrate-cycle-postflight.sh until recovery has run and declined (suppressing it on a recovered outcome), and added an additive --attributed-path-fallback to system-defect-record.sh so RETURN_META_SCHEMA_VIOLATION, HANDOFF_VALIDATION_FAILED, and RECOVERY_DECLINED can no longer be silently refused for want of Signal B attribution; unmasked all recorder stderr. Documented both principles in system-defect-discrimination.md. Full suite verification: 421 assertions pass across three suites, all run from the source store."
     },
     {
       "project_number": 552,

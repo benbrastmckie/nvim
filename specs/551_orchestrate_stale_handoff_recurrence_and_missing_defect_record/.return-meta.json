@@ -1,10 +1,118 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 29,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/summaries/01_handoff-staleness-and-defect-recording-summary.md",
+      "summary": "4-phase implementation closing the eager stale-handoff recording (Item 1) and the unresolvable Signal B attribution (Item 2) on the orchestrate cycle-postflight detect-and-record surface, with full regression coverage and a documented record-after-recovery principle."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Deferred HANDOFF_STALE_OR_ABSENT recording in orchestrate-cycle-postflight.sh until recovery has run and declined (suppressing it on a recovered outcome), and added an additive --attributed-path-fallback to system-defect-record.sh so RETURN_META_SCHEMA_VIOLATION, HANDOFF_VALIDATION_FAILED, and RECOVERY_DECLINED can no longer be silently refused for want of Signal B attribution; unmasked all recorder stderr. Documented both principles in system-defect-discrimination.md. Full suite verification: 421 assertions pass across three suites, all run from the source store."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/patterns/system-defect-discrimination.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/system-defect-record.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-system-defect-record-signal-b.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A defect detector whose finding is tied to a RECOVERABLE outcome should defer its durable record until the recovery path has run and declined, not record eagerly at detection -- otherwise a leftover-but-healthy state (e.g. a handoff file deliberately never deleted and read forward across cycles) manufactures a durable defect row against a perfectly healthy dispatch. Implement this as a 'pending_defect_*' capture at the detection site (class/site/message/attributed-path), with the actual recorder call moved to the single decision point where the recovery outcome becomes known: a recovered=true branch clears the pending capture and emits a one-line suppression NOTE; a recovered=false branch emits the pending record unchanged from what it would have recorded eagerly. This preserves every existing class/site/attribution value and collapses what might have been two separate recording call sites into one shared emission point.",
+      "category": "PATTERN",
+      "source_artifact": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/summaries/01_handoff-staleness-and-defect-recording-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "record-after-recovery",
+        "defect-recording",
+        "orchestrate-cycle-postflight",
+        "pending-defect-capture",
+        "recovery-outcome"
+      ]
+    },
+    {
+      "content": "When a resolver already has a documented precedence rule ('when both X and Y are given, X wins'), adding a plain copy of the higher-precedence argument as a workaround for a lower-precedence argument's resolution failure will silently SUPPRESS the lower-precedence argument's own richer resolution routes rather than merely supplementing them. The safe fix is an explicitly-named, lower-than-both, last-resort fallback argument consulted ONLY when both existing routes fail -- this can only improve attribution fidelity, never degrade it, and needs no change to the resolver's existing precedence or caller sites' resolver ordering.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/summaries/01_handoff-staleness-and-defect-recording-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "fallback-argument",
+        "precedence-rule",
+        "attribution-fidelity",
+        "system-defect-record",
+        "additive-fix"
+      ]
+    },
+    {
+      "content": "A 2>/dev/null mask on a non-fatal recorder call (the `|| echo \"Note: ... failed (non-fatal)\"` idiom) can hide the actual reason a recording silently never happened (e.g. an exit-3 Signal-B-unresolvable refusal). The non-fatal fallback note itself ('recording failed') is necessary to keep the dispatch from breaking on a recorder failure, but masking the recorder's own stderr makes a systemic, fixable gap (e.g. a call site's missing attribution argument) indistinguishable from a one-off transient failure. Drop the stderr redirect (keep the command-substitution and the non-fatal `||` fallback) so the recorder's own diagnostic text reaches the dispatch's stderr for a human or a later /meta pass to actually see.",
+      "category": "PATTERN",
+      "source_artifact": "specs/551_orchestrate_stale_handoff_recurrence_and_missing_defect_record/summaries/01_handoff-staleness-and-defect-recording-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "non-fatal-call",
+        "stderr-masking",
+        "system-defect-record",
+        "diagnostic-visibility"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-postflight.sh's HANDOFF_STALE_OR_ABSENT gates",
+      "predicate": "root cause is",
+      "value": ".orchestrator-handoff.json is deliberately never deleted by any production path (both orchestrate-build-dispatch.sh and orchestrate-cycle-plan.sh read it forward across cycles), so a present-but-stale file is the NORMAL inter-cycle state, not evidence of a broken writer. The mtime-staleness and dispatch_seq-mismatch gates were recording eagerly at detection, before orchestrate-recover-outcome.sh had a chance to show the dispatch outcome was actually fine -- fixed by deferring the record until recovery has run and declined, mirroring the absent-handoff arm's pre-existing discipline.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "system-defect-record.sh's --dispatched-agent resolution",
+      "predicate": "measured fact is",
+      "value": "The resolver has TWO routes (a local agent-system/ glob, then a .claude-extensions.json manifest lookup) and refuses with exit 3 only when BOTH fail. A repository that is itself the source-store owner (has a local agent-system/ tree) resolves via the glob route and never hits the refusal for that reason alone -- the refusal is narrower than 'can never resolve in a deploy consumer' and fires only when the manifest route is also unreachable (absent/malformed .claude-extensions.json, or an unreachable source_dir).",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/system-defect-record.sh"
+    },
+    {
+      "subject": "orchestrate-cycle-postflight.sh's system-defect-record.sh call sites",
+      "predicate": "measured fact is",
+      "value": "Exactly 3 of the script's system-defect-record.sh call sites (RETURN_META_SCHEMA_VIOLATION, HANDOFF_VALIDATION_FAILED, RECOVERY_DECLINED) supplied --dispatched-agent as their ONLY Signal B argument with no --attributed-path fallback, so the recorder refused outright (exit 3) whenever --dispatched-agent could not resolve -- and every one of those three calls additionally masked the recorder's own refusal message with 2>/dev/null, so the detection left no durable record and no visible trace at all. All 11 of this script's recorder calls (reduced to 10 after this task's own Phase 2 consolidated two of them into one shared emission point) carried the same 2>/dev/null mask.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "a multi-task /orchestrate batch's deployed .claude/ tree",
+      "predicate": "constraint is",
+      "value": "During a concurrent multi-task /orchestrate batch, the deployed .claude/scripts/ mirror is regenerated by whichever sibling dispatch's own postflight completion-deploy gate happens to fire, not by the dispatch making the source-store edit. This means a verify-touched.sh or check-extension-docs.sh run against the deployed tree mid-batch can transiently test a STALE snapshot of a just-edited source-store file (confirmed: a run tested a version predating even an earlier fix in the same dispatch), and can report 'deployed script content drift' for files belonging to OTHER tasks that have not yet been redeployed either. Per this repository's own Decision D5 pattern, the authoritative check for a source-store edit is running the relevant test suite directly against agent-system/extensions/<ext>/scripts/..., never the deployed .claude/ mirror, during an in-flight batch.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "RETURN_META_SCHEMA_VIOLATION recurrence count in specs/events.jsonl",
+      "predicate": "correction is",
+      "value": "Prior to this task, grep -c 'RETURN_META_SCHEMA_VIOLATION' specs/events.jsonl in this repository returned 1, not 0 as an earlier dispatch's origin note claimed -- the defect class WAS already firing and recording correctly in at least one instance here, even though the recording path was independently confirmed broken for 3 specific call sites whenever their sole --dispatched-agent argument failed to resolve. A recurrence count of 0 or a small number for a defect class with a known masked-refusal call site should never be read as 'this never happens' -- it may mean 'this is systematically undercounted.'",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/events.jsonl"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  }
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }
