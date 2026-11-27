@@ -1,7 +1,7 @@
 # Implementation Plan: Task #520
 
 - **Task**: 520 - Emit deploy-ordering instruction in implement dispatch body
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None blocking. Non-blocking file-territory overlap on
   `orchestrate-build-dispatch.sh` with open tasks 360, 435, 449, 450, 487 (recorded at the
@@ -164,33 +164,36 @@ Phases within the same wave can execute in parallel. This plan is fully serial: 
 wording is what Phase 3 asserts on, and Phase 4 must observe both source edits before the
 deploy.
 
-### Phase 1: Adjudicate and narrow the Group 18 hash-stability premise [NOT STARTED]
+### Phase 1: Adjudicate and narrow the Group 18 hash-stability premise [COMPLETED]
 
 **Goal**: Record, against live code, what Group 18's pin actually asserts, and amend its header
 comment so the pin cannot be read as a freeze on any new static implement-body section. Kept as
 its own phase per the dispatch addendum's explicit direction, not folded into the emission edit.
 
 **Tasks**:
-- [ ] Re-read `scripts/tests/test-orchestrate-build-dispatch.sh` lines 1392-1443 and confirm the
+- [x] Re-read `scripts/tests/test-orchestrate-build-dispatch.sh` lines 1392-1443 and confirm the
       two assertions are (a) `cycle_plan_dispatch_hash()` equality across an appended plan line
       and differing `dispatch_seq`/`dispatch_start_ts`, and (b) `grep -nE
-      'mtime|sha256|date \+%s|stat '` finding nothing in the first body.
-- [ ] Record the measured baseline before any edit: run
+      'mtime|sha256|date \+%s|stat '` finding nothing in the first body. *(completed: group
+      spans lines 1393-1443, both assertions confirmed as described)*
+- [x] Record the measured baseline before any edit: run
       `bash agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh` and
       confirm it reports 249 passed / 0 failed (the figure measured at starting commit
       `3623fc246`). If the count differs, record the observed figure and carry THAT forward as
-      the baseline rather than this one.
-- [ ] Amend Group 18's header comment (and the two `common_test_pass`/`common_test_fail` message
+      the baseline rather than this one. *(completed: confirmed 249 passed / 0 failed)*
+- [x] Amend Group 18's header comment (and the two `common_test_pass`/`common_test_fail` message
       strings only if their wording actively misleads) to state that the pin forbids
       per-cycle-VARYING or plan-DERIVED content in the implement body — content whose value
       changes between two builds — and does NOT forbid adding a new section whose content is
       fixed with respect to the plan file. State the fresh justification in the comment: a
       `$phase`-only-gated block is byte-identical across both of Group 18's builds and so cannot
-      move the hash. Change no assertion, no fixture, and no control flow.
-- [ ] Re-run the suite and confirm the pass/fail counts are unchanged from the recorded baseline.
-- [ ] Record an issue-log entry (`--kind issue --class "design-record defect or ambiguity"
+      move the hash. Change no assertion, no fixture, and no control flow. *(completed: header
+      comment extended, no assertion/message/fixture changed)*
+- [x] Re-run the suite and confirm the pass/fail counts are unchanged from the recorded baseline.
+      *(completed: 249 passed / 0 failed, unchanged)*
+- [x] Record an issue-log entry (`--kind issue --class "design-record defect or ambiguity"
       --severity minor`) noting that the dispatch addendum's blocking-obstacle premise was
-      checked against live code and found narrower than stated, with the reason.
+      checked against live code and found narrower than stated, with the reason. *(completed)*
 
 **Timing**: 0.5 hours
 

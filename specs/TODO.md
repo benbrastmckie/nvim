@@ -42,7 +42,7 @@ next_project_number: 740
         └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-520 [PLANNED] — Emit deploy ordering in implement dispatch body
+520 [IMPLEMENTING] — Emit deploy ordering in implement dispatch body
   └─ 565 [RESEARCHED] — Resolve archived prior-art paths when composing dispatch and...
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
 525 [NOT STARTED] — Repair the always-failing extensions-directory fallback in...
@@ -7676,7 +7676,7 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 ---
 
 ### 520. Emit deploy ordering in implement dispatch body
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None

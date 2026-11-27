@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/520_emit_deploy_ordering_in_implement_dispatch_body/plans/01_deploy-ordering-instruction.md",
-      "summary": "4-phase plan (3h) for a static, implement-phase-only deploy-ordering instruction in the composed dispatch body, plus the Group 18 premise amendment and new test coverage."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 14,
   "metadata": {
-    "session_id": "sess_1795800472_5c4f06_520",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 3,
-    "dependency_waves": 4
-  },
-  "memory_candidates": [
-    {
-      "content": "A test group that pins a generated artifact's hash-stability across an input edit does NOT forbid adding new content to that artifact -- it forbids content whose VALUE VARIES between the two compared builds. A block gated solely on a value the test holds constant (e.g. $phase) is byte-identical in both bodies and cannot move the hash, so such a pin reduces to a purely lexical constraint (whatever substrings the group separately asserts absent). Before accepting a recorded claim that such a pin blocks a feature, read the group's actual assertions: the blocking reading is usually wider than the assertions support.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/520_emit_deploy_ordering_in_implement_dispatch_body/plans/01_deploy-ordering-instruction.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["hash-stability-pin", "dispatch-body", "static-vs-derived-content", "test-premise-adjudication", "phase-gated-emission"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 520 to execute the plan",
-  "dispatch_seq": 10
+    "session_id": "sess_1795800472_5c4f06",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

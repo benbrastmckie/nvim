@@ -1395,6 +1395,15 @@ rm -f "$WORKDIR/dispatch-no-gate.md"
 # per-cycle-varying content from this task's addition, proven against cycle_plan_dispatch_hash()'s
 # OWN REAL normalizer (byte-extracted from orchestrate-cycle-plan.sh, same idiom as that script's
 # own test suite's Group 27 Case A), never a hand-reimplemented stand-in.
+#
+# Scope of this pin, stated so a future reader cannot read it as a freeze on any new static
+# section: it forbids content whose VALUE VARIES between the two builds compared below (i.e.
+# per-cycle-varying or plan-file-DERIVED content -- mtime/size/sha/date-derived strings, or
+# anything that changes when the plan file's own content changes). It does NOT forbid adding a
+# new section whose content is fixed with respect to the plan file and the two builds' differing
+# dispatch_seq/dispatch_start_ts -- such a block is byte-identical in both compared bodies and so
+# cannot move the hash. A block gated solely on $phase (held fixed at "implement" across both of
+# this group's builds) is exactly that case.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 common_test_info "Group 18: revision_sentinel hash-stability across a plan edit"
 g18_hash_fn=$(sed -n '/^cycle_plan_dispatch_hash() {/,/^}/p' "$CYCLE_PLAN_SRC")
