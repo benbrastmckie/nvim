@@ -1021,6 +1021,15 @@ else
     # hardcoded to the literal string "NONE" on every recovered=false path and cannot discriminate
     # anything here — see this task's own research report.
     decline_reason=$(echo "$recover_json_for_status" | jq -r '.reason // "NONE"' 2>/dev/null) || decline_reason="NONE"
+    # rd_transport_recoverable: pre-initialized here, at a point that structurally dominates the
+    # infra-exemption condition further below (~line 1214), because the script runs
+    # `set -uo pipefail` and that site cannot safely read an `rd_*` variable that may never be
+    # assigned on this path. Set true only inside the STATUS_IN_PROGRESS|STATUS_NOT_SUCCESS|
+    # META_DISPATCH_SEQ_MISMATCH case arm below, once the record-time stall/strand corroboration
+    # is known. Reaching that assignment site already implies handoff-absent and
+    # handoff_expected=true by construction (the arm is nested under both), so those are
+    # structural preconditions of this boolean, never re-checked by it.
+    rd_transport_recoverable=false
     if [ "$out_recovered_reported_status" != "unknown" ]; then
       # Diagnostic only — this does NOT make the outcome "recovered" (have_outcome stays false,
       # so no status transition is ever attempted on the strength of this value alone). It only
@@ -1127,6 +1136,16 @@ else
             else
               recovery_declined_detail="${recovery_declined_detail} — RECORD-TIME CORROBORATION: none found (no commit landed inside the dispatch window and dispatch-strand-probe.sh did not report a stranded heartbeat); this occurrence is not evidence of recoverable, work-intact failure."
             fi
+            # rd_transport_recoverable: the newly-exempt case is exactly "declined on
+            # STATUS_IN_PROGRESS, with neither corroboration found" -- a transport death that hit
+            # after the agent's own early-metadata write landed but before any commit or stranded
+            # heartbeat. A corroborated stall or strand case is deliberately EXCLUDED here: those
+            # already have their own resume-and-finish remedy (one re-prompt) and must keep
+            # reporting verdict=failed + stall_suspected/stranded_suspected, never infra-exempt.
+            if [ "$decline_reason" = "STATUS_IN_PROGRESS" ] \
+               && [ "$rd_stall_corroborated" != "true" ] && [ "$rd_strand_corroborated" != "true" ]; then
+              rd_transport_recoverable=true
+            fi
             echo "${notice_prefix} ERROR: return-meta recovery declined (${decline_reason}): ${recovery_declined_detail}." >&2
             # Local agent-name -> agent-file resolver, mirroring system-defect-record.sh's own
             # --dispatched-agent glob (agent-system/extensions/*/agents/NAME.md) verbatim, so the
@@ -1211,7 +1230,24 @@ else
     # ── Infra-failure discrimination (single-task: scalar; multi-task: per-task map) ─────────────
     # meta_file/meta_mtime/meta_touched already computed above (hoisted for the absent-handoff
     # defect message) — reused here unchanged.
-    if [ "${transport_error:-false}" = "true" ] && [ "$meta_touched" = "false" ]; then
+    #
+    # WIDENING BY ADDITION: the original exemption was `transport_error=true AND
+    # meta_touched=false`. That second operand is now one side of an OR whose other side is
+    # `rd_transport_recoverable=true` (set above, only inside the STATUS_IN_PROGRESS-declined,
+    # record-time-uncorroborated case). `transport_error` stays the sole outer AND term, unchanged
+    # and unweakened — a genuinely-stalled dispatch (transport_error=false) is never exempted by
+    # this disjunct alone, since `rd_transport_recoverable` is never read without that outer AND.
+    # `rd_transport_recoverable` is read here, never at an earlier structural point, specifically
+    # because it is pre-initialized `false` above (this script runs `set -uo pipefail`, so a bare
+    # `rd_*` read at a point where the assigning case arm never ran would abort) — handoff-absence
+    # and handoff_expected=true are therefore structural preconditions of the new disjunct, never
+    # re-checked here, and the handoff-staleness gate (a structurally separate branch, reachable
+    # only when the handoff file exists) is untouched by this condition. Neither canonical signal's
+    # own trigger expression (`stall_suspected`, `stranded_suspected`) is widened by this block —
+    # it only adds a reader of the already-computed `rd_stall_corroborated`/`rd_strand_corroborated`
+    # snapshot, mirroring that snapshot's own DELIBERATE NON-WIDENING comment above.
+    if [ "${transport_error:-false}" = "true" ] \
+       && { [ "$meta_touched" = "false" ] || [ "$rd_transport_recoverable" = "true" ]; }; then
       if is_live; then
         if [ -n "$loop_guard_file" ]; then
           infra_failures=$(jq -r '.infra_failures // 0' "$defect_store" 2>/dev/null) || infra_failures=0
@@ -1229,10 +1265,14 @@ else
       else
         infra_failures="<dry-run, not incremented>"
       fi
-      echo "${notice_prefix} INFRA FAILURE ${infra_failures} — Agent tool transport/API failure with no subagent footprint. Not charged against the cycle budget." >&2
+      if [ "$meta_touched" = "false" ]; then
+        echo "${notice_prefix} INFRA FAILURE ${infra_failures} — Agent tool transport/API failure with no subagent footprint. Not charged against the cycle budget." >&2
+      else
+        echo "${notice_prefix} INFRA FAILURE ${infra_failures} — Agent tool transport/API failure after the agent's early-metadata write landed (status=in_progress); no commit inside the dispatch window and no stranded heartbeat, so there is nothing to resume -- a fresh dispatch at the same dispatch_seq trivially re-does the lost work. Not charged against the cycle budget. This is unlike the other infra-exempt arm: a subagent footprint DOES exist here (the Stage 0 .return-meta.json write)." >&2
+      fi
       infra_exempt_cycle=true
     else
-      echo "${notice_prefix} Missing handoff charged as a genuine work cycle (transport_error=${transport_error:-false}, meta_touched=${meta_touched})." >&2
+      echo "${notice_prefix} Missing handoff charged as a genuine work cycle (transport_error=${transport_error:-false}, meta_touched=${meta_touched}, rd_transport_recoverable=${rd_transport_recoverable})." >&2
     fi
 
     # ── Phase-marker recovery grep (sanctioned narrow exception, diagnostic only) ─────────────────

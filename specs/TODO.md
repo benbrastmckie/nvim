@@ -43,7 +43,7 @@ next_project_number: 740
         └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-519 [PLANNED] — Infra exempt transport error dispatch deaths
+519 [IMPLEMENTING] — Infra exempt transport error dispatch deaths
 520 [PLANNED] — Emit deploy ordering in implement dispatch body
   └─ 565 [RESEARCHED] — Resolve archived prior-art paths when composing dispatch and...
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
@@ -7751,7 +7751,7 @@ weigh that precedent before committing to in-body emission here.
 ---
 
 ### 519. Infra exempt transport error dispatch deaths
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None

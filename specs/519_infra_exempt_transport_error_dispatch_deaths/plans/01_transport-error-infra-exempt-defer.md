@@ -1,7 +1,7 @@
 # Implementation Plan: Task #519
 
 - **Task**: 519 - Infra exempt transport error dispatch deaths
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.75 hours
 - **Dependencies**: None (unordered file-territory overlap with open tasks 501, 472, 476, 448 on
   `orchestrate-cycle-postflight.sh` and its suite — admission-ordered, not blocking)
@@ -136,7 +136,7 @@ consultation was performed and no roadmap phases are added.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Widen the infra-exemption with one measured disjunct [NOT STARTED]
+### Phase 1: Widen the infra-exemption with one measured disjunct [COMPLETED]
 
 **Goal**: `orchestrate-cycle-postflight.sh` treats a transport-killed, work-intact,
 handoff-absent dispatch whose `.return-meta.json` declined on `STATUS_IN_PROGRESS` as
@@ -144,13 +144,13 @@ infra-exempt, without reading any variable that may be unbound and without touch
 handoff-present branch.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` lines
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` lines *(completed)*
       ~985-1245 immediately before editing (a sibling may have changed them this cycle).
-- [ ] Initialize a new boolean `rd_transport_recoverable=false` inside the WORK (d) `else` branch
+- [x] Initialize a new boolean `rd_transport_recoverable=false` inside the WORK (d) `else` branch *(completed)*
       at a point that **structurally dominates** line 1214 — immediately after the existing
       `decline_reason=$(...)` assignment (~line 1022) is the correct site, since that line is
       already outside every `if [ ! -f "$handoff_file" ]` / `handoff_expected` nesting.
-- [ ] Inside the `STATUS_IN_PROGRESS|STATUS_NOT_SUCCESS|META_DISPATCH_SEQ_MISMATCH)` case arm,
+- [x] Inside the `STATUS_IN_PROGRESS|STATUS_NOT_SUCCESS|META_DISPATCH_SEQ_MISMATCH)` case arm, *(completed)*
       after the `rd_stall_corroborated` / `rd_strand_corroborated` computations and their
       three-branch `recovery_declined_detail` append (i.e. after ~line 1130), set
       `rd_transport_recoverable=true` under exactly this conjunction:
@@ -159,12 +159,12 @@ handoff-present branch.
       Reaching that point already implies handoff-absent, `handoff_expected=true`, and
       `have_outcome != true` by construction — do NOT re-check them, and do NOT widen the arm's
       own `case` pattern list.
-- [ ] Change line 1214's condition from
+- [x] Change line 1214's condition from *(completed)*
       `[ "${transport_error:-false}" = "true" ] && [ "$meta_touched" = "false" ]` to
       `[ "${transport_error:-false}" = "true" ] && { [ "$meta_touched" = "false" ] || [ "$rd_transport_recoverable" = "true" ]; }`.
       `transport_error` stays the outer `AND` term; the `meta_touched=false` arm is kept verbatim
       as the other side of the new `OR`.
-- [ ] Split the exemption branch's stderr narration into two messages. Keep the existing
+- [x] Split the exemption branch's stderr narration into two messages. Keep the existing *(completed)*
       `INFRA FAILURE ${infra_failures} — Agent tool transport/API failure with no subagent
       footprint. Not charged against the cycle budget.` wording verbatim for the
       `meta_touched=false` arm. Emit a distinct line for the new arm that names its actual
@@ -172,17 +172,17 @@ handoff-present branch.
       the dispatch window and no stranded heartbeat; nothing to resume, so a fresh dispatch at the
       same `dispatch_seq` trivially re-does the lost work) and says it is not charged against the
       cycle budget. Do NOT claim "no subagent footprint" on the new arm.
-- [ ] Update the `else` branch's `Missing handoff charged as a genuine work cycle (...)` message to
+- [x] Update the `else` branch's `Missing handoff charged as a genuine work cycle (...)` message to *(completed)*
       additionally report `rd_transport_recoverable`, so a charged cycle's own narration says which
       of the two disjuncts failed.
-- [ ] Add a comment block at the edited condition recording: that this is a widening by addition;
+- [x] Add a comment block at the edited condition recording: that this is a widening by addition; *(completed)*
       that `rd_transport_recoverable` is pre-initialized specifically because `set -u` makes a bare
       `rd_*` read at this line a hard failure; that handoff-absence and `handoff_expected=true` are
       structural preconditions of the new boolean rather than re-checked ones; and that neither
       canonical signal's trigger expression (`stall_suspected`, `stranded_suspected`) is widened —
       this block adds a reader, mirroring the existing `rd_*` block's own DELIBERATE NON-WIDENING
       note.
-- [ ] Record any deviation, blocker, or unusually smooth result via `issue-record.sh` as it arises.
+- [x] Record any deviation, blocker, or unusually smooth result via `issue-record.sh` as it arises. *(completed)*
 
 **Timing**: 0.75 hours
 
