@@ -6703,7 +6703,7 @@
     {
       "project_number": 452,
       "project_name": "baseline_relative_gate_criteria",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Require a verification criterion over a repo-wide gate with standing pre-existing findings to be baseline-relative, not absolute",
       "topic": "core-agent-system",
@@ -6745,10 +6745,10 @@
         }
       ],
       "created": "2026-10-19T04:37:20Z",
-      "last_updated": "2026-11-26T22:56:21Z",
+      "last_updated": "2026-11-27T05:01:22Z",
       "session_id": "sess_1795724032_e67c80",
       "next_artifact_number": 2,
-      "completion_summary": "Added a new ### subsection to plan-format.md stating when a phase's verification criterion over a repo-wide gate must be phrased baseline-relative rather than absolute, and propagated a pointer to it in the plan-format enforcement checklist, the planner agent's own contract, and the Lean plan-compliance rule. All five phases completed, enforcement ruled advisory prose only, and the source-store edits were deployed and confirmed byte-identical to the deployed tree."
+      "completion_summary": "Added a new ### subsection to plan-format.md stating when a phase's verification criterion over a repo-wide gate must be phrased baseline-relative rather than absolute, and propagated a pointer to it in the plan-format enforcement checklist, the planner agent's own contract, and the Lean plan-compliance rule. All five phases completed, enforcement ruled advisory prose only, and the source-store edits were deployed and confirmed byte-identical to the deployed tree. A re-dispatch (seq 30) resolved the prior postflight completion-deploy gate refusal (exit 6, deploy stale) by landing a scoped follow-up commit of index-entries.json's drifted line_count and re-running deploy-headless.sh to re-sync .claude-extensions.json's core/lean source_git_head, both re-staled by intervening sibling commits since the original phase-5 redeploy; deploy_freshness_status now reports FRESH for both extensions."
     },
     {
       "project_number": 453,

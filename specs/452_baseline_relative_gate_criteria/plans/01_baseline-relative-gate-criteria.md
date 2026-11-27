@@ -1,7 +1,7 @@
 # Implementation Plan: Task #452
 
 - **Task**: 452 - Require a verification criterion over a repo-wide gate with standing pre-existing findings to be baseline-relative, not absolute
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.3 hours
 - **Dependencies**: 328, 360, 385, 435, 446, 448, 451 (all seven confirmed `implemented`/archived at research time -- no outstanding blocker)
 - **Research Inputs**: specs/452_baseline_relative_gate_criteria/reports/01_baseline-relative-gate-criteria.md
