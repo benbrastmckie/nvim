@@ -400,6 +400,33 @@ as a visible gap; more than 8 is truncated — both enforced mechanically at the
 by this instruction."
 fi
 
+# ─── Stage 3.5 output 1c: deploy_ordering_instruction — states the source-store-edit-before-
+# final-deploy ordering rule for the implementing agent. Gated SOLELY on phase=implement, no
+# other input whatsoever ($plan_path, file_scope, territory JSON, a flag, a filesystem probe):
+# this is a correctness requirement, not a stylistic choice. Any additional input would make
+# this block sensitive to exactly what test-orchestrate-build-dispatch.sh's Group 18
+# hash-stability pin asserts the implement dispatch body ignores (see that group's own header
+# comment for the pin's actual scope). The deploy-headless.sh reference below stays mid-sentence
+# and quoted, matching deploy_freshness_context's shape above -- a line-start
+# 'bash <path>/deploy-headless.sh' token is what test-lint-deploy-caller-wrap.sh classifies as a
+# GENUINE deploy caller requiring a structural wrap this composer does not have. ───────────────
+deploy_ordering_instruction=""
+if [ "$phase" = "implement" ]; then
+  deploy_ordering_instruction="## Deploy Ordering
+
+Every edit to the source store (\`agent-system/extensions/**\`) must land BEFORE this
+phase's final \`bash .claude/scripts/deploy-headless.sh\` run. No source-store edit may land
+after that final run. If a further source-store edit becomes necessary, it is not a
+trailing fix: re-run \`deploy-headless.sh\` afterwards as a genuinely new final step before
+returning.
+
+Why: postflight's completion-deploy gate refuses the completion write when this task's
+\`modified_files\` overlap \`agent-system/extensions/**\` and the deployed tree is older than
+the newest source-store edit, deferring the task to the next cycle's Inter-Cycle Redeploy
+Checkpoint. A source edit landing after the deploy re-stales the tree and costs a whole
+cycle."
+fi
+
 # ─── Stage 3.5 output 2: lit_context (headless — orchestrator_mode is always true here, so the
 # two interactive directives (PROMPT_NEEDED's interactive branch, and any AskUserQuestion) are
 # unreachable by construction; PROMPT_NEEDED itself is handled defensively below even though
@@ -931,6 +958,10 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
     echo "per phase, never the full plan). See context/patterns/plan-revision-notification.md for"
     echo "the freshness rule and the full contract."
     echo ""
+    if [ -n "$deploy_ordering_instruction" ]; then
+      echo "$deploy_ordering_instruction"
+      echo ""
+    fi
     echo "## Continuation"
     echo ""
     echo '```json'

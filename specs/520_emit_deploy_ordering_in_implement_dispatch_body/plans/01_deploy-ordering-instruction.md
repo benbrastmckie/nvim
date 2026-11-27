@@ -223,24 +223,26 @@ comment-only edit, selecting `test-orchestrate-build-aux-dispatch.sh`,
 
 ---
 
-### Phase 2: Emit the deploy-ordering instruction [NOT STARTED]
+### Phase 2: Emit the deploy-ordering instruction [COMPLETED]
 
 **Goal**: `orchestrate-build-dispatch.sh` emits a `## Deploy Ordering` section into every
 implement-phase dispatch body and into no other phase's.
 
 **Tasks**:
-- [ ] Re-read `scripts/orchestrate-build-dispatch.sh` around lines 385-402 (the
+- [x] Re-read `scripts/orchestrate-build-dispatch.sh` around lines 385-402 (the
       `sapience_notes_instruction` precedent) and 912-935 (the implement-only composition block,
       through the `revision_sentinel` pointer paragraph) immediately before editing.
-- [ ] Add a `deploy_ordering_instruction` variable alongside `sapience_notes_instruction`
+      *(completed)*
+- [x] Add a `deploy_ordering_instruction` variable alongside `sapience_notes_instruction`
       (default `""`), populated under `if [ "$phase" = "implement" ]; then` and NOTHING else —
       no `$plan_path`, no `file_scope`, no territory JSON, no flag, no filesystem probe. Carry an
       in-code comment stating that the phase-only gate is a correctness requirement, not a
       stylistic choice: any additional input would make the body sensitive to exactly what the
       hash-stability pin in `scripts/tests/test-orchestrate-build-dispatch.sh`'s Group 18 asserts
-      it ignores.
-- [ ] Author the section text. Working draft, already verified clean under Group 18's grep during
-      planning (the implementer may reword, then re-runs the checks below):
+      it ignores. *(completed)*
+- [x] Author the section text. Working draft, already verified clean under Group 18's grep during
+      planning (the implementer may reword, then re-runs the checks below): *(completed: used
+      verbatim)*
 
       ## Deploy Ordering
 
@@ -256,26 +258,32 @@ implement-phase dispatch body and into no other phase's.
       Checkpoint. A source edit landing after the deploy re-stales the tree and costs a whole
       cycle.
 
-- [ ] Keep every `deploy-headless.sh` reference MID-SENTENCE and quoted, never at the start of an
+- [x] Keep every `deploy-headless.sh` reference MID-SENTENCE and quoted, never at the start of an
       emitted line, matching `deploy_freshness_context`'s shape at line 508 — a line-start
       `bash <path>/deploy-headless.sh` token is what the caller-wrap lint classifies as a GENUINE
-      invocation.
-- [ ] Emit the block inside the existing `if [ "$phase" = "implement" ]` composition block via
+      invocation. *(completed)*
+- [x] Emit the block inside the existing `if [ "$phase" = "implement" ]` composition block via
       `if [ -n "$deploy_ordering_instruction" ]; then echo "$deploy_ordering_instruction"; echo
       ""; fi`, positioned immediately after the `revision_sentinel` pointer paragraph and before
-      `## Continuation`.
-- [ ] Run `grep -nE 'mtime|sha256|date \+%s|stat '` over the exact final text and confirm no hit.
-- [ ] Grep the exact final text against the suite's implement-body absence assertions — at
+      `## Continuation`. *(completed)*
+- [x] Run `grep -nE 'mtime|sha256|date \+%s|stat '` over the exact final text and confirm no hit.
+      *(completed: no hit)*
+- [x] Grep the exact final text against the suite's implement-body absence assertions — at
       minimum the literals `agent-system/extensions/core/scripts/`, `FINAL phase`,
       `CHEAP PROBE:`, `NO ADDITIONAL FULL SWEEP:`, `DECLARED PROJECT GATE`, `no arguments`,
       `contradict`, `## Phase Mission`, `## Territory`, `revision_reason` — and confirm no hit.
-- [ ] Run the suite; all pre-existing groups (notably 17, 18, 19, 21, 22, 23, whose byte-identity
+      *(completed: no hit on any)*
+- [x] Run the suite; all pre-existing groups (notably 17, 18, 19, 21, 22, 23, whose byte-identity
       and absence assertions see the new content) must stay green at the Phase 1 baseline counts.
-- [ ] Run `bash agent-system/extensions/core/scripts/tests/test-lint-deploy-caller-wrap.sh` and
+      *(completed: 249 passed / 0 failed, unchanged)*
+- [x] Run `bash agent-system/extensions/core/scripts/tests/test-lint-deploy-caller-wrap.sh` and
       confirm 7 passed / 0 failed — i.e. the composer is still classified a non-caller.
-- [ ] Spot-check by hand: build one implement and one plan dispatch for a scratch task (or read
+      *(completed: 7 passed / 0 failed)*
+- [x] Spot-check by hand: build one implement and one plan dispatch for a scratch task (or read
       the suite's own emitted fixtures) and confirm the section is present in the first and absent
-      from the second.
+      from the second. *(completed: built implement/research/plan dispatches for a scratch
+      fixture task; `## Deploy Ordering` present exactly once in implement, absent from research
+      and plan)*
 
 **Timing**: 1 hour
 

@@ -1,0 +1,20 @@
+{
+  "phase": 2,
+  "phase_name": "Emit the deploy-ordering instruction",
+  "started_at": "2026-11-27T00:15:00Z",
+  "last_updated": "2026-11-27T00:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read sapience_notes_instruction precedent and implement-only composition block", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Add deploy_ordering_instruction variable, phase-only gated", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh"]},
+    {"id": 3, "description": "Author section text, keep deploy-headless.sh mid-sentence/quoted", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh"]},
+    {"id": 4, "description": "Emit block after revision_sentinel pointer, before ## Continuation", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh"]},
+    {"id": 5, "description": "Grep checks: no mtime/sha256/date/stat hit, no absence-assertion literal hit", "status": "done", "files_touched": []},
+    {"id": 6, "description": "Run suite, confirm 249/0 unchanged", "status": "done", "files_touched": []},
+    {"id": 7, "description": "Run test-lint-deploy-caller-wrap.sh, confirm 7/0", "status": "done", "files_touched": []},
+    {"id": 8, "description": "Spot-check scratch implement/research/plan dispatch bodies", "status": "done", "files_touched": []}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "deviations": [],
+  "handoff_count": 0
+}
