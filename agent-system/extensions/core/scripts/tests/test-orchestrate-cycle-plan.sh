@@ -6822,6 +6822,283 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 40: convergence_guard_evaluate -- the probe-non-empty / dispatch-empty shape.
+#
+# Discriminator argument: every case below asserts THREE things jointly -- `dispatch` empty AND
+# a non-empty `deferred`/`blocked`/`aux_dispatch` array AND the counter having moved as expected.
+# The superseded predicate (`${#probed_dispatch[@]} -eq 0`) cannot satisfy this set on Cases A,
+# B, D, F or G: in every one of those, at least one candidate survives the read-only lock PROBE
+# (so `probed_dispatch` is non-empty), which forced the OLD code's `else` branch to reset the
+# counter to 0 even though the cycle's `out_dispatch_rows` ends up empty. Each case is therefore
+# a genuine discriminator, not merely a shape the old predicate happens to pass too.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 40: convergence_guard_evaluate (probe-non-empty / dispatch-empty shape)"
+
+# Baseline collaborators: the REAL orchestrate-build-dispatch.sh and update-task-status.sh --
+# same precaution Group 27 takes against whatever stub an earlier group left installed.
+cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+g40_mt_file() { echo "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-$1.json"; }
+g40_seed_counter() {
+  # Usage: g40_seed_counter <session> <value>
+  jq -n --argjson c "$2" '{consecutive_no_dispatch_cycles: $c}' > "$(g40_mt_file "$1")"
+}
+g40_counter() { jq -r '.consecutive_no_dispatch_cycles // 0' "$(g40_mt_file "$1")" 2>/dev/null; }
+
+# ── Case A: build-failure exclusion -- orchestrate-build-dispatch.sh stubbed to always fail.
+# One eligible candidate whose lock is free (it passes the PROBE, so probed_dispatch is non-empty
+# under the old predicate), excluded only at the build-time step. ─────────────────────────────────
+cat > "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "Group 40 fixture: forced build failure" >&2
+exit 1
+EOF
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4001, "project_name": "g40_casea", "task_type": "general", "status": "implementing", "description": "Case A: build-failure exclusion", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4001_g40_casea"
+mkdir -p "$WORKDIR/specs/4001_g40_casea/plans"
+printf '# Fixture plan\n\n### Phase 1: Fixture phase [NOT STARTED]\n' > "$WORKDIR/specs/4001_g40_casea/plans/01_fixture-plan.md"
+g40_seed_counter g40a 0
+run_sut --session g40a --no-plan-cache -- 4001
+if [ "$(jqf '.dispatch | length')" = "0" ] && [ "$(jqf '.deferred | length')" -ge 1 ] && \
+   [ "$(g40_counter g40a)" = "1" ]; then
+  common_test_pass "Group 40 Case A: build-failure exclusion leaves dispatch empty, deferred non-empty, counter incremented to 1"
+else
+  common_test_fail "Group 40 Case A: expected dispatch empty / deferred non-empty / counter=1, got dispatch=$(jqf '.dispatch | length') deferred=$(jqf '.deferred | length') counter=$(g40_counter g40a) (stdout: $LAST_STDOUT)"
+fi
+if [[ "$(jqf '.deferred[0].reason')" == *"orchestrate-build-dispatch.sh failed"* ]]; then
+  common_test_pass "Group 40 Case A: deferred reason names the build-dispatch failure"
+else
+  common_test_fail "Group 40 Case A: deferred reason does not name the build-dispatch failure (got: $(jqf '.deferred[0].reason'))"
+fi
+
+# ── Case B: acquire-time exclusion (the dominant real-world blind spot) -- a thin task-lock.sh
+# wrapper delegates every subcommand to the REAL script except `acquire`, which it forces to
+# fail, simulating the TOCTOU race between the read-only check PROBE and the real acquire. ────────
+cp "$WORKDIR/.claude/scripts/task-lock.sh" "$WORKDIR/.claude/scripts/task-lock.sh.g40real"
+cat > "$WORKDIR/.claude/scripts/task-lock.sh" <<EOF
+#!/usr/bin/env bash
+if [ "\$1" = "acquire" ]; then
+  echo "Group 40 fixture: simulated race -- locked by another session at acquire time" >&2
+  exit 1
+fi
+exec "$WORKDIR/.claude/scripts/task-lock.sh.g40real" "\$@"
+EOF
+chmod +x "$WORKDIR/.claude/scripts/task-lock.sh"
+cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4002, "project_name": "g40_caseb", "task_type": "general", "status": "implementing", "description": "Case B: acquire-time exclusion", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4002_g40_caseb"
+mkdir -p "$WORKDIR/specs/4002_g40_caseb/plans"
+printf '# Fixture plan\n\n### Phase 1: Fixture phase [NOT STARTED]\n' > "$WORKDIR/specs/4002_g40_caseb/plans/01_fixture-plan.md"
+g40_seed_counter g40b 0
+run_sut --session g40b --no-plan-cache -- 4002
+if [ "$(jqf '.dispatch | length')" = "0" ] && [ "$(jqf '.deferred | length')" -ge 1 ] && \
+   [ "$(g40_counter g40b)" = "1" ]; then
+  common_test_pass "Group 40 Case B: acquire-time exclusion leaves dispatch empty, deferred non-empty, counter incremented to 1"
+else
+  common_test_fail "Group 40 Case B: expected dispatch empty / deferred non-empty / counter=1, got dispatch=$(jqf '.dispatch | length') deferred=$(jqf '.deferred | length') counter=$(g40_counter g40b) (stdout: $LAST_STDOUT)"
+fi
+if [[ "$(jqf '.deferred[0].reason')" == *"locked by another session at acquire time"* ]]; then
+  common_test_pass "Group 40 Case B: deferred reason names the acquire-time lock conflict"
+else
+  common_test_fail "Group 40 Case B: deferred reason does not name the acquire-time lock conflict (got: $(jqf '.deferred[0].reason'))"
+fi
+# Restore the REAL task-lock.sh immediately -- Cases C/D/E below all need genuine lock semantics.
+cp "$WORKDIR/.claude/scripts/task-lock.sh.g40real" "$WORKDIR/.claude/scripts/task-lock.sh"
+rm -f "$WORKDIR/.claude/scripts/task-lock.sh.g40real"
+chmod +x "$WORKDIR/.claude/scripts/task-lock.sh"
+
+# ── Case C: legitimate reset preserved -- a cycle that genuinely dispatches, counter pre-seeded
+# to 2, must still clear it to 0 and carry no convergence_guard verdict. ───────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4003, "project_name": "g40_casec", "task_type": "general", "status": "not_started", "description": "Case C: legitimate reset preserved", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4003_g40_casec"
+g40_seed_counter g40c 2
+run_sut --session g40c --no-plan-cache -- 4003
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jqf '.dispatch | length')" = "1" ]; then
+  common_test_pass "Group 40 Case C: the candidate genuinely dispatches this cycle"
+else
+  common_test_fail "Group 40 Case C: expected a genuine dispatch, got exit=$LAST_EXIT stdout: $LAST_STDOUT"
+fi
+if [ "$(g40_counter g40c)" = "0" ]; then
+  common_test_pass "Group 40 Case C: the counter resets to 0 on a genuinely dispatching cycle"
+else
+  common_test_fail "Group 40 Case C: expected counter 0, got $(g40_counter g40c)"
+fi
+if [ "$(jqf '.stop')" = "null" ]; then
+  common_test_pass "Group 40 Case C: no convergence_guard (or any) stop verdict on a dispatching cycle"
+else
+  common_test_fail "Group 40 Case C: unexpected stop verdict: $(jqf '.stop')"
+fi
+
+# ── Case D: the stop verdict is now reachable -- counter pre-seeded to 2 plus Case A's
+# build-failure stub reinstalled; this cycle is the THIRD consecutive zero-dispatch cycle. ─────────
+cat > "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "Group 40 fixture: forced build failure" >&2
+exit 1
+EOF
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4004, "project_name": "g40_cased", "task_type": "general", "status": "implementing", "description": "Case D: the stop verdict is now reachable", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4004_g40_cased"
+mkdir -p "$WORKDIR/specs/4004_g40_cased/plans"
+printf '# Fixture plan\n\n### Phase 1: Fixture phase [NOT STARTED]\n' > "$WORKDIR/specs/4004_g40_cased/plans/01_fixture-plan.md"
+g40_seed_counter g40d 2
+run_sut --session g40d --no-plan-cache -- 4004
+if [ "$(jqf '.stop.reason')" = "convergence_guard" ] && [ "$(jqf '.dispatch | length')" = "0" ] && \
+   [ "$(g40_counter g40d)" = "3" ]; then
+  common_test_pass "Group 40 Case D: stop_reason=convergence_guard fires on the third consecutive zero-dispatch cycle, dispatch empty, counter=3"
+else
+  common_test_fail "Group 40 Case D: expected stop.reason=convergence_guard / dispatch empty / counter=3, got stop=$(jqf '.stop') dispatch=$(jqf '.dispatch | length') counter=$(g40_counter g40d)"
+fi
+g40_case_d_msg=$(jqf '.stop.message')
+if [[ "$g40_case_d_msg" == *"acquire-time lock conflict"* ]] && [[ "$g40_case_d_msg" == *"orchestrate-build-dispatch.sh failure"* ]]; then
+  common_test_pass "Group 40 Case D: stop.message names both the acquire-time and build-failure exclusion classes"
+else
+  common_test_fail "Group 40 Case D: stop.message is missing the acquire-time or build-failure class (got: '$g40_case_d_msg')"
+fi
+# Restore the REAL orchestrate-build-dispatch.sh -- Case E below needs it (dry-run never reaches
+# it anyway, but leaving the stub in place would be a latent trap for any future case added here).
+cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+
+# ── Case E: dry-run path reached, nothing persisted -- CORRECTED from the plan's literal wording.
+# Verified empirically (not merely read from source) that under --dry-run, orchestrate-cycle-
+# plan.sh's mt_json initializer gates its READ of the state file on `dry_run != true` (the exact
+# same condition mt_save() gates its WRITE on, immediately below it) -- so a --dry-run invocation
+# NEVER reads a pre-existing counter value, not only never persists one. A single --dry-run
+# invocation can therefore only ever move the counter 0 -> 1 in memory, never reach the
+# threshold of 3 regardless of what is pre-seeded on disk; `stop.reason == "convergence_guard"`
+# is consequently unreachable from a single dry-run cycle by construction, not merely preserved
+# as a read-only computation the way the plan's Design Decision 4 characterized it. This is a
+# genuine discovery, not a choice: see the implementation summary's Plan Deviations section and
+# this task's issue log. The corrected assertion pins what IS true: the guard still reaches and
+# evaluates (dispatch empty, deferred non-empty, no crash), and the pre-existing on-disk value is
+# byte-UNCHANGED (never read, never written) -- the strongest form of "exactly today's dry-run
+# posture, preserved rather than changed" that is actually true of this code path.
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4005, "project_name": "g40_casee", "task_type": "general", "status": "implementing", "description": "Case E: dry-run path reached, nothing persisted", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+bash "$WORKDIR/.claude/scripts/task-lock.sh" acquire 4005 research g40_other_session >/dev/null 2>&1
+g40_seed_counter g40e 2
+g40_casee_before=$(cat "$(g40_mt_file g40e)")
+run_sut --session g40e --dry-run -- 4005
+g40_casee_after=$(cat "$(g40_mt_file g40e)")
+if [ "$(jqf '.dispatch | length')" = "0" ] && [ "$(jqf '.deferred | length')" -ge 1 ]; then
+  common_test_pass "Group 40 Case E: the dry-run guard call is reached (dispatch empty, deferred non-empty)"
+else
+  common_test_fail "Group 40 Case E: expected dispatch empty / deferred non-empty, got dispatch=$(jqf '.dispatch | length') deferred=$(jqf '.deferred | length') (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jqf '.stop')" = "null" ]; then
+  common_test_pass "Group 40 Case E: no stop verdict on a single dry-run cycle (the pre-seeded 2 is never read, so the in-memory counter can only reach 1)"
+else
+  common_test_fail "Group 40 Case E: unexpected stop verdict on a single dry-run cycle: $(jqf '.stop')"
+fi
+if [ "$g40_casee_before" = "$g40_casee_after" ]; then
+  common_test_pass "Group 40 Case E: the on-disk counter is byte-identical before and after --dry-run (never read, never written)"
+else
+  common_test_fail "Group 40 Case E: the on-disk state file changed across a --dry-run cycle (before: $g40_casee_before, after: $g40_casee_after)"
+fi
+bash "$WORKDIR/.claude/scripts/task-lock.sh" release 4005 g40_other_session >/dev/null 2>&1 || true
+
+# ── Case F: aux-only counts as no dispatch -- Group 10's blocker-research aux_pending fixture
+# reused in live mode: out_aux_dispatch_rows gains a row while out_dispatch_rows stays empty. ──────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4006, "project_name": "g40_casef", "task_type": "general", "status": "implementing", "description": "Case F: aux-only counts as no dispatch", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4006_g40_casef"
+mkdir -p "$WORKDIR/specs/4006_g40_casef/plans"
+printf '# Fixture plan\n\n### Phase 1: Fixture phase [NOT STARTED]\n' > "$WORKDIR/specs/4006_g40_casef/plans/01_fixture-plan.md"
+jq -n --arg t "4006" '{consecutive_no_dispatch_cycles: 0, aux_pending: {($t): {kind: "blocker-research", blocker_desc: "Group 40 Case F fixture blocker"}}}' \
+  > "$(g40_mt_file g40f)"
+run_sut --session g40f -- 4006
+if [ "$(jqf '.dispatch | length')" = "0" ] && [ "$(jqf '.aux_dispatch | length')" -ge 1 ] && \
+   [ "$(g40_counter g40f)" = "1" ]; then
+  common_test_pass "Group 40 Case F: an aux-only composition (dispatch empty, aux_dispatch non-empty) still increments the counter"
+else
+  common_test_fail "Group 40 Case F: expected dispatch empty / aux_dispatch non-empty / counter=1, got dispatch=$(jqf '.dispatch | length') aux_dispatch=$(jqf '.aux_dispatch | length') counter=$(g40_counter g40f)"
+fi
+if [ "$(jq -r '.plan_cache // "null"' "$(g40_mt_file g40f)")" = "null" ]; then
+  common_test_pass "Group 40 Case F: no plan_cache is written for an aux-only composition (consistent with the plan_cache write guard's own out_dispatch_rows-only predicate)"
+else
+  common_test_fail "Group 40 Case F: plan_cache was unexpectedly written for an aux-only composition"
+fi
+
+# ── Case G: H1 hard-mode phase-selection refusal -- Group 9 Case A's non-conforming-heading
+# fixture reused as the SOLE candidate: H1 refuses it before a dispatch row is ever built. ─────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4007, "project_name": "g40_caseg", "task_type": "general", "status": "implementing", "description": "Case G: H1 hard-mode phase-selection refusal", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4007_g40_caseg"
+mkdir -p "$WORKDIR/specs/4007_g40_caseg/plans"
+cat > "$WORKDIR/specs/4007_g40_caseg/plans/01_fixture-plan.md" <<'EOF'
+# Plan
+
+### Phase 1: One [COMPLETED]
+### Phase 3a: Bad heading [NOT STARTED]
+EOF
+g40_seed_counter g40g 0
+run_sut --session g40g --hard -- 4007
+if [ "$(jqf '.dispatch | length')" = "0" ] && [ "$(jqf '.blocked | length')" -ge 1 ] && \
+   [ "$(g40_counter g40g)" = "1" ]; then
+  common_test_pass "Group 40 Case G: an H1 hard-mode phase-selection refusal (dispatch empty, blocked non-empty) still increments the counter"
+else
+  common_test_fail "Group 40 Case G: expected dispatch empty / blocked non-empty / counter=1, got dispatch=$(jqf '.dispatch | length') blocked=$(jqf '.blocked | length') counter=$(g40_counter g40g)"
+fi
+
+# Group-scoped teardown: restore the REAL orchestrate-build-dispatch.sh and update-task-status.sh
+# so a re-run of this suite in the same sandbox, or any group appended after this one, sees the
+# real collaborators rather than this group's last-installed stub.
+cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then

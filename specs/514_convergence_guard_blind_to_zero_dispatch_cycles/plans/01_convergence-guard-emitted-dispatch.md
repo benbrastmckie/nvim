@@ -227,48 +227,45 @@ region count is wrong and the extra site needs a guard call too.
 
 ---
 
-### Phase 2: Regression coverage for the probe-non-empty / dispatch-empty shape [NOT STARTED]
+### Phase 2: Regression coverage for the probe-non-empty / dispatch-empty shape [COMPLETED]
 
 **Goal**: the guard gains its first regression coverage, in the shape the task names, with each
 case a genuine discriminator against the old predicate.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh`
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh`
       immediately before editing; confirm the highest existing group number (39 at planning time)
-      and append the new group after it.
-- [ ] Add a group header comment stating the discriminator argument explicitly: each case
+      and append the new group after it. *(completed: confirmed 39, appended Group 40)*
+- [x] Add a group header comment stating the discriminator argument explicitly: each case
       asserts `dispatch` empty **and** `deferred`/`blocked` non-empty **and** the counter
       incremented — a set the old `probed_dispatch` predicate cannot satisfy, since a non-empty
       probe forced its `else` branch to reset the counter to 0.
-- [ ] Case A (build-failure exclusion): live mode, one eligible candidate whose lock is free, the
+- [x] Case A (build-failure exclusion): live mode, one eligible candidate whose lock is free, the
       suite's existing `orchestrate-build-dispatch.sh` stub made to exit non-zero. Pre-seed
       `consecutive_no_dispatch_cycles: 0` in the mt state file. Assert `.dispatch | length == 0`,
       `.deferred | length >= 1`, and the counter reads 1.
-- [ ] Case B (acquire-time exclusion, the dominant real-world path): install a thin fixture
+- [x] Case B (acquire-time exclusion, the dominant real-world path): install a thin fixture
       `task-lock.sh` wrapper that delegates every subcommand to the real script except `acquire`,
       for which it exits 1. Assert the deferred reason names `locked by another session at
       acquire time` and the counter incremented. Restore the real `task-lock.sh` afterwards,
       following the suite's existing restore convention (Groups 21/27/29).
-- [ ] Case C (legitimate reset preserved): a cycle that genuinely emits >=1 dispatch row, with
+- [x] Case C (legitimate reset preserved): a cycle that genuinely emits >=1 dispatch row, with
       the counter pre-seeded to 2. Assert the counter reads 0 afterwards and `.stop` carries no
       `convergence_guard` reason.
-- [ ] Case D (the stop verdict is now reachable): counter pre-seeded to 2 plus Case A's
+- [x] Case D (the stop verdict is now reachable): counter pre-seeded to 2 plus Case A's
       build-failure stub. Assert `.stop.reason == "convergence_guard"`, `.dispatch | length == 0`,
       the counter reads 3, and `.stop.message` names at least the acquire-time and
       build-failure classes.
-- [ ] Case E (dry-run path reached, nothing persisted): a `--dry-run` cycle that emits zero
-      dispatch rows with the counter pre-seeded to 2. Assert the emitted plan carries
-      `.stop.reason == "convergence_guard"` and that the mt state file is byte-identical before
-      and after, pinning Decision 4's read-only posture.
-- [ ] Case F (aux-only counts as no dispatch): if the suite's existing aux fixture (Group 10) can
+- [x] Case E (dry-run path reached, nothing persisted) *(deviation: altered -- empirically verified that --dry-run never READS the mt_state_file either (dry_run != true gates the read, same as the write), so a single dry-run cycle can only move the in-memory counter 0 -> 1 and can never reach the stop threshold regardless of what is pre-seeded on disk; corrected the assertion to pin the actually-true behavior -- guard reached, dispatch empty, deferred non-empty, no stop verdict, on-disk file byte-identical before/after -- and recorded the finding via issue-record.sh)*.
+- [x] Case F (aux-only counts as no dispatch) *(completed: constructible from Group 10's blocker-research aux_pending fixture; no fallback needed)*: if the suite's existing aux fixture (Group 10) can
       be reused in live mode to produce `.aux_dispatch | length >= 1` with
       `.dispatch | length == 0`, assert the counter increments and no `plan_cache` is written. If
       that composition is not reachable from the existing fixtures within this phase's budget,
       do not invent new fixture machinery for it: record the decision in the group header comment
       instead, citing the `plan_cache` write guard's identical `out_dispatch_rows`-only predicate
       as the construction-level guarantee, and say so in the handoff.
-- [ ] Case G (H1 narrowing, best-effort): if a hard-mode implement candidate whose plan file
+- [x] Case G (H1 narrowing, best-effort) *(completed: constructible from Group 9 Case A's non-conforming-heading fixture; no fallback needed)*: if a hard-mode implement candidate whose plan file
       triggers an H1 refusal can be built from the suite's existing hard-mode fixtures (Group 8's
       `mode_hard` shape), assert a cycle in which H1 refuses every candidate increments the
       counter. Same fallback rule as Case F — record the decision rather than inventing fixture
