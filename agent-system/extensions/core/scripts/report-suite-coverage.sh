@@ -18,6 +18,15 @@
 # caller that explicitly wants a nonzero exit on a nonzero count (e.g. a CI job tracking
 # convergence progress over time), never as this script's own default posture.
 #
+# SUITE-SIDE REACHABILITY (added alongside the file-side unconverged roster above, never
+# replacing it): one summary line counting how many DISCOVERED suites are named by at least one
+# row in either data file, against the total discovered-suite count. This is DECLARATION-SIDE
+# ONLY: a suite reachable from no row is NOT thereby uncovered -- the default backend's basename
+# and grep-based reference strata (scripts/lib/suite-selection-lib.sh) resolve most touched
+# paths without any row at all, entirely independent of whether that path's own covering suite
+# happens to be named somewhere in these two files. Read this number as "how much of the
+# declaration surface is populated", never as "how much of the corpus is covered".
+#
 # Usage:
 #   report-suite-coverage.sh [--path-scope PATH] [--strict] [-h|--help]
 #
@@ -87,6 +96,7 @@ if [ -z "$REPO_ROOT" ] || [ ! -d "$REPO_ROOT" ]; then
 fi
 
 NOCLASS_DATA="${UNMAPPED_FALLBACK_NOCLASS_DATA:-${SCRIPT_DIR}/tests/suite-selection-noclass.data}"
+MAP_DATA="${SUITE_RESOLVER_MAP_DATA:-${SCRIPT_DIR}/tests/suite-selection-map.data}"
 
 # _rsc_noclass_lookup <path> -- 0 (true) iff <path> matches a row in NOCLASS_DATA; prints nothing,
 # read-only. See header "NO-CLASS LOOKUP" for why this is a local re-implementation rather than a
@@ -144,6 +154,38 @@ if [ "${#UNCONVERGED[@]}" -gt 0 ]; then
   printf '    %s\n' "${UNCONVERGED[@]}"
 fi
 echo "report-suite-coverage.sh: unconverged count: ${#UNCONVERGED[@]}"
+
+# ─── Suite-side reachability (declaration-side only; see header note) ─────────────────────────
+# Independent of PATH_SCOPE and of everything computed above: this counts DISCOVERED suites
+# named by at least one row in either data file, against the total discovered-suite count. A
+# suite that is reachable from no row is not thereby uncovered -- the default backend's basename
+# and grep strata resolve most paths without any row at all, and this number says nothing about
+# that. It is the one-line declaration-side signal remedy (d) asks for: the kind of number that
+# would have surfaced a 7-row map covering 192 suites long before it cost a phase closure.
+declare -A _RSC_REACHABLE=()
+for _rsc_data_file in "$MAP_DATA" "$NOCLASS_DATA"; do
+  [ -f "$_rsc_data_file" ] || continue
+  while IFS=$'\t' read -r _rsc_glob _rsc_names _rsc_rest; do
+    case "${_rsc_glob}" in
+      ""|"#"*) continue ;;
+    esac
+    while IFS= read -r _rsc_name; do
+      [ -n "$_rsc_name" ] && _RSC_REACHABLE["$_rsc_name"]=1
+    done < <(printf '%s\n' "${_rsc_names}" | tr ',' '\n')
+  done < "$_rsc_data_file"
+done
+unset _rsc_data_file _rsc_glob _rsc_names _rsc_rest _rsc_name
+
+declare -a _RSC_ALL_SUITES=()
+mapfile -t _RSC_ALL_SUITES < <(_ssl_discovered_basenames)
+
+_RSC_REACHABLE_COUNT=0
+for _rsc_suite in "${_RSC_ALL_SUITES[@]:-}"; do
+  [ -n "${_RSC_REACHABLE[$_rsc_suite]:-}" ] && _RSC_REACHABLE_COUNT=$((_RSC_REACHABLE_COUNT + 1))
+done
+unset _rsc_suite
+
+echo "report-suite-coverage.sh: suite-side reachability: ${_RSC_REACHABLE_COUNT} of ${#_RSC_ALL_SUITES[@]} discovered suite(s) named by at least one suite-selection-map.data or suite-selection-noclass.data row (declaration-side only -- see header)."
 
 if [ "$STRICT" = "true" ] && [ "${#UNCONVERGED[@]}" -gt 0 ]; then
   exit 1

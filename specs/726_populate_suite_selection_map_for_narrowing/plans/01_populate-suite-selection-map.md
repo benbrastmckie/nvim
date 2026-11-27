@@ -439,21 +439,21 @@ by Phase 2 (`test-run-all-selection.sh`, `test-central-log-lib.sh`) — all gree
 
 ---
 
-### Phase 5: Suite-side reachability number in report-suite-coverage.sh [NOT STARTED]
+### Phase 5: Suite-side reachability number in report-suite-coverage.sh [COMPLETED]
 
 **Goal**: Print the quantity remedy (d) asks for — how many discovered suites are reachable from
 a declared row — alongside the existing file-side unconverged count.
 
 **Tasks**:
-- [ ] Add one summary line to `agent-system/extensions/core/scripts/report-suite-coverage.sh`:
+- [x] Add one summary line to `agent-system/extensions/core/scripts/report-suite-coverage.sh`:
       the count of discovered suites named by at least one `suite-selection-map.data` row or
-      `suite-selection-noclass.data` row, against the total discovered-suite count.
-- [ ] Leave the existing output lines and the default always-exit-0 posture byte-for-byte
+      `suite-selection-noclass.data` row, against the total discovered-suite count. *(completed: "15 of 195" measured today)*
+- [x] Leave the existing output lines and the default always-exit-0 posture byte-for-byte
       unchanged; `--strict`'s meaning is unchanged and continues to key off the unconverged
-      roster, never off this new number.
-- [ ] State in the script's own header that this number is declaration-side reachability only: a
+      roster, never off this new number. *(completed: confirmed byte-for-byte against Phase 1's captured core/scripts-scope output, modulo the expected +2 file-count drift from this plan's own two new suite files)*
+- [x] State in the script's own header that this number is declaration-side reachability only: a
       suite reachable from no row is not thereby uncovered, because the default backend's
-      basename and grep strata resolve most paths without any row at all.
+      basename and grep strata resolve most paths without any row at all. *(completed)*
 
 **Timing**: 0.75 hours
 
