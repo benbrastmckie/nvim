@@ -25,14 +25,26 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/452_baseline_relative_gate_criteria/summaries/01_baseline-relative-gate-criteria-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["index-entries.json", "line_count", "doc-lint", "generate-context-line-counts.sh", "REPO_ROOT"]
+      "suggested_keywords": [
+        "index-entries.json",
+        "line_count",
+        "doc-lint",
+        "generate-context-line-counts.sh",
+        "REPO_ROOT"
+      ]
     },
     {
       "content": "verify-touched.sh (no arguments) derives its touched-path set from the whole shared working tree's git diff/working-tree state, not only from paths an invoker names. In a multi-task /orchestrate batch sharing one working tree, this means it will surface concurrent sibling tasks' own uncommitted in-flight edits as failing suites. Before treating such a failure as a regression, cross-reference the failing suite's exercised files against git status --short and the dispatch's declared Territory concurrent_siblings file_scope lists to confirm sibling attribution.",
       "category": "PATTERN",
       "source_artifact": "specs/452_baseline_relative_gate_criteria/summaries/01_baseline-relative-gate-criteria-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verify-touched.sh", "multi-task batch", "sibling drift", "territory", "concurrent edits"]
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "multi-task batch",
+        "sibling drift",
+        "territory",
+        "concurrent edits"
+      ]
     }
   ],
   "sapience_notes": [
@@ -89,11 +101,17 @@
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 5,
     "phases_total": 5
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/index-entries.json"
-  ]
+  ],
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

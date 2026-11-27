@@ -6715,6 +6715,7 @@
         "__WHOLE_TREE__",
         "agent-system/extensions/core/agents/planner-agent.md",
         "agent-system/extensions/core/context/formats/plan-format.md",
+        "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/rules/plan-format-enforcement.md",
         "agent-system/extensions/core/scripts/tests/test-validate-artifact.sh",
         "agent-system/extensions/core/scripts/validate-artifact.sh",
@@ -6727,20 +6728,21 @@
           "summary": "Confirms all 7 dependencies implemented (task unblocked); re-derives the current amended carried-figure convention and sibling entry-point/Verification-Tiers sections live (the dispatch's cited '447' dependency is stale by vault renumbering); locates the exact insertion point for the new baseline-relative rule and its propagation points in planner-agent.md; rules enforcement advisory-prose-only."
         },
         {
-          "path": "specs/452_baseline_relative_gate_criteria/plans/01_baseline-relative-gate-criteria.md",
-          "type": "plan",
-          "summary": "5-phase, 3.3-hour plan adding the baseline-relative verification-criterion rule to plan-format.md and propagating it to three pointer sites, with enforcement ruled advisory prose only."
-        },
-        {
           "path": "specs/452_baseline_relative_gate_criteria/summaries/01_baseline-relative-gate-criteria-summary.md",
           "type": "summary",
           "summary": "Added the baseline-relative verification-criterion rule to plan-format.md and propagated it to three pointer sites; enforcement ruled advisory prose only; all five phases completed and deployed."
+        },
+        {
+          "path": "specs/452_baseline_relative_gate_criteria/plans/01_baseline-relative-gate-criteria.md",
+          "type": "plan",
+          "summary": "5-phase, 3.3-hour plan adding the baseline-relative verification-criterion rule to plan-format.md and propagating it to three pointer sites, with enforcement ruled advisory prose only."
         }
       ],
       "created": "2026-10-19T04:37:20Z",
       "last_updated": "2026-11-26T22:56:21Z",
       "session_id": "sess_1795724032_e67c80",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added a new ### subsection to plan-format.md stating when a phase's verification criterion over a repo-wide gate must be phrased baseline-relative rather than absolute, and propagated a pointer to it in the plan-format enforcement checklist, the planner agent's own contract, and the Lean plan-compliance rule. All five phases completed, enforcement ruled advisory prose only, and the source-store edits were deployed and confirmed byte-identical to the deployed tree."
     },
     {
       "project_number": 453,
