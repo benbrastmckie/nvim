@@ -6286,7 +6286,7 @@
         {
           "path": "specs/618_working_tree_residue_disposition_policy/plans/01_working-tree-residue-disposition.md",
           "type": "plan",
-          "summary": "Seven-phase per-class working-tree residue disposition plan: three commit-pathspec widenings, one write-location guard, two ignore dispositions through the canonical generator, an advisory detection check, and the policy record."
+          "summary": "Seven-phase per-class working-tree residue disposition plan, fully executed and checked off."
         }
       ],
       "next_artifact_number": 2,
@@ -6307,11 +6307,17 @@
         "agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
         "agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh",
+        "agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh",
         "agent-system/extensions/core/skills/skill-meta/SKILL.md",
         "lua/neotex/plugins/ai/shared/extensions/state.lua",
         "lua/neotex/plugins/ai/shared/extensions/state_spec.lua",
-        "specs/.gitignore"
-      ]
+        "specs/.gitignore",
+        "specs/archive/328_systematic_script_and_test_corpus_efficiency/.plan-revised.json",
+        "specs/archive/387_whole_tree_regeneration_scope_claim/.plan-revised.json",
+        "specs/archive/418_explicit_lint_fixture_test_subject_resolution/.plan-revised.json",
+        "specs/archive/693_merge_command_stack_mode/.plan-revised.json"
+      ],
+      "completion_summary": "Closed three commit-pathspec omissions (Classes 1, 2, B), one write-location defect (Class 4), gave two ephemeral entries an ignore disposition through the canonical generator (Classes A, 3a), confirmed three durable stores already correct (3b/3c/3d), built an advisory detection mechanism (check-working-tree-residue.sh), and landed the full policy record with its structural ruling and a dependency edge sequencing the related open task-support-file sweep after this one."
     },
     {
       "project_number": 613,
