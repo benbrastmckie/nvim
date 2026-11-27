@@ -1,0 +1,18 @@
+{
+  "status": "planned",
+  "task_number": 514,
+  "phase": "plan",
+  "session_id": "sess_1795800472_5c4f06_514",
+  "dispatch_seq": 7,
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a 4-phase implementation plan for the convergence-guard blind spot. The plan converts the in-place guard block into a convergence_guard_evaluate() function called at both terminal emit sites (dry-run and live), each testing the fully-populated out_dispatch_rows instead of the read-only probe array, which covers all seven downstream narrowing paths including the H1 hard-mode refusal research newly identified. Remaining phases add the guard's first regression coverage (5 required cases plus 2 conditional), correct the two doc passages that assert the superseded predicate as current fact, and redeploy. Every figure carried from the research report was re-verified clean against the live script, and the target suite's baseline was measured fresh at 472 passed / 0 failed on commit 3623fc246.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/plans/01_convergence-guard-emitted-dispatch.md",
+      "summary": "4-phase plan: re-site and re-predicate the guard, add regression coverage, correct two doc passages, redeploy."
+    }
+  ]
+}

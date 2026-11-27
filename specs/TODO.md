@@ -13,10 +13,10 @@ next_project_number: 740
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,556,559,560,563,565,566,574,575,577,579,580,586,593,613,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,523,533,540,544,546,552,570,583,588,590,592,594,605,609,630,664,694,717,719,723,728,731,738 | 383,390,399,410,431,438,453,509,511,512,519,520,530,539,542,563,565,577,586,593,629,704,706,718,730,736 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,595,674,720,724,729,739 | 439,479,491,533,539,552,556,570,594,664,719,723,728,738 | core-agent-system, extensions, neovim, ... |
-| 4 | 473,501,518,581,596,641,721,733 | 454,472,492,561,580,595,720,724 | core-agent-system, neovim, file-scope-lifecycle, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,556,559,560,563,566,574,575,577,579,580,586,593,613,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,523,533,540,544,546,552,565,570,583,588,590,594,605,609,630,664,694,717,719,723,728,731 | 383,390,399,410,431,438,453,509,511,512,519,520,530,539,542,563,577,586,593,629,704,706,718,730,736 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,472,480,492,513,561,576,592,595,674,720,724,729,738 | 439,479,491,533,539,552,556,565,570,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
+| 4 | 473,501,518,581,596,641,721,733,739 | 454,472,492,561,580,595,720,724,738 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,642,688,722,725,735 | 501,518,577,581,641,721,733 | core-agent-system, neovim, orchestrator, ... |
 | 6 | 536,727 | 524,725 | core-agent-system, agent-system |
 | 7 | 548 | 536 | agent-system |
@@ -43,13 +43,13 @@ next_project_number: 740
         └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-519 [RESEARCHED] — Infra exempt transport error dispatch deaths
-520 [RESEARCHED] — Emit deploy ordering in implement dispatch body
+519 [PLANNING] — Infra exempt transport error dispatch deaths
+520 [PLANNING] — Emit deploy ordering in implement dispatch body
+  └─ 565 [RESEARCHED] — Resolve archived prior-art paths when composing dispatch and...
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
 525 [NOT STARTED] — Repair the always-failing extensions-directory fallback in...
-565 [RESEARCHED] — Resolve archived prior-art paths when composing dispatch and...
 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-574 [RESEARCHED] — Correct the cycle-budget contract to state shared-pool...
+574 [PLANNING] — Correct the cycle-budget contract to state shared-pool...
 575 [NOT STARTED] — Stop the cross-phase ceiling check reading a stop-word as a...
 579 [NOT STARTED] — Record the selector's full-path-set aggregation rule in the...
 580 [NOT STARTED] — Correct the interactive-selection threshold model to...
@@ -57,7 +57,7 @@ next_project_number: 740
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
   └─ 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
-613 [RESEARCHED] — Make session liveness distinguish a dead same-process session...
+613 [PLANNING] — Make session liveness distinguish a dead same-process session...
 704 [PARTIAL] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
@@ -117,7 +117,7 @@ next_project_number: 740
 
 ### Orchestrator
 
-514 [RESEARCHED] — Convergence guard blind to zero-dispatch cycles
+514 [PLANNED] — Convergence guard blind to zero-dispatch cycles
 665 [NOT STARTED] — Record the last dispatching orchestration batch in a...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
@@ -3229,7 +3229,7 @@ ACCEPTANCE.
 ---
 
 ### 613. Make session liveness distinguish a dead same-process session so an orphaned lock is reapable
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -4043,7 +4043,7 @@ not be carried across.
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 520, Task 599
+- **Dependencies**: Task 520, Task 565, Task 599
 
 **Description**: Agent-system change request from the /orchestrate conclusion stage (channel b), approved by the user.
 
@@ -4876,7 +4876,7 @@ NON-GOALS: no promotion of this check from warning to error; no edit to scripts/
 ---
 
 ### 574. Correct the cycle-budget contract to state shared-pool semantics wherever remaining budget is described
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -5060,7 +5060,7 @@ NON-GOALS. No hand-authored file under any deployed .claude/** tree; no change t
 - **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 520
 - **Research**: [565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
@@ -7677,7 +7677,7 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 ---
 
 ### 520. Emit deploy ordering in implement dispatch body
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -7749,7 +7749,7 @@ weigh that precedent before committing to in-body emission here.
 ---
 
 ### 519. Infra exempt transport error dispatch deaths
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -7967,11 +7967,12 @@ DUPLICATE CHECK PERFORMED against the full open backlog and the closed corpus vi
 ---
 
 ### 514. Convergence guard blind to zero-dispatch cycles
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [514_convergence_guard_blind_to_zero_dispatch_cycles/reports/01_convergence-guard-blind-spot.md]
+- **Plan**: [514_convergence_guard_blind_to_zero_dispatch_cycles/plans/01_convergence-guard-emitted-dispatch.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
