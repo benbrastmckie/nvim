@@ -1,10 +1,106 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 16,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/565_resolve_archived_priorart_paths_when_composing_dis/summaries/01_resolve-archived-priorart-paths-summary.md",
+      "summary": "Implementation summary: archive-aware resolve-on-compose for prior-art citations, wired into both dispatch composers, backed by a new unit suite and end-to-end composer coverage, then redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added task_lookup_resolve_path/task_lookup_resolve_text to task-lookup-lib.sh and wired resolve-on-compose into both dispatch composers (orchestrate-build-dispatch.sh, orchestrate-build-aux-dispatch.sh) so an archived task's live-path prior-art citation resolves to its specs/archive/... location, or carries an explicit [UNRESOLVED PRIOR-ART PATH: ...] marker when it cannot be resolved, at every free-text emission point. Backed by a new 13-fixture unit suite and end-to-end coverage in both composer suites; redeployed and verified byte-identical in the deployed tree."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/lib/task-lookup-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-build-aux-dispatch.sh",
+    "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-aux-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-task-lookup-lib.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Bash has no native regex match-offset variable for [[ str =~ re ]] (only BASH_REMATCH[0], the matched TEXT). To locate the leftmost occurrence's offset for a scan-and-rebuild loop, use the suffix-removal trick: prefix=\"${remaining%%\"$match\"*}\"; offset=${#prefix}. %% (longest-suffix-removal) with pattern \"literal*\" finds the EARLIEST occurrence of the literal substring (the longest matching suffix corresponds to the earliest start), which is exactly the leftmost position a `[[ =~ ]]` unanchored search already found. This is the standard idiom for pure-bash (no sed/awk) text substitution loops that must preserve arbitrary content (&, backslashes, newlines) exactly.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/565_resolve_archived_priorart_paths_when_composing_dis/summaries/01_resolve-archived-priorart-paths-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["bash", "regex", "match-offset", "scan-and-rebuild", "parameter-expansion"]
+    },
+    {
+      "content": "When a text-scanning pass appends an inline annotation marker directly after a matched span with zero separator, and the marker's own character class overlaps the scan pattern's trailing-segment character class, a repeat/idempotent pass over already-annotated text can have its own match run on past the original span into the marker text, corrupting idempotency. Fix: separate the marker from the match with a character (e.g. a single space) that the trailing-segment class excludes, and check for that same separator-plus-marker string when testing whether a match is already annotated. Verify idempotency explicitly with a scratch-shell test (annotate once, re-run, assert byte-identical) before trusting a 'skip if already marked' guard -- this exact bug passed an initial code read and was only caught by running the idempotency check.",
+      "category": "PATTERN",
+      "source_artifact": "specs/565_resolve_archived_priorart_paths_when_composing_dis/summaries/01_resolve-archived-priorart-paths-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["idempotency", "text-annotation", "marker", "regex", "double-annotation"]
+    },
+    {
+      "content": "A function whose job is 'resolve X or fail loudly' can have more than one legitimate failure shape when wired into a real caller. In this codebase: resolving a literal path's directory half through an active-then-archive precedence rule, then checking the FULL path's existence, conflates 'the citation is genuinely dead' with 'the directory needed no correction at all, but a later path segment is a forward reference to something not yet written' (e.g. an output-file instruction naming a file about to be created). Collapsing both into one failure code forces the caller to choose between two wrong behaviors. The fix was a three-way return distinguishing them by comparing the resolved directory against the literal citation's own directory (did a redirect actually fire?) plus an independent existence check on the directory alone (does it exist at all, on either side?). Test this against a REAL call site in the codebase, not only synthetic fixtures -- the defect was only caught by testing the actual composed prompt text from a real script, not the unit suite's own fixtures.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/565_resolve_archived_priorart_paths_when_composing_dis/summaries/01_resolve-archived-priorart-paths-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["three-way-return", "path-resolution", "forward-reference", "real-call-site-testing"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "task_lookup_resolve_path's return contract",
+      "value": "Widened from a two-way (0 resolved / 1 unresolvable) return to three-way (0 resolved / 1 genuinely unresolvable / 2 directory-correct-but-trailing-segment-not-yet-written). Rationale: a real call site (the plan-revision aux composer's TASK_DIR_ABS-embedded output-file instruction, naming a file about to be WRITTEN, not read) has a directory that needs no archive redirection at all, but whose trailing segment genuinely does not exist yet -- distinct from a citation whose directory WAS redirected to the archive and still does not reach a real file (the dangerous half-resolved case). Collapsing both into one code forces marking a legitimate forward-reference as unresolved.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/task-lookup-lib.sh"
+    },
+    {
+      "subject": "Bash pure-text-substitution without sed/awk",
+      "value": "Bash's [[ str =~ re ]] gives the matched TEXT (BASH_REMATCH[0]) but no match-offset variable. The idiom prefix=\"${remaining%%\"$match\"*}\"; offset=${#prefix} locates the leftmost occurrence's offset: %% (longest-suffix-removal) against pattern \"literal*\" (quoted literal, unquoted trailing glob) finds the EARLIEST occurrence, matching an unanchored regex search's own leftmost semantics.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/task-lookup-lib.sh"
+    },
+    {
+      "subject": "lint-fixture-dependency-declaration.sh's selection predicate",
+      "value": "Only selects a scripts/tests/*.sh suite that BOTH calls require_file (or declares a REQUIRED_* array) AND contains a cp line whose destination resolves under a sandbox root (a literal .claude/scripts path segment). A suite that invokes its subject-under-test directly via an environment-variable override (e.g. SKILL_REPO_ROOT=$FIXTURE bash $SUT ...) rather than copying it into a sandbox is entirely outside this lint's population -- it passes (0 suites selected) for a structural reason unrelated to whether the suite's own dependencies are actually complete.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-fixture-dependency-declaration.sh"
+    },
+    {
+      "subject": "deploy-headless.sh's doc-lint and a newly-added scripts/tests/*.sh suite",
+      "value": "A new scripts/tests/*.sh suite added to an extension's source store must have a matching row in that extension's own manifest.json provides.scripts, or deploy-headless.sh's internal doc-lint (check-extension-docs.sh) fails that extension with 'script file on disk NOT in provides.scripts'. The repair is mechanical: bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh --write. This surfaces only at redeploy time, not when the suite is created and run standalone in the source store.",
+      "predicate": "constraint is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/manifest.json"
+    },
+    {
+      "subject": "A newly-created shell script's executable bit",
+      "value": "A new .sh file created via the Write tool in this environment defaults to mode 644 (-rw-r--r--), not executable, unlike sibling scripts already in the tree (typically 755). run-all.sh (the test-suite runner) silently [SKIP]s a non-executable discovered suite as 'not executable (exec-bit regression?)' rather than failing loudly, so the gap is easy to miss until a deployed-mode run against the full suite set surfaces the SKIP line. Always chmod +x a newly-authored .sh file before relying on it being exercised by the suite runner.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-task-lookup-lib.sh"
+    },
+    {
+      "subject": "A stray repo-root .return-meta.json observed mid-task",
+      "value": "During this task's Phase 5 deploy verification, an untracked .return-meta.json at the bare repository root (not under specs/ or agent-system/) was observed, almost certainly a concurrent sibling dispatch's artifact landed in the wrong place. It causes check-task-references.sh's repo-wide scan to report one unexempted task-reference finding unrelated to any file this task wrote. Not investigated or removed (outside this task's territory); flagged for operator follow-up.",
+      "predicate": "observation is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "specs/565_resolve_archived_priorart_paths_when_composing_dis/issues.jsonl"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 16
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
+  }
 }
