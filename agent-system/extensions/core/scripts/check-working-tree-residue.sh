@@ -14,10 +14,12 @@
 #
 # CLASSES ATTRIBUTED (see the disposition record for the full per-class writer/disposition):
 #   durable-tracked-store  - specs/state.json, specs/archive/state.json, specs/TODO.md,
-#                             specs/central-errors.jsonl, specs/events.jsonl, and any per-task
-#                             issues.jsonl/metrics.jsonl/records/*.jsonl/.decisions.json --
-#                             expected to churn as a side effect of normal operation; NOT a
-#                             finding (not printed in the per-class tally's finding count).
+#                             specs/central-errors.jsonl, specs/events.jsonl (Class 3b), the
+#                             root .claude-extensions.json (Class 3d) and .memory/memory-index.json
+#                             (Class 3c), and any per-task issues.jsonl/metrics.jsonl/
+#                             records/*.jsonl/.decisions.json -- expected to churn as a side
+#                             effect of normal operation; NOT a finding (not printed in the
+#                             per-class tally's finding count).
 #   class-1                - a terminal-status task directory's own .return-meta.json, plan
 #                             file, or issues.jsonl showing modified. Should never reach an
 #                             unstaged git status after the Class 1 commit-pathspec widening;
@@ -100,7 +102,7 @@ task_status_is_terminal() {
 }
 
 # ─── Durable-tracked-store regex: expected churn, never a finding ─────────────────────────────
-DURABLE_STORE_RE='^specs/(state\.json|archive/state\.json|TODO\.md|central-errors\.jsonl|events\.jsonl)$|/(issues|metrics)\.jsonl$|/records/.*\.jsonl$|/\.decisions\.json$'
+DURABLE_STORE_RE='^specs/(state\.json|archive/state\.json|TODO\.md|central-errors\.jsonl|events\.jsonl)$|/(issues|metrics)\.jsonl$|/records/.*\.jsonl$|/\.decisions\.json$|^\.claude-extensions\.json$|^\.memory/memory-index\.json$'
 
 declare -A TALLY=()
 declare -a UNATTRIBUTED=()
