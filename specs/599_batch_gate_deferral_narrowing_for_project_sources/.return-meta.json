@@ -26,21 +26,39 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/599_batch_gate_deferral_narrowing_for_project_sources/summaries/01_project-gates-narrowing-form-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["CORE_TEST_SUBJECT_MODE", "source-store", "deploy-tree-first", "stale-deploy", "test-resolution"]
+      "suggested_keywords": [
+        "CORE_TEST_SUBJECT_MODE",
+        "source-store",
+        "deploy-tree-first",
+        "stale-deploy",
+        "test-resolution"
+      ]
     },
     {
       "content": "orchestrate-build-dispatch.sh (the dispatch composer) runs at dispatch-BUILD time, before the phase executes, and carries no modified_files or file_scope variable at all. Any directive text that needs 'this phase's own touched paths' must be authored as an INSTRUCTION for the agent to supply those paths itself at execution time -- never as literal path interpolation by the composer, which structurally cannot know them yet.",
       "category": "INSIGHT",
       "source_artifact": "specs/599_batch_gate_deferral_narrowing_for_project_sources/summaries/01_project-gates-narrowing-form-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["orchestrate-build-dispatch", "dispatch-composer", "modified_files", "touched-paths", "instruction-vs-interpolation"]
+      "suggested_keywords": [
+        "orchestrate-build-dispatch",
+        "dispatch-composer",
+        "modified_files",
+        "touched-paths",
+        "instruction-vs-interpolation"
+      ]
     },
     {
       "content": "Pattern for adding a repository-level declaration reader to verification-scope-lib.sh (or a similar fail-open .claude-extensions.json reader): model the new function structurally on an existing sibling reader (e.g. verification_scope_closing_gate), emit one compact `jq -c` JSON object per well-formed array entry, validate entry shape via `select(type == \"object\" and ...)` so jq's AND short-circuits before touching fields on a non-object member, never `exit`, always return 0. Source it in a consumer via the SAME SCRIPT_DIR-relative existence-checked pattern already used for sibling lib files in that consumer, rather than inventing a new resolution convention.",
       "category": "PATTERN",
       "source_artifact": "specs/599_batch_gate_deferral_narrowing_for_project_sources/summaries/01_project-gates-narrowing-form-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verification-scope-lib", "fail-open-reader", "jq-select-short-circuit", "repo-level-declaration", "SCRIPT_DIR-sourcing"]
+      "suggested_keywords": [
+        "verification-scope-lib",
+        "fail-open-reader",
+        "jq-select-short-circuit",
+        "repo-level-declaration",
+        "SCRIPT_DIR-sourcing"
+      ]
     }
   ],
   "sapience_notes": [
@@ -97,8 +115,14 @@
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 5,
     "phases_total": 5
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

@@ -18392,6 +18392,11 @@
           "path": "specs/599_batch_gate_deferral_narrowing_for_project_sources/plans/01_project-gates-narrowing-form.md",
           "type": "plan",
           "summary": "5-phase plan (7h): project_gates reader and schema, explicit-touched-path directive fix, third narrowing form plus no-applicable-form fallback clause, three-surface reconciliation, final scoped audit."
+        },
+        {
+          "path": "specs/599_batch_gate_deferral_narrowing_for_project_sources/summaries/01_project-gates-narrowing-form-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all 5 phases, decisions, verification, and impacts."
         }
       ],
       "created": "2026-11-10T12:10:24Z",
@@ -18635,7 +18640,8 @@
         "degradations_count": 43
       },
       "session_id": "sess_1795724032_e67c80",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Resolved verification_scope.project_gates (previously reserved/unread) as a third narrowing form the composed Batch Gate Deferral directive resolves from the consumer repository's own declaration, fixed the directive's no-argument verify-touched.sh widening defect by instructing explicit touched-path arguments instead, and reconciled batch-gate-stage.md and plan-format.md to agree with the composer. test-verification-scope-lib.sh (38/38) and test-orchestrate-build-dispatch.sh (249/249) pass against the source-store copy; lint-shellcheck.sh 0 findings; all 5 plan phases COMPLETED and committed."
     },
     {
       "project_number": 605,

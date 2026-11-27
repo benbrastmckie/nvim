@@ -3437,6 +3437,7 @@ missing check. Verify the live roster contents before relying on any count state
 - **Dependencies**: Task 597
 - **Research**: [599_batch_gate_deferral_narrowing_for_project_sources/reports/01_project-gates-narrowing-form.md]
 - **Plan**: [599_batch_gate_deferral_narrowing_for_project_sources/plans/01_project-gates-narrowing-form.md]
+- **Summary**: [599_batch_gate_deferral_narrowing_for_project_sources/summaries/01_project-gates-narrowing-form-summary.md]
 
 **Description**: META TASK. Source store resolved from .claude-extensions.json: /home/benjamin/.config/nvim/agent-system/extensions. All edits land there, never under .claude/**.
 
