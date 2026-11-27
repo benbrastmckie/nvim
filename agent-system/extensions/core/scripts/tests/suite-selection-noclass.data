@@ -29,5 +29,29 @@
 # here -- that suite's PASS/FAIL is not actually sensitive to this path class, so naming it would
 # be dishonest coverage, not a real check. Every row below was confirmed against the named
 # lint's own live-corpus scan scope, not merely its filename pairing with the path class.
+#
+# NOT ADDED, and why: a row for specs/state.json, specs/TODO.md, specs/ROADMAP.md,
+# <task_dir>/.return-meta.json, <task_dir>/issues.jsonl, or <task_dir>/metrics.jsonl would be
+# unreachable maintenance debt -- the default backend's own grep stratum (stratum (b) in
+# suite-selection-lib.sh) already resolves SELECT for every one of those six basenames before
+# this file is ever consulted (the map/noclass pre-pass only runs for a path the default backend
+# leaves UNRESOLVED), so a row here for any of them would never fire. Do not re-propose them.
+#
+# An EMPTY `lints` field is INERT, not a zero-suite declaration: _umf_noclass_lookup
+# (unmapped-fallback-lib.sh) returns the field verbatim, and unmapped_fallback_classify tests it
+# with `[ -n ... ]`, so an empty middle field falls the path through to OWED exactly as if no row
+# existed at all. A path class that genuinely affects no suite's outcome cannot be declared here
+# today -- it needs a real suite that reads the class (see test-specs-artifact-corpus.sh below,
+# added specifically so the four artifact-subpath rows below are not inert placeholders).
+#
+# ROW-ORDER PRECEDENCE: rows are first-match-wins (see above). If a future row ever needs to
+# narrow one of the four `specs/*/.../*` globs below to something more specific (e.g. a single
+# task's own artifact subdirectory), that narrower row MUST be placed BEFORE the broader glob it
+# would otherwise sit behind, or it will never be reached.
 agent-system/extensions/*/agents/*.md	test-lint-agent-contracts.sh,test-lint-agent-contracts-handoff-section.sh,test-lint-agent-contracts-heartbeat.sh,test-lint-agent-contracts-await-notification.sh	dispatchable agent definition markdown has no per-file basename-paired suite, but lint-agent-contracts.sh and its three sibling variants scan EVERY file under agent-system/extensions/*/agents/** (and the equivalent context/project/*/agents/** path) as part of their own corpus-wide contract checks, confirmed from lint-agent-contracts.sh's own header
 agent-system/extensions/core/scripts/lint/collapsed-blocks/*.txt	test-lint-anchor-pointer-collapse.sh	a collapsed-block registry fixture has no per-file basename-paired suite; lint-anchor-pointer-collapse.sh's own header states it checks ONLY the files actually named in this registry (never a whole-corpus scan), so a new or edited registry entry is read exclusively by that one suite
+specs/*/reports/*	test-specs-artifact-corpus.sh	per-task report artifacts have no per-file basename-paired suite; test-specs-artifact-corpus.sh's own live-corpus assertions (artifacts[].path existence against specs/state.json, and the zero-length check) read every file under a reports/ directory anywhere under specs/, confirmed against that suite's own source. Probed UNRESOLVED by the default backend before this row was added (records/ already resolves via the grep stratum and is deliberately NOT given a row here)
+specs/*/plans/*	test-specs-artifact-corpus.sh	per-task plan artifacts have no per-file basename-paired suite; test-specs-artifact-corpus.sh's own live-corpus assertions (artifacts[].path existence against specs/state.json, and the zero-length check) read every file under a plans/ directory anywhere under specs/, confirmed against that suite's own source. Probed UNRESOLVED by the default backend before this row was added
+specs/*/summaries/*	test-specs-artifact-corpus.sh	per-task summary artifacts have no per-file basename-paired suite; test-specs-artifact-corpus.sh's own live-corpus assertions (artifacts[].path existence against specs/state.json, and the zero-length check) read every file under a summaries/ directory anywhere under specs/, confirmed against that suite's own source. Probed UNRESOLVED by the default backend before this row was added
+specs/*/handoffs/*	test-specs-artifact-corpus.sh	per-task handoff artifacts have no per-file basename-paired suite and are not declared in specs/state.json's artifacts[] array; test-specs-artifact-corpus.sh's own zero-length-file assertion reads every file under a handoffs/ directory anywhere under specs/, confirmed against that suite's own source. Probed UNRESOLVED by the default backend before this row was added
+agent-system/extensions/*/commands/*.md	test-lint-branch-gated-sections.sh,test-lint-dead-command-recommendations.sh,test-lint-task-lookup-adoption.sh,test-lint-scoped-commit-boundary.sh,test-lint-state-writer-boundary.sh	dispatchable command definition markdown has no per-file basename-paired suite; these five lints were each individually confirmed this dispatch to genuinely scan the whole agent-system/extensions tree for commands/*.md as part of their own corpus-wide checks -- the first three via explicit commands-scoped enumeration in their own source, the latter two via lint_corpus_scan_collect_files's generic *.md/*.sh corpus-wide scan (which includes commands/*.md). test-lint-roadmap-batch-proposals.sh was considered and DROPPED: confirmed from its own source and its fixture suite's header that it reads only specs/state.json's authored roadmap entries and never scans or references commands/*.md at all, so naming it here would be the dishonest coverage this file's own header forbids

@@ -1,0 +1,32 @@
+{
+  "phase": 3,
+  "phase_name": "Class rows for the artifact subpaths and for commands/*.md",
+  "started_at": "2026-11-27T16:00:00Z",
+  "last_updated": "2026-11-27T16:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Probe each candidate glob's representative path, keep only UNRESOLVED ones", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Add rows for surviving artifact subpath globs", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/suite-selection-noclass.data"]},
+    {"id": 3, "description": "Add commands/*.md row naming confirmed lints", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/suite-selection-noclass.data"]},
+    {"id": 4, "description": "Extend file header with unreachable-basenames and inert-lints facts", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/suite-selection-noclass.data"]},
+    {"id": 5, "description": "Record row-order precedence note", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/suite-selection-noclass.data"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "3.D6",
+      "description": "Add the agent-system/extensions/*/commands/*.md row naming the six lint suites D6 lists",
+      "type": "altered",
+      "reason": "Re-confirmed each of the six lints' own live scan scope against its source (as the task itself instructs) rather than trusting D6's list as given. test-lint-roadmap-batch-proposals.sh reads only specs/state.json's authored roadmap entries (confirmed from the lint's own source and its fixture suite's header) and never scans or references commands/*.md at all -- naming it would be exactly the dishonest-coverage case this data file's own header forbids. DROPPED. The other five were each independently confirmed to genuinely scan the whole agent-system/extensions tree for commands/*.md (three via explicit commands-scoped enumeration, two via lint_corpus_scan_collect_files's generic corpus-wide *.md/*.sh scan) and were kept.",
+      "annotation": "*(deviation: altered — row names 5 lints, not 6; test-lint-roadmap-batch-proposals.sh dropped as not genuinely scanning commands/*.md)*"
+    },
+    {
+      "task_id": "3.tier-justification",
+      "description": "verify-touched.sh agent-system/extensions/core/scripts/tests/suite-selection-noclass.data resolves to exactly test-verify-touched.sh",
+      "type": "altered",
+      "reason": "Resolves to TWO suites now: test-verify-touched.sh (as the plan stated) plus test-specs-artifact-corpus.sh, because Phase 2's new suite file's own header prose mentions the literal basename 'suite-selection-noclass.data', which the default backend's grep stratum picks up. Expected drift from Phase 2 landing after this Tier Justification text was authored, not a defect. Both suites confirmed green directly (test-specs-artifact-corpus.sh in Phase 2's verification; test-verify-touched.sh re-run this phase, 24/24).",
+      "annotation": "*(deviation: altered — narrowed check now resolves to 2 suites, not 1, due to Phase 2's new suite textually mentioning this data file's basename; both confirmed green)*"
+    }
+  ]
+}

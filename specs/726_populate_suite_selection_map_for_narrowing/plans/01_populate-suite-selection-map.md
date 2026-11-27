@@ -319,39 +319,39 @@ file's `deviations` entry for the full account.
 
 ---
 
-### Phase 3: Class rows for the artifact subpaths and for commands/*.md [NOT STARTED]
+### Phase 3: Class rows for the artifact subpaths and for commands/*.md [COMPLETED]
 
 **Goal**: Turn the measured OWED paths into honest NO-SUITE-BY-CLASS declarations, and record in
 the file itself why the six recurring basenames are deliberately absent.
 
 **Tasks**:
-- [ ] Probe each candidate glob's representative path with `suite_resolver_resolve` and keep only
+- [x] Probe each candidate glob's representative path with `suite_resolver_resolve` and keep only
       globs whose representative is genuinely UNRESOLVED; drop any that already resolve. Measured
       UNRESOLVED this dispatch: `reports/`, `plans/`, `summaries/` (and, per the research report,
       `handoffs/`). Measured ALREADY RESOLVED: `records/full-sweep-owed.jsonl` (3 suites) — so a
       blanket `records/` row needs its representative re-probed before it is written, and must not
-      shadow that resolution.
-- [ ] Add rows to `agent-system/extensions/core/scripts/tests/suite-selection-noclass.data` for
+      shadow that resolution. *(completed: all four confirmed UNRESOLVED with real representative files; a synthetic placeholder basename probed first gave a misleading coincidental SELECT, caught and redone with a real file — see Phase 2 handoff's Critical Context)*
+- [x] Add rows to `agent-system/extensions/core/scripts/tests/suite-selection-noclass.data` for
       the surviving artifact subpath globs (`specs/*/reports/*`, `specs/*/plans/*`,
       `specs/*/summaries/*`, `specs/*/handoffs/*`), each naming
       `test-specs-artifact-corpus.sh` in `lints` and stating in `reason` exactly which of that
       suite's assertions reads the class. Remember that `*` crosses `/` under the `[[ ]]` matching
-      these files use, so these globs also cover `specs/archive/**` and nested task directories.
-- [ ] Add the `agent-system/extensions/*/commands/*.md` row naming the six lint suites the
+      these files use, so these globs also cover `specs/archive/**` and nested task directories. *(completed)*
+- [x] Add the `agent-system/extensions/*/commands/*.md` row naming the six lint suites the
       research confirmed against each lint's own live scan scope
       (`test-lint-branch-gated-sections.sh`, `test-lint-dead-command-recommendations.sh`,
       `test-lint-task-lookup-adoption.sh`, `test-lint-scoped-commit-boundary.sh`,
       `test-lint-state-writer-boundary.sh`, `test-lint-roadmap-batch-proposals.sh`), mirroring the
       existing `agents/*.md` row's shape. Re-confirm each lint's scan scope before naming it; drop
-      any that does not genuinely read `commands/`.
-- [ ] Extend the file's header comment with two facts a future author needs: (i) a row for
+      any that does not genuinely read `commands/`. *(deviation: altered — dropped test-lint-roadmap-batch-proposals.sh, confirmed it reads only specs/state.json and never commands/*.md; row names the other 5)*
+- [x] Extend the file's header comment with two facts a future author needs: (i) a row for
       `specs/state.json`, `specs/TODO.md`, `specs/ROADMAP.md`, `.return-meta.json`,
       `issues.jsonl` or `metrics.jsonl` is unreachable, because the default backend resolves those
       basenames before this file is consulted; (ii) an empty `lints` field is inert — the lookup
       returns the empty string and the classifier falls the path through to OWED, so a zero-suite
-      declaration cannot be expressed here.
-- [ ] Record, in the same header, that a later narrower row inside one of these subpaths must be
-      placed BEFORE the broader row, since matching is first-row-wins.
+      declaration cannot be expressed here. *(completed)*
+- [x] Record, in the same header, that a later narrower row inside one of these subpaths must be
+      placed BEFORE the broader row, since matching is first-row-wins. *(completed)*
 
 **Timing**: 0.75 hours
 
@@ -366,6 +366,13 @@ representative is UNRESOLVED; a candidate that has since started resolving is dr
 drop recorded.
 
 **Tier Justification**: `bash agent-system/extensions/core/scripts/verify-touched.sh agent-system/extensions/core/scripts/tests/suite-selection-noclass.data` was measured this dispatch to resolve to exactly `test-verify-touched.sh`, the suite that covers this data file's format and lookup behaviour.
+
+**Tier Justification correction (recorded at implementation time)**: now resolves to TWO suites
+— `test-verify-touched.sh` (as stated) plus `test-specs-artifact-corpus.sh`, because Phase 2's
+new suite file's own header prose mentions the literal basename `suite-selection-noclass.data`,
+which the default backend's grep stratum picks up. Expected drift from Phase 2 landing after
+this text was authored. Both confirmed green directly rather than through the full battery (see
+Phase 2's own Tier Justification correction for why).
 
 **Files to modify**:
 - `agent-system/extensions/core/scripts/tests/suite-selection-noclass.data` - new class rows plus header facts
