@@ -1,0 +1,17 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795800472_5c4f06_574",
+  "dispatch_seq": 2,
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/reports/01_shared_pool_cycle_budget_docs.md",
+      "summary": "Re-derives the unclamped shared-pool cycle-budget mechanism from orchestrate-cycle-plan.sh, confirms the six clamped-formula sites and four per-task-framing sites named by the dispatch, resolves the MAX_TASKS enforcement-location question, documents the MAX_CYCLES/MAX_CYCLES_MT naming spread, and names the suite_selection_select results for the plan phase."
+    }
+  ],
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 574 to create implementation plan"
+}
