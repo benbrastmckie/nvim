@@ -309,7 +309,7 @@ back to a hardcoded allowlist.
 
 ---
 
-### Phase 2: Widen the matched shape and the scanned file types [NOT STARTED]
+### Phase 2: Widen the matched shape and the scanned file types [COMPLETED]
 
 **Goal**: the lint reaches any backticked command reference, not only a `Next:`/`Run` line, and
 scans `*.sh` alongside `*.md`/`*.json` — with a structural narrowing predicate that holds the
@@ -317,35 +317,74 @@ measured false-positive tail out, and the absence-assertion rule that keeps legi
 mentions exempt.
 
 **Tasks**:
-- [ ] Re-read both files immediately before editing.
-- [ ] Add `'*.sh'` to the single `lint_corpus_scan_collect_files` call site as a change
+- [x] Re-read both files immediately before editing. *(completed)*
+- [x] Add `'*.sh'` to the single `lint_corpus_scan_collect_files` call site as a change
       independent of the shape widening, and decide-and-document the `scripts/tests/` and
       `scripts/deprecated/` disposition, following `lint-task-lookup-adoption.sh`'s own
-      directory-exclusion precedent.
-- [ ] Widen Layer 1's `CANDIDATE_PATTERN` to admit a backticked command reference alongside
-      `Next:|\<Run\>`.
-- [ ] Implement the structural narrowing predicate in Layer 2: the command token must begin at the
+      directory-exclusion precedent. *(completed: `*.sh` added. `scripts/deprecated/` is NOT
+      excluded — Phase 4 fixes real stale residue living there. `scripts/tests/` is excluded, but
+      by a narrower, file-ROLE rule than lint-task-lookup-adoption.sh's directory rule: any file
+      basename matching this repo's own `test-*.sh`/`test_*.sh` convention is excluded — measured
+      necessary because several such files sit directly under `scripts/`, not only
+      `scripts/tests/`, and all of them construct synthetic command-shaped strings as test
+      fixtures. See the TEST-HARNESS FILE EXCLUSION comment in the lint script.)*
+- [x] Widen Layer 1's `CANDIDATE_PATTERN` to admit a backticked command reference alongside
+      `Next:|\<Run\>`. *(completed — widened further than planned: the boundary-aware pattern
+      also admits a quote/colon/paren-delimited reference, not only backtick-delimited, since the
+      real `.sh` runtime-error-message shape (M2's `/zotero --setup`, `/errors --fix N`) carries
+      no backticks at all)*
+- [x] Implement the structural narrowing predicate in Layer 2: the command token must begin at the
       opening backtick of a closed span, the span must contain no second `/` (excluding URL and
       filesystem path segments), and the token must be a complete word rather than a hyphen-wrap
-      fragment.
-- [ ] Add the two supplementary fixed exclusion sets — Claude Code built-in commands, and
+      fragment. *(completed, plus two measured additions beyond the original predicate: the first
+      character must be lowercase, and the identifier must be at least 2 characters — see
+      WIDENED_SPAN_RE's own comment for the false-positive classes each closes)*
+- [x] Add the two supplementary fixed exclusion sets — Claude Code built-in commands, and
       filesystem path prefixes — as explicitly commented, bounded lists, documented as a deliberate
-      exception naming things outside this system's own command surface.
-- [ ] Implement Q4 Rule 2 (absence assertion) as a rule distinct from Rule 1's keyword list:
+      exception naming things outside this system's own command surface. *(completed, plus two
+      more measured-necessary lists in the same register: GENERIC_PLACEHOLDER_WORDS and
+      KNOWN_EXTERNAL_API_ENDPOINTS — see FALSE-POSITIVE EXCLUSIONS header)*
+- [x] Implement Q4 Rule 2 (absence assertion) as a rule distinct from Rule 1's keyword list:
       an explicit non-existence / previously-named / was-considered sentence, or a negated match
-      assertion in a test.
-- [ ] Phrase the `.sh`-specific match for a non-backticked `/cmd` or `/cmd --flag` token inside a
+      assertion in a test. *(completed: unioned into WIDENED_NEGATIVE_RE alongside Rule 1's
+      keywords, per the Decisions section's own "implemented as two distinct rules" wording — the
+      two real corpus test files asserting a retired command's absence are additionally covered
+      by the TEST-HARNESS FILE EXCLUSION above, making their own lines moot in practice; Case 10's
+      fixture pins the negated-match-assertion shape independent of that exclusion)*
+- [x] Phrase the `.sh`-specific match for a non-backticked `/cmd` or `/cmd --flag` token inside a
       quoted string on an `echo`/comment line, since shell error messages carry no backticks.
-- [ ] Extend the header's DETECTION MODEL and KNOWN LIMITATION sections to describe both new axes
+      *(completed via the same boundary-aware WIDENED_SPAN_RE — no separate `.sh`-only pattern was
+      needed once the boundary set was widened to quote/colon/paren delimiters)*
+- [x] Extend the header's DETECTION MODEL and KNOWN LIMITATION sections to describe both new axes
       and the structural predicate, and state plainly that the exclusion lists are a supplement to
-      a structural rule rather than the mechanism.
-- [ ] Add fixture cases pinning one example per measured false-positive class: an HTTP endpoint
+      a structural rule rather than the mechanism. *(completed)*
+- [x] Add fixture cases pinning one example per measured false-positive class: an HTTP endpoint
       span, a repository-path span, a GitHub-org span, a generic `` `/command` `` placeholder, a
       filesystem path, a Claude Code built-in, and both `/merge` absence-assertion lines.
-- [ ] Add a fixture case pinning the `.sh` runtime-error-message shape.
-- [ ] Measure the resulting candidate and violation counts over the full corpus and record the
+      *(completed as fixture Case 9; the `/merge` absence-assertion pairing is covered by Case 9's
+      "there is no" line plus Case 10's negated-match-assertion, per the altered Q4 Rule 2
+      disposition above)*
+- [x] Add a fixture case pinning the `.sh` runtime-error-message shape. *(completed as fixture
+      Case 10)*
+- [x] Measure the resulting candidate and violation counts over the full corpus and record the
       figure; this is the input to Phases 3-5's fix lists and to Phase 6's zero-finding bar.
-- [ ] Record issues/wins via `issue-record.sh` as they arise.
+      *(completed — see Scope Hypothesis re-measurement below)*
+- [x] Record issues/wins via `issue-record.sh` as they arise. *(completed)*
+
+**Scope Hypothesis re-measurement**: a naive widened shape was asserted to yield 213 candidates
+falling to 114 under no-second-slash narrowing, with `/implement` 17, `/plan` 16, `/research` 13.
+Re-derived with the implemented predicate (lowercase-first-char + minimum-2-characters +
+dot-excluded boundaries + four bounded exclusion lists + test-harness-file exclusion + the
+backtick-alternative-idiom and awk/sed-pattern-match shape rules), measured LIVE and iteratively
+against the real corpus rather than the planning-time estimate: the widened lint reports **143
+violations** over the full `agent-system/extensions` corpus (1,414 files checked after the
+test-harness exclusion, 4,885 candidate lines scanned, 3,858 exempted). Of these, ~107 are the
+confirmed genuine M1/M2/M3 fix targets Phases 3-5 consume (`/distill --meta` 5, `/literature
+--search`/`--scan`/`--task` 17, `/zotero --setup` 8, `/errors --fix` 5) plus the M4 triad's live
+and historical occurrences (`/plan` 26, `/research` 23, `/implement` 23); the remainder (~36) is
+the input to Phase 6's residual classification pass. The planning-time 213/114/17/16/13 figures
+were, as warned in their own Scope Hypothesis, a crude approximation of a predicate not yet
+implemented — the measured figures here supersede them for every downstream phase.
 
 **Timing**: 2 hours
 

@@ -343,6 +343,97 @@ $(cat "$CASE8_OUT")"
 fi
 
 # =====================================================================
+# =====================================================================
+# Case 9 (Phase 2 -- widened-shape false-positive classes): one fixture per measured
+# false-positive class, each asserted EXEMPT (never flagged), alongside a genuinely fake command
+# in the same file asserted FLAGGED -- proving the exclusions narrow the widened shape without
+# swallowing a real violation.
+# =====================================================================
+common_test_info "=== widened shape: measured false-positive classes stay exempt ==="
+
+CASE9_DIR="$WORKDIR/case9-fp-classes"
+mkdir -p "$CASE9_DIR"
+cat > "$CASE9_DIR/fp-classes.md" << 'EOF'
+POST /fake-endpoint-434 returns JSON.
+See `/specs/434_fake` for details.
+Visit github.com/fakeorg434/fakerepo for source.
+Use `/command` as a stand-in for any real command.
+Try `/help` or `/ide` in Claude Code.
+Check /tmp and /proc for runtime state.
+There is no `/notarealcmd-434` command.
+See `/definitely-fake-cmd-434` for details.
+EOF
+
+CASE9_OUT="$WORKDIR/case9-out.txt"
+bash "$LINT_SCRIPT" --verbose "$CASE9_DIR" >"$CASE9_OUT" 2>&1
+CASE9_RC=$?
+
+for class_label_pattern in \
+  "HTTP endpoint:fake-endpoint-434" \
+  "repository path:specs" \
+  "GitHub org segment:fakeorg434" \
+  "generic placeholder:/command as a stand-in" \
+  "Claude Code built-in (help):/help" \
+  "Claude Code built-in (ide):/ide" \
+  "filesystem path prefix (tmp):/tmp and /proc for runtime" \
+  "filesystem path prefix (proc):/proc for runtime" \
+  "absence assertion (there is no):notarealcmd-434"
+do
+  class_label="${class_label_pattern%%:*}"
+  needle="${class_label_pattern#*:}"
+  if grep -F "$needle" "$CASE9_OUT" | grep -q "VIOLATION"; then
+    common_test_fail "false-positive class '$class_label' ($needle) was flagged as a VIOLATION:
+$(grep -F "$needle" "$CASE9_OUT")"
+  else
+    common_test_pass "false-positive class '$class_label' ($needle) is not flagged"
+  fi
+done
+
+if [[ "$CASE9_RC" -ne 0 ]] && grep -q "definitely-fake-cmd-434" "$CASE9_OUT"; then
+  common_test_pass "a genuinely fake command in the same file is still flagged (exclusions do not overreach)"
+else
+  common_test_fail "the genuinely fake command /definitely-fake-cmd-434 was NOT flagged alongside the exempted false positives:
+$(cat "$CASE9_OUT")"
+fi
+
+# =====================================================================
+# Case 10 (Phase 2 -- .sh runtime-error-message shape and the negated-match-assertion sub-case of
+# Q4 Rule 2): a non-"test-"-prefixed .sh fixture (so the TEST-HARNESS FILE EXCLUSION does not
+# itself hide the content) pinning (a) a bare, non-backticked `/cmd --flag` reference inside a
+# shell echo/comment -- the exact shape `/zotero --setup`'s real occurrences use -- and (b) the
+# negated-grep-against-a-quoted-ERE-string shape the real corpus's absence-assertion tests use.
+# =====================================================================
+common_test_info "=== .sh shape: runtime-error message and negated-match-assertion ==="
+
+CASE10_DIR="$WORKDIR/case10-sh-shapes"
+mkdir -p "$CASE10_DIR"
+cat > "$CASE10_DIR/assertions-434.sh" << 'EOF'
+#!/usr/bin/env bash
+echo "Run /definitely-fake-cmd2-434 --setup to initialize." >&2
+output="no such line here"
+if ! grep -qE "^  ?/notarealcmd2-434( |$)" <<< "$output"; then
+  echo "absence confirmed"
+fi
+EOF
+
+CASE10_OUT="$WORKDIR/case10-out.txt"
+bash "$LINT_SCRIPT" --verbose "$CASE10_DIR" >"$CASE10_OUT" 2>&1
+CASE10_RC=$?
+
+if [[ "$CASE10_RC" -ne 0 ]] && grep -q "definitely-fake-cmd2-434" "$CASE10_OUT"; then
+  common_test_pass "the .sh runtime-error-message shape (bare /cmd --flag in an echo string) is caught"
+else
+  common_test_fail "the .sh runtime-error-message shape was not caught:
+$(cat "$CASE10_OUT")"
+fi
+if grep -q "notarealcmd2-434" "$CASE10_OUT"; then
+  common_test_fail "the negated-match-assertion's quoted-ERE-embedded command was treated as a live reference (expected: never a candidate at all):
+$(grep notarealcmd2-434 "$CASE10_OUT")"
+else
+  common_test_pass "the negated-match-assertion's quoted-ERE-embedded command is never even a candidate"
+fi
+
+# =====================================================================
 # External-source-store fixture: a synthetic root holding a .claude-extensions.json whose
 # core.source_dir resolves to THIS repository's own source store, and no local
 # agent-system/extensions directory anywhere in the fixture tree. The lint script (plus its two
