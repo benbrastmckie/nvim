@@ -1,18 +1,28 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 618,
-  "phase": "plan",
-  "session_id": "sess_1795724032_e67c80_618",
-  "dispatch_seq": 25,
-  "phases_completed": 0,
+  "phase": "implement",
+  "session_id": "sess_1795724032_e67c80",
+  "dispatch_seq": 28,
+  "phases_completed": 7,
   "phases_total": 7,
-  "summary": "Authored a seven-phase per-class disposition plan from the research report, re-measuring the census live (44 entries; Class 1 now 20 entries across 9 completed task directories, not the dispatch's 16-of-35). Corrected two research recommendations at authoring time: Class B's fix cannot widen the roadmap-regenerate commit (the handoff script runs after it fires, so a second scoped commit is needed), and the .plan-revised.json ignore must go through runtime-file-patterns.sh's generator because specs/.gitignore's pattern block is generated, not hand-editable. Verified every mechanism claim against source directly (redeploy-checkpoint-lib.sh:273-297, reconcile-task-status.sh:685/745, state.lua's M.write chokepoint, skill-meta's two-entry pathspec). Plan passes validate-artifact.sh --strict with zero warnings.",
+  "summary": "Closed three commit-pathspec omissions (Classes 1, 2, B) by widening each writer's own pathspec, or adding a second commit site where widening was structurally impossible; closed one write-location defect (Class 4) by guarding state.lua's single M.write chokepoint; gave two ephemeral entries an ignore disposition through the canonical runtime-file-patterns.sh generator (Classes A, 3a); confirmed three durable stores already have the correct disposition (3b/3c/3d); built an advisory detection mechanism (check-working-tree-residue.sh) with no selector mapping yet; and landed the full policy record (working-tree-residue-disposition.md) with its structural ruling, two rejected alternatives, the detection mechanism's promotion criterion, and the fixture-siting ruling. Added a dependency edge sequencing the related open task-support-file sweep after this task. Discovered, live, a sixth, previously-unconsidered residue class (a root-level .return-meta.json from a /meta global-prompt-mode dispatch) — recorded as an open finding, not fixed in this task.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/618_working_tree_residue_disposition_policy/plans/01_working-tree-residue-disposition.md",
-      "summary": "Seven-phase per-class working-tree residue disposition plan: three commit-pathspec widenings, one write-location guard, two ignore dispositions through the canonical generator, an advisory detection check, and the policy record."
+      "summary": "Seven-phase per-class working-tree residue disposition plan, fully executed and checked off."
+    },
+    {
+      "type": "summary",
+      "path": "specs/618_working_tree_residue_disposition_policy/summaries/01_working-tree-residue-disposition-summary.md",
+      "summary": "Implementation summary covering all 7 phases, decisions, deviations, verification, and follow-ups."
+    },
+    {
+      "type": "standard",
+      "path": "agent-system/extensions/core/context/standards/working-tree-residue-disposition.md",
+      "summary": "The policy record: per-class disposition table, structural ruling, rejected alternatives, detection-mechanism promotion criterion, fixture-siting ruling."
     }
   ]
 }

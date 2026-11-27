@@ -1,10 +1,15 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/618_working_tree_residue_disposition_policy/plans/01_working-tree-residue-disposition.md",
       "summary": "Seven-phase per-class working-tree residue disposition plan: three commit-pathspec widenings, one write-location guard, two ignore dispositions through the canonical generator, an advisory detection check, and the policy record."
+    },
+    {
+      "type": "summary",
+      "path": "specs/618_working_tree_residue_disposition_policy/summaries/01_working-tree-residue-disposition-summary.md",
+      "summary": "Implementation summary: all 7 phases completed, per-class disposition table landed, detection mechanism built, one new open residue class discovered and documented."
     }
   ],
   "phase_count": 7,
@@ -34,10 +39,10 @@
       "implement",
       "general-implementation-agent"
     ],
-    "phases_completed": 0,
+    "phases_completed": 7,
     "phases_total": 7
   },
-  "next_steps": "Run /orchestrate 618 to execute the plan",
+  "next_steps": "Task complete. Follow-ups recorded in the summary and policy record: the new sixth residue class (root-level .return-meta.json from a /meta global-prompt-mode dispatch), the pre-existing test-handoff-dispatch-identity.sh failure, the merge_spec.lua hook-orphan-count drift, and the root .pid writer remain unidentified -- none is reopened by this task.",
   "dispatch_seq": 28,
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh",
@@ -45,5 +50,88 @@
     "specs/archive/387_whole_tree_regeneration_scope_claim/.plan-revised.json",
     "specs/archive/418_explicit_lint_fixture_test_subject_resolution/.plan-revised.json",
     "specs/archive/693_merge_command_stack_mode/.plan-revised.json"
+  ],
+  "modified_files": [
+    "agent-system/extensions/core/commands/task.md",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/context/standards/working-tree-residue-disposition.md",
+    "agent-system/extensions/core/docs/reference/utility-scripts-inventory.md",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/check-working-tree-residue.sh",
+    "agent-system/extensions/core/scripts/lib/redeploy-checkpoint-lib.sh",
+    "agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh",
+    "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
+    "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/scripts/tests/test-check-working-tree-residue.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-postflight-boundary.sh",
+    "agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh",
+    "agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh",
+    "agent-system/extensions/core/skills/skill-meta/SKILL.md",
+    ".gitignore",
+    "lua/neotex/plugins/ai/shared/extensions/state.lua",
+    "lua/neotex/plugins/ai/shared/extensions/state_spec.lua",
+    "specs/618_working_tree_residue_disposition_policy/summaries/01_working-tree-residue-disposition-summary.md",
+    "specs/archive/328_systematic_script_and_test_corpus_efficiency/.plan-revised.json",
+    "specs/archive/387_whole_tree_regeneration_scope_claim/.plan-revised.json",
+    "specs/archive/418_explicit_lint_fixture_test_subject_resolution/.plan-revised.json",
+    "specs/archive/693_merge_command_stack_mode/.plan-revised.json",
+    "specs/.gitignore"
+  ],
+  "completion_data": {
+    "completion_summary": "Closed three commit-pathspec omissions (Classes 1, 2, B), one write-location defect (Class 4), gave two ephemeral entries an ignore disposition through the canonical generator (Classes A, 3a), confirmed three durable stores already correct (3b/3c/3d), built an advisory detection mechanism (check-working-tree-residue.sh), and landed the full policy record with its structural ruling and a dependency edge sequencing the related open task-support-file sweep after this one."
+  },
+  "sapience_notes": [
+    {
+      "subject": "scripts/lib/common.sh's common_repo_root",
+      "value": "finding is: common_repo_root(script_dir, levels) is NOT git-aware -- it is a pure fixed-depth `cd ../..` walk assuming the deployed .claude/scripts/ invocation depth. A new script intended to run from BOTH the deployed tree and the deeper agent-system/extensions/core/scripts/ source-store path must resolve its repo root via `git rev-parse --show-toplevel` instead, or it silently resolves to a bogus root at the source-store depth.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/check-working-tree-residue.sh"
+    },
+    {
+      "subject": "bash 5.3's set -u and never-populated arrays",
+      "value": "finding is: under bash 5.3.9 with `set -u`, `${#ARR[@]}` on a variable declared `declare -a ARR` (or `declare -A ARR`) that never received an element assignment raises 'unbound variable', reproduced in isolation. The fix is to initialize the declaration with an explicit `=()`, e.g. `declare -a ARR=()`. This only surfaces on a code path where the array stays empty (e.g. a clean working tree with no unattributed entries), so it is easy to miss without a clean-tree test case.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "generate-context-line-counts.sh --write on a shared working tree",
+      "value": "finding is: this script rewrites index-entries.json WHOLESALE, not a scoped hunk. Running it to fix one entry's line_count drift on a working tree a concurrently-dispatching sibling task is also editing will silently sweep that sibling's own uncommitted, unrelated entry changes into the same diff. Fix a single line_count value by hand instead of regenerating, or defer entirely to the once-per-invocation batch-level deploy step, which already runs this regeneration automatically before every deploy.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "git-commit-scoped.sh's V10 containment check",
+      "value": "finding is: the file_scope Containment check (V10) is opt-in, gated on passing --task explicitly. Omitting --task bypasses it entirely. This is the sanctioned route for a deliberate, scoped follow-up commit of a file that is legitimately part of the current task's work but was dropped from an earlier git-commit-phase.sh call because it was not in the task's declared file_scope at creation time -- committing it via git-commit-scoped.sh WITHOUT --task lands it cleanly, whereas re-adding --task re-triggers the same drop.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "update-task-status.sh's --file-scope-add restriction",
+      "value": "finding is: --file-scope-add is restricted to operation=postflight with target_status in {research, plan, implement} -- it cannot be used mid-implementation (e.g. via a preflight edge_only no-op call) to widen a task's declared file_scope for a legitimately-touched-but-undeclared file. The only sanctioned mid-dispatch remedy for a dropped-by-containment path is a scoped git-commit-scoped.sh call without --task (see the companion note on V10).",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Choosing a commit-site fix shape per defect, not uniformly",
+      "value": "decision is: three different structural shapes were used for three superficially similar 'a writer leaves output uncommitted' defects, each chosen on its own merits rather than applying one uniform fix: widen the existing commit's pathspec when the writer already commits something at that exact point (Classes 1/2); add a SECOND, separate commit site when the existing commit provably fires BEFORE the file in question exists (Class B -- milestone-review-handoff.sh runs after orchestrate-conclusion-roadmap.sh's own roadmap-regenerate commit); narrow the write at its single chokepoint when the right fix is to never produce the stray output at all (Class 4). Treating all three as 'just widen the commit' would have been wrong for Class B specifically.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9
+    },
+    {
+      "subject": "A /meta global-prompt-mode dispatch's own return-meta.json",
+      "value": "finding is: a /meta invocation in prompt mode with mode_target=global, which creates new tasks but has no existing task directory of its own, writes its own Stage-7 return-meta.json to target_root (the repository root) rather than into any task directory -- producing a bare, untracked .return-meta.json at the repo root that no documented residue class or commit site currently covers. Discovered live via an advisory working-tree classifier, not from static analysis. Root cause (the dispatch harness's own return-meta write-path resolution when no task directory exists) was not investigated further; left as a named open follow-up.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8
+    }
   ]
 }
