@@ -60,7 +60,7 @@ done
 
 if [[ ! -f "$ZOTERO_INDEX" ]]; then
   echo "zotero-index-remove.sh: specs/zotero-index.json not found" >&2
-  echo "Run /zotero --setup to initialize the per-repo index." >&2
+  echo "Run zotero-setup.sh to initialize the per-repo index." >&2
   exit 2
 fi
 

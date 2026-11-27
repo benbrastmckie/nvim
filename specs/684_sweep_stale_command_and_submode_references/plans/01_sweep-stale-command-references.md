@@ -473,37 +473,51 @@ actually accepts the flag, with no occurrence of `/distill --meta` remaining und
 
 ---
 
-### Phase 4: Retire the `/zotero --setup` and `/errors --fix N` dead-command residue [NOT STARTED]
+### Phase 4: Retire the `/zotero --setup` and `/errors --fix N` dead-command residue [COMPLETED]
 
 **Goal**: no runtime error message or hook tells an operator to run a command that does not exist.
 This phase is ordered before Phase 5 because its occurrences reach the operator at their least
 recoverable moment — the Q3 impact asymmetry, carried by fix order rather than by a severity tier.
 
 **Tasks**:
-- [ ] Re-derive both occurrence lists immediately before editing; planning found 8 `/zotero --setup`
-      occurrences across 6 files, 4 more than the description's evidence list.
-- [ ] Confirm `literature/scripts/zotero-setup.sh` exists and is manifest-wired before naming it.
-- [ ] Rewrite the live `/zotero --setup` error messages in `zotero-chunk.sh`,
+- [x] Re-derive both occurrence lists immediately before editing; planning found 8 `/zotero --setup`
+      occurrences across 6 files, 4 more than the description's evidence list. *(completed:
+      re-grepped live, confirmed 8 occurrences across 6 files unchanged — `zotero-write.sh`:88,
+      `zotero-chunk.sh`:133, `zotero-attach-chunks.sh`:100,106,
+      `deprecated/zotero-index-add.sh`:26,67, `deprecated/zotero-index-remove.sh`:63,
+      `deprecated/README.md`:29. `/errors --fix N`: confirmed 3 occurrences across 2 files —
+      `wezterm-integration.md`:90, `wezterm-task-number.sh`:12,65)*
+- [x] Confirm `literature/scripts/zotero-setup.sh` exists and is manifest-wired before naming it.
+      *(completed: file exists, executable, listed in `literature/manifest.json`)*
+- [x] Rewrite the live `/zotero --setup` error messages in `zotero-chunk.sh`,
       `zotero-attach-chunks.sh` (two sites) and `zotero-write.sh` to name `zotero-setup.sh` by bare
-      basename.
-- [ ] Rewrite the three live occurrences under `literature/scripts/deprecated/`
+      basename. *(completed)*
+- [x] Rewrite the three live occurrences under `literature/scripts/deprecated/`
       (`zotero-index-add.sh` two sites, `zotero-index-remove.sh`), or exclude that directory and
       record the exclusion — whichever Phase 2's `scripts/deprecated/` disposition decided. Leave
       `deprecated/README.md:29` as-is: it is an absence assertion and is exempt under Q4 Rule 2.
-- [ ] Delete the dead `/errors --fix N` Tier 1c branch from `wezterm-task-number.sh` (header
-      comment and the tier itself), inventing no replacement command.
-- [ ] Remove `research|plan|implement` from `wezterm-task-number.sh`'s Tier 1a regex alternation,
-      leaving `revise|spawn|orchestrate`, and update its header comment.
-- [ ] Remove the three dead lifecycle branches and their header documentation from
-      `wezterm-preflight-status.sh`.
-- [ ] Update `nvim/context/project/neovim/hooks/wezterm-integration.md`'s Tier-1 bullet list to
-      drop `/plan N`, `/implement N`, `/research N` and `/errors --fix N`.
-- [ ] Remove `/errors` from `validate-context-budgets.sh`'s `dlc_direct_commands` array, leaving
+      *(completed: Phase 2 did NOT exclude `scripts/deprecated/` by directory, so all three live
+      occurrences are rewritten by basename here; `deprecated/README.md:29` left untouched)*
+- [x] Delete the dead `/errors --fix N` Tier 1c branch from `wezterm-task-number.sh` (header
+      comment and the tier itself), inventing no replacement command. *(completed)*
+- [x] Remove `research|plan|implement` from `wezterm-task-number.sh`'s Tier 1a regex alternation,
+      leaving `revise|spawn|orchestrate`, and update its header comment. *(completed)*
+- [x] Remove the three dead lifecycle branches and their header documentation from
+      `wezterm-preflight-status.sh`. *(completed — the surviving `/orchestrate` branch and Tiers
+      2/3 are unchanged)*
+- [x] Update `nvim/context/project/neovim/hooks/wezterm-integration.md`'s Tier-1 bullet list to
+      drop `/plan N`, `/implement N`, `/research N` and `/errors --fix N`. *(completed)*
+- [x] Remove `/errors` from `validate-context-budgets.sh`'s `dlc_direct_commands` array, leaving
       `/distill` and `/learn` alone — they have definition files today and the sibling record owns
-      their removal.
-- [ ] Reword `hard-mode-routing.md:139`'s "indicators in /errors output" so it names no dead
-      command.
-- [ ] Record issues/wins via `issue-record.sh` as they arise.
+      their removal. *(completed. NOTE: this same file's SEPARATE `dlc_route_table` structure
+      still names `/research`/`/plan`/`/implement` as internal route-table labels at lines
+      280,330-332,353-355 — confirmed via the widened lint and left untouched: this is the exact
+      "negative-example/internal-label usage" the plan's own Non-Goals and Phase 6's residual list
+      name explicitly, a different structure from `dlc_direct_commands`)*
+- [x] Reword `hard-mode-routing.md:139`'s "indicators in /errors output" so it names no dead
+      command. *(completed — now points at `specs/central-errors.jsonl` directly rather than
+      inventing a replacement command)*
+- [x] Record issues/wins via `issue-record.sh` as they arise. *(completed)*
 
 **Timing**: 1.5 hours
 

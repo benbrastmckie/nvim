@@ -136,7 +136,7 @@ Use `--hard` when one or more of the following apply:
 3. **Task involves formal verification** (lean4, z3) requiring faithful transcription of mathematical sources
 4. **Task involves literature-based implementation** (paper to code, spec to implementation)
 5. **Task has been in [IMPLEMENTING] for 3+ dispatch cycles** without phase completion
-6. **Task description contains "deflection" or "stuck"** indicators in /errors output
+6. **Task description contains "deflection" or "stuck"** indicators recorded in `specs/central-errors.jsonl`
 
 ## Cost Impact and Composability
 

@@ -8,10 +8,12 @@
 # Requirements: wezterm with user variable support, jq for JSON parsing
 #
 # 3-tier logic:
-#   Tier 1 (SET in-progress): Lifecycle commands (/research, /plan, /implement)
-#     /research N  -> CLAUDE_STATUS = "researching"
-#     /plan N      -> CLAUDE_STATUS = "planning"
-#     /implement N -> CLAUDE_STATUS = "implementing"
+#   Tier 1 (SET in-progress): Lifecycle commands
+#     /orchestrate N -> CLAUDE_STATUS = "researching"
+#   /research, /plan and /implement were removed from this system; their own former branches
+#   (set in-progress "researching"/"planning"/"implementing" on a prompt matching each) were
+#   unreachable dead code once those commands stopped having a definition file anywhere, and are
+#   removed here rather than left to silently never fire.
 #   Tier 2 (CLEAR): Any other slash command (new context, no in-progress state)
 #     Also clears THIS session's own workflow-active-<uuid> marker, to handle the ESC-cancel
 #     edge case -- scoped to the current session's own marker only (via hook stdin's top-level
@@ -65,20 +67,8 @@ SHOULD_SET=0
 SHOULD_CLEAR=0
 
 # Tier 1: Lifecycle commands -> set in-progress CLAUDE_STATUS
-# /research N    -> researching
-# /plan N        -> planning
-# /implement N   -> implementing
 # /orchestrate N -> researching
-if [[ "$PROMPT" =~ ^[[:space:]]*/?(research)[[:space:]]+ ]]; then
-    STATUS_VALUE="researching"
-    SHOULD_SET=1
-elif [[ "$PROMPT" =~ ^[[:space:]]*/?(plan)[[:space:]]+ ]]; then
-    STATUS_VALUE="planning"
-    SHOULD_SET=1
-elif [[ "$PROMPT" =~ ^[[:space:]]*/?(implement)[[:space:]]+ ]]; then
-    STATUS_VALUE="implementing"
-    SHOULD_SET=1
-elif [[ "$PROMPT" =~ ^[[:space:]]*/?(orchestrate)[[:space:]]+ ]]; then
+if [[ "$PROMPT" =~ ^[[:space:]]*/?(orchestrate)[[:space:]]+ ]]; then
     STATUS_VALUE="researching"
     SHOULD_SET=1
 

@@ -360,7 +360,7 @@ dlc_route_table=$(jq -n \
 
 # Direct commands never route to an agent (their skill executes directly), so a command hook
 # naming one of these can never make an entry redundant.
-dlc_direct_commands='["/review","/errors","/task","/todo","/refresh","/fix-it","/learn","/distill","/literature","/project-overview","/tag","/slice","/cite"]'
+dlc_direct_commands='["/review","/task","/todo","/refresh","/fix-it","/learn","/distill","/literature","/project-overview","/tag","/slice","/cite"]'
 
 # Note: jq's `index(.)` rebinds `.` to its own piped-in input, so `$arr | index(.)` does NOT
 # test membership of the value from an outer context -- a documented jq footgun. Membership

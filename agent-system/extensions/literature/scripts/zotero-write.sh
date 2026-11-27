@@ -85,7 +85,7 @@ fi
 # ---------------------------------------------------------------------------
 
 if [[ -z "${ZOTERO_API_KEY:-}" ]]; then
-  echo "zotero-write.sh: ZOTERO_API_KEY not set; run /zotero --setup or: zot config init" >&2
+  echo "zotero-write.sh: ZOTERO_API_KEY not set; run zotero-setup.sh or: zot config init" >&2
   exit 2
 fi
 

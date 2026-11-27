@@ -23,7 +23,7 @@
 # Exit codes:
 #   0 - Item added or updated successfully
 #   1 - Metadata fetch failed; JSON parse error; index write error
-#   2 - zot not installed; specs/zotero-index.json not found (run /zotero --setup first)
+#   2 - zot not installed; specs/zotero-index.json not found (run zotero-setup.sh first)
 #
 # Dependencies: zotero-read.sh, jq
 
@@ -64,7 +64,7 @@ done
 
 if [[ ! -f "$ZOTERO_INDEX" ]]; then
   echo "zotero-index-add.sh: specs/zotero-index.json not found" >&2
-  echo "Run /zotero --setup to initialize the per-repo index." >&2
+  echo "Run zotero-setup.sh to initialize the per-repo index." >&2
   exit 2
 fi
 

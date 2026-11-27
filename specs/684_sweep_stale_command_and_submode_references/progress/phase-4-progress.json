@@ -1,0 +1,32 @@
+{
+  "phase": 4,
+  "phase_name": "Retire the /zotero --setup and /errors --fix N dead-command residue",
+  "started_at": "2026-11-27T07:10:00Z",
+  "last_updated": "2026-11-27T07:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-derive occurrence lists; confirm zotero-setup.sh exists/wired", "status": "done"},
+    {"id": 2, "description": "Rewrite 7 live /zotero --setup occurrences to zotero-setup.sh", "status": "done",
+     "files_touched": [
+       "agent-system/extensions/literature/scripts/zotero-write.sh",
+       "agent-system/extensions/literature/scripts/zotero-chunk.sh",
+       "agent-system/extensions/literature/scripts/zotero-attach-chunks.sh",
+       "agent-system/extensions/literature/scripts/deprecated/zotero-index-add.sh",
+       "agent-system/extensions/literature/scripts/deprecated/zotero-index-remove.sh"
+     ]},
+    {"id": 3, "description": "Delete /errors --fix N Tier 1c branch + drop research|plan|implement from Tier 1a (wezterm-task-number.sh)", "status": "done",
+     "files_touched": ["agent-system/extensions/core/hooks/wezterm-task-number.sh"]},
+    {"id": 4, "description": "Remove three dead lifecycle branches from wezterm-preflight-status.sh", "status": "done",
+     "files_touched": ["agent-system/extensions/core/hooks/wezterm-preflight-status.sh"]},
+    {"id": 5, "description": "Update wezterm-integration.md Tier-1 bullet list", "status": "done",
+     "files_touched": ["agent-system/extensions/nvim/context/project/neovim/hooks/wezterm-integration.md"]},
+    {"id": 6, "description": "Remove /errors from dlc_direct_commands; reword hard-mode-routing.md", "status": "done",
+     "files_touched": [
+       "agent-system/extensions/core/scripts/validate-context-budgets.sh",
+       "agent-system/extensions/core/context/guides/hard-mode-routing.md"
+     ]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

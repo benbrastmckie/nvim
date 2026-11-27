@@ -97,13 +97,13 @@ fi
 
 if [[ -z "${ZOTERO_API_KEY:-}" ]]; then
   echo "zotero-attach-chunks.sh: ZOTERO_API_KEY not set" >&2
-  echo "Run /zotero --setup or: export ZOTERO_API_KEY=your_key" >&2
+  echo "Run zotero-setup.sh or: export ZOTERO_API_KEY=your_key" >&2
   exit 2
 fi
 
 if [[ ! -f "$ZOTERO_INDEX" ]]; then
   echo "zotero-attach-chunks.sh: specs/zotero-index.json not found" >&2
-  echo "Run /zotero --setup to initialize the per-repo index." >&2
+  echo "Run zotero-setup.sh to initialize the per-repo index." >&2
   exit 2
 fi
 

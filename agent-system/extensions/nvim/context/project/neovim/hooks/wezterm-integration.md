@@ -78,16 +78,12 @@ Provides:
 **Purpose**: Extract and display task number in tab title
 
 Parses user prompt for workflow patterns using 3-tier logic:
-- `/research N` or `/research N, N-N, N` (multi-task)
-- `/plan N` or `/plan N, N-N`
-- `/implement N` or `/implement N, N-N, N`
 - `/revise N`
 - `/spawn N`
 - `/task --recover N`
 - `/task --expand N`
 - `/task --abandon N`
 - `/task --review N`
-- `/errors --fix N`
 
 **Behavior**:
 - **Workflow command with task number**: Sets `TASK_NUMBER` to compact spec (e.g., `7,22-24,59`)
