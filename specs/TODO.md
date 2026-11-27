@@ -13,8 +13,8 @@ next_project_number: 740
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,566,574,575,579,580,586,599,613,618,629,631,632,640,663,665,671,679,680,684,686,689,694,717,718,726,730,736,738 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 338,384,439,474,479,481,523,533,540,544,546,552,570,577,583,588,592,593,605,630,664,706,719,723,728,731,739 | 383,390,399,410,431,438,453,509,511,519,530,539,542,551,563,586,599,618,629,684,718,730,736,738 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,566,574,575,579,580,586,599,613,629,631,632,640,663,665,671,679,680,684,686,689,694,717,718,726,730,736,738 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,523,533,540,544,546,552,570,577,583,588,592,593,605,630,664,706,719,723,728,731,739 | 383,390,399,410,431,438,453,509,511,519,530,539,542,551,563,586,599,629,684,718,730,736,738 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,472,480,492,513,561,576,590,594,609,674,720,724,729 | 439,479,491,512,533,552,556,570,577,593,664,706,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,595,641,721,733 | 454,472,492,539,561,580,594,720,724 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,596,642,688,722,725,735 | 501,518,577,581,595,641,721,733 | core-agent-system, neovim, orchestrator, ... |
@@ -28,6 +28,7 @@ next_project_number: 740
 
 ### Core Agent System
 
+338 [NOT STARTED] — Classify every task-support file as tracked or ignored
 410 [NOT STARTED] — Close the result-sharing replay hole in lake-build-guard.sh:...
 431 [PLANNED] — Record the gate-enforced verbatim-duplication exclusion class...
   └─ 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
@@ -57,8 +58,6 @@ next_project_number: 740
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
   └─ 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
 613 [NOT STARTED] — Make session liveness distinguish a dead same-process session...
-618 [IMPLEMENTING] — Determine what leaves files in the working tree and give...
-  └─ 338 [NOT STARTED] — Classify every task-support file as tracked or ignored
 680 [PLANNED] — Fix gate-cache-lib.sh so verify-deploy.sh --skip-unchanged...
 684 [PLANNED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
@@ -3064,7 +3063,7 @@ PROVENANCE: surfaced as a Reasoned Exclusion in the /todo consolidation record's
 ---
 
 ### 618. Determine what leaves files in the working tree and give every residue class a disposition policy
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None

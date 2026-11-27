@@ -1,7 +1,7 @@
 # Implementation Plan: Task #618
 
 - **Task**: 618 - Determine what leaves files in the working tree and give every residue class a disposition policy
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 11 hours
 - **Dependencies**: None blocking. Shares file territory with open task 338 (`Classify every
   task-support file as tracked or ignored`) — see "Relationship to Task 338" below; a dependency
