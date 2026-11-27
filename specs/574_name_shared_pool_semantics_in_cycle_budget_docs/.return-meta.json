@@ -1,22 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/plans/01_shared-pool-cycle-budget-docs.md",
-      "summary": "Four-phase documentation-and-contract correction naming the shared batch-wide cycle-budget pool across six source-store files, removing the unimplemented min(task_count * 5, 25) clamp from all six occurrences, and ruling on the four-name spread via a canonical-names synonym block."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 17,
   "metadata": {
-    "session_id": "sess_1795800472_5c4f06_574",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 3,
-    "dependency_waves": [[1], [2, 3], [4]]
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 574 to execute the plan",
-  "dispatch_seq": 8
+    "session_id": "sess_1795800472_5c4f06",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

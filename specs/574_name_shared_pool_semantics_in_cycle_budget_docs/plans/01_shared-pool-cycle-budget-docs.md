@@ -1,7 +1,7 @@
 # Implementation Plan: Task #574
 
 - **Task**: 574 - Name shared pool semantics in cycle budget docs
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None (territory contention with concurrent tasks 514/519/520/613 — see Risks)
 - **Research Inputs**: specs/574_name_shared_pool_semantics_in_cycle_budget_docs/reports/01_shared_pool_cycle_budget_docs.md
@@ -176,18 +176,18 @@ set; no roadmap consultation applies.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Canonical-Names Anchor and the Architecture Document [NOT STARTED]
+### Phase 1: Canonical-Names Anchor and the Architecture Document [COMPLETED]
 
 **Goal**: Establish the one authoritative statement of the pool model and the name set in
 `orchestrate-state-machine.md`'s `## MAX_CYCLES Enforcement` section, then correct that same
 file's five divergent regions so it no longer contradicts itself.
 
 **Tasks**:
-- [ ] Re-read `docs/architecture/orchestrate-state-machine.md` lines 198-290 (the already-correct
+- [x] Re-read `docs/architecture/orchestrate-state-machine.md` lines 198-290 (the already-correct
       MAX_CYCLES Enforcement section) and `scripts/orchestrate-cycle-plan.sh` lines 585-600,
       710-725, 1790-1810, and the charge site near 3185-3200, including the increment's guard
-      condition. Write nothing until this read is done.
-- [ ] Add a short **Canonical Names** block at the top of the `## MAX_CYCLES Enforcement`
+      condition. Write nothing until this read is done. *(completed)*
+- [x] Add a short **Canonical Names** block at the top of the `## MAX_CYCLES Enforcement`
       section stating: the two canonical names and the code variables they correspond to
       (`PER_TASK_CYCLES` / `per_task_max_cycles` = each batched task's contribution, 5 base and
       13 under `--hard`; `BATCH_CYCLE_BUDGET` / `batch_cycle_budget` = the pool all batched tasks
@@ -196,27 +196,27 @@ file's five divergent regions so it no longer contradicts itself.
       gate tests is `sum(cycle_counts)` against `BATCH_CYCLE_BUDGET`; and that batch WIDTH, not
       the pool arithmetic, is what `MAX_TASKS=8` caps, citing this file's own
       `### Batch Size Cap (MAX_TASKS)` section and `commands/orchestrate.md`'s MAX_TASKS Guard
-      by name.
-- [ ] Correct the state-transition table's cycle-limit row (line 34) so the condition is the pool
+      by name. *(completed)*
+- [x] Correct the state-transition table's cycle-limit row (line 34) so the condition is the pool
       comparison (`sum(cycle_counts) >= BATCH_CYCLE_BUDGET`) rather than a single counter against
-      a single bound.
-- [ ] Correct the per-run-budget prose (around line 230) to state `PER_TASK_CYCLES` as 5 base and
+      a single bound. *(completed)*
+- [x] Correct the per-run-budget prose (around line 230) to state `PER_TASK_CYCLES` as 5 base and
       13 under `--hard`, applied per contributing task before the pool is summed; drop the
       `MAX_CYCLES`x2.6 framing (keep 2.6 at most as a parenthetical sanity figure, never as the
-      primary statement).
-- [ ] Correct the "On cycle limit" prose (around line 246) so the report attributes exhaustion to
+      primary statement). *(completed)*
+- [x] Correct the "On cycle limit" prose (around line 246) so the report attributes exhaustion to
       the pool rather than to one task, while keeping the resume instruction and the batch-of-one
-      reduction intact.
-- [ ] Replace the MT Exit Conditions clamped formula (line 1109) with the unclamped pool formula,
+      reduction intact. *(completed)*
+- [x] Replace the MT Exit Conditions clamped formula (line 1109) with the unclamped pool formula,
       and correct the "shared `MAX_CYCLES_MT` counter still increments once per wave cycle"
       sentence (lines 1113-1114) to describe what the code does: the charge lands in the per-task
       `cycle_counts` map for the dispatched task and the gate re-sums it each cycle — there is no
       single shared scalar counter. State the increment's condition only as the code read in the
-      first task supports.
-- [ ] Correct the MT state-field glossary line (line 1482) so `max_cycles` is described as
-      holding the unclamped pool value.
-- [ ] Re-grep this file for `min(task_count` and for any remaining single-counter stop phrasing;
-      expect zero.
+      first task supports. *(completed)*
+- [x] Correct the MT state-field glossary line (line 1482) so `max_cycles` is described as
+      holding the unclamped pool value. *(completed)*
+- [x] Re-grep this file for `min(task_count` and for any remaining single-counter stop phrasing;
+      expect zero. *(completed: zero residue except the quoted literal orchestrator report message, which the task is not asking to change)*
 
 **Timing**: 1 hour
 

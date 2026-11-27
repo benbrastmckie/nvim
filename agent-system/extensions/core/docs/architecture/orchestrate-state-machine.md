@@ -31,7 +31,7 @@ a special case: it is the same loop with `task_numbers` of length one.
 | `implementing` | `status = "implementing"` | `dispatch(implement, task_n, orchestrator_mode=true)` — resume | `implemented` | check blockers |
 | `partial` (with handoff) | `.orchestrator-handoff.json` has a continuation pointer in either accepted form — nested `continuation_context.handoff_path` or flat top-level `continuation_path` (see `docs/architecture/handoff-schema.md`'s "Two Accepted Forms") | `dispatch(implement, task_n, continuation_context, orchestrator_mode=true)` (normalized to `{ handoff_path, orchestrator_mode: true }`) | `implemented` | check blockers |
 | `partial` (with blockers) | `.orchestrator-handoff.json` has non-empty `blockers` array | `dispatch_blocker_escalation()` → revise → implement | `implemented` | increment cycle |
-| `partial` (no handoff, cycle limit) | `cycle_count >= MAX_CYCLES` | Report state, exit | — | — |
+| `partial` (no handoff, cycle limit) | `sum(cycle_counts) >= BATCH_CYCLE_BUDGET` — the shared batch-wide pool, never a single task's own `cycle_count` against its own slice (see "MAX_CYCLES Enforcement" below) | Report state, exit | — | — |
 | `partial` (infra cap) | `infra_failures >= MAX_INFRA_FAILURES` | Report connectivity issue, exit | — | — |
 | `blocked`, discharged | `status = "blocked"`, all `dependencies[]` reached `status: "completed"`, and handoff carries no blockers | `dispatch(<phase>, task_n)` where `<phase>` is named by `previous_status` (research/plan/implement) -- EXCEPT when `previous_status` routes to `implement` and this task still carries an outstanding `blocker-research` obligation (`aux_pending[t].kind == "blocker-research"`), in which case the post-triage override in `orchestrate-cycle-plan.sh` withholds the implement dispatch and routes to `needs_human` instead, naming the outstanding obligation; an explicit forcing flag still admits one dispatch past this override, logged as an audible bypass rather than granted silently | `researched`/`planned`/`implemented`, or `needs_human` when withheld | increment cycle |
 | `blocked`, not discharged | `status = "blocked"`, and a dependency is outstanding, empty `dependencies[]`, a dependency is stuck non-completed-terminal, handoff blockers are present, or `previous_status` is missing | Read blockers from `state.json`, `dispatch_blocker_escalation()` | `planned` | increment cycle |
@@ -197,6 +197,16 @@ See "The `needs_research` Fork" above for the full narrative.
 
 ## MAX_CYCLES Enforcement
 
+**Canonical Names**: `PER_TASK_CYCLES` (code: `per_task_max_cycles`) is each batched task's own
+contribution to the budget — 5 in base mode, 13 under `--hard`. `BATCH_CYCLE_BUDGET` (code:
+`batch_cycle_budget`) is the pool every batched task draws from: `ntasks * PER_TASK_CYCLES`,
+unclamped. `MAX_CYCLES` and `MAX_CYCLES_MT`, used elsewhere in this corpus, are names for that
+same pool bound, never for the per-task contribution. The eligibility gate tests
+`sum(cycle_counts)` against `BATCH_CYCLE_BUDGET`, never a single task's own count against its own
+slice. Batch WIDTH is a separate quantity: `MAX_TASKS=8` caps it (see "Batch Size Cap
+(MAX_TASKS)" below and `commands/orchestrate.md`'s MAX_TASKS Guard) — the pool arithmetic above
+carries no width cap of its own; `MAX_TASKS` is what keeps batch width, and so the pool, bounded.
+
 ```bash
 PER_TASK_CYCLES=5       # Each batched task's contribution to the shared work-cycle pool
 BATCH_CYCLE_BUDGET=$(( ntasks * PER_TASK_CYCLES ))   # The pool all tasks draw from
@@ -227,8 +237,9 @@ dispatch cycle, and the file itself persists between conversational turns. `cycl
 (the work-cycle budget) is now PER-RUN, not cumulative: it resets to 0 at the start of every
 `/orchestrate` invocation regardless of what a prior run left in the durable file (that prior
 value is inert historical data, never read or written for budgeting by the batch engine any
-more), and the bound (`MAX_CYCLES` base, `MAX_CYCLES`×2.6≈13 under `--hard`) is enforced strictly
-WITHIN that one run. There is no override flag to continue past an exhausted per-run budget --
+more), and the bound — `PER_TASK_CYCLES=5` base, `13` under `--hard`, contributed per batched task
+before the pool is summed (not a 2.6x multiplier on a finished single-task budget, though 13/5 is
+≈2.6 as a sanity figure) — is enforced strictly WITHIN that one run. There is no override flag to continue past an exhausted per-run budget --
 re-invoking `/orchestrate` (a fresh run, hence a fresh zero-valued count) is the ordinary,
 explicit way to continue. What DOES genuinely persist and accumulate across invocations is
 `dispatch_seq_counter` (never `cycle_count`): a dispatch_seq value must never repeat within a
@@ -243,9 +254,11 @@ spend more cycles than its own `PER_TASK_CYCLES` contribution when a sibling nee
 pool, not the task, is the bound. A single-task invocation is simply the batch-of-one special
 case of this same pool — the "N cycles left" framing below reduces to it exactly.
 
-**On cycle limit**: The task is left in `partial` state. The orchestrator reports: "Task {N} reached
-MAX_CYCLES limit. Run `/orchestrate {N}` again to continue, or `/orchestrate {N} --implement` to
-resume the implement phase manually."
+**On cycle limit**: the task is left in `partial` state. The exhaustion belongs to the shared
+pool, not to this one task — a sibling's spending can be what reached the bound even when this
+task's own count is low; a single-task run is the batch-of-one case where the two readings
+coincide. The orchestrator reports: "Task {N} reached MAX_CYCLES limit. Run `/orchestrate {N}`
+again to continue, or `/orchestrate {N} --implement` to resume the implement phase manually."
 
 ### Infra-Failure vs. Work-Cycle Discrimination
 
@@ -1104,18 +1117,22 @@ fi
 |-----------|-------------|-------------|
 | All tasks terminal | `completed` (if 0 failed) or `partial` | Normal completion |
 | No eligible tasks | `partial` | Deadlock or all blocked |
-| MAX_CYCLES_MT hit | `partial` | Cycle budget exhausted |
+| MAX_CYCLES_MT hit | `partial` | Cycle budget (the shared batch-wide pool) exhausted |
 
-`MAX_CYCLES_MT = min(task_count * 5, 25)`
+`MAX_CYCLES_MT = task_count * PER_TASK_CYCLES`, unclamped — see "MAX_CYCLES Enforcement" above
+for the Canonical Names and the full pool contract; `MAX_CYCLES_MT` here is the same pool bound
+that section calls `BATCH_CYCLE_BUDGET`.
 
 **Per-task infra-failure cap**: a missing handoff for an individual task in Move 3 is deferred
 (not marked `failed_tasks`) when it corroborates as an infra failure — see
 `context/patterns/infra-failure-discrimination.md` — up to `MAX_INFRA_FAILURES = 3` (flat per
-task, not scaled by `task_count`). The shared `MAX_CYCLES_MT` counter still increments once per
-wave cycle regardless of any individual task's infra verdict, so the outer loop remains bounded
-independent of this per-task cap; a task that keeps corroborating as an infra failure past
-`MAX_INFRA_FAILURES` falls back to the historical `failed_tasks` behavior rather than being
-deferred forever.
+task, not scaled by `task_count`). There is no single shared scalar counter: each task's own
+`cycle_counts` entry is incremented when a dispatch row is actually built for that task this
+cycle (not when an already-charged, unconsumed dispatch is merely replayed), and the gate re-sums
+every task's entry against `BATCH_CYCLE_BUDGET` each cycle — so the outer loop remains bounded
+independent of any individual task's infra verdict; a task that keeps corroborating as an infra
+failure past `MAX_INFRA_FAILURES` falls back to the historical `failed_tasks` behavior rather than
+being deferred forever.
 
 ### MT Example Flow: 2 Independent Tasks
 
@@ -1479,7 +1496,7 @@ reads the JSON back from it, so a backgrounded call stays recoverable.
 
 **This is now the only engine's runtime state file** — `specs/.orchestration/.orchestrator-multi-state-${session_id}.json`, initialized once per invocation (including a single-task-number invocation, which is simply a batch of one). The field list below is the authoritative reference; `skill-orchestrate/SKILL.md` itself carries only the initialization call, not this narrative.
 
-Core identity and counters: `session_id`, `task_numbers`, `waves` (diagnostic echo, recorded not consumed — eligibility is re-derived fresh every cycle from current task statuses plus `dependency_graph`, never from a pre-computed wave schedule), `max_cycles` (`min(task_count * 5, 25)`), `cycle_count: 0`, `failed_tasks: []`, `completed_tasks: []`, `current_statuses: {}`, `task_dirs: {}`, `research_agents: {}`, `implement_agents: {}`, `descriptions: {}` (map task_num -> task description, written once per task and read by dispatch composition for both prompt interpolation and Dispatch Prep's hard-required `description` precondition), `infra_failures: {}` (map task_num -> count, default 0, flat `MAX_INFRA_FAILURES=3` per task — not scaled by `task_count`), `dispatch_start_ts: {}` (map task_num -> unix seconds, written at dispatch time), `dispatch_seq_counter: 0` (batch-scoped monotonic counter, never repeats a value across the whole batch), `dispatch_seq: {}` (map task_num -> the `dispatch_seq` minted for that task's most recent dispatch).
+Core identity and counters: `session_id`, `task_numbers`, `waves` (diagnostic echo, recorded not consumed — eligibility is re-derived fresh every cycle from current task statuses plus `dependency_graph`, never from a pre-computed wave schedule), `max_cycles` (the unclamped shared pool value, `task_count * PER_TASK_CYCLES`), `cycle_count: 0`, `failed_tasks: []`, `completed_tasks: []`, `current_statuses: {}`, `task_dirs: {}`, `research_agents: {}`, `implement_agents: {}`, `descriptions: {}` (map task_num -> task description, written once per task and read by dispatch composition for both prompt interpolation and Dispatch Prep's hard-required `description` precondition), `infra_failures: {}` (map task_num -> count, default 0, flat `MAX_INFRA_FAILURES=3` per task — not scaled by `task_count`), `dispatch_start_ts: {}` (map task_num -> unix seconds, written at dispatch time), `dispatch_seq_counter: 0` (batch-scoped monotonic counter, never repeats a value across the whole batch), `dispatch_seq: {}` (map task_num -> the `dispatch_seq` minted for that task's most recent dispatch).
 
 `deferred_self_modifying: []` — an APPEND-ONLY OBSERVATION LOG (persists across every cycle of this same `mt_state_file`, never reset mid-invocation) of task numbers the self-modification gate has deferred at least once this invocation. It is NOT an eligibility-exclusion set: a task appearing in this log is not thereby excluded from a later cycle's `eligible_tasks`. The defer is re-evaluated fresh every cycle from `eligible_tasks` and the candidate's own `file_scope`, using the same convergence mechanism `file_scope_collision` uses, and clears on its own once the co-dispatched sibling that caused it leaves `eligible_tasks`. A second, independent, per-cycle exit condition also bounds this: the designated-candidate tie-breaker inside `orchestrate-batch-admit.sh` admits exactly one self-modifying candidate (the lowest task number) on every cycle, so N self-modifying candidates converge to full dispatch in at most N cycles by construction.
 
