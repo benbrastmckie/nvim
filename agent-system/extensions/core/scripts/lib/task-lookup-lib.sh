@@ -25,6 +25,13 @@
 #   - `task_lookup_dir <project_number> <project_name> <repo_root>` to resolve the task's
 #     existing directory (active, then archive, then the active path as a last resort for a
 #     brand-new task).
+#   - `task_lookup_resolve_path <literal_path> <repo_root>` to resolve a single literal
+#     `specs/{NNN}_{slug}/...` string through the same active-then-archive precedence
+#     `task_lookup_dir` already implements, failing loudly (empty stdout, exit 1) rather than
+#     returning a plausible dead path.
+#   - `task_lookup_resolve_text <text> <repo_root>` to scan free text for every such citation and
+#     either resolve it in place or annotate it with an inline `[UNRESOLVED PRIOR-ART PATH: ...]`
+#     marker, printing the rebuilt text on stdout.
 #
 # Read-only throughout: no function in this file ever writes `archive/state.json` or moves a
 # directory. Un-archiving is out of scope everywhere this library is used.
@@ -105,4 +112,106 @@ task_lookup_dir() {
   else
     printf '%s\n' "$active_rel"
   fi
+}
+
+# ─── task_lookup_resolve_path <literal_path> <repo_root> ──────────────────────────────────────
+# Resolves a single literal `specs/{NNN}_{slug}/...` (or `specs/archive/{NNN}_{slug}/...`)
+# string to the path that actually EXISTS on disk, by splitting it into its directory half and
+# remainder, resolving the directory half through `task_lookup_dir`'s existing active-then-
+# archive precedence (see that function; the rule is not restated here), and re-attaching the
+# remainder verbatim. On a regex miss, or on a full reassembled path that does not exist, prints
+# nothing and returns 1 -- never an echoed fallback, since a plausible dead path is exactly the
+# defect this function exists to close.
+task_lookup_resolve_path() {
+  local literal_path="$1"
+  local repo_root="$2"
+  if [[ "$literal_path" =~ ^specs/(archive/)?([0-9]{3})_([^/]+)(/.*)?$ ]]; then
+    local num="$((10#${BASH_REMATCH[2]}))"
+    local name="${BASH_REMATCH[3]}"
+    local rest="${BASH_REMATCH[4]}"
+    local dir candidate
+    dir="$(task_lookup_dir "$num" "$name" "$repo_root")"
+    candidate="${dir}${rest}"
+    if [ -e "${repo_root}/${candidate}" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  fi
+  return 1
+}
+
+# ─── task_lookup_resolve_text <text> <repo_root> ───────────────────────────────────────────────
+# Scans `$text` for every `specs/(archive/)?[0-9]{3}_[^/[:space:]]+(/[^[:space:]]*)?` occurrence
+# and, for each, resolves it via `task_lookup_resolve_path` and substitutes the resolved path, or
+# appends the inline marker `[UNRESOLVED PRIOR-ART PATH: not found under specs/ or
+# specs/archive/]` immediately after the literal citation when it cannot be resolved. A match is
+# treated as a candidate only when it is NOT immediately preceded by `/` (the common bare-
+# relative-citation shape), or when it is preceded by exactly the `${repo_root}/` prefix (this
+# repository's own absolute-path shape); a match embedded in a FOREIGN absolute path (any other
+# prefix) is left verbatim and unmarked, since an existence check against this repo root would
+# be meaningless for it. The marker is appended as a single space plus the bracketed text (never
+# glued with zero separator): the trailing-segment class below is whitespace-bounded, not
+# bracket-aware, so a leading space is what lets a repeat scan's own match stop exactly at the
+# citation's own end rather than running on into the marker text. A match already immediately
+# (i.e. " " + marker) followed by the marker is left unchanged (no double annotation) -- this
+# also makes a repeat pass over already-resolved or already-marked text a no-op. Pure bash
+# scan-and-rebuild (`[[ =~ ]]` plus substring slicing) throughout -- never `sed`/`awk` -- so
+# arbitrary description text (including `&`, backslashes, and newlines) passes through
+# unmangled. Prints the rebuilt text on stdout; always returns 0.
+task_lookup_resolve_text() {
+  local text="$1"
+  local repo_root="$2"
+  local pattern='specs/(archive/)?[0-9]{3}_[^/[:space:]]+(/[^[:space:]]*)?'
+  local marker='[UNRESOLVED PRIOR-ART PATH: not found under specs/ or specs/archive/]'
+  local marked_suffix=" ${marker}"
+  local marked_suffix_len=${#marked_suffix}
+  local total=${#text}
+  local result=""
+  local pos=0
+  local remaining="$text"
+
+  while [[ "$remaining" =~ $pattern ]]; do
+    local match="${BASH_REMATCH[0]}"
+    local prefix_in_remaining="${remaining%%"$match"*}"
+    local match_start=$((pos + ${#prefix_in_remaining}))
+    local match_len=${#match}
+    local match_end=$((match_start + match_len))
+
+    # Everything up to the match start is copied unchanged.
+    result+="${text:pos:$((match_start - pos))}"
+
+    local is_candidate=1
+    if [ "$match_start" -gt 0 ]; then
+      local prev_char="${text:$((match_start - 1)):1}"
+      if [ "$prev_char" = "/" ]; then
+        local rr_slash="${repo_root}/"
+        local rr_len=${#rr_slash}
+        if [ "$match_start" -lt "$rr_len" ] || [ "${text:$((match_start - rr_len)):rr_len}" != "$rr_slash" ]; then
+          is_candidate=0
+        fi
+      fi
+    fi
+
+    local already_marked=0
+    if [ "$match_end" -le "$total" ] && [ "${text:match_end:marked_suffix_len}" = "$marked_suffix" ]; then
+      already_marked=1
+    fi
+
+    if [ "$is_candidate" -eq 1 ] && [ "$already_marked" -eq 0 ]; then
+      local resolved
+      if resolved="$(task_lookup_resolve_path "$match" "$repo_root")"; then
+        result+="$resolved"
+      else
+        result+="${match}${marked_suffix}"
+      fi
+    else
+      result+="$match"
+    fi
+
+    pos=$match_end
+    remaining="${text:pos}"
+  done
+  result+="${text:pos}"
+  printf '%s' "$result"
+  return 0
 }

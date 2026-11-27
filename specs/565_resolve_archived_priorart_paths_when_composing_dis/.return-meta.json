@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/565_resolve_archived_priorart_paths_when_composing_dis/plans/01_resolve-archived-priorart-paths.md",
-      "summary": "5-phase plan: literal-path archive resolver plus shared text pass in task-lookup-lib.sh, a dedicated unit suite with seven fixtures, resolve-on-compose wiring in both dispatch composers, and a redeploy/no-second-copy close."
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1795800472_5c4f06_565",
-    "agent_type": "planner-agent",
+    "session_id": "sess_1795800472_5c4f06",
+    "agent_type": "general-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 4.8,
-    "dependency_waves": 4
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "memory_candidates": [
-    {
-      "content": "verify-touched.sh resolves run-all.sh deploy-tree-first (its _vt_resolve_run_all_sh tries <root>/.claude/scripts/tests/run-all.sh before <root>/agent-system/extensions/core/scripts/tests/run-all.sh). A narrowed pass over a source-store file that has been EDITED but not yet redeployed therefore exercises the stale deployed mirror, and its green verdict proves nothing about the edit -- the same vacuity lint-subject-resolution-declaration.sh's header documents for hand-rolled subject resolution. Two honest options for an in-phase check on a source-store edit: run deploy-headless.sh first, or invoke the SOURCE-STORE copy of run-all.sh directly (which selects MODE=source-store by detecting core/manifest.json three levels up) with suite_selection_select's own measured output as --only. The second avoids a whole-tree regeneration per phase, and the --only list is not hand-assembled when it is the selector's recorded output.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/565_resolve_archived_priorart_paths_when_composing_dis/plans/01_resolve-archived-priorart-paths.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["verify-touched", "deploy-tree-first", "source-store", "run-all", "vacuous-verification", "suite-selection"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 565 to execute the plan",
-  "dispatch_seq": 15
+  "dispatch_seq": 16
 }

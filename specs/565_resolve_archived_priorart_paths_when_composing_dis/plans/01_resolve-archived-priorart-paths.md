@@ -1,7 +1,7 @@
 # Implementation Plan: Task #565
 
 - **Task**: 565 - Resolve archived prior-art paths when composing dispatch
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.8 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md
@@ -213,25 +213,28 @@ starting states:
 
 ---
 
-### Phase 1: Literal-path resolver and shared text pass in task-lookup-lib.sh [NOT STARTED]
+### Phase 1: Literal-path resolver and shared text pass in task-lookup-lib.sh [COMPLETED]
 
 **Goal**: The archive-awareness rule becomes callable on a literal path string and on free text,
 without a second copy of the rule and without touching `task_lookup_dir`.
 
 **Tasks**:
-- [ ] Re-derive the composition-surface list per ask (4): `grep -rn 'echo "${description}"'`,
+- [x] Re-derive the composition-surface list per ask (4): `grep -rn 'echo "${description}"'`,
       `grep -rn 'echo "${prompt}"'`, and `grep -rn 'specs/\${'` over
       `agent-system/extensions/*/scripts`, `*/skills`, `*/agents`. Compare against the
       "Composition surfaces" table above. If the re-derivation finds a surface the table omits,
       wire it too and say so in the phase's commit message; if it finds fewer, say which and why.
-- [ ] Add `task_lookup_resolve_path <literal_path> <repo_root>`: match
+      *(completed: re-derivation confirms the table exactly -- 2 scripts, 3 emission points; the
+      `specs/${` hits are each-task's-own-directory construction, not prior-art citation, so none
+      is a new surface)*
+- [x] Add `task_lookup_resolve_path <literal_path> <repo_root>`: match
       `^specs/(archive/)?([0-9]{3})_([^/]+)(/.*)?$` (precedent:
       `agent-system/extensions/core/scripts/check-working-tree-residue.sh:131`); on a match, pass
       `$((10#${BASH_REMATCH[2]}))` and `${BASH_REMATCH[3]}` to `task_lookup_dir`, re-attach
       `${BASH_REMATCH[4]}` verbatim, then test `[ -e "${repo_root}/${candidate}" ]` on the FULL
       reassembled path. On success print the candidate and return 0. On a regex miss OR a failed
-      existence check, print nothing and return 1 — never an echoed fallback.
-- [ ] Add `task_lookup_resolve_text <text> <repo_root>`: scan `$text` for every
+      existence check, print nothing and return 1 — never an echoed fallback. *(completed)*
+- [x] Add `task_lookup_resolve_text <text> <repo_root>`: scan `$text` for every
       `specs/(archive/)?[0-9]{3}_[^/[:space:]]+(/[^[:space:]]*)?` occurrence; for each, apply the
       candidate guard (a match is a candidate only when it is NOT immediately preceded by `/`, or
       is preceded by exactly `${repo_root}/`); call `task_lookup_resolve_path`; substitute the
@@ -239,11 +242,17 @@ without a second copy of the rule and without touching `task_lookup_dir`.
       `[UNRESOLVED PRIOR-ART PATH: not found under specs/ or specs/archive/]` immediately after
       the literal citation on failure. Print the rebuilt text. Pure bash only — `[[ =~ ]]` plus
       `${var:offset:length}` slicing, never `sed` or `awk`, and newlines preserved exactly.
-- [ ] Guard against double-annotation: skip a match already immediately followed by the marker.
-- [ ] Extend the library header's `Usage:` list with both new functions, in the same shape the
+      *(completed: the marker is appended as a single space plus the bracketed text, not glued
+      with zero separator — the trailing-segment character class is whitespace-bounded, not
+      bracket-aware, so a glued marker made a re-scan's own match run on into the marker text and
+      double-annotate; pinned by the idempotency check this phase ran)*
+- [x] Guard against double-annotation: skip a match already immediately followed by the marker.
+      *(completed)*
+- [x] Extend the library header's `Usage:` list with both new functions, in the same shape the
       four existing entries use. Do not restate the archive-normalization rule in either new
-      function's own comment; point at `task_lookup_dir` instead.
-- [ ] Leave `task_lookup_dir` byte-identical.
+      function's own comment; point at `task_lookup_dir` instead. *(completed)*
+- [x] Leave `task_lookup_dir` byte-identical. *(completed: confirmed via `git diff` showing zero
+      removed lines in the function's body)*
 
 **Timing**: 1.0 hours
 
