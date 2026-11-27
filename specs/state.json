@@ -6342,12 +6342,12 @@
     {
       "project_number": 613,
       "project_name": "session_liveness_same_process_orphan_lock",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "description": "Make session liveness distinguish a dead same-process session from a live one, so an orphaned lock stops blocking acquire forever. session_liveness() confirms liveness with kill -0 on the registry's recorded pid, but for Claude Code sessions that pid is pid_source: ancestor-claude -- the shared process. Every session ever registered from one claude process therefore carries the same pid and reads as pid-alive for as long as that process runs, regardless of whether its command finished long ago. An orphaned lock from an earlier command in the same process is thus permanently unreapable by the liveness path, and cmd_acquire's stale-overlap escalation (which aborts on liveness_reason=pid-alive) overrides the 30-minute stale-heartbeat threshold that would otherwise have recovered it. task-lock.sh's header already reasons about pid sharing, but only in the opposite direction (forbidding pid-equality self-exclusion so a foreign session is not mistaken for self); the inverse hazard, a dead same-process session reading as live, is unaddressed. Observed live: an orphaned /revise lock from a pre-/clear invocation in the same process blocked an /orchestrate task for two full cycles, where that task's plan-harvested file_scope contained the __WHOLE_TREE__ sentinel and so overlapped every held lock in the repo. Two diagnostic defects belong to the same fix rather than separate tasks: (1) task-lock.sh check N reported free while acquire refused, because the refusal came from cross-task file_scope overlap rather than the task's own lock, giving an operator a directly misleading verdict; and (2) reap's 120-minute threshold is unreachable from the orchestrator, so nothing self-heals within a run. Candidate direction for the fix, affecting scope: record a within-process discriminator alongside the pid (a session start-time or monotonic token) and make session_liveness() return pid-alive only when the entry's own heartbeat is also fresh, so a frozen heartbeat cannot be rescued by a sibling session's liveness. Ancestry, not prior coverage: closed tasks 272 (honest_session_liveness_concurrent_batches) and 81 (mechanize_task_lock_and_session_heartbeat_refresh) built the mechanism this defect is in, and closed task 310 (make_session_registry_trustworthy_contention_signal) has no discharging artifact.",
       "topic": "core-agent-system",
       "created": "2026-11-13T05:37:51Z",
-      "last_updated": "2026-11-27T17:30:00Z",
+      "last_updated": "2026-11-27T17:41:21Z",
       "audit_verdict": {
         "proposal": {
           "id": "session_liveness_same_process_orphan_lock",
@@ -6424,7 +6424,15 @@
         "degradations_count": 41
       },
       "title": "Make session liveness distinguish a dead same-process session so an orphaned lock is reapable",
-      "session_id": "sess_1795800472_5c4f06_613"
+      "session_id": "sess_1795800472_5c4f06",
+      "artifacts": [
+        {
+          "path": "specs/613_session_liveness_same_process_orphan_lock/reports/01_same-process-liveness-gap.md",
+          "type": "report",
+          "summary": "Traces the same-process pid-sharing liveness gap to three concrete code sites in task-lock.sh (session_liveness()'s overly-generous 240-min band reused by held-live/cross-task escalation at 30-min timescales, plus two raw kill -0 call sites with no time bound at all), confirms both named diagnostic defects (cmd_check's narrower scope than cmd_acquire; reap's complete absence from the /orchestrate call path), and recommends a session_id-keyed, parameterized-band fix consistent with the codebase's existing 'keyed on session_id, never on pid' precedent."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 456,

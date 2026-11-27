@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795800472_5c4f06_613",
+  "dispatch_seq": 6,
+  "findings_count": 6,
+  "next_steps": "Run /orchestrate 613 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/613_session_liveness_same_process_orphan_lock/reports/01_same-process-liveness-gap.md",
+      "summary": "Traces the same-process pid-sharing liveness gap to three concrete code sites in task-lock.sh (session_liveness()'s overly-generous 240-min band reused by held-live/cross-task escalation at 30-min timescales, plus two raw kill -0 call sites with no time bound at all), confirms both named diagnostic defects (cmd_check's narrower scope than cmd_acquire; reap's complete absence from the /orchestrate call path), and recommends a session_id-keyed, parameterized-band fix consistent with the codebase's existing 'keyed on session_id, never on pid' precedent."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "task-lock.sh's session_liveness() (agent-system/extensions/core/scripts/task-lock.sh) computes a single 'pid-alive' verdict reused across consumers with mismatched natural timescales: session-reap/session-list/session_contention() correctly want the long SESSION_REGISTRY_REAP_MIN band (240 min, proportionate to a batch orchestration session's legitimate runtime), but cmd_check's held-live and cmd_acquire's cross-task overlap escalation are gated by the much shorter TASK_LOCK_STALE_MIN (30 min) and inherit the same 240-min band anyway, letting a same-process session read as demonstrably live for up to 4 hours after its own work finished. Separately, cmd_acquire's own-task stale-override (line ~1171) and cmd_reap's pid-liveness floor (line ~1474) never call session_liveness() at all -- they run a raw kill -0 on the shared ancestor-claude pid with no time bound, so they can NEVER act against a same-process orphaned lock regardless of heartbeat age, for as long as the host claude process runs.",
+      "category": "PATTERN",
+      "source_artifact": "specs/613_session_liveness_same_process_orphan_lock/reports/01_same-process-liveness-gap.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["task-lock.sh", "session_liveness", "pid-alive", "ancestor-claude", "orphaned-lock"]
+    },
+    {
+      "content": "task-lock.sh's reap subcommand (per-task .lock sweep, TASK_LOCK_REAP_MIN=120min default) is wired into exactly one call site -- skill-refresh/SKILL.md's 'Reap Stale Task Locks' step -- and is never called from cmd_acquire/cmd_heartbeat/cmd_release/cmd_check, nor from anywhere in skill-orchestrate/SKILL.md, nor on the claude-refresh.timer hourly cadence (which only does process cleanup). An /orchestrate run has zero paths that ever invoke it; only an explicit /refresh does.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/613_session_liveness_same_process_orphan_lock/reports/01_same-process-liveness-gap.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["task-lock.sh", "reap", "skill-refresh", "orchestrate", "wiring-gap"]
+    },
+    {
+      "content": "task-lock.sh's cmd_check (task_number only) inspects ONLY that task's own .lock/holder.json and reports 'free' with no cross-task awareness at all -- it has no analogue of cmd_acquire's cross-task file_scope overlap scan or session-registry contention pass. A task with no lock of its own can report free via check while acquire for the same task refuses due to a DIFFERENT task's held lock overlapping its file_scope (e.g. a __WHOLE_TREE__ sentinel), producing a directly misleading diagnostic.",
+      "category": "PATTERN",
+      "source_artifact": "specs/613_session_liveness_same_process_orphan_lock/reports/01_same-process-liveness-gap.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["task-lock.sh", "cmd_check", "file_scope-overlap", "diagnostic-gap"]
+    }
+  ]
+}
