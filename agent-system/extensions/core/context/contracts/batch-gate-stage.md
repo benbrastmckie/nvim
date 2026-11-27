@@ -14,12 +14,14 @@ Mechanism A implements, and `context/contracts/phase-closure.md`'s no-promotion-
 carve-out for how a deferred `full` declaration stays honest.
 
 **Narrowing-invocation paths are resolved, not hardcoded.** Mechanism A's emitted directive names
-two narrowing invocations — a scoped `run-all.sh --only SUITE[,SUITE...]` and a scoped
+two always-attempted narrowing invocations — `verify-touched.sh`, invoked with THIS phase's own
+touched paths as explicit `PATH...` arguments (never with no arguments — see "Mechanism A does
+not invoke `verify-touched.sh` with no arguments" below), and a scoped
 `verify-deploy.sh --only-gate N[,M...] --skip-unchanged` — and the composer resolves each one
 across the deploy/source-store boundary before interpolating it into the directive text: the
 deployed mirror
-(`.claude/scripts/tests/run-all.sh`, `.claude/scripts/verify-deploy.sh`) is tried first, with the
-agent-system source-store path (`agent-system/extensions/core/scripts/tests/run-all.sh`,
+(`.claude/scripts/verify-touched.sh`, `.claude/scripts/verify-deploy.sh`) is tried first, with the
+agent-system source-store path (`agent-system/extensions/core/scripts/verify-touched.sh`,
 `agent-system/extensions/core/scripts/verify-deploy.sh`) as the fallback for when the composer
 runs inside the agent-system repository itself. A deploy-target repository never carries the
 source-store path, so a directive that hardcoded it unconditionally named a path that could not
@@ -27,12 +29,31 @@ resolve there. If neither candidate exists, the directive degrades to stating th
 as such rather than naming a dead path — see `orchestrate-build-dispatch.sh`'s
 `batch_gate_deferral_flag` block for the resolution logic itself.
 
-**The two narrowing invocations are not flag-symmetric.** The `verify-deploy.sh --only-gate` form
+A THIRD narrowing form is resolved the same way, but from a repository-level declaration rather
+than an existence-checked path pair: when the resolved project root declares one or more
+`verification_scope.project_gates` entries (`context/standards/repo-level-declarations.md`'s
+"The `verification_scope` Entry Schema" section), the directive names each well-formed entry —
+its `name`, `command`, and `input_corpus` — as an additional scoped discharge for the consumer
+repository's OWN project-specific gates (a Lean build, a typst sync check — anything outside the
+deploy tree's own shell suites), resolved via `verification_scope_project_gates`, never
+hardcoded into this agent system. Absent a declaration, no third form is named at all — never a
+dead form naming a command nobody declared — and the directive's unconditional NO APPLICABLE
+NARROWING FORM clause (`context/formats/plan-format.md`'s "Batch-aware deferral" subsection)
+names the sanctioned discharge for a touched path none of the (two or three) forms reaches.
+
+**Mechanism A does not invoke `verify-touched.sh` with no arguments.** `verify-touched.sh`'s own
+undeclared default derivation is the union of the working tree plus everything committed since
+its own determined base — under a multi-task batch on one shared tree, that is every sibling's
+edits too, not this phase's, which is the measured mechanism behind a branch-wide suite-count
+widening. The directive instead instructs appending THIS phase's own touched paths as explicit
+arguments, which `verify-touched.sh` documents as overriding its default derivation entirely.
+
+**The narrowing invocations are not flag-symmetric.** The `verify-deploy.sh --only-gate` form
 carries `--skip-unchanged` as the sanctioned cheap probe for re-confirming an already-green
-scoped tier; the `run-all.sh --only` form never does. `run-all.sh` does not parse
-`--skip-unchanged` at all — its argument loop ends in a catch-all unknown-argument exit — and a
-narrowed `--only` run already bypasses the `specs/.gate-lock` bracket, so it carries none of the
-mutex contention the cache fast path exists to relieve.
+scoped tier; `verify-touched.sh` never does. `verify-touched.sh` does not parse
+`--skip-unchanged` at all, and a narrowed, explicit-path run already bypasses the
+`specs/.gate-lock` bracket, so it carries none of the mutex contention the cache fast path exists
+to relieve.
 
 Each confirmed finding this stage's shared run produces is attributed to the task(s) whose own
 `modified_files` plausibly caused it. A finding attributable to no task is recorded as a

@@ -378,32 +378,32 @@ from and say so in the case's own comment -- never assert against a path the SUT
 
 ---
 
-### Phase 4: Make the three surfaces agree [NOT STARTED]
+### Phase 4: Make the three surfaces agree [COMPLETED]
 
 **Goal**: The composed directive, `context/contracts/batch-gate-stage.md`, and `plan-format.md`'s
 "Batch-aware deferral" subsection all describe the same three narrowing forms and the same
 fallback rung.
 
 **Tasks**:
-- [ ] Re-read `context/contracts/batch-gate-stage.md` immediately before editing.
-- [ ] In its "Narrowing-invocation paths are resolved, not hardcoded" section, replace the stale
+- [x] Re-read `context/contracts/batch-gate-stage.md` immediately before editing.
+- [x] In its "Narrowing-invocation paths are resolved, not hardcoded" section, replace the stale
       first form (`run-all.sh --only SUITE[,SUITE...]`) and its stale candidate paths
       (`.claude/scripts/tests/run-all.sh` / the source-store equivalent) with the
       `verify-touched.sh` pair the composer actually resolves; then state the third
       `project_gates` form and that it too is resolved from a declaration, never hardcoded.
-- [ ] Re-anchor the "The two narrowing invocations are not flag-symmetric" paragraph on
+- [x] Re-anchor the "The two narrowing invocations are not flag-symmetric" paragraph on
       `verify-touched.sh` -- which does not parse `--skip-unchanged` -- instead of
       `run-all.sh --only`, preserving the substantive asymmetry claim about the
       `--only-gate` form's cheap probe.
-- [ ] In `plan-format.md`'s "Batch-aware deferral" subsection, add the third form and the
+- [x] In `plan-format.md`'s "Batch-aware deferral" subsection, add the third form and the
       no-applicable-form rung, stated as a rung **below** `project_gates` rather than a
       replacement for it, and reconcile it with the existing "Unmappable criterion" paragraph:
       the unmappable case is a criterion no form can **express**; the new rung is a touched path
       no form **reaches**. Two distinct conditions, both never-forgiven -- say so, so a reader
       cannot read one as absorbing the other.
-- [ ] Read all three surfaces back to back and state the agreement explicitly in the phase's own
+- [x] Read all three surfaces back to back and state the agreement explicitly in the phase's own
       verification notes (which forms each names, in what order, with what fallback).
-- [ ] Record each issue and win via `issue-record.sh` as it arises.
+- [x] Record each issue and win via `issue-record.sh` as it arises.
 
 **Timing**: 1.5 hours
 

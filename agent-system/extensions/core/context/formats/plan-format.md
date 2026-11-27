@@ -632,6 +632,21 @@ the once-per-invocation batch-level stage (`context/contracts/batch-gate-stage.m
 forgiven. A phase closing under the override records, in its own verification notes, that the
 full set was deferred to the batch stage rather than independently run.
 
+**A third, declaration-resolved narrowing form**: when the resolved project root's own
+`.claude-extensions.json` declares one or more `verification_scope.project_gates` entries
+(`context/standards/repo-level-declarations.md`'s "The `verification_scope` Entry Schema"
+section), the directive additionally names each well-formed entry — its `name`, `command`, and
+`input_corpus` — as a scoped discharge for the CONSUMER repository's OWN project-specific gates
+(a Lean build, a typst sync check — anything outside the deploy tree's own shell suites),
+resolved via `verification_scope_project_gates`, never hardcoded into this agent system. An
+entry whose `accepts_paths` is `true` is named with the instruction to append this phase's own
+touched paths, the same way as `verify-touched.sh` above; one whose `accepts_paths` is `false`
+is named with the instruction to run it DETACHED under
+`context/patterns/bounded-build-waiter.md`'s bounded `kill -0` wait, trading immediacy for a
+full invocation rather than taking that choice silently. Absent a declaration (this repository's
+own state today), no third form is named at all — never a dead form naming a command nobody
+declared — and only the fallback rung below applies.
+
 **Unmappable criterion**: a phase's own declared verification criterion sometimes names a
 repository-specific check that neither narrowing invocation above can express — `verify-touched.sh`
 cannot even attempt to classify it (vanishingly rare, since its own OWED-NOT-PAID fallback already
@@ -644,6 +659,19 @@ records that direct run as the scoped discharge. An unmappable criterion is neve
 dropped, or treated as satisfied by a narrowing that does not actually reach it; the override
 narrows which invocation covers a phase's verification, it never shrinks the set of checks a
 phase's own criteria require.
+
+**No applicable narrowing form**: a DIFFERENT condition from the unmappable-criterion case above
+— that case is a criterion no form can EXPRESS; this one is a touched path no form REACHES (none
+of `verify-touched.sh`, the `verify-deploy.sh --only-gate` form, or any declared project gate's
+own `input_corpus` covers it). This is a rung BELOW the third form, not an alternative to it:
+`verify-touched.sh`'s own OWED-NOT-PAID classification already covers it, recording the path as
+owed rather than met with silence, picked up by the once-per-invocation close (the declared
+`verification_scope.closing_gate` command where one exists, `verify-deploy.sh` otherwise —
+`context/contracts/batch-gate-stage.md`'s Decisions-Settled-level resolution). The recorded
+scoped discharge in this case names which form(s) ran, over which paths, and states explicitly
+that the touched path outside all of them is deferred to that once-per-batch close — never
+waived, dropped, or treated as satisfied by a narrowing that does not actually reach it. Two
+distinct conditions, both never-forgiven: a reader must never read one as absorbing the other.
 
 This is not a fifth tier and not a weakening of the vocabulary above — exactly parallel to the
 "`--skip-slow` is never a tier" ruling two paragraphs above: narrowing *which dispatch* runs the
