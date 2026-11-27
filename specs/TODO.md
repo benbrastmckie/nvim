@@ -5061,6 +5061,7 @@ NON-GOALS. No hand-authored file under any deployed .claude/** tree; no change t
 - **Dependencies**: Task 520
 - **Research**: [565_resolve_archived_priorart_paths_when_composing_dis/reports/01_resolve-archived-priorart-paths.md]
 - **Plan**: [565_resolve_archived_priorart_paths_when_composing_dis/plans/01_resolve-archived-priorart-paths.md]
+- **Summary**: [565_resolve_archived_priorart_paths_when_composing_dis/summaries/01_resolve-archived-priorart-paths-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

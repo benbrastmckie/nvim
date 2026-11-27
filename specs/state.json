@@ -13623,6 +13623,11 @@
           "path": "specs/565_resolve_archived_priorart_paths_when_composing_dis/plans/01_resolve-archived-priorart-paths.md",
           "type": "plan",
           "summary": "5-phase plan for the literal-path archive resolver and its resolve-on-compose wiring into both dispatch composers, with measured gate baselines."
+        },
+        {
+          "path": "specs/565_resolve_archived_priorart_paths_when_composing_dis/summaries/01_resolve-archived-priorart-paths-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: archive-aware resolve-on-compose for prior-art citations, wired into both dispatch composers, backed by a new unit suite and end-to-end composer coverage, then redeployed."
         }
       ],
       "audit_verdict": {
@@ -13850,7 +13855,8 @@
       },
       "last_updated": "2026-11-27T20:10:35Z",
       "session_id": "sess_1795800472_5c4f06",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added task_lookup_resolve_path/task_lookup_resolve_text to task-lookup-lib.sh and wired resolve-on-compose into both dispatch composers (orchestrate-build-dispatch.sh, orchestrate-build-aux-dispatch.sh) so an archived task's live-path prior-art citation resolves to its specs/archive/... location, or carries an explicit [UNRESOLVED PRIOR-ART PATH: ...] marker when it cannot be resolved, at every free-text emission point. Backed by a new 13-fixture unit suite and end-to-end coverage in both composer suites; redeployed and verified byte-identical in the deployed tree."
     },
     {
       "project_number": 566,
