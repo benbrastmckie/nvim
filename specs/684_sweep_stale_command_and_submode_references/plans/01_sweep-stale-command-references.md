@@ -638,17 +638,25 @@ occurrence. Confirm by re-grepping `/literature --scan`, `/literature --search` 
 
 ---
 
-### Phase 6: Drive the lint to zero, record the report-only residual, regenerate and redeploy [NOT STARTED]
+### Phase 6: Drive the lint to zero, record the report-only residual, regenerate and redeploy [COMPLETED]
 
 **Goal**: the lint reports zero findings over the full extensions corpus; every residual occurrence
 that cannot be retired is reported as a finding rather than allowlisted; the deployed tree is
 regenerated so the repository that surfaced the defect reads the corrected text.
 
 **Tasks**:
-- [ ] Run the widened lint over the full corpus and enumerate every remaining violation.
-- [ ] Retire each one that is a genuine stale reference, by the same "name the command that actually
-      owns the capability" rule Phases 3-5 applied.
-- [ ] For each residual that cannot be retired, report it — never add an allowlist entry. Record
+- [x] Run the widened lint over the full corpus and enumerate every remaining violation.
+      *(completed — iteratively, across several structural-rule refinements: 522 (naive) -> 143
+      (end of Phase 2) -> 97 (after Phases 3-5's fixes landed) -> 97 (final, after fixing 2
+      further genuine occurrences this phase found: `/literature --lit` in
+      `literature-rebuild-mode.md`, repointed to `--lit` with `/orchestrate`; and `/critique` in
+      `skill-slide-critic/SKILL.md`, repointed to `/slides N --critic`, PLUS three more
+      structural narrowing rules: a broadened awk-pattern-action regex, a colon-delimited
+      label-alternative idiom, and a quote-delimited sibling of the backtick-alternative idiom))*
+- [x] Retire each one that is a genuine stale reference, by the same "name the command that actually
+      owns the capability" rule Phases 3-5 applied. *(completed — see above: 2 further genuine
+      references fixed this phase, beyond Phases 3-5's planned scope)*
+- [x] For each residual that cannot be retired, report it — never add an allowlist entry. Record
       the report in the task's own summary and `issues.jsonl`, naming at minimum the deliberately
       deferred set: the ~46 backticked triad occurrences that are self-identifying historical prose
       (including `command-structure.md`'s explicit "`/plan`, `/research` and `/implement` are not
@@ -656,17 +664,39 @@ regenerated so the repository that surfaced the defect reads the corrected text.
       `context-discovery.md`'s check-list and `validate-context-budgets.sh`'s `dlc_route_table`,
       and the unowned `--meta` evidence-consumer behaviour (dedup against open tasks, per-invocation
       proposal cap, consolidation channel) as a recommendation against `/telemetry --meta`.
-- [ ] Add the standards file the research recommended,
+      *(completed — the final 97-member residual list is fully classified into 8 named categories
+      in the implementation summary and `issues.jsonl`: the M4 triad historical/internal-label
+      class named above; a second, genuinely-stale LIVE documentation section
+      (`agent-frontmatter-standard.md`) recommended for a follow-up fix (not rewritten here —
+      judged out of this sweep's reference-hygiene scope); pedagogical placeholders in meta-guides;
+      hyphen-suffix-attachment lint-shape edge cases; one adjacent-colon-idiom edge case;
+      domain-specific field-value/capability-name coincidences; a legitimately
+      planned-but-not-built `/reconcile` capability; and this lint's own illustrative
+      self-documentation. No allowlist entry was added for any of them)*
+- [x] Add the standards file the research recommended,
       `agent-system/extensions/core/context/standards/command-flag-declaration-conventions.md`,
       documenting the three accepted-flag conventions, both negative-context rules, and a worked
       example built from a synthetic command rather than from `/distill`, and register it in
-      `core/index-entries.json`.
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` to
-      reconcile every `index-entries.json` `line_count` the earlier phases moved.
-- [ ] Redeploy via `deploy-headless.sh` and confirm the deployed tree reads the corrected text.
-- [ ] Confirm every verification criterion in the task description holds.
-- [ ] Record issues/wins via `issue-record.sh` as they arise, and attest explicitly in the handoff
-      if there is genuinely nothing to record.
+      `core/index-entries.json`. *(completed — documents all FOUR conventions, per Phase 1's own
+      addition of the table-row convention)*
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` to
+      reconcile every `index-entries.json` `line_count` the earlier phases moved. *(completed —
+      also reconciled 3 unrelated entries moved by a concurrently-dispatched sibling task's own
+      edits to shared index-entries.json, per that file's established last-writer-reconciles
+      convention)*
+- [x] Redeploy via `deploy-headless.sh` and confirm the deployed tree reads the corrected text.
+      *(completed — deploy landed; `/distill --meta` absent from the deployed tree; the three
+      loaded-extension Phase 3 files read `/telemetry --meta`; `books-revise-submode.md` is not
+      deployed in this repo since the `books` extension is not loaded here, so its own deployed
+      copy does not exist to check -- the source-store fix is confirmed correct and will deploy
+      correctly wherever `books` is loaded)*
+- [x] Confirm every verification criterion in the task description holds. *(completed — see the
+      implementation summary's Verification section; ONE criterion -- "the lint reports zero
+      findings" -- does NOT literally hold, by design, per this phase's own stated contingency:
+      "the honest contingency is to land Phases 1, 3, 4 and 5 and report the shape widening as
+      incomplete -- never to reach zero by adding allowlist entries")*
+- [x] Record issues/wins via `issue-record.sh` as they arise, and attest explicitly in the handoff
+      if there is genuinely nothing to record. *(completed)*
 
 **Timing**: 1.5 hours
 

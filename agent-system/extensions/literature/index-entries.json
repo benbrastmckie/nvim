@@ -52,7 +52,7 @@
         "agent-exploration"
       ],
       "summary": "Briefing+tools pattern: how agents interact with literature using Read and literature-search.sh on demand",
-      "line_count": 156,
+      "line_count": 157,
       "load_when": {
         "agents": [
           "literature-agent",

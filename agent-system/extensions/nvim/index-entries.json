@@ -510,7 +510,7 @@
         "integration"
       ],
       "summary": "WezTerm terminal integration for Neovim workflow",
-      "line_count": 283,
+      "line_count": 279,
       "load_when": {
         "agents": [],
         "task_types": [

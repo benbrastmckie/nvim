@@ -281,7 +281,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Implementation plan file format specification",
-      "line_count": 1397,
+      "line_count": 1430,
       "keywords": [
         "format",
         "plan",
@@ -1762,6 +1762,29 @@
       }
     },
     {
+      "path": "standards/command-flag-declaration-conventions.md",
+      "domain": "core",
+      "subdomain": "standards",
+      "summary": "The four positional conventions lint-dead-command-recommendations.sh's accepted-flag harvester reads, the two negative-context rules that complete the discrimination, and the false-pass-trap worked example",
+      "line_count": 115,
+      "keywords": [
+        "command-flags",
+        "argument-hint",
+        "sub-mode-dispatch",
+        "lint",
+        "dead-command"
+      ],
+      "topics": [
+        "command-validation"
+      ],
+      "load_when": {
+        "agents": [],
+        "task_types": [],
+        "commands": []
+      },
+      "on_demand": true
+    },
+    {
       "path": "standards/documentation-standards.md",
       "domain": "core",
       "subdomain": "standards",
@@ -2631,7 +2654,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Batch gate stage (Move 4): the once-per-invocation shared verify-deploy.sh gate run, with confirmation and per-task finding attribution, for a multi-task /orchestrate batch; single-task/bare-implement invariance; coexistence boundary with the conclusion stage",
-      "line_count": 645,
+      "line_count": 666,
       "keywords": [
         "batch-gate-stage",
         "move-4",
@@ -3947,7 +3970,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Repo-level hand-authored sibling keys in .claude-extensions.json: the derived_artifact_probes declaration, its fail-open guarantee, bounded execution, and why this is the first blocking staleness gate",
-      "line_count": 466,
+      "line_count": 517,
       "keywords": [
         "derived-artifact-probes",
         "staleness",

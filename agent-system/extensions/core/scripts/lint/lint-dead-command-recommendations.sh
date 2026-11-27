@@ -594,7 +594,7 @@ is_false_positive_exclusion() {
     local http_verb_re="(POST|GET|PUT|DELETE|PATCH)[[:space:]]+/${cmd}([^/A-Za-z0-9_-]|\$)"
     local html_tag_re="</?${cmd}[[:space:]/>]"
     local redirect_re='^[[:space:]]*/[A-Za-z0-9_-]+[[:space:]]+/[A-Za-z0-9_-]+[[:space:]]+[0-9]{3}[[:space:]]*$'
-    local awk_pattern_action_re='^[[:space:]]*/[A-Za-z0-9_:-]+/[[:space:]]*\{'
+    local awk_pattern_action_re='^[[:space:]]*/[^/]*/[[:space:]]*\{'
     local awk_match_op_re='~[[:space:]]*/'"$cmd"'([^/A-Za-z0-9_-]|$)'
     local html_comment_re='^[[:space:]]*<!--.*-->[[:space:]]*$'
 
@@ -625,6 +625,13 @@ is_false_positive_exclusion() {
     # every genuine reference this phase fixes (`` `/distill --meta` ``, `` `/zotero --setup` ``)
     # closes on both ends.
     [[ "$leading" == '`' && "$trailing" != '`' ]] && return 0
+    # Quote-alternative idiom: the same "X/Y" construction, but delimited by a matching pair of
+    # double- or single-quotes instead of backticks (e.g. `"proof omitted"/reference note`).
+    [[ ( "$leading" == '"' || "$leading" == "'" ) && "$trailing" != "$leading" ]] && return 0
+    # Colon-delimited label-alternative idiom: "label1:/label2:" (e.g. "allowed-tools:/mcp-
+    # servers: forbidden", "goal:/tried:/failed:") -- a sentence enumerating alternative labels,
+    # never a command reference. Both boundaries must be the colon itself, not merely non-word.
+    [[ "$leading" == ':' && "$trailing" == ':' ]] && return 0
     # awk/sed pattern-match syntax: a bare `/pattern/ { action }` line, or an awk/grep match
     # operator `~ /pattern/` -- the enclosing slashes are regex delimiters, never a command
     # reference, even though the no-second-slash rule alone cannot tell the two apart (the

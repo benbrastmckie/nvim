@@ -5,6 +5,14 @@
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  }
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ]
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/literature/context/project/literature/patterns/literature-rebuild-mode.md",
+    "agent-system/extensions/present/skills/skill-slide-critic/SKILL.md"
+  ]
 }
