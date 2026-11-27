@@ -1,7 +1,7 @@
 # Implementation Plan: Task #684
 
 - **Task**: 684 - Sweep stale command and sub-mode references
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9 hours
 - **Dependencies**: None blocking. A sibling record (deleting the memory extension) is ordered
   AFTER this one; nothing here pre-empts it.

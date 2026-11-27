@@ -13,9 +13,9 @@ next_project_number: 740
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,556,559,560,563,565,566,574,575,577,579,580,586,592,593,613,629,631,632,640,663,665,671,679,684,686,689,694,717,718,726,730,736,738 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,523,533,540,544,546,552,570,583,588,594,605,609,630,664,706,719,723,728,731,739 | 383,390,399,410,431,438,453,509,511,519,530,539,542,563,577,586,593,629,684,718,730,736,738 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,590,595,674,720,724,729 | 439,479,491,512,533,539,552,556,570,594,664,706,719,723,728 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,556,559,560,563,565,566,574,575,577,579,580,586,592,593,613,629,631,632,640,663,665,671,679,686,689,694,706,717,718,726,730,736,738 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,523,533,540,544,546,552,570,583,588,590,594,605,609,630,664,719,723,728,731,739 | 383,390,399,410,431,438,453,509,511,512,519,530,539,542,563,577,586,593,629,706,718,730,736,738 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,472,480,492,513,561,576,595,674,720,724,729 | 439,479,491,533,539,552,556,570,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,596,641,721,733 | 454,472,492,561,580,595,720,724 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,642,688,722,725,735 | 501,518,577,581,641,721,733 | core-agent-system, neovim, orchestrator, ... |
 | 6 | 536,727 | 524,725 | core-agent-system, agent-system |
@@ -58,9 +58,8 @@ next_project_number: 740
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
   └─ 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
 613 [NOT STARTED] — Make session liveness distinguish a dead same-process session...
-684 [IMPLEMENTING] — Sweep and fix stale command and sub-mode references across...
-  └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
-    └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
+706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
+  └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
 726 [PLANNED] — META TASK. Source store resolved from...
 736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
@@ -2252,7 +2251,7 @@ VERIFICATION CRITERIA THIS TASK OWNS:
 ---
 
 ### 684. Sweep and fix stale command and sub-mode references across the source store
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None

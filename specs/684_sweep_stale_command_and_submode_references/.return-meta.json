@@ -155,7 +155,5 @@
     ],
     "phases_completed": 6,
     "phases_total": 6
-  },
-  "deploy_pending": false,
-  "deploy_pending_reason": "resolved by this dispatch: deploy-headless.sh was run and landed against this dispatch's own commit; the deployed tree matches the source store and the previously-recorded staleness no longer holds"
+  }
 }
