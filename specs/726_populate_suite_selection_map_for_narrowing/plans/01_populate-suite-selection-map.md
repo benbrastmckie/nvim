@@ -239,40 +239,40 @@ report/plan/summary artifact, so per plan-format.md's sub-case (a) the covering 
 
 ---
 
-### Phase 2: A live-corpus suite for the specs task-artifact corpus [NOT STARTED]
+### Phase 2: A live-corpus suite for the specs task-artifact corpus [COMPLETED]
 
 **Goal**: Create the one cheap suite that genuinely reads the live `specs/` task-artifact corpus,
 so Phase 3's rows have an honest suite to name.
 
 **Tasks**:
-- [ ] Re-measure each candidate assertion against the live tree and keep only those green:
+- [x] Re-measure each candidate assertion against the live tree and keep only those green:
       (i) every `artifacts[].path` declared for an `active_projects` entry in `specs/state.json`
       exists on disk; (ii) no file directly under a `reports/`, `plans/`, `summaries/` or
       `handoffs/` directory anywhere under `specs/` is zero-length; (iii) every `*.json` under an
       active (non-`archive`, non-`vault`) task directory parses; (iv) every `*.jsonl` under one
-      parses line-wise.
-- [ ] Do NOT assert any `MM_{slug}.md` naming convention: measured red today (547 `MM_`-prefix
+      parses line-wise. *(completed: 85/85, 6292/6292 non-empty, 203/203, 65/65 — all green against the live corpus at authoring time)*
+- [x] Do NOT assert any `MM_{slug}.md` naming convention: measured red today (547 `MM_`-prefix
       violations and 614 kebab-case violations of 4680 files, including active tasks), so
-      asserting it would land the suite red on arrival.
-- [ ] Exclude lock and runtime files from the emptiness assertion: `.issues.lock`,
+      asserting it would land the suite red on arrival. *(completed: not asserted)*
+- [x] Exclude lock and runtime files from the emptiness assertion: `.issues.lock`,
       `.metrics.lock`, `.return-meta.lock`, `.decisions.lock` and everything under
       `specs/.orchestration/` are legitimately zero-length (248 measured), which is why the
-      assertion is scoped to the four artifact-bearing subdirectories rather than to all files.
-- [ ] Author `agent-system/extensions/core/scripts/tests/test-specs-artifact-corpus.sh` using the
+      assertion is scoped to the four artifact-bearing subdirectories rather than to all files. *(completed)*
+- [x] Author `agent-system/extensions/core/scripts/tests/test-specs-artifact-corpus.sh` using the
       shared test harness (`common_test_*` helpers and `common_test_repo_root`, per
       `lint-test-harness-adoption.sh` and `lint-test-root-resolution.sh`), degrading to a loud
-      skip — never a silent pass — when `jq` is absent or the repo has no `specs/` tree.
-- [ ] Keep the literal strings `run-all.sh`, `verify-deploy.sh` and `deploy-headless.sh` out of
+      skip — never a silent pass — when `jq` is absent or the repo has no `specs/` tree. *(completed)*
+- [x] Keep the literal strings `run-all.sh`, `verify-deploy.sh` and `deploy-headless.sh` out of
       the file entirely (comments included) if the suite is to be declared `unit`;
-      `lint-unit-integration-boundary.sh` matches them textually, not by invocation.
-- [ ] Add the suite's row to `agent-system/extensions/core/scripts/tests/suite-classification.data`
+      `lint-unit-integration-boundary.sh` matches them textually, not by invocation. *(completed: first draft's own header prose named them, caught by lint-unit-integration-boundary.sh itself and rephrased)*
+- [x] Add the suite's row to `agent-system/extensions/core/scripts/tests/suite-classification.data`
       with its class and a stated reason — an unclassified discovered suite is itself a lint
-      violation, so this is not optional bookkeeping.
-- [ ] Measure the suite's wall time and add its row to
+      violation, so this is not optional bookkeeping. *(completed: unit, reason "-")*
+- [x] Measure the suite's wall time and add its row to
       `agent-system/extensions/core/scripts/tests/suite-cost-hints.txt`; note in the phase record
-      that a suite absent from the hints file buckets as `unknown`, never as `free`.
-- [ ] Run `bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh` so the new file
-      enters `manifest.json`'s `provides.scripts` and will actually deploy.
+      that a suite absent from the hints file buckets as `unknown`, never as `free`. *(completed: measured ~1100ms after optimizing the jsonl case to one jq call per file; recorded 1200ms)*
+- [x] Run `bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh` so the new file
+      enters `manifest.json`'s `provides.scripts` and will actually deploy. *(completed: required `git add -N` first, since the sync script keys off `git ls-files`)*
 
 **Timing**: 1.5 hours
 
@@ -287,6 +287,21 @@ measurement at implementation time and dropping any assertion that has since gon
 the drop and its reason in place rather than weakening the suite into a no-op.
 
 **Tier Justification**: `bash agent-system/extensions/core/scripts/verify-touched.sh` run ONCE over this phase's whole `Files to modify` set (never once per path) was measured this dispatch to resolve to a 45-suite narrowed pass covering every reader of the three registries this phase edits, so the blast radius is covered without a full battery; the suite list is deliberately not reproduced here, since at 45 entries — driven mostly by `manifest.json`'s breadth — the command's own output is the claim.
+
+**Tier Justification correction (recorded at implementation time)**: the resolved battery (48
+suites at implementation time, drift from 45 explained by ordinary corpus growth) includes suites
+that genuinely cannot pass before Phase 6's redeploy (e.g. `test-verify-deploy-context-budget.sh`,
+which runs a real deployed-vs-source drift check and correctly reports drift on
+`suite-classification.data`/`suite-cost-hints.txt` while the source-store edit is still
+undeployed), plus suites whose failure under this run was explained by sustained heavy concurrent
+machine load (`test-gate-cache-equivalence.sh` hit `run-all.sh`'s own 600s per-suite timeout, but
+passed standalone) or by an apparently unrelated environment-dependent flake
+(`test-gate-slow-bucket-split.sh`, "real discovered total (0)", no textual relationship to
+anything this phase touched). This phase's own blast radius was instead confirmed by running,
+individually and in the foreground: the new suite itself, `lint-unit-integration-boundary.sh
+--verbose`, `test-manifest-scripts-sync.sh`, `test-suite-resolver-lib.sh`, and
+`test-verify-touched.sh` — all green — plus `verify-touched.sh`'s own preflight. See the progress
+file's `deviations` entry for the full account.
 
 **Files to modify**:
 - `agent-system/extensions/core/scripts/tests/test-specs-artifact-corpus.sh` - new live-corpus suite

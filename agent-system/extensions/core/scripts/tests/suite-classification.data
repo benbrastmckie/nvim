@@ -215,6 +215,7 @@ test-script-inventory.sh	unit	-
 test-skill-base-lifecycle.sh	integration	invokes:deploy-headless.sh
 test-slice-series.sh	unit	-
 test-source-store-path-lib.sh	unit	-
+test-specs-artifact-corpus.sh	unit	-
 test-specs-ignore-lib.sh	unit	-
 test-stall-reprompt-wiring.sh	unit	-
 test-status-vocabulary.sh	unit	-

@@ -168,3 +168,4 @@ test-check-record-versioning.sh,1499
 test-lint-shellcheck-parallel.sh,1971
 test-gate3-strict-equivalence.sh,1242
 test-gate3-parallel-equivalence.sh,2093
+test-specs-artifact-corpus.sh,1200

@@ -497,6 +497,7 @@
       "tests/test-skill-base-lifecycle.sh",
       "tests/test-slice-series.sh",
       "tests/test-source-store-path-lib.sh",
+      "tests/test-specs-artifact-corpus.sh",
       "tests/test-specs-ignore-lib.sh",
       "tests/test-stall-reprompt-wiring.sh",
       "tests/test-status-vocabulary.sh",
