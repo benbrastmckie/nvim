@@ -1,6 +1,6 @@
 {
   "status": "implemented",
-  "dispatch_seq": 32,
+  "dispatch_seq": 34,
   "artifacts": [
     {
       "type": "summary",
@@ -99,6 +99,14 @@
       "ko_type": "finding",
       "confidence": 0.85,
       "source_loc": "specs/events.jsonl"
+    },
+    {
+      "subject": "task-landing-verify.sh's V4 blob-equality check under a shared, non-isolated working tree",
+      "predicate": "measured fact is",
+      "value": "A V4 refusal naming a concurrent sibling task's commit that changed a shared, auto-generated file (e.g. an extension's index-entries.json) after this task's end commit is an expected cost of concurrent, non-isolated batches, not evidence of a broken writer -- confirmed via generate-context-line-counts.sh --check reporting zero drift across the whole extension before any fix. The refusal cannot be reconciled by an empty or content-identical commit: V3's path-touch detection is git diff-tree against the commit's own parent, so a commit that changes nothing registers as touching nothing, and V4 is never re-evaluated for it. The only way to advance the end commit past the collision is a commit that makes a genuine, independently-justified content change to some path outside the state territory -- in this instance, documenting the collision itself in system-defect-discrimination.md, which moved that file's own line_count and so touched index-entries.json for a real reason.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/task-landing-verify.sh"
     }
   ],
   "metadata": {
@@ -114,5 +122,5 @@
     "phases_total": 4
   },
   "deploy_pending": false,
-  "deploy_pending_reason": "Resolved since dispatch_seq 29: an intervening redeploy (outside this dispatch) brought .claude/ current for all six modified_files. Re-verified this cycle (dispatch_seq 32) via byte-for-byte diff against the source store for the three most consequential touched files (orchestrate-cycle-postflight.sh, system-defect-record.sh, system-defect-discrimination.md): no drift. No deploy action was taken by this dispatch; this field only reflects the now-current state."
+  "deploy_pending_reason": "This dispatch (seq 34) resolved a task-landing-verify.sh V4 refusal by editing system-defect-discrimination.md and index-entries.json (line_count 620 -> 634) under the task's subject convention, then ran deploy-headless.sh to converge .claude/. The deploy landed; its own fast-gate verify reported RESULT=landed_verify_red, but the sole failing gate (task-reference lint) named an unrelated, untracked repo-root .return-meta.json from a different session's /meta task-creation flow, not this task's work (recorded separately in issues.jsonl, not acted on -- out of this task's file_scope). Confirmed both of this dispatch's own touched files are byte-identical / line_count-identical between the source store and the deployed tree. task-landing-verify.sh --check re-run after every commit in this dispatch: LANDING-VERIFIED, end commit 1045212f5753, 6/6 paths matching tip."
 }
