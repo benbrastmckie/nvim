@@ -1,9 +1,9 @@
 {
   "status": "implemented",
-  "dispatch_seq": 35,
+  "dispatch_seq": 37,
   "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Extended lint-dead-command-recommendations.sh to flag-level validation with a widened matched shape (any backticked/quoted/commented /cmd[--flag] reference, not only Next:/Run, across *.md/*.json/*.sh), closed by structural narrowing plus four bounded exclusion lists. Retired every confirmed stale command/sub-mode reference: M1 /distill--meta to /telemetry--meta (7 occurrences), M2 /zotero--setup and /errors--fix N dead residue, M3 /literature stale flags (search/scan/task plus two further ones the widened lint surfaced: ingest, subindex), plus two more genuine finds (/literature --lit, /critique). The lint's violations fell from a naive 522 to 97 fully-classified, by-design residuals -- none allowlisted. Added a new standards file and redeployed.",
+  "summary": "Extended lint-dead-command-recommendations.sh to flag-level validation with a widened matched shape (any backticked/quoted/commented /cmd[--flag] reference, not only Next:/Run, across *.md/*.json/*.sh), closed by structural narrowing plus four bounded exclusion lists. Retired every confirmed stale command/sub-mode reference: M1 /distill--meta to /telemetry--meta (7 occurrences), M2 /zotero--setup and /errors--fix N dead residue, M3 /literature stale flags (search/scan/task plus two further ones the widened lint surfaced: ingest, subindex), plus two more genuine finds (/literature --lit, /critique). The lint's violations fell from a naive 522 to 97 fully-classified, by-design residuals -- none allowlisted. Added a new standards file and redeployed. This dispatch additionally closed the outstanding gate24 self-attribution finding (the lint's own header comment self-flagging its own illustrative example, exposed by this task's own *.sh-scanning widening) by rephrasing it in prose with no allowlist entry and no weakened matching, dropping the residual to 96, verified by the full fixture suite and a fresh successful redeploy.",
   "blockers": [],
   "artifacts": [
     {

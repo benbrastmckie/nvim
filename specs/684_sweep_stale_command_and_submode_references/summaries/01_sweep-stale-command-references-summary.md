@@ -17,7 +17,11 @@ validation, widened its matched shape from the `Next:`/`Run` recommendation line
 backticked/quoted/commented command reference across `*.md`/`*.json`/`*.sh`, and retired every
 confirmed stale command/sub-mode reference the widened lint surfaces. All six plan phases are
 `[COMPLETED]`. The lint's own findings fell from a naive 522 to 97 durable, fully-classified
-residuals — not literally zero, by design (see Verification below).
+residuals — not literally zero, by design (see Verification below). One of those 97 — the lint's
+own header comment self-flagging its own `` Next: `/X` ``/`` Run `/X` `` illustrative example,
+positively self-attributed to this task's own modified files by the orchestrator's redeploy
+checkpoint — was subsequently retired on its own merits (rephrased in prose, no allowlist entry),
+dropping the residual to 96; see Verification below.
 
 ## What Changed
 
@@ -129,7 +133,8 @@ definition file or no acceptance; all now name the capability that actually exis
   - Gate 4 (task-reference lint): caused by an untracked `.return-meta.json` at the repository
     root, left by a DIFFERENT session's `/meta` dispatch (contains `"Tasks #738 and #739..."`).
     Not this task's file; reported here, not fixed.
-  - Gate 24 (this lint): the 97-member residual, documented in full below.
+  - Gate 24 (this lint): the residual documented in full below (97 at Phase 6 landing; 96 after
+    the post-landing self-attribution fix described there).
 - `verify-touched.sh` over all Phase 4/5 touched paths: 130 passed, 1 pre-existing EXPECTED
   failure (gate5 deploy-drift, expected pre-redeploy), 0 NEW regressions.
 
@@ -175,11 +180,19 @@ definition file or no acceptance; all now name the capability that actually exis
    slash-separated list of shell verbs, `bootstrap-harvest-transcripts.sh`).
 7. **A legitimately planned-but-not-built `/reconcile` capability** (2 occurrences) —
    `book.md`/`known-gap-register.md` both explicitly frame it as "not started"/"not built here".
-8. **This lint's own illustrative self-documentation** (~12 occurrences) — the lint's header
-   comments and the standards file above discuss example command-shaped tokens
-   (`/X`, `/name`, `/plan`, `/new-path`, `/totally-fake-cmd-434`, `/distill`, `/zotero`,
+8. **This lint's own illustrative self-documentation** (~11 occurrences, after the fix below) —
+   the lint's header comments and the standards file above discuss example command-shaped tokens
+   (`/name`, `/plan`, `/new-path`, `/totally-fake-cmd-434`, `/distill`, `/zotero`,
    `/some-marker-name`) to explain the detection rules themselves; these are the rules' own
-   worked examples, not corpus content needing a fix.
+   worked examples, not corpus content needing a fix. One member of this category — the header's
+   own `` Next: `/X` ``/`` Run `/X` `` line — was closed on its merits rather than left in this
+   reported residual, because the orchestrator's redeploy checkpoint positively self-attributed
+   it to this task's own modified files (it is pre-existing text, unchanged by this task, that
+   Phase 2's own `*.sh`-scanning widening newly exposed to the lint's Layer 2a classifier, which
+   has no false-positive exclusions of its own). Fix: rephrased in prose, with no backtick-quoted
+   slash-command example, so the header no longer reproduces the exact `Next:`/`Run`-prefixed
+   anchored shape it describes. No allowlist entry was added, and the rest of this category's
+   worked examples were left untouched since they were never the blocking finding.
 
 ### Recommendation Carried Forward (per the task's own Constraints — surfaced, not built)
 

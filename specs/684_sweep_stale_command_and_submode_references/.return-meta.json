@@ -1,15 +1,15 @@
 {
   "status": "implemented",
-  "dispatch_seq": 35,
+  "dispatch_seq": 37,
   "artifacts": [
     {
       "type": "summary",
       "path": "specs/684_sweep_stale_command_and_submode_references/summaries/01_sweep-stale-command-references-summary.md",
-      "summary": "All six plan phases COMPLETED. lint-dead-command-recommendations.sh extended to flag-level validation and widened matched shape; every confirmed stale command/sub-mode reference (M1 /distill--meta, M2 /zotero--setup and /errors--fix, M3 /literature flags) fixed; the lint's violation count fell from a naive 522 to 97 fully-classified, by-design residuals (none allowlisted); deployed tree regenerated."
+      "summary": "All six plan phases COMPLETED. lint-dead-command-recommendations.sh extended to flag-level validation and widened matched shape; every confirmed stale command/sub-mode reference (M1 /distill--meta, M2 /zotero--setup and /errors--fix, M3 /literature flags) fixed; the lint's violation count fell from a naive 522 to 97 fully-classified, by-design residuals (none allowlisted). This dispatch additionally closed the outstanding gate24 self-attribution finding (the lint's own header comment self-flagging, exposed by its own *.sh-scanning widening), dropping the residual to 96; deployed tree regenerated and reads the corrected text."
     }
   ],
   "completion_data": {
-    "completion_summary": "Extended lint-dead-command-recommendations.sh to flag-level validation with a widened matched shape and four structural/exclusion layers, retired every confirmed stale command/sub-mode reference across core/literature/nvim/books/present extensions, added a new standards file documenting the flag-acceptance conventions, and redeployed. The lint's violations fell from a naive 522 to 97 fully-classified residuals, none fixed by design and none allowlisted."
+    "completion_summary": "Extended lint-dead-command-recommendations.sh to flag-level validation with a widened matched shape and four structural/exclusion layers, retired every confirmed stale command/sub-mode reference across core/literature/nvim/books/present extensions, added a new standards file documenting the flag-acceptance conventions, and redeployed. The lint's violations fell from a naive 522 to 97 fully-classified residuals, none fixed by design and none allowlisted. This dispatch additionally rephrased the lint's own header comment to close the one residual the redeploy checkpoint positively self-attributed to this task's own modified files (the comment's pre-existing 'Next: /X'/'Run /X' illustrative example, newly exposed to Layer 2a by this task's own *.sh-scanning widening), with no allowlist entry and no weakening of the matching rule, verified by direct lint re-run, the full fixture suite (35/35), the two touched-path-scoped suites, and a successful redeploy."
   },
   "modified_files": [
     "agent-system/extensions/books/context/project/books/patterns/books-revise-submode.md",
@@ -71,6 +71,19 @@
         "command-substitution",
         "function-return"
       ]
+    },
+    {
+      "content": "A reference-hygiene lint that widens its own scanned file-types to include its own source file type (e.g. adding *.sh to a scan that previously covered only *.md/*.json) can retroactively turn its own illustrative header-comment examples into corpus content it scans and flags. This is distinct from the lint's ordinary false-positive tail: it is self-inflicted by the widening itself, not by pre-existing corpus content, and a coverage-asymmetric detection layer makes it worse -- if one matching layer (e.g. an original, narrow 'Next:'/'Run'-anchored shape) was never given the same false-positive exclusions as a newer, broader layer (because 'the narrow gate never needed them'), a self-documentation example that happens to land inside the narrow layer's own anchored shape bypasses every exclusion the broader layer has. When widening a lint's own scanned scope to include its own file type, audit the lint's own header/body comments against every one of its OWN matching layers specifically, not just the newest one, before relying on 'zero findings' as the landing bar.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/684_sweep_stale_command_and_submode_references/summaries/01_sweep-stale-command-references-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "self-referential-lint",
+        "scanned-file-type-widening",
+        "coverage-asymmetric-layers",
+        "self-documentation-false-positive",
+        "lint-widening"
+      ]
     }
   ],
   "sapience_notes": [
@@ -121,6 +134,14 @@
       "ko_type": "finding",
       "confidence": 0.75,
       "source_loc": "agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md"
+    },
+    {
+      "subject": "Layer 2a of lint-dead-command-recommendations.sh had no false-positive exclusions, by design, until this task's own header comment proved that gap self-referential",
+      "value": "The lint's original Next:/Run-anchored classification path (Layer 2a) was documented as never needing the false-positive exclusions the newer widened-shape path (Layer 2b) has, on the reasoning that the Next:/Run keyword gate is narrow enough on its own. Widening the lint's scanned file types to include *.sh exposed a counter-example living inside the lint's own file: its header comment's pre-existing illustrative 'Next: /X'/'Run /X' example reproduces that exact anchored shape and is not covered by any Layer 2a exclusion, so it self-flagged on every run once *.sh entered scope. Fixed by rephrasing the comment in prose rather than adding a Layer 2a exclusion, since a single, identified exception did not justify extending the no-exclusions design to a layer architected to need none.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
     }
   ],
   "metadata": {
@@ -135,6 +156,6 @@
     "phases_completed": 6,
     "phases_total": 6
   },
-  "deploy_pending": true,
-  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
+  "deploy_pending": false,
+  "deploy_pending_reason": "resolved by this dispatch: deploy-headless.sh was run and landed against this dispatch's own commit; the deployed tree matches the source store and the previously-recorded staleness no longer holds"
 }
