@@ -1,10 +1,91 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 33,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/680_gate_cache_key_in_deployed_repos/summaries/01_gate-cache-deployed-layout-summary.md",
+      "summary": "All four plan phases COMPLETED: item (1) confirmed already-satisfied (no edit); test-deploy-baseline-lib.sh's scratch setup made layout-aware; a deployed-layout regression case (Case 26) added to test-gate-cache-lib.sh; redeployed and re-verified from both layouts."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Confirmed gate-cache-lib.sh's deployed-layout .claude/scripts/... fallback was already correct and left it unedited (an explicit Non-Goal). Fixed test-deploy-baseline-lib.sh's scratch setup to branch on agent-system/extensions presence instead of unconditionally symlinking a tree that does not exist in a deployed-only repo, and added a standing regression case (Case 26) to test-gate-cache-lib.sh pinning the fallback. Redeployed and confirmed both suites pass 0-failed from both the source store and a freshly built deployed-only consumer repo, with the SKIP-CACHED acceptance probe holding throughout."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/tests/test-deploy-baseline-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-gate-cache-lib.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To test deploy-layout-dependent fallback code (source-store vs. deployed-only consumer repo) without a real redeploy, build a scratch fixture by cp -a'ing .claude/ into a fresh empty directory and git init'ing it: this produces a genuinely agent-system-free tree that exercises the deployed-only code path directly. Re-run the recipe fresh per check rather than assuming a built scratch repo persists across phases.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/680_gate_cache_key_in_deployed_repos/summaries/01_gate-cache-deployed-layout-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["deployed-layout-fixture", "scratch-repo", "verify-deploy", "gate-cache", "deploy-headless"]
+    },
+    {
+      "content": "When adding a regression test case that asserts a fallback code path is genuinely exercised (not an accidental pass-through), include a perturbation sanity check: break the specific fallback line in a scratch COPY of the library under test (never the real file), re-run the suite, and confirm the new case fails. This is the only way to be confident the new assertion actually pins the behavior rather than trivially passing.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/680_gate_cache_key_in_deployed_repos/summaries/01_gate-cache-deployed-layout-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["perturbation-test", "regression-pin", "sanity-check", "test-authoring"]
+    },
+    {
+      "content": "gate_cache_libdir_digest (agent-system/extensions/core/scripts/lib/gate-cache-lib.sh) memoizes its result PER ROOT (not per gate id) in the global GATE_CACHE_LIBDIR_DIGEST_MEMO associative array. Any new synthetic test case computing an implementation digest must use a scratch root distinct from every other case's root in the same suite process, or the memo can silently mask the new case's own assertion.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/680_gate_cache_key_in_deployed_repos/summaries/01_gate-cache-deployed-layout-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["gate-cache-lib", "memoization", "test-isolation", "scratch-root"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "gate-cache-lib.sh deployed-layout fallback",
+      "value": "As of this task, all three genuine agent-system/extensions-path lookups in gate_cache_resolve_verify_deploy, gate_cache_resolve_ref's sh: case, and gate_cache_libdir_digest already fall back to the equivalent <root>/.claude/... path when the source-store layout is absent. The fourth agent-system/extensions occurrence (gate_cache_target_mode) is a pure source-store-vs-deployed discriminator with no fallback to add.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/lib/gate-cache-lib.sh:459,468,520,551"
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh under concurrent load",
+      "value": "This suite can exceed its own internal 600s per-suite TIMEOUT when run concurrently with many other heavy test suites on the same machine (observed twice in one dispatch, both during a multi-task /orchestrate batch). run-all.sh's own expected-failures list already accounts for this as (EXPECTED); the correct signal to check in that case is the 'N expected, 0 NEW' summary, not the raw pass/fail counts.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh"
+    },
+    {
+      "subject": "test-deploy-baseline-lib.sh pre-fix scratch setup",
+      "value": "A comment claiming the scratch-setup's repo-root resolution 'is correct whether this suite runs from the source store or from its deployed copy' was false: the unconditional ln -s of a whole agent-system/ directory silently failed (dangling symlink) in a deployed-only repo, because that directory does not exist there. The repo-root RESOLUTION was layout-independent; the SYMLINKING of it was not.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-deploy-baseline-lib.sh"
+    },
+    {
+      "subject": "verify-touched.sh / run-all.sh --only under multi-task /orchestrate contention",
+      "value": "A narrowed verify-touched.sh or run-all.sh --only invocation (even scoped to 2-4 suites) can appear to hang well past a 540s bounded kill-0 wait when a concurrently-running sibling task's full-repo sweep (hundreds of suites, --jobs auto) competes for CPU/IO on the same machine. In two observed cases, retrying the SAME bounded wait (rather than widening scope, falling back to an unbounded wait, or giving up) resolved cleanly within another ~500s both times.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "deploy-headless.sh fast-gate collateral failures",
+      "value": "deploy-headless.sh's own fast-gate verification (check-task-references.sh among them) scans the WHOLE repo outside specs/**, so an unrelated concurrent process's leftover untracked file at the repo root (e.g. a different /orchestrate conclusion-stage aux dispatch's own .return-meta.json) can trip a fast-gate FAIL that has nothing to do with the redeploying task's own changes. The deploy itself ('Resynced N extension(s)') still lands correctly in that case; only the fast-gate verdict is collateral noise.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

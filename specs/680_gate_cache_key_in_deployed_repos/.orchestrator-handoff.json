@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "dispatch_seq": 22,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 33,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a 4-phase implementation plan (3 hours) for task 680. Research established that dispatch item (1) -- the gate-cache-lib.sh .claude/ layout fallback -- already exists and already satisfies the stated SKIP-CACHED acceptance criterion, so the plan scopes real edits to the two test files only: test-deploy-baseline-lib.sh's layout-fragile scratch symlink (item 2) and a new deployed-layout regression case in test-gate-cache-lib.sh (item 3). Phase 1 records item (1) as verified-already-satisfied and captures the three pre-fix baselines; Phase 4 redeploys and closes the dual-layout acceptance bar, declaring __WHOLE_TREE__ so its deploy-headless.sh regeneration serializes against the six concurrent sibling tasks.",
+  "summary": "All four plan phases COMPLETED. Confirmed gate-cache-lib.sh's .claude/scripts/... deployed-layout fallback was already correct (item (1), an explicit Non-Goal -- no edit made). Fixed test-deploy-baseline-lib.sh's scratch setup to branch on agent-system/extensions presence instead of unconditionally symlinking a tree absent in a deployed-only repo, and added a standing regression case (Case 26) to test-gate-cache-lib.sh pinning the fallback, verified via a perturbation sanity check. Redeployed via deploy-headless.sh and confirmed both suites pass 0-failed from the source store and a freshly built deployed-only consumer repo, with the SKIP-CACHED acceptance probe holding throughout.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/680_gate_cache_key_in_deployed_repos/summaries/01_gate-cache-deployed-layout-summary.md",
+      "summary": "Implementation summary: all four phases COMPLETED, item (1) verified-already-satisfied, test-deploy-baseline-lib.sh and test-gate-cache-lib.sh fixed/extended, redeployed and re-verified from both layouts."
+    },
+    {
       "type": "plan",
       "path": "specs/680_gate_cache_key_in_deployed_repos/plans/01_gate-cache-deployed-layout.md",
-      "summary": "4-phase plan: confirm the already-present gate-cache-lib.sh fallback, fix test-deploy-baseline-lib.sh's layout-fragile scratch setup, add a deployed-layout case to test-gate-cache-lib.sh, then redeploy and verify both suites from both layouts."
+      "summary": "All four phases marked [COMPLETED] with task-level completion annotations and recorded deviations."
     }
   ]
 }
