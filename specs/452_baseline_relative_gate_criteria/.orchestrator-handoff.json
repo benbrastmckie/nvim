@@ -1,9 +1,9 @@
 {
   "status": "implemented",
-  "dispatch_seq": 27,
+  "dispatch_seq": 30,
   "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Added the new ### Baseline-relative criteria for a gate that is not green at the starting commit subsection to plan-format.md (Phase 1), echoed it in rules/plan-format-enforcement.md (Phase 2), propagated it to planner-agent.md step 8 (Phase 3), and pointed lean/rules/plan-compliance.md at it for the Lean aggregator case (Phase 4). Enforcement ruled advisory prose only; validate-artifact.sh and its test remain deliberately untouched. Phase 5 redeployed via deploy-headless.sh, confirmed all four edited files byte-identical to the deployed tree, ran the scoped touched-path check and the repo-wide task-reference lint (exit 0), and pinned all four acceptance fixtures by prose read-through. Residual FAILs observed during verification (doc-lint's commands/task.md drift; verify-touched.sh's two NEW-labeled failing suites) were confirmed via git status/git log to be concurrent sibling tasks 618/551's own in-flight edits, not this task's regression.",
+  "summary": "All 5 plan phases remain COMPLETED from the prior dispatch. This re-dispatch (seq 30) resolved the postflight completion-deploy gate's exit-6 refusal (deploy stale) left by the prior dispatch: committed a scoped index-entries.json fix (its line_count for a sibling task's doc had drifted and was never committed, though the file itself is in task 452's own declared file_scope), re-ran deploy-headless.sh, and committed the re-synced .claude-extensions.json (a shared global ledger, omitting --task since it is outside any single task's declared file_scope). deploy_freshness_status now reports FRESH for both core and lean. verify-touched.sh's full run (97+98 suites) reports 0 NEW failures. The repo-wide task-reference lint's one remaining finding is an unrelated, already-documented open residue finding (a bare root .return-meta.json from an unrelated /meta dispatch, named in context/standards/working-tree-residue-disposition.md's own table) -- not a regression from this task, and deliberately not fixed here per that record's own scope discipline.",
   "blockers": [],
   "artifacts": [
     {
@@ -14,7 +14,12 @@
     {
       "type": "summary",
       "path": "specs/452_baseline_relative_gate_criteria/summaries/01_baseline-relative-gate-criteria-summary.md",
-      "summary": "Added the baseline-relative verification-criterion rule to plan-format.md and propagated it to three pointer sites; enforcement ruled advisory prose only; all five phases completed and deployed."
+      "summary": "Added the baseline-relative verification-criterion rule to plan-format.md and propagated it to three pointer sites; enforcement ruled advisory prose only; all five phases completed and deployed; re-dispatch resolved the subsequent deploy-staleness refusal."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/452_baseline_relative_gate_criteria/handoffs/phase-5-handoff-20261127T010025Z.md",
+      "summary": "Deploy-convergence follow-up handoff detailing the index-entries.json and .claude-extensions.json re-sync commits and the re-verification results."
     }
   ]
 }

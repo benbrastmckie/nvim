@@ -1,15 +1,20 @@
 {
   "status": "implemented",
-  "dispatch_seq": 27,
+  "dispatch_seq": 30,
   "artifacts": [
     {
       "type": "summary",
       "path": "specs/452_baseline_relative_gate_criteria/summaries/01_baseline-relative-gate-criteria-summary.md",
-      "summary": "Added the baseline-relative verification-criterion rule to plan-format.md and propagated it to three pointer sites; enforcement ruled advisory prose only; all five phases completed and deployed."
+      "summary": "Added the baseline-relative verification-criterion rule to plan-format.md and propagated it to three pointer sites; enforcement ruled advisory prose only; all five phases completed and deployed. Re-dispatch (seq 30) resolved the prior deploy-staleness refusal via a scoped index-entries.json follow-up commit and a re-synced .claude-extensions.json."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/452_baseline_relative_gate_criteria/handoffs/phase-5-handoff-20261127T010025Z.md",
+      "summary": "Deploy-convergence follow-up handoff: index-entries.json and .claude-extensions.json re-sync, deploy_freshness_status now FRESH for core/lean, 0 NEW failures from verify-touched.sh."
     }
   ],
   "completion_data": {
-    "completion_summary": "Added a new ### subsection to plan-format.md stating when a phase's verification criterion over a repo-wide gate must be phrased baseline-relative rather than absolute, and propagated a pointer to it in the plan-format enforcement checklist, the planner agent's own contract, and the Lean plan-compliance rule. All five phases completed, enforcement ruled advisory prose only, and the source-store edits were deployed and confirmed byte-identical to the deployed tree."
+    "completion_summary": "Added a new ### subsection to plan-format.md stating when a phase's verification criterion over a repo-wide gate must be phrased baseline-relative rather than absolute, and propagated a pointer to it in the plan-format enforcement checklist, the planner agent's own contract, and the Lean plan-compliance rule. All five phases completed, enforcement ruled advisory prose only, and the source-store edits were deployed and confirmed byte-identical to the deployed tree. A re-dispatch (seq 30) resolved the prior postflight completion-deploy gate refusal (exit 6, deploy stale) by landing a scoped follow-up commit of index-entries.json's drifted line_count and re-running deploy-headless.sh to re-sync .claude-extensions.json's core/lean source_git_head, both re-staled by intervening sibling commits since the original phase-5 redeploy; deploy_freshness_status now reports FRESH for both extensions."
   },
   "modified_files": [
     "agent-system/extensions/core/context/formats/plan-format.md",
@@ -17,37 +22,62 @@
     "agent-system/extensions/core/rules/plan-format-enforcement.md",
     "agent-system/extensions/core/agents/planner-agent.md",
     "agent-system/extensions/lean/rules/plan-compliance.md",
+    ".claude-extensions.json",
     "__WHOLE_TREE__"
   ],
   "memory_candidates": [
     {
-      "content": "When a markdown file under agent-system/extensions/core/context/ (or any file tracked in an extension's index-entries.json with a line_count field) grows or shrinks by editing, its index-entries.json line_count entry stales and the doc-lint gate (Rule R) FAILs until regenerated. Fix with: REPO_ROOT=\"$(pwd)\" bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write run from the repo root. The script's default deploy-root-guard refuses to run from inside the source-store scripts/ directory, but a deliberate source-store invocation via the REPO_ROOT override is explicitly supported for exactly this case.",
-      "category": "TECHNIQUE",
+      "content": "git-commit-scoped.sh's --task <N> opt-in containment check (V10) drops any pathspec not literally contained in task N's own declared specs/state.json file_scope, even when the task's plan declares __WHOLE_TREE__ in a phase's own 'Files to modify' -- that sentinel is not treated as a wildcard by this script's containment predicate. For a shared global ledger file that is legitimately touched by a redeploy but never any single task's own file_scope (e.g. root .claude-extensions.json), the correct call is to omit --task entirely (the containment check is --task opt-in only) rather than widen the task's declared file_scope or force the commit.",
+      "category": "PATTERN",
       "source_artifact": "specs/452_baseline_relative_gate_criteria/summaries/01_baseline-relative-gate-criteria-summary.md",
       "confidence": 0.9,
       "suggested_keywords": [
-        "index-entries.json",
-        "line_count",
-        "doc-lint",
-        "generate-context-line-counts.sh",
-        "REPO_ROOT"
+        "git-commit-scoped.sh",
+        "--task containment",
+        "file_scope",
+        ".claude-extensions.json",
+        "V10"
       ]
     },
     {
-      "content": "verify-touched.sh (no arguments) derives its touched-path set from the whole shared working tree's git diff/working-tree state, not only from paths an invoker names. In a multi-task /orchestrate batch sharing one working tree, this means it will surface concurrent sibling tasks' own uncommitted in-flight edits as failing suites. Before treating such a failure as a regression, cross-reference the failing suite's exercised files against git status --short and the dispatch's declared Territory concurrent_siblings file_scope lists to confirm sibling attribution.",
-      "category": "PATTERN",
+      "content": "deploy-freshness-lib.sh's deploy_freshness_status compares .claude-extensions.json's recorded source_git_head for an extension against `git log -1 --format=%H -- agent-system/extensions/<name>` at the CURRENT HEAD -- so it goes STALE again on every commit any task (including a sibling) makes under that extension's source tree, not just the dispatching task's own commits. In a multi-task /orchestrate batch, this makes update-task-status.sh postflight's exit-6 completion-deploy refusal a recurring race rather than a one-shot condition; a single redeploy only resolves staleness as of that moment's HEAD.",
+      "category": "INSIGHT",
       "source_artifact": "specs/452_baseline_relative_gate_criteria/summaries/01_baseline-relative-gate-criteria-summary.md",
       "confidence": 0.85,
       "suggested_keywords": [
-        "verify-touched.sh",
+        "deploy-freshness-lib.sh",
+        "source_git_head",
+        "exit 6",
         "multi-task batch",
-        "sibling drift",
-        "territory",
-        "concurrent edits"
+        "redeploy race"
       ]
     }
   ],
   "sapience_notes": [
+    {
+      "subject": "git-commit-scoped.sh --task <N> containment check (V10)",
+      "value": "Drops any pathspec not literally in task N's declared specs/state.json file_scope, even when the task's own plan phase names __WHOLE_TREE__ under Files to modify -- that sentinel string is not a wildcard to this check. A shared global file never declared in any task's own file_scope (e.g. root .claude-extensions.json) must be committed WITHOUT --task, since the check is opt-in only when --task is passed.",
+      "predicate": "measured behavior is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-scoped.sh"
+    },
+    {
+      "subject": "deploy_freshness_status (core/lean extensions)",
+      "value": "Recomputes `git log -1 --format=%H -- agent-system/extensions/<name>` against CURRENT HEAD each call, so any task's commit under that extension's tree (including a sibling's, unrelated to the dispatching task) re-stales .claude-extensions.json's recorded source_git_head. In a multi-task batch this makes the postflight completion-deploy gate's exit-6 refusal a recurring race, not a one-shot fix -- a redeploy only resolves staleness as of that moment's HEAD.",
+      "predicate": "measured behavior is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/deploy-freshness-lib.sh"
+    },
+    {
+      "subject": "Repo-root untracked .return-meta.json residue",
+      "value": "A /meta prompt-mode (mode_target: global) task-creation dispatch has no task directory of its own to write its Stage 7 return-meta.json into, so it lands at the repository root instead, where it trips the repo-wide task-reference lint. Confirmed still live (content citing tasks #738/#739, commit a838ced44 already landed its real deliverables). Already recorded as an open, unattributed finding in context/standards/working-tree-residue-disposition.md's own table -- correctly left as another task's follow-up rather than fixed speculatively here.",
+      "predicate": "correction is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "context/standards/working-tree-residue-disposition.md"
+    },
     {
       "subject": "generate-context-line-counts.sh",
       "value": "Refuses to run from the source-store scripts/ directory by default (deploy-root-guard fires, citing a bogus repo root), but supports a deliberate source-store invocation via REPO_ROOT=\"$(pwd)\" bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write run from the repo root -- it writes the SOURCE index-entries.json files, never the deployed copy, by design.",
@@ -55,30 +85,6 @@
       "ko_type": "fact",
       "confidence": 0.9,
       "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
-    },
-    {
-      "subject": "Editing a line-count-tracked context/formats markdown file",
-      "value": "Adding or removing lines in a file with an index-entries.json line_count entry (e.g. plan-format.md) immediately stales that entry and causes the doc-lint gate's Rule R to FAIL until generate-context-line-counts.sh --write regenerates it -- an edit-time side effect easy to miss since the failure surfaces as an unrelated-looking 'line_count mismatch' error.",
-      "predicate": "non-obvious constraint is",
-      "ko_type": "insight",
-      "confidence": 0.85,
-      "source_loc": "agent-system/extensions/core/index-entries.json"
-    },
-    {
-      "subject": "deploy-headless.sh",
-      "value": "Can report RESULT=landed_verify_red: the whole-tree deploy itself succeeds (files are copied/regenerated correctly) even when its internal post-deploy verification battery reports a FAIL. The two outcomes (deploy landed vs. verify battery green) are reported separately, so a red verify after a deploy does not imply the deploy failed to land.",
-      "predicate": "measured behavior is",
-      "ko_type": "fact",
-      "confidence": 0.85,
-      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
-    },
-    {
-      "subject": "gate-registry.data's input_corpus field",
-      "value": "Is fully populated for all 31 registered gates with a real grammar (e.g. gate 4 declares @repo,!specs/**), contrary to a prior research characterization that read as though it were empty. It is declared-but-unconsumed in a different sense: populated and queryable, but not yet resolved or consumed by any caller (per scripts/lib/gate-registry-lib.sh:57-59). This distinction mattered for correctly grounding an advisory-only enforcement ruling rather than an incorrect one.",
-      "predicate": "correction is",
-      "ko_type": "insight",
-      "confidence": 0.8,
-      "source_loc": "agent-system/extensions/core/scripts/lib/gate-registry-lib.sh:57-59"
     },
     {
       "subject": "Baseline-relative verification-criterion rule enforcement",
@@ -111,7 +117,5 @@
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/index-entries.json"
-  ],
-  "deploy_pending": true,
-  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
+  ]
 }

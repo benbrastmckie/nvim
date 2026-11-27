@@ -38,6 +38,14 @@ deployed and verified byte-identical to the deployed tree.
 - `agent-system/extensions/lean/rules/plan-compliance.md` — added one pointer bullet to
   `## Related Context` for the Lean-domain multi-check aggregator case.
 - Regenerated deployed `.claude/` tree (whole-tree deploy artifact, gitignored).
+- Re-dispatch (seq 30), after a prior postflight attempt refused completion (exit 6, deploy
+  stale): landed a scoped follow-up commit correcting `index-entries.json`'s stale `line_count`
+  for `standards/orchestrator-runtime-files.md` (unrelated file, sibling task 618's own doc; the
+  entry had drifted during an earlier phase-5 regeneration and was never committed), re-ran
+  `deploy-headless.sh` to re-sync `.claude-extensions.json`'s `core`/`lean` `source_git_head`
+  after intervening sibling commits had re-staled it, and committed `.claude-extensions.json`
+  (global ledger, outside any single task's own `file_scope`, matching the precedent set by
+  task 709's own prior sync commits).
 
 ## Decisions
 
@@ -64,6 +72,12 @@ deployed and verified byte-identical to the deployed tree.
 - Files verified: Yes — all four edited source-store files are byte-identical to their deployed
   `.claude/` counterparts; `check-task-references.sh --quiet` exits 0 repo-wide
   (baseline-unchanged at 0); `validate-artifact.sh`/its test confirmed untouched
+- Re-dispatch (seq 30) re-verification: `deploy_freshness_status` for `core` and `lean` both
+  report FRESH after the re-sync commits above; `verify-touched.sh`'s full run (97+98 suites
+  across two passes) reports 0 NEW failures (1 expected/pre-existing timeout on
+  `test-gate-cache-equivalence.sh` under concurrent batch load, 2 skips attributable to sibling
+  in-flight edits); the repo-wide task-reference lint's one finding is the unrelated root
+  `.return-meta.json` residue named under Follow-ups, not a regression from this task
 
 ## Impacts
 
@@ -75,8 +89,12 @@ deployed and verified byte-identical to the deployed tree.
 
 ## Follow-ups
 
-- None. (`validate-artifact.sh` mechanization and a `## Verification Tiers` subsection index were
-  both explicitly out of scope per the plan's Reasoned Exclusions and Non-Goals.)
+- `validate-artifact.sh` mechanization and a `## Verification Tiers` subsection index were both
+  explicitly out of scope per the plan's Reasoned Exclusions and Non-Goals.
+- Not fixed here (another task's own named open finding, not this task's scope): a bare,
+  untracked `.return-meta.json` at the repository root (an orphaned `/meta` task-creation scratch
+  file, commit `a838ced44`) trips the repo-wide task-reference lint. Already recorded as an open,
+  unattributed finding in `context/standards/working-tree-residue-disposition.md`'s own table.
 
 ## References
 
