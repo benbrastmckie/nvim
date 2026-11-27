@@ -2227,6 +2227,101 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture (1), candidate #998: the newly-exempt case -- a transport death after the agent's own
+# early-metadata write landed. A present, in-window .return-meta.json (status=in_progress,
+# matching dispatch_seq), no handoff, --transport-error true, --phase plan, no commit inside the
+# dispatch window. decline_reason resolves to STATUS_IN_PROGRESS with neither stall nor strand
+# corroboration, so rd_transport_recoverable=true and the widened condition exempts the cycle.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture 998: transport death after early-metadata write, no corroboration -> infra-exempt"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/998_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 998, "project_name": "candidate", "task_type": "meta", "status": "planning", "description": "candidate #998 -- transport death after early-metadata write, no corroboration", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/998_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+window_start=$(now_ts)
+cat > "$WORKDIR/specs/998_candidate/.return-meta.json" <<EOF
+{"status": "in_progress", "dispatch_seq": 1}
+EOF
+run_sut specs/998_candidate --session sess_998 --phase plan --task-type meta \
+  --agent planner-agent --loop-guard-file specs/998_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" --transport-error true 998
+
+if [ "$(jqf '.infra_exempt_cycle')" = "true" ] && [ "$(jqf '.verdict')" = "defer" ] && [ "$(jqf '.halt')" = "false" ]; then
+  common_test_pass "fixture 998: transport death after early-metadata write, no corroboration -> infra_exempt_cycle=true verdict=defer halt=false"
+else
+  common_test_fail "fixture 998: expected infra_exempt_cycle=true verdict=defer halt=false, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture (2), candidate #999: Hard Constraint #2 regression pin -- byte-identical to fixture 998
+# except --transport-error is omitted (defaults false). transport_error stays the outer AND term
+# unweakened, so status=in_progress alone (without transport-error evidence) must stay charged.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture 999: status=in_progress without transport-error evidence stays charged (Hard Constraint #2)"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/999_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 999, "project_name": "candidate", "task_type": "meta", "status": "planning", "description": "candidate #999 -- status=in_progress with no transport-error evidence", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/999_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+window_start=$(now_ts)
+cat > "$WORKDIR/specs/999_candidate/.return-meta.json" <<EOF
+{"status": "in_progress", "dispatch_seq": 1}
+EOF
+run_sut specs/999_candidate --session sess_999 --phase plan --task-type meta \
+  --agent planner-agent --loop-guard-file specs/999_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" 999
+
+if [ "$(jqf '.infra_exempt_cycle')" = "false" ] && [ "$(jqf '.verdict')" = "failed" ]; then
+  common_test_pass "fixture 999: status=in_progress with no transport-error evidence stays infra_exempt_cycle=false verdict=failed"
+else
+  common_test_fail "fixture 999: expected infra_exempt_cycle=false verdict=failed, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture (3), candidate #1000: the resume-and-finish boundary pin -- fixture 998's shape plus a
+# real commit touching the fixture task directory landed inside the dispatch window, so
+# rd_stall_corroborated computes true. This must stay charged (verdict=failed) with
+# stall_suspected=true, never routed into the new infra-exempt disjunct.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture 1000: a corroborated stall keeps verdict=failed and stall_suspected=true, never infra-exempt"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1000_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1000, "project_name": "candidate", "task_type": "meta", "status": "planning", "description": "candidate #1000 -- transport death after early-metadata write, corroborated stall", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/1000_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+window_start=$(now_ts)
+cat > "$WORKDIR/specs/1000_candidate/.return-meta.json" <<EOF
+{"status": "in_progress", "dispatch_seq": 1}
+EOF
+echo "progress" > "$WORKDIR/specs/1000_candidate/note.txt"
+( cd "$WORKDIR" && git add specs/1000_candidate/note.txt >/dev/null 2>&1 && git commit -q -m "in-window progress commit" >/dev/null 2>&1 )
+run_sut specs/1000_candidate --session sess_1000 --phase plan --task-type meta \
+  --agent planner-agent --loop-guard-file specs/1000_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" --transport-error true 1000
+
+if [ "$(jqf '.infra_exempt_cycle')" = "false" ] && [ "$(jqf '.verdict')" = "failed" ] && [ "$(jqf '.stall_suspected')" = "true" ]; then
+  common_test_pass "fixture 1000: corroborated stall stays infra_exempt_cycle=false verdict=failed stall_suspected=true"
+else
+  common_test_fail "fixture 1000: expected infra_exempt_cycle=false verdict=failed stall_suspected=true, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # WORK (k): --hard invokes orchestrate-churn.sh (three consecutive zero-progress partials on one
 # blocker target reach the three-strikes threshold and request a divergence audit); a base-mode
 # run never invokes it at all.

@@ -221,34 +221,34 @@ rather than silently absorbing it.
 
 ---
 
-### Phase 2: Pin the new behavior and both boundaries with three fixtures [NOT STARTED]
+### Phase 2: Pin the new behavior and both boundaries with three fixtures [COMPLETED]
 
 **Goal**: the suite distinguishes the newly-exempt case from the two cases that must stay charged,
 so a future edit cannot silently re-break or over-widen the exemption.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh`
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh` *(completed)*
       lines ~2196-2240 immediately before editing, and re-read the fixture-numbering convention in
       its header (synthetic "candidate #N", never "task N").
-- [ ] Add fixture (1) — the newly-exempt shape, modelled on the existing fixture 706 block but with
+- [x] Add fixture (1) — the newly-exempt shape, modelled on the existing fixture 706 block but with *(completed)*
       a **present, in-window** `.return-meta.json` carrying `{"status": "in_progress"}` and a
       matching `dispatch_seq`, no handoff, `--transport-error true`, `--phase plan`, no commit
       inside the dispatch window. Assert `.infra_exempt_cycle == "true"`, `.verdict == "defer"`,
       and `.halt == "false"`.
-- [ ] Add fixture (2) — the Hard Constraint #2 regression pin: byte-identical to fixture (1) except
+- [x] Add fixture (2) — the Hard Constraint #2 regression pin: byte-identical to fixture (1) except *(completed)*
       `--transport-error` is omitted (or passed `false`). Assert `.infra_exempt_cycle == "false"`
       and `.verdict == "failed"`.
-- [ ] Add fixture (3) — the resume-and-finish boundary pin: fixture (1)'s shape plus a real commit
+- [x] Add fixture (3) — the resume-and-finish boundary pin: fixture (1)'s shape plus a real commit *(completed)*
       touching the fixture task directory landed inside the dispatch window, so
       `rd_stall_corroborated` computes `true`. Assert `.infra_exempt_cycle == "false"`,
       `.verdict == "failed"`, and that `.stall_suspected == "true"` so the separate reprompt relay
       stays eligible.
-- [ ] Use distinct synthetic fixture numbers not already present in the suite (check with
+- [x] Use distinct synthetic fixture numbers not already present in the suite (check with *(completed)*
       `grep -o 'specs/[0-9]\+_candidate' | sort -u` before choosing).
-- [ ] Make every edit to the suite file before running it — the suite asserts the real source-store
+- [x] Make every edit to the suite file before running it — the suite asserts the real source-store *(completed)*
       `orchestrate-cycle-postflight.sh` is byte-identical before and after its own run, and editing
       during a run is the one way to trip that invariant spuriously.
-- [ ] Record issues/wins via `issue-record.sh` as they arise.
+- [x] Record issues/wins via `issue-record.sh` as they arise. *(completed)*
 
 **Timing**: 1 hour
 
