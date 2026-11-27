@@ -456,7 +456,7 @@ in the file's established house style of explaining *why*.
 
 ---
 
-### Phase 6: The Detection Mechanism, Advisory [NOT STARTED]
+### Phase 6: The Detection Mechanism, Advisory [COMPLETED]
 
 **Goal**: Every working-tree entry is attributable to a class in the disposition table by a cheap
 check, and anything unattributed is reported by name — so a genuine piece of uncommitted work, or
@@ -464,33 +464,49 @@ a brand-new residue class, surfaces by subtraction rather than by a human scanni
 mixed entries.
 
 **Tasks**:
-- [ ] Write `agent-system/extensions/core/scripts/check-working-tree-residue.sh`: read
+- [x] Write `agent-system/extensions/core/scripts/check-working-tree-residue.sh`: read
       `git status --porcelain`, classify every entry against the disposition table, and print a
       per-class tally plus every unattributed entry by name. Exit 0 always on a successful run
       (advisory); reserve a nonzero exit for its own internal failure, never for a finding, and say
-      so in the header.
-- [ ] Implement the classifier as a table of path-shape rules, each naming its class and its
+      so in the header. *(completed: PROJECT_ROOT resolved via `git rev-parse --show-toplevel`
+      from the script's own directory rather than `common.sh`'s fixed-deploy-depth
+      `common_repo_root`, which resolves incorrectly at the deeper source-store invocation depth)*
+- [x] Implement the classifier as a table of path-shape rules, each naming its class and its
       expected disposition: an ignored class appearing at all is itself a finding (the pattern
       should have hidden it); a durable-tracked store churning is expected and not flagged; a
       Class 1/2/B residue entry appearing at all is a finding, since the Phase 1-3 fixes mean it
       should never reach an unstaged `git status`; an in-flight task directory (one whose
       `specs/state.json` status is not terminal) is attributed as in-flight, not as residue — the
-      distinction this plan's own census had to draw by hand.
-- [ ] Add a `--quiet` mode printing only the summary verdict line and the unattributed entries,
-      for the cycle-boundary call site.
-- [ ] Register the script in `agent-system/extensions/core/manifest.json`'s `provides.scripts`
-      array, and its test suite under the same array's `tests/` entries.
-- [ ] Wire it as a second advisory at the cycle boundary in
+      distinction this plan's own census had to draw by hand. *(completed; verified live against
+      the real tree: attributes class-1 (18, pre-dating the Phase 1 fix's deploy), class-2 (4),
+      class-b (1), in-flight (5), durable-tracked-store (9), with 2 genuinely unattributed
+      entries left over (this task's own two new uncommitted files) -- an "ignored class
+      appearing at all" case is structurally unreachable through plain `git status --porcelain`,
+      since an ignored path never surfaces there at all; that regression is already covered by
+      `check-runtime-file-tracking.sh`'s own Check A/B, not duplicated here)*
+- [x] Add a `--quiet` mode printing only the summary verdict line and the unattributed entries,
+      for the cycle-boundary call site. *(completed)*
+- [x] Register the script in `agent-system/extensions/core/manifest.json`'s `provides.scripts`
+      array, and its test suite under the same array's `tests/` entries. *(completed;
+      `test-script-inventory.sh` 32/0)*
+- [x] Wire it as a second advisory at the cycle boundary in
       `agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh`, following that
       file's own existing "advisory batch lint: every verdict" idiom exactly: capture output,
-      print to stderr, never act on the exit code.
-- [ ] Write `agent-system/extensions/core/scripts/tests/test-check-working-tree-residue.sh`
+      print to stderr, never act on the exit code. *(completed; guarded on `[ -f
+      "$RESIDUE_SCRIPT" ]` so a fixture sandbox that never copies the script in is unaffected --
+      verified: `test-orchestrate-conclusion-roadmap.sh` still 38/0)*
+- [x] Write `agent-system/extensions/core/scripts/tests/test-check-working-tree-residue.sh`
       covering: an entry of each class attributed correctly; an unattributed entry reported by
       name; an in-flight task directory not reported as residue; a clean tree reporting PASS; and
-      a no-side-effects case proving the script writes nothing.
-- [ ] Record, in the script's header, that `suite-selection-map.data` does not yet map it (its
-      `suite_selection_select` result is `__FULL_SWEEP__`) and that registering the mapping belongs
-      to open task 726, whose declared `file_scope` owns that file this cycle.
+      a no-side-effects case proving the script writes nothing. *(completed: 12/0. Caught and
+      fixed a real bug this way: under this bash version, `${#ARR[@]}` on a `declare -a ARR`
+      that never received an element raises "unbound variable" under `set -u` -- fixed by
+      initializing both arrays with an explicit `=()`.)*
+- [x] Record, in the script's header, that `suite-selection-map.data` does not yet map it (its
+      `suite_selection_select` result is `__FULL_SWEEP__`) and that registering the mapping
+      belongs to the task that owns that file this cycle. *(completed; the deliverable's own
+      header deliberately omits the task number per `rules/no-task-references-in-deliverables.md`
+      -- the owning task is named only here, in this plan.)*
 
 **Timing**: 2 hours
 

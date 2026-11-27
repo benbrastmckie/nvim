@@ -292,6 +292,20 @@ lint_output="$(bash "$LINT_SCRIPT" 2>&1)" || lint_rc=$?
 echo "[orchestrate-conclusion-roadmap] advisory lint exit=${lint_rc} (never acted on)" >&2
 printf '%s\n' "$lint_output" >&2
 
+# ─── Second advisory: working-tree residue classifier, every verdict ──────────────────────────
+# Same "capture output, print to stderr, never act on the exit code" idiom as the lint above.
+# This script's own exit is always 0 on a successful run (advisory); a nonzero exit here means
+# the CHECK itself failed to run, never that it found something. See
+# context/standards/working-tree-residue-disposition.md for the detection mechanism's advisory
+# posture and its named promotion criterion.
+RESIDUE_SCRIPT="${SCRIPT_DIR}/check-working-tree-residue.sh"
+if [ -f "$RESIDUE_SCRIPT" ]; then
+  residue_rc=0
+  residue_output="$(bash "$RESIDUE_SCRIPT" --quiet 2>&1)" || residue_rc=$?
+  echo "[orchestrate-conclusion-roadmap] advisory working-tree-residue check exit=${residue_rc} (never acted on)" >&2
+  printf '%s\n' "$residue_output" >&2
+fi
+
 # ─── Pending marker: this script's last action, skipped entirely under --dry-run ───────────────
 if [ "$dry_run" != "true" ]; then
   marker_path="$(runtime_conclusion_pending_marker_path "$SPECS_DIR" "$session_id")"

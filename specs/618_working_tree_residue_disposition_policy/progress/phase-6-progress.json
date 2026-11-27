@@ -1,0 +1,22 @@
+{
+  "phase": 6,
+  "phase_name": "The Detection Mechanism, Advisory",
+  "started_at": "2026-11-26T02:45:00Z",
+  "last_updated": "2026-11-26T03:50:00Z",
+  "objectives": [
+    {"id": 1, "description": "Write check-working-tree-residue.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/check-working-tree-residue.sh"]},
+    {"id": 2, "description": "Implement per-class classifier", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/check-working-tree-residue.sh"]},
+    {"id": 3, "description": "Add --quiet mode", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/check-working-tree-residue.sh"]},
+    {"id": 4, "description": "Register in manifest.json", "status": "done", "files_touched": ["agent-system/extensions/core/manifest.json"]},
+    {"id": 5, "description": "Wire second advisory call in orchestrate-conclusion-roadmap.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh"]},
+    {"id": 6, "description": "Write test-check-working-tree-residue.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-check-working-tree-residue.sh"]},
+    {"id": 7, "description": "Record suite-selection-map.data deferral in header", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/check-working-tree-residue.sh"]}
+  ],
+  "current_objective": 7,
+  "approaches_tried": [
+    {"approach": "Resolved PROJECT_ROOT via scripts/lib/common.sh's common_repo_root (fixed deploy-depth convention, matching check-runtime-file-tracking.sh's sibling pattern)", "result": "failed", "reason": "common_repo_root is NOT git-aware -- it is a pure fixed-depth `cd ../..` walk assuming the deployed .claude/scripts/ depth. Run from the deeper source-store path (agent-system/extensions/core/scripts/), it resolved to a bogus root. Switched to `git rev-parse --show-toplevel`, which is depth-independent and correct at both invocation sites."},
+    {"approach": "declare -a UNATTRIBUTED / declare -A TALLY with no explicit initializer", "result": "failed", "reason": "Under this bash version (5.3.9) and set -u, `${#ARR[@]}` on an array that was declared but never had an element assigned raises 'unbound variable' -- reproduced in isolation. Fixed by initializing both with an explicit `=()`."}
+  ],
+  "handoff_count": 0,
+  "deviations": []
+}
