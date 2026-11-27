@@ -1,10 +1,83 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 14,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/520_emit_deploy_ordering_in_implement_dispatch_body/summaries/01_deploy-ordering-instruction-summary.md",
+      "summary": "All 4 phases completed: narrowed Group 18's hash-stability premise, emitted the phase-only-gated deploy-ordering instruction, covered it with new Group 24 (including a hash-stability companion pin), and redeployed with both files matching the source store."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a static, implement-phase-only '## Deploy Ordering' section to orchestrate-build-dispatch.sh's composed dispatch body, stating that every source-store edit must precede the phase's final deploy-headless.sh run and that none may land after it. Covered by new Group 24 in test-orchestrate-build-dispatch.sh (257 passed / 0 failed, +8 over baseline), including a hash-stability companion pin proving the block is not plan-derived. Narrowed Group 18's header comment to state its true scope. Redeployed; both files match the source store."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When reusing a generated-artifact hash-stability test harness (one that strips per-cycle-varying lines via a digits-only regex like '^- dispatch_seq: [0-9]+$') for a NEW companion test case, use purely numeric --seq/id values for the compared builds, not alphanumeric ones -- an alphanumeric value survives the strip and produces a false hash-mismatch failure that looks like a real regression.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/520_emit_deploy_ordering_in_implement_dispatch_body/summaries/01_deploy-ordering-instruction-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["hash-stability-test", "dispatch-seq-strip-regex", "numeric-seq-values", "test-harness-reuse", "cycle_plan_dispatch_hash"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "cycle_plan_dispatch_hash()'s dispatch_seq strip regex is digits-only",
+      "value": "Its strip pattern for the per-cycle-varying dispatch_seq line is '^- dispatch_seq: [0-9]+$', digits-only. A test harness using an alphanumeric --seq value (e.g. '24e1') leaves that line unstripped and the hash-equality check fails as a false positive even though the compared bodies are otherwise identical. Any test reusing this normalizer must use numeric-only seq values.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh: cycle_plan_dispatch_hash()"
+    },
+    {
+      "subject": "Hash-stability pins on generated dispatch bodies constrain value-varying content, not new static sections",
+      "value": "A test group asserting hash equality of a generated artifact across an input edit (e.g. a dispatch-body suite's revision_sentinel hash-stability group) only forbids content whose value differs between the two compared builds. A block gated solely on a value the test holds fixed across both builds (e.g. $phase) is byte-identical in both and cannot move the hash, so adding such a block never breaks the pin. A prior record over-read such a pin as a blocking obstacle to any new static section; checking the pin's actual assertions against live code found it narrower than stated.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "A dispatch composer's deploy-headless.sh references must stay mid-sentence and quoted",
+      "value": "A repo's caller-wrap lint can classify a line-start 'bash <path>/deploy-headless.sh' token as a GENUINE caller requiring a structural main()-wrap-to-EOF. A dispatch-composer script that only composes prose referencing deploy-headless.sh (never invokes it) must keep every reference mid-sentence and quoted to avoid reclassification. Such a lint's narrowed suite selection for the composer script may not include the lint itself, so it must be run explicitly whenever an edit adds a new deploy-headless.sh reference.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-deploy-caller-wrap.sh"
+    },
+    {
+      "subject": "verify-deploy.sh refuses an unfiltered run under a live batch-gate-pending marker",
+      "value": "When specs/.gate-lock carries a batch-gate-pending marker (set by an /orchestrate multi-task batch's own Batch Gate Deferral mechanism), verify-deploy.sh run with no narrowing flag exits with a DEFERRED message rather than running the full battery, directing the caller to --only-gate/--gate8-touched or --override-batch-gate-deferral. This is a live, mechanically-enforced signal that a phase-level full-tier verification obligation is genuinely deferred to the batch close, not merely an advisory note in a dispatch body.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "deploy-headless.sh's own internal fast-gate check can report whole-repo findings unrelated to the files just deployed",
+      "value": "A deploy-headless.sh run that lands cleanly can still report RESULT=landed_verify_red if its internal fast-gate sweep (run after the copy step) finds pre-existing or concurrent-sibling issues anywhere in the repo (e.g. a dead-command-recommendation lint spanning dozens of unrelated files). This is independent of whether the files a given task touched are clean; diffing the deployed copy against the source store is the correct narrow check for 'did my deploy land correctly', not the internal fast-gate's aggregate verdict.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "Checking a cited blocking-obstacle record against live code can narrow its prescribed remedy",
+      "value": "A prior dispatch addendum asserted a specific test group's hash-stability pin would block a planned dispatch-body change and prescribed a two-part remedy (narrow the pin's header comment, add a companion pin). Re-reading the pin's actual two assertions against live code found the remedy's companion-pin half was the only part load-bearing for correctness; the header-comment-narrowing half was a clarification with no assertion-level effect. Worth re-verifying a cited blocking-obstacle record's precise assertions rather than accepting its framing at face value, even when the record is directionally right about the fix.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

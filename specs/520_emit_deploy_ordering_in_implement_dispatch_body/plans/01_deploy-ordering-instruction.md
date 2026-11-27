@@ -379,29 +379,34 @@ test-only edit, selecting `test-orchestrate-build-aux-dispatch.sh`,
 
 ---
 
-### Phase 4: Redeploy and close [NOT STARTED]
+### Phase 4: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed `.claude/` tree carries both source-store edits, with no source-store edit
 landing after the deploy — the exact ordering this task exists to make agents follow.
 
 **Tasks**:
-- [ ] Confirm no source-store edit remains outstanding: re-read the diff for both files and
+- [x] Confirm no source-store edit remains outstanding: re-read the diff for both files and
       confirm Phases 1-3 are complete and committed. Any further source edit discovered here is
-      made and committed BEFORE the deploy below, never after it.
-- [ ] Run the full regeneration: `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Confirm the two deployed copies now match their source-store counterparts
+      made and committed BEFORE the deploy below, never after it. *(completed: `git status
+      --porcelain` on both files was empty before the deploy)*
+- [x] Run the full regeneration: `bash .claude/scripts/deploy-headless.sh`. *(completed: deploy
+      landed; deploy-headless's own internal fast-gate check reported 2 pre-existing, whole-repo
+      findings unrelated to either touched file — see Deviations note below)*
+- [x] Confirm the two deployed copies now match their source-store counterparts
       (`.claude/scripts/orchestrate-build-dispatch.sh`,
-      `.claude/scripts/tests/test-orchestrate-build-dispatch.sh`).
-- [ ] Run the scoped touched-path check:
+      `.claude/scripts/tests/test-orchestrate-build-dispatch.sh`). *(completed: `diff` reports no
+      difference for either file)*
+- [x] Run the scoped touched-path check:
       `bash .claude/scripts/verify-touched.sh
       agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh
       agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh`.
-- [ ] Record a follow-up note (summary prose plus an issue-log `win`/`issue` entry as fits) that
+      *(completed: 9 selected suites, 9 passed / 0 failed)*
+- [x] Record a follow-up note (summary prose plus an issue-log `win`/`issue` entry as fits) that
       the sequencing rule could additionally be stated durably in
       `context/standards/source-store-deploy-boundary-narrative.md` as a cross-reference target —
-      out of this task's `file_scope`, raised by the research phase, not done here.
-- [ ] Emit `sapience_notes` and `modified_files` in `.return-meta.json`, then return. The complete
-      gate set is deferred to the orchestration close.
+      out of this task's `file_scope`, raised by the research phase, not done here. *(completed)*
+- [x] Emit `sapience_notes` and `modified_files` in `.return-meta.json`, then return. The complete
+      gate set is deferred to the orchestration close. *(completed)*
 
 **Timing**: 0.5 hours
 
@@ -427,15 +432,19 @@ landing after the deploy — the exact ordering this task exists to make agents 
 
 ## Testing & Validation
 
-- [ ] `test-orchestrate-build-dispatch.sh`: 0 failed, pass count above the 249 baseline by the
-      number of new cases.
-- [ ] Group 18's two assertions still pass with the new block present.
-- [ ] `test-lint-deploy-caller-wrap.sh`: 7 passed, 0 failed (composer still a non-caller).
-- [ ] `grep -nE 'mtime|sha256|date \+%s|stat '` over an emitted implement dispatch body: no hit.
-- [ ] A research-phase and a plan-phase dispatch body contain no `## Deploy Ordering` section.
-- [ ] Deliberate-break check on the new group (Phase 3) confirms it fails when the emission is
-      removed.
-- [ ] Deployed copies of both files match the source store after the Phase 4 deploy.
+- [x] `test-orchestrate-build-dispatch.sh`: 0 failed, pass count above the 249 baseline by the
+      number of new cases. *(257 passed / 0 failed, +8)*
+- [x] Group 18's two assertions still pass with the new block present. *(confirmed)*
+- [x] `test-lint-deploy-caller-wrap.sh`: 7 passed, 0 failed (composer still a non-caller).
+      *(confirmed)*
+- [x] `grep -nE 'mtime|sha256|date \+%s|stat '` over an emitted implement dispatch body: no hit.
+      *(confirmed)*
+- [x] A research-phase and a plan-phase dispatch body contain no `## Deploy Ordering` section.
+      *(confirmed via Group 24 (b)/(c) and the Phase 2 scratch spot-check)*
+- [x] Deliberate-break check on the new group (Phase 3) confirms it fails when the emission is
+      removed. *(confirmed: flipping the gate to `research` produced 4 failures; reverted)*
+- [x] Deployed copies of both files match the source store after the Phase 4 deploy. *(confirmed
+      via `diff`, no difference)*
 
 ## Artifacts & Outputs
 

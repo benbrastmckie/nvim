@@ -1,15 +1,15 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 14,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a 4-phase plan for emitting a static, implement-phase-only '## Deploy Ordering' section from orchestrate-build-dispatch.sh. Adjudicated the dispatch addendum's named blocking obstacle against live code: Group 18's pin asserts hash-equality across a plan edit plus the absence of four substrings, so a phase-only-gated static block passes both and the addendum's remedy reduces to a comment-level clarification (Phase 1) plus the new group's own hash re-assertion (Phase 3), each still its own phase. Found two stale figures in the research report (last group is 23 not 19; Group 18 starts at 1392) and one hazard it did not name: a line-start deploy-headless.sh token would reclassify the composer as a GENUINE deploy caller and fail test-lint-deploy-caller-wrap.sh, which the narrowed suite selection does not reach. Baselines measured at commit 3623fc246: suite 249 pass/0 fail, caller-wrap lint 7 pass/0 fail.",
+  "summary": "Implemented all 4 plan phases. Added a static, implement-phase-only '## Deploy Ordering' section to orchestrate-build-dispatch.sh's composed dispatch body, gated solely on $phase=implement, stating that source-store edits must precede the phase's final deploy-headless.sh run and none may land after it. Narrowed test-orchestrate-build-dispatch.sh's Group 18 header comment and added new Group 24 covering presence/absence/--clean-non-suppression/hash-stability (257 passed / 0 failed, +8 over the 249 baseline; deliberate-break check confirmed the group has teeth). Redeployed; both source files match their deployed copies. Phase 4's declared full verification tier was discharged against the dispatch's Batch Gate Deferral directive via verify-touched.sh (9/9 suites passed), since a live specs/.gate-lock batch-gate-pending marker independently refused an unfiltered verify-deploy.sh run.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/520_emit_deploy_ordering_in_implement_dispatch_body/plans/01_deploy-ordering-instruction.md",
-      "summary": "4-phase plan: narrow Group 18's header-comment premise, emit the phase-only-gated deploy-ordering instruction, cover it with a new test group including a hash-stability companion pin, then redeploy and close."
+      "type": "summary",
+      "path": "specs/520_emit_deploy_ordering_in_implement_dispatch_body/summaries/01_deploy-ordering-instruction-summary.md",
+      "summary": "Full implementation summary covering all 4 phases, verification results, deviations, and follow-ups."
     }
-  ],
-  "dispatch_seq": 10
+  ]
 }
