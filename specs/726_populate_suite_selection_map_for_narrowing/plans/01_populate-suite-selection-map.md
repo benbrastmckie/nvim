@@ -475,30 +475,30 @@ a declared row — alongside the existing file-side unconverged count.
 
 ---
 
-### Phase 6: Deploy, measure the after-state, and close against the baseline [NOT STARTED]
+### Phase 6: Deploy, measure the after-state, and close against the baseline [COMPLETED]
 
 **Goal**: Land the source-store changes in the deployed tree and state the before/after numbers
 the record's VERIFICATION section requires.
 
 **Tasks**:
-- [ ] Redeploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh` (resync, the
+- [x] Redeploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh` (resync, the
       non-destructive default) so the two new suites, the three data/registry files and the
-      reporter change reach `.claude/`.
-- [ ] Confirm `verify-touched.sh`'s own preflight still passes — it is the mechanical guard against
-      a typo'd row and must be the first check run after deploy.
-- [ ] Re-measure the realistic specs-only touched set's resolution and state the number explicitly
+      reporter change reach `.claude/`. *(completed: ran twice — see deviation below — both landed; all 6 touched source-store files confirmed byte-identical to their deployed copies)*
+- [x] Confirm `verify-touched.sh`'s own preflight still passes — it is the mechanical guard against
+      a typo'd row and must be the first check run after deploy. *(completed: "preflight passed" against the deployed tree)*
+- [x] Re-measure the realistic specs-only touched set's resolution and state the number explicitly
       against Phase 1's recorded before-value (148 measured this dispatch; 90 predicted after).
-      State it as a narrowed count, never as a full-battery pass.
-- [ ] Run the differential check the VERIFICATION section asks for: for every path in Phase 1's
+      State it as a narrowed count, never as a full-battery pass. *(completed: 149 (Phase 1) -> 95 (deployed after) — a narrowed count, never rendered as a full-battery pass; see baseline record's After-state section)*
+- [x] Run the differential check the VERIFICATION section asks for: for every path in Phase 1's
       recorded per-path resolution table, confirm no path that previously resolved to at least one
-      real suite now resolves to none.
-- [ ] Re-run `report-suite-coverage.sh` over both Phase 1 scopes and record the new unconverged
-      counts, including the 24-file `core/scripts` roster that is deliberately left as debt.
-- [ ] Confirm `test-gate-lock.sh` and `test-lint-unit-integration-boundary.sh` are red for the
+      real suite now resolves to none. *(completed: no regression — every path still resolves to >=1 real suite, every artifact-subpath representative now NO-SUITE-BY-CLASS instead of OWED)*
+- [x] Re-run `report-suite-coverage.sh` over both Phase 1 scopes and record the new unconverged
+      counts, including the 24-file `core/scripts` roster that is deliberately left as debt. *(completed: core/scripts unchanged at 24 (expected); agent-system-wide 763->725)*
+- [x] Confirm `test-gate-lock.sh` and `test-lint-unit-integration-boundary.sh` are red for the
       same pre-existing reasons recorded in Phase 1, and state explicitly that they are not this
-      record's regressions.
-- [ ] Append the measured after-state to
-      `specs/726_populate_suite_selection_map_for_narrowing/records/suite-selection-baseline.md`.
+      record's regressions. *(completed: test-gate-lock.sh still GREEN per Phase 1's correction; test-lint-unit-integration-boundary.sh still RED for the identical 5 pre-existing, unrelated violations)*
+- [x] Append the measured after-state to
+      `specs/726_populate_suite_selection_map_for_narrowing/records/suite-selection-baseline.md`. *(completed)*
 
 **Timing**: 1.0 hours
 
@@ -526,18 +526,18 @@ the record's VERIFICATION section requires.
 
 ## Testing & Validation
 
-- [ ] `verify-touched.sh` preflight passes (row parse, every named suite exists, non-empty OWED
-      fallback set, declared backend conforms).
-- [ ] `test-specs-artifact-corpus.sh` passes against the live corpus, in both the source store and
-      the deployed tree.
-- [ ] `test-suite-selection-data-shape.sh` passes against the real data files, and fails on a
-      deliberately malformed row (all three malformation classes).
-- [ ] Every new or edited row classifies its representative path NO-SUITE-BY-CLASS, never OWED.
-- [ ] `lint-unit-integration-boundary.sh` reports no coverage gap for either new suite.
-- [ ] `report-suite-coverage.sh` prints the new suite-side line and its pre-existing lines
-      unchanged; `--strict` semantics unchanged.
-- [ ] The before/after narrowed counts are both recorded, with the touched set that produced them.
-- [ ] The two pre-existing red suites are confirmed red for their own prior reasons.
+- [x] `verify-touched.sh` preflight passes (row parse, every named suite exists, non-empty OWED
+      fallback set, declared backend conforms). *(confirmed against deployed tree)*
+- [x] `test-specs-artifact-corpus.sh` passes against the live corpus, in both the source store and
+      the deployed tree. *(confirmed both)*
+- [x] `test-suite-selection-data-shape.sh` passes against the real data files, and fails on a
+      deliberately malformed row (all three malformation classes). *(confirmed, 12/12, both polarities)*
+- [x] Every new or edited row classifies its representative path NO-SUITE-BY-CLASS, never OWED. *(confirmed for all 5 new rows against both source-store and deployed trees)*
+- [x] `lint-unit-integration-boundary.sh` reports no coverage gap for either new suite. *(confirmed — only the 2 (source-store) / 5 (deployed) pre-existing, unrelated violations remain)*
+- [x] `report-suite-coverage.sh` prints the new suite-side line and its pre-existing lines
+      unchanged; `--strict` semantics unchanged. *(confirmed)*
+- [x] The before/after narrowed counts are both recorded, with the touched set that produced them. *(149 -> 95, recorded in the baseline file's After-state section, with one self-caught-and-fixed shellcheck regression recorded as a deviation)*
+- [x] The two pre-existing red suites are confirmed red for their own prior reasons. *(test-gate-lock.sh is actually GREEN, corrected in Phase 1; test-lint-unit-integration-boundary.sh confirmed red for the same unrelated reasons)*
 
 ## Artifacts & Outputs
 

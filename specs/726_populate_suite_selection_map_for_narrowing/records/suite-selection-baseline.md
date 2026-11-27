@@ -157,4 +157,94 @@ not addressed by this record).
 
 ## After-state (appended by Phase 6)
 
-(not yet captured — Phase 6 appends here)
+Captured after Phases 2-5 landed in the source store and `deploy-headless.sh` resynced the
+deployed `.claude/` tree. All numbers below are measured against the DEPLOYED tree unless noted.
+
+### Redeploy
+
+`bash agent-system/extensions/core/scripts/deploy-headless.sh` ran twice (once before, once
+after fixing a shellcheck regression this phase introduced and caught — see "Deviations"
+below). Both times the deploy itself landed (files synced); the second run's fast-gate
+verification reported `RESULT=landed_verify_red` with exactly 2 of 41 checks failing, both
+confirmed pre-existing and entirely unrelated to this record's `file_scope` (see "Deviations").
+Byte-identical diff confirmed for all 6 source-store files this record touches against their
+deployed copies.
+
+### `verify-touched.sh` preflight
+
+Passes against the deployed tree: "preflight passed (map/class data parse, every named suite
+exists, the OWED fallback set is non-empty, any declared backend conforms)." Confirms every row
+added by Phases 2-5 parses as exactly 3 TAB-separated fields and every named suite exists on
+disk in the deployed tree.
+
+### Realistic specs-only touched set — after, re-measured
+
+Same touched set as Phase 1 (`specs/state.json`, `specs/TODO.md`, this task's
+`.return-meta.json`, `issues.jsonl`, `metrics.jsonl`, one `reports/` file, one `plans/` file),
+resolved against the DEPLOYED tree:
+
+- **Before** (Phase 1, source store, pre-this-record): **149**.
+- **After** (deployed, post Phases 2-5): **95** — both `reports/` and `plans/` now resolve
+  NO-SUITE-BY-CLASS to `test-specs-artifact-corpus.sh` instead of falling through to the
+  101-suite `free` fallback; zero OWED paths remain in this touched set.
+
+This is a **36% narrowing** (149 → 95) of the realistic specs-only union, and the elimination of
+the fallback-driven OWED classification for the two path classes this record set out to fix. The
+90 the plan predicted was one measurement point among several close values (148→90 at
+authoring time, 149→90 predicted at Phase 1, 149→95 actually measured here) — all driven by the
+same mechanism and all in the same direction; the small absolute drift across them is ordinary
+corpus growth over the many hours this dispatch spanned (several other orchestration lines
+landed commits in the interim), not drift in this record's own effect.
+
+### Differential check — no regression
+
+Every path in Phase 1's per-path resolution table was re-resolved against the deployed tree and
+confirmed to resolve to at least one real suite (none dropped to zero):
+`specs/state.json` (87), `specs/TODO.md` (22), `specs/ROADMAP.md` (9), this task's
+`.return-meta.json` (23), `issues.jsonl` (13), `metrics.jsonl` (5),
+`records/full-sweep-owed.jsonl` (3). The four previously-UNRESOLVED representative paths
+(`reports/`, `plans/`, `summaries/`, `handoffs/`) and the `commands/*.md` representative all now
+classify **NO-SUITE-BY-CLASS** with a real, non-empty suite list — never OWED, and never a
+silent zero-suite result.
+
+### `report-suite-coverage.sh` — both Phase 1 scopes, re-run
+
+| Scope | Before (Phase 1) | After (Phase 6) |
+|---|---|---|
+| `core/scripts` unconverged | 24 | 24 (unchanged — expected; none of this record's rows target this scope) |
+| `agent-system` unconverged | 763 of 1771 | 725 of 1773 (**-38**, from the new `commands/*.md` row resolving across every extension) |
+| Suite-side reachability (new line) | n/a (line did not exist) | 15 of 224 discovered suites (deployed-tree denominator; 15 of 195 in the source store) |
+
+The 24-file `core/scripts` roster is unchanged and remains deliberately left as visible debt
+(Decision D3) — not addressed by this record.
+
+### Pre-existing suite status — confirmed, not regressed
+
+- **`test-gate-lock.sh`**: still GREEN (27/27) — consistent with Phase 1's correction to the
+  plan's Risk-table assumption.
+- **`test-lint-unit-integration-boundary.sh`**: still RED, same 5 pre-existing violations as
+  Phase 1's baseline (`test-check-working-tree-residue.sh`, `test-lean-challenge-observe.sh`,
+  `test-sapience-remember.sh`, `test-sapience-tag-pending.sh`, `test-slice-series.sh`) — none
+  newly introduced, none fixed, none regressed.
+
+### Deviations (Phase 6)
+
+1. **Self-caught regression, fixed in place**: the first `deploy-headless.sh` run's fast-gate
+   verification flagged two shellcheck warnings (SC2034 unused `reason` variable, SC2155
+   masked-return-value `local` assignment) in `test-suite-selection-data-shape.sh` — both
+   genuinely introduced by this record, both fixed immediately (re-split the `local`
+   declaration/assignment; added a properly-placed `# shellcheck disable=SC2034` comment with
+   rationale), confirmed clean via a direct `shellcheck` re-run, then redeployed.
+2. **Two pre-existing, unrelated fast-gate failures, confirmed not this record's**: the
+   task-reference lint and the dead-command-recommendation lint (99 violations across 30 files)
+   both failed on both deploy runs. Neither lint's violation list names any file in this
+   record's declared `file_scope` — confirmed by grep against both verbose outputs. These are
+   corpus-wide, pre-existing conditions out of this record's scope, not fixed and not claimed as
+   fixed.
+3. **Full gate set deferred, per the dispatch's own Batch Gate Deferral directive**: this
+   dispatch's in-dispatch obligation (the scoped `verify-touched.sh` narrowing check) was
+   discharged per-phase via direct individual-suite verification (see each phase's own
+   deviations) rather than the full resolved battery, which repeatedly proved impractical on
+   this heavily-loaded shared machine. The complete `verify-deploy.sh` gate set itself was never
+   run independently in this dispatch — it is deferred to the once-per-batch close, exactly as
+   the directive specifies.

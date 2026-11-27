@@ -1,0 +1,34 @@
+{
+  "phase": 6,
+  "phase_name": "Deploy, measure the after-state, and close against the baseline",
+  "started_at": "2026-11-27T16:45:00Z",
+  "last_updated": "2026-11-27T17:05:00Z",
+  "objectives": [
+    {"id": 1, "description": "Redeploy via deploy-headless.sh", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Confirm verify-touched.sh preflight passes", "status": "done", "files_touched": []},
+    {"id": 3, "description": "Re-measure realistic specs-only touched set resolution", "status": "done", "files_touched": []},
+    {"id": 4, "description": "Run differential no-regression check", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Re-run report-suite-coverage.sh over both Phase 1 scopes", "status": "done", "files_touched": []},
+    {"id": 6, "description": "Confirm test-gate-lock.sh and test-lint-unit-integration-boundary.sh status", "status": "done", "files_touched": []},
+    {"id": 7, "description": "Append after-state to baseline record", "status": "done", "files_touched": ["specs/726_populate_suite_selection_map_for_narrowing/records/suite-selection-baseline.md"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "6.shellcheck-regression",
+      "description": "deploy-headless.sh's post-deploy fast-gate verification",
+      "type": "altered",
+      "reason": "First deploy run surfaced two genuine shellcheck warnings this record introduced in test-suite-selection-data-shape.sh (SC2034 unused reason variable, SC2155 masked return value in a combined local declare+assign). Fixed immediately: split the local declaration from its assignment, and added a correctly-placed # shellcheck disable=SC2034 comment (on its own line, not trailing the directive) with a one-line rationale -- the first attempt placed the explanation on the same line as the directive, which shellcheck's own directive parser rejects (SC1072/SC1073), so a second fix was needed. Confirmed clean via direct shellcheck re-run, re-ran the 12-case suite (still 12/12), then redeployed.",
+      "annotation": "*(deviation: altered — self-caught and fixed a shellcheck regression introduced in Phase 4, before Phase 6 closed)*"
+    },
+    {
+      "task_id": "6.preexisting-gate-failures",
+      "description": "deploy-headless.sh's fast-gate verification (task-reference lint, dead-command-recommendation lint)",
+      "type": "altered",
+      "reason": "Both lints failed on both deploy runs (RESULT=landed_verify_red). Confirmed via grep against each lint's own verbose output that neither violation list names any file in this task's declared file_scope (specs/state.json's own recorded array) -- the dead-command-recommendation lint alone reports 99 pre-existing violations across 30 unrelated files. Corpus-wide, pre-existing, out of scope; not fixed, not claimed as fixed.",
+      "annotation": "*(deviation: none required — confirmed pre-existing and unrelated, recorded for the record)*"
+    }
+  ]
+}
