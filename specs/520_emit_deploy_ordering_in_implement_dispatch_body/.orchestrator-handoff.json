@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a 4-phase plan for emitting a static, implement-phase-only '## Deploy Ordering' section from orchestrate-build-dispatch.sh. Adjudicated the dispatch addendum's named blocking obstacle against live code: Group 18's pin asserts hash-equality across a plan edit plus the absence of four substrings, so a phase-only-gated static block passes both and the addendum's remedy reduces to a comment-level clarification (Phase 1) plus the new group's own hash re-assertion (Phase 3), each still its own phase. Found two stale figures in the research report (last group is 23 not 19; Group 18 starts at 1392) and one hazard it did not name: a line-start deploy-headless.sh token would reclassify the composer as a GENUINE deploy caller and fail test-lint-deploy-caller-wrap.sh, which the narrowed suite selection does not reach. Baselines measured at commit 3623fc246: suite 249 pass/0 fail, caller-wrap lint 7 pass/0 fail.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/520_emit_deploy_ordering_in_implement_dispatch_body/plans/01_deploy-ordering-instruction.md",
+      "summary": "4-phase plan: narrow Group 18's header-comment premise, emit the phase-only-gated deploy-ordering instruction, cover it with a new test group including a hash-stability companion pin, then redeploy and close."
+    }
+  ],
+  "dispatch_seq": 10
+}
