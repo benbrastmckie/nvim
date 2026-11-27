@@ -43,7 +43,7 @@ next_project_number: 740
         └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-519 [PLANNING] — Infra exempt transport error dispatch deaths
+519 [PLANNED] — Infra exempt transport error dispatch deaths
 520 [PLANNING] — Emit deploy ordering in implement dispatch body
   └─ 565 [RESEARCHED] — Resolve archived prior-art paths when composing dispatch and...
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
@@ -7750,11 +7750,12 @@ weigh that precedent before committing to in-body emission here.
 ---
 
 ### 519. Infra exempt transport error dispatch deaths
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [519_infra_exempt_transport_error_dispatch_deaths/reports/01_transport-error-infra-exemption.md]
+- **Plan**: [519_infra_exempt_transport_error_dispatch_deaths/plans/01_transport-error-infra-exempt-defer.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

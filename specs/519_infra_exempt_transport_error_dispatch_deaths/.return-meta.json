@@ -1,32 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795800472_5c4f06_519",
-  "dispatch_seq": 3,
-  "findings_count": 6,
-  "next_steps": "Run /orchestrate 519 to create implementation plan",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/519_infra_exempt_transport_error_dispatch_deaths/reports/01_transport-error-infra-exemption.md",
-      "summary": "Adjudicates the transport-error-death decline premise: confirms it is a documented, deliberate tradeoff refuted by re-verified durable evidence (3/3 first-retry successes with zero record-time corroboration), and recommends a narrow postflight-side OR-widening of the infra-exemption condition (transport_error=true AND decline_reason=STATUS_IN_PROGRESS AND no stall/strand corroboration) rather than any agent-side change."
+      "type": "plan",
+      "path": "specs/519_infra_exempt_transport_error_dispatch_deaths/plans/01_transport-error-infra-exempt-defer.md",
+      "summary": "4-phase postflight-side plan widening the infra-exemption for transport-killed, work-intact dispatches, with three boundary fixtures and a redeploy phase."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1795800472_5c4f06_519",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 2.75,
+    "dependency_waves": 3
+  },
   "memory_candidates": [
     {
-      "content": "orchestrate-cycle-postflight.sh's sole infra-exemption check (transport_error=true AND meta_touched=false) is nearly unreachable for a real transport death occurring after an agent's Stage-0 early-metadata write, because every agent contract writes .return-meta.json with status=in_progress BEFORE any substantive work -- meta_touched flips true almost immediately. This is documented as a deliberate 'accepted residual false-negative' in context/patterns/infra-failure-discrimination.md, not an oversight.",
+      "content": "orchestrate-cycle-postflight.sh runs 'set -uo pipefail', and its RECOVERY_DECLINED corroboration variables (rd_stall_corroborated, rd_strand_corroborated, rd_stall_commit_count, rd_strand_verdict) are assigned ONLY inside the STATUS_IN_PROGRESS|STATUS_NOT_SUCCESS|META_DISPATCH_SEQ_MISMATCH case arm, which is nested under both 'handoff absent' and 'handoff_expected=true'. The infra-failure-discrimination block that would naturally consume them sits OUTSIDE that nesting. Any new condition at that site must route through a boolean pre-initialized at a dominating point (not a ${var:-default} read), which also makes handoff-absence and handoff_expected=true structural preconditions rather than re-checked ones -- the cheapest way to satisfy a 'must not weaken the handoff-staleness gate' constraint when widening that condition.",
       "category": "PATTERN",
-      "source_artifact": "specs/519_infra_exempt_transport_error_dispatch_deaths/reports/01_transport-error-infra-exemption.md",
+      "source_artifact": "specs/519_infra_exempt_transport_error_dispatch_deaths/plans/01_transport-error-infra-exempt-defer.md",
       "confidence": 0.85,
-      "suggested_keywords": ["infra_exempt_cycle", "transport_error", "meta_touched", "RECOVERY_DECLINED", "orchestrate-cycle-postflight"]
-    },
-    {
-      "content": "There are three distinct recoverable-failure kinds in the /orchestrate RECOVERY_DECLINED path: abandoned wrap-up (commit landed, stall_suspected), heartbeat strand (stranded_suspected), and transport death with nothing lost (transport_error=true, zero commits, non-stranded heartbeat, status=in_progress) -- the third kind has no existing detector and is currently charged as a genuine failed cycle despite being the most trivially recoverable of the three (a plain re-dispatch, not even a resume, succeeds immediately).",
-      "category": "INSIGHT",
-      "source_artifact": "specs/519_infra_exempt_transport_error_dispatch_deaths/reports/01_transport-error-infra-exemption.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["RECOVERY_DECLINED", "stall_suspected", "stranded_suspected", "infra-failure-discrimination", "dispatch-strand-probe"]
+      "suggested_keywords": ["orchestrate-cycle-postflight", "infra-exemption", "set -u", "rd_stall_corroborated", "handoff-staleness-gate", "variable-scope-dominance"]
     }
-  ]
+  ],
+  "next_steps": "Run /orchestrate 519 to execute the plan",
+  "dispatch_seq": 9
 }
