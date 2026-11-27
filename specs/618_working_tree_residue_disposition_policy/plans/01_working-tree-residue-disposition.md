@@ -530,7 +530,7 @@ mixed entries.
 
 ---
 
-### Phase 7: The Policy Record, the Class Table Rows, and the Dependency Edge [NOT STARTED]
+### Phase 7: The Policy Record, the Class Table Rows, and the Dependency Edge [COMPLETED]
 
 **Goal**: The per-class disposition table, the structural ruling, and the rejected alternatives
 exist as a durable record a future reader can act on; the two newly identified classes have rows
@@ -538,52 +538,60 @@ in the canonical runtime-file policy; and task 338's exhaustive sweep is sequenc
 rather than concurrent with it.
 
 **Tasks**:
-- [ ] Write `agent-system/extensions/core/context/standards/working-tree-residue-disposition.md`:
+- [x] Write `agent-system/extensions/core/context/standards/working-tree-residue-disposition.md`:
       the per-class disposition table (class, writer, disposition, the specific change that
       implements it, and the commit site or ignore pattern that now covers it), covering every
       class in the re-measured census — Classes 1, 2, 3a-3d, 4, 5, A, B, and the task-directory
       `records/*.jsonl` family (Class D, observed live as a tracked, normally-churning durable
-      store needing no change).
-- [ ] State the structural ruling in that record, plainly and per class: (i) widen an existing
+      store needing no change). *(completed; also records a sixth, newly-discovered, open class
+      found live while verifying this record — see below)*
+- [x] State the structural ruling in that record, plainly and per class: (i) widen an existing
       commit pathspec for Classes 1, 2, B; (iii) narrow the write for Class 4; ignore for
       Classes A and 3a; no change for the durable-tracked stores. Argue the rejected alternatives
       on their own merits — a terminal auto-commit sweep is rejected because it would commit
       half-applied work, which `rules/git-workflow.md`'s "Do Not Commit" section bans outright, and
       because it would mask each specific omission behind a catch-all; a global narrowing is
       rejected because `.gitignore`'s own comment says the bare `.return-meta.json` is durable
-      provenance that must stay tracked.
-- [ ] Record the detection mechanism's advisory posture and its named promotion criterion in the
+      provenance that must stay tracked. *(completed)*
+- [x] Record the detection mechanism's advisory posture and its named promotion criterion in the
       same document: if, after these fixes, the check still reports an unattributed entry at a
       cycle boundary on two or more separate occasions, promote it to a blocking `verify-deploy.sh`
-      gate; until then, the remedy is to add the missing class to the table.
-- [ ] Record the fixture-siting ruling the dispatch's fifth finding asks for: a durable fixture a
+      gate; until then, the remedy is to add the missing class to the table. *(completed)*
+- [x] Record the fixture-siting ruling the dispatch's fifth finding asks for: a durable fixture a
       test depends on belongs beside the test, never inside a task directory that a later
       lifecycle operation can archive out from under it. Confirm first, by reading
       `lua/neotex/plugins/ai/shared/extensions/merge_spec.lua`'s `read_host_fixture` and running
       that spec, that the broken reference is in fact already repaired (the research found it
       resolving relative to the spec's own on-disk location, reading
       `host_settings_fixture.json` beside the spec). If the spec still fails, repair it in this
-      phase; if it passes, record the ruling and say the repair had already landed.
-- [ ] Add two Class Table rows to
+      phase; if it passes, record the ruling and say the repair had already landed. *(completed:
+      confirmed already repaired, as the research found. Running the spec live surfaces one
+      SEPARATE, unrelated failure -- a hook-orphan-count assertion off by one due to live
+      hook-declaration drift against the frozen fixture, not a fixture-siting defect -- recorded
+      non-fatally via issue-record.sh rather than fixed here, since it is out of this record's
+      scope)*
+- [x] Add two Class Table rows to
       `agent-system/extensions/core/context/standards/orchestrator-runtime-files.md`:
       `.plan-revised.json` (Ephemeral, writer `orchestrate-build-aux-dispatch.sh`'s plan-revision
       arm, reader the implementation agents under their freshness gate, no cleanup site) and
       `specs/milestones/{mid}-review-handoff.md` (Durable provenance, writer
       `milestone-review-handoff.sh`, committed by the second conclusion-stage commit Phase 3 adds).
-      Cross-reference the new policy record from that file's own overview.
-- [ ] Add a one-line header note to
+      Cross-reference the new policy record from that file's own overview. *(completed)*
+- [x] Add a one-line header note to
       `agent-system/extensions/core/scripts/milestone-review-handoff.sh` naming the commit call
       that now covers the file it writes, so a future reader tracing "what commits
-      `specs/milestones/*.md`" finds it.
-- [ ] Catalogue `check-working-tree-residue.sh` in
-      `agent-system/extensions/core/docs/reference/utility-scripts-inventory.md`.
-- [ ] Add the dependency edge sequencing task 338 after this task:
+      `specs/milestones/*.md`" finds it. *(completed)*
+- [x] Catalogue `check-working-tree-residue.sh` in
+      `agent-system/extensions/core/docs/reference/utility-scripts-inventory.md`. *(completed)*
+- [x] Add the dependency edge sequencing task 338 after this task:
       `bash .claude/scripts/update-task-status.sh preflight 338 edge_only <session_id> --depends-on-add='[618]'`,
       and record in 338's own description area why (shared territory on
       `runtime-file-patterns.sh` and `orchestrator-runtime-files.md`), rather than merging scope.
-- [ ] Run `bash agent-system/extensions/core/scripts/check-working-tree-residue.sh` and record its
+      *(completed: edge landed, `dependencies` now `[275, 618]`; a coordination note appended to
+      338's own description via state-write.sh)*
+- [x] Run `bash agent-system/extensions/core/scripts/check-working-tree-residue.sh` and record its
       verdict in the summary: every live entry attributed to a class in the table, or each
-      unattributed entry named and explained.
+      unattributed entry named and explained. *(completed: see summary)*
 
 **Timing**: 2 hours
 

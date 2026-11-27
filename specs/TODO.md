@@ -13,8 +13,8 @@ next_project_number: 740
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,663,665,671,679,680,684,686,689,694,717,718,726,730,736,738 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,706,719,723,728,731,739 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,684,718,730,736,738 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,663,665,671,679,680,684,686,689,694,717,718,726,730,736,738 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 338,384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,706,719,723,728,731,739 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,618,629,684,718,730,736,738 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,472,480,492,513,561,576,588,590,594,609,674,720,724,729 | 439,479,491,509,512,533,552,556,570,577,593,664,706,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,595,641,721,733 | 454,472,492,539,561,580,594,720,724 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,596,642,688,722,725,735 | 501,518,577,581,595,641,721,733 | core-agent-system, neovim, orchestrator, ... |
@@ -28,7 +28,6 @@ next_project_number: 740
 
 ### Core Agent System
 
-338 [NOT STARTED] — Classify every task-support file as tracked or ignored
 410 [NOT STARTED] — Close the result-sharing replay hole in lake-build-guard.sh:...
 431 [PLANNED] — Record the gate-enforced verbatim-duplication exclusion class...
   └─ 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
@@ -60,6 +59,7 @@ next_project_number: 740
   └─ 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
 613 [NOT STARTED] — Make session liveness distinguish a dead same-process session...
 618 [IMPLEMENTING] — Determine what leaves files in the working tree and give...
+  └─ 338 [NOT STARTED] — Classify every task-support file as tracked or ignored
 680 [PLANNED] — Fix gate-cache-lib.sh so verify-deploy.sh --skip-unchanged...
 684 [PLANNED] — Sweep and fix stale command and sub-mode references across...
   └─ 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
@@ -10890,7 +10890,7 @@ Seed report: specs/342_refactor_books_context_corpus_role_scoped/reports/01_seed
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 275
+- **Dependencies**: Task 275, Task 618
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never .claude/**), per rules/source-store-deploy-boundary.md.
 
@@ -10923,3 +10923,7 @@ Already correctly covered, as evidence the mechanism works when a name is in it:
 - Do not collapse the bare-vs-suffixed `.return-meta.json` distinction. The standard states explicitly that it must never be collapsed: bare `.return-meta.json` is tracked durable provenance, `.return-meta-*.json` is ignored.
 - `.orchestrator-handoff.json` and `.return-meta.json` stay tracked. The managed block's own comment names them as deliberate exclusions from the ephemeral class.
 - Verify every claim in the WHY section by grep before acting on it; the counts above were measured on one day in two repos and are a starting point, not the inventory.
+
+--- DEPENDENCY NOTE (added by a sibling task) ---
+
+This task now depends on an additional, already-completed task (dependency edge added, not scope-merged) that also touched scripts/lib/runtime-file-patterns.sh and context/standards/orchestrator-runtime-files.md this cycle: it added one new ephemeral class member (.plan-revised.json, the 29th) and two new durable-provenance Class Table rows. Re-read both files fresh before re-deriving this task's own enumeration -- the member count and table shape have moved since this task was drafted.

@@ -1,0 +1,29 @@
+{
+  "phase": 7,
+  "phase_name": "The Policy Record, the Class Table Rows, and the Dependency Edge",
+  "started_at": "2026-11-27T00:10:00Z",
+  "last_updated": "2026-11-27T00:45:00Z",
+  "objectives": [
+    {"id": 1, "description": "Write working-tree-residue-disposition.md policy record", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/working-tree-residue-disposition.md"]},
+    {"id": 2, "description": "State structural ruling and rejected alternatives", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/working-tree-residue-disposition.md"]},
+    {"id": 3, "description": "Record detection mechanism's advisory posture and promotion criterion", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/working-tree-residue-disposition.md"]},
+    {"id": 4, "description": "Record fixture-siting ruling, confirm merge_spec.lua", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/working-tree-residue-disposition.md"]},
+    {"id": 5, "description": "Add two Class Table rows + cross-reference", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"]},
+    {"id": 6, "description": "Header note on milestone-review-handoff.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/milestone-review-handoff.sh"]},
+    {"id": 7, "description": "Catalogue check-working-tree-residue.sh", "status": "done", "files_touched": ["agent-system/extensions/core/docs/reference/utility-scripts-inventory.md"]},
+    {"id": 8, "description": "Add dependency edge (338 -> 618)", "status": "done", "files_touched": []},
+    {"id": 9, "description": "Run final check-working-tree-residue.sh and write summary", "status": "done", "files_touched": ["specs/618_working_tree_residue_disposition_policy/summaries/01_working-tree-residue-disposition-summary.md"]}
+  ],
+  "current_objective": 9,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "7.1",
+      "description": "Write the per-class disposition table covering Classes 1, 2, 3a-3d, 4, 5, A, B, and D",
+      "type": "altered",
+      "reason": "A genuinely new, sixth residue class was discovered live while verifying the record (a bare root-level .return-meta.json from a /meta global-prompt-mode dispatch) -- not anticipated by the dispatch's census. Recorded in the table as an open, unresolved finding rather than silently omitted or speculatively fixed.",
+      "annotation": "*(completed; also records a sixth, newly-discovered, open class found live while verifying this record -- see below)*"
+    }
+  ]
+}

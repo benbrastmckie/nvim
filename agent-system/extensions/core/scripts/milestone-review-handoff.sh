@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 # milestone-review-handoff.sh - Prepares, and only prepares, the push and review request for a
-# milestone whose derived batch-done count reaches its batch count. It records
+# milestone whose derived batch-done count reaches its batch count.
+#
+# WHAT COMMITS specs/milestones/*.md: this script never commits its own output.
+# `scripts/orchestrate-conclusion-roadmap.sh` parses this script's `PREPARED:` stdout lines (see
+# the STDOUT CONTRACT below) and fires a SECOND, separate scoped commit (message
+# "orchestrate conclusion: milestone review handoff") naming each prepared path plus
+# specs/state.json -- never a widening of that same script's earlier roadmap-regenerate commit,
+# since this script runs after that commit has already fired. See
+# context/standards/working-tree-residue-disposition.md's Class B row.
+#
+# It records
 # review.state="prepared", drafts a review summary, and prints one line, `/slice`, for the user
 # to run themselves -- it NEVER pushes, NEVER creates a PR/MR, and NEVER mints a push grant. See
 # specs/decisions/branch-topology-and-landing-strategy.md, ruling R8, for the ruling this
