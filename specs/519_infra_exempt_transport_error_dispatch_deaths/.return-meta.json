@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795800472_5c4f06_519",
+  "dispatch_seq": 3,
+  "findings_count": 6,
+  "next_steps": "Run /orchestrate 519 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/519_infra_exempt_transport_error_dispatch_deaths/reports/01_transport-error-infra-exemption.md",
+      "summary": "Adjudicates the transport-error-death decline premise: confirms it is a documented, deliberate tradeoff refuted by re-verified durable evidence (3/3 first-retry successes with zero record-time corroboration), and recommends a narrow postflight-side OR-widening of the infra-exemption condition (transport_error=true AND decline_reason=STATUS_IN_PROGRESS AND no stall/strand corroboration) rather than any agent-side change."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "orchestrate-cycle-postflight.sh's sole infra-exemption check (transport_error=true AND meta_touched=false) is nearly unreachable for a real transport death occurring after an agent's Stage-0 early-metadata write, because every agent contract writes .return-meta.json with status=in_progress BEFORE any substantive work -- meta_touched flips true almost immediately. This is documented as a deliberate 'accepted residual false-negative' in context/patterns/infra-failure-discrimination.md, not an oversight.",
+      "category": "PATTERN",
+      "source_artifact": "specs/519_infra_exempt_transport_error_dispatch_deaths/reports/01_transport-error-infra-exemption.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["infra_exempt_cycle", "transport_error", "meta_touched", "RECOVERY_DECLINED", "orchestrate-cycle-postflight"]
+    },
+    {
+      "content": "There are three distinct recoverable-failure kinds in the /orchestrate RECOVERY_DECLINED path: abandoned wrap-up (commit landed, stall_suspected), heartbeat strand (stranded_suspected), and transport death with nothing lost (transport_error=true, zero commits, non-stranded heartbeat, status=in_progress) -- the third kind has no existing detector and is currently charged as a genuine failed cycle despite being the most trivially recoverable of the three (a plain re-dispatch, not even a resume, succeeds immediately).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/519_infra_exempt_transport_error_dispatch_deaths/reports/01_transport-error-infra-exemption.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["RECOVERY_DECLINED", "stall_suspected", "stranded_suspected", "infra-failure-discrimination", "dispatch-strand-probe"]
+    }
+  ]
+}
