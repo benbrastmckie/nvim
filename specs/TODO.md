@@ -1,20 +1,20 @@
 ---
-next_project_number: 738
+next_project_number: 740
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-11-26. Generated from state.json dependency graph.*
+*Updated 2026-11-27. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,663,665,671,679,680,684,686,689,694,717,718,726,730,736 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,706,719,723,728,731 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,684,718,730,736 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,452,453,456,457,462,475,491,498,502,506,508,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,551,556,559,560,563,565,574,575,579,580,586,599,613,618,629,631,632,640,663,665,671,679,680,684,686,689,694,717,718,726,730,736,738 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,509,523,533,540,544,546,552,566,570,577,583,592,593,605,630,664,706,719,723,728,731,739 | 383,390,399,410,431,438,452,453,511,519,530,539,542,551,563,586,599,629,684,718,730,736,738 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,472,480,492,513,561,576,588,590,594,609,674,720,724,729 | 439,479,491,509,512,533,552,556,570,577,593,664,706,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,595,641,721,733 | 454,472,492,539,561,580,594,720,724 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,596,642,688,722,725,735 | 501,518,577,581,595,641,721,733 | core-agent-system, neovim, orchestrator, ... |
@@ -174,6 +174,8 @@ next_project_number: 738
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 632 [NOT STARTED] — Stop orchestrator-context-budget.json's derivation log from...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
+738 [NOT STARTED] — Open the orchestration report with a verdict and a...
+  └─ 739 [NOT STARTED] — Stop a stale authored roadmap batch from pre-empting the...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
@@ -191,6 +193,86 @@ next_project_number: 738
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 739. Stop a stale authored roadmap batch from pre-empting the next-batch selection it short-circuits
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 738
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** in /home/benjamin/.config/nvim (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md) -- task numbers ARE permitted in this description and elsewhere under specs/**, which is exempt, but the DELIVERED files may not carry them.
+
+=== GOAL ===
+
+Make the conclusion stage end on a substantial, sequenced, topic-coherent next batch instead of a single task.
+
+=== PRIOR ART THIS BUILDS ON, NOT DUPLICATES ===
+
+Archived completed task 602 (conclusion_stage_next_batch_proposal_quality, specs/archive/602_conclusion_stage_next_batch_proposal_quality/summaries/01_next-batch-proposal-quality-summary.md) already added MAX_BATCH_OPTIONS=3, the additive joint-batch second pass, and the fail-closed `edges` approval key. Do not rebuild any of that.
+
+=== MEASURED DEFECT ===
+
+Observed live 2026-11-26 in the sapience-app repository, deployed copy verified byte-identical to the source store, so this is NOT a staleness artifact: two consecutive /orchestrate conclusions each rendered exactly ONE single-task suggestion ("/orchestrate 114", then "/orchestrate 107"), never a joint batch and never three options.
+
+CAUSE: orchestrate-suggest-next-batch.sh's authored-roadmap-batch pass runs BEFORE the three mechanical selection-doctrine criteria and `return 0`s on a successful render (around line 473), short-circuiting them entirely.
+
+The authored batches themselves are stale -- the run's own output read "Authored roadmap batch 1: skipped (every member not ready)" for four consecutive batches, then rendered batch 5 as a readiness-filtered subset of a single task. The advisory lint lint/lint-roadmap-batch-proposals.sh independently reports roughly 230 findings per run across 40 batches, nearly all Rule 1 shared-file-territory exclusions -- the same staleness from the other side.
+
+=== DECIDE, DO NOT ASSUME ===
+
+1. Whether a thin authored batch (a readiness-filtered proper subset below some width) should still pre-empt the mechanical criteria, or whether the two should be rendered side by side as labelled options.
+
+2. How much of the roadmap-authoring half belongs to skill-roadmap/roadmap-agent versus this stage. BOTH write roadmap_milestones[].batches[] in specs/state.json, and conclusion-stage.md Step 5 explicitly forbids this stage from scaffolding or migrating because it has no approver. Settle the ownership line rather than adding a second writer.
+
+3. Whether the ~230 lint findings should become a blocking authoring gate for roadmap-agent, stay advisory, or feed back as automatic batch repair.
+
+=== PRESERVE ===
+
+The `edges` approval key's fail-closed posture and its independence from every channel key (no channel approval satisfies `edges`, and `edges` satisfies no channel); Step 7's zero-proposed-edge skip; the declined-approval byte-identity invariant on specs/state.json; and Step 5's classify-only, never-scaffold posture.
+
+=== SURFACES ===
+
+scripts/orchestrate-suggest-next-batch.sh, scripts/orchestrate-conclusion-roadmap.sh, context/contracts/conclusion-stage.md Steps 5 and 7, and the roadmap_milestones[].batches[] authoring path (skills/skill-roadmap, agents/roadmap-agent).
+
+=== ADJACENT, NOT DUPLICATE ===
+
+Global task 665 (previous_work_section_in_generated_roadmap) touches the generated roadmap's output but concerns displacing a Previous-work record.
+
+---
+
+### 738. Open the orchestration report with a verdict and a plain-prose account of what was built and why
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** in /home/benjamin/.config/nvim (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md) -- task numbers ARE permitted in this description and elsewhere under specs/**, which is exempt, but the DELIVERED files may not carry them.
+
+=== GOAL ===
+
+An /orchestrate run must tell the operator, at a glance, what happened and why -- before any machinery.
+
+The conclusion report MUST OPEN with a two-or-three-line verdict naming which tasks finished and which did not, as briefly as possible, BEFORE any table, channel output, ledger, "System Defects Detected" table or advisory block. Today context/patterns/orchestrate-batch-results-template.md leads with per-task mechanics, so the reader reconstructs the outcome from rows.
+
+That opening is then followed by a SHORT plain-prose account of what was actually built and WHY it was built that way -- design decisions and their grounds, not a file-by-file changelog.
+
+=== BINDING CONSTRAINTS (each is a real boundary in this system, not a style note) ===
+
+- Source the account ONLY from material the loop already holds: the handoff `summary` field, the plan's Decisions section, and issues.jsonl wins. MEASURED PRECEDENT: a live run's handoff summary already carried a usable one-paragraph account ("Gave scripts/gate.sh --baseline-compare a parseable five-class verdict ... closing the tier-3 --ledger branch's independent route"), so the material exists and needs surfacing, not authoring.
+
+- It must NOT require a new agent-authored artifact.
+
+- It must NOT add a read of reports/*.md, plans/*.md, summaries/*.md or handoffs/*.md during the loop. The Context Flatness Constraint (skills/skill-orchestrate/SKILL.md, and docs/architecture/orchestrate-cycle-postflight.md's measured 871 B/cycle/task growth figure) binds at Move 5 exactly as at Move 3. NOTE THE TENSION AND RESOLVE IT EXPLICITLY: the plan's Decisions section is inside a plans/*.md file, which that constraint excludes. Either route it through a mechanical extractor the way issues.jsonl is read, or drop that source and say so -- do not quietly read the plan.
+
+- It must NOT become a fourth channel. Preserve the per-channel AskUserQuestion gates, the fail-closed --check-approval ledger, and the rule that channels (b) and (c) only record evidence to specs/events.jsonl.
+
+- Keep "System Defects Detected" visibly distinct from the conclusion channels, per conclusion-stage.md's own stated structural reason.
+
+=== SURFACES ===
+
+context/patterns/orchestrate-batch-results-template.md (the render), context/contracts/conclusion-stage.md Step 6 (Report), skills/skill-orchestrate/SKILL.md Move 4 (renders and STAGES the output) and Move 5 (Step 6 is the sole emission site).
+
+---
 
 ### 737. Make the Move 4 batch gate non-blocking so the consolidated report lands without waiting for the full battery
 - **Status**: [COMPLETED]
