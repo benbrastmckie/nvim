@@ -68,8 +68,12 @@ check_shape() {
   local field_label="$2"
   local lineno=0
   local violations=0
-  local glob reason middle field_count name found
+  local glob middle field_count name found
+  local reason
 
+  # reason is read only to keep `middle` from absorbing the rest of the line; the shape check
+  # never needs its content.
+  # shellcheck disable=SC2034
   while IFS=$'\t' read -r glob middle reason || [ -n "${glob:-}" ]; do
     lineno=$((lineno + 1))
     case "$glob" in
@@ -129,7 +133,8 @@ run_polarity_case() {
   local src="$2"
   local field_label="$3"
   local bad_row="$4"
-  local copy="$WORKDIR/$(basename "$src").$$.tmp"
+  local copy
+  copy="$WORKDIR/$(basename "$src").$$.tmp"
 
   cp "$src" "$copy"
   printf '%s\n' "$bad_row" >> "$copy"
