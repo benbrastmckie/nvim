@@ -1,7 +1,7 @@
 # Implementation Plan: Task #726
 
 - **Task**: 726 - Populate the suite-selection map and no-suite class rows so touched-path verification actually narrows
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.5 hours
 - **Dependencies**: None blocking. Territory edges: #650 (closed, built the mechanism), #696 (closed, no shared surface), #599 (concurrent this cycle, disjoint file_scope)
 - **Research Inputs**: specs/726_populate_suite_selection_map_for_narrowing/reports/01_populate-suite-selection-map.md
