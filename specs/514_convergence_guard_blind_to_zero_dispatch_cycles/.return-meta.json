@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795800472_5c4f06_514",
+  "dispatch_seq": 1,
+  "findings_count": 4,
+  "next_steps": "Run /orchestrate 514 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/reports/01_convergence-guard-blind-spot.md",
+      "summary": "Confirms the convergence guard's probed_dispatch-vs-final-dispatch mismatch exactly as the dispatch's corrected addendum describes (six acquire/build-time exclusion paths at current line numbers), and identifies a seventh, previously unrecorded exclusion path in the H1 hard-mode per-phase-selection loop that also reproduces in --dry-run mode."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "orchestrate-cycle-plan.sh's H1 hard-mode per-phase-selection loop (narrowing probed_dispatch -> probed_dispatch_post_h1 by moving H1-refused candidates to out_blocked_rows) is a second, structurally identical instance of the 'guard reads an array before it is fully narrowed' defect pattern seen in the convergence guard's probed_dispatch/acquire-time mismatch. Unlike acquire-time exclusions, the H1 exclusion reproduces in --dry-run too, since dry-run's out_dispatch_rows is built directly from probed_dispatch_post_h1.",
+      "category": "PATTERN",
+      "source_artifact": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/reports/01_convergence-guard-blind-spot.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate-cycle-plan", "convergence_guard", "probed_dispatch", "H1", "dry-run blind spot"]
+    },
+    {
+      "content": "In orchestrate-cycle-plan.sh, the plan_cache write guard deliberately gates on out_dispatch_rows alone (excluding out_aux_dispatch_rows), because an aux-only composition never runs orchestrate-cycle-postflight.sh (the sole del(.plan_cache) site). Any other guard in this script that switches to counting out_dispatch_rows inherits this same aux-exclusion automatically, for free, by reusing the same array rather than a separately-computed one.",
+      "category": "PATTERN",
+      "source_artifact": "specs/514_convergence_guard_blind_to_zero_dispatch_cycles/reports/01_convergence-guard-blind-spot.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["orchestrate-cycle-plan", "plan_cache", "aux_dispatch", "write guard", "precedent"]
+    }
+  ]
+}

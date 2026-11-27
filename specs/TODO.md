@@ -13,9 +13,9 @@ next_project_number: 740
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,556,559,560,563,565,566,574,575,577,579,580,586,592,593,613,629,631,632,640,663,665,671,679,686,689,694,706,717,718,730,736,738 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,523,533,540,544,546,552,570,583,588,590,594,605,609,630,664,719,723,728,731,739 | 383,390,399,410,431,438,453,509,511,512,519,530,539,542,563,577,586,593,629,706,718,730,736,738 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,595,674,720,724,729 | 439,479,491,533,539,552,556,570,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,556,559,560,563,565,566,574,575,577,579,580,586,593,613,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,523,533,540,544,546,552,570,583,588,590,592,594,605,609,630,664,694,717,719,723,728,731,738 | 383,390,399,410,431,438,453,509,511,512,519,520,530,539,542,563,565,577,586,593,629,704,706,718,730,736 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,472,480,492,513,561,576,595,674,720,724,729,739 | 439,479,491,533,539,552,556,570,594,664,719,723,728,738 | core-agent-system, extensions, neovim, ... |
 | 4 | 473,501,518,581,596,641,721,733 | 454,472,492,561,580,595,720,724 | core-agent-system, neovim, file-scope-lifecycle, ... |
 | 5 | 524,571,642,688,722,725,735 | 501,518,577,581,641,721,733 | core-agent-system, neovim, orchestrator, ... |
 | 6 | 536,727 | 524,725 | core-agent-system, agent-system |
@@ -43,13 +43,13 @@ next_project_number: 740
         └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-519 [NOT STARTED] — Infra exempt transport error dispatch deaths
-520 [NOT STARTED] — Emit deploy ordering in implement dispatch body
+519 [RESEARCHING] — Infra exempt transport error dispatch deaths
+520 [RESEARCHING] — Emit deploy ordering in implement dispatch body
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
 525 [NOT STARTED] — Repair the always-failing extensions-directory fallback in...
-565 [NOT STARTED] — Resolve archived prior-art paths when composing dispatch and...
+565 [RESEARCHING] — Resolve archived prior-art paths when composing dispatch and...
 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-574 [NOT STARTED] — Correct the cycle-budget contract to state shared-pool...
+574 [RESEARCHING] — Correct the cycle-budget contract to state shared-pool...
 575 [NOT STARTED] — Stop the cross-phase ceiling check reading a stop-word as a...
 579 [NOT STARTED] — Record the selector's full-path-set aggregation rule in the...
 580 [NOT STARTED] — Correct the interactive-selection threshold model to...
@@ -57,10 +57,11 @@ next_project_number: 740
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
   └─ 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
-613 [NOT STARTED] — Make session liveness distinguish a dead same-process session...
+613 [RESEARCHING] — Make session liveness distinguish a dead same-process session...
+704 [PARTIAL] — SOURCE STORE IS THE EDIT TARGET:...
+  └─ 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
   └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
-717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
 736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
     └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
@@ -116,12 +117,11 @@ next_project_number: 740
 
 ### Orchestrator
 
-514 [NOT STARTED] — Convergence guard blind to zero-dispatch cycles
+514 [RESEARCHED] — Convergence guard blind to zero-dispatch cycles
 665 [NOT STARTED] — Record the last dispatching orchestration batch in a...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 689 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-694 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 472 [NOT STARTED] — Stop validate-handoff.sh aborting on a string-shaped blockers...
   └─ 518 [NOT STARTED] — State the blockers] admission contract and...
 513 [NOT STARTED] — Mechanically detect a plan phase that closed without its own...
@@ -130,6 +130,7 @@ next_project_number: 740
     └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 688 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+694 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 
 ### Agent System
 
@@ -158,7 +159,6 @@ next_project_number: 740
 560 [RESEARCHED] — Clear the three standing verify-deploy findings blocking a...
 577 [NOT STARTED] — Make a blocker-triggered aux plan-revision consumable by...
   └─ 609 [NOT STARTED] — Stop a pending user question from charging its own task into...
-592 [NOT STARTED] — Re-verify or timestamp a task recorded starting position at...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
@@ -167,8 +167,6 @@ next_project_number: 740
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 632 [NOT STARTED] — Stop orchestrator-context-budget.json's derivation log from...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
-738 [NOT STARTED] — Open the orchestration report with a verdict and a...
-  └─ 739 [NOT STARTED] — Stop a stale authored roadmap batch from pre-empting the...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
@@ -178,6 +176,9 @@ next_project_number: 740
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 570 [NOT STARTED] — Stop the stall signal firing on commits it cannot attribute...
 571 [NOT STARTED] — Invalidate an in-flight dispatch whose dispatch\_seq has been...
+592 [NOT STARTED] — Re-verify or timestamp a task recorded starting position at...
+738 [NOT STARTED] — Open the orchestration report with a verdict and a...
+  └─ 739 [NOT STARTED] — Stop a stale authored roadmap batch from pre-empting the...
 
 ### Sapience
 
@@ -237,7 +238,7 @@ Global task 665 (previous_work_section_in_generated_roadmap) touches the generat
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 565
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** in /home/benjamin/.config/nvim (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md) -- task numbers ARE permitted in this description and elsewhere under specs/**, which is exempt, but the DELIVERED files may not carry them.
 
@@ -1882,7 +1883,7 @@ The suite for the command surface is scripts/tests/test-slice-series.sh. A comma
 ---
 
 ### 704. Remove merge command
-- **Status**: [COMPLETED]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 699, Task 700, Task 702, Task 703
@@ -3228,7 +3229,7 @@ ACCEPTANCE.
 ---
 
 ### 613. Make session liveness distinguish a dead same-process session so an orphaned lock is reapable
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -4041,7 +4042,7 @@ not be carried across.
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 599
+- **Dependencies**: Task 520, Task 599
 
 **Description**: Agent-system change request from the /orchestrate conclusion stage (channel b), approved by the user.
 
@@ -4874,7 +4875,7 @@ NON-GOALS: no promotion of this check from warning to error; no edit to scripts/
 ---
 
 ### 574. Correct the cycle-budget contract to state shared-pool semantics wherever remaining budget is described
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -5054,7 +5055,7 @@ NON-GOALS. No hand-authored file under any deployed .claude/** tree; no change t
 ---
 
 ### 565. Resolve archived prior-art paths when composing dispatch and task-description context
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -7673,7 +7674,7 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 ---
 
 ### 520. Emit deploy ordering in implement dispatch body
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -7744,7 +7745,7 @@ weigh that precedent before committing to in-body emission here.
 ---
 
 ### 519. Infra exempt transport error dispatch deaths
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -7961,10 +7962,11 @@ DUPLICATE CHECK PERFORMED against the full open backlog and the closed corpus vi
 ---
 
 ### 514. Convergence guard blind to zero-dispatch cycles
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
+- **Research**: [514_convergence_guard_blind_to_zero_dispatch_cycles/reports/01_convergence-guard-blind-spot.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
