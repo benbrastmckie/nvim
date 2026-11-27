@@ -259,6 +259,8 @@ fi
 # DESCRIPTION/description case-alias reconciliation needed -- this script IS the source) ───────
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/skill-base.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"
 cd "$SKILL_REPO_ROOT"
 
 skill_validate_input "$task_number" "$allow_terminal"
@@ -677,10 +679,18 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
   echo ""
   echo "## Description"
   echo ""
-  echo "${description}"
+  # Resolve-on-compose: a prior-art citation to a since-archived task's live specs/{NNN}_{SLUG}/
+  # path is resolved to the location that actually exists (specs/archive/{NNN}_{SLUG}/...), or
+  # annotated inline when it cannot be resolved at all -- see task-lookup-lib.sh's
+  # task_lookup_resolve_text. Resolved into a SEPARATE variable: the raw `$description` remains
+  # the sole input to description_fingerprint (sha256, below), sapience-retrieve.sh, and
+  # literature-briefing-invoke.sh, none of which must see the resolved form.
+  description_resolved="$(task_lookup_resolve_text "$description" "$SKILL_REPO_ROOT")"
+  echo "${description_resolved}"
   if [ -n "$focus_prompt" ]; then
     echo ""
-    echo "User focus: ${focus_prompt}"
+    focus_prompt_resolved="$(task_lookup_resolve_text "$focus_prompt" "$SKILL_REPO_ROOT")"
+    echo "User focus: ${focus_prompt_resolved}"
   fi
   echo ""
   # Emitted here, immediately after Description and ahead of the Plan/Continuation/Phase

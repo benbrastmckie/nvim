@@ -147,6 +147,8 @@ fi
 # orchestrate-build-dispatch.sh's own precedent exactly ────────────────────────────────────────
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/skill-base.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"
 cd "$SKILL_REPO_ROOT"
 
 skill_validate_input "$task_number"
@@ -269,11 +271,17 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}-aux-${kind}.md"
   echo ""
   echo "## Description"
   echo ""
-  echo "${description}"
+  # Resolve-on-compose: see task-lookup-lib.sh's task_lookup_resolve_text. Resolved into
+  # separate variables so the raw $description/$prompt stay the input to every other consumer
+  # (there is no fingerprint/memory/literature consumer of either in this aux composer, but the
+  # separation matches orchestrate-build-dispatch.sh's own precedent exactly).
+  description_resolved="$(task_lookup_resolve_text "$description" "$SKILL_REPO_ROOT")"
+  echo "${description_resolved}"
   echo ""
   echo "## Prompt"
   echo ""
-  echo "${prompt}"
+  prompt_resolved="$(task_lookup_resolve_text "$prompt" "$SKILL_REPO_ROOT")"
+  echo "${prompt_resolved}"
   echo ""
   echo "## Task Directory"
   echo ""

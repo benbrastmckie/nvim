@@ -108,10 +108,34 @@ fi
 # =====================================================================
 missing_tail="specs/${ARCHIVED_NUM}_${ARCHIVED_SLUG}/reports/99_does_not_exist.md"
 out="$(task_lookup_resolve_path "$missing_tail" "$FIXTURE_ROOT")"; rc=$?
-if [ "$rc" -ne 0 ] && [ -z "$out" ]; then
-  common_test_pass "fixture (d): directory resolves but trailing segments missing -- reported unresolved, not half-resolved"
+if [ "$rc" -eq 1 ] && [ -z "$out" ]; then
+  common_test_pass "fixture (d): directory resolves (redirected to archive) but trailing segments missing -- reported unresolved (rc=1), not half-resolved"
 else
-  common_test_fail "fixture (d): expected nonzero rc, empty stdout; got rc=$rc out='$out'"
+  common_test_fail "fixture (d): expected rc=1, empty stdout; got rc=$rc out='$out'"
+fi
+
+# =====================================================================
+# Fixture (h): the DIRECTORY half needs NO redirection (it is already correct and active -- the
+# real shape at the plan-revision aux composer's ${TASK_DIR_ABS}-embedded output-file
+# instruction, naming a file about to be WRITTEN, not a prior-art citation) but the trailing
+# segment does not exist yet. This is NOT an archive-staleness defect: task_lookup_resolve_path
+# returns 2 (distinct from fixture (d)'s rc=1), and task_lookup_resolve_text leaves the citation
+# untouched rather than marking it.
+# =====================================================================
+not_yet_written="specs/${ACTIVE_NUM}_${ACTIVE_SLUG}/.not-yet-written.json"
+out="$(task_lookup_resolve_path "$not_yet_written" "$FIXTURE_ROOT")"; rc=$?
+if [ "$rc" -eq 2 ] && [ -z "$out" ]; then
+  common_test_pass "fixture (h): directory already active (no redirect needed) with a not-yet-written trailing segment returns rc=2, empty stdout"
+else
+  common_test_fail "fixture (h): expected rc=2, empty stdout; got rc=$rc out='$out'"
+fi
+
+forward_ref_text="Write JSON to '${FIXTURE_ROOT}/${not_yet_written}' when done."
+out="$(task_lookup_resolve_text "$forward_ref_text" "$FIXTURE_ROOT")"
+if [ "$out" = "$forward_ref_text" ]; then
+  common_test_pass "fixture (h): task_lookup_resolve_text leaves a not-yet-written output-file instruction byte-identical, unmarked"
+else
+  common_test_fail "fixture (h, text): expected unchanged '$forward_ref_text', got '$out'"
 fi
 
 # =====================================================================

@@ -1,0 +1,25 @@
+{
+  "phase": 3,
+  "phase_name": "Resolve-on-compose in both dispatch composers",
+  "started_at": "2026-11-27T00:40:00Z",
+  "last_updated": "2026-11-27T01:05:00Z",
+  "objectives": [
+    {"id": 1, "description": "Source task-lookup-lib.sh in orchestrate-build-dispatch.sh and resolve description/focus_prompt at emission", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh"]},
+    {"id": 2, "description": "Source task-lookup-lib.sh in orchestrate-build-aux-dispatch.sh and resolve description/prompt at emission", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-build-aux-dispatch.sh"]},
+    {"id": 3, "description": "Confirm TASK_DIR_ABS-embedded plan-revision prompt survives unchanged; found and fixed a real defect", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lib/task-lookup-lib.sh", "agent-system/extensions/core/scripts/tests/test-task-lookup-lib.sh"]}
+  ],
+  "current_objective": 3,
+  "approaches_tried": [
+    {"approach": "leave task_lookup_resolve_path's two-way (0/1) return as Phase 1 defined it", "result": "failed", "reason": "the plan-revision aux prompt's TASK_DIR_ABS-embedded output-file instruction names a not-yet-written file; the existence check always failed there even though the directory needed no archive redirection, wrongly annotating a legitimate forward-reference with the unresolved marker"}
+  ],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "3.3",
+      "description": "Confirm the ${TASK_DIR_ABS}-bearing plan-revision prompt survives the pass unchanged",
+      "type": "altered",
+      "reason": "Did not survive unchanged under Phase 1's original two-way resolve_path contract. Widened task_lookup_resolve_path to a three-way return (0/1/2), touching task-lookup-lib.sh and its test suite -- both outside Phase 3's own declared Files to modify, but necessary to satisfy this phase's own stated goal.",
+      "annotation": "*(deviation: altered -- see Phase 3's corresponding task note for the full account)*"
+    }
+  ]
+}

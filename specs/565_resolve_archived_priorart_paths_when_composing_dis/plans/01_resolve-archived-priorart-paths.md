@@ -233,7 +233,14 @@ without a second copy of the rule and without touching `task_lookup_dir`.
       `$((10#${BASH_REMATCH[2]}))` and `${BASH_REMATCH[3]}` to `task_lookup_dir`, re-attach
       `${BASH_REMATCH[4]}` verbatim, then test `[ -e "${repo_root}/${candidate}" ]` on the FULL
       reassembled path. On success print the candidate and return 0. On a regex miss OR a failed
-      existence check, print nothing and return 1 — never an echoed fallback. *(completed)*
+      existence check, print nothing and return 1 — never an echoed fallback. *(altered in Phase
+      3: a real call site -- the plan-revision aux prompt's `${TASK_DIR_ABS}`-embedded
+      output-file instruction -- names a file about to be WRITTEN, so the existence check always
+      failed there even though no archive redirection was needed. Widened to a three-way return:
+      0 resolved, 1 genuinely unresolvable (directory absent on both sides, or redirected and
+      still dead), 2 directory already correct but trailing segment not yet written (left
+      unmarked by the caller). See Phase 3's corresponding task for the full account and fixture
+      (h) added to Phase 2's suite.)*
 - [x] Add `task_lookup_resolve_text <text> <repo_root>`: scan `$text` for every
       `specs/(archive/)?[0-9]{3}_[^/[:space:]]+(/[^[:space:]]*)?` occurrence; for each, apply the
       candidate guard (a match is a candidate only when it is NOT immediately preceded by `/`, or
@@ -356,32 +363,43 @@ green; if a third registry refuses the new basename, declare it here and add it.
 
 ---
 
-### Phase 3: Resolve-on-compose in both dispatch composers [NOT STARTED]
+### Phase 3: Resolve-on-compose in both dispatch composers [COMPLETED]
 
 **Goal**: Both composers emit resolved prior-art paths, or a named miss, at all three free-text
 emission points, with the fingerprint and retrieval inputs untouched.
 
 **Tasks**:
-- [ ] In `orchestrate-build-dispatch.sh`, add `source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"`
+- [x] In `orchestrate-build-dispatch.sh`, add `source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"`
       alongside the existing `source "${SCRIPT_DIR}/skill-base.sh"` (line 261). The file
       currently sources no `lib/task-lookup-lib.sh`.
-- [ ] Immediately before the `## Description` emission (line 680), compute
+- [x] Immediately before the `## Description` emission (line 680), compute
       `description_resolved="$(task_lookup_resolve_text "$description" "$SKILL_REPO_ROOT")"` and
       emit that; likewise `focus_prompt_resolved` for the `User focus:` line (line 683).
-- [ ] Leave the raw `$description` as the sole input to the `description_fingerprint` sha256
+- [x] Leave the raw `$description` as the sole input to the `description_fingerprint` sha256
       (line 593), to `sapience-retrieve.sh` (lines 363/365), and to
       `literature-briefing-invoke.sh` (lines 440-460). Resolution must not reach any of them.
-- [ ] Leave the Premise Re-Validation block's lexical extraction (line 641) reading the raw
+- [x] Leave the Premise Re-Validation block's lexical extraction (line 641) reading the raw
       `$description` — it quotes what the description asserts, it does not point the receiving
       agent at a file to open.
-- [ ] In `orchestrate-build-aux-dispatch.sh`, add the same `source` line alongside its
+- [x] In `orchestrate-build-aux-dispatch.sh`, add the same `source` line alongside its
       `source "${SCRIPT_DIR}/skill-base.sh"` (line 149), and resolve `$description` before its
       `## Description` emission (line 272) and `$prompt` before its `## Prompt` emission
       (line 276), into separate variables.
-- [ ] Confirm the `${TASK_DIR_ABS}`-bearing `plan-revision` prompt survives the pass unchanged:
+- [x] Confirm the `${TASK_DIR_ABS}`-bearing `plan-revision` prompt survives the pass unchanged:
       `TASK_DIR_ABS` arrives already archive-resolved from `skill_validate_input`, so the
       embedded match must be emitted byte-identical. This is fixture (f)'s shape at a real call
-      site.
+      site. *(deviation: altered — this did NOT initially survive unchanged: the embedded
+      citation names a file about to be WRITTEN (`.plan-revised.json`), which does not exist yet,
+      so `task_lookup_resolve_path`'s existence check failed and the text was wrongly annotated
+      with the unresolved marker. Confirmed by direct test against the real repo before this fix.
+      Root cause: this is a genuinely different shape from fixture (d)'s "redirected but still
+      dead" case — here the directory needs NO archive redirection at all (already active,
+      correct). Fixed by widening `task_lookup_resolve_path` to a three-way return (0 resolved /
+      1 genuinely unresolvable / 2 directory-correct-but-trailing-segment-not-yet-written, left
+      unmarked) and updating `task_lookup_resolve_text`'s dispatch on that return — a change to
+      `task-lookup-lib.sh`, outside this phase's own declared `Files to modify`, pinned by a new
+      fixture (h) added to Phase 2's suite and re-verified there (13/13 PASS, no regression on
+      fixtures (a)-(g), lint-unit-integration-boundary.sh still 2/187 unchanged))*
 
 **Timing**: 0.9 hours
 
