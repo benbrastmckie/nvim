@@ -1,10 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 36,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/599_batch_gate_deferral_narrowing_for_project_sources/summaries/01_project-gates-narrowing-form-summary.md",
+      "summary": "Resolved verification_scope.project_gates as a third declaration-resolved narrowing form for the Batch Gate Deferral directive, fixed the no-argument verify-touched.sh widening defect, and reconciled the three surfaces (composer, batch-gate-stage.md, plan-format.md) to agree. All 5 plan phases COMPLETED."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Resolved verification_scope.project_gates (previously reserved/unread) as a third narrowing form the composed Batch Gate Deferral directive resolves from the consumer repository's own declaration, fixed the directive's no-argument verify-touched.sh widening defect by instructing explicit touched-path arguments instead, and reconciled batch-gate-stage.md and plan-format.md to agree with the composer. test-verification-scope-lib.sh (38/38) and test-orchestrate-build-dispatch.sh (249/249) pass against the source-store copy; lint-shellcheck.sh 0 findings; all 5 plan phases COMPLETED and committed."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/verification-scope-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-verification-scope-lib.sh",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/context/formats/plan-format.md",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/context/contracts/batch-gate-stage.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a shell test suite resolves its subject-under-test deploy-tree-first (common_test_resolve_subject with mode=deploy-tree-first), and a meta/agent-system task edits only the agent-system/extensions/<ext>/** source store without redeploying, the suite silently tests the STALE deployed .claude/ mirror and reports false-green or false-fail results. Always export CORE_TEST_SUBJECT_MODE=source-store when running a suite to verify a source-store-only edit; a WARNING line at suite startup already flags this condition when it fires.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/599_batch_gate_deferral_narrowing_for_project_sources/summaries/01_project-gates-narrowing-form-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["CORE_TEST_SUBJECT_MODE", "source-store", "deploy-tree-first", "stale-deploy", "test-resolution"]
+    },
+    {
+      "content": "orchestrate-build-dispatch.sh (the dispatch composer) runs at dispatch-BUILD time, before the phase executes, and carries no modified_files or file_scope variable at all. Any directive text that needs 'this phase's own touched paths' must be authored as an INSTRUCTION for the agent to supply those paths itself at execution time -- never as literal path interpolation by the composer, which structurally cannot know them yet.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/599_batch_gate_deferral_narrowing_for_project_sources/summaries/01_project-gates-narrowing-form-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate-build-dispatch", "dispatch-composer", "modified_files", "touched-paths", "instruction-vs-interpolation"]
+    },
+    {
+      "content": "Pattern for adding a repository-level declaration reader to verification-scope-lib.sh (or a similar fail-open .claude-extensions.json reader): model the new function structurally on an existing sibling reader (e.g. verification_scope_closing_gate), emit one compact `jq -c` JSON object per well-formed array entry, validate entry shape via `select(type == \"object\" and ...)` so jq's AND short-circuits before touching fields on a non-object member, never `exit`, always return 0. Source it in a consumer via the SAME SCRIPT_DIR-relative existence-checked pattern already used for sibling lib files in that consumer, rather than inventing a new resolution convention.",
+      "category": "PATTERN",
+      "source_artifact": "specs/599_batch_gate_deferral_narrowing_for_project_sources/summaries/01_project-gates-narrowing-form-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verification-scope-lib", "fail-open-reader", "jq-select-short-circuit", "repo-level-declaration", "SCRIPT_DIR-sourcing"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "verification_scope.project_gates resolution decision",
+      "value": "Settled the FACE 2 fork (an abandoned prior record, #885) in favor of resolving project_gates from the target repository's own declared gate set, following the already-landed closing_gate field's resolution on the same verification_scope object -- the two fields were reserved side by side specifically so a reader resolving one follows the same posture for the other. Decline-to-supersede and hardcoding well-known project-check names into the composer were both considered and rejected.",
+      "predicate": "decision rationale is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/standards/repo-level-declarations.md Decisions Settled section"
+    },
+    {
+      "subject": "verify-touched.sh default path derivation",
+      "value": "verify-touched.sh's undeclared default derivation is the union of the working tree's uncommitted changes PLUS everything committed since the branch's determined base -- not just the working tree alone. Under a multi-task batch on one shared git working tree, that default derivation silently includes every sibling task's own edits too, which is the measured mechanism behind a 118-suite widening in a prior incident.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh header"
+    },
+    {
+      "subject": "orchestrate-build-dispatch.sh composer's knowledge boundary",
+      "value": "The dispatch composer (orchestrate-build-dispatch.sh) runs at dispatch-build time, strictly before the phase it is building a dispatch for ever executes. It therefore has no access to modified_files or file_scope for that phase -- those are only known once the phase actually runs. A design that assumes the composer can interpolate a phase's own touched paths literally is structurally wrong; the composer can only emit an INSTRUCTION for the executing agent to supply its own paths.",
+      "predicate": "correction is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh"
+    },
+    {
+      "subject": "NO APPLICABLE NARROWING FORM vs UNMAPPABLE CRITERION",
+      "value": "These are two distinct, both never-forgiven conditions in the Batch Gate Deferral directive, and must never be read as one absorbing the other: UNMAPPABLE CRITERION is a phase's declared verification criterion naming a check no narrowing form can EXPRESS (a wording/criterion problem); NO APPLICABLE NARROWING FORM is a touched path that no resolved form (verify-touched.sh, verify-deploy.sh --only-gate, or any declared project_gates entry) REACHES (a coverage/corpus problem). Both defer to the same once-per-batch close, never waived.",
+      "predicate": "constraint is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/formats/plan-format.md Batch-aware deferral subsection"
+    },
+    {
+      "subject": "closing_gate vs project_gates loud-failure asymmetry",
+      "value": "Unlike verification_scope.closing_gate, which has one deliberate loud-failure exception to the surface's fail-open posture (a declared-but-unusable closing_gate command is attributed a synthetic [CLOSING-GATE-UNUSABLE] finding rather than read as a clean empty result), project_gates has NO loud-failure exception. An undeclared or unmatched project_gates entry simply falls to the pre-existing OWED-NOT-PAID-plus-once-per-batch-close path, which is itself already never-forgiven -- so there is nothing left for a synthetic finding to protect against.",
+      "predicate": "decision rationale is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/standards/repo-level-declarations.md Decisions Settled section"
+    },
+    {
+      "subject": "jq select() short-circuit for heterogeneous array validation",
+      "value": "When validating entries of a jq array that may contain non-object members (strings, numbers) alongside well-formed objects, guard field access with `select(type == \"object\" and ((.field // null) | type) == \"string\" and ...)`. jq's `and`/`or` are short-circuiting, so a leading `type == \"object\"` check prevents a later `.field` access from erroring on a non-object array member -- this lets `.[] | select(...)` silently drop malformed/non-object entries instead of aborting the whole pipeline.",
+      "predicate": "finding is",
+      "ko_type": "technique",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/verification-scope-lib.sh verification_scope_project_gates"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
   }
 }
