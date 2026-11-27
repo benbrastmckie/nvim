@@ -13,16 +13,15 @@ next_project_number: 740
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,519,520,521,522,525,529,530,539,542,545,550,556,559,560,563,566,574,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,523,533,540,544,546,552,565,570,583,588,590,594,605,609,613,630,664,694,717,719,723,728,731 | 383,390,399,410,431,438,453,509,511,512,519,520,530,539,542,563,574,577,586,593,629,704,706,718,730,736 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,592,595,674,720,724,729,738 | 439,479,491,533,539,552,556,565,570,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
-| 4 | 473,501,518,581,596,641,721,733,739 | 454,472,492,561,580,595,720,724,738 | core-agent-system, neovim, file-scope-lifecycle, ... |
-| 5 | 524,571,642,688,722,725,735 | 501,518,577,581,641,721,733 | core-agent-system, neovim, orchestrator, ... |
-| 6 | 536,727 | 524,725 | core-agent-system, agent-system |
-| 7 | 548 | 536 | agent-system |
-| 8 | 553,598 | 548 | agent-system |
-| 9 | 655,670 | 513,553,717 | orchestrator |
-| 10 | 672 | 670 | orchestrator |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,520,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,574,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,472,474,479,481,523,533,540,544,546,552,565,583,588,590,594,605,609,613,630,664,694,717,719,723,728,731 | 383,390,399,410,431,438,453,509,511,512,520,530,539,542,556,563,570,574,577,586,593,629,704,706,718,730,736 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,473,480,492,501,513,518,561,576,592,595,674,720,724,729,738 | 439,472,479,491,533,539,552,565,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
+| 4 | 524,571,581,596,641,688,721,733,735,739 | 454,492,501,518,561,577,580,595,720,724,738 | core-agent-system, neovim, orchestrator, ... |
+| 5 | 536,642,722,725 | 524,581,641,721,733 | core-agent-system, neovim, agent-system |
+| 6 | 548,727 | 536,725 | core-agent-system, agent-system |
+| 7 | 553,598 | 548 | agent-system |
+| 8 | 655,670 | 513,553,717 | orchestrator |
+| 9 | 672 | 670 | orchestrator |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -43,7 +42,6 @@ next_project_number: 740
         └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-519 [IMPLEMENTING] — Infra exempt transport error dispatch deaths
 520 [PLANNED] — Emit deploy ordering in implement dispatch body
   └─ 565 [RESEARCHED] — Resolve archived prior-art paths when composing dispatch and...
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
@@ -156,6 +154,7 @@ next_project_number: 740
 556 [NOT STARTED] — Fix validate-handoff.sh crash-as-false-negative and settle...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
 560 [RESEARCHED] — Clear the three standing verify-deploy findings blocking a...
+570 [NOT STARTED] — Stop the stall signal firing on commits it cannot attribute...
 577 [NOT STARTED] — Make a blocker-triggered aux plan-revision consumable by...
   └─ 609 [NOT STARTED] — Stop a pending user question from charging its own task into...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
@@ -173,7 +172,6 @@ next_project_number: 740
     └─ 553 [NOT STARTED] — Name the typst-sync gate as the cause when...
     └─ 598 [NOT STARTED] — Provide a sanctioned in-dispatch remedy for a mechanically...
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
-570 [NOT STARTED] — Stop the stall signal firing on commits it cannot attribute...
 571 [NOT STARTED] — Invalidate an in-flight dispatch whose dispatch\_seq has been...
 592 [NOT STARTED] — Re-verify or timestamp a task recorded starting position at...
 738 [NOT STARTED] — Open the orchestration report with a verdict and a...
@@ -7751,7 +7749,7 @@ weigh that precedent before committing to in-body emission here.
 ---
 
 ### 519. Infra exempt transport error dispatch deaths
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None

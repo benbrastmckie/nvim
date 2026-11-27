@@ -1,7 +1,7 @@
 # Implementation Plan: Task #519
 
 - **Task**: 519 - Infra exempt transport error dispatch deaths
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.75 hours
 - **Dependencies**: None (unordered file-territory overlap with open tasks 501, 472, 476, 448 on
   `orchestrate-cycle-postflight.sh` and its suite — admission-ordered, not blocking)
