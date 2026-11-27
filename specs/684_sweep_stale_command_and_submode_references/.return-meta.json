@@ -51,14 +51,26 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/684_sweep_stale_command_and_submode_references/summaries/01_sweep-stale-command-references-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["lint-widening", "false-positive-taxonomy", "backtick-alternative-idiom", "structural-narrowing", "command-reference-hygiene"]
+      "suggested_keywords": [
+        "lint-widening",
+        "false-positive-taxonomy",
+        "backtick-alternative-idiom",
+        "structural-narrowing",
+        "command-reference-hygiene"
+      ]
     },
     {
       "content": "A bash function invoked via command substitution (`verdict=\"$(some_func ...)\"`) that ends its last executed branch with a bare `$flag_var && echo ...` statement is safe under `set -e` at call sites that ALSO use command substitution or are themselves inside conditionals -- but if that SAME function is instead called as a bare statement (not wrapped in `$(...)`), the function's own exit status (propagated from the exempted inner `&&` list) is NOT exempt from `set -e` at that call site, and the whole script dies silently with no error message, only a truncated output stream. Confirmed by minimal repro. Fix: end any function that might be called as a bare statement with an explicit `return 0`, regardless of what its last conditional branch's exit status would otherwise be.",
       "category": "PATTERN",
       "source_artifact": "specs/684_sweep_stale_command_and_submode_references/summaries/01_sweep-stale-command-references-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["bash", "set-e", "exit-status-propagation", "command-substitution", "function-return"]
+      "suggested_keywords": [
+        "bash",
+        "set-e",
+        "exit-status-propagation",
+        "command-substitution",
+        "function-return"
+      ]
     }
   ],
   "sapience_notes": [
@@ -115,8 +127,14 @@
     "session_id": "sess_1795724032_e67c80",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

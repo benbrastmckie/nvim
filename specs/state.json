@@ -3018,6 +3018,11 @@
           "path": "specs/684_sweep_stale_command_and_submode_references/plans/01_sweep-stale-command-references.md",
           "type": "plan",
           "summary": "Six-phase plan: flag-level acceptance with the mention-vs-accept discrimination, shape and file-type widening with a structural narrowing predicate, then M1/M2/M3 fixes in parallel, closing on a zero-finding lint run plus regeneration and redeploy."
+        },
+        {
+          "path": "specs/684_sweep_stale_command_and_submode_references/summaries/01_sweep-stale-command-references-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: all 6 phases completed, every fix enumerated, the 97-member residual classified into 8 named categories, two follow-up recommendations."
         }
       ],
       "next_artifact_number": 2,
@@ -3039,6 +3044,7 @@
         "agent-system/extensions/literature/agents/literature-agent.md",
         "agent-system/extensions/literature/context/project/literature/patterns/agent-exploration.md",
         "agent-system/extensions/literature/context/project/literature/patterns/literature-ingest-mode.md",
+        "agent-system/extensions/literature/context/project/literature/patterns/literature-rebuild-mode.md",
         "agent-system/extensions/literature/context/project/literature/patterns/literature-search-mode.md",
         "agent-system/extensions/literature/index-entries.json",
         "agent-system/extensions/literature/scripts/deprecated/zotero-index-add.sh",
@@ -3049,8 +3055,10 @@
         "agent-system/extensions/literature/skills/skill-cite/SKILL.md",
         "agent-system/extensions/literature/skills/skill-literature/SKILL.md",
         "agent-system/extensions/nvim/context/project/neovim/hooks/wezterm-integration.md",
-        "agent-system/extensions/nvim/index-entries.json"
-      ]
+        "agent-system/extensions/nvim/index-entries.json",
+        "agent-system/extensions/present/skills/skill-slide-critic/SKILL.md"
+      ],
+      "completion_summary": "Extended lint-dead-command-recommendations.sh to flag-level validation with a widened matched shape and four structural/exclusion layers, retired every confirmed stale command/sub-mode reference across core/literature/nvim/books/present extensions, added a new standards file documenting the flag-acceptance conventions, and redeployed. The lint's violations fell from a naive 522 to 97 fully-classified residuals, none fixed by design and none allowlisted."
     },
     {
       "project_number": 680,

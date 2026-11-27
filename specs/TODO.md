@@ -2259,6 +2259,7 @@ VERIFICATION CRITERIA THIS TASK OWNS:
 - **Dependencies**: None
 - **Research**: [684_sweep_stale_command_and_submode_references/reports/01_sweep-stale-command-references.md]
 - **Plan**: [684_sweep_stale_command_and_submode_references/plans/01_sweep-stale-command-references.md]
+- **Summary**: [684_sweep_stale_command_and_submode_references/summaries/01_sweep-stale-command-references-summary.md]
 
 **Description**: Sweep the source store for slash-command references that name a command or sub-mode that does not exist or does not accept what is named, fix every one, and extend the existing lint so the class cannot silently return.
 
