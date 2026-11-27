@@ -18365,7 +18365,7 @@
       "project_number": 599,
       "project_name": "batch_gate_deferral_narrowing_for_project_sources",
       "title": "Give the batch-gate-deferral directive a narrowing form that covers a phase touching only project sources, not the agent-system deploy tree",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "agent-system",
       "effort": "medium",
@@ -18400,7 +18400,7 @@
         }
       ],
       "created": "2026-11-10T12:10:24Z",
-      "last_updated": "2026-11-27T06:13:45Z",
+      "last_updated": "2026-11-27T07:48:33Z",
       "parent_task": null,
       "priority": "medium",
       "audit_verdict": {

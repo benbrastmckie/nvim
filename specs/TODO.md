@@ -13,11 +13,11 @@ next_project_number: 740
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,556,559,560,563,565,566,574,575,577,579,580,586,599,613,629,631,632,640,663,665,671,679,684,686,689,694,717,718,726,730,736,738 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,474,479,481,523,533,540,544,546,552,570,583,588,592,593,605,609,630,664,706,719,723,728,731,739 | 383,390,399,410,431,438,453,509,511,519,530,539,542,563,577,586,599,629,684,718,730,736,738 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,472,480,492,513,561,576,590,594,674,720,724,729 | 439,479,491,512,533,552,556,570,593,664,706,719,723,728 | core-agent-system, extensions, neovim, ... |
-| 4 | 473,501,518,581,595,641,721,733 | 454,472,492,539,561,580,594,720,724 | core-agent-system, neovim, file-scope-lifecycle, ... |
-| 5 | 524,571,596,642,688,722,725,735 | 501,518,577,581,595,641,721,733 | core-agent-system, neovim, orchestrator, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,514,516,519,520,521,522,525,529,530,539,542,545,550,556,559,560,563,565,566,574,575,577,579,580,586,592,593,613,629,631,632,640,663,665,671,679,684,686,689,694,717,718,726,730,736,738 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,474,479,481,523,533,540,544,546,552,570,583,588,594,605,609,630,664,706,719,723,728,731,739 | 383,390,399,410,431,438,453,509,511,519,530,539,542,563,577,586,593,629,684,718,730,736,738 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,472,480,492,513,561,576,590,595,674,720,724,729 | 439,479,491,512,533,539,552,556,570,594,664,706,719,723,728 | core-agent-system, extensions, neovim, ... |
+| 4 | 473,501,518,581,596,641,721,733 | 454,472,492,561,580,595,720,724 | core-agent-system, neovim, file-scope-lifecycle, ... |
+| 5 | 524,571,642,688,722,725,735 | 501,518,577,581,641,721,733 | core-agent-system, neovim, orchestrator, ... |
 | 6 | 536,727 | 524,725 | core-agent-system, agent-system |
 | 7 | 548 | 536 | agent-system |
 | 8 | 553,598 | 548 | agent-system |
@@ -160,11 +160,10 @@ next_project_number: 740
 560 [RESEARCHED] — Clear the three standing verify-deploy findings blocking a...
 577 [NOT STARTED] — Make a blocker-triggered aux plan-revision consumable by...
   └─ 609 [NOT STARTED] — Stop a pending user question from charging its own task into...
-599 [IMPLEMENTING] — Give the batch-gate-deferral directive a narrowing form that...
-  └─ 592 [NOT STARTED] — Re-verify or timestamp a task recorded starting position at...
-  └─ 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
-    └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
-      └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
+592 [NOT STARTED] — Re-verify or timestamp a task recorded starting position at...
+593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
+  └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
+    └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
 629 [NOT STARTED] — Fix the two-engine defect: scan\_all\_artifacts' sync\_scan...
   └─ 630 [NOT STARTED] — Give test-deploy-propagation.sh and...
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
@@ -3431,7 +3430,7 @@ missing check. Verify the live roster contents before relying on any count state
 
 ### 599. Give the batch-gate-deferral directive a narrowing form that covers a phase touching only project sources, not the agent-system deploy tree
 - **Effort**: medium
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 597

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #599
 
 - **Task**: 599 - Batch Gate Deferral Narrowing for Project Sources
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7 hours
 - **Dependencies**: None blocking. Shares file territory with concurrent sibling 452 (plan-format.md) and must stay clear of sibling 726's four files -- see Risks & Mitigations.
 - **Research Inputs**: specs/599_batch_gate_deferral_narrowing_for_project_sources/reports/01_project-gates-narrowing-form.md
