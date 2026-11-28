@@ -1,7 +1,7 @@
 # Implementation Plan: Task #724
 
 - **Task**: 724 - Make the per-slice greenness check repo-agnostic and agent-system-provided
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9.5 hours
 - **Dependencies**: 711 (completed), 723 (completed)
 - **Research Inputs**: specs/724_slice_greenness_check_repo_agnostic/reports/01_slice-greenness-repo-agnostic.md
