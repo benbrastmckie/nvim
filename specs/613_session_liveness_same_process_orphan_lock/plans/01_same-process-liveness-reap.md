@@ -1,7 +1,7 @@
 # Implementation Plan: Task #613
 
 - **Task**: 613 - Make session liveness distinguish a dead same-process session from a live one, so an orphaned lock stops blocking acquire forever
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 8 hours
 - **Dependencies**: None (ancestry only — tasks 272, 81, 310, all closed)
 - **Research Inputs**: specs/613_session_liveness_same_process_orphan_lock/reports/01_same-process-liveness-gap.md
