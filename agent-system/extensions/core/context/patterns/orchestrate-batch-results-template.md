@@ -13,6 +13,37 @@ Step 6's emission, before the consolidated output is ever shown.
 ```markdown
 ## Batch Orchestrate Results
 
+**Verdict**: {succeeded_count} succeeded, {failed_count} failed, {skipped_count} skipped
+({cycles_used}/{max_cycles} cycles)
+Succeeded: {succeeded_task_numbers}
+Failed: {failed_task_numbers}
+Skipped: {skipped_task_numbers}
+
+{why_account_paragraph}
+
+(The `**Verdict**:` line above, the three task-number lists, and the why-account paragraph are
+composed and staged at Move 4 from `mt_state_file` (`completed_tasks`, `failed_tasks`,
+`current_statuses`, `task_summaries`) and emitted here, unchanged, at Move 5 Step 6, exactly
+like every other section in this template — never re-derived at emission time. This leading
+block is ALWAYS rendered, never gated: the only section in this file with no "rendered only
+when" condition, and it is placed first, strictly before `Session:`, so the report opens with it
+before any table, channel output, ledger, or the `### System Defects Detected` block. It is
+deliberately unheaded, not a thirteenth `###`-level section: it carries no `AskUserQuestion`
+approval gate and makes no `specs/events.jsonl` write, unlike channels (a)/(b)/(c) under
+`### Conclusion` below, and it is unrelated to `### System Defects Detected`, which keeps its
+own position and its own visible distinctness from the conclusion channels — this block changes
+neither. The three task-number lists cap at 10 entries per bucket with an explicit `...and N
+more` remainder; the counts on the `**Verdict**:` line still render in full even when a list
+below it is capped. The why-account paragraph renders at most 5 per-task clauses drawn from
+`task_summaries`, each naming its task and the one clause of "why" material that task's handoff
+`summary` carried; beyond 5 clauses it degrades to one explicit aggregate line pointing at
+`### Succeeded` rather than enumerating every task. `issues.jsonl`'s `wins[]` (already
+summarised in `### Conclusion`'s `**Wins**:` line) folds into this paragraph only as a
+deduplicating secondary source, where it would otherwise restate a clause `task_summaries`
+already supplied — it never duplicates a clause verbatim. When `task_summaries` holds no entry
+for any task this invocation touched, the paragraph renders the explicit sentence "no per-task
+summaries captured this run" rather than being silently absent.)
+
 Session: {batch_session_id}
 Tasks requested: {count}
 Succeeded: {succeeded_count}

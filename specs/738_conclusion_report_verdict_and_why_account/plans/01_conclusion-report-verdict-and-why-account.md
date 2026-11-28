@@ -299,22 +299,24 @@ If a generic key iterator is found, stop and record rather than proceeding.
 
 ---
 
-### Phase 2: Prepend the Verdict and why-account block to the results template [NOT STARTED]
+### Phase 2: Prepend the Verdict and why-account block to the results template [COMPLETED]
 
 **Goal**: The template's rendered output opens with the verdict and the why-account paragraph, with
 every degradation rule documented inline in the file's own existing "rendered only when X" style,
 and no existing section's position, gating, or heading level changed.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md`
-      immediately before editing.
-- [ ] Inside the fenced template block, directly under the `## Batch Orchestrate Results` heading
+- [x] Re-read `agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md`
+      immediately before editing. *(completed)*
+- [x] Inside the fenced template block, directly under the `## Batch Orchestrate Results` heading
       and strictly before the `Session:` line, insert the unheaded leading block:
       a `**Verdict**:` line carrying `{succeeded_count} succeeded, {failed_count} failed,
       {skipped_count} skipped ({cycles_used}/{max_cycles} cycles)` followed by the three
       `Succeeded:`/`Failed:`/`Skipped:` task-number lists, then a blank line, then
-      `{why_account_paragraph}`.
-- [ ] Add the interleaved gating commentary this file's convention requires, stating: the block is
+      `{why_account_paragraph}`. *(completed; the gating commentary was deliberately sited AFTER
+      this rendered content rather than before it, so the `**Verdict**:` line is literally the
+      first non-blank line after the heading, in the raw template source)*
+- [x] Add the interleaved gating commentary this file's convention requires, stating: the block is
       composed and staged at Move 4 from `mt_state_file` (`completed_tasks`, `failed_tasks`,
       `current_statuses`, `task_summaries`) and emitted at Move 5 Step 6 like every other section;
       it is ALWAYS rendered, never gated; task lists cap at 10 per bucket with an explicit
@@ -323,15 +325,17 @@ and no existing section's position, gating, or heading level changed.
       explicit aggregate line pointing at the `### Succeeded` table; when `task_summaries` holds no
       entry for any touched task it renders the explicit sentence "no per-task summaries captured
       this run"; `wins[]` folds in only as a deduplicating secondary source where it would
-      otherwise restate a `task_summaries` clause.
-- [ ] Add one sentence to that commentary stating what the block is NOT: not a channel (no approval
+      otherwise restate a `task_summaries` clause. *(completed)*
+- [x] Add one sentence to that commentary stating what the block is NOT: not a channel (no approval
       gate, no `specs/events.jsonl` write), and not related to `### System Defects Detected`, which
-      keeps its own position and its visible distinctness from the conclusion channels.
-- [ ] Confirm by `grep -c '^### '` on the file that the `###` count is unchanged, so the file
-      header's "each of its twelve `###`-level subsections" claim still holds.
-- [ ] Confirm no task number appears anywhere in the added text
+      keeps its own position and its visible distinctness from the conclusion channels. *(completed)*
+- [x] Confirm by `grep -c '^### '` on the file that the `###` count is unchanged, so the file
+      header's "each of its twelve `###`-level subsections" claim still holds. *(completed: 13
+      before and after)*
+- [x] Confirm no task number appears anywhere in the added text
       (`rules/no-task-references-in-deliverables.md`); the template's existing `#42`/`#43` examples
-      are pre-existing illustrative renderings and are not extended.
+      are pre-existing illustrative renderings and are not extended. *(completed: confirmed via
+      grep on the diff hunk)*
 
 **Timing**: 1 hour
 

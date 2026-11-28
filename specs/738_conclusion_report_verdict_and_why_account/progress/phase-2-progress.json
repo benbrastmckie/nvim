@@ -1,0 +1,19 @@
+{
+  "phase": 2,
+  "phase_name": "Prepend the Verdict and why-account block to the results template",
+  "started_at": "2026-11-28T05:16:00Z",
+  "last_updated": "2026-11-28T05:35:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read orchestrate-batch-results-template.md", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Insert unheaded Verdict + why-account block under the top heading, before Session:", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md"]},
+    {"id": 3, "description": "Add interleaved gating commentary (composed at Move 4, emitted Move 5, always rendered, caps, fallback)", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md"]},
+    {"id": 4, "description": "Add the 'what the block is NOT' sentence", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md"]},
+    {"id": 5, "description": "Confirm grep -c '^### ' unchanged", "status": "done", "files_touched": []},
+    {"id": 6, "description": "Confirm no task number in added text", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [],
+  "verification_notes": "grep -c '^### ' unchanged at 13 before/after. **Verdict**: line confirmed as the first non-blank line after '## Batch Orchestrate Results', ahead of Session: (reordered the gating commentary to AFTER the rendered content, not before, once this was checked explicitly -- an earlier draft had it first, which would have violated the dispatch's own 'MUST OPEN with' requirement literally in the template source). git diff read-through: every changed hunk is prose/template text inside the fenced block. No task number in the added text (grep for #<digits>/task <digits> on the diff found nothing). bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4: gate 4 PASS at baseline (exactly 1 occurrence, the pre-existing root .return-meta.json leftover named in the dispatch, zero occurrence in any file this task touched -- confirmed via check-task-references.sh directly). Gate 3 (doc-lint) currently FAILs, but only on self-caused, expected deploy drift: 'deployed script content drift' for the three Phase-1-edited scripts plus an index-entries.json line_count mismatch for this phase's own just-edited template file (declared 420, actual 451) -- both are pre-redeploy drift from this task's own not-yet-deployed source-store edits (Phases 1-2), not a real doc-content violation, and both resolve at Phase 5's deploy-headless.sh (which runs generate-context-line-counts.sh --write automatically) and are re-checked there by the same gate 3/4 invocation. Not treated as a Phase 2 failure; recorded here per the dispatch's baseline-relative criterion framing."
+}
