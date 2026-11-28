@@ -2130,6 +2130,7 @@ TERRITORY EDGE OWED. populate_suite_selection_map_for_narrowing (#726, not_start
 - **Dependencies**: Task 691, Task 695, Task 699, Task 700, Task 702, Task 703, Task 704
 - **Research**: [694_stack_pr_redeploy_and_second_repo_demo/reports/01_slice-doc-parity-redeploy.md]
 - **Plan**: [694_stack_pr_redeploy_and_second_repo_demo/plans/01_slice-doc-parity-redeploy-runbook.md]
+- **Summary**: [694_stack_pr_redeploy_and_second_repo_demo/summaries/01_slice-doc-parity-redeploy-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

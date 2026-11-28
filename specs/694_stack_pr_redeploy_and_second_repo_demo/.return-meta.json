@@ -26,21 +26,38 @@
       "category": "PATTERN",
       "source_artifact": "specs/694_stack_pr_redeploy_and_second_repo_demo/summaries/01_slice-doc-parity-redeploy-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["gate20", "eager-load", "orchestrator-context-budget", "baseline-move", "verify-deploy"]
+      "suggested_keywords": [
+        "gate20",
+        "eager-load",
+        "orchestrator-context-budget",
+        "baseline-move",
+        "verify-deploy"
+      ]
     },
     {
       "content": "git-commit-scoped.sh's file_scope-Containment guard (V10) is opt-in via the --task <N> flag. Passing --task triggers it and will refuse to commit a path outside the task's declared file_scope (degenerating to a V3 exclude-only refusal if that was the only pathspec). Omitting --task entirely bypasses V10, which is the sanctioned way to land a legitimate scoped follow-up commit for a path git-commit-phase.sh's own Containment Self-Check just dropped and proposed into proposed_file_scope, without first having to widen the task's declared file_scope.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/694_stack_pr_redeploy_and_second_repo_demo/summaries/01_slice-doc-parity-redeploy-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["git-commit-scoped", "file_scope", "containment", "V10", "proposed_file_scope"]
+      "suggested_keywords": [
+        "git-commit-scoped",
+        "file_scope",
+        "containment",
+        "V10",
+        "proposed_file_scope"
+      ]
     },
     {
       "content": "The __WHOLE_TREE__ sentinel in a task's declared file_scope covers only the deploy-headless.sh-regenerated deployed-tree output for git-commit-phase.sh's Containment Self-Check; it does NOT grant containment for an arbitrary additional source-store file (e.g. a context/config/*.json) touched mid-task that was not itself declared. Declaring __WHOLE_TREE__ for a redeploy phase does not pre-authorize unrelated source-store edits discovered necessary during that same phase.",
       "category": "INSIGHT",
       "source_artifact": "specs/694_stack_pr_redeploy_and_second_repo_demo/summaries/01_slice-doc-parity-redeploy-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["__WHOLE_TREE__", "file_scope", "containment", "deploy-headless"]
+      "suggested_keywords": [
+        "__WHOLE_TREE__",
+        "file_scope",
+        "containment",
+        "deploy-headless"
+      ]
     }
   ],
   "sapience_notes": [
@@ -97,8 +114,14 @@
     "session_id": "sess_1795856126_4a201d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }
