@@ -648,6 +648,54 @@ if [ "${#prior_artifact_list[@]}" -gt 0 ]; then
   fi
 fi
 
+# ─── Recorded Starting Position block (report-format.md's "## Carried-Figure Discipline" / "The
+# premise a dispatch acts on" subsection -- the change request's own named fallback for exactly
+# the case the Premise re-validation block above excludes on cost: a task's FIRST dispatch, where
+# prior_artifact_list is empty and the lexical check above does no work at all). The carrier is
+# `created` (read from the already-in-process $TASK_DATA, never a second specs/state.json read
+# and never TASK_DATA_FILE) because it is the one description-adjacent timestamp that is NOT
+# bumped by routine traffic: `last_updated` is rewritten by every preflight/postflight call on
+# every phase, so it measures when a status transition was last recorded, not when the
+# description's content was last written, and a commit SHA is barred outright because a squash
+# landing orphans one reachable only from a work branch. Owner ruling unchanged: this gatherer
+# EMITS an already-stored value and an elapsed interval; it never ADJUDICATES whether the age
+# means any claim in `description` is still accurate -- that judgment stays the receiving agent's.
+#
+# Load-bearing for a future editor: the age's reference epoch is deliberately the per-RUN-stable
+# epoch embedded in $session_id (common_session_id() mints sess_{epoch}_{rand}), NEVER
+# $dispatch_start_ts. orchestrate-cycle-plan.sh's cycle_plan_dispatch_hash() carries a STANDING
+# OBLIGATION that any new per-cycle-varying dispatch-body content must extend that normalizer's
+# strip pattern in the same change, or the IDENTICAL DISPATCH HALT convergence guard silently
+# goes inert -- dispatch_start_ts is one of the exact lines already stripped for being
+# per-cycle-varying, so deriving from it here would trip that obligation. session_id is instead
+# held constant across every cycle of one /orchestrate run, so a line derived from it is
+# per-run-stable and never varies within a run, avoiding the obligation by construction rather
+# than discharging it.
+recorded_starting_position_block=""
+rsp_created="$(echo "$TASK_DATA" | jq -r '.created // ""' 2>/dev/null)" || rsp_created=""
+rsp_created_epoch=""
+if [ -n "$rsp_created" ]; then
+  rsp_created_epoch="$(date -u -d "$rsp_created" +%s 2>/dev/null || true)"
+fi
+if [ -n "$rsp_created_epoch" ]; then
+  rsp_age_clause=""
+  rsp_session_epoch="$(printf '%s\n' "$session_id" | awk -F'_' '{print $2}')"
+  if printf '%s' "$rsp_session_epoch" | grep -qE '^[0-9]+$' && [ "$rsp_session_epoch" -gt 1500000000 ]; then
+    rsp_delta=$(( rsp_session_epoch - rsp_created_epoch ))
+    if [ "$rsp_delta" -ge 0 ]; then
+      rsp_days=$(( rsp_delta / 86400 ))
+      if [ "$rsp_days" -eq 0 ]; then
+        rsp_age_clause="under 1 day"
+      elif [ "$rsp_days" -eq 1 ]; then
+        rsp_age_clause="1 day"
+      else
+        rsp_age_clause="${rsp_days} days"
+      fi
+    fi
+  fi
+  recorded_starting_position_block="recorded"
+fi
+
 # ─── Write specs/{NNN}_{slug}/.dispatch/{seq}.md ────────────────────────────────────────────────
 dispatch_dir="${TASK_DIR_ABS}/.dispatch"
 mkdir -p "$dispatch_dir"
@@ -693,6 +741,30 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
     echo "User focus: ${focus_prompt_resolved}"
   fi
   echo ""
+  # Emitted here, immediately after Description (and its optional User focus: line), ahead of
+  # every other section including the verification-scoping block below -- the change request's
+  # own words ask that a receiving agent be told the snapshot's age "up front", and this is as
+  # far up front as any optional section in this file gets. Phase-agnostic (research, plan, and
+  # implement dispatches alike): the IDENTICAL DISPATCH HALT applies to every phase, and the
+  # hash-safety argument in the gatherer's own header comment is phase-independent, so a phase
+  # gate here would buy nothing.
+  if [ -n "$recorded_starting_position_block" ]; then
+    echo "## Recorded Starting Position"
+    echo ""
+    echo "- recorded_at: ${rsp_created} (epoch ${rsp_created_epoch})"
+    if [ -n "$rsp_age_clause" ]; then
+      echo "- age_at_run_start: ${rsp_age_clause}"
+    fi
+    echo ""
+    echo "This task record's description was last written at the timestamp above. This line"
+    echo "reports that record's own age and does not judge whether any claim inside the"
+    echo "\`## Description\` below is still accurate. No part of that description has been"
+    echo "independently re-verified against live code, a build, or an external repository's"
+    echo "state at composition time -- re-derive any claim about external state before scoping"
+    echo "work on it. See \`context/formats/report-format.md\`'s \"## Carried-Figure Discipline\""
+    echo "section, \"The premise a dispatch acts on\" subsection, for the full obligation."
+    echo ""
+  fi
   # Emitted here, immediately after Description and ahead of the Plan/Continuation/Phase
   # Mission group, so a reader working the dispatch file top-down meets this
   # verification-scoping constraint before the plan body and phase mission it narrows. This

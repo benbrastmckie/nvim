@@ -16954,7 +16954,7 @@
       "project_number": 592,
       "project_name": "dispatch_starting_position_reverification",
       "title": "Re-verify or timestamp a task recorded starting position at dispatch composition",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "topic": "agent-system",
       "effort": "medium",
@@ -16983,7 +16983,7 @@
         }
       ],
       "created": "2026-11-11T11:00:23Z",
-      "last_updated": "2026-11-28T02:46:44Z",
+      "last_updated": "2026-11-28T02:47:40Z",
       "parent_task": null,
       "priority": "medium",
       "audit_verdict": {

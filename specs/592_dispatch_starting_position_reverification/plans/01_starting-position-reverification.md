@@ -1,7 +1,7 @@
 # Implementation Plan: Task #592
 
 - **Task**: 592 - Re-verify or timestamp a task's recorded starting position at dispatch composition
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.5 hours
 - **Dependencies**: 520, 565, 599 — all `completed` in `specs/state.json`, none blocking. 599 is the dependency the description names by the slug `batch_gate_deferral_narrowing_for_project_sources`; this plan is authored against the post-599 committed composer (see Premise Re-Validation L98 below).
 - **Research Inputs**: specs/592_dispatch_starting_position_reverification/reports/01_starting-position-reverification.md
@@ -228,14 +228,14 @@ edits move, so no coupled-surface declaration is owed in any phase:
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Emit `## Recorded Starting Position` from the composer [NOT STARTED]
+### Phase 1: Emit `## Recorded Starting Position` from the composer [COMPLETED]
 
 **Goal**: The composer renders a new section stating the description snapshot's recorded
 timestamp and its age at this run's start, flagged as not independently re-verified, gated on a
 present-and-parseable `created` and degrading to nothing otherwise.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh` immediately
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh` immediately
       before editing and confirm the two edit regions against the committed state (`git show
       2cf56cf9c:...` for comparison): the gatherer goes after the Premise Re-Validation gatherer
       block and before the `# ─── Write specs/.../dispatch/{seq}.md` banner; the renderer goes at
@@ -243,20 +243,24 @@ present-and-parseable `created` and degrading to nothing otherwise.
       `# Emitted here, immediately after Description and ahead of the Plan/Continuation/Phase
       Mission group` comment. Confirm the known foreign uncommitted hunk is still confined to the
       implement-dispatch-body Batch Gate Deferral region and does not overlap either region. If a
-      foreign commit or a second foreign modification has appeared, STOP and report.
-- [ ] Add the gatherer. Read `created` from the in-process `TASK_DATA` shell variable
+      foreign commit or a second foreign modification has appeared, STOP and report. *(completed:
+      the known hunk landed as a normal, well-attributed commit, eacee3b19, between plan
+      authoring and this dispatch -- confirmed confined to lines ~814-825 with no overlap against
+      either of this phase's two edit regions; recorded as a win via issue-record.sh, no stop
+      warranted)*
+- [x] Add the gatherer. Read `created` from the in-process `TASK_DATA` shell variable
       (`echo "$TASK_DATA" | jq -r '.created // ""'`) — never `TASK_DATA_FILE`, never a second
       `state.json` read. Convert with the codebase's existing fail-soft idiom,
       `created_epoch="$(date -u -d "$created" +%s 2>/dev/null || true)"`. Leave the block variable
-      empty (so no section renders) when `created` is empty or `created_epoch` is empty.
-- [ ] Derive the per-run-stable reference epoch from `session_id`'s second underscore-delimited
+      empty (so no section renders) when `created` is empty or `created_epoch` is empty. *(completed)*
+- [x] Derive the per-run-stable reference epoch from `session_id`'s second underscore-delimited
       field, guarded strictly: it must match `^[0-9]+$` and exceed a sanity floor (use
       `1500000000`), and the difference `run_epoch - created_epoch` must be non-negative.
-      Any guard failing omits ONLY the age clause (D3), never the section.
-- [ ] Render the age in whole days with integer arithmetic (`(( (run_epoch - created_epoch) /
+      Any guard failing omits ONLY the age clause (D3), never the section. *(completed)*
+- [x] Render the age in whole days with integer arithmetic (`(( (run_epoch - created_epoch) /
       86400 ))`): `under 1 day` for 0, `1 day` for 1, `N days` otherwise. No `date` call, no
-      floating point, no locale-dependent formatting.
-- [ ] Add the renderer: a `## Recorded Starting Position` heading, a `- recorded_at:` line
+      floating point, no locale-dependent formatting. *(completed)*
+- [x] Add the renderer: a `## Recorded Starting Position` heading, a `- recorded_at:` line
       carrying the ISO string and its epoch in parentheses, an `- age_at_run_start:` line when the
       age clause survives its guards, and a short caveat paragraph. The caveat must (i) state that
       the composer reports the record's own age and never judges whether any claim inside the
@@ -264,25 +268,27 @@ present-and-parseable `created` and degrading to nothing otherwise.
       independently re-verified against live code, a build, or an external repository's state at
       composition time, (iii) instruct the agent to re-derive any claim about external state
       before scoping work on it, and (iv) point at `report-format.md`'s `## Carried-Figure
-      Discipline` section, "The premise a dispatch acts on" subsection, by name.
-- [ ] MUST NOT: do not use the word `contradict`, or any adjudication vocabulary (stale, wrong,
+      Discipline` section, "The premise a dispatch acts on" subsection, by name. *(completed)*
+- [x] MUST NOT: do not use the word `contradict`, or any adjudication vocabulary (stale, wrong,
       superseded, disagrees, invalid), anywhere in the emitted prose. Group 22 case (a) asserts
       `contradict`'s absence over the whole composed dispatch content, and the EMITS-not-
-      ADJUDICATES ruling forbids the register regardless.
-- [ ] MUST NOT: do not emit the literal strings `mtime`, `sha256`, `date +%s`, or `stat ` in the
+      ADJUDICATES ruling forbids the register regardless. *(completed: verified by direct grep
+      over the rendered echo lines)*
+- [x] MUST NOT: do not emit the literal strings `mtime`, `sha256`, `date +%s`, or `stat ` in the
       rendered body. Groups 18 and 24 grep the implement dispatch body for exactly that pattern
-      family.
-- [ ] Write the gatherer's header comment in the same register as its two neighbours, recording:
+      family. *(completed: verified by direct grep over the rendered echo lines)*
+- [x] Write the gatherer's header comment in the same register as its two neighbours, recording:
       the owning subsection by name; that `created` is the carrier and why neither `last_updated`
       (bumped by every preflight/postflight on every phase) nor a commit SHA (orphaned by a
       squash landing) is usable; and — load-bearing for a future reader — that the age's reference
       epoch comes from `session_id` rather than `dispatch_start_ts` specifically so the rendered
       line is per-RUN stable and therefore does NOT trip `cycle_plan_dispatch_hash()`'s STANDING
-      OBLIGATION, naming that function and that obligation explicitly.
-- [ ] Run `bash agent-system/extensions/core/scripts/lint/lint-shellcheck.sh` over the edited
-      script and resolve any new finding.
-- [ ] Record issues and wins via `issue-record.sh` as they arise; if this phase genuinely found
-      nothing to record, attest that explicitly rather than recording silently nothing.
+      OBLIGATION, naming that function and that obligation explicitly. *(completed)*
+- [x] Run `bash agent-system/extensions/core/scripts/lint/lint-shellcheck.sh` over the edited
+      script and resolve any new finding. *(completed: 0 findings)*
+- [x] Record issues and wins via `issue-record.sh` as they arise; if this phase genuinely found
+      nothing to record, attest that explicitly rather than recording silently nothing. *(completed:
+      recorded the foreign-commit-resolved observation as a win)*
 
 **Timing**: 1.5 hours
 
