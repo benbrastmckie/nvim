@@ -387,10 +387,9 @@ the pidfile — one liveness check, never a wait.
 Then: render the consolidated output (read
 `context/patterns/orchestrate-batch-results-template.md` and render exactly, including this
 stage's `batch_gate` result when present) and hold it — never print it here; Move 5 Step 6 is
-the sole emission site. Rendering now also reads `mt_state_file.task_summaries` (alongside
-`completed_tasks`/`failed_tasks`/`current_statuses`) to compose the template's leading
-`**Verdict**:` line and why-account paragraph; that leading block is held with the rest of the
-output exactly like every other section, never printed here. Run the residue check (`git status --porcelain --
+the sole emission site. Also reads `mt_state_file.task_summaries` to compose the template's
+leading `**Verdict**:`/why-account block, held with the rest of the output, not printed here.
+Run the residue check (`git status --porcelain --
 specs/` — warn only, never commits), release the session registry (`task-lock.sh
 session-release "$session_id"`) AND archive the queue record (`task-lock.sh queue-finish
 "$session_id"` -- moves it into `specs/.orchestration/archive/`, never `rm -f`), remove
