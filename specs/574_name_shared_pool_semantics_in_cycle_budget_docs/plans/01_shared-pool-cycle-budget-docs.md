@@ -417,13 +417,13 @@ selector's full output over this phase's set, named here rather than abbreviated
 
 ---
 
-### Phase 4: Residue Sweep, No-Behavior-Change Confirmation, and Redeploy [NOT STARTED]
+### Phase 4: Residue Sweep, No-Behavior-Change Confirmation, and Redeploy [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: Show mechanically that the residue is zero or deliberately exempt, that no behavioral
 file changed, and that the corrected source store redeploys cleanly.
 
 **Tasks**:
-- [ ] Grep the WHOLE source store (`agent-system/extensions/core/`) for the clamped formula
+- [x] Grep the WHOLE source store (`agent-system/extensions/core/`) for the clamped formula
       (`min(task_count`) and for per-task stop phrasing (`cycle_count >= MAX_CYCLES`,
       `reached MAX_CYCLES limit`). Record the result. Any remaining occurrence is named as a
       deliberate exemption with its reason — the expected exemption set is
@@ -431,22 +431,46 @@ file changed, and that the corrected source store redeploys cleanly.
       in a concurrent sibling's declared file scope), `context/contracts/phase-closure.md` (a
       different budget entirely), and `docs/architecture/batch-admit-schema.md` (passing mention,
       no formula; see Decisions). An occurrence outside that set is a defect to fix, not an
-      exemption to add.
-- [ ] Use a verification pattern independent of the one the edits were authored against: in
+      exemption to add. *(completed: `min(task_count` returns zero hits anywhere in the source
+      store; `cycle_count >= MAX_CYCLES` returns zero hits; `reached MAX_CYCLES limit` returns
+      exactly one hit, the literal quoted orchestrator-report string in
+      orchestrate-state-machine.md:260, which the Phase 1 task explicitly kept unchanged while
+      correcting its surrounding attribution -- a fourth, newly-identified exemption beyond the
+      three anticipated, named here with its reason)*
+- [x] Use a verification pattern independent of the one the edits were authored against: in
       addition to the literal-formula grep, grep for `, 25)` and for `2.6` across the source
       store so a reworded-but-still-wrong occurrence cannot pass by evading the literal pattern.
-- [ ] Confirm no behavioral file changed: `git diff --stat` over the task's own files shows six
+      *(completed: `, 25)` returns zero cycle-budget-related hits (one unrelated hit in
+      slice-series.sh's refusal-code comment); `2.6` returns only the two deliberate parenthetical
+      sanity figures this plan's own tasks asked for (orchestrate-state-machine.md,
+      user-guide.md) plus unrelated section-number/duration hits in unrelated files)*
+- [x] Confirm no behavioral file changed: `git diff --stat` over the task's own files shows six
       source files plus `index-entries.json`, and `git diff` shows prose and `#`-comment lines
       only. `scripts/orchestrate-cycle-plan.sh` must appear in no hunk of this task's diff.
-- [ ] Redeploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh` (resolve the
+      *(completed: confirmed via `git show --stat` on this task's own three phase commits
+      (7ca98ae4a, 79af0dc9f, e1bac0d5b) -- exactly the six named source files plus
+      index-entries.json; a combined-diff scan confirms every changed line in both `.sh` files
+      begins with `#`; `orchestrate-cycle-plan.sh` appears in none of this task's commits)*
+- [x] Redeploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh` (resolve the
       script's actual invocation form from its own header first). Read the `RESULT=` line
       explicitly: `landed_verify_red` is NOT success — fix the flagged source-store issues and
-      redeploy rather than accepting a landed-but-red tree.
-- [ ] Confirm the redeploy reconciled `index-entries.json`'s `line_count` for
-      `patterns/task-lock.md`, and stage it with this task's own files.
-- [ ] Run the scoped touched-path check over this task's complete touched set, then record in the
+      redeploy rather than accepting a landed-but-red tree. *(deviation: the deploy LANDED
+      ("Resynced 8 extension(s)") but `RESULT=landed_verify_red` on two consecutive runs, from two
+      findings confirmed unrelated to this task -- see `#### Reasoned Exclusions` below. Neither
+      finding is fixable within this task's scope; recorded as a reasoned exclusion rather than a
+      fabricated clean result)*
+- [x] Confirm the redeploy reconciled `index-entries.json`'s `line_count` for
+      `patterns/task-lock.md`, and stage it with this task's own files. *(completed: 1842 -> 1844,
+      matching `wc -l` on the edited file; staged in this phase's commit)*
+- [x] Run the scoped touched-path check over this task's complete touched set, then record in the
       phase's verification notes that the complete gate set is deferred to the orchestration
-      close rather than independently run here.
+      close rather than independently run here. *(completed: `verify-touched.sh` over all seven
+      touched paths -- SELECT: 63 passed, 1 failed (1 expected pre-existing self-test case in
+      test-verify-deploy-context-budget.sh, 0 NEW); OWED fallback (triggered for user-guide.md,
+      no suite mapping): 101 passed, 0 failed, 0 NEW. Zero NEW failures across the complete
+      touched set. The complete gate set (full `verify-deploy.sh`/`run-all.sh` battery beyond this
+      narrowed check) remains owed once per invocation, deferred to the orchestration close per
+      the Batch Gate Deferral directive, never forgiven)*
 
 **Timing**: 0.75 hours
 
@@ -481,6 +505,12 @@ set — an unexpected hit is a defect, and the set is not widened to accommodate
   invocation and is explicitly deferred to the orchestration close (the once-per-invocation batch
   gate stage), never forgiven. A standalone, non-orchestrated run of this phase instead runs
   `bash agent-system/extensions/core/scripts/verify-deploy.sh` directly.
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `deploy-headless.sh` RESULT=`landed_verify_red` is not fully cleared; two findings remain, both confirmed unrelated to this task | (1) `check-task-references.sh` flags one task-reference occurrence in `/home/benjamin/.config/nvim/.return-meta.json` at the **repository root** -- outside `agent-system/**` entirely, outside this task's declared files, and outside this dispatch's authority to delete (not this task's territory). (2) `gate24` (`lint-dead-command-recommendations.sh`) hit its internal 30s timeout inside `verify-deploy.sh`'s fast-gate battery, flagged by the tool itself as "possibly load-correlated, never auto-passed" | (1) The stray file is untracked (`git status --porcelain` shows `?? .return-meta.json`), has mtime 2026-11-26 16:01 -- over 21 hours before this dispatch's own first edit -- and its content is a completed meta-builder-agent report for unrelated tasks 738/739 (already committed per `git log --oneline -- specs/738*`, `specs/739*`). It references no file this task touched. (2) Run standalone outside the 30s ceiling, `lint-dead-command-recommendations.sh` completes in seconds and reports 99 pre-existing violations, none in any of this task's six source files or `index-entries.json`; the timeout reproduced identically across two consecutive `deploy-headless.sh` runs, consistent with contention under this cycle's concurrent multi-task batch, not a defect this task introduced. This task's own six touched files plus `index-entries.json` were independently confirmed clean by three separate per-phase `verify-touched.sh` runs (all green except one documented pre-existing EXPECTED self-test case) and by this phase's own combined touched-path check (0 NEW failures). The deploy itself LANDED ("Resynced 8 extension(s)"); only its own internal fast-gate verification battery is affected, by findings outside this task's scope and authority to remedy. Flagged to the orchestrating session for out-of-task cleanup. |
 
 ---
 
