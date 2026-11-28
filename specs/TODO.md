@@ -60,7 +60,7 @@ next_project_number: 745
     └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
       └─ 733 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
         └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
-744 [RESEARCHING] — Re-derive dependency-charged failed\_tasks entries each cycle
+744 [RESEARCHED] — Re-derive dependency-charged failed\_tasks entries each cycle
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -182,10 +182,11 @@ next_project_number: 745
 ## Tasks
 
 ### 744. Re-derive dependency-charged failed_tasks entries each cycle
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
+- **Research**: [744_rederive_dependency_charged_failed_tasks/reports/01_rederive-dependency-charged-failed-tasks.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
