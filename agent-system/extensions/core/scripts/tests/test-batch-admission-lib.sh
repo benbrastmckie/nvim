@@ -504,6 +504,48 @@ fi
   || common_test_fail "append leaves no temporary file behind"
 
 # =====================================================================
+common_test_info "=== Case 20: batch_admission_slice_plan_dir -- declared, default, malformed, normalization ==="
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"slice_plan_dir\":\"team-plans/slices\"}")"
+got="$(batch_admission_slice_plan_dir "$r")"; rc=$?
+[ "$got" = "team-plans/slices" ] && [ "$rc" = "0" ] \
+  && common_test_pass "declared non-empty string is returned verbatim, rc 0" \
+  || common_test_fail "declared non-empty string is returned verbatim, rc 0" "  got='$got' rc=$rc"
+
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\"}")"
+got="$(batch_admission_slice_plan_dir "$r")"; rc=$?
+[ "$got" = ".slice-plans" ] && [ "$rc" = "0" ] \
+  && common_test_pass "key absent returns the documented default, rc 0" \
+  || common_test_fail "key absent returns the documented default, rc 0" "  got='$got' rc=$rc"
+
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"slice_plan_dir\":\"\"}")"
+got="$(batch_admission_slice_plan_dir "$r")"
+[ "$got" = ".slice-plans" ] \
+  && common_test_pass "key present but empty string returns the default" \
+  || common_test_fail "key present but empty string returns the default" "  got='$got'"
+
+for bad in '42' '["a"]' '{"x":1}' 'null'; do
+  r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"slice_plan_dir\":$bad}")"
+  got="$(batch_admission_slice_plan_dir "$r")"; rc=$?
+  if [ "$got" = ".slice-plans" ] && [ "$rc" = "0" ]; then
+    common_test_pass "slice_plan_dir $bad reads as the default, rc 0"
+  else
+    common_test_fail "slice_plan_dir $bad reads as the default, rc 0" "  got='$got' rc=$rc"
+  fi
+done
+
+nodecl="$(mktemp -d -p "$TOP_WORKDIR")"
+got="$(batch_admission_slice_plan_dir "$nodecl")"; rc=$?
+[ "$got" = ".slice-plans" ] && [ "$rc" = "0" ] \
+  && common_test_pass "no .claude-extensions.json file at all returns the default, rc 0" \
+  || common_test_fail "no .claude-extensions.json file at all returns the default, rc 0" "  got='$got' rc=$rc"
+
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"slice_plan_dir\":\"plans/slices/\"}")"
+got="$(batch_admission_slice_plan_dir "$r")"
+[ "$got" = "plans/slices" ] \
+  && common_test_pass "a declared value with a trailing slash normalizes" \
+  || common_test_fail "a declared value with a trailing slash normalizes" "  got='$got'"
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

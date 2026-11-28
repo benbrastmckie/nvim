@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/723_slice_plan_flag_durable_division/plans/01_slice-plan-flag-durable-division.md",
-      "summary": "Four sequential phases adding /slice --plan as a durable plan stage: a new .claude-extensions.json sibling-key reader in batch-admission-lib.sh, its declaration doc, the slice.md --plan surface plus plan-as-proposal-source path with two named refusals, and a redeploy/derived-index reconcile close. slice-series.sh is deliberately unchanged."
-    }
-  ],
-  "dispatch_seq": 2,
-  "phase_count": 4,
-  "estimated_hours": 4.25,
-  "dependency_waves": [[1], [2], [3], [4]],
-  "next_steps": "Run /orchestrate 723 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 3,
   "metadata": {
-    "session_id": "sess_1795897975_c84ad5_723",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "memory_candidates": [
-    {
-      "content": "A durable artifact that DESCRIBES a partition of its own repository's diff becomes, once committed to a tracked path inside that diff's scope, a member of the very set it partitions -- and so is refused as unassigned by the exhaustiveness check that validates it. This self-reference loop is invisible at design time because the artifact is absent on the first run and only appears on the second. The cheap fix is for the writer to declare its own output location on the artifact's existing exclusion array (rather than widening a standing/global exclusion set or moving the artifact under an already-ignored tree), which works only where a zero-hit exclusion glob is a reported no-op instead of a refusal -- check that property before relying on it. Any future feature that writes a tracked description of a repository's own change set should be checked for this loop explicitly.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/723_slice_plan_flag_durable_division/plans/01_slice-plan-flag-durable-division.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["self-referential-artifact", "exhaustiveness-check", "not_landing", "partition-validation", "slice-series", "tracked-artifact-location"]
-    }
-  ]
+    "session_id": "sess_1795897975_c84ad5",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

@@ -30,6 +30,12 @@
 #   batch_admission_integration_branch <project_root>
 #       Prints the declared branch name, or nothing for undeclared, empty-string or non-string.
 #
+#   batch_admission_slice_plan_dir <project_root>
+#       Prints the declared `slice_plan_dir` value (trailing slash stripped), or the documented
+#       default `.slice-plans` for every absence/malformation case: no declarations file,
+#       missing `jq`, key absent, key present but empty, or key present but not a string. Always
+#       returns 0.
+#
 #   batch_admission_dirty_paths <project_root>
 #       Prints, one per line, every tracked path outside the state territory that differs from
 #       HEAD (staged or unstaged; untracked files never appear). Prints nothing when HEAD does
@@ -127,6 +133,25 @@ batch_admission_integration_branch() {
     if (type == "object") and ((.integration_branch | type) == "string")
        and (.integration_branch != "")
     then .integration_branch else empty end'
+  return 0
+}
+
+# The documented default for the slice_plan_dir declaration (D2 of the task record that added
+# it): repo-root-relative, outside specs/ entirely, so it is discoverable even in a repository
+# where specs/ is wholly or partly gitignored.
+_BAL_SLICE_PLAN_DIR_DEFAULT=".slice-plans"
+
+batch_admission_slice_plan_dir() {
+  local root="${1:-.}" raw
+  raw="$(_bal_declared "$root" '
+    if (type == "object") and ((.slice_plan_dir | type) == "string")
+       and (.slice_plan_dir != "")
+    then .slice_plan_dir else empty end')"
+  if [ -z "$raw" ]; then
+    raw="$_BAL_SLICE_PLAN_DIR_DEFAULT"
+  fi
+  raw="${raw%/}"
+  printf '%s\n' "$raw"
   return 0
 }
 

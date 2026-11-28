@@ -1,7 +1,7 @@
 # Implementation Plan: Task #723
 
 - **Task**: 723 - Add a `--plan` flag to `/slice` for a durable, revisable slice division
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.25 hours
 - **Dependencies**: 710, 711, 714, 715, 716, 736 (all `completed`; re-verified live against `specs/state.json` at plan time)
 - **Research Inputs**: specs/723_slice_plan_flag_durable_division/reports/01_slice_plan_flag_durable_division.md
@@ -256,7 +256,7 @@ Phases within the same wave can execute in parallel. This plan is fully sequenti
 
 ---
 
-### Phase 1: The plan-path declaration reader and its suite [NOT STARTED]
+### Phase 1: The plan-path declaration reader and its suite [COMPLETED]
 
 **Goal**: `batch-admission-lib.sh` exposes one absence-tolerant reader that resolves the plan
 directory — the declared value when the key is a non-empty string, the documented default
@@ -264,26 +264,28 @@ otherwise — with the fail-open behaviour its sibling readers already guarantee
 
 **Tasks**:
 
-- [ ] Add a reader function to `agent-system/extensions/core/scripts/lib/batch-admission-lib.sh`
+- [x] Add a reader function to `agent-system/extensions/core/scripts/lib/batch-admission-lib.sh`
       alongside `batch_admission_integration_branch`, built on the existing `_bal_declared` helper
       (do not add a second declaration reader): it prints the declared directory when the key is
       present and a non-empty string, and prints the documented default (D2) for every other case
       — file absent, `jq` absent, key absent, key present but empty, key present but not a string.
-      It must always return 0, matching every sibling reader in this library.
-- [ ] Normalize the returned value to a repo-root-relative directory with no trailing slash, so a
+      It must always return 0, matching every sibling reader in this library. *(completed:
+      `batch_admission_slice_plan_dir`, declared key `slice_plan_dir`, default `.slice-plans`)*
+- [x] Normalize the returned value to a repo-root-relative directory with no trailing slash, so a
       single call site can compose both `<plan_dir>/*.json` (the lookup glob) and `<plan_dir>/**`
-      (the `not_landing` glob of Decision D3) without re-deriving separators.
-- [ ] Extend the library's `PUBLIC API` header block with the new function's one-line contract, in
-      the same shape the three existing entries use, naming the default explicitly.
-- [ ] Add cases to `agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh`
+      (the `not_landing` glob of Decision D3) without re-deriving separators. *(completed)*
+- [x] Extend the library's `PUBLIC API` header block with the new function's one-line contract, in
+      the same shape the three existing entries use, naming the default explicitly. *(completed)*
+- [x] Add cases to `agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh`
       covering, at minimum: declared non-empty string returned verbatim; key absent returns the
       default; key present but empty returns the default; key present but a non-string (number,
       array, object, `null`) returns the default; no `.claude-extensions.json` at all returns the
       default; a declared value with a trailing slash normalizes; and the function returns 0 on
-      every one of those paths.
-- [ ] Verify no task-number reference and no record-versioning language entered either file
+      every one of those paths. *(completed: Case 20, 9 new assertions, 101 passed/0 failed)*
+- [x] Verify no task-number reference and no record-versioning language entered either file
       (`rules/no-task-references-in-deliverables.md`, `rules/no-record-versioning-in-deliverables.md`
-      — both files land under `agent-system/**`, where both prohibitions bind).
+      — both files land under `agent-system/**`, where both prohibitions bind). *(completed: grep
+      of added lines against both prohibition pattern sets returns zero hits)*
 
 **Timing**: 1 hour
 

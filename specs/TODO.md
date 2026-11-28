@@ -55,7 +55,7 @@ next_project_number: 745
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
   └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-723 [PLANNED] — Add a --plan flag to /slice for a durable, revisable slice...
+723 [IMPLEMENTING] — Add a --plan flag to /slice for a durable, revisable slice...
   └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
     └─ 733 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
       └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
@@ -1076,7 +1076,7 @@ name them, or any other sf1-engine-specific branch, slice, or path name.
 ---
 
 ### 723. Add a --plan flag to /slice for a durable, revisable slice division
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 710, Task 711, Task 714, Task 715, Task 716, Task 736
