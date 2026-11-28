@@ -64,7 +64,24 @@ install_scripts() {
 # .claude-extensions.json (the undeclared-verification_scope default).
 make_repo() {
   local d
+  # Fail closed before any git mutation. A WORKDIR that resolved empty makes
+  # `mktemp -d -p ""` yield an empty or cwd-relative path, and every `git -C "$d"`
+  # below would then mutate whatever repository the suite was invoked from --
+  # including the real one. Assert an absolute scratch path that is not this
+  # repository before the first git call, never after it.
+  if [ -z "${WORKDIR:-}" ] || [ ! -d "${WORKDIR:-}" ]; then
+    echo "FATAL: make_repo: WORKDIR unset or not a directory -- refusing to run git" >&2
+    exit 1
+  fi
   d="$(mktemp -d -p "$WORKDIR")"
+  case "$d" in
+    /*) : ;;
+    *) echo "FATAL: make_repo: scratch dir '$d' is not absolute -- refusing to run git" >&2; exit 1 ;;
+  esac
+  if [ ! -d "$d" ] || [ -e "$d/.git" ]; then
+    echo "FATAL: make_repo: scratch dir '$d' missing or already a repository -- refusing to run git" >&2
+    exit 1
+  fi
   git init -q -b main "$d"
   git -C "$d" config user.email "test@example.com"
   git -C "$d" config user.name "Test Suite"
