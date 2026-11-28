@@ -1,32 +1,29 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795800472_5c4f06_738",
-  "dispatch_seq": 19,
-  "findings_count": 10,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/738_conclusion_report_verdict_and_why_account/reports/01_conclusion-report-verdict-and-why-account.md",
-      "summary": "Design for a leading Verdict+why-account block in the /orchestrate conclusion report: persist the handoff summary field into a new mt_state_file.task_summaries map (write-only, no new read, Context-Flatness-neutral), compose/stage the block at Move 4 from that map plus the already-wired issues.jsonl wins[], emit it unchanged at Move 5 Step 6, and explicitly drop the plan's-Decisions-section source with full reasoning."
+      "type": "plan",
+      "path": "specs/738_conclusion_report_verdict_and_why_account/plans/01_conclusion-report-verdict-and-why-account.md",
+      "summary": "5-phase, 3-wave plan for the conclusion report's leading verdict and why-account block, sourced write-side from the handoff summary already read every dispatch."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1795800472_5c4f06_738",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 6.25,
+    "dependency_waves": 3
+  },
   "memory_candidates": [
     {
-      "content": "In skill-orchestrate's Move 3/4/5 architecture, the Context Flatness Constraint's measured 871 B/cycle/task figure is a budget on what the LEAD's own context accumulates per cycle via orchestrate-cycle-postflight.sh's returned compact postflight_json -- it is NOT a budget on what that script writes to mt_state_file on disk. A per-task map field (task_summaries, mirroring the existing descriptions/current_statuses map convention) can be written inside the postflight script's own process, read only once at Move 4's terminal render step, and is budget-neutral by the same reasoning completed_tasks/failed_tasks already rely on. This resolves an apparent tension between 'source only from material the loop already holds' and 'add no new read of handoffs/plans/reports/summaries': the fix is a write of already-read data, never a new read.",
+      "content": "A documented 'Context Flatness' style per-cycle context budget is a READ-side budget on what the lead consumes back from a helper script (its compact return JSON), not a disk-size budget on what that helper writes. A new per-task field written to the loop's own runtime state file from inside the helper's own process is budget-neutral by construction and needs no new read: completed_tasks, descriptions, current_statuses and invocation_modified_files are all already instances of that pattern, accumulated across cycles without affecting the measured figure, because the lead re-reads the whole file only once, at the terminal render step. The actionable consequence: when a report needs per-task prose the loop already reads but discards, the fix is to persist it write-side at the existing read site, never to add a read of the artifact it came from. Verify neutrality by re-running the budget's own producing suite and requiring the byte figure to be unchanged -- any movement means the write leaked into the return shape.",
       "category": "PATTERN",
-      "source_artifact": "specs/738_conclusion_report_verdict_and_why_account/reports/01_conclusion-report-verdict-and-why-account.md",
+      "source_artifact": "specs/738_conclusion_report_verdict_and_why_account/plans/01_conclusion-report-verdict-and-why-account.md",
       "confidence": 0.85,
-      "suggested_keywords": ["context-flatness", "mt_state_file", "orchestrate-cycle-postflight", "handoff-summary", "task_summaries"]
-    },
-    {
-      "content": "mt_state_file (the multi-task/batch orchestration state file) is strictly per-invocation/session-scoped, re-initialized fresh by orchestrate-cycle-plan.sh at the start of each /orchestrate run. Any design that wants to carry a plan-phase artifact (e.g. a plan's Decisions section) forward to a later implement-phase render MUST NOT rely on mt_state_file if plan and implement can run in different invocations (a common case: /orchestrate N --research then later /orchestrate N --implement) -- the earlier invocation's writes are gone. Only specs/state.json (or another cross-invocation-durable store) can carry such data across invocation boundaries; mt_state_file can only carry data within one invocation's own loop.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/738_conclusion_report_verdict_and_why_account/reports/01_conclusion-report-verdict-and-why-account.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["mt_state_file", "orchestrate-cycle-plan", "invocation-scoping", "cross-invocation", "state.json"]
+      "suggested_keywords": ["context-flatness", "write-side-persistence", "orchestrate-loop", "runtime-state-file", "budget-neutrality", "handoff-summary"]
     }
   ],
-  "next_steps": "Run /orchestrate 738 to create implementation plan"
+  "dispatch_seq": 21
 }
