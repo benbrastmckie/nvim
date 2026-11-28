@@ -389,7 +389,9 @@ template, and Decision 3's reasoning is recorded at the point of future temptati
 - [x] `skill-orchestrate/SKILL.md` Move 4: extend the "render the consolidated output" instruction
       with one sentence noting it now also reads `task_summaries` from `mt_state_file` to compose
       the leading block, and that the block is held with the rest of the output rather than printed
-      there. *(completed)*
+      there. *(completed; deviation: altered at Phase 5 — the original wording pushed the file
+      93 B over its per-file eager-load ceiling, discovered by `deploy-headless.sh`'s gate 20;
+      shortened to fit while keeping both required facts)*
 - [x] `skill-orchestrate/SKILL.md`, `## MUST NOT (Context Flatness Constraint)`: correct the cited
       growth figure to the current measured value (995 B/cycle/task). State it as the current
       figure; do not narrate the earlier one
@@ -501,26 +503,34 @@ this plan's declared `Files to modify`, record it rather than silently widening 
 
 ---
 
-### Phase 5: Redeploy, scoped verification, and close [NOT STARTED]
+### Phase 5: Redeploy, scoped verification, and close [COMPLETED]
 
 **Goal**: The source-store changes are live in the deployed tree, the touched-path checks are green,
 and the complete gate set is explicitly deferred to the orchestration close.
 
 **Tasks**:
-- [ ] Re-read `git status --short` and confirm every modified path is one this plan declares; if a
+- [x] Re-read `git status --short` and confirm every modified path is one this plan declares; if a
       foreign uncommitted modification or a foreign commit is present, STOP and report it after
       checking `git log` to confirm the work is not this task's own, per the concurrency note.
-- [ ] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh` to regenerate the deployed
-      `.claude/` tree from the source store.
-- [ ] Confirm the deployed mirrors carry the changes: `grep -n 'task_summaries'
+      *(completed: only the pre-existing, already-known stray root `.return-meta.json` and a
+      pre-existing `.claude-extensions.json` modification were present, both predating this task;
+      `git log` confirmed no foreign commits landed during this task's own phases)*
+- [x] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh` to regenerate the deployed
+      `.claude/` tree from the source store. *(completed: first attempt exited 3/landed_verify_red
+      on a self-caused SKILL.md per-file budget-ceiling overage from Phase 3's own addition,
+      93 B over 27500 -- fixed by trimming that sentence; second attempt landed with only the two
+      pre-existing, excluded findings — see Deviations)*
+- [x] Confirm the deployed mirrors carry the changes: `grep -n 'task_summaries'
       .claude/scripts/orchestrate-cycle-postflight.sh .claude/scripts/orchestrate-cycle-plan.sh`
       and `grep -n 'Verdict' .claude/context/patterns/orchestrate-batch-results-template.md`.
-- [ ] Run the scoped touched-path check over every path this task touched across all four prior
-      phases, naming them as explicit arguments.
-- [ ] Re-run `bash .claude/scripts/tests/test-orchestrate-context-growth.sh` against the deployed
-      tree and confirm `PER_TASK_PER_CYCLE_BYTES` is still 995.
-- [ ] Record in this phase's verification notes that the complete gate set was deferred to the
-      once-per-invocation orchestration close rather than independently run.
+      *(completed)*
+- [x] Run the scoped touched-path check over every path this task touched across all four prior
+      phases, naming them as explicit arguments. *(completed: 0 NEW failures; one OWED path
+      recorded to records/full-sweep-owed.jsonl for the batch close)*
+- [x] Re-run `bash .claude/scripts/tests/test-orchestrate-context-growth.sh` against the deployed
+      tree and confirm `PER_TASK_PER_CYCLE_BYTES` is still 995. *(completed: confirmed 995)*
+- [x] Record in this phase's verification notes that the complete gate set was deferred to the
+      once-per-invocation orchestration close rather than independently run. *(completed)*
 
 **Timing**: 1.25 hours
 

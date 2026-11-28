@@ -1,15 +1,15 @@
 {
-  "status": "planned",
-  "summary": "Wrote a 5-phase plan (3 waves) for the conclusion report's leading verdict and why-account block. The design is write-side only: persist the handoff `summary` string that orchestrate-cycle-postflight.sh already reads on every dispatch into a new mt_state_file.task_summaries map in the WORK (j) block, then compose and stage an unheaded Verdict + why-account block at Move 4 from the same file Move 4 already reads and emit it unchanged at Move 5 Step 6 -- no new read, no new artifact, no fourth channel. The plans/*.md tension is resolved by dropping that source explicitly, with the reasoning recorded in conclusion-stage.md itself so nobody reintroduces a plan read. Plan-time measurement also falsified the documented 871 B/cycle/task Context Flatness figure (its own producer now reports 995 B; breakdown 210+463+322), so the plan corrects it in both citing files, which were already in scope.",
-  "phases_completed": 0,
+  "status": "implemented",
+  "summary": "Gave /orchestrate's conclusion report a leading 2-3 line verdict and a short why-account paragraph, both before every table/channel/ledger and before `### System Defects Detected`, sourced write-side from the handoff `summary` field already read on every dispatch into a new mt_state_file.task_summaries map -- no new artifact read, no fourth channel. Wired conclusion-stage.md Step 6 and SKILL.md Move 4 to describe it, recorded a standing disposition for why the plan's own Decisions section is excluded as a source, corrected the stale 871 B Context Flatness figure to the measured 995 B in three files, and redeployed. All 5 plan phases closed with 0 new verification failures; the only findings were two already-documented pre-existing ones (a stray root .return-meta.json tripping the task-reference lint, and lint-dead-command-recommendations.sh's 99 pre-existing violations) plus one OWED path recorded for the once-per-batch close.",
+  "phases_completed": 5,
   "phases_total": 5,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/738_conclusion_report_verdict_and_why_account/plans/01_conclusion-report-verdict-and-why-account.md",
-      "summary": "5-phase, 3-wave plan: mt_state_file.task_summaries write-side plumbing, the template's leading Verdict + why-account block, contract/skill wiring plus the dropped-source record, schema and Context-Flatness documentation, and redeploy with scoped verification."
+      "type": "summary",
+      "path": "specs/738_conclusion_report_verdict_and_why_account/summaries/01_conclusion-report-verdict-and-why-account-summary.md",
+      "summary": "All 5 phases complete: the conclusion report now opens with a verdict and why-account block sourced write-side from the handoff summary, with the Context Flatness figure corrected to 995 B and the deployed tree regenerated."
     }
   ],
   "blockers": [],
-  "dispatch_seq": 21
+  "dispatch_seq": 24
 }

@@ -1,9 +1,105 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 24,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/738_conclusion_report_verdict_and_why_account/summaries/01_conclusion-report-verdict-and-why-account-summary.md",
+      "summary": "All 5 phases complete: the conclusion report now opens with a verdict and why-account block sourced write-side from the handoff summary, with the Context Flatness figure corrected to 995 B and the deployed tree regenerated."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added mt_state_file.task_summaries (write-side persistence of the handoff summary), prepended an unheaded Verdict + why-account block to the conclusion report template, wired conclusion-stage.md/SKILL.md to describe it, corrected the stale 871 B Context Flatness figure to the measured 995 B across three files, and redeployed -- all 5 plan phases closed, 0 new verification failures."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+    "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-cycle-postflight.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a loop-owned runtime-state file's documentation claims a per-cycle context-growth figure is 'measured, not an estimate', do not carry the cited number forward on trust even when only correcting a cross-reference elsewhere -- re-run the figure's own producing suite live before and after the change. In this case the documented 871 B/cycle/task had already drifted to 995 B before any of this task's own edits (confirmed at plan time), and the task's own write-side addition to the state file needed its own live re-confirmation that the figure stayed unchanged (it did, because the write happens inside the writer's own process and is never echoed into the lead's return JSON). Carrying a stale measured figure in documentation is a correctness bug whether or not anyone is actively relying on the exact number.",
+      "category": "PATTERN",
+      "source_artifact": "specs/738_conclusion_report_verdict_and_why_account/summaries/01_conclusion-report-verdict-and-why-account-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["measured-figure-drift", "context-flatness", "re-measure-dont-trust", "orchestrate-loop", "regression-suite"]
+    },
+    {
+      "content": "A per-file eager-load budget ceiling (e.g. a skill file's own byte ceiling in an orchestrator-context-budget.json-style config) can be tight enough that a single prose sentence addition breaches it -- this repo's skill-orchestrate/SKILL.md had only ~217 B of headroom under its 27500 B ceiling before this task, and a documentation sentence added mid-task (93 B) pushed it over, caught only at deploy-headless.sh's gate 20, not at edit time. When adding prose to a file with a known per-file ceiling, check the file's current byte count against its ceiling before writing verbose additions, or budget for a post-hoc trim pass after the first deploy attempt surfaces the overage.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/738_conclusion_report_verdict_and_why_account/summaries/01_conclusion-report-verdict-and-why-account-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["eager-load-ceiling", "skill-md-budget", "deploy-headless-gate20", "byte-budget", "orchestrator-context-budget"]
+    },
+    {
+      "content": "When a documentation convention places a 'rendered only when X' gating note BEFORE the content it governs in every existing instance of the pattern, and a new addition carries an EXPLICIT literal ordering requirement (e.g. 'this must be the first non-blank line'), do not follow the established convention blindly -- check the literal requirement against the raw template source, not against the semantic intent. In this task, the first draft put the gating commentary before the Verdict content (matching every other section in the template file), which silently violated a requirement that the Verdict line be the literal first non-blank line after the heading. Caught by explicitly re-reading the first lines of the fenced block after the edit, not by trusting that following house style would satisfy a stricter stated constraint.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/738_conclusion_report_verdict_and_why_account/summaries/01_conclusion-report-verdict-and-why-account-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["literal-ordering-requirement", "convention-vs-explicit-spec", "template-editing", "verify-raw-text"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate's Context Flatness growth figure",
+      "value": "The documented per-task-per-cycle context growth figure for /orchestrate's lead had drifted from a recorded 871 B to a measured 995 B (breakdown: 210 B amortized plan_json + 463 B pointer+Context + 322 B postflight JSON) by the time this task re-ran the producing suite, though the constraint and regression ceiling (2048 B) were unaffected and the suite still passed throughout.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-context-growth.sh"
+    },
+    {
+      "subject": "mt_state_file writes inside orchestrate-cycle-postflight.sh",
+      "value": "A field written to the orchestrate loop's own mt_state_file from inside orchestrate-cycle-postflight.sh's own process (disk write, not echoed into postflight_json) is budget-neutral by construction for the lead's per-cycle context-growth figure, because the lead re-reads that whole file only once, at the terminal render step, never per-cycle. Verified live: adding a new per-task map field (task_summaries) left PER_TASK_PER_CYCLE_BYTES unchanged at 995 both before and after redeploy.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "skill-orchestrate/SKILL.md's per-file eager-load ceiling",
+      "value": "skill-orchestrate/SKILL.md is measured against a hard per-file ceiling of 27500 B by deploy-headless.sh's gate 20 (ORCHESTRATOR_BUDGET_GATE_MODE=hard). Before this task the file was 27283 B (217 B headroom); after this task's final edits it is 27445 B. A first-draft addition of ~310 B pushed it to 27593 B and failed deploy; the addition had to be trimmed to ~155 B to land.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh (gate 24)",
+      "value": "This repository currently carries exactly 99 pre-existing dead-command-recommendation violations across 30 files, none in the orchestrate engine files this task touched (confirmed via a direct --verbose run and cross-checking every [VIOLATION] line's path/line number against this task's own edit locations). The lint can also be killed by a load-correlated 30s timeout under concurrent load, independent of this 99-count finding.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "orchestrate-batch-results-template.md's suite-selection coverage",
+      "value": "context/patterns/orchestrate-batch-results-template.md has no row in the suite-selection map and resolves to the OWED fallback (--cost-class free) in verify-touched.sh rather than a mapped suite -- a change to this file always triggers the OWED-record-and-fallback path, never a direct suite match, and the resulting owed record must be picked up by a later once-per-batch close rather than treated as discharged by the fallback run alone.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md"
+    },
+    {
+      "subject": "the dropped plan-Decisions-section why-account source",
+      "value": "A plan's own Decisions section was deliberately excluded as a source for /orchestrate's conclusion-report why-account paragraph: mt_state_file is per-invocation, so a plan phase dispatched in an earlier /orchestrate invocation leaves nothing in a later invocation's own state file for a plan-time extractor to have captured, and covering that case would require new durable state.json infrastructure that does not exist. The handoff summary field (already read every dispatch) was used instead, with this disposition recorded as a standing design decision in conclusion-stage.md, not a changelog entry.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/contracts/conclusion-stage.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
   }
 }
