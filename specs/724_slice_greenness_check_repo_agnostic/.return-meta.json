@@ -1,0 +1,42 @@
+{
+  "status": "researched",
+  "dispatch_seq": 4,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/724_slice_greenness_check_repo_agnostic/reports/01_slice-greenness-repo-agnostic.md",
+      "summary": "Architecture research: the greenness check's reference-command entry point (verification_scope.closing_gate) and classification algorithm (deploy-baseline-lib.sh's snapshot/diff functions) already exist; the facility needs a new sibling script to slice-series.sh (whose subcommand set is closed and test-asserted), a per-distinct-commit memoized capture over the series' dependency topology, and an undeclared-dependency finding class reusing the existing attribution primitive."
+    }
+  ],
+  "next_steps": "Run /orchestrate 724 to create an implementation plan",
+  "metadata": {
+    "session_id": "sess_1795897975_c84ad5_724",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 9
+  },
+  "memory_candidates": [
+    {
+      "content": "scripts/lib/deploy-baseline-lib.sh's four exported functions (deploy_findings_snapshot, deploy_baseline_new_findings, deploy_baseline_confirm_new_findings, and the attribution pair deploy_baseline_self_attributable_findings/deploy_baseline_unattributable_findings) are generic set-difference/attribution primitives, not redeploy-specific logic -- they are reusable for any 'does tree B show a failure tree A didn't' classification problem, including a per-slice greenness check comparing a slice's built tree against its own declared base tree.",
+      "category": "PATTERN",
+      "source_artifact": "specs/724_slice_greenness_check_repo_agnostic/reports/01_slice-greenness-repo-agnostic.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["deploy-baseline-lib", "findings-classification", "comm-13", "attribution", "reusable-primitive"]
+    },
+    {
+      "content": "slice-series.sh's header and test suite (test-slice-series.sh lines 186/191) assert its subcommand set is exactly five and closed -- an unrecognized subcommand refuses with usage_error. Any new per-slice capability driven by the series JSON must ship as a sibling script (the established pattern verify-touched.sh/orchestrate-batch-gate.sh already follow), never as a sixth subcommand added to slice-series.sh itself.",
+      "category": "CONFIG",
+      "source_artifact": "specs/724_slice_greenness_check_repo_agnostic/reports/01_slice-greenness-repo-agnostic.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["slice-series.sh", "closed-subcommand-set", "sibling-script-pattern", "test-asserted-invariant"]
+    },
+    {
+      "content": "verification_scope.closing_gate's own documented default (fall back to verify-deploy.sh when undeclared) is correct for Move 4's batch gate stage because verify-deploy.sh verifies this agent system's own deploy tree -- but that same default would be WRONG for any future consumer checking a consuming repository's own project code, since verify-deploy.sh says nothing about that code. A new closing_gate consumer outside the agent-system's own tree must treat an undeclared closing_gate as an explicit skipped-no-command report, never silently default to verify-deploy.sh.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/724_slice_greenness_check_repo_agnostic/reports/01_slice-greenness-repo-agnostic.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["verification_scope", "closing_gate", "fail-open-defaults", "consumer-specific-divergence"]
+    }
+  ]
+}
