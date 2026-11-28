@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 740,
+  "next_project_number": 744,
   "active_projects": [
     {
       "project_number": 737,
@@ -22592,6 +22592,960 @@
       "created": "2026-11-27T00:00:29Z",
       "last_updated": "2026-11-27T00:00:29Z",
       "audit_override": "RESOLVED BY USER during /meta prompt-mode interview (session sess_1795736400_meta01). Backlog audit surfaced archived COMPLETED #602 (conclusion_stage_next_batch_proposal_quality); user was shown the finding and confirmed it is PRIOR ART THIS BUILDS ON, not a duplicate. Remaining overlaps are shared-file only: #684, #618/#665 (orchestrate-conclusion-roadmap.sh), #551/#565/#571/#577/#609 (SKILL.md). User confirmed creation."
+    },
+    {
+      "project_number": 740,
+      "project_name": "file_scope_widening_without_status_transition",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Give file_scope widening a path with no status transition, and refuse an implementer's own postflight under orchestrator_mode",
+      "description": "update-task-status.sh accepts --file-scope-add only on `postflight N research|plan|implement`, and the postflight:implement arm of map_status() finalizes the task to completed. An implementation agent that needs to widen file_scope mid-implementation (to admit a file its plan did not name, so git-commit-scoped.sh's containment check will stage it) therefore has no call that does not also complete the task. Observed in a consumer-repo batch: one implementer flipped its task to completed with 4 of 20 phases open and had to restore `implementing` by hand with a preflight call; a later implementer of the same task ran the same call at the end of its own dispatch, so the lead's orchestrate-cycle-postflight.sh found the task already completed and its landing verification was a no-op. Add a scope-widening invocation that performs no status transition and is usable while a task is in flight, and make a postflight status write refuse (or be ignored with a recorded defect) when it comes from an implementer running under orchestrator_mode rather than from the lead's own postflight. Update the implementation agents' contracts to name the scope-widening call.",
+      "topic": "agent-system",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/update-task-status.sh",
+        "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+        "agent-system/extensions/core/agents/general-implementation-agent.md",
+        "agent-system/extensions/typescript/agents/typescript-implementation-agent.md",
+        "agent-system/extensions/core/context/standards/status-markers.md"
+      ],
+      "artifacts": [],
+      "created": "2026-11-28T00:09:49Z",
+      "last_updated": "2026-11-28T00:09:49Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "file_scope_widening_without_status_transition",
+          "project_number": null,
+          "title": "Give file_scope widening a path with no status transition, and refuse an implementer's own postflight under orchestrator_mode"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 187,
+          "duplicate-of-open": 34,
+          "overlaps-open": 3,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 704,
+            "project_name": "remove_merge_command",
+            "shared_paths": [
+              "agent-system/extensions/core/context/standards/status-markers.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.25675675675675674
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 688,
+            "project_name": "dispatch_redeploy_clears_staleness_verdict",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.40540540540540543
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 642,
+            "project_name": "repropagate_bounded_wait_agent_bullets",
+            "shared_paths": [
+              "agent-system/extensions/core/agents/general-implementation-agent.md",
+              "agent-system/extensions/typescript/agents/typescript-implementation-agent.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.2972972972972973
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 338,
+            "project_name": "sweep_task_support_file_tracked_or_ignored",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4189189189189189
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 390,
+            "project_name": "migrate_mis_sited_agent_system_tasks",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5945945945945946
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 410,
+            "project_name": "close_result_sharing_replay_hole_build_guard",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.40540540540540543
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 438,
+            "project_name": "dependency_edge_rationale_semantic_check",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/update-task-status.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.33783783783783783
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 453,
+            "project_name": "degraded_retrieval_zero_result_directive",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4189189189189189
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 454,
+            "project_name": "same_turn_gate_runs_foreground",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 472,
+            "project_name": "handoff_validator_crash_and_defect_record_gap",
+            "shared_paths": [
+              "agent-system/extensions/core/agents/general-implementation-agent.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.5135135135135135
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 481,
+            "project_name": "migrate_mis_sited_agent_system_task_delta",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4189189189189189
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 492,
+            "project_name": "corroboration_gated_backlog_prompt",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4594594594594595
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 501,
+            "project_name": "cycle_postflight_containment_parity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5405405405405406
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 502,
+            "project_name": "research_phase_doc_sync_companion_surface",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4864864864864865
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 508,
+            "project_name": "shared_extension_metadata_commit_containment",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5405405405405406
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 509,
+            "project_name": "redeploy_phase_declaration_and_gate_criterion",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.44594594594594594
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 513,
+            "project_name": "phase_commit_boundary_mechanical_check",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.581081081081081
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 516,
+            "project_name": "lean_compliance_check_end_state_goal_polarity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 518,
+            "project_name": "handoff_blockers_admission_contract_at_authoring_sites",
+            "shared_paths": [
+              "agent-system/extensions/core/agents/general-implementation-agent.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.4864864864864865
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 524,
+            "project_name": "scoped_commit_staged_vs_worktree_divergence",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 539,
+            "project_name": "lean_plan_challenge_block_authoring_contract",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.6081081081081081
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 540,
+            "project_name": "lean_decide_authoring_and_probe_guard_facts",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4189189189189189
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 542,
+            "project_name": "bounded_waiter_detach_form_pid_fidelity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4864864864864865
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 548,
+            "project_name": "plan_contingency_file_scope_and_containment_drop",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5945945945945946
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 553,
+            "project_name": "git_commit_scoped_gate_refusal_diagnostic",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4864864864864865
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      }
+    },
+    {
+      "project_number": 741,
+      "project_name": "hung_dispatch_classification_and_failed_task_scope_release",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Classify a lead-stopped hung dispatch, stop a failed task from blocking its siblings through file scope, and prefer the in-flight task in an in-batch overlap",
+      "description": "Three loop-control defects around one event, all in the cycle-plan/postflight pair. (1) No sanctioned classification exists for a dispatch the lead stops because its agent hung (observed: 86 minutes with no file write, commit, process or reply to a message, still listed as running). orchestrate-cycle-postflight.sh sees a stale handoff and no commit in the dispatch window, returns verdict=failed, and the task is charged to failed_tasks; the same event passed as --transport-error true would have been an infra-exempt retry, and error-handling.md already names delegation_hang as an operational error. State in skill-orchestrate/SKILL.md's Move 3 how a lead-stopped hang is classified, and make postflight accept it. (2) The command contract says a failed task never blocks siblings in its own wave. It does: a task charged to failed_tasks is excluded from re-dispatch but stays non-terminal, so every sibling whose file_scope overlaps it is deferred with the reason file_scope overlap with non-terminal task #N (not in this batch), although nothing is executing the failed task and nothing will for the rest of the run. Two planned siblings were stranded this way with 18 cycles of budget unused. The convergence guard does end the run after three consecutive zero-dispatch cycles, but its message names a tie-breaker defect, a deploy checkpoint or a session chain as the likely cause and never the failed task the deferred tasks are waiting on. Either release a failed task's scope claim for the remainder of the invocation, or keep the deferral and make the stop message name the failed task and each task waiting on it. (3) When two in-batch tasks overlap on one shared file and both are eligible, the tie-break dispatched a planned, not-yet-implementing task and deferred the task already at 5 of 20 implementation phases, parking the in-flight task and its dependents for the other's whole implementation. Prefer the task already implementing.",
+      "topic": "agent-system",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/context/patterns/infra-failure-discrimination.md",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
+      ],
+      "artifacts": [],
+      "created": "2026-11-28T00:09:50Z",
+      "last_updated": "2026-11-28T00:09:50Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "hung_dispatch_classification_and_failed_task_scope_release",
+          "project_number": null,
+          "title": "Classify a lead-stopped hung dispatch, stop a failed task from blocking its siblings through file scope, and prefer the in-flight task in an in-batch overlap"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 182,
+          "duplicate-of-open": 9,
+          "overlaps-open": 12,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 688,
+            "project_name": "dispatch_redeploy_clears_staleness_verdict",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.26356589147286824
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 613,
+            "project_name": "session_liveness_same_process_orphan_lock",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+              "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.21705426356589147
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 390,
+            "project_name": "migrate_mis_sited_agent_system_tasks",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.46511627906976744
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 472,
+            "project_name": "handoff_validator_crash_and_defect_record_gap",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.46511627906976744
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 473,
+            "project_name": "strip_record_versioning_from_architecture_docs",
+            "shared_paths": [
+              "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.17829457364341086
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 481,
+            "project_name": "migrate_mis_sited_agent_system_task_delta",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4108527131782946
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 501,
+            "project_name": "cycle_postflight_containment_parity",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.43410852713178294
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 513,
+            "project_name": "phase_commit_boundary_mechanical_check",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.46511627906976744
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 518,
+            "project_name": "handoff_blockers_admission_contract_at_authoring_sites",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.43410852713178294
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 523,
+            "project_name": "gate27_missing_declaration_call_site_counting",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4186046511627907
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 542,
+            "project_name": "bounded_waiter_detach_form_pid_fidelity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4806201550387597
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 561,
+            "project_name": "bounded_waiter_load_sizing_and_output_capture",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.43410852713178294
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 570,
+            "project_name": "stall_signal_counts_unattributed_commits",
+            "shared_paths": [
+              "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.34108527131782945
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 571,
+            "project_name": "invalidate_superseded_inflight_dispatch",
+            "shared_paths": [
+              "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.31007751937984496
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 574,
+            "project_name": "name_shared_pool_semantics_in_cycle_budget_docs",
+            "shared_paths": [
+              "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.37209302325581395
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 577,
+            "project_name": "aux_revision_cannot_clear_handoff_blocker",
+            "shared_paths": [
+              "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+              "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+              "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.3798449612403101
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 609,
+            "project_name": "pending_ask_user_charged_to_failed_tasks",
+            "shared_paths": [
+              "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+              "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.37209302325581395
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 655,
+            "project_name": "branch_aware_orchestration_and_squash_landing",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.20930232558139536
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 686,
+            "project_name": "batch_worktree_creation_when_isolation_on",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+              "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.13178294573643412
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 738,
+            "project_name": "conclusion_report_verdict_and_why_account",
+            "shared_paths": [
+              "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.20930232558139536
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 739,
+            "project_name": "authored_batch_preempts_next_batch_selection",
+            "shared_paths": [
+              "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.2248062015503876
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      }
+    },
+    {
+      "project_number": 742,
+      "project_name": "lead_side_idle_notice_rule_and_watchdog_outer_bound",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Act on a dispatched agent's idle notice that carries a stale dispatch_seq, and stop the dispatch watchdog exiting silently at its outer bound",
+      "description": "In one consumer-repo batch, seven implementation dispatches ended their turn waiting on a background verify-touched.sh or node --test run; the harness completion notification resumed none of them, and the lead had to confirm by pid that the run had exited and message each agent by hand. orchestrate-dispatch-watchdog.sh raised no alert for any of the seven. For an eighth dispatch that hung outright for 86 minutes, the watchdog reached its 3000s outer bound and exited clean with 'no stranded verdict observed', so the longest stall of the batch had no detector running at all. Two changes. (1) The mechanical signal the lead does receive is an idle notification from a dispatched agent while that task's .orchestrator-handoff.json still carries an older dispatch_seq than the one minted for this dispatch. skill-orchestrate/SKILL.md gives no instruction for it; state the rule (confirm no child process of the run is live, then re-prompt the same dispatch once, as the Abandoned Wrap-Up section already does for stall_suspected) so the lead does not improvise. (2) The watchdog must not exit silently at its outer bound while its dispatch is still unresolved: either keep watching, or write an alert row saying the bound was reached with the dispatch still open. This task is the lead-side and watchdog-side half; the agent-side bounded-waiter contract is separate work.",
+      "topic": "agent-system",
+      "dependencies": [
+        741
+      ],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-dispatch-watchdog.sh"
+      ],
+      "artifacts": [],
+      "created": "2026-11-28T00:09:51Z",
+      "last_updated": "2026-11-28T00:09:51Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "lead_side_idle_notice_rule_and_watchdog_outer_bound",
+          "project_number": null,
+          "title": "Act on a dispatched agent's idle notice that carries a stale dispatch_seq, and stop the dispatch watchdog exiting silently at its outer bound"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 123,
+          "duplicate-of-open": 10,
+          "overlaps-open": 8,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 390,
+            "project_name": "migrate_mis_sited_agent_system_tasks",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.41414141414141414
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 454,
+            "project_name": "same_turn_gate_runs_foreground",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.46464646464646464
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 472,
+            "project_name": "handoff_validator_crash_and_defect_record_gap",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.45454545454545453
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 473,
+            "project_name": "strip_record_versioning_from_architecture_docs",
+            "shared_paths": [
+              "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.20202020202020202
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 481,
+            "project_name": "migrate_mis_sited_agent_system_task_delta",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.43434343434343436
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 501,
+            "project_name": "cycle_postflight_containment_parity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.41414141414141414
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 513,
+            "project_name": "phase_commit_boundary_mechanical_check",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.42424242424242425
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 518,
+            "project_name": "handoff_blockers_admission_contract_at_authoring_sites",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.40404040404040403
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 542,
+            "project_name": "bounded_waiter_detach_form_pid_fidelity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.494949494949495
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 561,
+            "project_name": "bounded_waiter_load_sizing_and_output_capture",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.47474747474747475
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 570,
+            "project_name": "stall_signal_counts_unattributed_commits",
+            "shared_paths": [
+              "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.36363636363636365
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 571,
+            "project_name": "invalidate_superseded_inflight_dispatch",
+            "shared_paths": [
+              "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.31313131313131315
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 574,
+            "project_name": "name_shared_pool_semantics_in_cycle_budget_docs",
+            "shared_paths": [
+              "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.32323232323232326
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 577,
+            "project_name": "aux_revision_cannot_clear_handoff_blocker",
+            "shared_paths": [
+              "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+              "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.32323232323232326
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 609,
+            "project_name": "pending_ask_user_charged_to_failed_tasks",
+            "shared_paths": [
+              "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+              "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.2828282828282828
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 735,
+            "project_name": "transient_blocker_class_and_reevaluation",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.42424242424242425
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 738,
+            "project_name": "conclusion_report_verdict_and_why_account",
+            "shared_paths": [
+              "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.16161616161616163
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 739,
+            "project_name": "authored_batch_preempts_next_batch_selection",
+            "shared_paths": [
+              "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.1919191919191919
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      }
+    },
+    {
+      "project_number": 743,
+      "project_name": "four_small_defects_from_a_consumer_repo_batch",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Fix four small defects a consumer-repo batch surfaced: octal sequence parse, a wrong lookup comment, empty completion summaries, and the meta task-type anchor",
+      "description": "Four independent, small defects, each with a measured reproduction. (1) validate-artifact.sh (about line 1001) evaluates a zero-padded artifact sequence number in an arithmetic context, where bash reads it as octal: `09: value too great for base`. It is non-fatal today (the script still exits 0) but the check it guards is skipped for sequence numbers 08 and 09; force base 10. (2) scripts/lib/task-lookup-lib.sh's header comment says an active_projects entry wins a duplicate project_number collision against the archive. Measured against jq, the archive entry wins, because from_entries/add lets the later-concatenated group overwrite. Decide which is intended and make the comment and the fold order agree. (3) Every completion in the batch logged 'WARNING: task completed with empty completion_summary (reason=NONE)': typescript-implementation-agent never writes completion_summary, so every completed task carries none. Either require it in the agent contract or have postflight derive it from the handoff summary. (4) scripts/lib/task-type-detect.sh classified two task descriptions about TypeScript code under a consumer repo's own source tree as `meta`, because the prose mentions an extensions/core/scripts path and the word specs; the strong-anchor rule for meta fires on a path mention alone. Narrow the anchor so a description that only cites such a path is not routed to the meta agents.",
+      "topic": "agent-system",
+      "dependencies": [
+        741
+      ],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/validate-artifact.sh",
+        "agent-system/extensions/core/scripts/lib/task-lookup-lib.sh",
+        "agent-system/extensions/core/scripts/lib/task-type-detect.sh",
+        "agent-system/extensions/typescript/agents/typescript-implementation-agent.md",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+      ],
+      "artifacts": [],
+      "created": "2026-11-28T00:09:51Z",
+      "last_updated": "2026-11-28T00:09:51Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "four_small_defects_from_a_consumer_repo_batch",
+          "project_number": null,
+          "title": "Fix four small defects a consumer-repo batch surfaced: octal sequence parse, a wrong lookup comment, empty completion summaries, and the meta task-type anchor"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 149,
+          "duplicate-of-open": 26,
+          "overlaps-open": 7,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 688,
+            "project_name": "dispatch_redeploy_clears_staleness_verdict",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.226890756302521
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 642,
+            "project_name": "repropagate_bounded_wait_agent_bullets",
+            "shared_paths": [
+              "agent-system/extensions/typescript/agents/typescript-implementation-agent.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.36134453781512604
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 390,
+            "project_name": "migrate_mis_sited_agent_system_tasks",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.6134453781512605
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 454,
+            "project_name": "same_turn_gate_runs_foreground",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.47058823529411764
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 472,
+            "project_name": "handoff_validator_crash_and_defect_record_gap",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.4957983193277311
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 481,
+            "project_name": "migrate_mis_sited_agent_system_task_delta",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5042016806722689
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 492,
+            "project_name": "corroboration_gated_backlog_prompt",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.46218487394957986
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 501,
+            "project_name": "cycle_postflight_containment_parity",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.47058823529411764
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 508,
+            "project_name": "shared_extension_metadata_commit_containment",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4369747899159664
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 509,
+            "project_name": "redeploy_phase_declaration_and_gate_criterion",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/validate-artifact.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.36134453781512604
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 513,
+            "project_name": "phase_commit_boundary_mechanical_check",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4117647058823529
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 516,
+            "project_name": "lean_compliance_check_end_state_goal_polarity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.40336134453781514
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 518,
+            "project_name": "handoff_blockers_admission_contract_at_authoring_sites",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4789915966386555
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 523,
+            "project_name": "gate27_missing_declaration_call_site_counting",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.46218487394957986
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 524,
+            "project_name": "scoped_commit_staged_vs_worktree_divergence",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.44537815126050423
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 539,
+            "project_name": "lean_plan_challenge_block_authoring_contract",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5294117647058824
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 540,
+            "project_name": "lean_decide_authoring_and_probe_guard_facts",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5378151260504201
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 542,
+            "project_name": "bounded_waiter_detach_form_pid_fidelity",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5210084033613446
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 544,
+            "project_name": "fixture_dependent_challenge_statement_pinning",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.44537815126050423
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 545,
+            "project_name": "validate_artifact_argument_order_fault",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/validate-artifact.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.42857142857142855
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 546,
+            "project_name": "literature_search_zero_result_degraded_contract",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.453781512605042
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 548,
+            "project_name": "plan_contingency_file_scope_and_containment_drop",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.48739495798319327
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 553,
+            "project_name": "git_commit_scoped_gate_refusal_diagnostic",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.4789915966386555
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 556,
+            "project_name": "validate_handoff_crash_and_blockers_shape",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5042016806722689
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 561,
+            "project_name": "bounded_waiter_load_sizing_and_output_capture",
+            "shared_paths": null,
+            "mechanical_class": "none",
+            "semantic_score": 0.5210084033613446
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      }
     }
   ],
   "completed_projects": [],

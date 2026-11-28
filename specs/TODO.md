@@ -1,20 +1,20 @@
 ---
-next_project_number: 740
+next_project_number: 744
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-11-27. Generated from state.json dependency graph.*
+*Updated 2026-11-28. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,574,575,577,579,580,586,592,593,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736,738 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,479,481,523,533,540,544,546,552,583,588,590,594,605,609,613,630,664,694,717,719,723,728,731,739 | 383,390,399,410,431,438,453,509,511,512,530,539,542,556,563,570,574,577,586,593,629,704,706,718,730,736,738 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,574,575,577,579,580,586,592,593,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736,738,740,741 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,472,474,479,481,523,533,540,544,546,552,583,588,590,594,605,609,613,630,664,694,717,719,723,728,731,739,742,743 | 383,390,399,410,431,438,453,509,511,512,530,539,542,556,563,570,574,577,586,593,629,704,706,718,730,736,738,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,480,492,501,513,518,561,576,595,674,720,724,729 | 439,472,479,491,533,539,552,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,581,596,641,688,721,733,735 | 454,492,501,518,561,577,580,595,720,724 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722,725 | 524,581,641,721,733 | core-agent-system, neovim, agent-system |
@@ -166,6 +166,10 @@ next_project_number: 740
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
 738 [RESEARCHING] — Open the orchestration report with a verdict and a...
   └─ 739 [NOT STARTED] — Stop a stale authored roadmap batch from pre-empting the...
+740 [NOT STARTED] — Give file\_scope widening a path with no status transition,...
+741 [NOT STARTED] — Classify a lead-stopped hung dispatch, stop a failed task...
+  └─ 742 [NOT STARTED] — Act on a dispatched agent's idle notice that carries a stale...
+  └─ 743 [NOT STARTED] — Fix four small defects a consumer-repo batch surfaced: octal...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
@@ -182,6 +186,46 @@ next_project_number: 740
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 743. Fix four small defects a consumer-repo batch surfaced: octal sequence parse, a wrong lookup comment, empty completion summaries, and the meta task-type anchor
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 741
+
+**Description**: Four independent, small defects, each with a measured reproduction. (1) validate-artifact.sh (about line 1001) evaluates a zero-padded artifact sequence number in an arithmetic context, where bash reads it as octal: `09: value too great for base`. It is non-fatal today (the script still exits 0) but the check it guards is skipped for sequence numbers 08 and 09; force base 10. (2) scripts/lib/task-lookup-lib.sh's header comment says an active_projects entry wins a duplicate project_number collision against the archive. Measured against jq, the archive entry wins, because from_entries/add lets the later-concatenated group overwrite. Decide which is intended and make the comment and the fold order agree. (3) Every completion in the batch logged 'WARNING: task completed with empty completion_summary (reason=NONE)': typescript-implementation-agent never writes completion_summary, so every completed task carries none. Either require it in the agent contract or have postflight derive it from the handoff summary. (4) scripts/lib/task-type-detect.sh classified two task descriptions about TypeScript code under a consumer repo's own source tree as `meta`, because the prose mentions an extensions/core/scripts path and the word specs; the strong-anchor rule for meta fires on a path mention alone. Narrow the anchor so a description that only cites such a path is not routed to the meta agents.
+
+---
+
+### 742. Act on a dispatched agent's idle notice that carries a stale dispatch_seq, and stop the dispatch watchdog exiting silently at its outer bound
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 741
+
+**Description**: In one consumer-repo batch, seven implementation dispatches ended their turn waiting on a background verify-touched.sh or node --test run; the harness completion notification resumed none of them, and the lead had to confirm by pid that the run had exited and message each agent by hand. orchestrate-dispatch-watchdog.sh raised no alert for any of the seven. For an eighth dispatch that hung outright for 86 minutes, the watchdog reached its 3000s outer bound and exited clean with 'no stranded verdict observed', so the longest stall of the batch had no detector running at all. Two changes. (1) The mechanical signal the lead does receive is an idle notification from a dispatched agent while that task's .orchestrator-handoff.json still carries an older dispatch_seq than the one minted for this dispatch. skill-orchestrate/SKILL.md gives no instruction for it; state the rule (confirm no child process of the run is live, then re-prompt the same dispatch once, as the Abandoned Wrap-Up section already does for stall_suspected) so the lead does not improvise. (2) The watchdog must not exit silently at its outer bound while its dispatch is still unresolved: either keep watching, or write an alert row saying the bound was reached with the dispatch still open. This task is the lead-side and watchdog-side half; the agent-side bounded-waiter contract is separate work.
+
+---
+
+### 741. Classify a lead-stopped hung dispatch, stop a failed task from blocking its siblings through file scope, and prefer the in-flight task in an in-batch overlap
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Three loop-control defects around one event, all in the cycle-plan/postflight pair. (1) No sanctioned classification exists for a dispatch the lead stops because its agent hung (observed: 86 minutes with no file write, commit, process or reply to a message, still listed as running). orchestrate-cycle-postflight.sh sees a stale handoff and no commit in the dispatch window, returns verdict=failed, and the task is charged to failed_tasks; the same event passed as --transport-error true would have been an infra-exempt retry, and error-handling.md already names delegation_hang as an operational error. State in skill-orchestrate/SKILL.md's Move 3 how a lead-stopped hang is classified, and make postflight accept it. (2) The command contract says a failed task never blocks siblings in its own wave. It does: a task charged to failed_tasks is excluded from re-dispatch but stays non-terminal, so every sibling whose file_scope overlaps it is deferred with the reason file_scope overlap with non-terminal task #N (not in this batch), although nothing is executing the failed task and nothing will for the rest of the run. Two planned siblings were stranded this way with 18 cycles of budget unused. The convergence guard does end the run after three consecutive zero-dispatch cycles, but its message names a tie-breaker defect, a deploy checkpoint or a session chain as the likely cause and never the failed task the deferred tasks are waiting on. Either release a failed task's scope claim for the remainder of the invocation, or keep the deferral and make the stop message name the failed task and each task waiting on it. (3) When two in-batch tasks overlap on one shared file and both are eligible, the tie-break dispatched a planned, not-yet-implementing task and deferred the task already at 5 of 20 implementation phases, parking the in-flight task and its dependents for the other's whole implementation. Prefer the task already implementing.
+
+---
+
+### 740. Give file_scope widening a path with no status transition, and refuse an implementer's own postflight under orchestrator_mode
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: update-task-status.sh accepts --file-scope-add only on `postflight N research|plan|implement`, and the postflight:implement arm of map_status() finalizes the task to completed. An implementation agent that needs to widen file_scope mid-implementation (to admit a file its plan did not name, so git-commit-scoped.sh's containment check will stage it) therefore has no call that does not also complete the task. Observed in a consumer-repo batch: one implementer flipped its task to completed with 4 of 20 phases open and had to restore `implementing` by hand with a preflight call; a later implementer of the same task ran the same call at the end of its own dispatch, so the lead's orchestrate-cycle-postflight.sh found the task already completed and its landing verification was a no-op. Add a scope-widening invocation that performs no status transition and is usable while a task is in flight, and make a postflight status write refuse (or be ignored with a recorded defect) when it comes from an implementer running under orchestrator_mode rather than from the lead's own postflight. Update the implementation agents' contracts to name the scope-widening call.
+
+---
 
 ### 739. Stop a stale authored roadmap batch from pre-empting the next-batch selection it short-circuits
 - **Status**: [NOT STARTED]

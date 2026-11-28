@@ -258,7 +258,7 @@ covers this markdown-only edit, which has no compile or elaboration surface.
 
 ---
 
-### Phase 2: User-Facing Surfaces [NOT STARTED]
+### Phase 2: User-Facing Surfaces [IN PROGRESS]
 
 **Goal**: Make `docs/guides/user-guide.md`'s Cycle Budgets subsection and
 `commands/orchestrate.md`'s termination list state the pool model, the unclamped formula, and the

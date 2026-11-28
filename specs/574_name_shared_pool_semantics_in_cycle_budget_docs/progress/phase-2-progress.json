@@ -1,0 +1,17 @@
+{
+  "phase": 2,
+  "phase_name": "User-Facing Surfaces",
+  "started_at": "2026-11-27T00:20:00Z",
+  "last_updated": "2026-11-27T00:20:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read user-guide.md 496-515 and orchestrate.md 245-265,350-365", "status": "not_started"},
+    {"id": 2, "description": "Replace user-guide.md clamped formula bullet", "status": "not_started"},
+    {"id": 3, "description": "Replace --hard bullet", "status": "not_started"},
+    {"id": 4, "description": "Correct On reaching the cap prose", "status": "not_started"},
+    {"id": 5, "description": "Correct orchestrate.md MAX_CYCLES Reached entry", "status": "not_started"},
+    {"id": 6, "description": "Point both files at canonical-names anchor", "status": "not_started"}
+  ],
+  "current_objective": 1,
+  "approaches_tried": [],
+  "handoff_count": 0
+}
