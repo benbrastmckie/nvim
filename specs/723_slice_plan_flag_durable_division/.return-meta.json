@@ -1,42 +1,30 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/723_slice_plan_flag_durable_division/reports/01_slice_plan_flag_durable_division.md",
-      "summary": "Research into the four settle items for /slice --plan: no new schema needed (series-document schema already plan-shaped); specs/.orchestration/ ruled out as the plan's path because its untracked status is a deliberate design choice that does not apply pre-build; recommends a new .claude-extensions.json sibling key reusing the integration_branch precedent; narrows the series_id collision risk to a stale-document case remediable via 715's abandon; confirms slice-series.sh check <path> already covers item 4 with no new flag needed."
+      "type": "plan",
+      "path": "specs/723_slice_plan_flag_durable_division/plans/01_slice-plan-flag-durable-division.md",
+      "summary": "Four sequential phases adding /slice --plan as a durable plan stage: a new .claude-extensions.json sibling-key reader in batch-admission-lib.sh, its declaration doc, the slice.md --plan surface plus plan-as-proposal-source path with two named refusals, and a redeploy/derived-index reconcile close. slice-series.sh is deliberately unchanged."
     }
   ],
-  "dispatch_seq": 1,
-  "findings_count": 7,
-  "next_steps": "Run /orchestrate 723 to create implementation plan",
+  "dispatch_seq": 2,
+  "phase_count": 4,
+  "estimated_hours": 4.25,
+  "dependency_waves": [[1], [2], [3], [4]],
+  "next_steps": "Run /orchestrate 723 to execute the plan",
   "metadata": {
     "session_id": "sess_1795897975_c84ad5_723",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
   },
   "memory_candidates": [
     {
-      "content": "specs/.orchestration/ is gitignored via the **/.orchestration/ pattern in runtime-file-patterns.sh, and the slice-series document specifically is documented (orchestrator-runtime-files.md) as deliberately untracked: a tracked series document would invite a commit between pushes that could move HEAD and kill a live /please push grant. This rationale is specific to an in-flight (built/pushed) series and does not transfer to a pre-build artifact that never reaches that state -- any future durable-but-pre-build artifact in this mechanism should not default to specs/.orchestration/ just because the in-flight series document lives there.",
+      "content": "A durable artifact that DESCRIBES a partition of its own repository's diff becomes, once committed to a tracked path inside that diff's scope, a member of the very set it partitions -- and so is refused as unassigned by the exhaustiveness check that validates it. This self-reference loop is invisible at design time because the artifact is absent on the first run and only appears on the second. The cheap fix is for the writer to declare its own output location on the artifact's existing exclusion array (rather than widening a standing/global exclusion set or moving the artifact under an already-ignored tree), which works only where a zero-hit exclusion glob is a reported no-op instead of a refusal -- check that property before relying on it. Any future feature that writes a tracked description of a repository's own change set should be checked for this loop explicitly.",
       "category": "INSIGHT",
-      "source_artifact": "specs/723_slice_plan_flag_durable_division/reports/01_slice_plan_flag_durable_division.md",
+      "source_artifact": "specs/723_slice_plan_flag_durable_division/plans/01_slice-plan-flag-durable-division.md",
       "confidence": 0.85,
-      "suggested_keywords": ["slice-series", "orchestration", "gitignore", "durable-provenance", "untracked"]
-    },
-    {
-      "content": "slice-series.sh's SS_STANDING_NOT_LANDING (specs/**) only holds a path back from a slice's diff-matching in the final else branch of per-path classification -- a slice that explicitly declares a specs/-rooted path in its own `paths` array still lands it. The exclusion prevents accidental inclusion, not all inclusion. Any future contributor assuming specs/** is an absolute, unconditional barrier to a slice should re-check ss_check_assignment_and_globs directly.",
-      "category": "PATTERN",
-      "source_artifact": "specs/723_slice_plan_flag_durable_division/reports/01_slice_plan_flag_durable_division.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["slice-series", "specs-exclusion", "not_landing", "glob-override"]
-    },
-    {
-      "content": ".claude-extensions.json's top level is a working, documented precedent (context/standards/repo-level-declarations.md) for a repo-scoped, hand-authored sibling key that survives every load/unload/redeploy cycle untouched (the Lua loader round-trips the whole table, never allowlisting keys). integration_branch, worktree_isolation, derived_artifact_probes, coupled_generated_surfaces, and verification_scope are the existing examples. This is the right place to declare a new repo-chosen path or policy value rather than inventing a new declaration file.",
-      "category": "PATTERN",
-      "source_artifact": "specs/723_slice_plan_flag_durable_division/reports/01_slice_plan_flag_durable_division.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["claude-extensions.json", "repo-level-declarations", "sibling-key", "integration_branch"]
+      "suggested_keywords": ["self-referential-artifact", "exhaustiveness-check", "not_landing", "partition-validation", "slice-series", "tracked-artifact-location"]
     }
   ]
 }
