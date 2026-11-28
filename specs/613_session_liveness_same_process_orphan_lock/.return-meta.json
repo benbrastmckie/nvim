@@ -1,18 +1,108 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 23,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/613_session_liveness_same_process_orphan_lock/summaries/01_same-process-liveness-reap-summary.md",
+      "summary": "All 6 plan phases complete: a caller-supplied freshness band on session_liveness(), adoption of that band at every task-lock-side registry consumer, a new holder_is_live() helper replacing both raw-pid holder checks, a read-only cross-task diagnostic on check, a per-cycle self-healing reap call, and full documentation."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Closed the same-process orphaned-lock defect in task-lock.sh end-to-end: session_liveness() now takes a caller-supplied freshness band, a new holder_is_live() helper replaces both raw-pid holder checks (cmd_acquire's stale-override, cmd_reap's pid floor), cmd_check gains a stderr-only cross-task overlap diagnostic, and orchestrate-cycle-plan.sh gains a per-cycle best-effort reap call so an orphaned lock self-heals within one run. context/patterns/task-lock.md's seven affected sections are updated. All six plan phases landed as separate commits, each verified by its own scoped verify-touched.sh battery (48/48/49/48/61/13 suites, 0 failed) against a freshly redeployed tree."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/patterns/task-lock.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/task-lock.sh",
+    "agent-system/extensions/core/scripts/test-session-registry.sh",
+    "agent-system/extensions/core/scripts/test-task-lock-reap.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-reconcile-demote-stranded.sh",
+    "agent-system/extensions/core/scripts/tests/test-task-lock-liveness.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "In a bash file running under `set -euo pipefail`, a function deliberately designed to return non-zero for a routine, expected outcome (not an error) must never be captured via a bare `var=$(fn)` assignment -- under set -e, that statement's own exit status is fn's exit status, so a routine non-zero return aborts the whole script before the caller can even inspect it. Safe idiom: `var=$(fn) || rc=$?` with `rc` pre-initialized to 0 -- the `||` branch makes the overall statement always exit 0 (set -e never triggers) while rc still captures the real exit code. Applies to any boolean-returning helper (e.g. a liveness/validity check) whose caller also wants the function's printed diagnostic string, not just its exit code.",
+      "category": "PATTERN",
+      "source_artifact": "specs/613_session_liveness_same_process_orphan_lock/summaries/01_same-process-liveness-reap-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["set-e", "pipefail", "exit-code-capture", "bash", "command-substitution", "task-lock"]
+    },
+    {
+      "content": "verify-touched.sh's suite battery, run WITHOUT a preceding deploy-headless.sh, is only a meaningful check of a source-store edit for suites that explicitly force source-store subject resolution (e.g. via a helper like common_test_resolve_subject(..., \"source-store\", ...) with a stated 'hard correctness requirement' rationale). A suite that instead derives its own fixture-copy source from its OWN invocation path (SCRIPT_DIR via BASH_SOURCE) silently tests the STALE deployed copy when invoked via run-all.sh's deployed-tree discovery, even though it reports PASS. Deploying mid-dispatch (deploy-headless.sh, not just at the very end) before each phase's verify-touched.sh run makes the whole battery meaningful, and is safe as long as no further source-store edit lands after the dispatch's truly final deploy.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/613_session_liveness_same_process_orphan_lock/summaries/01_same-process-liveness-reap-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched", "deploy-headless", "source-store", "test-suite-resolution", "stale-fixture"]
+    },
+    {
+      "content": "To unit-test an internal bash function with no CLI-level exposure (e.g. no subcommand flag forwards a caller-chosen parameter to it), extract the function (plus its direct dependencies) from the real script via sed range extraction (`sed -n '/^fn() {/,/^}/p' \"$SRC\"`) and run it in an isolated `bash -c` with any required globals/constants pinned explicitly. This avoids sourcing the whole script (which may run an unconditional bottom-of-file CLI dispatch with its own `exit`, terminating before any post-source test code runs) and avoids adding a test-only CLI flag just to expose internals. Precedent: test-orchestrate-cycle-plan.sh already uses this for cycle_plan_dispatch_hash() and territory-contention-lib.sh's _paths_contend().",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/613_session_liveness_same_process_orphan_lock/summaries/01_same-process-liveness-reap-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["bash-testing", "function-extraction", "sed-range", "unit-test", "no-cli-exposure"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-plan.sh stdout contract",
+      "value": "orchestrate-cycle-plan.sh's stdout is a single parsed JSON blob emitted once at the very end (emit_and_exit). Any plain-text diagnostic added earlier in the script (e.g. in section (a)'s per-cycle maintenance block) MUST be routed to stderr, never stdout, or it corrupts every downstream consumer's jq-based parsing on the first cycle that actually triggers the diagnostic.",
+      "predicate": "constraint is",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh:1352-1365"
+    },
+    {
+      "subject": "task-lock.sh verify-touched.sh suite resolution without a deploy",
+      "value": "Most test-*.sh suites for task-lock.sh derive their own fixture-copy source from their own invocation path (SCRIPT_DIR), so when run-all.sh invokes the deployed copy of a test file without a prior deploy-headless.sh, the suite silently tests the stale deployed subject script and reports PASS without exercising a fresh source-store edit at all. Only suites with an explicit source-store-forcing resolver (e.g. test-reconcile-demote-stranded.sh's common_test_resolve_subject(..., \"source-store\")) are immune to this.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-reconcile-demote-stranded.sh:24-31"
+    },
+    {
+      "subject": "same-process orphaned task lock defect, root cause",
+      "value": "A Claude Code session's recorded holder pid is commonly pid_source: ancestor-claude, the shared host claude process. kill -0 against that pid reads as alive for as long as the ancestor process runs, regardless of whether the holder's own dispatch finished long ago -- this made a same-process orphaned lock permanently un-overridable and un-reapable via a bare pid check. Fix: key liveness on the holder's session_id through the session registry (whose heartbeat is refreshed per-session, not per-process) whenever a registry entry exists, falling back to the raw pid only when pid_source is NOT ancestor-claude.",
+      "predicate": "decision rationale is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/task-lock.sh (holder_is_live)"
+    },
+    {
+      "subject": "bash set -euo pipefail and a deliberately-nonzero-returning function",
+      "value": "Measured directly: under set -euo pipefail, a bare `var=$(fn)` assignment where fn's own non-zero return is a routine expected outcome (not an error) aborts the whole script at that line before the caller can inspect $?. The safe capture idiom is `var=$(fn) || rc=$?` with rc pre-initialized to 0.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/task-lock.sh (cmd_acquire, cmd_reap)"
+    },
+    {
+      "subject": "reap sweep wall-clock cost in this repository",
+      "value": "task-lock.sh reap --dry-run measured 0.045s real wall-clock, 1 lock scanned, against this repository's live specs/ tree at the time of measurement -- far below any cycle-noticeable budget, so a per-cycle unconditional reap call was accepted without a cycle-count gate.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/task-lock.sh (cmd_reap)"
+    },
+    {
+      "subject": "no-task-references-in-deliverables.md write-time hook sensitivity",
+      "value": "The write-time task-reference-citation guard reconstructs the post-edit file and scans it for the task-number pattern; phrases like \"the acquiring task 840\" or \"(task 705, no own file_scope)\" trip it even inside a test suite that is clearly using synthetic fixture numbers, not citing the real task. Rewording to \"project 840\"/\"(no own file_scope)\" style, matching the no-task-references-exemptions.md test-fixture convention other suites in this corpus already use, clears the block without needing a task-ref-ok marker.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-task-lock-liveness.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ],
-    "phases_completed": 0,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
     "phases_total": 6
   },
-  "dispatch_seq": 23,
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/tests/test-reconcile-demote-stranded.sh"
   ]

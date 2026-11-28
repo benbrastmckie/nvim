@@ -415,14 +415,14 @@ this task closed, and corrects the Reap Contract's call-site claim.
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/core/scripts/test-session-registry.sh` — band parameter's default, explicit, and empty-argument forms.
-- [ ] `bash agent-system/extensions/core/scripts/tests/test-task-lock-liveness.sh` — in-band/out-of-band same-pid fixtures for `check`, the overlap escalation, the contention pass, and `cmd_acquire`'s stale-override; `check`'s stdout/exit-code invariance.
-- [ ] `bash agent-system/extensions/core/scripts/test-task-lock-reap.sh` — both `pid_source` classes, both sides of the band, and the corrupt-`holder.json` fallback's unchanged verdict.
-- [ ] `bash agent-system/extensions/core/scripts/test-conflict-predicate.sh` — `session_contention()` and default-band `session-list` unchanged.
-- [ ] `bash agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh` — per-cycle reap fires outside `--dry-run`, is suppressed under it, and is silent on a no-op sweep.
-- [ ] `bash agent-system/extensions/core/scripts/test-reconcile-demote-stranded.sh` and `bash agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh` — `check`'s hot-path consumers unaffected.
-- [ ] End-to-end incident reproduction: an orphaned `pid_source: ancestor-claude` lock whose registry heartbeat is 90 minutes stale no longer blocks a `__WHOLE_TREE__`-scoped acquire, and is reaped by one non-dry-run cycle.
-- [ ] Manual: `task-lock.sh check N` against a task with no lock of its own but a live cross-task overlap prints `free` on stdout, exits 0, and names the overlap on stderr.
+- [x] `bash agent-system/extensions/core/scripts/test-session-registry.sh` — band parameter's default, explicit, and empty-argument forms. *(16/16 passing: Cases 13a/13b/13c)*
+- [x] `bash agent-system/extensions/core/scripts/tests/test-task-lock-liveness.sh` — in-band/out-of-band same-pid fixtures for `check`, the overlap escalation, the contention pass, and `cmd_acquire`'s stale-override; `check`'s stdout/exit-code invariance. *(33/33 passing: Cases 8-17)*
+- [x] `bash agent-system/extensions/core/scripts/test-task-lock-reap.sh` — both `pid_source` classes, both sides of the band, and the corrupt-`holder.json` fallback's unchanged verdict. *(10/10 passing: Cases G/H/I/J)*
+- [x] `bash agent-system/extensions/core/scripts/test-conflict-predicate.sh` — `session_contention()` and default-band `session-list` unchanged. *(35/35 passing, unchanged)*
+- [x] `bash agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh` — per-cycle reap fires outside `--dry-run`, is suppressed under it, and is silent on a no-op sweep. *(495/495 passing: Group 41 Cases A/B/C)*
+- [x] `bash agent-system/extensions/core/scripts/test-reconcile-demote-stranded.sh` and `bash agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh` — `check`'s hot-path consumers unaffected. *(7/7 and 26/26 passing)*
+- [x] End-to-end incident reproduction: an orphaned `pid_source: ancestor-claude` lock whose registry heartbeat is 90 minutes stale no longer blocks a `__WHOLE_TREE__`-scoped acquire, and is reaped by one non-dry-run cycle. *(Group 41 Case A reproduces the reap half directly against a real non-dry-run cycle; the acquire-unblocking half is covered by Phase 2/3's Cases 9/10/12 against the same fixture shape)*
+- [x] Manual: `task-lock.sh check N` against a task with no lock of its own but a live cross-task overlap prints `free` on stdout, exits 0, and names the overlap on stderr. *(Case 15 in test-task-lock-liveness.sh)*
 
 ## Artifacts & Outputs
 

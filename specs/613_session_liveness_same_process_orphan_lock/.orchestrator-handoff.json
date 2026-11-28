@@ -1,18 +1,19 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Authored a 6-phase, 8-hour plan closing the same-process liveness gap: session_liveness() gains an optional caller-supplied freshness band plus a new TASK_LOCK_LIVENESS_BAND_MIN constant (60 min, 2x TASK_LOCK_STALE_MIN), the three registry-consulting task-lock sites adopt it, and the two raw-pid holder sites (cmd_acquire's stale-override, cmd_reap's pid floor) route through a new holder_is_live helper keyed on the holder's session_id with a pid_source-gated fallback. Both diagnostic defects are in scope: cmd_check gains a stderr-only cross-task overlap report with stdout and all exit codes frozen, and reap gains a per-cycle best-effort call site in orchestrate-cycle-plan.sh. One scope correction to the research report was found at plan time: a THIRD consumer (cmd_acquire's session-registry contention pass, via cmd_session_list's live flag) would independently abort the same acquire, so Phase 2 also adds an opt-in session-list band flag.",
+  "status": "implemented",
+  "dispatch_seq": 23,
+  "phase": "implement",
+  "summary": "Closed the same-process orphaned-lock defect in task-lock.sh end-to-end across all 6 plan phases: session_liveness() gained a caller-supplied freshness band (TASK_LOCK_LIVENESS_BAND_MIN, 60 min), every task-lock-side registry consumer adopted it, a new holder_is_live() helper replaced both raw-pid holder checks (cmd_acquire's stale-override, cmd_reap's pid floor), cmd_check gained a stderr-only cross-task overlap diagnostic with stdout/exit codes frozen, and orchestrate-cycle-plan.sh gained a per-cycle best-effort reap call (measured 0.045s real) so an orphaned lock self-heals within one run. context/patterns/task-lock.md's seven affected sections were updated. One unplanned fixture-age fix landed in test-reconcile-demote-stranded.sh (Phase 2's band tightening desynced its 120-minute held-live fixture from the new threshold) as a separate, correctly scoped follow-up commit.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/613_session_liveness_same_process_orphan_lock/plans/01_same-process-liveness-reap.md",
-      "summary": "6-phase sequential plan (8h, complex) banding session_liveness(), rerouting the two raw-pid holder sites, closing both diagnostic defects, and documenting the result in context/patterns/task-lock.md."
+      "type": "summary",
+      "path": "specs/613_session_liveness_same_process_orphan_lock/summaries/01_same-process-liveness-reap-summary.md",
+      "summary": "Full implementation summary across all 6 phases, verification results, decisions, and the one unplanned deviation."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 6,
   "phases_total": 6,
   "blockers": [],
   "plan_markers_verified": true,
-  "next_action_hint": "Implement Phase 1 (session_liveness() band parameter + TASK_LOCK_LIVENESS_BAND_MIN). Note the declared file_scope collides with concurrent siblings 574 (scripts/task-lock.sh, context/patterns/task-lock.md) and 514 (scripts/orchestrate-cycle-plan.sh, scripts/tests/test-orchestrate-cycle-plan.sh) — serialize rather than narrow scope.",
-  "dispatch_seq": 11
+  "next_action_hint": "All 6 phases complete and committed. Ready for postflight completion (status transition to [COMPLETED]).",
+  "handoff_path": "/home/benjamin/.config/nvim/specs/613_session_liveness_same_process_orphan_lock/.orchestrator-handoff.json"
 }
