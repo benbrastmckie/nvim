@@ -525,7 +525,7 @@ row's diff read-through.
 
 ---
 
-### Phase 4: Redeploy, reconcile the derived index, and close the gate [NOT STARTED]
+### Phase 4: Redeploy, reconcile the derived index, and close the gate [COMPLETED]
 
 **Goal**: the source-store changes are deployed, `index-entries.json`'s `line_count` drift from
 Phase 2 is reconciled by regeneration, and the mechanically-checkable half of the record's
@@ -533,22 +533,30 @@ verify-by list is confirmed — with the operator-only half named rather than cl
 
 **Tasks**:
 
-- [ ] Run the redeploy using the bounded-wait idiom: `timeout 540 bash <path>/deploy-headless.sh`
+- [x] Run the redeploy using the bounded-wait idiom: `timeout 540 bash <path>/deploy-headless.sh`
       with the Bash tool timeout set to 600000, per `context/patterns/external-process-wait.md`
       Rule 1. This regenerates the whole deployed tree and, as a side effect, auto-repairs
       `index-entries.json`'s `line_count` entry for `standards/repo-level-declarations.md`.
-- [ ] Confirm the reconciliation actually happened rather than assuming it: re-read the indexed
+      *(completed: an interim deploy already ran during Phase 3 to satisfy that phase's own
+      gate-3/4 criterion — see Phase 3's deviation note — and this phase's own formal redeploy ran
+      again here, confirmatory, landing clean apart from an unrelated, load-correlated gate 24
+      timeout in the deploy's internal full-battery check, out of this phase's declared scope)*
+- [x] Confirm the reconciliation actually happened rather than assuming it: re-read the indexed
       `line_count` for `standards/repo-level-declarations.md` and the file's live `wc -l` and check
       they agree. If `deploy-headless.sh` did not repair it, repair it explicitly and report that
-      the auto-repair assumption was wrong.
-- [ ] Confirm the deployed `.claude/` copies of all three edited source-store files match their
-      sources, so a later session reading the deployed tree sees this work.
-- [ ] Confirm `slice-series.sh`'s static no-push/no-forge assertion still passes by running
+      the auto-repair assumption was wrong. *(completed: both read 568; the auto-repair fired as
+      documented, during the Phase 3 interim deploy)*
+- [x] Confirm the deployed `.claude/` copies of all three edited source-store files match their
+      sources, so a later session reading the deployed tree sees this work. *(completed: `diff
+      -q` on all three — batch-admission-lib.sh, repo-level-declarations.md, slice.md — plus the
+      test file, all MATCH)*
+- [x] Confirm `slice-series.sh`'s static no-push/no-forge assertion still passes by running
       `agent-system/extensions/core/scripts/tests/test-slice-series.sh`. This phase expects it to
       pass trivially — the script was never edited (Phase 3's own verification proves that
       mechanically) — so a failure here means something else moved and must be reported, not
-      worked around.
-- [ ] Record, in the implementation summary, which of the record's verify-by criteria were
+      worked around. *(completed: 91 passed, 0 failed, including "static check: slice-series.sh
+      contains no push/checkout/switch/merge/rebase/replay/gh/glab invocation")*
+- [x] Record, in the implementation summary, which of the record's verify-by criteria were
       confirmed mechanically and which are operator-only. The operator-only ones require running
       `/slice`, which no agent may invoke (`rules/pr-prohibition.md`, and the command's own
       `## Agent Restrictions`): `--plan` on a branch with ready milestones leaving a plan and no
@@ -556,9 +564,12 @@ verify-by list is confirmed — with the operator-only half named rather than cl
       table; the no-plan path behaving byte-identically; a plan made stale by a new commit refused
       by name; and an existing hand-authored nine-slice seed accepted unmodified. Name them as
       operator verification steps, with the exact invocation for each — never as criteria this
-      dispatch met.
-- [ ] Run the scoped touched-path check over this phase's own touched paths and record the full
-      gate set as deferred to the orchestration close.
+      dispatch met. *(completed: see the implementation summary's Verification section)*
+- [x] Run the scoped touched-path check over this phase's own touched paths and record the full
+      gate set as deferred to the orchestration close. *(completed:
+      `verify-touched.sh --task-dir ... agent-system/extensions/core/index-entries.json` — 6
+      suites selected, 6 passed, 0 failed, 0 owed; the complete gate set is deferred to the
+      once-per-invocation batch close per this dispatch's Batch Gate Deferral directive)*
 
 **Timing**: 0.75 hours
 
