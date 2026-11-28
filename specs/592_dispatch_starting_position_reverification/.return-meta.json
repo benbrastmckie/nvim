@@ -1,10 +1,85 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 22,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/592_dispatch_starting_position_reverification/summaries/01_starting-position-reverification-summary.md",
+      "summary": "All four phases completed: the composer emits '## Recorded Starting Position' gated on a parseable created, Group 26 (16 assertions including a hash-stability pin and its negative control), the owning Carried-Figure Discipline paragraph, and a final scoped-verification/redeploy audit. Composer suite 279/0; scoped touched-path run 9/9/0/0."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a '## Recorded Starting Position' section to the /orchestrate dispatch composer, stating a task record's created timestamp and its age at run start (derived from session_id's per-run-stable epoch, never dispatch_start_ts), flagged as not independently re-verified. Covered with six new test cases including a hash-stability companion pin and its negative control, and documented the convention as the named fallback in report-format.md's Carried-Figure Discipline section. All 4 phases completed; suite green at 279/0; deployed."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/context/formats/report-format.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When asserting 'no banned word anywhere in a newly-added block' against a composed multi-section document (e.g. an /orchestrate dispatch file), scope the assertion to just that block's own extracted text, not the whole document. A sibling section can legitimately contain the banned substring for unrelated reasons (e.g. 're-stales the tree' containing 'stale') and a whole-body grep will false-fail. Extract with a sed range from the new section's heading to the next same-level heading: `sed -n '/^## New Heading$/,/^## /p' | sed '$d'` (drops the trailing next-heading line the range match includes).",
+      "category": "PATTERN",
+      "source_artifact": "specs/592_dispatch_starting_position_reverification/summaries/01_starting-position-reverification-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["test-scoping", "assert-not-contains", "false-positive", "dispatch-composer", "sed-range-extraction"]
+    },
+    {
+      "content": "In orchestrate-build-dispatch.sh (and any script sourcing skill-base.sh in its own top-level shell, not a subshell), TASK_DATA is set by skill_validate_input as an unexported plain shell variable holding the task's full specs/state.json record. Any code added later in the SAME script (after the skill_validate_input call) can read fields from it via `echo \"$TASK_DATA\" | jq -r '.field // \"\"'` with no new state.json read and no TASK_DATA_FILE dependency. This is the established, zero-plumbing way to add a new state.json-derived gatherer to the dispatch composer.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/592_dispatch_starting_position_reverification/summaries/01_starting-position-reverification-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["TASK_DATA", "orchestrate-build-dispatch.sh", "skill-base.sh", "state.json", "dispatch-composer"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-build-dispatch.sh's TASK_DATA scoping",
+      "value": "TASK_DATA is set as an unexported plain shell variable by skill_validate_input (skill-base.sh), sourced into orchestrate-build-dispatch.sh's own top-level shell (not a subshell). Any later code in that same script can read it via `echo \"$TASK_DATA\" | jq -r '.field // \"\"'` with no need to re-read specs/state.json or touch TASK_DATA_FILE.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh:266-268"
+    },
+    {
+      "subject": "cycle_plan_dispatch_hash()'s normalizer strip pattern",
+      "value": "cycle_plan_dispatch_hash() (orchestrate-cycle-plan.sh) strips exactly 3 line patterns from the hashed body: '- dispatch_seq: N', '- dispatch_start_ts: N', and the issue-log '--dispatch-seq N' fragment. The '- session_id: ...' Identity line is NOT stripped, so two builds differing only in session_id will always hash differently regardless of any other content -- a necessary caveat when designing a hash-stability negative control keyed on session_id.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh (cycle_plan_dispatch_hash)"
+    },
+    {
+      "subject": "Limitation of a session_id-varying hash-difference negative control",
+      "value": "Because session_id is never stripped from cycle_plan_dispatch_hash()'s normalized body, a negative-control test that varies session_id while holding --seq/--dispatch-start-ts fixed will produce a differing hash even if the feature under test (an age line derived from session_id) were dead code that never renders at all -- the session_id Identity line's own literal text difference is sufficient on its own. The real proof that such a feature renders correctly must come from direct assert_contains/assert_not_contains checks on the feature's own output, not from the hash-difference assertion alone.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh (Group 26 case f)"
+    },
+    {
+      "subject": "deploy-headless.sh gate-set behavior under concurrent batch load",
+      "value": "deploy-headless.sh's own built-in full verification battery (run automatically as part of every deploy) can report RESULT=landed_verify_red from transient, load-correlated causes -- observed: a lint gate killed on its own 30s timeout, self-flagged by the harness as 'possibly load-correlated, never auto-passed' -- even when the deploy itself lands cleanly and the editing task's own files are completely unaffected. Worth checking a failing check's own contention/load annotation before treating a deploy-time full-battery failure as a regression caused by the task's edits.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "deploy-headless.sh / verify-deploy.sh gate 24 (lint-dead-command-recommendations.sh)"
+    },
+    {
+      "subject": "Resolution pattern for a plan-time-flagged foreign uncommitted hunk",
+      "value": "A plan-time-flagged 'foreign uncommitted hunk' in a shared file can resolve itself between plan authoring and the implementation dispatch, simply by landing as a normal, well-attributed commit from its own originating session. The correct response at implementation time is to re-verify git log/git diff over the flagged region (confirming no overlap with this task's own edit regions) rather than mechanically following a plan instruction authored against an earlier, now-stale working-tree state.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/592_dispatch_starting_position_reverification/plans/01_starting-position-reverification.md (Risk table)"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

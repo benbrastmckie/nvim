@@ -1,17 +1,17 @@
 {
   "task": 592,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Authored a four-phase plan for emitting a '## Recorded Starting Position' section from the dispatch composer: the recorded `created` timestamp plus its age at this run's start, flagged as not independently re-verified, degrading to no section when `created` is absent or unparseable. Plan authoring surfaced a cross-file constraint research had not reached: cycle_plan_dispatch_hash()'s STANDING OBLIGATION makes the research-recommended dispatch_start_ts-derived interval per-cycle-varying content, which would have required extending a shared convergence guard's strip pattern. Resolved inside the declared file scope by deriving the age from the per-run-stable session_id epoch, with a hash-stability pin plus a negative control in the new Group 26. Baselines measured at starting commit 16a287c75: the composer suite is 263 passed / 0 failed, and the scoped 9-suite touched-path run is 9 passed / 0 failed / 0 owed.",
+  "dispatch_seq": 22,
+  "summary": "All four plan phases completed. orchestrate-build-dispatch.sh now emits a '## Recorded Starting Position' section stating a task record's created timestamp and its age at run start, gated on a parseable created and degrading to nothing otherwise; the age is derived from session_id's per-run-stable epoch, never dispatch_start_ts, so it adds no per-cycle-varying content (pinned by Group 26's hash-stability case and its negative control, 16 new assertions, composer suite green at 279/0). report-format.md's Carried-Figure Discipline section documents the convention as the named fallback for a task's first dispatch. The plan-time-flagged foreign hunk in orchestrate-build-dispatch.sh had already landed as a normal commit (eacee3b19) before this dispatch began, confirmed non-overlapping. Deployed via deploy-headless.sh (landed; its own full gate battery hit 2 pre-existing, unrelated findings, recorded via issue-record.sh and deferred to the batch close per this task's Batch Gate Deferral directive). Scoped verify-touched.sh --task-dir run: 9 selected, 9 passed, 0 failed, 0 owed, matching the plan-time baseline exactly.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/592_dispatch_starting_position_reverification/plans/01_starting-position-reverification.md",
-      "summary": "Four-phase plan: composer emission, Group 26 coverage with a hash-stability pin, the owning Carried-Figure Discipline paragraph, and a final scoped-verification/redeploy phase."
+      "type": "summary",
+      "path": "specs/592_dispatch_starting_position_reverification/summaries/01_starting-position-reverification-summary.md",
+      "summary": "Implementation summary covering all four phases: composer emission, Group 26 test coverage, Carried-Figure Discipline documentation, and the final scoped-verification/redeploy/audit phase."
     }
-  ],
-  "dispatch_seq": 20
+  ]
 }
