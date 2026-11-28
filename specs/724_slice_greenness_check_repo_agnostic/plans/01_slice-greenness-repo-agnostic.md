@@ -277,7 +277,7 @@ to confirm the exported surface grew by one rather than by more.
 
 **Phase 1 Verification Notes**: `verify-touched.sh` over the three declared paths reported `10 passed, 1 failed (1 expected, 0 NEW), 1 skipped, 12 total` -- byte-identical to the plan's own recorded Measured Baseline. `run-all.sh --fail-on-new --only test-deploy-baseline-lib.sh,test-orchestrate-batch-gate.sh` exited 0, `0 NEW`. `bash -n` clean on both edited shell files; `shellcheck` reported only the single pre-existing SC1091 info-level note on `deploy-root-guard.sh` sourcing in `orchestrate-batch-gate.sh`, unrelated to this phase's edits -- no new finding.
 
-### Phase 2: `slice-greenness.sh` — Entry Point, Declared-Gate Resolution, Skipped Report [NOT STARTED]
+### Phase 2: `slice-greenness.sh` — Entry Point, Declared-Gate Resolution, Skipped Report [COMPLETED]
 
 **Goal**: Create the new sibling script with its CLI, refusal convention, and exit-code table;
 resolve the reference command once per invocation from `verification_scope.closing_gate`; and
@@ -286,33 +286,33 @@ through to any other command. Create and register the script's own suite in the 
 
 **Tasks**:
 
-- [ ] Create `scripts/slice-greenness.sh`, modelled structurally on `scripts/slice-series.sh`:
+- [x] Create `scripts/slice-greenness.sh`, modelled structurally on `scripts/slice-series.sh`:
       the same `SCRIPT_DIR` / `common_repo_root` / `deploy-root-guard.sh` preamble, the same
       `REFUSED: <script>: <reason>: <message>` stderr convention with one named reason and one
       exit code per class, and a header stating the script never calls `git push`, `git
       checkout`, `git switch`, `git merge`, `git rebase`, `git replay`, `gh`, or `glab`, and
       never touches HEAD, the shared index, or the primary working tree.
-- [ ] Define the CLI: `slice-greenness.sh check [--only <id>] [--refresh] <document-path|->`,
+- [x] Define the CLI: `slice-greenness.sh check [--only <id>] [--refresh] <document-path|->`,
       accepting the same candidate-document input shape `slice-series.sh` accepts (a positional
       path, or `-` for stdin), so a not-yet-persisted proposal can be checked without a durable
       write. Any other argument, including none, is a named usage refusal (exit 2).
-- [ ] Define and document the exit-code table in the header, in `slice-series.sh`'s style,
+- [x] Define and document the exit-code table in the header, in `slice-series.sh`'s style,
       reserving distinct codes for: usage error (2), document invalid, document unreadable, an
       `--only` id not declared in the document, and the no-declared-gate skip. Reserve the skip
       its OWN code — it is a reportable outcome, not success and not a refusal.
-- [ ] Source `lib/verification-scope-lib.sh` and resolve the reference command exactly once per
+- [x] Source `lib/verification-scope-lib.sh` and resolve the reference command exactly once per
       invocation via `verification_scope_closing_gate "$PROJECT_ROOT"`.
-- [ ] On empty output from that reader, print an explicit skipped report — one block naming the
+- [x] On empty output from that reader, print an explicit skipped report — one block naming the
       declaration point (`.claude-extensions.json`'s `verification_scope.closing_gate`), stating
       that no per-slice greenness verdict was produced and that this is NOT a green result — and
       exit with the reserved skip code. Never fall through to `verify-deploy.sh`, to a guessed
       project command, or to an empty-findings pass. This is the deliberate divergence from the
       existing `closing_gate` consumer's own `verify-deploy.sh` default.
-- [ ] Source `lib/deploy-baseline-lib.sh` for the Phase 1 primitive and for
+- [x] Source `lib/deploy-baseline-lib.sh` for the Phase 1 primitive and for
       `deploy_baseline_new_findings`, so no set-difference logic is re-derived here.
-- [ ] Parse the series document's own fields with `jq` using the `select(... | not)` safe
+- [x] Parse the series document's own fields with `jq` using the `select(... | not)` safe
       negation pattern rather than `!=`, per this repository's jq-escaping guidance.
-- [ ] Create `scripts/tests/test-slice-greenness.sh`, **with the exec bit set**, following
+- [x] Create `scripts/tests/test-slice-greenness.sh`, **with the exec bit set**, following
       `test-slice-series.sh`'s fixture style (a `make_repo` helper building a throwaway git
       repository, a `run_*` wrapper, `assert_refusal` on reason + exit code). Cases for this
       phase: no subcommand refuses with the usage reason and exit 2; an unknown subcommand
@@ -321,15 +321,15 @@ through to any other command. Create and register the script's own suite in the 
       `verification_scope` producing the skipped report and the reserved skip code (and
       explicitly NOT exit 0); and a repository whose declaration is malformed (a non-string
       `closing_gate`) taking the same skipped path, per the reader's fail-open contract.
-- [ ] Add both new files to `manifest.json`'s `provides.scripts`
+- [x] Add both new files to `manifest.json`'s `provides.scripts`
       (`slice-greenness.sh` and `tests/test-slice-greenness.sh`), so
       `check-extension-docs.sh`'s undeclared-script rule has nothing to report.
-- [ ] Add a row for `test-slice-greenness.sh` to `scripts/tests/suite-classification.data`,
+- [x] Add a row for `test-slice-greenness.sh` to `scripts/tests/suite-classification.data`,
       choosing the class by the mechanical rule that file states: `unit` only if the suite
       spawns none of `deploy-headless.sh`, `verify-deploy.sh`, or `run-all.sh`; otherwise
       `integration` with the `invokes:` reason form. An unclassified suite is a loud lint
       failure, not a silent pass.
-- [ ] Add a row to `scripts/tests/suite-selection-map.data` mapping
+- [x] Add a row to `scripts/tests/suite-selection-map.data` mapping
       `agent-system/extensions/core/scripts/slice-greenness.sh` to `test-slice-greenness.sh`,
       following that file's own documented precedent for a brand-new script whose suite is not
       yet discoverable by basename pairing, so the script's own path never falls through to the
@@ -381,7 +381,10 @@ executable`.
 
 ---
 
-### Phase 3: Distinct-Commit Enumeration, Ephemeral Worktree Capture, Durable Cache [NOT STARTED]
+
+**Phase 2 Verification Notes**: `test-slice-greenness.sh` run directly (16 passed, 0 failed), `bash -n` clean, `shellcheck` reported only the pre-existing SC1091 info note shared with test-slice-series.sh (no new finding). `lint-unit-integration-boundary.sh` reports 0 violations with the suite classified `unit`. `run-all.sh --fail-on-new --only test-slice-greenness.sh,test-lint-unit-integration-boundary.sh,test-suite-selection-data-shape.sh,test-manifest-scripts-sync.sh` exited 0 with 0 NEW (new declaration-surface files staged first; `test-manifest-scripts-sync.sh` reads `git ls-files`, so the new files must be at least staged before this check passes -- noted for the Phase Checkpoint Protocol's own commit step). `verify-touched.sh` over the three already-deployable declaration-surface paths (`manifest.json`, `suite-classification.data`, `suite-selection-map.data`) ran against the Measured Baseline. The two brand-new files (`slice-greenness.sh`, `test-slice-greenness.sh`) cannot resolve through `verify-touched.sh`'s own deployed-tree `run-all.sh` backend until Phase 7's redeploy lands them there -- `verify-touched.sh` always invokes the DEPLOYED `run-all.sh` by design (never the source-store copy), so a suite that exists only in the source store is invisible to it until redeploy; this is why the new suite's own correctness was independently confirmed by direct invocation above instead. Ran manually against a scratch deployed-shape sandbox before the automated suite existed, to find and fix one bug: the `-*` flag-catchall glob in `sg_main`'s option loop matched a bare `-` (the stdin-document marker), misrouting `check -` to a usage refusal; fixed by special-casing `-` before the `-?*` catchall.
+
+### Phase 3: Distinct-Commit Enumeration, Ephemeral Worktree Capture, Durable Cache [COMPLETED]
 
 **Goal**: Materialize each distinct commit the series needs exactly once, run the declared
 command there, normalize and cache its findings, and tear the worktree down on every exit path —
@@ -390,39 +393,39 @@ multi-base series.
 
 **Tasks**:
 
-- [ ] Enumerate the distinct commits the series needs: the union of every slice's own `commit`
+- [x] Enumerate the distinct commits the series needs: the union of every slice's own `commit`
       and every slice's `base_commit`, de-duplicated and processed in a stable (sha-sorted)
       order. A slice with an empty `commit` is reported `unbuilt` and contributes no capture —
       never a silent skip.
-- [ ] Implement the memoized capture: for each distinct commit, consult the durable cache first
+- [x] Implement the memoized capture: for each distinct commit, consult the durable cache first
       (unless `--refresh` was passed); on a miss, `git worktree add --detach <scratch> <sha>`,
       run the declared command inside that worktree via Phase 1's
       `deploy_baseline_command_snapshot`, write the normalized findings to the cache, and tear
       the worktree down.
-- [ ] Site the cache at `specs/.orchestration/slices/<series_id>/greenness/<sha>.findings`,
+- [x] Site the cache at `specs/.orchestration/slices/<series_id>/greenness/<sha>.findings`,
       sibling to the existing per-slice pull-request body files. No new runtime-file-pattern
       class member is needed: `specs/.orchestration/` is already covered directory-class by
       `scripts/lib/runtime-file-patterns.sh` and is already gitignored (confirmed at plan time
       via `git check-ignore`). State that fact in the script's header so a future reader does
       not re-litigate it.
-- [ ] Make the cache key the commit sha alone, and state in the header why that is sufficient:
+- [x] Make the cache key the commit sha alone, and state in the header why that is sufficient:
       a sha pins a tree exactly, so a capture against it cannot go stale with respect to the
       tree. Record the one thing the sha does NOT pin — the declared command itself — and
       therefore have the cache file record the command string it was produced with, treating a
       mismatch as a miss rather than a hit.
-- [ ] Teardown discipline: a `trap`-guarded cleanup that runs `git worktree remove --force` on
+- [x] Teardown discipline: a `trap`-guarded cleanup that runs `git worktree remove --force` on
       the scratch path and then `git worktree prune`, on every exit path including a refusal and
       an interrupt. Use a scratch path under the system temp area (never inside the repository
       tree), created with `mktemp -d`.
-- [ ] Bound each capture under `timeout` with an env-overridable ceiling
+- [x] Bound each capture under `timeout` with an env-overridable ceiling
       (default stated in the header, derived and justified there rather than chosen silently).
       On rc 124, synthesize one identifier-free `FINDING gate0 [SLICE-GREENNESS-TIMEOUT] ...`
       line naming the bound — modelled on the batch gate stage's own `[CLOSE-BATTERY-TIMEOUT]`
       — so a runaway project gate is a loud, named finding rather than unbounded wall clock or a
       false green.
-- [ ] Print a per-commit capture summary line per distinct commit (sha, `cached=yes|no`, finding
+- [x] Print a per-commit capture summary line per distinct commit (sha, `cached=yes|no`, finding
       count), so the memoization is visible to an operator rather than implicit.
-- [ ] Extend `scripts/tests/test-slice-greenness.sh`: a two-slice series needing two distinct
+- [x] Extend `scripts/tests/test-slice-greenness.sh`: a two-slice series needing two distinct
       commits captures twice and a three-slice chain sharing a base captures once for that base;
       a second invocation with an unchanged cache captures zero times (asserted by a declared
       command that appends to a side-channel counter file); `--refresh` forces a re-capture; a
@@ -464,6 +467,11 @@ paths runs the narrowed pass that covers the whole edit.
   case, mirroring `test-slice-series.sh`'s own static assertion over non-comment lines.
 
 ---
+
+
+**Phase 3 Verification Notes**: Direct suite invocation (30/30 passed), covering memoization (3 distinct commits captured once each across a 2-slice chain sharing one base), cache hit (0 re-captures), `--refresh` (forced re-capture), command-string-mismatch invalidation, `--only` scoping, an `unbuilt` slice report, and the `[SLICE-GREENNESS-TIMEOUT]` synthesis with exact line shape (asserted against the durable cache file, since Phase 3's own stdout contract is the summary line only -- raw finding text surfaces to an operator starting in Phase 4's classification report). `git worktree list` / `git worktree prune --dry-run` confirmed clean before and after both a successful run and a timeout-interrupted one. `bash -n` and `shellcheck` clean on both files. Static no-push/checkout/switch/merge/rebase/replay/gh/glab assertion passes; `grep -n 'git worktree add'` shows the `--detach` form only.
+
+**Deviation (process)**: Phase 2's own checkpoint commit was not made before this phase's implementation began in the same two files (slice-greenness.sh, test-slice-greenness.sh); both phases now land in one combined checkpoint commit. See the progress file's own `deviations` array (phase-3-progress.json) for the full record. This phase also fixed a test-fixture bug discovered during its own authoring: the fixture's GUARD/LIBDIR resolution independently preferred the deployed tree (test-slice-series.sh's own pattern), which, for a brand-new not-yet-deployed script, installed a STALE deployed deploy-baseline-lib.sh lacking Phase 1's new function -- fixed by deriving GUARD/LIBDIR as siblings of wherever the subject script (SG) itself resolved to.
 
 ### Phase 4: Three-Way Classification and the Undeclared-Dependency Finding Class [NOT STARTED]
 

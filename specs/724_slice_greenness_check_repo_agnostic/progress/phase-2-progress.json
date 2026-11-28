@@ -1,0 +1,23 @@
+{
+  "phase": 2,
+  "phase_name": "slice-greenness.sh -- Entry Point, Declared-Gate Resolution, Skipped Report",
+  "started_at": "2026-11-28T14:10:00Z",
+  "last_updated": "2026-11-28T14:40:00Z",
+  "objectives": [
+    {"id": 1, "description": "Create scripts/slice-greenness.sh skeleton (CLI, refusal convention, exit-code table, header)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 2, "description": "Define CLI: check [--only id] [--refresh] <document-path|->", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 3, "description": "Exit-code table in header", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 4, "description": "Source verification-scope-lib.sh, resolve closing_gate once per invocation", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 5, "description": "Skipped-no-command report on empty closing_gate", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 6, "description": "Source deploy-baseline-lib.sh for Phase 1 primitive and deploy_baseline_new_findings", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 7, "description": "jq select(...|not) safe negation pattern", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 8, "description": "Create test-slice-greenness.sh with exec bit set", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-slice-greenness.sh"]},
+    {"id": 9, "description": "Register both new files in manifest.json provides.scripts", "status": "done", "files_touched": ["agent-system/extensions/core/manifest.json"]},
+    {"id": 10, "description": "Add suite-classification.data row", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/suite-classification.data"]},
+    {"id": 11, "description": "Add suite-selection-map.data row", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/suite-selection-map.data"]}
+  ],
+  "current_objective": 11,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

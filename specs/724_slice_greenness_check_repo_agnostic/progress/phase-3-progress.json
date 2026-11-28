@@ -1,0 +1,31 @@
+{
+  "phase": 3,
+  "phase_name": "Distinct-Commit Enumeration, Ephemeral Worktree Capture, Durable Cache",
+  "started_at": "2026-11-28T15:00:00Z",
+  "last_updated": "2026-11-28T15:45:00Z",
+  "objectives": [
+    {"id": 1, "description": "Enumerate distinct commits (union of commit/base_commit, dedup, sorted, unbuilt reported)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 2, "description": "Memoized capture: durable cache consulted first unless --refresh; worktree add/run/teardown on miss", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 3, "description": "Cache sited at specs/.orchestration/slices/<series_id>/greenness/<sha>.findings", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 4, "description": "Cache key is the sha; command-string mismatch treated as a miss", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 5, "description": "Trap-guarded teardown (file-based SG_SCRATCH_REGISTRY, not an in-memory array, since the capture call is always inside a subshell-forking command substitution)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 6, "description": "Bounded capture under timeout with env-overridable ceiling; [SLICE-GREENNESS-TIMEOUT] synthesis on rc 124", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 7, "description": "Per-commit capture summary line (sha, cached=yes|no, finding count)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 8, "description": "Extend test-slice-greenness.sh with memoization/teardown/cache-key/timeout cases", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-slice-greenness.sh"]}
+  ],
+  "current_objective": 8,
+  "approaches_tried": [
+    {"approach": "GUARD/LIBDIR independently resolved via common_test_resolve_subject deploy-tree-first (test-slice-series.sh's own pattern)", "result": "failed", "reason": "slice-greenness.sh is brand new (not yet deployed) so it falls back to the source-store copy, while deploy-root-guard.sh and lib/ already exist in the deployed tree and independently resolved there -- a mixed-mode fixture whose installed deploy-baseline-lib.sh was STALE (pre-Phase-1) relative to the source-store script under test. Fixed by deriving GUARD/LIBDIR as siblings of wherever SG itself resolved to."},
+    {"approach": "SG_SCRATCH_PARENTS as an in-memory bash array appended inside sg_run_capture_in_worktree", "result": "failed", "reason": "sg_run_capture_in_worktree is always invoked through a `$(...)` command substitution, which bash always runs in a subshell -- the array append never propagated back to the main shell's own trap-visible state. Fixed by using a file-based registry (SG_SCRATCH_REGISTRY, one mktemp file, one path per line) instead."}
+  ],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "3.0",
+      "description": "Phase 2's own checkpoint commit was not made before Phase 3 implementation began in the same files",
+      "type": "altered",
+      "reason": "Agent proceeded directly from Phase 2 verification into Phase 3 authoring without pausing to commit; both phases' edits to slice-greenness.sh and test-slice-greenness.sh are now inseparably merged in the working tree.",
+      "annotation": "*(deviation: altered -- Phase 2 and Phase 3 land in one combined checkpoint commit)*"
+    }
+  ]
+}

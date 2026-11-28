@@ -217,6 +217,7 @@ test-sapience-vault-read.sh	unit	-
 test-scope-excursion-record-lib.sh	unit	-
 test-script-inventory.sh	unit	-
 test-skill-base-lifecycle.sh	integration	invokes:deploy-headless.sh
+test-slice-greenness.sh	unit	-
 test-slice-series.sh	integration	references:verify-deploy.sh (asserted literal in a generated body, not a spawn)
 test-source-store-path-lib.sh	unit	-
 test-specs-artifact-corpus.sh	unit	-
