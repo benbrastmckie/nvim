@@ -12,9 +12,25 @@ advisory plan-authoring completeness check described below; `verification_scope`
 repo-declared touched-path-verification topology (tree roots, project-owned suite roots, and a
 declarable resolver backend) described below; `integration_branch`, the name of the branch the
 repository treats as its long-lived integration branch, whose declaration arms the
-orchestration admission gate; and `worktree_isolation`, the per-repository isolation mode that
-same gate reads. `integration_branch` and `worktree_isolation` are read
+orchestration admission gate; `worktree_isolation`, the per-repository isolation mode that same
+gate reads; and `slice_plan_dir`, the tracked directory a durable slice-division plan lives
+under. `integration_branch`, `worktree_isolation`, and `slice_plan_dir` are read
 by `scripts/lib/batch-admission-lib.sh` and described in their own sections below.
+
+### Sibling-Key Index
+
+Every top-level key this document records, at a glance, so a future record touching
+`.claude-extensions.json` can check for a name collision by reading this list rather than the
+whole file:
+
+| Key | One-line purpose |
+|-----|-------------------|
+| `derived_artifact_probes` | Repo-declared, build-free staleness probes for derived artifacts |
+| `coupled_generated_surfaces` | Repo-declared, advisory plan-authoring completeness check |
+| `verification_scope` | Repo-declared touched-path-verification topology |
+| `integration_branch` | The repository's long-lived integration branch; arms orchestration admission |
+| `worktree_isolation` | Per-repository isolation mode read by the same admission gate |
+| `slice_plan_dir` | Tracked directory a durable `/slice --plan` division lives under |
 
 ## Why `.claude-extensions.json` Survives a Hand-Authored Sibling Key
 
@@ -424,6 +440,41 @@ Absence stays fail-open; only a declared value the system cannot honour refuses.
 | Key present, `"off"` | `off` |
 | Key present, `"batch"` | refused, `isolation_unimplemented` |
 | Key present, any other value or type | refused, `isolation_unimplemented` |
+
+## The `slice_plan_dir` Declaration
+
+```json
+{
+  "slice_plan_dir": "<repo-root-relative directory>"
+}
+```
+
+A top-level string key naming the tracked directory a durable `/slice --plan` division lives
+under: one JSON document per (work-ref, target) pair, each a series document at the proposed
+stage (`series_id`, `target`, `work_ref`, `bar`, `not_landing`, `slices`, every slice
+`state: "proposed"`) — the same schema `slice-series.sh check` already validates, so declaring
+this key adds no second schema. **Live**: it is read by
+`scripts/lib/batch-admission-lib.sh`'s `batch_admission_slice_plan_dir`, called from
+`commands/slice.md` at the head of the command, before any target is resolved.
+
+**The default is deliberately outside `specs/`.** Undeclared, the directory is `.slice-plans`
+(repo-root-relative). `specs/` is a supported wholly- or partly-gitignored posture in this
+system, and `specs/.orchestration/` — where an in-flight series document lives — is always
+gitignored by `scripts/lib/runtime-file-patterns.sh`'s `**/.orchestration/` pattern; a plan
+needs to be "read, revised, committed and reviewed over days," so its default location must be
+tracked under every posture this system supports. A repository with its own tracked convention
+for this kind of artifact declares `slice_plan_dir` to name it instead of relying on the
+default.
+
+**Fail-open-on-absence guarantee** (same shape as the schemas above):
+
+| Condition | Result |
+|-----------|--------|
+| No `.claude-extensions.json` file | the default, `.slice-plans` |
+| `jq` unavailable | the default |
+| Key absent | the default |
+| Key present, empty string or not a string | the default |
+| Key present, non-empty string with a trailing slash | the slash is stripped; the rest is returned verbatim |
 
 ## Fail-Open-on-Absence Guarantee
 

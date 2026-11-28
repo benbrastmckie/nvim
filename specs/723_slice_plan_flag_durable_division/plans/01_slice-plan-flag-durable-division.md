@@ -328,7 +328,7 @@ plan time, not per path) to `test-batch-admission-lib.sh`, `test-force-phases.sh
 
 ---
 
-### Phase 2: Document the declaration [NOT STARTED]
+### Phase 2: Document the declaration [COMPLETED]
 
 **Goal**: `repo-level-declarations.md` carries the new key's schema, its default, its
 fail-open-on-absence table, and its reader, in the shape its existing sections use — plus the
@@ -336,26 +336,30 @@ sibling-key index the research report's Context Extension Recommendation asks fo
 
 **Tasks**:
 
-- [ ] Add a section to
+- [x] Add a section to
       `agent-system/extensions/core/context/standards/repo-level-declarations.md` for the new key,
       following the `## The integration_branch Declaration` section's own shape: a fenced JSON
       example, a sentence naming what the key means, a **Live** sentence naming the reader function
       and library from Phase 1, and the key's own fail-open-on-absence table with one row per
-      absence/malformation case Phase 1's suite pins.
-- [ ] State the default (D2) in that section as a documented guarantee, not an implementation
+      absence/malformation case Phase 1's suite pins. *(completed: `## The slice_plan_dir
+      Declaration` section)*
+- [x] State the default (D2) in that section as a documented guarantee, not an implementation
       detail, and state that the default is deliberately outside `specs/` — naming the reason
       (`specs/` is a supported wholly- or partly-gitignored posture, and `specs/.orchestration/` is
-      always ignored) so a future reader does not "simplify" it back under `specs/`.
-- [ ] Update the `## Overview` paragraph's enumeration of the declaration schemas this document
+      always ignored) so a future reader does not "simplify" it back under `specs/`. *(completed)*
+- [x] Update the `## Overview` paragraph's enumeration of the declaration schemas this document
       records, so the new key appears there alongside `derived_artifact_probes`,
       `coupled_generated_surfaces`, `verification_scope`, `integration_branch` and
-      `worktree_isolation`.
-- [ ] Add a short top-of-file index listing every declared sibling key and its one-line purpose
+      `worktree_isolation`. *(completed)*
+- [x] Add a short top-of-file index listing every declared sibling key and its one-line purpose
       (the research report's Context Extension Recommendation), so a future record touching
-      `.claude-extensions.json` can check for a name collision by reading one list.
-- [ ] Verify no task-number reference and no record-versioning language entered the file; in
+      `.claude-extensions.json` can check for a name collision by reading one list. *(completed:
+      `### Sibling-Key Index` table, verified to enumerate all six `## The ...` /
+      `## ... Entry Schema` headings)*
+- [x] Verify no task-number reference and no record-versioning language entered the file; in
       particular describe the new key on its own merits, never as superseding or extending an
-      earlier draft.
+      earlier draft. *(completed: grep of added lines against both prohibition pattern sets
+      returns zero hits)*
 
 **Timing**: 0.75 hours
 
