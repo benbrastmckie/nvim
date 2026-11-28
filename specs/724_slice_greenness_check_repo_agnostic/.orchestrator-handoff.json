@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Wrote a 7-phase, 9.5-hour plan for a repo-agnostic per-slice greenness facility: a new slice-greenness.sh sibling beside slice-series.sh (whose five-subcommand set is closed and test-asserted), driven by verification_scope.closing_gate with an explicit skipped-no-command report rather than a verify-deploy.sh default. Phases add one generic declared-command findings-snapshot primitive to deploy-baseline-lib.sh, the entry point plus declarations, per-distinct-commit ephemeral-worktree capture with a durable cache, three-way classification with an [UNDECLARED-DEPENDENCY] finding class reported only, /slice STEP 4/5/6 integration, a contract document, and a redeploy-and-close final phase. A plan-time baseline was measured at starting commit 739009457 so every criterion is baseline-relative rather than an unsatisfiable absolute.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/724_slice_greenness_check_repo_agnostic/plans/01_slice-greenness-repo-agnostic.md",
+      "summary": "7-phase plan for the repo-agnostic per-slice greenness facility, with a measured plan-time verification baseline."
+    }
+  ],
+  "dispatch_seq": 5
+}

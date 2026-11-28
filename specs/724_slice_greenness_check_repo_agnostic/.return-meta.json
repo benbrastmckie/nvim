@@ -1,42 +1,30 @@
 {
-  "status": "researched",
-  "dispatch_seq": 4,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/724_slice_greenness_check_repo_agnostic/reports/01_slice-greenness-repo-agnostic.md",
-      "summary": "Architecture research: the greenness check's reference-command entry point (verification_scope.closing_gate) and classification algorithm (deploy-baseline-lib.sh's snapshot/diff functions) already exist; the facility needs a new sibling script to slice-series.sh (whose subcommand set is closed and test-asserted), a per-distinct-commit memoized capture over the series' dependency topology, and an undeclared-dependency finding class reusing the existing attribution primitive."
+      "type": "plan",
+      "path": "specs/724_slice_greenness_check_repo_agnostic/plans/01_slice-greenness-repo-agnostic.md",
+      "summary": "7-phase plan (9.5h) for a repo-agnostic per-slice greenness facility: new slice-greenness.sh sibling, verification_scope.closing_gate-driven, per-distinct-commit memoized capture, three-way classification with a reported-only undeclared-dependency finding class, /slice integration, contract document, redeploy-and-close."
     }
   ],
-  "next_steps": "Run /orchestrate 724 to create an implementation plan",
+  "next_steps": "Run /orchestrate 724 to execute the plan",
   "metadata": {
     "session_id": "sess_1795897975_c84ad5_724",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 9
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 7,
+    "estimated_hours": 9.5,
+    "dependency_waves": [[1], [2], [3], [4], [5, 6], [7]]
   },
   "memory_candidates": [
     {
-      "content": "scripts/lib/deploy-baseline-lib.sh's four exported functions (deploy_findings_snapshot, deploy_baseline_new_findings, deploy_baseline_confirm_new_findings, and the attribution pair deploy_baseline_self_attributable_findings/deploy_baseline_unattributable_findings) are generic set-difference/attribution primitives, not redeploy-specific logic -- they are reusable for any 'does tree B show a failure tree A didn't' classification problem, including a per-slice greenness check comparing a slice's built tree against its own declared base tree.",
+      "content": "A classify-against-baseline check applied across a dependency topology (per-slice greenness over a stack whose slices build on each other) must memoize its reference capture once per DISTINCT COMMIT appearing as a node's own tree or as a node's base, not globally-once and not per node. A single global baseline taken against the shared target is not merely cheaper-but-approximate, it is wrong: a dependent node's base is a sibling's own built commit, so diffing the dependent against the target baseline misattributes the sibling's accepted changes to the dependent. Per-node re-measurement is the opposite error (unaffordable, and it re-measures standing failures). Memoizing per distinct commit keeps the never-measure-the-same-tree-twice property while staying correct across multiple bases; the cost floor is N+1 captures for a sequential N-node chain, which is the minimum correct cost rather than an inefficiency. Corollary: a node built without its real (undeclared) dependency present in its base cannot be green in isolation, so the check must surface a detected-but-undeclared edge as its own named finding class distinct from a genuine regression -- the two call for opposite operator actions (amend the division vs. fix the code), and must never be absorbed by silently widening the node's base to make it pass.",
       "category": "PATTERN",
-      "source_artifact": "specs/724_slice_greenness_check_repo_agnostic/reports/01_slice-greenness-repo-agnostic.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["deploy-baseline-lib", "findings-classification", "comm-13", "attribution", "reusable-primitive"]
-    },
-    {
-      "content": "slice-series.sh's header and test suite (test-slice-series.sh lines 186/191) assert its subcommand set is exactly five and closed -- an unrecognized subcommand refuses with usage_error. Any new per-slice capability driven by the series JSON must ship as a sibling script (the established pattern verify-touched.sh/orchestrate-batch-gate.sh already follow), never as a sixth subcommand added to slice-series.sh itself.",
-      "category": "CONFIG",
-      "source_artifact": "specs/724_slice_greenness_check_repo_agnostic/reports/01_slice-greenness-repo-agnostic.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["slice-series.sh", "closed-subcommand-set", "sibling-script-pattern", "test-asserted-invariant"]
-    },
-    {
-      "content": "verification_scope.closing_gate's own documented default (fall back to verify-deploy.sh when undeclared) is correct for Move 4's batch gate stage because verify-deploy.sh verifies this agent system's own deploy tree -- but that same default would be WRONG for any future consumer checking a consuming repository's own project code, since verify-deploy.sh says nothing about that code. A new closing_gate consumer outside the agent-system's own tree must treat an undeclared closing_gate as an explicit skipped-no-command report, never silently default to verify-deploy.sh.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/724_slice_greenness_check_repo_agnostic/reports/01_slice-greenness-repo-agnostic.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["verification_scope", "closing_gate", "fail-open-defaults", "consumer-specific-divergence"]
+      "source_artifact": "specs/724_slice_greenness_check_repo_agnostic/plans/01_slice-greenness-repo-agnostic.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["reference-capture-memoization", "dependency-topology", "baseline-classification", "undeclared-dependency", "slice-greenness", "distinct-commit"]
     }
-  ]
+  ],
+  "dispatch_seq": 5
 }
