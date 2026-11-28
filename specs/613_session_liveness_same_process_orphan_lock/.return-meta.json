@@ -1,30 +1,12 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/613_session_liveness_same_process_orphan_lock/plans/01_same-process-liveness-reap.md",
-      "summary": "6-phase sequential plan (8h, complex): band-parameterize session_liveness(), reroute cmd_acquire's stale-override and cmd_reap's pid floor through a session_id-keyed holder_is_live helper, close both diagnostic defects (check's misleading free verdict, reap's unreachability from the orchestrator), and document the result in context/patterns/task-lock.md."
-    }
-  ],
-  "next_steps": "Run /orchestrate 613 to execute the plan",
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1795800472_5c4f06_613",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 8,
-    "dependency_waves": [[1], [2], [3], [4], [5], [6]]
+    "session_id": "sess_1795800472_5c4f06",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 6
   },
-  "memory_candidates": [
-    {
-      "content": "A shared liveness/validity verdict function consumed by callers with materially different natural timescales needs a caller-supplied band, not one hardcoded threshold -- and the consumer inventory must include INDIRECT consumers that read the verdict through a derived boolean rather than calling the function. In task-lock.sh, session_liveness()'s single 240-minute SESSION_REGISTRY_REAP_MIN band was consumed by task-lock callers whose own staleness threshold is 30 minutes (an 8x mismatch), and a direct grep for the function name found only two of three consumers: cmd_acquire's session-registry contention pass reaches the same verdict via cmd_session_list's `live` flag (derived in a case statement from liveness_reason), so a fix targeting only the grep-visible call sites leaves the hot path unfixed. When auditing a shared predicate's consumers, grep for the derived field names too, not just the function name.",
-      "category": "PATTERN",
-      "source_artifact": "specs/613_session_liveness_same_process_orphan_lock/plans/01_same-process-liveness-reap.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["shared-predicate", "indirect-consumer", "liveness", "threshold-mismatch", "consumer-inventory", "task-lock"]
-    }
-  ],
-  "dispatch_seq": 11
+  "dispatch_seq": 23
 }

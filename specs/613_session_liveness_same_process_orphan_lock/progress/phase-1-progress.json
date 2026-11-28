@@ -1,0 +1,52 @@
+{
+  "phase": 1,
+  "phase_name": "Parameterize session_liveness() with a Caller-Supplied Freshness Band",
+  "started_at": "2026-11-28T03:14:00Z",
+  "last_updated": "2026-11-28T03:40:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Add TASK_LOCK_LIVENESS_BAND_MIN constant beside the existing constants",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 2,
+      "description": "Change session_liveness() signature to accept optional band_min, defaulting to SESSION_REGISTRY_REAP_MIN",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 3,
+      "description": "Update session_liveness()'s header comment to name the band parameter",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 4,
+      "description": "Add cases to test-session-registry.sh: default-band, explicit-band, empty-argument forms",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/test-session-registry.sh"]
+    },
+    {
+      "id": 5,
+      "description": "Confirm by grep that no existing call site passes a second argument",
+      "status": "done",
+      "files_touched": []
+    }
+  ],
+  "current_objective": 5,
+  "approaches_tried": [
+    {
+      "approach": "Source task-lock.sh directly in a subshell to unit-test session_liveness()",
+      "result": "failed",
+      "reason": "task-lock.sh's own bottom-of-file case dispatch runs unconditionally on source (no BASH_SOURCE guard) and calls exit, terminating before any post-source test code runs"
+    },
+    {
+      "approach": "Extract now_epoch/age_minutes/session_liveness via sed range extraction and run in an isolated bash -c, sourcing lib/common.sh for common_timestamp_epoch",
+      "result": "success",
+      "reason": "Matches the precedent already used by test-orchestrate-cycle-plan.sh (cycle_plan_dispatch_hash) and territory-contention-lib's test (_paths_contend)"
+    }
+  ],
+  "handoff_count": 0
+}

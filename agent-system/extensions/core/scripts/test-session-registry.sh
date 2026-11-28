@@ -393,6 +393,103 @@ else
 fi
 
 # =====================================================================
+# Case 13: session_liveness()'s optional caller-supplied band_min argument (Phase 1 of the
+# same-process-liveness-reap fix). Extracts now_epoch/age_minutes/session_liveness directly from
+# the real task-lock.sh (same sed-range extraction technique test-orchestrate-cycle-plan.sh
+# already uses for cycle_plan_dispatch_hash()/_paths_contend()) rather than invoking the CLI,
+# since no subcommand exposes a caller-chosen band yet at this phase -- that arrives in Phase 2's
+# `session-list --liveness-band-min`. lib/common.sh is sourced first for common_timestamp_epoch,
+# which now_epoch delegates to.
+# =====================================================================
+c13_fn_now=$(sed -n '/^now_epoch() {/,/^}/p' "$SCRIPT_DIR/task-lock.sh")
+c13_fn_age=$(sed -n '/^age_minutes() {/,/^}/p' "$SCRIPT_DIR/task-lock.sh")
+c13_fn_live=$(sed -n '/^session_liveness() {/,/^}/p' "$SCRIPT_DIR/task-lock.sh")
+
+c13_ok=true
+[ -n "$c13_fn_now" ] || { c13_ok=false; info "could not extract now_epoch() from task-lock.sh"; }
+[ -n "$c13_fn_age" ] || { c13_ok=false; info "could not extract age_minutes() from task-lock.sh"; }
+[ -n "$c13_fn_live" ] || { c13_ok=false; info "could not extract session_liveness() from task-lock.sh"; }
+
+c13_entry_dead_old="$TMPROOT/c13_dead_old.json"
+c13_entry_dead_young="$TMPROOT/c13_dead_young.json"
+c13_entry_live_90="$TMPROOT/c13_live_90.json"
+c13_entry_corrupt="$TMPROOT/c13_corrupt.json"
+c13_entry_undeterminable="$TMPROOT/c13_undeterminable.json"
+write_session_fixture "$TMPROOT" "c13_dead_old" "$DEAD_PID" '[901]' '[]' 20
+write_session_fixture "$TMPROOT" "c13_dead_young" "$DEAD_PID" '[901]' '[]' 5
+write_session_fixture "$TMPROOT" "c13_live_90" "$$" '[901]' '[]' 90
+echo "not valid json" > "$c13_entry_corrupt"
+jq -n --arg ts "$(minutes_ago_iso 5)" '{session_id:"c13_undet", pid: null, pid_source:"none", command:"/test", task_numbers:[901], file_scope:[], started_at:$ts, heartbeat_at:$ts}' > "$c13_entry_undeterminable"
+
+c13_harness() {
+  # c13_harness <entry_file> [band_min] -- runs the extracted trio in an isolated bash, with the
+  # same two registry constants session_liveness() itself reads (SESSION_REGISTRY_DEAD_PID_MIN,
+  # SESSION_REGISTRY_REAP_MIN) pinned to production defaults, exactly as the real script sets them.
+  local entry="$1" band="${2:-}"
+  bash -c "
+. '$SCRIPT_DIR/lib/common.sh'
+SESSION_REGISTRY_DEAD_PID_MIN=10
+SESSION_REGISTRY_REAP_MIN=240
+$c13_fn_now
+$c13_fn_age
+$c13_fn_live
+session_liveness \"\$1\" \"\$2\"
+" _ "$entry" "$band"
+}
+
+# --- (a) one-argument call reproduces today's verdict for each of the six reasons ---
+c13a_ok=true
+for pair in "$c13_entry_dead_old:dead-pid" "$c13_entry_dead_young:dead-pid-within-grace" \
+            "$c13_entry_live_90:pid-alive" "$c13_entry_corrupt:corrupt" \
+            "$c13_entry_undeterminable:undeterminable"; do
+  f="${pair%%:*}"; expected="${pair##*:}"
+  got_reason=$(c13_harness "$f" | awk '{print $2}')
+  [ "$got_reason" = "$expected" ] || { c13a_ok=false; info "one-arg call on $f gave reason '$got_reason', expected '$expected'"; }
+done
+# stale-heartbeat: pid alive, age 300min > SESSION_REGISTRY_REAP_MIN=240, one-arg form.
+c13_entry_live_stale="$TMPROOT/c13_live_stale.json"
+write_session_fixture "$TMPROOT" "c13_live_stale" "$$" '[901]' '[]' 300
+mv "$TMPROOT/c13_live_stale.json" "$c13_entry_live_stale" 2>/dev/null
+got_stale=$(c13_harness "$c13_entry_live_stale" | awk '{print $2}')
+[ "$got_stale" = "stale-heartbeat" ] || { c13a_ok=false; info "one-arg call on 300min-stale live-pid entry gave '$got_stale', expected stale-heartbeat"; }
+
+if [ "$c13a_ok" = true ]; then
+  pass "13a: one-argument session_liveness() call reproduces today's verdict for all six reasons"
+else
+  fail "13a: one-argument band-omitted case failed (see INFO lines above)"
+fi
+
+# --- (b) a two-argument call with the band set BELOW an entry's heartbeat age flips
+#     pid-alive to stale-heartbeat for the same fixture (90min age, band=60) ---
+c13b_default=$(c13_harness "$c13_entry_live_90" | awk '{print $2}')
+c13b_banded=$(c13_harness "$c13_entry_live_90" 60 | awk '{print $2}')
+c13b_ok=true
+[ "$c13b_default" = "pid-alive" ] || { c13b_ok=false; info "90min-aged live-pid entry's default-band verdict was '$c13b_default', expected pid-alive"; }
+[ "$c13b_banded" = "stale-heartbeat" ] || { c13b_ok=false; info "90min-aged live-pid entry's band=60 verdict was '$c13b_banded', expected stale-heartbeat"; }
+
+if [ "$c13b_ok" = true ]; then
+  pass "13b: a two-argument call with a tighter band flips pid-alive to stale-heartbeat for the same fixture"
+else
+  fail "13b: two-argument tighter-band case failed (see INFO lines above)"
+fi
+
+# --- (c) an empty-string second argument behaves exactly as the one-argument form ---
+c13c_omitted=$(c13_harness "$c13_entry_live_90")
+c13c_empty=$(c13_harness "$c13_entry_live_90" "")
+c13c_ok=true
+[ "$c13c_omitted" = "$c13c_empty" ] || { c13c_ok=false; info "omitted-arg output '$c13c_omitted' != empty-string-arg output '$c13c_empty'"; }
+
+if [ "$c13c_ok" = true ]; then
+  pass "13c: an empty-string second argument behaves exactly as omitting it"
+else
+  fail "13c: empty-string-argument case failed (see INFO lines above)"
+fi
+
+if [ "$c13_ok" != true ]; then
+  fail "13: could not extract one or more of now_epoch/age_minutes/session_liveness from task-lock.sh"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

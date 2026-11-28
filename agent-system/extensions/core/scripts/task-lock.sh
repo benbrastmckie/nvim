@@ -335,6 +335,22 @@ SESSION_REGISTRY_REAP_MIN="${SESSION_REGISTRY_REAP_MIN:-240}"
 # down to this floor, never reap a genuinely live, recently-heartbeated session.
 SESSION_REGISTRY_DEAD_PID_MIN="${SESSION_REGISTRY_DEAD_PID_MIN:-10}"
 
+# Task-lock-side liveness band in minutes, overridable via env var. Derived from
+# TASK_LOCK_STALE_MIN (2x, 60 min at defaults) when unset. Deliberately NOT
+# SESSION_REGISTRY_REAP_MIN: that constant (240) is sized for registry housekeeping
+# cadence (session-reap/session-list), a timescale 8x coarser than a task lock's own
+# 30-minute stale threshold. A task-lock consumer asking "is this holder's pid-aliveness
+# still trustworthy enough to override a 30-minute-stale lock" needs an answer at
+# task-lock timescales, not registry-housekeeping timescales -- reusing the 240-minute
+# band let a same-process session's shared ancestor pid rescue an orphaned lock for up
+# to four hours past its own last heartbeat. This band sits strictly inside the existing
+# ordering: 30 (stale) < 60 (this band) < 120 (TASK_LOCK_REAP_MIN) < 240
+# (SESSION_REGISTRY_REAP_MIN), so TASK_LOCK_REAP_MIN's reap -- the documented final word
+# that a lock is dead -- can always act once this band has expired. Proportional
+# derivation from TASK_LOCK_STALE_MIN mirrors TASK_LOCK_REAP_MIN's own derivation above,
+# intentionally, rather than inventing a second idiom.
+TASK_LOCK_LIVENESS_BAND_MIN="${TASK_LOCK_LIVENESS_BAND_MIN:-$(( TASK_LOCK_STALE_MIN * 2 ))}"
+
 # --- resolve_task_dir: task_number [create_mode] -> specs/{NNN}_{SLUG} absolute path ---
 # Prefers state.json's project_name (authoritative, archive-aware via task-lookup-lib.sh --
 # active projects win, the archive is consulted only when the number is absent from them);
@@ -2063,13 +2079,24 @@ cmd_session_release() {
 }
 
 # =====================================================================
-# session_liveness <entry_file_path>
+# session_liveness <entry_file_path> [band_min]
 # =====================================================================
 # Two-signal liveness computation, factored out of cmd_session_reap so cmd_session_list and (in
 # a later phase) session_contention() consume the IDENTICAL verdict rather than a second
 # transcription. Preserves cmd_session_reap's original evaluation ORDER (dead-pid tested first,
-# stale-heartbeat as the eventual fallback) and both thresholds (SESSION_REGISTRY_DEAD_PID_MIN,
-# SESSION_REGISTRY_REAP_MIN) byte-for-byte.
+# stale-heartbeat as the eventual fallback) and both thresholds
+# (SESSION_REGISTRY_DEAD_PID_MIN, and the freshness band below) byte-for-byte for every caller
+# that omits the second argument.
+#
+# band_min (optional, 2nd positional): the freshness threshold the stale-heartbeat comparison is
+# evaluated against. Defaults to SESSION_REGISTRY_REAP_MIN (and an empty-string argument behaves
+# identically to omitting it) -- registry housekeeping callers (session-reap, session-list's
+# no-flag path, session_contention()'s default admission cadence) never pass this argument and
+# so are byte-identical to before this parameter existed. A task-lock consumer instead passes
+# TASK_LOCK_LIVENESS_BAND_MIN so its verdict is evaluated at task-lock timescales (30-60-120
+# minutes) rather than registry-housekeeping timescales (240 minutes) -- see that constant's own
+# comment for why a single shared threshold across both timescales is the defect this
+# parameterization closes.
 #
 # Prints "<age_minutes> <liveness_reason>" on stdout (space-separated, exactly two tokens).
 # liveness_reason is one of:
@@ -2082,9 +2109,10 @@ cmd_session_release() {
 #                              gone), but age does NOT exceed SESSION_REGISTRY_DEAD_PID_MIN -- the
 #                              grace floor holds the verdict at live:true, but the reason no
 #                              longer claims the process is alive.
-#   stale-heartbeat  - not dead-pid, and age > SESSION_REGISTRY_REAP_MIN. "pid alive" is NEVER
-#                       treated as proof of liveness on its own; this band is always the
-#                       fallback regardless of pid state.
+#   stale-heartbeat  - not dead-pid, and age > band_min (SESSION_REGISTRY_REAP_MIN unless the
+#                       caller supplied its own band). "pid alive" is NEVER treated as proof of
+#                       liveness on its own; this band is always the fallback regardless of pid
+#                       state.
 #   pid-alive        - not dead-pid, not dead-pid-within-grace, not stale-heartbeat, and pid is a
 #                       parseable integer for which `kill -0` succeeded.
 #   undeterminable   - not dead-pid, not dead-pid-within-grace, not stale-heartbeat, and pid is
@@ -2092,6 +2120,8 @@ cmd_session_release() {
 #                       signal alone).
 session_liveness() {
   local f="$1"
+  local band_min="${2:-$SESSION_REGISTRY_REAP_MIN}"
+  [ -n "$band_min" ] || band_min="$SESSION_REGISTRY_REAP_MIN"
   local pid age reason="" pid_dead=false
 
   if ! jq -e . "$f" >/dev/null 2>&1; then
@@ -2118,7 +2148,7 @@ session_liveness() {
     fi
   fi
 
-  if [ -z "$reason" ] && [ "$age" -gt "$SESSION_REGISTRY_REAP_MIN" ]; then
+  if [ -z "$reason" ] && [ "$age" -gt "$band_min" ]; then
     reason="stale-heartbeat"
   fi
 

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #613
 
 - **Task**: 613 - Make session liveness distinguish a dead same-process session from a live one, so an orphaned lock stops blocking acquire forever
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 8 hours
 - **Dependencies**: None (ancestry only — tasks 272, 81, 310, all closed)
 - **Research Inputs**: specs/613_session_liveness_same_process_orphan_lock/reports/01_same-process-liveness-gap.md
@@ -205,18 +205,18 @@ Phases within the same wave can execute in parallel. This plan is fully sequenti
 and 4 all edit `scripts/task-lock.sh` in overlapping regions, so declaring any of them parallel
 would be false.
 
-### Phase 1: Parameterize `session_liveness()` with a Caller-Supplied Freshness Band [NOT STARTED]
+### Phase 1: Parameterize `session_liveness()` with a Caller-Supplied Freshness Band [COMPLETED]
 
 **Goal**: `session_liveness()` takes an optional trailing band argument and a new
 `TASK_LOCK_LIVENESS_BAND_MIN` constant exists, with every current caller's behavior byte-identical
 because none of them passes it yet.
 
 **Tasks**:
-- [ ] Add `TASK_LOCK_LIVENESS_BAND_MIN="${TASK_LOCK_LIVENESS_BAND_MIN:-$(( TASK_LOCK_STALE_MIN * 2 ))}"` beside the existing constants (`scripts/task-lock.sh:307-333`), with a header comment stating the 30 < 60 < 120 < 240 ordering and why this band is deliberately NOT `SESSION_REGISTRY_REAP_MIN`, mirroring the existing "Deliberately NOT derived from `TASK_LOCK_REAP_MIN`" comment's shape.
-- [ ] Change `session_liveness()`'s signature to `session_liveness <entry_file_path> [band_min]`, defaulting `band_min` to `SESSION_REGISTRY_REAP_MIN` when the argument is absent or empty, and substitute it for the literal `$SESSION_REGISTRY_REAP_MIN` in the `stale-heartbeat` comparison only. `SESSION_REGISTRY_DEAD_PID_MIN`'s grace floor is untouched.
-- [ ] Update `session_liveness()`'s own header comment block (`scripts/task-lock.sh:2062-2089`) so the `stale-heartbeat` and `pid-alive` reason descriptions name the band parameter rather than the constant.
-- [ ] Add cases to `scripts/test-session-registry.sh`: (a) a one-argument call reproduces today's verdict for each of the six reasons; (b) a two-argument call with the band set below an entry's heartbeat age flips `pid-alive` to `stale-heartbeat` for the same fixture; (c) an empty-string second argument behaves exactly as the one-argument form.
-- [ ] Confirm, by grep, that no existing call site in the source store passes a second argument after this change (`session_liveness "` occurrences in `scripts/task-lock.sh`).
+- [x] Add `TASK_LOCK_LIVENESS_BAND_MIN="${TASK_LOCK_LIVENESS_BAND_MIN:-$(( TASK_LOCK_STALE_MIN * 2 ))}"` beside the existing constants (`scripts/task-lock.sh:307-333`), with a header comment stating the 30 < 60 < 120 < 240 ordering and why this band is deliberately NOT `SESSION_REGISTRY_REAP_MIN`, mirroring the existing "Deliberately NOT derived from `TASK_LOCK_REAP_MIN`" comment's shape. *(completed)*
+- [x] Change `session_liveness()`'s signature to `session_liveness <entry_file_path> [band_min]`, defaulting `band_min` to `SESSION_REGISTRY_REAP_MIN` when the argument is absent or empty, and substitute it for the literal `$SESSION_REGISTRY_REAP_MIN` in the `stale-heartbeat` comparison only. `SESSION_REGISTRY_DEAD_PID_MIN`'s grace floor is untouched. *(completed)*
+- [x] Update `session_liveness()`'s own header comment block (`scripts/task-lock.sh:2062-2089`) so the `stale-heartbeat` and `pid-alive` reason descriptions name the band parameter rather than the constant. *(completed)*
+- [x] Add cases to `scripts/test-session-registry.sh`: (a) a one-argument call reproduces today's verdict for each of the six reasons; (b) a two-argument call with the band set below an entry's heartbeat age flips `pid-alive` to `stale-heartbeat` for the same fixture; (c) an empty-string second argument behaves exactly as the one-argument form. *(completed: added Case 13a/13b/13c, extracting now_epoch/age_minutes/session_liveness via the sed-range technique test-orchestrate-cycle-plan.sh already established, since no CLI subcommand exposes a caller band yet at this phase)*
+- [x] Confirm, by grep, that no existing call site in the source store passes a second argument after this change (`session_liveness "` occurrences in `scripts/task-lock.sh`). *(completed: all 6 call sites at lines 1099, 1406, 2202, 2291, 2529, 2660 pass exactly one argument)*
 
 **Timing**: 1 hour
 
