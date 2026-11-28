@@ -1,7 +1,7 @@
 # Implementation Plan: Task #574
 
 - **Task**: 574 - Name shared pool semantics in cycle budget docs
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: None (territory contention with concurrent tasks 514/519/520/613 — see Risks)
 - **Research Inputs**: specs/574_name_shared_pool_semantics_in_cycle_budget_docs/reports/01_shared_pool_cycle_budget_docs.md

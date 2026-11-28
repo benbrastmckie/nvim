@@ -26,21 +26,38 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/summaries/01_shared-pool-cycle-budget-docs-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["bounded-wait", "auto-background", "verify-touched", "dispatch-strand", "harness-timeout"]
+      "suggested_keywords": [
+        "bounded-wait",
+        "auto-background",
+        "verify-touched",
+        "dispatch-strand",
+        "harness-timeout"
+      ]
     },
     {
       "content": "verify-touched.sh's OWED fallback classification (a touched path with no declared suite mapping) triggers a full `run-all.sh --cost-class free` sweep as part of its own documented behavior. Seeing a 100+-suite run inside a verify-touched.sh invocation is NOT by itself a violation of a Batch Gate Deferral's 'no additional full sweep' instruction -- that instruction targets a manually/independently invoked second full sweep, not the tool's own OWED escalation for an unmapped path.",
       "category": "PATTERN",
       "source_artifact": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/summaries/01_shared-pool-cycle-budget-docs-summary.md",
       "confidence": 0.75,
-      "suggested_keywords": ["verify-touched", "OWED-fallback", "batch-gate-deferral", "suite-selection"]
+      "suggested_keywords": [
+        "verify-touched",
+        "OWED-fallback",
+        "batch-gate-deferral",
+        "suite-selection"
+      ]
     },
     {
       "content": "deploy-headless.sh's gate24 (lint-dead-command-recommendations.sh) can hit its internal 30s timeout under concurrent multi-task batch load in this repository -- a reproducible contention flake, not a real defect. Confirm by running the lint script standalone outside the 30s ceiling; it completes in seconds. A stray untracked file anywhere in the repo root (outside agent-system/**) can also independently fail deploy-headless.sh's check-task-references.sh gate if it happens to contain a task-number reference -- worth checking `git status --porcelain` for root-level untracked files before assuming a RESULT=landed_verify_red is caused by one's own edits.",
       "category": "INSIGHT",
       "source_artifact": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/summaries/01_shared-pool-cycle-budget-docs-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["deploy-headless", "gate24", "landed_verify_red", "contention-flake", "stray-file"]
+      "suggested_keywords": [
+        "deploy-headless",
+        "gate24",
+        "landed_verify_red",
+        "contention-flake",
+        "stray-file"
+      ]
     }
   ],
   "sapience_notes": [
@@ -97,7 +114,11 @@
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }
