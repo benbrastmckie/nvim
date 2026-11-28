@@ -330,21 +330,22 @@ never by line number, before editing.
 
 ---
 
-### Phase 2: Group 26 coverage, including the hash-stability companion pin [NOT STARTED]
+### Phase 2: Group 26 coverage, including the hash-stability companion pin [COMPLETED]
 
 **Goal**: The composer's own suite pins every branch of the new emission, and proves — with the
 real normalizer, not a stand-in — that the new block adds no per-cycle-varying content.
 
 **Tasks**:
-- [ ] Re-measure, before authoring, that no existing fixture sets `created`:
+- [x] Re-measure, before authoring, that no existing fixture sets `created`:
       `grep -c '"created"' agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh`
       must return `0`, and `grep -c 'run_sut '` must return `88`. If either has changed, state the
-      new numbers and adjust case (b)'s claim rather than restating the plan's.
-- [ ] Append `Group 26` after Group 25, following the suite's established group shape: a banner
+      new numbers and adjust case (b)'s claim rather than restating the plan's. *(completed:
+      re-measured unchanged at 0 and 88)*
+- [x] Append `Group 26` after Group 25, following the suite's established group shape: a banner
       comment stating what is pinned and why, a `common_test_info` line, per-case `run_sut`
       invocations with `assert_contains`/`assert_not_contains`, and a closing `build_fixture`
-      restore.
-- [ ] Case (a) — `created` present and parseable, `session_id` conforming: write a fixture
+      restore. *(completed)*
+- [x] Case (a) — `created` present and parseable, `session_id` conforming: write a fixture
       `specs/state.json` carrying a known `created` (use a fixed value such as
       `2026-01-01T00:00:00Z`) and invoke with an explicit conforming session id that overrides
       `run_sut`'s own hardcoded `--session sess_test_fixture` (a later `--session` wins the
@@ -352,34 +353,40 @@ real normalizer, not a stand-in — that the new block adds no per-cycle-varying
       `recorded_at` line carries the ISO value and its epoch; the `age_at_run_start` line carries
       the exact whole-day figure the two fixed epochs imply (compute it in the test, do not
       hardcode a number derived by hand); the caveat names "The premise a dispatch acts on"; and
-      the block contains none of `contradict`, `stale`, `superseded`.
-- [ ] Case (b) — `created` absent: restore the default fixture and assert the heading is
+      the block contains none of `contradict`, `stale`, `superseded`. *(completed: the three
+      vocabulary assertions are scoped to the new block's own extracted text via a sed-range
+      helper, not the whole dispatch body -- see Testing & Validation note below)*
+- [x] Case (b) — `created` absent: restore the default fixture and assert the heading is
       completely absent, establishing byte-identity with pre-feature output for all 88 existing
-      fixtures.
-- [ ] Case (c) — `created` present but malformed (a string `date -u -d` cannot parse): assert the
+      fixtures. *(completed)*
+- [x] Case (c) — `created` present but malformed (a string `date -u -d` cannot parse): assert the
       heading is absent AND the SUT still exits 0. A fail-soft path that turns into a non-zero
-      exit is the regression this case exists for.
-- [ ] Case (d) — `created` parseable, `session_id` non-conforming (keep `run_sut`'s own
+      exit is the regression this case exists for. *(completed)*
+- [x] Case (d) — `created` parseable, `session_id` non-conforming (keep `run_sut`'s own
       `sess_test_fixture`, whose second field is not numeric): assert the heading IS present and
       the `recorded_at` line IS present, but the `age_at_run_start` line is absent. This pins D3.
-- [ ] Case (e) — hash-stability companion pin: reuse Group 18's harness (`g18_hash_fn`,
+      *(completed)*
+- [x] Case (e) — hash-stability companion pin: reuse Group 18's harness (`g18_hash_fn`,
       byte-extracted from the real `orchestrate-cycle-plan.sh`) to build two implement dispatches
       **with the block present** (case (a)'s fixture), differing in `--seq` and
       `--dispatch-start-ts` but sharing one conforming `--session`, and assert the two
       `cycle_plan_dispatch_hash()` digests are EQUAL. Assert additionally that the body contains
-      no `mtime|sha256|date \+%s|stat ` content, matching Groups 18(f) and 24(f).
-- [ ] Case (f) — negative control for D1: build two dispatches with the same `--seq` and
+      no `mtime|sha256|date \+%s|stat ` content, matching Groups 18(f) and 24(f). *(completed)*
+- [x] Case (f) — negative control for D1: build two dispatches with the same `--seq` and
       `--dispatch-start-ts` but DIFFERENT conforming session ids whose epochs differ by more than
       a day, and assert the two digests DIFFER. Without this, case (e) alone is also satisfied by
-      an implementation that silently emits no age at all.
-- [ ] MUST NOT: do not introduce a new literal source-file basename into any comment or assertion
+      an implementation that silently emits no age at all. *(completed)*
+- [x] MUST NOT: do not introduce a new literal source-file basename into any comment or assertion
       label in this suite. `suite_selection_select`'s reference stratum is a bare `grep -l -F`
       over `test-*.sh` basenames, so a new literal name silently widens this suite's measured
-      coverage of that file. Refer to a file in prose instead where one must be named.
-- [ ] Restore the default fixture state at the end of the group (`build_fixture`), matching every
-      other group's own restore convention.
-- [ ] Record issues and wins via `issue-record.sh` as they arise, or attest explicitly that there
-      were none.
+      coverage of that file. Refer to a file in prose instead where one must be named. *(completed:
+      the only `.sh` basename appearing in Group 26's new text, `orchestrate-cycle-plan.sh`, was
+      already present elsewhere in this file before this edit -- verified by grep)*
+- [x] Restore the default fixture state at the end of the group (`build_fixture`), matching every
+      other group's own restore convention. *(completed)*
+- [x] Record issues and wins via `issue-record.sh` as they arise, or attest explicitly that there
+      were none. *(completed: recorded an issue for the case-(a) vocabulary-scoping bug found and
+      fixed during this phase)*
 
 **Timing**: 2 hours
 

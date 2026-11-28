@@ -2236,6 +2236,215 @@ rm -f "$DECISIONS_FILE"
 build_fixture
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 26: ## Recorded Starting Position -- the composer additionally states the task record's
+# own recorded `created` timestamp and its age at this run's start, flagged as not independently
+# re-verified, gated on a present-and-parseable `created` and degrading to nothing otherwise
+# (byte-identical with every one of this suite's other 88 fixtures, none of which set `created`).
+#
+# The age's reference epoch is the per-RUN-stable epoch embedded in $session_id, never
+# $dispatch_start_ts -- case (e) below is the mechanical proof, using the SAME REAL normalizer
+# extracted at Group 18 ($g18_hash_fn, byte-extracted from orchestrate-cycle-plan.sh), that two
+# implement builds differing in --seq/--dispatch-start-ts but sharing one conforming --session
+# hash EQUAL with the block present. Case (f) is the negative control case (e) alone cannot
+# supply: without it, an implementation that silently never renders an age at all would also
+# satisfy case (e) trivially.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 26: ## Recorded Starting Position (created-based age, session_id-derived reference epoch, hash-stability pin)"
+
+# Extracts just the "## Recorded Starting Position" section's own text (heading through the
+# blank line before the next "## " heading) from a dispatch file's full content, passed as $1.
+# The MUST-NOT vocabulary checks below must be scoped to this block alone: the dispatch body's
+# OTHER, pre-existing sections (e.g. "## Deploy Ordering"'s "re-stales the tree") legitimately
+# contain the substring "stale" for unrelated reasons, so checking the whole body would false-fail
+# on content this task's own block never wrote.
+g26_extract_block() {
+  printf '%s\n' "$1" | sed -n '/^## Recorded Starting Position$/,/^## /p' | sed '$d'
+}
+
+G26_CREATED="2026-01-01T00:00:00Z"
+G26_CREATED_EPOCH="$(date -u -d "$G26_CREATED" +%s 2>/dev/null)"
+G26_SESSION_EPOCH=$(( G26_CREATED_EPOCH + 500000 ))
+G26_SESSION="sess_${G26_SESSION_EPOCH}_g26fixture"
+G26_EXPECTED_DAYS=$(( (G26_SESSION_EPOCH - G26_CREATED_EPOCH) / 86400 ))
+
+g26_write_state() {
+  local desc="$1" created_field="$2"
+  cat > "$FIXTURE/specs/state.json" <<EOF
+{
+  "active_projects": [
+    {
+      "project_number": ${TASK_NUM},
+      "project_name": "${PROJECT}",
+      "task_type": "general",
+      "status": "researched",
+      "description": "${desc}",
+      "next_artifact_number": 2${created_field},
+      "artifacts": [
+        {"type": "report", "path": "${TASK_DIR_REL}/reports/01_fixture-report.md", "summary": "fixture report"}
+      ]
+    }
+  ]
+}
+EOF
+}
+
+# (a) created present and parseable, session_id conforming: both lines present, with the exact
+# whole-day figure the two fixed epochs imply (computed above, never hardcoded by hand).
+g26_write_state "Group 26 fixture (a): created present, session_id conforms." ",
+      \"created\": \"${G26_CREATED}\""
+run_sut implement --clean --seq 2600 --dispatch-start-ts 1234567890 --session "$G26_SESSION"
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_g26a="$(cat "$LAST_DISPATCH_FILE")"
+  block_g26a="$(g26_extract_block "$content_g26a")"
+  assert_contains "$content_g26a" "## Recorded Starting Position" "(a) heading present when created is parseable and session_id conforms"
+  assert_contains "$content_g26a" "- recorded_at: ${G26_CREATED} (epoch ${G26_CREATED_EPOCH})" "(a) recorded_at line carries the ISO value and its epoch"
+  assert_contains "$content_g26a" "- age_at_run_start: ${G26_EXPECTED_DAYS} days" "(a) age_at_run_start carries the exact whole-day figure the two fixed epochs imply"
+  assert_contains "$content_g26a" "The premise a dispatch acts on" "(a) caveat names the owning subsection by name"
+  # Scoped to this block's OWN text, not the whole dispatch body -- a sibling section
+  # ("## Deploy Ordering") legitimately contains the substring "stale" ("re-stales the tree") for
+  # reasons unrelated to this block, so checking the whole body here would false-fail.
+  assert_not_contains "$block_g26a" "contradict" "(a) block contains no adjudication vocabulary: contradict"
+  assert_not_contains "$block_g26a" "stale" "(a) block contains no adjudication vocabulary: stale"
+  assert_not_contains "$block_g26a" "superseded" "(a) block contains no adjudication vocabulary: superseded"
+else
+  common_test_fail "Group 26 (a): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# (b) created absent: restore the default fixture (no `created` key at all) and assert the
+# heading is completely absent -- byte-identity with pre-feature output for all 88 existing
+# fixtures.
+build_fixture
+run_sut implement --clean --seq 2601 --dispatch-start-ts 1234567890
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_g26b="$(cat "$LAST_DISPATCH_FILE")"
+  assert_not_contains "$content_g26b" "## Recorded Starting Position" "(b) heading absent when created is absent (byte-identity with pre-feature output)"
+else
+  common_test_fail "Group 26 (b): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# (c) created present but malformed (a string `date -u -d` cannot parse): heading absent AND the
+# SUT still exits 0 -- a fail-soft path that turns into a non-zero exit is the regression this
+# case exists for.
+g26_write_state "Group 26 fixture (c): created present but malformed." ",
+      \"created\": \"not-a-real-timestamp\""
+run_sut implement --clean --seq 2602 --dispatch-start-ts 1234567890
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "(c) SUT exits 0 when created is malformed (fail-soft path)"
+  if [ -f "$LAST_DISPATCH_FILE" ]; then
+    content_g26c="$(cat "$LAST_DISPATCH_FILE")"
+    assert_not_contains "$content_g26c" "## Recorded Starting Position" "(c) heading absent when created is malformed"
+  else
+    common_test_fail "Group 26 (c): dispatch file missing despite exit 0"
+  fi
+else
+  common_test_fail "Group 26 (c): SUT did not exit 0 on malformed created (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# (d) created parseable, session_id non-conforming (keep run_sut's own hardcoded
+# sess_test_fixture, whose second field is not numeric): heading IS present and recorded_at IS
+# present, but age_at_run_start is absent (D3: the age clause degrades independently).
+g26_write_state "Group 26 fixture (d): created present, session_id does not conform." ",
+      \"created\": \"${G26_CREATED}\""
+run_sut implement --clean --seq 2603 --dispatch-start-ts 1234567890
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_g26d="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content_g26d" "## Recorded Starting Position" "(d) heading present with parseable created even when session_id does not conform"
+  assert_contains "$content_g26d" "- recorded_at: ${G26_CREATED} (epoch ${G26_CREATED_EPOCH})" "(d) recorded_at line present"
+  assert_not_contains "$content_g26d" "age_at_run_start" "(d) age_at_run_start line absent when session_id does not conform (D3)"
+else
+  common_test_fail "Group 26 (d): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# (e) hash-stability companion pin -- reuse Group 18's harness: build two implement dispatches
+# WITH THE BLOCK PRESENT (case (a)'s fixture), differing in --seq and --dispatch-start-ts but
+# sharing one conforming --session, and assert the two cycle_plan_dispatch_hash() digests are
+# EQUAL. Also re-assert no mtime/sha256/date/stat-derived content, matching Groups 18(f)/24(f).
+g26_write_state "Group 26 fixture (e): created present, session_id conforms (hash-stability pin)." ",
+      \"created\": \"${G26_CREATED}\""
+if [ -n "$g18_hash_fn" ]; then
+  run_sut implement --clean --seq 2604 --dispatch-start-ts 3333333333 --session "$G26_SESSION"
+  if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+    g26e_f1="$WORKDIR/g26-dispatch-1.md"
+    cp "$LAST_DISPATCH_FILE" "$g26e_f1"
+  else
+    common_test_fail "(e) hash-stability: first implement build did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+  fi
+
+  run_sut implement --clean --seq 2605 --dispatch-start-ts 4444444444 --session "$G26_SESSION"
+  if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+    g26e_f2="$WORKDIR/g26-dispatch-2.md"
+    cp "$LAST_DISPATCH_FILE" "$g26e_f2"
+  else
+    common_test_fail "(e) hash-stability: second implement build did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+  fi
+
+  if [ -n "${g26e_f1:-}" ] && [ -n "${g26e_f2:-}" ]; then
+    g26e_h1=$(bash -c "$g18_hash_fn"$'\n''cycle_plan_dispatch_hash "$1"' _ "$g26e_f1")
+    g26e_h2=$(bash -c "$g18_hash_fn"$'\n''cycle_plan_dispatch_hash "$1"' _ "$g26e_f2")
+    if [ -n "$g26e_h1" ] && [ "$g26e_h1" = "$g26e_h2" ]; then
+      common_test_pass "(e) hash-stability: implement dispatch hashes equal across differing --seq/--dispatch-start-ts with Recorded Starting Position present (age derives from session_id, not dispatch_start_ts)"
+    else
+      common_test_fail "(e) hash-stability: implement dispatch hashes differ (h1=$g26e_h1 h2=$g26e_h2) -- Recorded Starting Position may have introduced per-cycle-varying content"
+    fi
+  else
+    common_test_fail "(e) hash-stability: could not compute hashes (missing a build)"
+  fi
+
+  if [ -n "${g26e_f1:-}" ]; then
+    if grep -nE 'mtime|sha256|date \+%s|stat ' "$g26e_f1" >/dev/null 2>&1; then
+      common_test_fail "(e) implement dispatch body (with Recorded Starting Position) contains mtime/sha256/date/stat-derived content"
+    else
+      common_test_pass "(e) implement dispatch body (with Recorded Starting Position) contains no mtime/sha256/date/stat-derived content"
+    fi
+  else
+    common_test_fail "(e) could not check for mtime/sha256/date/stat-derived content (missing build)"
+  fi
+else
+  common_test_fail "Group 26 (e): cycle_plan_dispatch_hash() extraction unavailable (g18_hash_fn empty) -- cannot run hash-stability companion pin"
+fi
+
+# (f) negative control for D1: build two dispatches with the SAME --seq and --dispatch-start-ts
+# but DIFFERENT conforming session ids whose epochs differ by more than a day, and assert the two
+# digests DIFFER. Without this, case (e) alone is also satisfied by an implementation that
+# silently emits no age at all.
+G26_SESSION_B_EPOCH=$(( G26_SESSION_EPOCH + 200000 ))
+G26_SESSION_B="sess_${G26_SESSION_B_EPOCH}_g26fixtureb"
+if [ -n "$g18_hash_fn" ]; then
+  run_sut implement --clean --seq 2606 --dispatch-start-ts 5555555555 --session "$G26_SESSION"
+  if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+    g26f_f1="$WORKDIR/g26-dispatch-f1.md"
+    cp "$LAST_DISPATCH_FILE" "$g26f_f1"
+  else
+    common_test_fail "(f) negative control: first implement build did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+  fi
+
+  run_sut implement --clean --seq 2606 --dispatch-start-ts 5555555555 --session "$G26_SESSION_B"
+  if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+    g26f_f2="$WORKDIR/g26-dispatch-f2.md"
+    cp "$LAST_DISPATCH_FILE" "$g26f_f2"
+  else
+    common_test_fail "(f) negative control: second implement build did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+  fi
+
+  if [ -n "${g26f_f1:-}" ] && [ -n "${g26f_f2:-}" ]; then
+    g26f_h1=$(bash -c "$g18_hash_fn"$'\n''cycle_plan_dispatch_hash "$1"' _ "$g26f_f1")
+    g26f_h2=$(bash -c "$g18_hash_fn"$'\n''cycle_plan_dispatch_hash "$1"' _ "$g26f_f2")
+    if [ -n "$g26f_h1" ] && [ "$g26f_h1" != "$g26f_h2" ]; then
+      common_test_pass "(f) negative control: implement dispatch hashes differ across differing session epochs with --seq/--dispatch-start-ts held fixed"
+    else
+      common_test_fail "(f) negative control: hashes equal (h1=$g26f_h1 h2=$g26f_h2) -- the age clause may not be rendering at all"
+    fi
+  else
+    common_test_fail "(f) negative control: could not compute hashes (missing a build)"
+  fi
+else
+  common_test_fail "Group 26 (f): cycle_plan_dispatch_hash() extraction unavailable (g18_hash_fn empty) -- cannot run negative control"
+fi
+
+# Restore fixture state (this group set `created` and swapped descriptions repeatedly).
+build_fixture
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Summary
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
