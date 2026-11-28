@@ -314,24 +314,24 @@ both a deployed `.claude/` tree and the `agent-system/extensions` source store).
 
 ---
 
-### Phase 3: The Operator Runbook for the Slice Route [NOT STARTED]
+### Phase 3: The Operator Runbook for the Slice Route [COMPLETED]
 
 **Goal**: The exact sequence only a human may type, sited durably in the `/slice` section Phase 2
 created, with the grant count, window and binding as the hooks stand today and the visible-stack
 cost as the ruling's "The mechanism" gives it.
 
 **Tasks**:
-- [ ] Add a runbook subsection inside the `### /slice Command` section (for example
+- [x] Add a runbook subsection inside the `### /slice Command` section (for example
       `#### Operator runbook: work branch to open pull request`), stating that every line in it
       is typed by a human: agents may not invoke `/slice`, may not push, and may not open a pull
-      request (`rules/pr-prohibition.md`).
-- [ ] State the preconditions as its step 0: the repository has the current deployed tree (a
+      request (`rules/pr-prohibition.md`). *(completed)*
+- [x] State the preconditions as its step 0: the repository has the current deployed tree (a
       repository whose `.claude/` was deployed earlier must be redeployed before the route is
       used); the work tree is on the declared `integration_branch` where one is declared; an open
       roadmap milestone evaluates `ready` (maintained via `/roadmap`), since the proposal is
       derived from the milestone and its member tasks' recorded `file_scope`; a remote is
-      configured.
-- [ ] State the typed sequence, derived from `commands/slice.md` STEP 1-7 at implementation time:
+      configured. *(completed)*
+- [x] State the typed sequence, derived from `commands/slice.md` STEP 1-7 at implementation time:
       1. `/slice` (optionally with a free-text description) — resolution is printed, not asked.
       2. Answer prompt 1: the target.
       3. The bar line is printed, no question (no figure quoted here).
@@ -345,27 +345,37 @@ cost as the ruling's "The mechanism" gives it.
          rebuild-due slice and prints its push line again, or names a merge-up needed.
       8. Repeat from step 1 (or from the `continue` branch) for the next slice: one slice per
          invocation, so N slices cost N invocations and N typed pushes, typed one at a time.
-- [ ] State the grant facts as read from the hooks at authoring time, **not** from the ruling's
+      *(completed: re-derived from STEP 1, STEP 2, STEP 3, STEP 4, STEP 5, STEP 6, STEP 7 at
+      implementation time)*
+- [x] State the grant facts as read from the hooks at authoring time, **not** from the ruling's
       "Grants" section: at most one push grant is live at a time (minting revokes any existing
       grant), which is why the push lines are typed one at a time and never queued; a grant lives
       600 seconds; and for a branch push the grant is bound to the named ref's own commit
       (`refs/heads/<ref>`), not to `HEAD` — so another session's commit inside the window does
       not invalidate it, and the grant pins the commit being pushed, which means a slice rebuilt
-      after the grant was minted needs the line typed again.
-- [ ] State the visible-stack cost as "The mechanism" gives it: the default order builds and
+      after the grant was minted needs the line typed again. *(completed: re-read live from
+      scripts/lib/push-grant-lib.sh:104 (PG_EXPIRY_WINDOW default 600) and
+      hooks/please-grant.sh:235 (pg_grant_revoke before every mint) plus
+      push-grant-lib.sh:456-460 (refs/heads/<ref> resolution for push_branch) at implementation
+      time; matched the plan's figures exactly, unchanged since plan time)*
+- [x] State the visible-stack cost as "The mechanism" gives it: the default order builds and
       opens a dependent slice only after its one dependency has merged, under which every slice
       is one commit on the target's tip, pushed once and never force-pushed; a visible stack
       (opening a dependent early against its unmerged parent's branch) is allowed only when asked
       for in `revise` at the proposal prompt, and costs one further typed
       `--force-with-lease` push per already-pushed dependent after each parent merges.
-- [ ] State what a later `/slice` does once a parent merges: the merged slice is marked by a
+      *(completed)*
+- [x] State what a later `/slice` does once a parent merges: the merged slice is marked by a
       content test, so a squash merge is recognised; each unmerged dependent whose base has moved
       is re-derived from its declaration against the current base (never rebased, never
       restacked) and its push line printed again, as `--force-with-lease` if it was already
-      pushed.
-- [ ] Declare no `review_base` and name no alternative route to a pull request anywhere in the
-      runbook.
-- [ ] Do not edit `commands/slice.md`.
+      pushed. *(completed)*
+- [x] Declare no `review_base` and name no alternative route to a pull request anywhere in the
+      runbook. *(completed: `grep -rn review_base docs/guides/user-guide.md` returns nothing —
+      a first draft's disclaiming sentence that named the string literally was removed once this
+      grep caught it; see progress file `approaches_tried`)*
+- [x] Do not edit `commands/slice.md`. *(completed: git diff --stat confirms only
+      docs/guides/user-guide.md changed in this phase)*
 
 **Timing**: 1.0 hours
 

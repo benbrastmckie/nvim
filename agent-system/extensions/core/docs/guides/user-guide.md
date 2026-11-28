@@ -622,6 +622,55 @@ other command.
 /slice "cut the slice-doc-parity work for review"
 ```
 
+#### Operator runbook: work branch to open pull request
+
+Every line below is typed by a human. Agents, skills, and lifecycle scripts may not invoke
+`/slice`, may not push, and may not open a pull request (`rules/pr-prohibition.md`).
+
+**Preconditions** (step 0):
+- The repository carries the current deployed tree. A repository whose `.claude/` was deployed
+  earlier must be redeployed (`bash .claude/scripts/deploy-headless.sh`) before the route below
+  is used.
+- The work tree is on the declared `integration_branch`, where one is declared.
+- An open roadmap milestone evaluates `ready` (maintained via `/roadmap`) — the proposal is
+  derived from that milestone and its member tasks' recorded `file_scope`.
+- A remote is configured.
+
+**The typed sequence**:
+1. Type `/slice` (optionally with a free-text description). Resolution is printed, not asked.
+2. Answer prompt 1: the target.
+3. The bar line is printed; no question, and no figure is quoted here.
+4. Answer prompt 2: `approve` (or `adjust bar` / `revise`, which re-draw the proposal and write
+   nothing, or `cancel`). Nothing is written before `approve`.
+5. The series file is written and exactly one slice is built. The invocation ends by printing
+   that slice's own line and `then: /slice`.
+6. Type the one printed `/please push <remote> slice/<series>/<id>` line, by itself.
+7. Type `/slice` again: the continue step offers to open that pushed slice as a pull request
+   (the only forge call in the whole mechanism), marks a merged slice, re-builds a rebuild-due
+   slice and prints its push line again, or names a merge-up needed.
+8. Repeat from step 1 (or from the `continue` branch) for the next slice: one slice per
+   invocation, so N slices cost N invocations and N typed pushes, typed one at a time.
+
+**Grant facts** (read from `hooks/please-grant.sh` and `scripts/lib/push-grant-lib.sh` as
+built, not carried from any earlier record): at most one push grant is live at a time — minting
+a new one revokes any existing grant first — which is why the push lines above are typed one at
+a time and never queued. A grant lives 600 seconds. For a branch push, the grant is bound to
+the named ref's own commit (`refs/heads/<ref>`), not to `HEAD` — another session's commit
+landing inside the window does not invalidate it, but a slice rebuilt after the grant was
+minted needs its push line typed again.
+
+**The visible-stack cost**: the default order builds and opens a dependent slice only after its
+one dependency has merged, under which every slice is one commit on the target's tip, pushed
+once and never force-pushed. A visible stack (opening a dependent slice early, against its
+unmerged parent's branch) is allowed only when asked for in `revise` at the proposal prompt, and
+costs one further typed `--force-with-lease` push per already-pushed dependent after each
+parent merges.
+
+**What a later `/slice` does once a parent merges**: the merged slice is marked by a content
+test, so a squash merge is recognised. Each unmerged dependent whose base has moved is
+re-derived from its declaration against the current base (never rebased, never restacked), and
+its push line is printed again — as `--force-with-lease` if it was already pushed.
+
 ---
 
 ### /please Command
