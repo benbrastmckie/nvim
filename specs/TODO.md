@@ -1,5 +1,5 @@
 ---
-next_project_number: 744
+next_project_number: 745
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 744
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,730,736,739,740,741 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,730,736,739,740,741,744 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,472,474,479,481,523,533,540,544,546,552,583,588,590,594,605,609,630,664,719,723,728,731,742,743 | 383,390,399,410,431,438,453,509,511,512,530,539,542,556,563,570,577,586,593,629,706,718,730,736,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,480,492,501,513,518,561,576,595,674,720,724,729 | 439,472,479,491,533,539,552,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,581,596,641,688,721,733,735 | 454,492,501,518,561,577,580,595,720,724 | core-agent-system, neovim, orchestrator, ... |
@@ -60,6 +60,7 @@ next_project_number: 744
     └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
       └─ 733 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
         └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
+744 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -180,6 +181,42 @@ next_project_number: 744
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 744. SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== THE OBSERVED PROBLEM ===
+
+A failed_tasks[] entry on the per-session multi-task state file is written once and never re-evaluated, so a task excluded for a cause that is subsequently REMOVED stays excluded for the rest of that session -- and because the all-terminal check counts a failed_tasks member as done, the batch then reports the success verdict all_terminal, "nothing left to do", while a live non-terminal task sits undispatched.
+
+MEASURED, in this repository on 2026-11-28. A two-task batch was invoked over a task pair. The second task carried a dependency edge onto a record whose status was abandoned, so orchestrate-cycle-plan.sh correctly emitted a blocked[] row reading "a predecessor dependency reached a non-completed terminal status or is itself failed; this task can never proceed", and the task was charged into failed_tasks on the multi-task state file. The dead edge was then removed from specs/state.json -- the blocking cause was gone, the task's every remaining dependency was completed, and its own status was still not_started. The NEXT cycle-plan call, same session, nonetheless returned stop.reason=all_terminal with an empty dispatch[], empty deferred[] and empty blocked[]: no row anywhere named the task it had silently dropped. Only minting a fresh session id, which creates a fresh multi-task state file, admitted the task -- after which it researched, planned and implemented normally in three cycles.
+
+=== WHY THE EXISTING RECORDS DO NOT COVER IT ===
+
+pending_ask_user_charged_to_failed_tasks owns the opposite half of the same field: which conditions may CHARGE a task into failed_tasks in the first place. This record owns whether an entry already written is ever RECONSIDERED. Both halves could be fixed independently and neither subsumes the other; a correct charging rule still leaves a correctly-charged entry stale once its cause is fixed mid-session.
+
+=== WHAT THIS RECORD OWNS ===
+
+(a) A failed_tasks entry whose charging cause is dependency-derived is re-derived, not trusted, at the top of each cycle. The dependency verdict is already recomputed every cycle from specs/state.json (eligibility is explicitly re-derived fresh per cycle, per the loop's own documented contract); this record makes the failed_tasks membership that a dependency verdict produced follow that same re-derivation instead of persisting independently of it.
+
+(b) The all-terminal check stops reporting the all_terminal SUCCESS verdict when a non-terminal task was dropped only by a failed_tasks membership. Either the verdict is renamed/split so an operator can tell "everything finished" from "everything finished or was written off", or the excluded task is surfaced in a blocked[] row naming failed_tasks as the reason -- research decides which, but silence is not an option: the measured run printed no row at all for the dropped task.
+
+=== WHAT TO SETTLE (research and planning decide; do not pre-decide) ===
+
+1. WHICH charging causes are safely re-derivable and which are not. A dependency verdict is recomputed from state.json every cycle and is clearly re-derivable. An off-schema halt, a transport-failure count reaching its cap, or an identical-dispatch halt are judgments about THIS session's own history and are probably not. Enumerate the charging sites and classify each, rather than making failed_tasks wholesale ephemeral.
+
+2. WHETHER re-derivation belongs in the cycle-plan script or in a separate reconcile step the loop calls. Prefer whichever keeps a single source of truth for the dependency verdict; deriving it in two places is the drift surface this defect already demonstrates.
+
+3. Whether an operator-visible escape hatch is warranted for the case measured here -- a fixed blocker inside a live session -- or whether correct re-derivation makes one unnecessary.
+
+=== VERIFY BY ===
+
+A regression suite that reproduces the measured sequence mechanically: build a two-task fixture where one task is charged into failed_tasks by a dependency verdict, remove the blocking cause, run the next cycle in the SAME session, and assert the task is dispatched rather than silently dropped. Assert additionally that the batch does not report all_terminal while a non-terminal, non-charged task remains. Then the full gate: deploy-headless.sh reporting a clean verify, and the suite classified in suite-classification.data as a data edit.
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+---
 
 ### 743. Fix four small defects a consumer-repo batch surfaced: octal sequence parse, a wrong lookup comment, empty completion summaries, and the meta task-type anchor
 - **Status**: [NOT STARTED]
