@@ -9,9 +9,9 @@
 |---|---|---|---|
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
 | [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 14/14 | prepared |
-| [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 0/5 | none |
+| [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 1/5 | none |
 | [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 1/2 | none |
-| [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 2/10 | none |
+| [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 3/10 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 3/15 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 10/23 | none |
@@ -55,23 +55,18 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 
 Close what the first real slice series had to do by hand: a correct base and drift report for a stacked slice, a durable authored division, a green check per slice, and one open prompt that shows the body, takes a subset and names a reviewer.
 
-- **Progress**: planned -- 0/3 batches, 0/5 tasks done -- 736 is the ready head the plan stage waits on; the open prompt is designed once for the body, the subset and the reviewer.
+- **Progress**: planned -- 1/3 batches, 1/5 tasks done -- 736 is the ready head the plan stage waits on; the open prompt is designed once for the body, the subset and the reviewer.
 - **Review**: none
 - **Gate**: A stacked slice opens against its dependency's branch, reports own-path drift, and resolves a chain base while refusing a genuine diamond distinctly; --plan leaves a durable division the no-flag path consumes and refuses by name when stale; a per-slice green check classifies new regressions; and one open prompt shows the body, submits a chosen subset and names a reviewer.
 
-**Batch 1** -- Correct the stacked base, own-path drift and chain resolution before anything builds on them
-
-```
-/orchestrate 736
-736 ready           Fix three stacked-series correctness defects in /slice
-```
+**Batch 1** (done) -- Correct the stacked base, own-path drift and chain resolution before anything builds on them
 
 **Batch 2** -- Give the division a durable plan stage, then a green gate per slice, on the same two files
 
 ```
 /orchestrate 723, 724
-723 blocked:736     Add a --plan flag to /slice for a durable, revisable slice division   <- the proposal is ephemeral and milestone-derived only, so a hand-authored division has no supported route in
 724 blocked:723     Make the per-slice greenness check repo-agnostic and agent-system-provided   <- nothing today proves one slice builds or passes without the next; the only such tool is repo-local and unrunnable
+723 ready           Add a --plan flag to /slice for a durable, revisable slice division   <- the proposal is ephemeral and milestone-derived only, so a hand-authored division has no supported route in
 ```
 
 **Batch 3** -- One open prompt, designed once: a visible body, a chosen subset, and a reviewer offered
@@ -105,7 +100,7 @@ Move /slice, /please and /tag out of the core extension on a boundary research d
 
 Remove the surfaces the operator has ruled out and the residue the system leaves behind: the memory extension and its command, references to commands that do not exist, untracked litter, and content sitting in the wrong store.
 
-- **Progress**: active -- 0/4 batches, 2/10 tasks done -- Nothing dispatched yet; two members already carry artifacts, and the sweep that finds the references is the ready head.
+- **Progress**: active -- 0/4 batches, 3/10 tasks done -- Nothing dispatched yet; two members already carry artifacts, and the sweep that finds the references is the ready head.
 - **Review**: none
 - **Gate**: The memory extension and /distill are gone with every surviving citation repointed; no source-store file names a command or sub-mode that does not exist, and a lint refuses the class; every residue class has a disposition /refresh can sweep; and no repo-specific content remains in the shared store.
 
@@ -126,12 +121,12 @@ Remove the surfaces the operator has ruled out and the residue the system leaves
 618 done            Determine what leaves files in the working tree and give every residue class ...
 ```
 
-**Batch 3** -- The dead-command-recommendation lint, both claimants: builtin exemption and the /ide reds
+**Batch 3** -- The dead-command-recommendation lint, both claimants: builtin exemption and the /ide reds (1/2 done)
 
 ```
-/orchestrate 512, 590
-590 blocked:512,706 Resolve the /ide dead-command-recommendation findings
-512 ready           Exempt built-in commands from the dead-command-recommendation lint
+/orchestrate 590
+590 blocked:706     Resolve the /ide dead-command-recommendation findings
+512 done            Exempt built-in commands from the dead-command-recommendation lint
 ```
 
 **Batch 4** -- Get what does not belong out of the shared store: leaked domain files, then the mis-sited records
