@@ -784,7 +784,7 @@
     {
       "project_number": 704,
       "project_name": "remove_merge_command",
-      "status": "partial",
+      "status": "completed",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**. Sibling records are named below by slug, never by number.\n\nRULING: specs/decisions/slice-command-one-path-to-review.md. Read the sections named below before researching; they are cited by heading so they can be found after any renumbering. Figures in this description were measured on 2026-11-24 against the source store and are to be re-measured by this record's own research, not carried.\n\n=== DISPATCH PRECONDITION, CHECKED BEFORE ANY EDIT ===\n\nA pull request opened by /slice exists. \"One survivor, and what is deleted\", closing paragraph: /merge is removed after /slice has opened one real pull request, not before; \"Risks\", first item, gives the reason. No dependency edge can express an operator action, so the edge onto slice_command_build is necessary and not sufficient. Before editing anything, read specs/.orchestration/slices/ for a series file whose slice carries state `open` or `merged` and a request_url. If none exists, STOP: return blocked, naming the operator step owed (one slice pushed by a typed grant, then /slice), and change nothing.\n\n=== WHAT THIS RECORD OWNS: REMOVE /merge ===\n\n\"One survivor, and what is deleted\", rows 4; \"Constraints held\", first item; E7; \"Successors\", row 5. /merge is removed, not fixed, and its stack mode is never built.\n\nDELETE commands/merge.md (485 lines) and its manifest.json row. REMOVE the `merge` minting branch of hooks/please-grant.sh (the prefix case near line 64 and the mint-from-repo-state arm near lines 82 to 88), leaving /please, /tag and /pr; update the header comment's count of recognised prefixes and the suite. bind_push_grant_to_pushed_ref edits the same hook and is ordered before this record.\n\nREWRITE every remaining reference to name /slice. rules/pr-prohibition.md: the rule binds unamended in substance; change the name /merge to /slice and change nothing else in it. Likewise rules/state-management.md, merge-sources/claudemd.md and templates/claudemd-header.md. The ruling also names skills/skill-git-workflow/SKILL.md; the 2026-11-24 search finds no mention of the command in that file, so confirm at research time and drop it from the list if that still holds. The single-branch case is /slice with a one-slice proposal; do not document a second way to open a pull request.\n\nTHE WORK-LIST IS TO BE RE-ENUMERATED BY THIS RECORD'S OWN RESEARCH. The ruling's search (files mentioning the command preceded by a non-path character) returned 27 files on 2026-11-24: 24 under extensions/core, 2 under extensions/cslib (context/project/cslib/pr-command-workflow.md, skills/skill-pr-implementation/SKILL.md) and 1 under extensions/approvals (README.md). That count comes from one pattern and was not cross-checked with a second, differently shaped one (ENUMERATION-UNVERIFIED). Two of the 27 are deleted by delete_review_stack_inference_route and four more are edited by narrow_handoff_to_print_slice, both ordered before this record, so re-run the search at research time and build the list from what remains. The three files in other extensions are in scope for the rename; extensions/cslib/commands/pr.md is outside the ruling and is not changed. Extend file_scope from the re-enumerated list.\n\n=== TERRITORY ===\n\ncommands/merge.md; manifest.json; hooks/please-grant.sh; scripts/tests/test-please-grant.sh; rules/pr-prohibition.md; rules/state-management.md; merge-sources/claudemd.md; templates/claudemd-header.md; and the remaining files of the re-enumerated list, of which the 2026-11-24 search names those in file_scope. Ordered after slice_command_build, bind_push_grant_to_pushed_ref, narrow_handoff_to_print_slice and delete_review_stack_inference_route. stack_pr_redeploy_and_second_repo_demo (doc parity and the operator runbook) is ordered after this record and re-reads README.md, merge-sources/claudemd.md and docs/guides/user-guide.md; make the rename there and leave the runbook to it.\n\n=== VERIFY BY ===\n\nThe ruling's search, and a second differently shaped one, returning no file that names /merge as a command; a typed /merge minting no grant (suite case); /please, /tag and /pr minting as before; the rule's prohibitions textually unchanged apart from the name; generate-context-line-counts.sh --check clean; deploy-headless.sh reporting a clean verify with commands/merge.md absent from the deployed tree.",
       "topic": "core-agent-system",
@@ -817,7 +817,7 @@
         "agent-system/extensions/cslib/skills/skill-pr-implementation/SKILL.md"
       ],
       "created": "2026-11-24T12:45:55Z",
-      "last_updated": "2026-11-27T16:59:59Z",
+      "last_updated": "2026-11-28T08:41:45Z",
       "audit_verdict": {
         "proposal": {
           "id": "remove_merge_command",
@@ -1056,7 +1056,7 @@
         703
       ],
       "roadmap_annotation": "removes /merge, after the precondition that /slice has opened one real request is checked",
-      "session_id": "sess_1795724032_e67c80",
+      "session_id": "sess_1795855062_bd06c3",
       "artifacts": [
         {
           "path": "specs/704_remove_merge_command/reports/01_remove-merge-command.md",
@@ -2112,7 +2112,7 @@
     {
       "project_number": 694,
       "project_name": "stack_pr_redeploy_and_second_repo_demo",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== RE-GROUNDED ON THE /slice RULING ===\n\nspecs/decisions/slice-command-one-path-to-review.md rules that /slice is the one path from a work branch to review (\"The ruling in six lines\"), that the stack mode of the old merge command is never built, and that this record survives revised (\"Verdict on each open record\"; \"Successors\", the line under the table): it becomes doc parity, redeploy and the operator runbook for /slice. Read \"The command surface\", \"The mechanism\", \"The size bar\" and \"Grants\" before planning. The ground this description last stood on, specs/decisions/review-slices-are-declared-tasks.md, is amended by that ruling in the places its \"Assertions amended\" section lists.\n\n=== ORDER ===\n\nThis record runs last, after all six records the ruling's \"Successors\" table proposes, named here by slug: slice_command_build, bind_push_grant_to_pushed_ref, slice_bar_measurement_and_declaration, narrow_handoff_to_print_slice, delete_review_stack_inference_route, remove_merge_command. The ruling asks for the first, fourth and fifth of its table; the other three are added so that doc parity and the line-count reconciliation run once, over the finished surface. ITS PREDECESSORS ARE TO BE RE-EDGED BY A FOREGROUND STEP: until specs/698_slice_build_task_set/records/01_creation-runbook.md has been run, `dependencies` still names handoff_prints_review_stack and the abandoned merge_command_stack_mode, and the six records above may not exist. Do not plan or implement this record before that step; if any of the six is missing or unfinished at dispatch, stop and say so.\n\n=== WHAT THIS RECORD OWNS ===\n\nThree elements.\n\nELEMENT 1 -- DOC PARITY FOR /slice. Bring the three surfaces that advertise the command into agreement with commands/slice.md as built: the command row and usage in README.md, the command table of merge-sources/claudemd.md, and docs/guides/user-guide.md. remove_merge_command has already renamed the old command's references on these surfaces; this record checks that the three say the same thing about /slice (user-invoked only; optional description; one invocation, one target; the two prompts; continue on a later invocation) and fills what a rename could not. The command's own contract is authored by slice_command_build; do not re-author it here and do not widen into commands/slice.md.\n\nELEMENT 2 -- REDEPLOY AND LINE-COUNT RECONCILIATION. Redeploy with deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1), checking its exit status, and reconcile index-entries.json line counts via generate-context-line-counts.sh --check.\n\nELEMENT 3 -- THE OPERATOR RUNBOOK FOR THE SLICE ROUTE. The flow deliberately stops short of pushing and of opening pull requests (rules/pr-prohibition.md), so a human needs the exact sequence only they may type: /slice, the two prompts, then one typed `/please push <remote> slice/<series>/<id>` line per built slice, one at a time, then /slice again to open them; and what a later /slice does once a parent merges. State the grant count and the window AS THEY STAND AFTER bind_push_grant_to_pushed_ref: read the binding and the expiry from the hooks at authoring time, do not copy them from the ruling's \"Grants\" section, which describes the state before that record. State the cost of a visible stack as \"The mechanism\" gives it. Site the runbook in a durable location outside specs/ -- docs/guides/user-guide.md is the candidate, since this record already edits it for Element 1. A runbook under specs/ is lost to archival.\n\n=== ACCEPTANCE ===\n\nOne real slice pushed and opened by the operator in a SECOND repository, following the runbook as written (\"Verdict on each open record\", this record's row). An agent can neither push nor open a pull request, so the implementing agent stops short: it delivers Elements 1 to 3, returns with the record not closed, and names the lines the operator types. The second repository needs the redeployed tree; no scratch repository, no simulated push and no simulated merge stands in for it. No number from any repository's measured bar enters a deliverable (\"The size bar\", Portability).\n\n=== WHAT MUST NOT BE REINTRODUCED ===\n\n- Any documentation of a stack mode on the old merge command, or of a second way to open a pull request.\n- A demonstration of the inference route (the review-stack builder, its cut, show and restack transcript); delete_review_stack_inference_route removes that route.\n- A `review_base` declaration in any runbook step: the target is chosen at the prompt (\"Review base\").\n\n=== CARRIED STATE ===\n\n`file_scope` (README.md, merge-sources/claudemd.md, docs/guides/user-guide.md, index-entries.json) still fits and was left unchanged. `roadmap_ext_blocked` and its annotation belong to the roadmap pass.\n\n=== VERIFY BY ===\n\nThe three doc surfaces describing /slice consistently and naming no other route to a pull request; deploy-headless.sh reporting a clean verify; generate-context-line-counts.sh --check clean; the runbook present in its durable location, naming the slice route, the grant count and the window as built; then, by the operator, one slice pushed and opened in a second repository.",
       "topic": "orchestrator",
@@ -2121,7 +2121,6 @@
         695,
         699,
         700,
-        701,
         702,
         703,
         704
@@ -2134,7 +2133,7 @@
         "__WHOLE_TREE__"
       ],
       "created": "2026-11-23T22:15:32Z",
-      "last_updated": "2026-11-24T11:38:39Z",
+      "last_updated": "2026-11-28T09:03:05Z",
       "audit_verdict": {
         "proposal": {
           "id": "stack_pr_redeploy_and_second_repo_demo",
@@ -2306,7 +2305,16 @@
         },
         "degradations_count": 47
       },
-      "roadmap_annotation": "acceptance is one real slice pushed and opened in a second repository, so it stays last"
+      "roadmap_annotation": "acceptance is one real slice pushed and opened in a second repository, so it stays last",
+      "session_id": "sess_1795856126_4a201d",
+      "artifacts": [
+        {
+          "path": "specs/694_stack_pr_redeploy_and_second_repo_demo/reports/01_slice-doc-parity-redeploy.md",
+          "type": "report",
+          "summary": "Verifies the six predecessor records are complete and 694 is re-edged correctly; finds the doc-parity gaps in README.md/claudemd.md/user-guide.md against commands/slice.md, confirms generate-context-line-counts.sh --check is clean, reads the live push-grant binding/window for the Element 3 runbook, and confirms both candidate second repositories are stale and need a redeploy before the operator demo."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 689,
