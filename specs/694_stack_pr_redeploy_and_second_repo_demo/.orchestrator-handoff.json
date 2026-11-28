@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "dispatch_seq": 14,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 15,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Planned task 694 as four chained phases: table-row parity for /slice on README.md and merge-sources/claudemd.md plus a pre-edit gate baseline; a new ### /slice Command section with the five narrative facts and the admission preconditions in docs/guides/user-guide.md; the operator runbook as a subsection of it, with the grant count, the 600-second window and the refs/heads binding read live from the hooks; then redeploy via deploy-headless.sh with the bounded-wait idiom and generate-context-line-counts.sh --check. Corrected the research report's foreground-step table: 701 is abandoned by the ruling's own Successors amendment, so no measured-bar work and no slice_bar declaration exists and no bar digits enter any deliverable. Also recorded that commands/slice.md as built builds one slice per invocation, so the runbook describes that loop rather than the proposal cost line's build-all-then-open-all wording.",
+  "summary": "Implemented all four plan phases: table-row parity for /slice on README.md and merge-sources/claudemd.md; a new ### /slice Command section (TOC entry, five narrative facts, admission preconditions, Quick Reference row) in docs/guides/user-guide.md; the operator runbook as a subsection of it with grant facts read live from the hooks; redeploy via deploy-headless.sh (resolving a Gate 20 eager-load-baseline overage via a reviewed, dated baseline move) and a clean generate-context-line-counts.sh --check. The record's acceptance (one real slice pushed and opened by the operator in a second, redeployed repository) cannot be met by an agent and is returned open, with the exact operator lines named in the implementation summary.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/694_stack_pr_redeploy_and_second_repo_demo/summaries/01_slice-doc-parity-redeploy-summary.md",
+      "summary": "Full implementation summary naming the operator's exact typed sequence and the record's intentionally-open acceptance state."
+    },
+    {
       "type": "plan",
       "path": "specs/694_stack_pr_redeploy_and_second_repo_demo/plans/01_slice-doc-parity-redeploy-runbook.md",
-      "summary": "Four-phase implementation plan for /slice doc parity, the operator runbook, and the redeploy/reconciliation gate."
+      "summary": "Four-phase plan, all phases now [COMPLETED]."
     }
   ]
 }
