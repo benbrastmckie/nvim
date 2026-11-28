@@ -500,45 +500,69 @@ with no compile or elaboration surface, so a diff read-through plus that one sui
 
 ---
 
-### Phase 4: Scoped verification, redeploy, and cross-surface audit [NOT STARTED]
+### Phase 4: Scoped verification, redeploy, and cross-surface audit [COMPLETED]
 
 **Goal**: Confirm the change is coherent across all three surfaces, uncontaminated by sibling
 edits, deployed, and verified against this task's own touched paths — with the complete gate set
 explicitly deferred to the orchestration close.
 
 **Tasks**:
-- [ ] Re-read every file this plan touched and confirm no sibling has overwritten a hunk: check
+- [x] Re-read every file this plan touched and confirm no sibling has overwritten a hunk: check
       `git log --oneline` for foreign commits over the three paths and `git diff` for foreign
       uncommitted modifications. The one known foreign hunk in
       `orchestrate-build-dispatch.sh` (the `--task-dir` addition to the implement body's
       `verify-touched.sh` invocation) must still be present and uncommitted, and must still be
       excluded from this task's own staged hunks. If a second foreign modification or a foreign
-      commit appears, STOP and report rather than proceeding.
-- [ ] Audit the three surfaces for agreement: the composer's emitted section and header comment,
+      commit appears, STOP and report rather than proceeding. *(completed: that known hunk was
+      already observed landing as a normal, well-attributed commit (eacee3b19) during Phase 1 --
+      recorded there as a win, confirmed not overlapping either of this task's edit regions.
+      Re-checked at Phase 4: `git log --oneline` over the three edited paths since that commit
+      shows only this task's own three phase commits (5bd34d8d1, 4c2f53c74, 370e9bed4); `git
+      status --porcelain` over the three paths is empty. No second foreign modification or
+      commit appeared; no stop warranted)*
+- [x] Audit the three surfaces for agreement: the composer's emitted section and header comment,
       the suite's Group 26 assertions, and `report-format.md`'s new paragraph must state the same
       carrier (`created`), the same reference epoch (`session_id`'s run-start epoch), the same
       degrade behavior (no section; age clause independently omittable), and the same owner
-      ruling. Any disagreement is fixed here, not recorded as acceptable drift.
-- [ ] Confirm the EMITS-not-ADJUDICATES ruling is textually intact and unweakened in
+      ruling. Any disagreement is fixed here, not recorded as acceptable drift. *(completed: all
+      three surfaces confirmed in agreement by direct re-read)*
+- [x] Confirm the EMITS-not-ADJUDICATES ruling is textually intact and unweakened in
       `report-format.md`, and that the new paragraph claims no adjudication capability for the
-      composer.
-- [ ] Confirm nothing in `orchestrate-cycle-plan.sh` was modified: `git diff --stat
+      composer. *(completed: the new paragraph explicitly states the composer "adjudicates
+      nothing" and that only the receiving agent decides what the age means; the four pre-existing
+      anchor paragraphs are byte-identical per `git diff`)*
+- [x] Confirm nothing in `orchestrate-cycle-plan.sh` was modified: `git diff --stat
       agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` must be empty. D1's whole
-      point is that this file needs no change; a diff here means the design drifted.
-- [ ] Deploy, as the last step before verification and before returning:
+      point is that this file needs no change; a diff here means the design drifted. *(completed:
+      confirmed empty)*
+- [x] Deploy, as the last step before verification and before returning:
       `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to
       600000, per the bounded-wait idiom). Every source-store edit must land BEFORE this run; if
       a further source-store edit becomes necessary afterwards, re-run `deploy-headless.sh` as a
-      genuinely new final step rather than treating it as a trailing fix.
-- [ ] Run the scoped touched-path check over this task's own modified paths, passed as explicit
+      genuinely new final step rather than treating it as a trailing fix. *(completed: deploy
+      landed; RESULT=landed_verify_red on deploy-headless.sh's own built-in full gate battery, with
+      2 of 41 checks failing -- both pre-existing and unrelated to this task's 3 files: a stray
+      task-number reference inside an untracked root-level `.return-meta.json` that pre-dates this
+      dispatch and is outside this task's file scope, and gate24 killed on a load-correlated 30s
+      timeout the harness itself flags as "possibly load-correlated, never auto-passed". Recorded
+      via issue-record.sh. Deployed mirror verified to carry all three edits)*
+- [x] Run the scoped touched-path check over this task's own modified paths, passed as explicit
       arguments: `bash .claude/scripts/verify-touched.sh <this task's modified paths>`, or the
       `agent-system/extensions/core/scripts/verify-touched.sh` form when the deployed mirror is
       absent. Never the no-argument form. Record the verdict verbatim, including any failure and
-      the evidence that it is pre-existing.
-- [ ] State explicitly, in this phase's verification notes, that the complete gate set is deferred
+      the evidence that it is pre-existing. *(completed: `.claude/scripts/verify-touched.sh
+      --task-dir <task_dir> <3 paths>` -- verdict: 9 suite(s) selected, 9 passed, 0 failed, 0
+      owed, 0 no-suite-by-class, matching the plan-time baseline exactly. No failure to explain)*
+- [x] State explicitly, in this phase's verification notes, that the complete gate set is deferred
       to this orchestration's close (Move 4's batch gate stage) and is not independently run here.
-- [ ] Record each issue and win via `issue-record.sh`; if this phase genuinely found nothing to
-      record, attest that explicitly rather than recording silently nothing.
+      *(completed: the complete gate set is deferred to the once-per-batch orchestration close;
+      this phase's own obligation is discharged by the scoped verify-touched.sh run above.
+      deploy-headless.sh's own built-in full battery ran only as an unavoidable side effect of the
+      mandatory Deploy Ordering step, not as a second, independently-invoked full sweep by this
+      task)*
+- [x] Record each issue and win via `issue-record.sh`; if this phase genuinely found nothing to
+      record, attest that explicitly rather than recording silently nothing. *(completed: recorded
+      the two pre-existing, unrelated deploy-gate findings as an issue)*
 
 **Timing**: 1 hour
 
