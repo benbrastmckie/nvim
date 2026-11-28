@@ -1,7 +1,7 @@
 # Implementation Plan: Task #744
 
 - **Task**: 744 - Re-derive dependency-charged failed_tasks entries instead of trusting them for the life of a session
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.25 hours
 - **Dependencies**: None declared in `specs/state.json`
 - **Research Inputs**: `specs/744_rederive_dependency_charged_failed_tasks/reports/01_rederive-dependency-charged-failed-tasks.md`

@@ -23650,7 +23650,7 @@
       "project_number": 744,
       "project_name": "rederive_dependency_charged_failed_tasks",
       "title": "Re-derive dependency-charged failed_tasks entries each cycle",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "core-agent-system",
       "dependencies": [],
@@ -23663,7 +23663,7 @@
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "created": "2026-11-28T16:48:42Z",
-      "last_updated": "2026-11-28T17:30:33Z",
+      "last_updated": "2026-11-28T19:09:58Z",
       "audit_verdict": {
         "proposal": {
           "id": "rederive_dependency_charged_failed_tasks",
