@@ -7,6 +7,12 @@
 # subsection for the three-branch contract this library serves).
 #
 # Coverage:
+#   deploy_baseline_command_snapshot -- the generic declared-command/named-run-dir counterpart to
+#                                  deploy_findings_snapshot: clean rc-0 run; rc-0 with findings;
+#                                  nonzero rc WITH a FINDING line (read normally); nonzero rc with
+#                                  NO FINDING line (the CLOSING-GATE-UNUSABLE synthesis); the
+#                                  run_dir argument actually honored; a missing/unreadable run_dir
+#                                  degrading to the loud-failure branch.
 #   deploy_findings_snapshot   -- exit 0 -> findings (or empty); exit 1 -> findings; exit 2 -> the
 #                                  single synthesized sentinel line; a clean run (no FINDING lines)
 #                                  must not abort the caller under set -e -o pipefail.
@@ -163,6 +169,75 @@ if [ "$out3c" = "FINDING gate7 a real finding only visible on the full-run branc
   common_test_pass "deploy_findings_snapshot: runs the full gate set even with a warm cache present and --skip-unchanged requested"
 else
   common_test_fail "deploy_findings_snapshot: expected the full-run finding despite the warm-cache marker (out='$out3c')"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# deploy_baseline_command_snapshot
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+CMD_RUN_DIR="$WORKDIR/cmd-run-dir"
+mkdir -p "$CMD_RUN_DIR"
+
+# Case cs1: a clean command (zero findings, rc 0) -- empty output, no abort under set -e -o
+# pipefail (the same bug class pinned for deploy_findings_snapshot's own case 1).
+cs1_out="$( (set -euo pipefail; source "$LIB"; deploy_baseline_command_snapshot "true" "$CMD_RUN_DIR") )"
+cs1_result="$?"
+if [ "$cs1_result" = "0" ] && [ -z "$cs1_out" ]; then
+  common_test_pass "deploy_baseline_command_snapshot: clean command (rc 0, no findings) does not abort under set -e -o pipefail, and returns empty"
+else
+  common_test_fail "deploy_baseline_command_snapshot: clean command case (result=$cs1_result, out='$cs1_out')"
+fi
+
+# Case cs2: a command emitting findings with rc 0 -- read normally, sorted and deduplicated.
+cs2_out="$(deploy_baseline_command_snapshot "echo 'FINDING gate3 something'; echo 'FINDING gate1 other'; echo 'FINDING gate3 something'" "$CMD_RUN_DIR")"
+cs2_expected="$(printf 'FINDING gate1 other\nFINDING gate3 something')"
+if [ "$cs2_out" = "$cs2_expected" ]; then
+  common_test_pass "deploy_baseline_command_snapshot: rc-0 findings returned sorted and deduplicated"
+else
+  common_test_fail "deploy_baseline_command_snapshot: rc-0 findings mismatch (got: '$cs2_out')"
+fi
+
+# Case cs3: a command emitting findings with a nonzero rc -- read normally, no sentinel
+# synthesized (the findings themselves are evidence enough that the command ran usably).
+cs3_out="$(deploy_baseline_command_snapshot "echo 'FINDING gate5 a real failure'; exit 1" "$CMD_RUN_DIR")"
+if [ "$cs3_out" = "FINDING gate5 a real failure" ]; then
+  common_test_pass "deploy_baseline_command_snapshot: nonzero rc WITH a FINDING line is read normally, no sentinel synthesized"
+else
+  common_test_fail "deploy_baseline_command_snapshot: nonzero-rc-with-findings mismatch (got: '$cs3_out')"
+fi
+
+# Case cs4: a nonzero rc with NO FINDING line -- the [CLOSING-GATE-UNUSABLE] synthesis, asserted
+# by exact line shape (naming the rc and the command).
+cs4_cmd="echo 'some unrelated prose, no FINDING prefix'; exit 3"
+cs4_out="$(deploy_baseline_command_snapshot "$cs4_cmd" "$CMD_RUN_DIR")"
+cs4_expected="FINDING gate0 [CLOSING-GATE-UNUSABLE] declared command exited 3 with no parseable FINDING line: ${cs4_cmd}"
+if [ "$cs4_out" = "$cs4_expected" ]; then
+  common_test_pass "deploy_baseline_command_snapshot: nonzero rc with no FINDING line synthesizes the CLOSING-GATE-UNUSABLE sentinel"
+else
+  common_test_fail "deploy_baseline_command_snapshot: CLOSING-GATE-UNUSABLE synthesis mismatch (got: '$cs4_out')"
+fi
+
+# Case cs5: the <run_dir> argument is actually honored -- a command printing its own
+# pwd-derived finding proves it ran inside the named directory, not the test's own cwd.
+CMD_RUN_DIR_NAMED="$WORKDIR/cmd-run-dir-named"
+mkdir -p "$CMD_RUN_DIR_NAMED"
+cs5_out="$(deploy_baseline_command_snapshot 'echo "FINDING gate0 pwd=$(pwd)"' "$CMD_RUN_DIR_NAMED")"
+cs5_expected_pwd="$(cd "$CMD_RUN_DIR_NAMED" && pwd)"
+if [ "$cs5_out" = "FINDING gate0 pwd=${cs5_expected_pwd}" ]; then
+  common_test_pass "deploy_baseline_command_snapshot: <run_dir> argument is honored (command ran inside the named directory)"
+else
+  common_test_fail "deploy_baseline_command_snapshot: <run_dir> honoring mismatch (got: '$cs5_out', expected pwd '$cs5_expected_pwd')"
+fi
+
+# Case cs6: a missing/unreadable <run_dir> degrades to the loud-failure branch rather than
+# aborting -- the `cd` failure makes the whole `cd ... && eval ...` pipeline fail with no
+# output and a nonzero rc, which is exactly the CLOSING-GATE-UNUSABLE condition.
+cs6_missing_dir="$WORKDIR/does-not-exist-$$"
+cs6_out="$(deploy_baseline_command_snapshot "echo should-never-run" "$cs6_missing_dir")"
+if printf '%s' "$cs6_out" | grep -q '\[CLOSING-GATE-UNUSABLE\]'; then
+  common_test_pass "deploy_baseline_command_snapshot: a missing/unreadable run_dir degrades to the loud-failure branch, not an abort"
+else
+  common_test_fail "deploy_baseline_command_snapshot: missing run_dir case did not synthesize CLOSING-GATE-UNUSABLE (got: '$cs6_out')"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════

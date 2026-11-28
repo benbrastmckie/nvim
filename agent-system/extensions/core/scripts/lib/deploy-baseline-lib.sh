@@ -24,7 +24,34 @@
 # entirely) -- and had drifted apart. Both now source this file instead of carrying their own
 # copy, so they cannot drift apart again.
 #
-# Exports FOUR functions:
+# Exports SIX functions:
+#
+#   deploy_baseline_command_snapshot <command> <run_dir>
+#     Usage: deploy_baseline_command_snapshot "$command" "$run_dir" -- the generic counterpart to
+#     deploy_findings_snapshot, for a caller holding an arbitrary DECLARED command (e.g. a
+#     repository's own `verification_scope.closing_gate`) rather than a `verify-deploy.sh`
+#     invocation. `cd`s into <run_dir>, `eval`s <command>, captures its rc, filters its output to
+#     `^FINDING ` lines, and `sort -u`'s them. Never aborts and never propagates the invoked
+#     command's rc to its caller -- a snapshot is always produced, even when empty -- matching
+#     deploy_findings_snapshot's own stated contract. Deliberately does NOT pass `--findings`,
+#     `--quiet`, or `--override-batch-gate-deferral`: a declared command has its own CLI,
+#     unrelated to verify-deploy.sh's, and those flags would be meaningless or actively wrong
+#     against it. The one deliberate loud-failure exception: when the command's rc is nonzero AND
+#     no parseable `^FINDING ` line is present in its output, this synthesizes exactly one
+#     `FINDING gate0 [CLOSING-GATE-UNUSABLE] ...` line naming the rc and the command, so a
+#     declared-but-unusable command can never read as a clean, empty result. A nonzero rc that
+#     DOES carry at least one `^FINDING ` line is read normally (the command's own genuine
+#     findings) -- the synthesis fires only in the no-findings-at-all case.
+#
+#     INDEPENDENT-COPY CROSS-REFERENCE (read before unifying): `orchestrate-batch-gate.sh`'s
+#     private `_bg_closing_gate_snapshot` implements this exact same shape (declared-command,
+#     named-run-dir, same CLOSING-GATE-UNUSABLE synthesis) but remains a DELIBERATE independent
+#     copy rather than a caller of this function, because `orchestrate-batch-gate.sh`'s
+#     `_bg_bounded_snapshot` dispatches its snapshot function through `export -f` into a `bash -c`
+#     child shell, which requires a self-contained function with no sourced-library dependency --
+#     a function that calls back into THIS sourced library would not be visible in that child
+#     shell. The two must be kept in sync by hand; see the matching comment above
+#     `_bg_closing_gate_snapshot` in that file, which points back here.
 #
 #   deploy_findings_snapshot <verify_deploy_path> [extra verify-deploy.sh args...]
 #     Runs `<verify_deploy_path> --findings --quiet [extra args]`. If that invocation exits 2
@@ -141,6 +168,31 @@
 # and proceeds anyway; "off" skips the screen entirely, restoring the exact pre-this-library-
 # addition branch-(c) behavior at both sites. Operator-only -- never set in committed config.
 SELF_ATTRIBUTION_GATE_MODE="${SELF_ATTRIBUTION_GATE_MODE:-hard}"
+
+# ─── deploy_baseline_command_snapshot <command> <run_dir> ──────────────────────────────────────
+# See this file's header for the full contract. `cd`s into <run_dir>, `eval`s <command>, and
+# normalizes its output to a sorted, de-duplicated `^FINDING ` line set -- never aborting and
+# never propagating the command's own rc. A missing or unreadable <run_dir> degrades to the same
+# loud-failure branch as any other unusable command, rather than aborting this function or its
+# caller.
+deploy_baseline_command_snapshot() {
+  local _dbcs_cmd="$1"
+  local _dbcs_run_dir="$2"
+  local _dbcs_rc=0
+  local _dbcs_out
+  # Safe-capture idiom: `rc` is pre-initialized to 0 above, and a routine nonzero return from the
+  # declared command must never abort THIS function's caller, since this library is sourced into
+  # the caller's own shell (not a subshell) and may run under the caller's `set -euo pipefail`.
+  _dbcs_out="$(cd "$_dbcs_run_dir" 2>/dev/null && eval "$_dbcs_cmd" 2>/dev/null)" || _dbcs_rc=$?
+  local _dbcs_findings
+  _dbcs_findings="$(printf '%s\n' "$_dbcs_out" | grep '^FINDING ' | sort -u || true)"
+  if [ "$_dbcs_rc" -ne 0 ] && [ -z "$_dbcs_findings" ]; then
+    echo "FINDING gate0 [CLOSING-GATE-UNUSABLE] declared command exited ${_dbcs_rc} with no parseable FINDING line: ${_dbcs_cmd}"
+    return 0
+  fi
+  printf '%s\n' "$_dbcs_findings"
+  return 0
+}
 
 # ─── deploy_findings_snapshot <verify_deploy_path> [extra args...] ─────────────────────────────
 #

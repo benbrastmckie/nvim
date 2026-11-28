@@ -1,7 +1,7 @@
 # Implementation Plan: Task #724
 
 - **Task**: 724 - Make the per-slice greenness check repo-agnostic and agent-system-provided
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9.5 hours
 - **Dependencies**: 711 (completed), 723 (completed)
 - **Research Inputs**: specs/724_slice_greenness_check_repo_agnostic/reports/01_slice-greenness-repo-agnostic.md
@@ -190,7 +190,7 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: A Declared-Command Findings Snapshot Primitive [NOT STARTED]
+### Phase 1: A Declared-Command Findings Snapshot Primitive [COMPLETED]
 
 **Goal**: Give `deploy-baseline-lib.sh` a generic "run an arbitrary declared command in a named
 directory and normalize its `^FINDING ` output" primitive, so the new facility reuses the
@@ -199,33 +199,33 @@ can never read as a clean, empty result.
 
 **Tasks**:
 
-- [ ] Add one new exported function to `scripts/lib/deploy-baseline-lib.sh`:
+- [x] Add one new exported function to `scripts/lib/deploy-baseline-lib.sh`:
       `deploy_baseline_command_snapshot <command> <run_dir>`. It `cd`s into `<run_dir>`, `eval`s
       the command, captures its rc, filters its output to `^FINDING ` lines and `sort -u`s them.
       It never aborts and never propagates the invoked command's rc to its caller — a snapshot
       is always produced, even when empty — matching `deploy_findings_snapshot`'s own stated
       contract.
-- [ ] Implement the one deliberate loud-failure exception: when rc is nonzero AND no parseable
+- [x] Implement the one deliberate loud-failure exception: when rc is nonzero AND no parseable
       `^FINDING ` line is present, emit exactly one synthesized
       `FINDING gate0 [CLOSING-GATE-UNUSABLE] ...` line naming the rc and the command. A nonzero
       rc that DOES carry at least one `^FINDING ` line is read normally (the command's own
       genuine findings).
-- [ ] Capture the command's output with the safe idiom (`out=$(...) || rc=$?` with `rc`
+- [x] Capture the command's output with the safe idiom (`out=$(...) || rc=$?` with `rc`
       pre-initialized to 0), so a routine nonzero return cannot abort a caller running under
       `set -euo pipefail` — this library is sourced into the caller's own shell, not a subshell.
-- [ ] State in the function's own header comment that `--findings`, `--quiet`, and
+- [x] State in the function's own header comment that `--findings`, `--quiet`, and
       `--override-batch-gate-deferral` are deliberately NOT passed: a declared command has its
       own CLI, unrelated to `verify-deploy.sh`'s. Extend the library header's exported-function
       list and its fail-safe discussion to cover the new function.
-- [ ] Add the first half of a bidirectional cross-reference: a note in the library header
+- [x] Add the first half of a bidirectional cross-reference: a note in the library header
       recording that `scripts/orchestrate-batch-gate.sh`'s private `_bg_closing_gate_snapshot`
       remains a deliberate independent copy rather than a caller of this function, because
       `_bg_bounded_snapshot` dispatches it through `export -f` and therefore requires a
       self-contained function with no sourced-library dependency.
-- [ ] Add the second half: a comment above `_bg_closing_gate_snapshot` in
+- [x] Add the second half: a comment above `_bg_closing_gate_snapshot` in
       `scripts/orchestrate-batch-gate.sh` pointing back at the new library function and stating
       that the two must move together. No behavior change at that call site — comment only.
-- [ ] Extend `scripts/tests/test-deploy-baseline-lib.sh` with cases for: a clean command (zero
+- [x] Extend `scripts/tests/test-deploy-baseline-lib.sh` with cases for: a clean command (zero
       findings, rc 0); a command emitting findings with rc 0; a command emitting findings with a
       nonzero rc (read normally, no sentinel synthesized); a nonzero rc with no `FINDING ` line
       (the `[CLOSING-GATE-UNUSABLE]` synthesis, asserted by exact line shape); the `<run_dir>`
@@ -273,6 +273,9 @@ to confirm the exported surface grew by one rather than by more.
   either relative to the starting commit.
 
 ---
+
+
+**Phase 1 Verification Notes**: `verify-touched.sh` over the three declared paths reported `10 passed, 1 failed (1 expected, 0 NEW), 1 skipped, 12 total` -- byte-identical to the plan's own recorded Measured Baseline. `run-all.sh --fail-on-new --only test-deploy-baseline-lib.sh,test-orchestrate-batch-gate.sh` exited 0, `0 NEW`. `bash -n` clean on both edited shell files; `shellcheck` reported only the single pre-existing SC1091 info-level note on `deploy-root-guard.sh` sourcing in `orchestrate-batch-gate.sh`, unrelated to this phase's edits -- no new finding.
 
 ### Phase 2: `slice-greenness.sh` — Entry Point, Declared-Gate Resolution, Skipped Report [NOT STARTED]
 

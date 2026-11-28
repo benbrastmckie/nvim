@@ -59,6 +59,15 @@ source "${SCRIPT_DIR}/lib/batch-gate-marker-lib.sh"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/verification-scope-lib.sh"
 
+# INDEPENDENT-COPY CROSS-REFERENCE: `deploy-baseline-lib.sh`'s exported
+# `deploy_baseline_command_snapshot` implements this exact same declared-command/named-run-dir/
+# CLOSING-GATE-UNUSABLE-synthesis shape. This function stays a deliberate independent copy
+# rather than a caller of that one, because `_bg_bounded_snapshot` below dispatches this
+# function through `export -f` into a `bash -c` child shell, which requires a self-contained
+# function with no sourced-library dependency -- a function here that called back into the
+# sourced library would not be visible in that child shell. The two must move together by hand;
+# no behavior change is intended at this call site from that other function's existence.
+#
 # _bg_closing_gate_snapshot <command> <project_root> -- stdout: sorted, de-duplicated
 # `^FINDING ` lines from running a repository-declared `closing_gate` command, in the same shape
 # deploy_findings_snapshot produces for verify-deploy.sh -- what lets the existing

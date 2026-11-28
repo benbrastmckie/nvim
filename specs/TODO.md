@@ -55,7 +55,7 @@ next_project_number: 745
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
   └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-724 [PLANNED] — Make the per-slice greenness check repo-agnostic and...
+724 [IMPLEMENTING] — Make the per-slice greenness check repo-agnostic and...
   └─ 733 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
     └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
@@ -974,7 +974,7 @@ theoretical.
 ---
 
 ### 724. Make the per-slice greenness check repo-agnostic and agent-system-provided
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 711, Task 723
