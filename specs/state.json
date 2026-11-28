@@ -10146,7 +10146,8 @@
       },
       "session_id": "sess_1795884649_cbeede",
       "next_artifact_number": 2,
-      "title": "Exempt built-in commands from the dead-command-recommendation lint"
+      "title": "Exempt built-in commands from the dead-command-recommendation lint",
+      "completion_summary": "Added a generic builtin-cmd-ok inline exemption marker to lint-dead-command-recommendations.sh (shared classify_cmd_flag(), covering both Layer 2a and 2b), amended the lint's header to record the decision, added a proving test case, and redeployed. Discovered and corrected a stale premise: the two /ide findings this task was created against are already resolved by an unrelated prior task's CLAUDE_CODE_BUILTINS addition, so no sibling-record follow-up is needed."
     },
     {
       "project_number": 513,
