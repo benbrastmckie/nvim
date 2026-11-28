@@ -1,10 +1,79 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 16,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/736_slice_stacked_series_correctness/summaries/01_stacked-series-base-and-drift-summary.md",
+      "summary": "All five phases complete: base_slice derivation and persistence, own-path drift reporting, multi-dependency ancestor-based base resolution, the open/retarget STEP 7, prose sync, and a verified redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed all three /slice stacked-series defects: scripts/slice-series.sh now derives and persists a base_slice field (shared ancestor-based resolution for build and status), reports own-path drift, and resolves a linear multi-dependency chain while still refusing a genuine diamond distinctly; commands/slice.md's STEP 7 reads base_slice to open against the correct branch on both forge arms and gained a retarget action; prose docs synced; redeployed and verified byte-identical."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/slice-series.sh",
+    "agent-system/extensions/core/scripts/tests/test-slice-series.sh",
+    "agent-system/extensions/core/commands/slice.md",
+    "agent-system/extensions/core/docs/guides/user-guide.md",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A bash helper that needs to read a live associative array built by its caller (e.g. a 'commit_for' map accumulated inside a build loop) without duplicating caller-specific lookup logic can take the array's NAME as a string parameter and declare `local -n ref=\"$name\"` inside the callee. Bash resolves the nameref by dynamic scope at call time, so it finds the caller's local variable of that name even though the callee has no lexical access to it. Pass a sentinel (e.g. \"-\") to mean 'no live map, fall back to a persisted/document lookup instead' for a second caller that has no such map (e.g. a read-only status reporter sharing a helper with a build command). Use `unset -n ref` after reading to drop the nameref attribute without destroying the caller's underlying variable.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/736_slice_stacked_series_correctness/summaries/01_stacked-series-base-and-drift-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["bash", "nameref", "local -n", "dynamic scope", "shared helper", "associative array"]
+    },
+    {
+      "content": "When a plan's phase sequence deliberately edits several source-store scripts across multiple phases before a single deferred redeploy phase, any phase-level verification criterion naming a deploy-drift-sensitive gate (e.g. check-extension-docs.sh's deployed-script-content-drift check, part of verify-deploy.sh's gate 3) will show FAIL from the end of the first such edit until the redeploy phase runs -- this is a structural consequence of the plan's own phase ordering, not a regression in the phase doing the editing. Confirm by checking whether the flagged file is one this task's own earlier phases touched (expected, resolves at the redeploy phase) versus a file outside the task's declared file_scope (likely a concurrently-dispatched sibling's own similarly deferred edit, confirmed via `git log -- <path>`) before treating the gate failure as a blocker.",
+      "category": "PATTERN",
+      "source_artifact": "specs/736_slice_stacked_series_correctness/summaries/01_stacked-series-base-and-drift-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["verify-deploy", "deploy-drift", "phase-sequencing", "deferred-redeploy", "gate-3", "concurrency"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "slice-series.sh base resolution",
+      "value": "A shared ancestor-based base-resolution helper (ss_resolve_unmerged_base) now serves both the build and status subcommands via a bash nameref parameter naming a live commit map (or \"-\" to force document-only lookup), avoiding duplicated resolution logic between a command that builds things and one that only reports.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/slice-series.sh"
+    },
+    {
+      "subject": "check-extension-docs.sh deployed-script-content-drift check",
+      "value": "This check fails for any source-store script edited but not yet redeployed, with no grace period -- a plan that edits scripts across several phases before a single deferred redeploy phase will show this gate FAIL for the whole intervening span, not just transiently. It also does not drift-check markdown command/doc files at all, only scripts.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/check-extension-docs.sh (invoked via verify-deploy.sh gate 3)"
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh (verify-deploy.sh gate 24)",
+      "value": "As of 2026-11-28 this gate reported 99 violations across 30 files repo-wide (books, filetypes, founder, lean, literature, memory, nvim, present, and core extensions), entirely pre-existing and unrelated to the /slice stacked-series-correctness task's five edited files -- confirmed by checking that the two hits inside docs/guides/user-guide.md (lines 723/735, /meta command example text) were present verbatim before this task's own edit to that file's unrelated /slice section.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh Containment Self-Check",
+      "value": "A phase with no files_touched entries in its own progress file (e.g. a __WHOLE_TREE__ redeploy phase that edits no source-store file directly) still produces a valid phase-closing commit via git-commit-phase.sh: it emits a non-fatal WARNING ('no files_touched entries found... nothing to derive; completeness check skipped') and stages the fixed task-directory scope (plan, progress file, handoff) only, which is the correct and expected behavior for that phase shape.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": ".claude/scripts/git-commit-phase.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795884649_cbeede",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
   }
 }
