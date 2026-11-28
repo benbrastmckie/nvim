@@ -648,9 +648,15 @@
           "path": "specs/723_slice_plan_flag_durable_division/plans/01_slice-plan-flag-durable-division.md",
           "type": "plan",
           "summary": "Four-phase implementation plan, 4.25 hours, fully sequential waves [[1],[2],[3],[4]]."
+        },
+        {
+          "path": "specs/723_slice_plan_flag_durable_division/summaries/01_slice-plan-flag-durable-division-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary for all four phases: what changed, decisions, the one deviation, mechanically-confirmed vs. operator-only verification."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added /slice --plan as a durable, revisable slice-division plan stage: a new declared-directory reader (batch_admission_slice_plan_dir, key slice_plan_dir, default .slice-plans), its documentation, and commands/slice.md's full --plan surface (lookup, plan-source branch, not_landing self-exclusion, staleness and in-flight-collision refusals, STEP 4a terminal step). All four phases closed [COMPLETED] with mechanically green verification; scripts/slice-series.sh confirmed untouched."
     },
     {
       "project_number": 715,

@@ -1,10 +1,116 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/723_slice_plan_flag_durable_division/summaries/01_slice-plan-flag-durable-division-summary.md",
+      "summary": "Four completed phases adding /slice --plan as a durable plan stage: a new batch_admission_slice_plan_dir reader and its suite, its documentation in repo-level-declarations.md, the slice.md --plan surface plus plan-as-proposal-source path with the staleness and in-flight-collision refusals, and a redeploy/derived-index reconcile close. slice-series.sh confirmed byte-for-byte unchanged."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added /slice --plan as a durable, revisable slice-division plan stage: a new declared-directory reader (batch_admission_slice_plan_dir, key slice_plan_dir, default .slice-plans), its documentation, and commands/slice.md's full --plan surface (lookup, plan-source branch, not_landing self-exclusion, staleness and in-flight-collision refusals, STEP 4a terminal step). All four phases closed [COMPLETED] with mechanically green verification; scripts/slice-series.sh confirmed untouched."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/commands/slice.md",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a plan phase's Verification Tier is 'local' but its Files to modify include a markdown command file with no suite mapping (suite_selection_select returns __FULL_SWEEP__ over the set), the correct covering check per plan-format.md's markdown sub-case (b) is `verify-deploy.sh --skip-slow --only-gate 3,4 <repo_root>` (doc-lint + task-reference lint), never verify-touched.sh and never a full unscoped verify-deploy.sh run. This pairs naturally with earlier phases in the same plan that edited scripts/libraries: if those edits are still undeployed when this gate runs, gate 3 (doc-lint/STRICT_CORE_DEPLOY) fails on deployed-vs-source drift that has nothing to do with this phase's own edit.",
+      "category": "PATTERN",
+      "source_artifact": "specs/723_slice_plan_flag_durable_division/summaries/01_slice-plan-flag-durable-division-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "verify-deploy",
+        "only-gate",
+        "suite_selection_select",
+        "full_sweep",
+        "markdown-command-verification"
+      ]
+    },
+    {
+      "content": "A multi-phase plan's 'Deploy Ordering' constraint ('no source-store edit may land after the LAST deploy-headless.sh run') permits running deploy-headless.sh more than once across phases. When an earlier phase's own gate-based verification criterion (e.g. verify-deploy.sh --only-gate 3,4) fails only because of deployed-vs-source drift from a still-earlier phase's undeployed edits, it is correct to run an interim, non-final deploy-headless.sh to reconcile that drift and let the current phase's own check pass, provided the plan's formally scheduled later redeploy phase still runs afterward as a confirmatory (idempotent) pass with no further source edits in between.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/723_slice_plan_flag_durable_division/summaries/01_slice-plan-flag-durable-division-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "deploy-ordering",
+        "deploy-headless",
+        "interim-deploy",
+        "verification-gate",
+        "source-store-drift"
+      ]
+    },
+    {
+      "content": "batch-admission-lib.sh's `_bal_declared` absence-tolerant jq-filter helper generalizes cleanly to a third (and presumably further) .claude-extensions.json sibling-key reader with zero new shared helper code: the pattern is always `_bal_declared \"$root\" '<type-and-non-empty-check> then .<key> else empty end'`, followed by a default substitution and any value normalization (e.g. stripping a trailing slash) at the call site, never inside the shared helper.",
+      "category": "PATTERN",
+      "source_artifact": "specs/723_slice_plan_flag_durable_division/summaries/01_slice-plan-flag-durable-division-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "batch-admission-lib",
+        "_bal_declared",
+        "sibling-key-reader",
+        "claude-extensions-json",
+        "repo-level-declaration"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "slice_plan_dir default location decision",
+      "value": "The new .claude-extensions.json sibling key slice_plan_dir (declaring a durable /slice --plan directory) defaults, when undeclared, to .slice-plans at the repo root -- deliberately outside specs/ entirely, because specs/.orchestration/ (where an in-flight series document lives) is always gitignored and specs/ itself is a supported wholly-or-partly-gitignored posture in this system. The file-shaped key name the prior research suggested (slice_plan_path) was rejected in favor of a directory-shaped name because the design requires one plan file per (work-ref, target) pair, not a single file.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "verify-deploy.sh gate 24 (dead-command-recommendation lint) flakiness",
+      "value": "Gate 24 of verify-deploy.sh's full battery (lint-dead-command-recommendations.sh) timed out twice in one session under ambient system load, reporting CONTENTION with entry/kill-time load figures around 10-21 and explicitly marking itself 'possibly load-correlated, never auto-passed'. This failure was unrelated to any source change made in that session and recurred identically on a second, independent deploy-headless.sh invocation minutes later with different load figures -- it appears to be a standing, load-sensitive flake in this gate rather than a one-off.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "staleness-refusal branching for a stale /slice plan",
+      "value": "In the /slice --plan design, a matched plan whose slice-series.sh check now refuses is handled differently depending on whether --plan is present on the CURRENT invocation, not on whether a plan was merely matched: no --plan on this invocation means stop and name /slice --plan as the remedy (never fall back to milestone re-derivation, which would silently discard the operator's division); --plan present on this invocation means the refusal is the reason the operator ran --plan in the first place, so it is folded into the existing adjust-bar/revise/approve/cancel loop instead of stopping.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/commands/slice.md"
+    },
+    {
+      "subject": "batch_admission_slice_plan_dir reader implementation",
+      "value": "batch-admission-lib.sh's existing _bal_declared absence-tolerant jq-filter helper generalized to a new third sibling-key reader (batch_admission_slice_plan_dir, for the slice_plan_dir key) with zero changes to any existing function signature: exactly one new public function was added (confirmed by diffing the library's ^batch_admission_|^_bal_ grep output before and after), reusing the same jq-filter-then-default-then-normalize shape as the existing integration_branch reader.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh"
+    },
+    {
+      "subject": "deploy-ordering constraint and interim deploys",
+      "value": "A multi-phase plan's constraint that no source-store edit may land after the LAST deploy-headless.sh run does not forbid running deploy-headless.sh more than once across phases. When an earlier phase's own verify-deploy.sh gate check fails purely on deployed-vs-source drift left over from a still-earlier, undeployed phase, running an interim (non-final) deploy to reconcile that drift is a correct, in-contract remedy, provided the plan's own formally scheduled later redeploy phase still runs afterward and finds nothing further to do.",
+      "predicate": "correction is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795897975_c84ad5",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  }
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

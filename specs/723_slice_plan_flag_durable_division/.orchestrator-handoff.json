@@ -1,14 +1,14 @@
 {
-  "status": "planned",
-  "dispatch_seq": 2,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase sequential plan for /slice --plan. Phases: (1) a new absence-tolerant .claude-extensions.json sibling-key reader in batch-admission-lib.sh plus suite cases; (2) its declaration section in repo-level-declarations.md with a sibling-key index; (3) the slice.md --plan write-and-stop surface, the content-matched plan lookup, STEP 4's plan-source branch, and two named refusals (staleness, in-flight collision); (4) redeploy, derived-index reconcile, and gate close. slice-series.sh is deliberately untouched, so its static no-push/no-forge assertion passes trivially. Nine decisions recorded, including one design gap neither the description nor the research named: a tracked plan file is itself an unassigned diff path and would refuse its own series, fixed by declaring the plan dir on the candidate document's existing not_landing array.",
+  "summary": "Implemented all four plan phases for /slice --plan. batch-admission-lib.sh gained batch_admission_slice_plan_dir (declared key slice_plan_dir, default .slice-plans) with pinning tests (101/101 passing); repo-level-declarations.md documents it plus a new sibling-key index; commands/slice.md carries the full --plan surface (argument parsing, plan lookup with named ambiguity refusal, STEP 4's plan-source branch with the no-plan path left textually unmodified, not_landing self-exclusion, the staleness refusal branched by whether --plan is on the current invocation, the new STEP 4a terminal step, and STEP 5's pre-write in-flight-collision refusal), and a documentation section naming slice-series.sh check <path> as the sanctioned hand-authored-plan validator. scripts/slice-series.sh is confirmed byte-for-byte unchanged (git diff --name-only, plus its own 91/91 suite including the static no-push/no-forge assertion). One deviation: an interim deploy-headless.sh ran during Phase 3 to reconcile deployed-vs-source drift ahead of Phase 4's own formally scheduled (and ultimately confirmatory) redeploy, logged in issues.jsonl. The five operator-only verify-by criteria (requiring a live /slice invocation, which no agent may invoke) are named with exact invocations in the implementation summary rather than claimed as met.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/723_slice_plan_flag_durable_division/plans/01_slice-plan-flag-durable-division.md",
-      "summary": "Four-phase implementation plan, 4.25 hours, fully sequential waves [[1],[2],[3],[4]]."
+      "type": "summary",
+      "path": "specs/723_slice_plan_flag_durable_division/summaries/01_slice-plan-flag-durable-division-summary.md",
+      "summary": "Implementation summary for all four phases: what changed, decisions, the one deviation, mechanically-confirmed vs. operator-only verification."
     }
   ],
   "blockers": []

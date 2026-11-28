@@ -1082,6 +1082,7 @@ name them, or any other sf1-engine-specific branch, slice, or path name.
 - **Dependencies**: Task 710, Task 711, Task 714, Task 715, Task 716, Task 736
 - **Research**: [723_slice_plan_flag_durable_division/reports/01_slice_plan_flag_durable_division.md]
 - **Plan**: [723_slice_plan_flag_durable_division/plans/01_slice-plan-flag-durable-division.md]
+- **Summary**: [723_slice_plan_flag_durable_division/summaries/01_slice-plan-flag-durable-division-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
