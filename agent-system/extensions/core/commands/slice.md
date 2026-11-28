@@ -267,7 +267,7 @@ Once `check` succeeds, print the proposal:
  specs excluded  <standing_hits> paths (standing; task artifacts never land in a slice)
  defect       <defect> paths attributable to no task          (listed on request)
  generated    none declared; every path counts toward the bar
- cost         <n> slices: <n> typed pushes, one at a time, then 1 /slice to open them
+ cost         <n> slices: <n> typed pushes and <n> /slice invocations, one slice at a time
 
  approve / adjust bar / revise (say what to change) / cancel
 ```
