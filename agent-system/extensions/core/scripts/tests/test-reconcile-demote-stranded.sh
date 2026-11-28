@@ -174,10 +174,14 @@ fi
 common_test_info "=== Case 4: held-live + probe stranded -> demote ==="
 reset_specs
 write_state_json "researching"
-write_lock_fixture "sess_live_stranded" 120
-write_session_registry_fixture "sess_live_stranded" "$OWN_PID" 120
+# 50min: inside TASK_LOCK_LIVENESS_BAND_MIN (60, task-lock.sh's own task-lock-timescale
+# liveness band -- see that constant's header comment) so task-lock.sh check still reports
+# held-live for a same-pid fixture; 120 would now report held-stale directly (Case 2's path)
+# and never reach the probe this case exists to exercise.
+write_lock_fixture "sess_live_stranded" 50
+write_session_registry_fixture "sess_live_stranded" "$OWN_PID" 50
 echo "old, never touched since" > "$TASK_DIR/old.md"
-touch -d "$(minutes_ago_iso 120)" "$TASK_DIR/old.md"
+touch -d "$(minutes_ago_iso 50)" "$TASK_DIR/old.md"
 run_reconcile
 if grep -qF "Would demote: researching -> not_started" "$STDOUT_FILE" \
    && grep -qF "dispatch-strand-probe.sh verdict=stranded" "$STDOUT_FILE"; then
@@ -213,8 +217,9 @@ fi
 common_test_info "=== Case 6: held-live + probe unknown -> refuse ==="
 reset_specs
 write_state_json "researching"
-write_lock_fixture "sess_live_unknown" 120
-write_session_registry_fixture "sess_live_unknown" "$OWN_PID" 120
+# 50min: same held-live-preserving rationale as Case 4 above.
+write_lock_fixture "sess_live_unknown" 50
+write_session_registry_fixture "sess_live_unknown" "$OWN_PID" 50
 # Corrupt the task directory's own resolvability for the probe by removing the directory the
 # probe would otherwise quiesce-check -- simplest reliable way to force the probe's own
 # resolution to come back ambiguous without touching task-lock.sh's output: temporarily rename
