@@ -1,10 +1,113 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 17,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/744_rederive_dependency_charged_failed_tasks/summaries/01_rederive-dependency-charged-failed-tasks-summary.md",
+      "summary": "All five plan phases completed: provenance-tagged the dependency failed_tasks charge site, extracted the dependency verdict into one shared function, added the re-derivation/retraction/reaffirmation step, pinned the measured sequence with a six-case regression group, documented the rule in orchestrate-state-machine.md, and redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Tagged the one re-derivable failed_tasks charge site (the dependency verdict) with its cause, added a per-cycle re-derivation/retraction/reaffirmation step to orchestrate-cycle-plan.sh so a fixed dependency problem un-charges a task within the same /orchestrate session instead of staying excluded for its whole life, and added a six-case regression group (test-orchestrate-cycle-plan.sh Group 42) reproducing the measured sequence plus the provenance-gating negatives. Documented the rule in orchestrate-state-machine.md and redeployed."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "This codebase's orchestrate-cycle-plan.sh wraps its entire post-admission body in one big function (orchestrate_cycle_plan_main) for a documented SELF-OVERWRITE HAZARD reason (a deploy-headless.sh call mid-script can regenerate this very file's deployed copy; wrapping the remaining body in a function means bash has already read it into memory before that happens). When extracting an inline block into a reusable nested function inside that wrapper, define the new function with bash's ordinary dynamic scoping: do NOT declare its result variables with `local` -- an un-localized assignment inside a function called from within another function's body is visible to that caller once the callee returns, exactly like the inline code it replaces. This is the mechanism the surrounding code already uses (e.g. has_failed_pred, all_preds_done as 'named globals'), so following it keeps an extraction mechanical rather than a rewrite, and is confirmable via `git diff` on the dependent test suite staying empty.",
+      "category": "PATTERN",
+      "source_artifact": "specs/744_rederive_dependency_charged_failed_tasks/summaries/01_rederive-dependency-charged-failed-tasks-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash-dynamic-scoping",
+        "orchestrate-cycle-plan",
+        "function-extraction",
+        "named-globals",
+        "pure-refactor"
+      ]
+    },
+    {
+      "content": "Non-vacuousness check technique for a bash-suite regression test: wrap the fix's own code block in `if false; then ... fi` (add the `if false; then` line right before the block and a matching `fi` right after it), re-run the full suite, confirm the new regression cases go RED, then remove both added lines and confirm via `git status --porcelain`/`git diff` that the file is byte-identical to its pre-check committed state before re-verifying `bash -n`. Cheaper and less error-prone than git-stashing or hand-reverting a multi-hunk edit, and the before/after diff proves the guard left no residue.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/744_rederive_dependency_charged_failed_tasks/summaries/01_rederive-dependency-charged-failed-tasks-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "non-vacuousness",
+        "regression-test",
+        "if-false-guard",
+        "bash-testing"
+      ]
+    },
+    {
+      "content": "Under a multi-task /orchestrate batch with many concurrent sibling dispatches on the shared repo, isolated suite/gate failures recur as transient contention rather than real regressions: observed across this one implementation dispatch on test-git-commit-scoped.sh, test-handoff-dispatch-identity.sh, test-stall-reprompt-wiring.sh, and deploy-headless.sh's own gate24 (lint-dead-command-recommendations.sh, timeout-killed, self-annotated [CONTENTION] at system load 8.9-9.4 against its own >=2.0 threshold). Diagnostic protocol that reliably discriminated flake from regression every time: re-run the single failing suite standalone (isolated from the concurrent battery) and, separately, re-run the identical scoped multi-suite set unmodified; a flake passes clean on both, a real regression does not.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/744_rederive_dependency_charged_failed_tasks/summaries/01_rederive-dependency-charged-failed-tasks-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "concurrent-batch",
+        "flaky-tests",
+        "contention",
+        "gate24",
+        "diagnostic-protocol"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-plan.sh failed_tasks re-derivation",
+      "value": "The dependency-verdict charge site (the only one of five failed_tasks write sites that is a pure function of current repository state) was given a provenance tag (failed_tasks_cause[t] = \"dependency\") written in the same mt_set call that charges the task, so the entry and its cause can never disagree. A new per-cycle step re-derives and retracts only tagged entries to a fixed point before the all-terminal check can short-circuit, and every exclusion that still persists emits a reasoned blocked[] row every cycle.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9
+    },
+    {
+      "subject": "deploy-headless.sh inline verify deferral",
+      "value": "deploy-headless.sh's own inline verify-deploy.sh --skip-slow call does not reliably defer when a batch-gate-pending marker exists on disk, even though a STANDALONE verify-deploy.sh --skip-slow invocation against the same marker does defer. Measured directly: a standalone call deferred with 'a batch-gate-pending marker exists and this invocation is unfiltered', but deploy-headless.sh's own inline call (same repo state) ran the full 31-gate fast battery instead, twice in a row.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "deploy-headless.sh exit code 3",
+      "value": "Exit 3 from deploy-headless.sh prints RESULT=landed_verify_red and means the deploy itself landed (files copied into .claude/**) but verify-deploy.sh's fast-gate pass reported at least one finding. It is documented as a LANDED outcome, distinct from exit 1/2 (not landed) and exit 4 (landed_verify_skipped, only reachable via --skip-verify).",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh under concurrent load",
+      "value": "gate24 (lint-dead-command-recommendations.sh) in verify-deploy.sh's fast-gate battery scans the whole repo corpus (978 md files / 237638 lines at measurement time) against a 30s timeout. Under a multi-task /orchestrate batch with many concurrent sibling agents, it was killed on timeout twice in a row, with the gate framework's own [CONTENTION] annotation reporting entry/kill-time system load of 8.93/6.64 and 9.43/6.87 against its own documented >=2.0 contention threshold -- a measured, reproducible load-sensitivity of this specific gate under batch concurrency.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "provenance-tagged exclusion retraction pattern",
+      "value": "When an exclusion set (like failed_tasks) can be charged by multiple non-equivalent causes and only one cause is safely re-derivable from current state, gate retraction strictly on a provenance tag written at charge time rather than re-evaluating the underlying predicate for every member. An absent tag must read as a value that can never match the re-derivable cause's tag (e.g. JSON null never equals the string \"dependency\"), making an untagged entry fail-safe-permanent with zero code change at the other charge sites.",
+      "predicate": "decision rationale is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795884649_cbeede",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
   },
-  "dispatch_seq": 17
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

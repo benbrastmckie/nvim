@@ -23898,9 +23898,15 @@
           "path": "specs/744_rederive_dependency_charged_failed_tasks/plans/01_rederive-dependency-charged-failed-tasks.md",
           "type": "plan",
           "summary": "Five-phase plan: provenance tag, predicate extraction, re-derivation/retraction/reaffirmation, six-case regression group, docs plus redeploy."
+        },
+        {
+          "path": "specs/744_rederive_dependency_charged_failed_tasks/summaries/01_rederive-dependency-charged-failed-tasks-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all five phases, decisions, verification results, and the three transient-flake incidents diagnosed and recorded during this dispatch."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Tagged the one re-derivable failed_tasks charge site (the dependency verdict) with its cause, added a per-cycle re-derivation/retraction/reaffirmation step to orchestrate-cycle-plan.sh so a fixed dependency problem un-charges a task within the same /orchestrate session instead of staying excluded for its whole life, and added a six-case regression group (test-orchestrate-cycle-plan.sh Group 42) reproducing the measured sequence plus the provenance-gating negatives. Documented the rule in orchestrate-state-machine.md and redeployed."
     }
   ],
   "completed_projects": [],
