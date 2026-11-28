@@ -1,0 +1,36 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/592_dispatch_starting_position_reverification/reports/01_starting-position-reverification.md",
+      "summary": "Evaluates the composer's two existing carried-figure mechanisms (Premise Re-Validation, Prior Decisions fingerprint), finds the already-available 'created' timestamp in TASK_DATA as the right age carrier (not last_updated, not a commit SHA), and recommends a new co-located, degrade-soft composer block plus test coverage."
+    }
+  ],
+  "next_steps": "Run /orchestrate 592 to create an implementation plan from this research.",
+  "proposed_file_scope": [],
+  "metadata": {
+    "session_id": "sess_1795800472_5c4f06_592",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 6,
+    "issue_log_contribution": 2
+  },
+  "memory_candidates": [
+    {
+      "content": "In this agent-system repo, state.json's last_updated field is bumped by EVERY preflight/postflight status-transition call (update-task-status.sh, all 5 jq_filter branches), on every phase, not just description edits. It cannot be used as a 'description content last changed' signal. The 'created' field, by contrast, is set once and never rewritten by any status-transition write path found; task-landing-verify.sh and dispatch-metrics.sh already convert it to epoch with `date -u -d \"$created\" +%s 2>/dev/null || true`. Prefer created over last_updated for any future age-of-description-or-task-record computation.",
+      "category": "PATTERN",
+      "source_artifact": "specs/592_dispatch_starting_position_reverification/reports/01_starting-position-reverification.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["last_updated", "created", "state.json", "staleness", "orchestrate-build-dispatch"]
+    },
+    {
+      "content": "orchestrate-build-dispatch.sh's test suite (test-orchestrate-build-dispatch.sh, 88 run_sut call sites) sets zero 'created' fields across any fixture's state.json. Any new composer feature keyed off 'created' that degrades to no-emission when the field is absent is therefore byte-identical for all 88 existing fixtures and needs no retrofit of pre-existing assertions -- only a new, dedicated fixture needs to add the field.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/592_dispatch_starting_position_reverification/reports/01_starting-position-reverification.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["test-orchestrate-build-dispatch", "fixture", "byte-identical-when-absent", "created"]
+    }
+  ]
+}

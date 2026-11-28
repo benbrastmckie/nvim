@@ -155,7 +155,7 @@ next_project_number: 744
 570 [NOT STARTED] — Stop the stall signal firing on commits it cannot attribute...
 577 [NOT STARTED] — Make a blocker-triggered aux plan-revision consumable by...
   └─ 609 [NOT STARTED] — Stop a pending user question from charging its own task into...
-592 [RESEARCHING] — Re-verify or timestamp a task recorded starting position at...
+592 [RESEARCHED] — Re-verify or timestamp a task recorded starting position at...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
@@ -4080,10 +4080,11 @@ not be carried across.
 
 ### 592. Re-verify or timestamp a task recorded starting position at dispatch composition
 - **Effort**: medium
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 520, Task 565, Task 599
+- **Research**: [592_dispatch_starting_position_reverification/reports/01_starting-position-reverification.md]
 
 **Description**: Agent-system change request from the /orchestrate conclusion stage (channel b), approved by the user.
 
