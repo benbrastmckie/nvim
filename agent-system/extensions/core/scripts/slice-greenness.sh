@@ -66,6 +66,36 @@
 #  20   no_closing_gate              this repository declares no `verification_scope.closing_gate`
 #                                    (or it is malformed/non-string) -- a SKIPPED report, never a
 #                                    green result. Reserved and distinct from 0.
+#  30   new_regression_found         at least one processed slice carries at least one
+#                                    new-regression finding (a finding present in its own
+#                                    capture but absent from its declared base's capture, and not
+#                                    reclassified as undeclared-dependency below)
+#  31   undeclared_dependency_only   no slice has a new-regression finding, but at least one
+#                                    slice's only non-baseline findings were reclassified as
+#                                    [UNDECLARED-DEPENDENCY] -- a DIFFERENT operator action (amend
+#                                    the series document's `depends_on`) than code 30's (fix the
+#                                    code), so the two outcomes never share a code
+#
+# THREE-WAY CLASSIFICATION
+# -------------------------
+# For each processed slice: `deploy_baseline_new_findings` against its DECLARED base's own
+# capture (never a base silently widened to make the slice pass -- widening would hide exactly
+# the undeclared-dependency signal this classification exists to surface) yields the candidate
+# new-finding set; everything else in the slice's own capture is **known-baseline**. Each
+# candidate new finding is then tested against every sibling slice OUTSIDE the slice's own base
+# chain (the transitive closure of `base_slice`, falling back to `depends_on` where `base_slice`
+# is empty): a finding whose identifier-shaped token matches (bash `[[ token == glob ]]`, the
+# same semantics `suite-selection-map.data` and `coupled_generated_surfaces.trigger_glob` already
+# use -- `*` CROSSES `/`) an out-of-chain sibling's declared `paths` glob is reclassified
+# **undeclared cross-slice dependency**, naming that sibling; everything else stays a plain
+# **new-regression**. A glob-match primitive is used rather than
+# `deploy_baseline_unattributable_findings`'s own basename-equality one -- deliberately: a
+# slice's `paths` are globs, whose basenames are not comparable by equality, so the matching
+# PREDICATE differs even though the matching PROBLEM (token-to-path attribution) is the same one
+# that library already solves. This classification is **reported only**: it never writes to the
+# series document, never proposes or mutates a `depends_on` edit -- mirroring every other
+# division-mutation seam in this command family. A future proposed-amendment mode remains
+# available later as a separate, additive feature.
 #
 # REFUSAL CONVENTION (mirrors slice-series.sh's own)
 # -----------------------------------------------------------------------------------
@@ -108,6 +138,13 @@ SG_DOC=""
 # consumed by the classification step. Declared once, globally, associative (bash 4+; this
 # codebase already requires bash 4+ elsewhere for the same reason).
 declare -A SG_CAPTURE_FINDINGS=()
+# SG_EXIT_NEW_REGRESSION / SG_EXIT_UNDECLARED_ONLY -- set by sg_classify_slice as it processes
+# each slice; consulted once, after every slice has been classified, to pick the overall exit
+# code (30 if any new-regression exists anywhere, else 31 if any undeclared-dependency-only
+# exists anywhere, else 0). Plain integers, not per-slice, since the exit code is a whole-run
+# verdict.
+SG_EXIT_NEW_REGRESSION=0
+SG_EXIT_UNDECLARED_ONLY=0
 
 # sg_load_document <path|-> -- sets SG_DOC to the document's raw JSON text, or refuses. Accepts
 # the same series-document shape slice-series.sh produces; the only hard requirement here is a
@@ -275,6 +312,178 @@ sg_capture_commit() {
   return 0
 }
 
+# sg_next_hops <id> -- prints the next base-chain hop(s) for <id>: its own `base_slice` when
+# non-empty, else every entry of its `depends_on` array (one per line, null-delimited to be
+# `mapfile -d ''`-safe against an id containing no NUL, which no JSON string id ever does).
+sg_next_hops() {
+  local id="$1" base_slice
+  base_slice="$(printf '%s' "$SG_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .base_slice // ""')"
+  if [ -n "$base_slice" ]; then
+    printf '%s\000' "$base_slice"
+  else
+    printf '%s' "$SG_DOC" | jq -j --arg id "$id" '(.slices[] | select(.id == $id) | .depends_on // [])[] | . + "\u0000"'
+  fi
+}
+
+# sg_base_chain <start_id> -- prints one sibling id per line: the transitive closure of
+# <start_id>'s own base_slice chain (falling back to depends_on at any node whose base_slice is
+# empty), bounded by a visited set so a malformed/cyclic document cannot loop. Never includes
+# <start_id> itself. See this file's header's "THREE-WAY CLASSIFICATION" section.
+sg_base_chain() {
+  local start_id="$1"
+  declare -A visited=()
+  local -a queue=()
+  mapfile -d '' -t queue < <(sg_next_hops "$start_id")
+  local id
+  while [ "${#queue[@]}" -gt 0 ]; do
+    id="${queue[0]}"
+    queue=("${queue[@]:1}")
+    [ -n "$id" ] || continue
+    [ "$id" = "$start_id" ] && continue
+    [ -n "${visited[$id]:-}" ] && continue
+    visited["$id"]=1
+    local -a next_hops=()
+    mapfile -d '' -t next_hops < <(sg_next_hops "$id")
+    queue+=("${next_hops[@]}")
+  done
+  local k
+  for k in "${!visited[@]}"; do
+    printf '%s\n' "$k"
+  done
+  return 0
+}
+
+# sg_sibling_paths <id> -- prints each declared `paths` glob of slice <id>, one per line.
+sg_sibling_paths() {
+  local id="$1"
+  printf '%s' "$SG_DOC" | jq -r --arg id "$id" '(.slices[] | select(.id == $id) | .paths // [])[]?'
+}
+
+# sg_line_has_identifier <finding_line> -- returns 0 iff the line carries at least one
+# identifier-shaped token (a token containing `/`, or ending in a known source suffix), the same
+# token-shape recognition `_deploy_baseline_partition_findings` already uses. An identifier-free
+# line is never reclassified below, on absence of evidence -- stays a plain new-regression.
+sg_line_has_identifier() {
+  local line="$1" word token
+  for word in $line; do
+    token="$(printf '%s' "$word" | sed -e 's/^[][(),:;]*//' -e 's/[][(),:;]*$//' -e 's/\.$//')"
+    case "$token" in
+      */*|*.sh|*.md|*.lua|*.json) return 0 ;;
+    esac
+  done
+  return 1
+}
+
+# sg_finding_matches_sibling_paths <finding_line> <sibling_id> -- returns 0 (match) iff any
+# identifier-shaped token in <finding_line> matches (bash `[[ token == glob ]]`, `*` CROSSES
+# `/`) any declared `paths` glob of <sibling_id>.
+sg_finding_matches_sibling_paths() {
+  local line="$1" sibling_id="$2" word token glob
+  local -a globs=()
+  mapfile -t globs < <(sg_sibling_paths "$sibling_id")
+  [ "${#globs[@]}" -gt 0 ] || return 1
+  for word in $line; do
+    token="$(printf '%s' "$word" | sed -e 's/^[][(),:;]*//' -e 's/[][(),:;]*$//' -e 's/\.$//')"
+    case "$token" in
+      */*|*.sh|*.md|*.lua|*.json)
+        for glob in "${globs[@]}"; do
+          # shellcheck disable=SC2254  # deliberate glob (not literal) match against $token
+          case "$token" in
+            $glob) return 0 ;;
+          esac
+        done
+        ;;
+    esac
+  done
+  return 1
+}
+
+# sg_classify_slice <id> -- the three-way classification for one already-captured slice: prints
+# its report line (`id base=<id|target> baseline=N new=N undeclared=N`) followed by the full
+# text of each new and undeclared-dependency finding, and updates SG_EXIT_NEW_REGRESSION /
+# SG_EXIT_UNDECLARED_ONLY. A slice reported `unbuilt` by the capture phase above is silently
+# skipped here (already reported there; never double-reported).
+sg_classify_slice() {
+  local id="$1"
+  local own_commit base_commit base_slice base_label
+  own_commit="$(printf '%s' "$SG_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .commit // ""')"
+  [ -n "$own_commit" ] || return 0
+  base_commit="$(printf '%s' "$SG_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .base_commit // ""')"
+  base_slice="$(printf '%s' "$SG_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .base_slice // ""')"
+  base_label="${base_slice:-target}"
+
+  local own_findings="" base_findings="" own_total=0
+  own_findings="${SG_CAPTURE_FINDINGS["$own_commit"]:-}"
+  # Guarded, not a bare `${SG_CAPTURE_FINDINGS["$base_commit"]}`: an empty base_commit (a slice
+  # with no resolvable base at all) is a valid, if degenerate, document shape, but bash prints a
+  # loud (harmless, rc-0) "bad array subscript" warning for an EMPTY-STRING associative-array
+  # subscript specifically -- guarding the access avoids that noise rather than suppressing it.
+  if [ -n "$base_commit" ]; then
+    base_findings="${SG_CAPTURE_FINDINGS["$base_commit"]:-}"
+  fi
+  [ -n "$own_findings" ] && own_total="$(printf '%s\n' "$own_findings" | grep -c '^FINDING ' || true)"
+
+  local candidate_new
+  candidate_new="$(deploy_baseline_new_findings "$base_findings" "$own_findings")"
+
+  local -a chain=()
+  mapfile -t chain < <(sg_base_chain "$id")
+  local -a all_ids=()
+  mapfile -d '' -t all_ids < <(printf '%s' "$SG_DOC" | jq -j '.slices[].id | . + "\u0000"')
+  local -a out_of_chain=()
+  local cand in_chain sib
+  for cand in "${all_ids[@]}"; do
+    [ -n "$cand" ] || continue
+    [ "$cand" = "$id" ] && continue
+    in_chain="no"
+    for sib in "${chain[@]}"; do
+      [ "$cand" = "$sib" ] && { in_chain="yes"; break; }
+    done
+    [ "$in_chain" = "no" ] && out_of_chain+=("$cand")
+  done
+
+  local new_count=0 undeclared_count=0
+  local -a new_lines=() undeclared_lines=()
+  local line matched sib2
+  if [ -n "$candidate_new" ]; then
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      matched=""
+      if sg_line_has_identifier "$line"; then
+        for sib2 in "${out_of_chain[@]}"; do
+          if sg_finding_matches_sibling_paths "$line" "$sib2"; then
+            matched="$sib2"
+            break
+          fi
+        done
+      fi
+      if [ -n "$matched" ]; then
+        undeclared_count=$((undeclared_count + 1))
+        undeclared_lines+=("${line}  [UNDECLARED-DEPENDENCY: matches declared paths of sibling slice '${matched}']")
+      else
+        new_count=$((new_count + 1))
+        new_lines+=("$line")
+      fi
+    done <<< "$candidate_new"
+  fi
+
+  local baseline_count=$((own_total - new_count - undeclared_count))
+  [ "$baseline_count" -lt 0 ] && baseline_count=0
+
+  echo "SLICE-GREENNESS: ${id} base=${base_label} baseline=${baseline_count} new=${new_count} undeclared=${undeclared_count}"
+  local nl
+  for nl in "${new_lines[@]}"; do
+    echo "  ${nl}"
+  done
+  for nl in "${undeclared_lines[@]}"; do
+    echo "  ${nl}"
+  done
+
+  [ "$new_count" -gt 0 ] && SG_EXIT_NEW_REGRESSION=1
+  [ "$undeclared_count" -gt 0 ] && SG_EXIT_UNDECLARED_ONLY=1
+  return 0
+}
+
 # sg_cmd_check <document-path|-> <only_id> <refresh> -- the one implemented subcommand.
 sg_cmd_check() {
   local doc_path="$1" only_id="$2" refresh="$3"
@@ -335,9 +544,19 @@ sg_cmd_check() {
     sg_capture_commit "$sha" "$closing_gate_cmd" "$series_id" "$refresh"
   done
 
-  # The three-way classification against each processed slice's own captures lands in the next
-  # phase of this facility's own build-out; this phase's own contract is the capture and its
-  # memoization, exercised and asserted by this phase's own test coverage.
+  # Three-way classification: one pass per processed slice, against its own just-captured
+  # findings and its declared base's. See this file's header's "THREE-WAY CLASSIFICATION"
+  # section for the full contract; never writes to SG_DOC or any document on disk.
+  for sid in "${slice_ids[@]}"; do
+    [ -n "$sid" ] || continue
+    sg_classify_slice "$sid"
+  done
+
+  if [ "$SG_EXIT_NEW_REGRESSION" -eq 1 ]; then
+    exit 30
+  elif [ "$SG_EXIT_UNDECLARED_ONLY" -eq 1 ]; then
+    exit 31
+  fi
   return 0
 }
 

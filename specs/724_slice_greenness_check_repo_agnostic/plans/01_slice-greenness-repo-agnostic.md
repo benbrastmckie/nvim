@@ -473,7 +473,7 @@ paths runs the narrowed pass that covers the whole edit.
 
 **Deviation (process)**: Phase 2's own checkpoint commit was not made before this phase's implementation began in the same two files (slice-greenness.sh, test-slice-greenness.sh); both phases now land in one combined checkpoint commit. See the progress file's own `deviations` array (phase-3-progress.json) for the full record. This phase also fixed a test-fixture bug discovered during its own authoring: the fixture's GUARD/LIBDIR resolution independently preferred the deployed tree (test-slice-series.sh's own pattern), which, for a brand-new not-yet-deployed script, installed a STALE deployed deploy-baseline-lib.sh lacking Phase 1's new function -- fixed by deriving GUARD/LIBDIR as siblings of wherever the subject script (SG) itself resolved to.
 
-### Phase 4: Three-Way Classification and the Undeclared-Dependency Finding Class [NOT STARTED]
+### Phase 4: Three-Way Classification and the Undeclared-Dependency Finding Class [COMPLETED]
 
 **Goal**: Classify each slice's findings as known-baseline, new-regression, or undeclared
 cross-slice dependency — in that checking order, since the third is a refinement of the second —
@@ -481,41 +481,41 @@ and report the result per slice without ever editing the operator-owned division
 
 **Tasks**:
 
-- [ ] For each slice, compute its new findings as
+- [x] For each slice, compute its new findings as
       `deploy_baseline_new_findings "<its base_commit's capture>" "<its own commit's capture>"`
       — the existing `comm -13` primitive, not a re-derivation. Everything present in the base's
       capture too is **known-baseline** and is counted, never reported as a slice defect.
-- [ ] Evaluate each slice against its **declared** base — the `base_commit`/`base_slice` the
+- [x] Evaluate each slice against its **declared** base — the `base_commit`/`base_slice` the
       series document records — and never against a base silently widened to make the slice
       pass. Widening would hide exactly the undeclared-dependency signal this phase exists to
       surface; state that in the script's header as a deliberate constraint, not an oversight.
-- [ ] Compute each slice's base chain: the transitive closure of `base_slice` (falling back to
+- [x] Compute each slice's base chain: the transitive closure of `base_slice` (falling back to
       `depends_on` where `base_slice` is empty), bounded by a visited set so a malformed document
       cannot loop. The siblings NOT in that closure are the candidate undeclared dependencies.
-- [ ] Refine each new finding: scan its punctuation-stripped identifier tokens (the same token
+- [x] Refine each new finding: scan its punctuation-stripped identifier tokens (the same token
       shapes `_deploy_baseline_partition_findings` already recognizes — a token containing `/`,
       or one ending in a known source suffix) and test each against the declared `paths` globs of
       every sibling slice outside the base chain, using bash `[[ token == glob ]]` matching (the
       same semantics `suite-selection-map.data` and `coupled_generated_surfaces.trigger_glob`
       already use). A positive match reclassifies that finding as
       `[UNDECLARED-DEPENDENCY]`, naming the sibling slice whose paths matched.
-- [ ] Use a glob-match primitive rather than the library's basename-equality one, and record why
+- [x] Use a glob-match primitive rather than the library's basename-equality one, and record why
       in a header note: a slice's `paths` are globs, whose basenames (`*.sh`) are not comparable
       by equality — the matching PROBLEM is the library's, the matching PREDICATE is not.
-- [ ] Keep the classification **reported only**. Never write to the series document, never
+- [x] Keep the classification **reported only**. Never write to the series document, never
       propose a `depends_on` edit, never mutate `depends_on`. Record in the header that this
       mirrors every other division-mutation seam in this command family, and that a
       proposed-amendment mode remains available later as a separate additive feature.
-- [ ] Define the per-slice report shape: one line per slice carrying its id, `base=<id|target>`,
+- [x] Define the per-slice report shape: one line per slice carrying its id, `base=<id|target>`,
       and the three counts (`baseline=`, `new=`, `undeclared=`), with zeros shown as zeros and
       never omitted, followed by the full text of each `new` and each `[UNDECLARED-DEPENDENCY]`
       finding. A slice reported `unbuilt` (Phase 3) prints as such and carries no counts.
-- [ ] Set the script's own overall exit status from the classification: a distinct nonzero code
+- [x] Set the script's own overall exit status from the classification: a distinct nonzero code
       when any slice has at least one new-regression finding, and a separate distinct code when
       the only non-baseline findings are undeclared-dependency ones — the two call for opposite
       operator actions (fix the code versus amend the division), so a single shared code would
       conflate them exactly as a single red would.
-- [ ] Extend `scripts/tests/test-slice-greenness.sh`: a finding present in both base and slice
+- [x] Extend `scripts/tests/test-slice-greenness.sh`: a finding present in both base and slice
       captures counts as baseline and is not reported; a finding present only in the slice
       counts as a new regression; a new finding whose token matches an out-of-chain sibling's
       declared path glob is reclassified and names that sibling; a new finding whose token
@@ -552,6 +552,9 @@ narrowed pass that covers it.
   suite case that drives each documented code and asserts the number.
 
 ---
+
+
+**Phase 4 Verification Notes**: Direct suite invocation (41/41 passed), covering baseline counting, new-regression counting, out-of-chain glob reclassification (naming the sibling), in-chain non-reclassification, identifier-free non-reclassification, zeros-printed-as-zeros, both new exit codes (30, 31) plus exit 0 driven and asserted, the document sha256 unchanged-across-a-run assertion, and a mechanical check that every documented non-zero exit code in the header's table was independently driven somewhere in the suite. `bash -n` and `shellcheck` clean on both files; `lint-unit-integration-boundary.sh` still reports the suite `unit`-classified with 0 violations. `run-all.sh --fail-on-new --only test-slice-greenness.sh,test-lint-unit-integration-boundary.sh,test-suite-selection-data-shape.sh,test-manifest-scripts-sync.sh` exited 0 with 0 NEW. `git worktree list` / `git worktree prune --dry-run` clean after the run. As in Phases 2-3, `verify-touched.sh` cannot resolve `test-slice-greenness.sh` through its own deployed-tree `run-all.sh` backend until Phase 7's redeploy lands the suite there -- the same documented, unavoidable limitation for a brand-new source-store-only suite, not a new gap this phase introduces.
 
 ### Phase 5: `/slice` Integration at the Points the Operator Acts [NOT STARTED]
 

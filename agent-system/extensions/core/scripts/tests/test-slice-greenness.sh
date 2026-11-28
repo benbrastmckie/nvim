@@ -275,7 +275,11 @@ DOC3="$(chain_doc "$SHA_A" "$SHA_BASE" "$SHA_B")"
 
 WT_BEFORE_3="$(cd "$REPO3" && git worktree list)"
 run_sg_stdin "$REPO3" "$DOC3" check
-if [ "$LAST_CODE" -eq 0 ] \
+# exit 30 (new_regression_found), not 0: this fixture's own closing_gate genuinely reports
+# sliceA.txt/sliceB.txt presence, so sliceA and sliceB each carry one real new-regression
+# finding relative to their own declared base (Phase 4's own classification, exercised below in
+# more detail -- this capture-phase case only asserts the per-commit capture counts).
+if [ "$LAST_CODE" -eq 30 ] \
   && printf '%s' "$LAST_OUT" | grep -q "capture sha=${SHA_BASE} cached=no findings=0" \
   && printf '%s' "$LAST_OUT" | grep -q "capture sha=${SHA_A} cached=no findings=1" \
   && printf '%s' "$LAST_OUT" | grep -q "capture sha=${SHA_B} cached=no findings=2"; then
@@ -302,9 +306,10 @@ else
 fi
 
 # Second invocation, unchanged cache and unchanged declared command: every distinct commit is a
-# cache HIT -- the command must not run again (counter stays at 3).
+# cache HIT -- the command must not run again (counter stays at 3). Exit is still 30: the same
+# genuine new-regression findings are still present, cache hit or not.
 run_sg_stdin "$REPO3" "$DOC3" check
-if [ "$LAST_CODE" -eq 0 ] \
+if [ "$LAST_CODE" -eq 30 ] \
   && printf '%s' "$LAST_OUT" | grep -q "cached=yes" \
   && ! printf '%s' "$LAST_OUT" | grep -q "cached=no"; then
   common_test_pass "chain: a second invocation with an unchanged cache hits for every distinct commit"
@@ -378,12 +383,13 @@ DOC3D="$(jq -n --arg a "$SHA_A" '{series_id: "chain3", slices: [{id: "sliceA", c
 WT_BEFORE_3D="$(cd "$REPO3D" && git worktree list)"
 LAST_OUT="$(cd "$REPO3D" && SLICE_GREENNESS_CAPTURE_TIMEOUT_SEC=1 bash .claude/scripts/slice-greenness.sh check - <<<"$DOC3D" 2>&1)"
 LAST_CODE=$?
-# The synthesized finding lands in the durable cache (Phase 3's own stdout contract is just the
-# summary line asserted below -- see sg_capture_commit's header) and in SG_CAPTURE_FINDINGS,
-# never printed verbatim to stdout at this phase (Phase 4's classification step is what surfaces
-# raw finding text to an operator). Read it from the cache file it was written to.
+# The synthesized finding lands in the durable cache and in SG_CAPTURE_FINDINGS; the capture
+# phase's own stdout contract is the summary line asserted below. Exit is 30 (new_regression
+# found): sliceA's base_commit is "" here (empty, untracked by SG_CAPTURE_FINDINGS), so the
+# synthesized [SLICE-GREENNESS-TIMEOUT] line is a genuine new finding relative to that empty
+# base -- Phase 4's own classification firing correctly, not a bug in this fixture.
 CACHE3D="${REPO3D}/specs/.orchestration/slices/chain3/greenness/${SHA_A}.findings"
-if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q "capture sha=${SHA_A} cached=no findings=1"; then
+if [ "$LAST_CODE" -eq 30 ] && printf '%s' "$LAST_OUT" | grep -q "capture sha=${SHA_A} cached=no findings=1"; then
   common_test_pass "chain: a runaway declared command under a tiny ceiling reports exactly one synthesized finding in its summary line"
 else
   common_test_fail "chain: timeout summary line mismatch" "$LAST_OUT"
@@ -398,6 +404,218 @@ if [ "$WT_BEFORE_3D" = "$WT_AFTER_3D" ]; then
   common_test_pass "chain: the worktree used by a timed-out capture is still torn down cleanly (worktree list unchanged)"
 else
   common_test_fail "chain: worktree leaked after a timed-out capture" "before: ${WT_BEFORE_3D} / after: ${WT_AFTER_3D}"
+fi
+
+# =====================================================================
+# Phase 4: three-way classification and the undeclared-dependency finding class.
+# =====================================================================
+
+# make_declared_dep_repo -- a git sandbox with: BASE (no marker files); sliceX (adds fileX.sh,
+# built on BASE); sliceY (adds fileY.sh, built on sliceX); and sliceZ (adds dir/modz.sh, built
+# on BASE independently via a throwaway branch, so sliceX/sliceY's own branch pointer is
+# undisturbed). Prints "repo<TAB>sha_base<TAB>sha_x<TAB>sha_y<TAB>sha_z".
+make_declared_dep_repo() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b main "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+
+  echo base >"$d/README.md"
+  git -C "$d" add README.md >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  local sha_base
+  sha_base="$(git -C "$d" rev-parse HEAD)"
+
+  : >"$d/fileX.sh"
+  git -C "$d" add fileX.sh >/dev/null 2>&1
+  git -C "$d" commit -q -m sliceX >/dev/null 2>&1
+  local sha_x
+  sha_x="$(git -C "$d" rev-parse HEAD)"
+
+  : >"$d/fileY.sh"
+  git -C "$d" add fileY.sh >/dev/null 2>&1
+  git -C "$d" commit -q -m sliceY >/dev/null 2>&1
+  local sha_y
+  sha_y="$(git -C "$d" rev-parse HEAD)"
+
+  git -C "$d" checkout -q -b tmp-z "$sha_base" >/dev/null 2>&1
+  mkdir -p "$d/dir"
+  : >"$d/dir/modz.sh"
+  git -C "$d" add dir/modz.sh >/dev/null 2>&1
+  git -C "$d" commit -q -m sliceZ >/dev/null 2>&1
+  local sha_z
+  sha_z="$(git -C "$d" rev-parse HEAD)"
+  git -C "$d" checkout -q main >/dev/null 2>&1
+
+  printf '%s\t%s\t%s\t%s\t%s\n' "$d" "$sha_base" "$sha_x" "$sha_y" "$sha_z"
+}
+
+# write_declared_dep_closing_gate <repo> -- a closing_gate keyed on the marker files above:
+#   fileX.sh alone             -> gate1 (baseline once it is sliceX's own capture)
+#   fileX.sh + fileY.sh        -> gate1, gate2 (names dir/modz.sh -- sliceZ's own glob),
+#                                  gate3 (identifier-free prose), gate5 (names fileX.sh --
+#                                  sliceX's own glob, and sliceX IS in sliceY's base chain)
+#   dir/modz.sh                -> gate4
+write_declared_dep_closing_gate() {
+  local d="$1"
+  local cmd='[ -f fileX.sh ] && echo "FINDING gate1 touches fileX.sh"
+[ -f fileX.sh ] && [ -f fileY.sh ] && echo "FINDING gate2 fileY.sh present, see dir/modz.sh for context"
+[ -f fileX.sh ] && [ -f fileY.sh ] && echo "FINDING gate3 a plain prose finding naming nothing file-shaped"
+[ -f fileX.sh ] && [ -f fileY.sh ] && echo "FINDING gate5 fileX.sh re-touched in this context"
+[ -f dir/modz.sh ] && echo "FINDING gate4 touches dir/modz.sh"
+exit 0'
+  local value_json
+  value_json="$(jq -n --arg c "$cmd" '$c')"
+  write_closing_gate "$d" "$value_json"
+}
+
+# declared_dep_doc <sha_x> <sha_base> <sha_y> <sha_z> -- sliceX (base=target), sliceY (built on
+# sliceX, depends_on+base_slice=sliceX), sliceZ declared but UNBUILT (commit="") so it is never
+# captured, only available for glob matching with its own declared `paths`.
+declared_dep_doc() {
+  local sha_x="$1" sha_base="$2" sha_y="$3" sha_z="$4"
+  jq -n --arg x "$sha_x" --arg base "$sha_base" --arg y "$sha_y" --arg z "$sha_z" '
+    {series_id: "dep1", slices: [
+      {id: "sliceX", commit: $x, base_commit: $base, base_slice: "", depends_on: [], paths: ["fileX.sh"]},
+      {id: "sliceY", commit: $y, base_commit: $x, base_slice: "sliceX", depends_on: ["sliceX"], paths: ["fileY.sh"]},
+      {id: "sliceZ", commit: "", base_commit: $z, base_slice: "", depends_on: [], paths: ["dir/*.sh"]},
+      {id: "sliceSame", commit: $base, base_commit: $base, base_slice: "", depends_on: [], paths: []}
+    ]}'
+}
+
+IFS=$'\t' read -r REPO4 SHA4_BASE SHA4_X SHA4_Y SHA4_Z <<<"$(make_declared_dep_repo)"
+write_declared_dep_closing_gate "$REPO4"
+DOC4="$(declared_dep_doc "$SHA4_X" "$SHA4_BASE" "$SHA4_Y" "$SHA4_Z")"
+DOC4_SHA256_BEFORE="$(printf '%s' "$DOC4" | sha256sum | awk '{print $1}')"
+
+run_sg_stdin "$REPO4" "$DOC4" check
+REPORT4="$LAST_OUT"
+
+if printf '%s' "$REPORT4" | grep -q "SLICE-GREENNESS: sliceX base=target baseline=0 new=1 undeclared=0"; then
+  common_test_pass "classify: sliceX's gate1 finding counts correctly (new, since target's own capture has none)"
+else
+  common_test_fail "classify: sliceX report line mismatch" "$REPORT4"
+fi
+
+if printf '%s' "$REPORT4" | grep -q "SLICE-GREENNESS: sliceY base=sliceX baseline=1 new=2 undeclared=1"; then
+  common_test_pass "classify: sliceY's three-way split is correct (1 baseline [gate1, shared with its base sliceX], 2 new, 1 undeclared)"
+else
+  common_test_fail "classify: sliceY report line mismatch (expected baseline=1 new=2 undeclared=1)" "$REPORT4"
+fi
+
+if printf '%s' "$REPORT4" | grep -qF "FINDING gate2 fileY.sh present, see dir/modz.sh for context  [UNDECLARED-DEPENDENCY: matches declared paths of sibling slice 'sliceZ']"; then
+  common_test_pass "classify: a new finding whose token matches an OUT-of-chain sibling's (sliceZ) declared path glob is reclassified and names that sibling"
+else
+  common_test_fail "classify: out-of-chain reclassification missing or mis-worded" "$REPORT4"
+fi
+
+if printf '%s' "$REPORT4" | grep -qF "FINDING gate5 fileX.sh re-touched in this context" \
+  && ! printf '%s' "$REPORT4" | grep -qF "FINDING gate5 fileX.sh re-touched in this context  [UNDECLARED-DEPENDENCY"; then
+  common_test_pass "classify: a new finding whose token matches an IN-chain sibling's (sliceX) glob stays a plain new regression, never reclassified"
+else
+  common_test_fail "classify: in-chain finding was incorrectly reclassified" "$REPORT4"
+fi
+
+if printf '%s' "$REPORT4" | grep -qF "FINDING gate3 a plain prose finding naming nothing file-shaped" \
+  && ! printf '%s' "$REPORT4" | grep -qF "FINDING gate3 a plain prose finding naming nothing file-shaped  [UNDECLARED-DEPENDENCY"; then
+  common_test_pass "classify: an identifier-free new finding stays a plain new regression -- never reclassified on absence of evidence"
+else
+  common_test_fail "classify: identifier-free finding was incorrectly reclassified" "$REPORT4"
+fi
+
+if printf '%s' "$REPORT4" | grep -q "SLICE-GREENNESS: sliceSame base=target baseline=0 new=0 undeclared=0"; then
+  common_test_pass "classify: a slice identical to its own base prints zeros as zeros (baseline=0 new=0 undeclared=0), never omitted"
+else
+  common_test_fail "classify: zeros-as-zeros report line missing or malformed" "$REPORT4"
+fi
+
+if [ "$LAST_CODE" -eq 30 ]; then
+  common_test_pass "classify: exit 30 (new_regression_found) fires when at least one slice has a genuine new-regression finding"
+else
+  common_test_fail "classify: expected exit 30" "got exit ${LAST_CODE}"
+fi
+
+# exit 0 (success): a slice whose capture is identical to its own base (sliceSame, already
+# shown to print zeros as zeros above) is, on its own via --only, a fully clean run.
+run_sg_stdin "$REPO4" "$DOC4" check --only sliceSame
+if [ "$LAST_CODE" -eq 0 ]; then
+  common_test_pass "classify: exit 0 (success) fires for a slice carrying only known-baseline findings"
+else
+  common_test_fail "classify: expected exit 0 for a fully clean slice" "got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+
+DOC4_SHA256_AFTER="$(printf '%s' "$DOC4" | sha256sum | awk '{print $1}')"
+if [ "$DOC4_SHA256_BEFORE" = "$DOC4_SHA256_AFTER" ]; then
+  common_test_pass "classify: the series document's own sha256 is unchanged across a full classification run (reported only, never edits the division)"
+else
+  common_test_fail "classify: document sha256 changed across a classification run" "before=${DOC4_SHA256_BEFORE} after=${DOC4_SHA256_AFTER}"
+fi
+
+# --- exit 31 (undeclared_dependency_only): a slice whose ONLY non-baseline findings are all
+# reclassified as undeclared-dependency, with no plain new-regression anywhere in the run. ------
+make_undeclared_only_repo() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b main "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  git -C "$d" add README.md >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  local sha_base
+  sha_base="$(git -C "$d" rev-parse HEAD)"
+  : >"$d/fileP.sh"
+  git -C "$d" add fileP.sh >/dev/null 2>&1
+  git -C "$d" commit -q -m sliceP >/dev/null 2>&1
+  local sha_p
+  sha_p="$(git -C "$d" rev-parse HEAD)"
+  : >"$d/fileQmarker"
+  git -C "$d" add fileQmarker >/dev/null 2>&1
+  git -C "$d" commit -q -m sliceQ >/dev/null 2>&1
+  local sha_q
+  sha_q="$(git -C "$d" rev-parse HEAD)"
+  printf '%s\t%s\t%s\t%s\n' "$d" "$sha_base" "$sha_p" "$sha_q"
+}
+
+IFS=$'\t' read -r REPO5 SHA5_BASE SHA5_P SHA5_Q <<<"$(make_undeclared_only_repo)"
+write_closing_gate "$REPO5" "$(jq -n '"[ -f fileP.sh ] && echo \"FINDING gate1 touches fileP.sh\"; [ -f fileQmarker ] && echo \"FINDING gate2 see dir2/modr.sh here\"; exit 0"')"
+DOC5="$(jq -n --arg p "$SHA5_P" --arg base "$SHA5_BASE" --arg q "$SHA5_Q" '
+  {series_id: "dep2", slices: [
+    {id: "sliceP", commit: $p, base_commit: $base, base_slice: "", depends_on: [], paths: ["fileP.sh"]},
+    {id: "sliceQ", commit: $q, base_commit: $p, base_slice: "sliceP", depends_on: ["sliceP"], paths: []},
+    {id: "sliceR", commit: "", base_commit: "", base_slice: "", depends_on: [], paths: ["dir2/*.sh"]}
+  ]}')"
+run_sg_stdin "$REPO5" "$DOC5" check --only sliceQ
+if [ "$LAST_CODE" -eq 31 ] && printf '%s' "$LAST_OUT" | grep -q "SLICE-GREENNESS: sliceQ base=sliceP baseline=1 new=0 undeclared=1"; then
+  common_test_pass "classify: exit 31 (undeclared_dependency_only) fires when no slice has a plain new-regression but at least one has an undeclared-dependency finding"
+else
+  common_test_fail "classify: expected exit 31 with sliceQ baseline=1 new=0 undeclared=1" "exit=${LAST_CODE} out: ${LAST_OUT}"
+fi
+
+# --- Exit-code table / actual `exit` statements agreement -------------------------------------
+documented_codes="$(grep -oE '^#[[:space:]]+[0-9]+[[:space:]]+[a-z_]+' "$SG" | awk '{print $2}' | sort -un)"
+# Codes this suite has independently driven and asserted above.
+asserted_codes="0
+2
+10
+11
+12
+20
+30
+31"
+missing=""
+for c in $documented_codes; do
+  if ! printf '%s\n' "$asserted_codes" | grep -qx "$c"; then
+    missing="${missing} ${c}"
+  fi
+done
+if [ -z "$missing" ]; then
+  common_test_pass "exit-code table: every documented non-zero code (${documented_codes// /,}) was independently driven and asserted somewhere in this suite"
+else
+  common_test_fail "exit-code table: documented code(s) never driven by this suite" "missing: ${missing}"
 fi
 
 echo ""

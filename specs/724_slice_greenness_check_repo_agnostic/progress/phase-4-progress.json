@@ -1,0 +1,23 @@
+{
+  "phase": 4,
+  "phase_name": "Three-Way Classification and the Undeclared-Dependency Finding Class",
+  "started_at": "2026-11-28T16:00:00Z",
+  "last_updated": "2026-11-28T16:40:00Z",
+  "objectives": [
+    {"id": 1, "description": "Per-slice new findings via deploy_baseline_new_findings against declared base", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 2, "description": "Evaluate against DECLARED base only, never widened", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 3, "description": "Base-chain transitive closure (base_slice, fallback depends_on, bounded visited set)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 4, "description": "Glob-match refinement to [UNDECLARED-DEPENDENCY], naming the matched sibling", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 5, "description": "Glob-match primitive (not basename-equality), with header rationale", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 6, "description": "Reported-only; never writes to the document", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 7, "description": "Per-slice report shape (id, base=, baseline=, new=, undeclared=, zeros shown)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 8, "description": "Two distinct nonzero exit codes (30 new_regression_found, 31 undeclared_dependency_only)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/slice-greenness.sh"]},
+    {"id": 9, "description": "Extend test-slice-greenness.sh with classification/reclassification/exit-code/immutability cases", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-slice-greenness.sh"]}
+  ],
+  "current_objective": 9,
+  "approaches_tried": [
+    {"approach": "Unquoted associative-array subscript ${SG_CAPTURE_FINDINGS[$base_commit]} for an empty base_commit", "result": "failed", "reason": "bash prints a loud (harmless, rc-0) 'bad array subscript' diagnostic for an empty-string associative-array subscript specifically, even when quoted; polluted a test's captured stderr. Fixed by guarding the access with an explicit [ -n \"$base_commit\" ] check instead of relying on the :- default alone."}
+  ],
+  "handoff_count": 0,
+  "deviations": []
+}
