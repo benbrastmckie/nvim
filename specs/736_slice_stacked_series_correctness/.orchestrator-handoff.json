@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "summary": "Authored a five-phase implementation plan for the three /slice stacked-series correctness defects, grounded against live source (all four subject files byte-identical between source store and deploy at starting commit 5a32c3c05). All four open design questions are settled as plan Decisions D1-D8: the base is derived once in slice-series.sh and persisted as a new per-slice base_slice field that commands/slice.md reads rather than recomputes; own-path drift gets its own reported field and also widens rebuild_due; drift is compared by content over the slice's own glob pathspecs against SS_WORK_COMMIT; and a genuine diamond gets a distinct 'blocked ambiguous_base=' verb while 'waiting' narrows to an unresolvable dependency. Two gate baselines were measured green at the starting commit (gates 3,4 PASS; test-slice-series.sh 85/85), so every criterion is phrased absolutely rather than baseline-relative.",
+  "blockers": [],
+  "phases_completed": 0,
+  "phases_total": 5,
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/736_slice_stacked_series_correctness/plans/01_stacked-series-base-and-drift.md",
+      "summary": "Five-phase plan: script base resolution + base_slice (P1), own-path drift + status fields (P2), STEP 7 open/retarget prose (P3), user-guide and runtime-files prose sync (P4), redeploy and close (P5)."
+    }
+  ],
+  "dispatch_seq": 14
+}
