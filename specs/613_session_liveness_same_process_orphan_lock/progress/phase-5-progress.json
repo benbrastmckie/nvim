@@ -1,0 +1,52 @@
+{
+  "phase": 5,
+  "phase_name": "Give reap a Call Site an /orchestrate Run Reaches",
+  "started_at": "2026-11-28T06:10:00Z",
+  "last_updated": "2026-11-28T07:10:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Add best-effort reap call to orchestrate-cycle-plan.sh section (a)",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"]
+    },
+    {
+      "id": 2,
+      "description": "Filter output to reaped: lines, redirected to stderr",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"]
+    },
+    {
+      "id": 3,
+      "description": "Correct cmd_reap's header comment",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 4,
+      "description": "Add Group 41 cases to test-orchestrate-cycle-plan.sh",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]
+    },
+    {
+      "id": 5,
+      "description": "Measure sweep wall-clock cost",
+      "status": "done",
+      "files_touched": []
+    }
+  ],
+  "current_objective": 5,
+  "approaches_tried": [
+    {
+      "approach": "Emit the reap sweep's filtered 'reaped:' lines to stdout (matching the literal plan wording)",
+      "result": "failed",
+      "reason": "orchestrate-cycle-plan.sh's stdout is a single JSON blob (emit_and_exit, at the very end) every consumer parses as such; an interleaved plain-text line from early in the script (section (a)) would corrupt that contract on any cycle that actually reaps something"
+    },
+    {
+      "approach": "Redirect the filtered reap output to stderr instead",
+      "result": "success",
+      "reason": "matches this script's own existing convention for operator-visible non-JSON output (the batch-gate-pending marker WARNING a few hundred lines later also goes to stderr), and Group 41's own assertions confirm stdout stays valid JSON with no leaked reaped: line"
+    }
+  ],
+  "handoff_count": 0
+}

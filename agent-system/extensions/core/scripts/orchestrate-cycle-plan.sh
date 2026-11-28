@@ -1355,6 +1355,16 @@ if [ "$dry_run" != "true" ]; then
   # independently-timed currency mechanism -- see context/patterns/task-lock.md's
   # Orchestration-Queue CLI section.
   bash "$SCRIPT_DIR/task-lock.sh" queue-heartbeat "$session_id" 2>/dev/null || true
+  # Per-cycle best-effort self-heal: gives `reap` a call site an /orchestrate run actually
+  # reaches, so a same-process orphaned lock (the defect holder_is_live() above now makes
+  # recoverable past TASK_LOCK_LIVENESS_BAND_MIN) self-heals within THIS run rather than sitting
+  # until an explicit `/refresh` invocation. Same best-effort posture as the two heartbeat calls
+  # above -- a sweep failure can never take down the cycle. Output is filtered to `reaped:`
+  # lines only (the common no-op case adds no cycle noise) and sent to STDERR, never stdout --
+  # this script's stdout is a single JSON blob (emit_and_exit, at the very end) that every
+  # consumer parses as such, and an interleaved plain-text line ahead of it would corrupt that
+  # contract.
+  bash "$SCRIPT_DIR/task-lock.sh" reap 2>/dev/null | grep '^reaped:' >&2 || true
 fi
 
 # ── (a2) Per-run cycle-budget contract (Decision (a)): `cycle_counts[t]` starts at a value of

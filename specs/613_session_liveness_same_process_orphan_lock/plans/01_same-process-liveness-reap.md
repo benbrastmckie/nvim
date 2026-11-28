@@ -346,18 +346,18 @@ code unchanged.
 
 ---
 
-### Phase 5: Give `reap` a Call Site an `/orchestrate` Run Reaches [NOT STARTED]
+### Phase 5: Give `reap` a Call Site an `/orchestrate` Run Reaches [COMPLETED]
 
 **Goal**: A same-process orphaned lock self-heals within a single `/orchestrate` run, and
 `task-lock.sh`'s own `cmd_reap` header no longer claims a call-site exclusivity that is no longer
 true.
 
 **Tasks**:
-- [ ] Add a best-effort `task-lock.sh reap` call to `orchestrate-cycle-plan.sh`'s section (a) non-dry-run block, co-sited with the existing `session-heartbeat`/`queue-heartbeat` calls (`scripts/orchestrate-cycle-plan.sh:1350-1358`), with the same `|| true` posture so a sweep failure can never take down the cycle.
-- [ ] Filter the sweep's output to `reaped:` lines only, so the common no-op case adds no cycle noise while a real self-heal is visible to the operator; suppress stderr as the adjacent calls do.
-- [ ] Correct `cmd_reap`'s own header comment (`scripts/task-lock.sh:1399-1415`), which currently states reap is "reachable ONLY via this explicit `reap` subcommand" and is "NEVER called from cmd_acquire/cmd_heartbeat/cmd_release/cmd_check". The second clause stays true and is kept; the first is replaced with the two call sites that now exist (`/refresh`'s explicit step and this per-cycle maintenance call), so the comment cannot drift against the code it sits above.
-- [ ] Add a case to `scripts/tests/test-orchestrate-cycle-plan.sh` asserting the reap call fires in a non-dry-run cycle, does NOT fire under `--dry-run`, and that a sweep that finds nothing produces no added cycle output.
-- [ ] Measure the sweep's wall-clock cost in this repository and record the figure in the phase's commit message; if it exceeds a cycle-noticeable budget, gate the call behind a cycle-count threshold rather than accepting it unconditionally.
+- [x] Add a best-effort `task-lock.sh reap` call to `orchestrate-cycle-plan.sh`'s section (a) non-dry-run block, co-sited with the existing `session-heartbeat`/`queue-heartbeat` calls (`scripts/orchestrate-cycle-plan.sh:1350-1358`), with the same `|| true` posture so a sweep failure can never take down the cycle. *(completed)*
+- [x] Filter the sweep's output to `reaped:` lines only, so the common no-op case adds no cycle noise while a real self-heal is visible to the operator; suppress stderr as the adjacent calls do. *(completed: also redirects the filtered output to stderr, never stdout — this script's stdout is a single JSON blob every consumer parses as such, and an interleaved plain-text line would corrupt that contract)*
+- [x] Correct `cmd_reap`'s own header comment (`scripts/task-lock.sh:1399-1415`), which currently states reap is "reachable ONLY via this explicit `reap` subcommand" and is "NEVER called from cmd_acquire/cmd_heartbeat/cmd_release/cmd_check". The second clause stays true and is kept; the first is replaced with the two call sites that now exist (`/refresh`'s explicit step and this per-cycle maintenance call), so the comment cannot drift against the code it sits above. *(completed)*
+- [x] Add a case to `scripts/tests/test-orchestrate-cycle-plan.sh` asserting the reap call fires in a non-dry-run cycle, does NOT fire under `--dry-run`, and that a sweep that finds nothing produces no added cycle output. *(completed: Group 41, Cases A/B/C — also asserts the reaped: line never leaks into stdout's JSON contract)*
+- [x] Measure the sweep's wall-clock cost in this repository and record the figure in the phase's commit message; if it exceeds a cycle-noticeable budget, gate the call behind a cycle-count threshold rather than accepting it unconditionally. *(completed: measured 0.045s real / 1 lock scanned against this repo's live specs/ tree via `task-lock.sh reap --dry-run` — far below any cycle-noticeable budget, so the call stays unconditional, no gating added)*
 
 **Timing**: 1 hour
 

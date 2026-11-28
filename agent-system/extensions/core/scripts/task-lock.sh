@@ -1583,18 +1583,22 @@ cmd_check() {
 # =====================================================================
 # reap [--dry-run]
 # =====================================================================
-# Explicit-invocation-only sweep of every task-number `.lock` directory under specs/
-# (including specs/archive/, depth 3) whose staleness exceeds TASK_LOCK_REAP_MIN. See
-# context/patterns/task-lock.md's Reap Contract section for the full threshold reasoning
-# and the correction to this feature's originating premise (no holder-declared staleness
-# field exists on holder.json; the reaper reads the same TASK_LOCK_STALE_MIN-derived
-# constant every other caller reads).
+# Sweep of every task-number `.lock` directory under specs/ (including specs/archive/,
+# depth 3) whose staleness exceeds TASK_LOCK_REAP_MIN. See context/patterns/task-lock.md's
+# Reap Contract section for the full threshold reasoning and the correction to this feature's
+# originating premise (no holder-declared staleness field exists on holder.json; the reaper
+# reads the same TASK_LOCK_STALE_MIN-derived constant every other caller reads).
 #
-# NEVER called from cmd_acquire/cmd_heartbeat/cmd_release/cmd_check -- reap is reachable
-# ONLY via this explicit `reap` subcommand. Deliberately does NOT call find_held_locks()
-# (its -mindepth 2 -maxdepth 2 cannot reach specs/archive/{NNN}_{slug}/.lock at depth 3);
-# find_held_locks() itself is left byte-identical, since an archived task has no active
-# file_scope to overlap with cmd_acquire's scan and widening it would add work and no
+# NEVER called from cmd_acquire/cmd_heartbeat/cmd_release/cmd_check. Reachable from TWO call
+# sites: this explicit `reap` subcommand (e.g. /refresh's own step), and a best-effort,
+# `|| true`/stderr-suppressed per-cycle call in orchestrate-cycle-plan.sh's section (a),
+# co-sited with that script's session-heartbeat/queue-heartbeat refreshes -- added so a
+# same-process orphaned lock (the defect this task's holder_is_live() helper, above, makes
+# overridable past TASK_LOCK_LIVENESS_BAND_MIN) self-heals within a single /orchestrate run
+# rather than sitting until an operator runs /refresh. Deliberately does NOT call
+# find_held_locks() (its -mindepth 2 -maxdepth 2 cannot reach specs/archive/{NNN}_{slug}/.lock
+# at depth 3); find_held_locks() itself is left byte-identical, since an archived task has no
+# active file_scope to overlap with cmd_acquire's scan and widening it would add work and no
 # signal.
 cmd_reap() {
   local dry_run=false

@@ -7099,6 +7099,128 @@ cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-statu
 chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 41: per-cycle `task-lock.sh reap` call (Phase 5 of the same-process-liveness-reap fix)
+# -- fires in a non-dry-run cycle (co-sited with section (a)'s session-heartbeat/queue-heartbeat
+# refreshes), is suppressed under --dry-run, and is silent (no stderr noise) on a no-op sweep.
+# Stubs orchestrate-build-dispatch.sh and update-task-status.sh (Group 4/5's own convention for
+# a LIVE fixture) so the one dispatched candidate below is a minimal, self-contained live cycle
+# -- the real task-lock.sh is this suite's unmodified collaborator throughout, per this file's
+# own header.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 41: per-cycle reap call -- non-dry-run fires, --dry-run suppressed, no-op silent"
+
+G41_ARGV_LOG="$WORKDIR/g41-build-dispatch-argv.log"
+: > "$G41_ARGV_LOG"
+cat > "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" <<EOF
+#!/usr/bin/env bash
+echo "\$*" >> "$G41_ARGV_LOG"
+proj_num="\$1"; phase="\$2"; shift 2
+seq=""
+while [ "\$#" -gt 0 ]; do
+  case "\$1" in
+    --seq) seq="\$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+dispatch_dir="$WORKDIR/g41-fake-dispatch"
+mkdir -p "\$dispatch_dir"
+dispatch_file="\$dispatch_dir/\${proj_num}-\${phase}.md"
+{ echo "## Identity"; echo ""; echo "- dispatch_seq: \${seq}"; } > "\$dispatch_file"
+jq -n -c --arg f "\$dispatch_file" '{dispatch_file: \$f, model: ""}'
+EOF
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cat > "$WORKDIR/.claude/scripts/update-task-status.sh" <<EOF
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4101, "project_name": "g41_simple_candidate", "task_type": "general", "status": "researched", "description": "Group 41: minimal live dispatch to exercise the per-cycle reap call", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+
+# ── Case A: a genuinely stale, reap-eligible orphaned lock (unrelated project #4199, far in the
+# past, no pid field at all -- holder_is_live() deterministically reports not-live for an
+# unresolvable pid, same as the pre-existing raw `kill -0` check always did for this exact
+# fixture shape) is removed by a single non-dry-run cycle, with a reaped: line on stderr only,
+# never stdout. ─────────────────────────────────────────────────────────────────────────────────
+mkdir -p "$WORKDIR/specs/4199_g41_orphan/.lock"
+cat > "$WORKDIR/specs/4199_g41_orphan/.lock/holder.json" <<'EOF'
+{"session_id": "G41_ORPHAN_SESSION", "task_number": 4199, "operation": "implement", "acquired_at": "2020-01-01T00:00:00Z", "heartbeat_at": "2020-01-01T00:00:00Z", "command": "test"}
+EOF
+
+run_sut --session g41a -- 4101
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Group 41 Case A: SUT exits 0"
+else
+  common_test_fail "Group 41 Case A: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+if [ ! -d "$WORKDIR/specs/4199_g41_orphan/.lock" ]; then
+  common_test_pass "Group 41 Case A: the orphaned lock at #4199 was reaped by the per-cycle call"
+else
+  common_test_fail "Group 41 Case A: the orphaned lock at specs/4199_g41_orphan/.lock survived a non-dry-run cycle"
+fi
+if [[ "$LAST_STDERR" == *"reaped:"* ]] && [[ "$LAST_STDERR" == *"4199"* ]]; then
+  common_test_pass "Group 41 Case A: a reaped: line naming #4199 appears on stderr"
+else
+  common_test_fail "Group 41 Case A: expected a reaped: line naming #4199 on stderr, got: $LAST_STDERR"
+fi
+if ! echo "$LAST_STDOUT" | grep -q "^reaped:"; then
+  common_test_pass "Group 41 Case A: stdout carries no raw reaped: line (the JSON contract is preserved)"
+else
+  common_test_fail "Group 41 Case A: a raw reaped: line leaked into stdout, corrupting the JSON contract: $LAST_STDOUT"
+fi
+if echo "$LAST_STDOUT" | jq -e . >/dev/null 2>&1; then
+  common_test_pass "Group 41 Case A: stdout is still valid, parseable JSON"
+else
+  common_test_fail "Group 41 Case A: stdout is not valid JSON: $LAST_STDOUT"
+fi
+
+# ── Case B: the SAME orphaned-lock fixture shape at #4198, but --dry-run -- the reap call never
+# fires, so the lock survives and no reaped: line appears. ────────────────────────────────────
+mkdir -p "$WORKDIR/specs/4198_g41_orphan_dry/.lock"
+cat > "$WORKDIR/specs/4198_g41_orphan_dry/.lock/holder.json" <<'EOF'
+{"session_id": "G41_ORPHAN_DRY_SESSION", "task_number": 4198, "operation": "implement", "acquired_at": "2020-01-01T00:00:00Z", "heartbeat_at": "2020-01-01T00:00:00Z", "command": "test"}
+EOF
+
+run_sut --session g41b --dry-run -- 4101
+
+if [ -d "$WORKDIR/specs/4198_g41_orphan_dry/.lock" ]; then
+  common_test_pass "Group 41 Case B: --dry-run never calls reap -- the orphaned lock at #4198 survives"
+else
+  common_test_fail "Group 41 Case B: the orphaned lock at specs/4198_g41_orphan_dry/.lock was unexpectedly removed under --dry-run"
+fi
+if [[ "$LAST_STDERR" != *"reaped:"* ]]; then
+  common_test_pass "Group 41 Case B: no reaped: line on stderr under --dry-run"
+else
+  common_test_fail "Group 41 Case B: unexpected reaped: line on stderr under --dry-run: $LAST_STDERR"
+fi
+rm -rf "$WORKDIR/specs/4198_g41_orphan_dry"
+
+# ── Case C: a non-dry-run cycle with nothing stale enough to reap produces no reaped: line at
+# all -- the common no-op case adds no cycle noise. ────────────────────────────────────────────
+reset_lock_dirs
+run_sut --session g41c -- 4101
+if [[ "$LAST_STDERR" != *"reaped:"* ]]; then
+  common_test_pass "Group 41 Case C: a no-op sweep (nothing stale) produces no reaped: line on stderr"
+else
+  common_test_fail "Group 41 Case C: unexpected reaped: line on a no-op sweep: $LAST_STDERR"
+fi
+
+# Group-scoped teardown: restore the REAL orchestrate-build-dispatch.sh and update-task-status.sh
+# (this is currently the last group, but kept for symmetry with Group 40's own discipline so any
+# group appended after this one is unaffected by this group's stub).
+cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then
