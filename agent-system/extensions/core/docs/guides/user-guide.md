@@ -499,16 +499,24 @@ does not push or open a PR itself -- only `/slice`, invoked directly by the user
 
 Each invocation gets a fresh, per-run work-cycle budget -- `cycle_count` resets to 0 at the
 start of every `/orchestrate` call and is never cumulative across runs:
-- **Single or multi-task batch**: `MAX_CYCLES_MT = min(task_count * 5, 25)`.
-- **Under `--hard`**: the budget is multiplied roughly 2.6x (`MAX_CYCLES` x 2.6 ~= 13 for a
-  single task).
+- **Single or multi-task batch**: the budget is one shared pool, `task_count * PER_TASK_CYCLES`
+  with no clamp, and the eligibility gate tests the SUM of every batched task's own cycle counts
+  against that one pool -- never a single task's own count against its own slice. A single-task
+  invocation is the batch-of-one case where the two readings coincide. Batch width is a separate,
+  already-capped quantity (`MAX_TASKS=8`, above) -- it is not what bounds the pool arithmetic
+  here. See `orchestrate-state-machine.md`'s "MAX_CYCLES Enforcement" section for the canonical
+  names.
+- **Under `--hard`**: `PER_TASK_CYCLES = 13`, applied per contributing task before the pool is
+  summed (not a multiplier on a finished single-task budget; for a single task this is 13 vs. 5
+  base, roughly 2.6x, but that ratio is a side effect, not the rule).
 - **Infra-failure cap**: up to `MAX_INFRA_FAILURES = 3` corroborated Agent-tool transport/API
   failures per task are tolerated (charged separately from the work-cycle budget) before that
   task falls back to `failed`.
 
-**On reaching the cap**: the task is left `[PARTIAL]`. Re-invoke `/orchestrate N` (a fresh run,
-hence a fresh budget) to continue -- there is no override flag to continue past an exhausted
-per-run budget.
+**On reaching the cap**: the task is left `[PARTIAL]`. The exhaustion belongs to the shared pool,
+not necessarily to this one task's own spending -- a sibling's cycles can be what reached the
+bound. Re-invoke `/orchestrate N` (a fresh run, hence a fresh budget) to continue -- there is no
+override flag to continue past an exhausted per-run budget.
 
 #### Resumption
 

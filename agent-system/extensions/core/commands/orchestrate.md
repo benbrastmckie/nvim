@@ -355,7 +355,9 @@ Defects Detected" above. Template: `orchestrate-batch-results-template.md`.
   status and logs the error; the durable per-task loop guard is preserved for resume.
 - **Postflight failure**: `orchestrate-cycle-postflight.sh` warns and continues with whatever
   artifacts are available, rather than blocking the batch.
-- **MAX_CYCLES Reached**: report status, provide `/orchestrate {N}` resume instruction
+- **MAX_CYCLES Reached**: the shared batch-wide cycle pool (never a single task's own count
+  alone) is exhausted -- see `orchestrate-state-machine.md`'s "MAX_CYCLES Enforcement" section
+  for the canonical names; report status, provide `/orchestrate {N}` resume instruction
 - **MAX_INFRA_FAILURES Reached**: report a connectivity problem distinct from work-budget
   exhaustion (`cycle_count` unaffected), provide `/orchestrate {N}` resume once connectivity is
   confirmed

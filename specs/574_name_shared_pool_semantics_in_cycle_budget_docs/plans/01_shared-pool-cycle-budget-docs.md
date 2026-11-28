@@ -258,29 +258,29 @@ covers this markdown-only edit, which has no compile or elaboration surface.
 
 ---
 
-### Phase 2: User-Facing Surfaces [IN PROGRESS]
+### Phase 2: User-Facing Surfaces [COMPLETED]
 
 **Goal**: Make `docs/guides/user-guide.md`'s Cycle Budgets subsection and
 `commands/orchestrate.md`'s termination list state the pool model, the unclamped formula, and the
 `--hard` per-task value, pointing at Phase 1's canonical-names anchor.
 
 **Tasks**:
-- [ ] Re-read `docs/guides/user-guide.md` lines 496-515 and `commands/orchestrate.md` lines
-      245-265 and 350-365 immediately before editing.
-- [ ] Replace `user-guide.md`'s `MAX_CYCLES_MT = min(task_count * 5, 25)` bullet (line 502) with
+- [x] Re-read `docs/guides/user-guide.md` lines 496-515 and `commands/orchestrate.md` lines
+      245-265 and 350-365 immediately before editing. *(completed)*
+- [x] Replace `user-guide.md`'s `MAX_CYCLES_MT = min(task_count * 5, 25)` bullet (line 502) with
       the unclamped pool statement: the budget is one shared pool, `task_count * PER_TASK_CYCLES`
       with no clamp, and the gate tests the sum of every batched task's cycle counts against it;
       note that batch width is separately capped at `MAX_TASKS=8` (this file already states that
-      cap at line 382 — cite it rather than restating the mechanism).
-- [ ] Replace the `--hard` bullet (line 503) with `PER_TASK_CYCLES` = 13 under `--hard`, applied
-      per contributing task before the pool is summed.
-- [ ] Correct the "On reaching the cap" prose (line 509) so a reader sees that siblings' spending
+      cap at line 382 — cite it rather than restating the mechanism). *(completed)*
+- [x] Replace the `--hard` bullet (line 503) with `PER_TASK_CYCLES` = 13 under `--hard`, applied
+      per contributing task before the pool is summed. *(completed)*
+- [x] Correct the "On reaching the cap" prose (line 509) so a reader sees that siblings' spending
       is what can reach the cap, and that a single-task run is the batch-of-one case where the
-      per-task and pool readings coincide.
-- [ ] Correct `commands/orchestrate.md`'s MAX_CYCLES Reached termination entry (line 358) to name
-      the pool as what was exhausted, keeping the `/orchestrate {N}` resume instruction.
-- [ ] Point both files at `orchestrate-state-machine.md`'s MAX_CYCLES Enforcement section for the
-      canonical names, by section name.
+      per-task and pool readings coincide. *(completed)*
+- [x] Correct `commands/orchestrate.md`'s MAX_CYCLES Reached termination entry (line 358) to name
+      the pool as what was exhausted, keeping the `/orchestrate {N}` resume instruction. *(completed)*
+- [x] Point both files at `orchestrate-state-machine.md`'s MAX_CYCLES Enforcement section for the
+      canonical names, by section name. *(completed)*
 
 **Timing**: 0.5 hours
 
