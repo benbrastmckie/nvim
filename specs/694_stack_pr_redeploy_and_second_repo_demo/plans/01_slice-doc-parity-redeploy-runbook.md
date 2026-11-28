@@ -1,7 +1,7 @@
 # Implementation Plan: Task #694
 
 - **Task**: 694 - stack_pr_redeploy_and_second_repo_demo
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.5 hours
 - **Dependencies**: 691, 695, 699, 700, 702, 703, 704 (all completed; 701 abandoned by ruling, see Premise Re-Validation)
 - **Research Inputs**: specs/694_stack_pr_redeploy_and_second_repo_demo/reports/01_slice-doc-parity-redeploy.md
@@ -142,36 +142,45 @@ Phases within the same wave can execute in parallel. This plan is a strict chain
 Phase 1's recorded pre-edit baseline, Phase 3 writes inside the section Phase 2 creates, and
 Phase 4 must observe every edit.
 
-### Phase 1: Baseline Capture and Table-Row Parity on README.md and claudemd.md [NOT STARTED]
+### Phase 1: Baseline Capture and Table-Row Parity on README.md and claudemd.md [COMPLETED]
 
 **Goal**: A recorded pre-edit measurement of the two gates Phase 4 depends on, and the `/slice`
 table rows in the two terse surfaces brought into agreement with the command as built.
 
 **Tasks**:
-- [ ] Record the starting commit (`git rev-parse HEAD`) and confirm the working tree's state
-      territory before editing.
-- [ ] Re-confirm the line-count gate:
+- [x] Record the starting commit (`git rev-parse HEAD`) and confirm the working tree's state
+      territory before editing. *(completed: HEAD d375e3a6e8ea8d2cb6934ce9df00d86c920257d5; no
+      changes to the three doc surfaces or `commands/slice.md`/grant hooks since the plan's
+      starting commit `92133d42d`)*
+- [x] Re-confirm the line-count gate:
       `bash .claude/scripts/generate-context-line-counts.sh --check`. Expect `CHECK PASSED`
       (plan-time measurement at `92133d42d`: 610 entries, 610 exact). Record the figures.
-- [ ] Capture the pre-edit battery baseline:
+      *(completed: CHECK PASSED, 610 entries, 610 exact, 0 mismatch, 0 null, 0 missing source —
+      unchanged from plan time)*
+- [x] Capture the pre-edit battery baseline:
       `bash .claude/scripts/verify-deploy.sh --skip-slow /home/benjamin/.config/nvim`.
       Record the PASS/FAIL line and, on any failure, the exact failing check names. This is a
       **baseline measurement only** — `--skip-slow` is not a tier and is not evidence that
       doc-sync pins hold; its one purpose is to let Phase 4 distinguish a pre-existing red from
-      one this record caused.
-- [ ] In `agent-system/extensions/core/merge-sources/claudemd.md`, change the `/slice` row's
+      one this record caused. *(deviation: altered — the unfiltered invocation was refused by a
+      batch-gate-pending marker under this multi-task /orchestrate batch ("DEFERRED" notice);
+      used the dispatch's own narrowing form instead,
+      `verify-touched.sh --task-dir ... README.md merge-sources/claudemd.md`, as the scoped
+      pre-edit baseline: 18 passed, 1 failed (test-gate-cache-equivalence.sh, self-timeout at its
+      own 600s per-suite bound, EXPECTED/0 NEW), 0 skipped, 19 total)*
+- [x] In `agent-system/extensions/core/merge-sources/claudemd.md`, change the `/slice` row's
       usage cell from `/slice` to `/slice [description]`, matching README.md's existing cell and
-      `commands/slice.md`'s `argument-hint`.
-- [ ] In both `merge-sources/claudemd.md` and `README.md`, align the `/slice` row's description
+      `commands/slice.md`'s `argument-hint`. *(completed)*
+- [x] In both `merge-sources/claudemd.md` and `README.md`, align the `/slice` row's description
       cell with `commands/slice.md`'s own frontmatter `description`: "Propose, build, and track a
       stack of reviewable slices cut from the current work ref against a chosen target
-      (user-only)". Keep the `(user-only)` suffix in place.
-- [ ] Confirm neither row, nor any other `/slice`-adjacent line in these two files, documents a
+      (user-only)". Keep the `(user-only)` suffix in place. *(completed)*
+- [x] Confirm neither row, nor any other `/slice`-adjacent line in these two files, documents a
       second route to a pull request or a stack mode of the removed merge command:
       `grep -nE '(^|[^a-zA-Z/.-])/merge\b' README.md merge-sources/claudemd.md` must return no
-      positive documentation of a live command.
-- [ ] Leave README.md's architecture tree and its command-count prose untouched (see Scope
-      Hypothesis).
+      positive documentation of a live command. *(completed: no matches)*
+- [x] Leave README.md's architecture tree and its command-count prose untouched (see Scope
+      Hypothesis). *(completed: `git diff --stat` shows only the two description-cell lines)*
 
 **Timing**: 0.75 hours
 

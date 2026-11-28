@@ -1,22 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/694_stack_pr_redeploy_and_second_repo_demo/plans/01_slice-doc-parity-redeploy-runbook.md",
-      "summary": "Four-phase plan: /slice doc parity on README.md and claudemd.md, a /slice section plus operator runbook in docs/guides/user-guide.md, then redeploy and line-count reconciliation; acceptance left open for the operator's second-repository demo."
-    }
-  ],
-  "memory_candidates": [],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1795856126_4a201d_694",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 3.5,
-    "dependency_waves": 4
+    "session_id": "sess_1795856126_4a201d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "next_steps": "Run /orchestrate 694 to execute the plan",
-  "dispatch_seq": 14
+  "dispatch_seq": 15
 }
