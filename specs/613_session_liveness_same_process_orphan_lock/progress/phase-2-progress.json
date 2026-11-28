@@ -1,0 +1,56 @@
+{
+  "phase": 2,
+  "phase_name": "Adopt the Tight Band at the Three Registry-Consulting Sites",
+  "started_at": "2026-11-28T04:00:00Z",
+  "last_updated": "2026-11-28T04:30:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Pass TASK_LOCK_LIVENESS_BAND_MIN at cmd_check's held-live branch and cmd_acquire's overlap escalation",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 2,
+      "description": "Add opt-in --liveness-band-min flag to cmd_session_list",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 3,
+      "description": "Route cmd_acquire's session-registry contention pass through the banded session-list",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 4,
+      "description": "Extend held-live output line with the applied band",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 5,
+      "description": "Add incident-reproduction and mirror-image cases to test-task-lock-liveness.sh",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/tests/test-task-lock-liveness.sh"]
+    },
+    {
+      "id": 6,
+      "description": "Unplanned: fix test-reconcile-demote-stranded.sh fixture ages broken by the band tightening",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/tests/test-reconcile-demote-stranded.sh"]
+    }
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "deviations": [
+    {
+      "task_id": "2.6",
+      "description": "Fix test-reconcile-demote-stranded.sh Cases 4/6 fixture ages (120 -> 50 minutes)",
+      "type": "altered",
+      "reason": "The 120-minute same-pid fixture previously relied on the OLD 240min default to reach held-live and exercise the dispatch-strand-probe.sh consultation path; under the new 60min band it now correctly resolves to held-stale, bypassing that path entirely. Not a code defect -- the fix working as intended -- but it desynced the fixture from the new threshold.",
+      "annotation": "*(deviation: altered -- fixture age changed from 120 to 50 minutes, not in original task list)*"
+    }
+  ],
+  "handoff_count": 0
+}

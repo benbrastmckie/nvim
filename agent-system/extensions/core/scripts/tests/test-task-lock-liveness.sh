@@ -300,6 +300,115 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════
+# Case 8: incident reproduction -- a registry entry whose pid is the test process's own $$ and
+# whose heartbeat_at is 90 minutes old (inside the 240min registry default, OUTSIDE the new
+# 60min TASK_LOCK_LIVENESS_BAND_MIN) must now yield held-stale from `check`, exit 2.
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 8: tight-band same-pid, 90min (outside 60, inside 240) -> held-stale, exit 2 ==="
+jq '.active_projects += [{"project_number": 820, "project_name": "tight_band_check_case", "status": "implementing", "task_type": "general"}]' \
+  "$TMPROOT/specs/state.json" > "$TMPROOT/specs/state.json.tmp" && mv "$TMPROOT/specs/state.json.tmp" "$TMPROOT/specs/state.json"
+LOCK_DIR_8="$TMPROOT/specs/820_tight_band_check_case/.lock"
+write_holder_fixture "$LOCK_DIR_8" 820 "sess_case8" 90
+write_session_fixture "$SESSIONS_DIR" "sess_case8" "$OWN_PID" "[820]" "[]" 90
+
+out8=$("$TL" check 820 2>&1); rc8=$?
+if [ "$rc8" -eq 2 ] && [[ "$out8" == held-stale* ]] && [[ "$out8" != *"liveness_reason"* ]]; then
+  common_test_pass "(8) a 90min-stale same-pid session falls to held-stale/exit 2 under the tight liveness band"
+else
+  common_test_fail "(8) expected held-stale/exit 2, got exit=$rc8 out=[$out8]"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
+# Case 9: the SAME 90min same-pid fixture against cmd_acquire's cross-task overlap escalation
+# (held-lock pass, decoupled task_numbers/file_scope per the Case 6/7 isolation technique) --
+# must now WARN-and-proceed (exit 0), never ABORT.
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 9: tight-band same-pid overlap escalation -> WARN-and-proceed, exit 0 ==="
+jq '.active_projects += [
+  {"project_number": 821, "project_name": "tight_band_foreign_task", "status": "implementing", "task_type": "general", "file_scope": ["specs/shared/c.md"]},
+  {"project_number": 822, "project_name": "tight_band_acquirer", "status": "implementing", "task_type": "general", "file_scope": ["specs/shared/c.md"]}
+]' "$TMPROOT/specs/state.json" > "$TMPROOT/specs/state.json.tmp" && mv "$TMPROOT/specs/state.json.tmp" "$TMPROOT/specs/state.json"
+
+LOCK_DIR_9="$TMPROOT/specs/821_tight_band_foreign_task/.lock"
+write_holder_fixture "$LOCK_DIR_9" 821 "sess_case9_foreign" 90
+write_session_fixture "$SESSIONS_DIR" "sess_case9_foreign" "$OWN_PID" "[999]" "[]" 90
+
+acquire_out9=$("$TL" acquire 822 implement "sess_case9_acquirer" "/revise 822" 2>&1); rc9=$?
+if [ "$rc9" -eq 0 ]; then
+  common_test_pass "(9a) cmd_acquire WARNs-and-proceeds (exit 0) against a 90min-stale same-pid foreign session"
+else
+  common_test_fail "(9a) expected exit 0 (warn-and-proceed), got $rc9: $acquire_out9"
+fi
+if [[ "$acquire_out9" == *"WARN:"* ]] && [[ "$acquire_out9" != *"liveness_reason=pid-alive"* ]]; then
+  common_test_pass "(9b) proceed message is the plain WARN text, no liveness_reason=pid-alive"
+else
+  common_test_fail "(9b) expected plain WARN text without liveness_reason=pid-alive, got: $acquire_out9"
+fi
+if [ -d "$TMPROOT/specs/822_tight_band_acquirer/.lock" ]; then
+  common_test_pass "(9c) the acquiring holder's own lock WAS created (proceed, not aborted)"
+else
+  common_test_fail "(9c) expected project 822's lock to be created on proceed, but it was not"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
+# Case 10: the session-registry CONTENTION pass specifically (no held .lock dir at all -- just a
+# registered session whose own file_scope overlaps the acquiring task's) -- the SAME 90min
+# same-pid fixture must now NOT produce a session_contention() hit.
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 10: tight-band same-pid session-registry contention pass -> no hit, exit 0 ==="
+jq '.active_projects += [
+  {"project_number": 823, "project_name": "tight_band_contention_covered", "status": "implementing", "task_type": "general", "file_scope": ["specs/shared/d.md"]},
+  {"project_number": 824, "project_name": "tight_band_contention_acquirer", "status": "implementing", "task_type": "general", "file_scope": ["specs/shared/d.md"]}
+]' "$TMPROOT/specs/state.json" > "$TMPROOT/specs/state.json.tmp" && mv "$TMPROOT/specs/state.json.tmp" "$TMPROOT/specs/state.json"
+write_session_fixture "$SESSIONS_DIR" "sess_case10_covering" "$OWN_PID" "[823]" '["specs/shared/d.md"]' 90
+
+acquire_out10=$("$TL" acquire 824 implement "sess_case10_acquirer" "/revise 824" 2>&1); rc10=$?
+if [ "$rc10" -eq 0 ]; then
+  common_test_pass "(10a) cmd_acquire succeeds (exit 0) against a 90min-stale same-pid covering session (no held lock at all)"
+else
+  common_test_fail "(10a) expected exit 0, got $rc10: $acquire_out10"
+fi
+if [[ "$acquire_out10" != *"registered session"* ]]; then
+  common_test_pass "(10b) no session-registry contention ABORT text was emitted"
+else
+  common_test_fail "(10b) unexpected session-registry contention ABORT: $acquire_out10"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
+# Case 11 (mirror of 8/9/10): the SAME fixture shape at 45 minutes (inside BOTH the 60min tight
+# band and the 240min registry default) must still yield held-live and still ABORT -- the fix
+# must not strip protection from a recently-heartbeating session.
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 11: mirror at 45min (inside both bands) -> held-live/ABORT unchanged ==="
+jq '.active_projects += [{"project_number": 825, "project_name": "mirror_check_case", "status": "implementing", "task_type": "general"}]' \
+  "$TMPROOT/specs/state.json" > "$TMPROOT/specs/state.json.tmp" && mv "$TMPROOT/specs/state.json.tmp" "$TMPROOT/specs/state.json"
+LOCK_DIR_11="$TMPROOT/specs/825_mirror_check_case/.lock"
+write_holder_fixture "$LOCK_DIR_11" 825 "sess_case11" 45
+write_session_fixture "$SESSIONS_DIR" "sess_case11" "$OWN_PID" "[825]" "[]" 45
+
+out11=$("$TL" check 825 2>&1); rc11=$?
+if [ "$rc11" -eq 1 ] && [[ "$out11" == held-live* ]] && [[ "$out11" == *"liveness_reason=pid-alive"* ]]; then
+  common_test_pass "(11a) a 45min-stale same-pid session still reports held-live/exit 1 (inside the tight band)"
+else
+  common_test_fail "(11a) expected held-live/exit 1, got exit=$rc11 out=[$out11]"
+fi
+
+jq '.active_projects += [
+  {"project_number": 826, "project_name": "mirror_foreign_task", "status": "implementing", "task_type": "general", "file_scope": ["specs/shared/e.md"]},
+  {"project_number": 827, "project_name": "mirror_acquirer", "status": "implementing", "task_type": "general", "file_scope": ["specs/shared/e.md"]}
+]' "$TMPROOT/specs/state.json" > "$TMPROOT/specs/state.json.tmp" && mv "$TMPROOT/specs/state.json.tmp" "$TMPROOT/specs/state.json"
+LOCK_DIR_11B="$TMPROOT/specs/826_mirror_foreign_task/.lock"
+write_holder_fixture "$LOCK_DIR_11B" 826 "sess_case11b_foreign" 45
+write_session_fixture "$SESSIONS_DIR" "sess_case11b_foreign" "$OWN_PID" "[999]" "[]" 45
+
+acquire_out11b=$("$TL" acquire 827 implement "sess_case11b_acquirer" "/revise 827" 2>&1); rc11b=$?
+if [ "$rc11b" -eq 1 ] && [[ "$acquire_out11b" == *"ABORT:"* ]] && [[ "$acquire_out11b" == *"liveness_reason=pid-alive"* ]]; then
+  common_test_pass "(11b) a 45min-stale same-pid foreign session still ABORTs the overlap escalation (inside the tight band)"
+else
+  common_test_fail "(11b) expected ABORT/exit 1 with liveness_reason=pid-alive, got exit=$rc11b out=[$acquire_out11b]"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 [ "$FAILED" -eq 0 ] && exit 0 || exit 1

@@ -239,7 +239,7 @@ because none of them passes it yet.
 
 ---
 
-### Phase 2: Adopt the Tight Band at the Three Registry-Consulting Sites [NOT STARTED]
+### Phase 2: Adopt the Tight Band at the Three Registry-Consulting Sites [COMPLETED]
 
 **Goal**: `cmd_check`'s `held-live`, `cmd_acquire`'s cross-task overlap escalation, and
 `cmd_acquire`'s session-registry contention pass all evaluate liveness against
@@ -247,12 +247,13 @@ because none of them passes it yet.
 `orchestrate-batch-admit.sh` stay on 240.
 
 **Tasks**:
-- [ ] Pass `TASK_LOCK_LIVENESS_BAND_MIN` as `session_liveness()`'s second argument at `cmd_check`'s `held-live` branch (`scripts/task-lock.sh:1386`) and at `cmd_acquire`'s cross-task overlap escalation (`scripts/task-lock.sh:1079`).
-- [ ] Add an opt-in `--liveness-band-min N` flag to `cmd_session_list`, forwarded to its per-entry `session_liveness()` call and therefore to the `live` flag it derives; the no-flag invocation stays byte-identical, so `orchestrate-batch-admit.sh:737` and both existing test suites are unaffected.
-- [ ] Have `cmd_acquire`'s session-registry contention pass call `cmd_session_list --liveness-band-min "$TASK_LOCK_LIVENESS_BAND_MIN"` (`scripts/task-lock.sh:1104`) so `session_contention()`'s liveness exclusion sees the same band the held-lock pass now uses. `session_contention()` itself and `scripts/lib/file-scope-overlap.sh` are NOT edited — the band enters through its `$sessions` input.
-- [ ] Extend the `held-live` output line's existing appended-field convention with the band actually applied, so an operator can tell which threshold produced the verdict.
-- [ ] Add cases to `scripts/tests/test-task-lock-liveness.sh` reproducing the reported incident: a registry entry whose pid is the test process's own `$$` (the same fixture technique that suite's header at lines 16-19 already documents) and whose `heartbeat_at` is 90 minutes old — inside 240, outside 60 — must now yield `held-stale` from `check`, must NOT escalate the cross-task overlap pass to ABORT, and must not produce a `session_contention()` hit.
-- [ ] Add the mirror-image case: the same fixture at 45 minutes (inside both 60 and 240) still yields `held-live` and still ABORTs, so the fix does not strip protection from a recently-heartbeating session.
+- [x] Pass `TASK_LOCK_LIVENESS_BAND_MIN` as `session_liveness()`'s second argument at `cmd_check`'s `held-live` branch (`scripts/task-lock.sh:1386`) and at `cmd_acquire`'s cross-task overlap escalation (`scripts/task-lock.sh:1079`). *(completed)*
+- [x] Add an opt-in `--liveness-band-min N` flag to `cmd_session_list`, forwarded to its per-entry `session_liveness()` call and therefore to the `live` flag it derives; the no-flag invocation stays byte-identical, so `orchestrate-batch-admit.sh:737` and both existing test suites are unaffected. *(completed)*
+- [x] Have `cmd_acquire`'s session-registry contention pass call `cmd_session_list --liveness-band-min "$TASK_LOCK_LIVENESS_BAND_MIN"` (`scripts/task-lock.sh:1104`) so `session_contention()`'s liveness exclusion sees the same band the held-lock pass now uses. `session_contention()` itself and `scripts/lib/file-scope-overlap.sh` are NOT edited — the band enters through its `$sessions` input. *(completed)*
+- [x] Extend the `held-live` output line's existing appended-field convention with the band actually applied, so an operator can tell which threshold produced the verdict. *(completed: appended `liveness_band_min=$TASK_LOCK_LIVENESS_BAND_MIN`)*
+- [x] Add cases to `scripts/tests/test-task-lock-liveness.sh` reproducing the reported incident: a registry entry whose pid is the test process's own `$$` (the same fixture technique that suite's header at lines 16-19 already documents) and whose `heartbeat_at` is 90 minutes old — inside 240, outside 60 — must now yield `held-stale` from `check`, must NOT escalate the cross-task overlap pass to ABORT, and must not produce a `session_contention()` hit. *(completed: Cases 8/9/10)*
+- [x] Add the mirror-image case: the same fixture at 45 minutes (inside both 60 and 240) still yields `held-live` and still ABORTs, so the fix does not strip protection from a recently-heartbeating session. *(completed: Case 11)*
+- [x] *(deviation: added, not in original task list)* Fixed an unplanned regression surfaced by this phase's own band tightening: `scripts/tests/test-reconcile-demote-stranded.sh` Cases 4/6 used a 120-minute same-pid fixture to exercise the held-live+probe path, which the new 60-minute band now correctly resolves to held-stale (bypassing the probe). Changed those fixture ages to 50 minutes so the suite keeps exercising the path it exists to test. See issues.jsonl for the full record.
 
 **Timing**: 1.5 hours
 

@@ -1096,7 +1096,7 @@ cmd_acquire() {
           overlap_entry_file="$(session_registry_dir "false")/${other_session}.json"
           if [ -f "$overlap_entry_file" ]; then
             local overlap_liveness_out
-            overlap_liveness_out=$(session_liveness "$overlap_entry_file")
+            overlap_liveness_out=$(session_liveness "$overlap_entry_file" "$TASK_LOCK_LIVENESS_BAND_MIN")
             overlap_liveness_reason="${overlap_liveness_out#* }"
           fi
         fi
@@ -1121,7 +1121,7 @@ cmd_acquire() {
     # Read-only: cmd_session_list and STATE_FILE are only ever read here, the session registry is
     # never mutated -- exactly like the held-lock pass never mutates a foreign lock.
     local sessions_json all_json sess_hit
-    sessions_json=$(cmd_session_list | jq -s -c '.' 2>/dev/null) || true
+    sessions_json=$(cmd_session_list --liveness-band-min "$TASK_LOCK_LIVENESS_BAND_MIN" | jq -s -c '.' 2>/dev/null) || true
     [ -z "$sessions_json" ] && sessions_json='[]' || true
     all_json=$(jq -c '.active_projects // []' "$STATE_FILE" 2>/dev/null) || true
     [ -z "$all_json" ] && all_json='[]' || true
@@ -1403,10 +1403,10 @@ cmd_check() {
     local session_entry_file session_liveness_out session_liveness_reason
     session_entry_file="$(session_registry_dir "false")/${holder_session}.json"
     if [ -f "$session_entry_file" ]; then
-      session_liveness_out=$(session_liveness "$session_entry_file")
+      session_liveness_out=$(session_liveness "$session_entry_file" "$TASK_LOCK_LIVENESS_BAND_MIN")
       session_liveness_reason="${session_liveness_out#* }"
       if [ "$session_liveness_reason" = "pid-alive" ]; then
-        echo "held-live session=$holder_session heartbeat_age_min=$age threshold_min=$TASK_LOCK_STALE_MIN never_heartbeated=$never_hb liveness_reason=pid-alive"
+        echo "held-live session=$holder_session heartbeat_age_min=$age threshold_min=$TASK_LOCK_STALE_MIN never_heartbeated=$never_hb liveness_reason=pid-alive liveness_band_min=$TASK_LOCK_LIVENESS_BAND_MIN"
         return 1
       fi
     fi
@@ -2273,11 +2273,27 @@ cmd_session_reap() {
 # unconfirmable session as gone. A corrupt/unparseable entry is emitted with liveness_reason:
 # "corrupt", live: true, and an empty file_scope/task_numbers (nothing can be safely read from
 # it) -- never silently dropped from the stream.
+#
+# --liveness-band-min N (optional, opt-in): forwards N as session_liveness()'s band_min argument
+# instead of the default SESSION_REGISTRY_REAP_MIN. The no-flag invocation is byte-identical to
+# before this flag existed -- orchestrate-batch-admit.sh's own session-list call and every
+# existing test stay on the default 240-minute band (see
+# TASK_LOCK_LIVENESS_BAND_MIN's own comment for why a task-lock consumer wants a tighter band).
+# Today's only caller of this flag is cmd_acquire's session-registry contention pass, below.
 cmd_session_list() {
-  if [ "$#" -gt 0 ]; then
-    echo "Usage: $0 session-list" >&2
-    return 2
-  fi
+  local liveness_band_min=""
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --liveness-band-min)
+        liveness_band_min="${2:-}"
+        shift 2
+        ;;
+      *)
+        echo "Usage: $0 session-list [--liveness-band-min N]" >&2
+        return 2
+        ;;
+    esac
+  done
 
   local sessions_dir
   sessions_dir=$(session_registry_dir "false")
@@ -2288,7 +2304,7 @@ cmd_session_list() {
       [ -e "$f" ] || continue
 
       local live_out age liveness live_flag
-      live_out=$(session_liveness "$f")
+      live_out=$(session_liveness "$f" "$liveness_band_min")
       age="${live_out%% *}"
       liveness="${live_out#* }"
       case "$liveness" in
