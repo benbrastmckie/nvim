@@ -502,25 +502,35 @@ plus the gate 3,4 subset covers it.
 
 ---
 
-### Phase 5: Redeploy and close [NOT STARTED]
+### Phase 5: Redeploy and close [COMPLETED]
 
 **Goal**: the deployed `.claude/` tree carries this work, and the whole change is verified at the
 scope this dispatch owns.
 
 **Tasks**:
-- [ ] Re-read nothing new; confirm Phases 1-4 are committed and the working tree holds no
-  uncommitted hunks belonging to this task.
-- [ ] Redeploy with the bounded-wait idiom
+- [x] Re-read nothing new; confirm Phases 1-4 are committed and the working tree holds no
+  uncommitted hunks belonging to this task. *(completed: git status --porcelain -- agent-system/
+  specs/736_.../ showed only the sibling task 744's own orchestrate-cycle-plan.sh dirty, none of
+  this task's)*
+- [x] Redeploy with the bounded-wait idiom
   (`context/patterns/external-process-wait.md` Rule 1): `timeout 540 bash
   .claude/scripts/deploy-headless.sh`, with the Bash tool's own timeout set to 600000.
-- [ ] Confirm all five edited source-store files are byte-identical to their deployed `.claude/`
-  counterparts afterward (`md5sum` per pair).
-- [ ] Re-run the subject suite in its ordinary deployed mode, with no
-  `CORE_TEST_SUBJECT_MODE` override, so the deployed copy itself is exercised.
-- [ ] Run the scoped touched-path check over this task's own five source-store paths and record
-  its verdict.
-- [ ] Record in the phase's own verification notes that the complete gate set is deferred to the
+  *(completed: deploy landed; deploy-headless.sh's own bundled fast-gate battery reported
+  RESULT=landed_verify_red due to a pre-existing, repo-wide gate 24
+  (lint-dead-command-recommendations.sh, 99 violations across 30 files) unrelated to any of
+  this task's five files -- recorded via issue-record.sh; see Carried Non-Blocking Findings
+  below)*
+- [x] Confirm all five edited source-store files are byte-identical to their deployed `.claude/`
+  counterparts afterward (`md5sum` per pair). *(completed: all five pairs byte-identical)*
+- [x] Re-run the subject suite in its ordinary deployed mode, with no
+  `CORE_TEST_SUBJECT_MODE` override, so the deployed copy itself is exercised. *(completed: 1
+  passed, 0 failed)*
+- [x] Run the scoped touched-path check over this task's own five source-store paths and record
+  its verdict. *(completed: 101 passed, 0 failed, 1 owed, 1 no-suite-by-class, across all 5
+  paths)*
+- [x] Record in the phase's own verification notes that the complete gate set is deferred to the
   orchestration close (`context/contracts/batch-gate-stage.md`), not independently run here.
+  *(completed: see note below)*
 
 **Timing**: 0.5 hours
 
@@ -551,26 +561,29 @@ before redeploying.
 
 Each of the three defects has its own regression case, as the dispatch requires:
 
-- [ ] **Defect 1** — a stacked slice's derived base is its unmerged dependency, not the target:
+- [x] **Defect 1** — a stacked slice's derived base is its unmerged dependency, not the target:
   pinned by the `base_slice` assertions added to the existing single-dependency build case
   (Phase 1) and by the linear-chain case asserting `base_slice=b` (Phases 1 and 2). The forge
   arms themselves are markdown and are verified by Phase 3's grep and diff read-through, not by
   the suite — which is why D1 puts the derivation in the script, where it IS testable.
-- [ ] **Defect 2** — a built slice whose own declared paths drifted on the work ref reports
+  *(completed)*
+- [x] **Defect 2** — a built slice whose own declared paths drifted on the work ref reports
   drift: pinned by Phase 2's new own-path-drift case (positive half), with the negative half
-  asserting a target-only move does NOT report drift.
-- [ ] **Defect 3** — a linear chain `a <- b` with `c` depending on both resolves to `b`: pinned
+  asserting a target-only move does NOT report drift. *(completed)*
+- [x] **Defect 3** — a linear chain `a <- b` with `c` depending on both resolves to `b`: pinned
   by Phase 1's new linear-chain case. The genuine diamond still refuses and is reported
   distinctly: pinned by the relabeled existing diamond case and by Phase 2's
-  `base_state=ambiguous` status assertion.
-- [ ] The static no-push/no-checkout/no-merge/no-forge assertion passes after every phase that
-  touches the script.
-- [ ] The repo-agnosticism static assertion passes: no repository-specific branch name, slice
+  `base_state=ambiguous` status assertion. *(completed)*
+- [x] The static no-push/no-checkout/no-merge/no-forge assertion passes after every phase that
+  touches the script. *(completed: passing after Phases 1, 2, and 5's deployed-mode re-run)*
+- [x] The repo-agnosticism static assertion passes: no repository-specific branch name, slice
   id, or path name appears anywhere under `agent-system/**` outside the suite's own fixtures.
-- [ ] `assert_untouched` passes for every new build case: HEAD, the shared index, and tracked
-  working-tree content are undisturbed.
-- [ ] The whole subject suite passes in source-store mode after Phases 1-2, and in ordinary
-  deployed mode after Phase 5's redeploy.
+  *(completed: verified via grep across all five edited files, 0 hits outside the suite)*
+- [x] `assert_untouched` passes for every new build case: HEAD, the shared index, and tracked
+  working-tree content are undisturbed. *(completed)*
+- [x] The whole subject suite passes in source-store mode after Phases 1-2, and in ordinary
+  deployed mode after Phase 5's redeploy. *(completed: 91 passed/0 failed source-store after
+  Phase 2; 1 passed/0 failed deployed-mode after Phase 5's redeploy)*
 
 ## Artifacts & Outputs
 
