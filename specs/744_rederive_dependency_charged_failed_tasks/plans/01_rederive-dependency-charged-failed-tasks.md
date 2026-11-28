@@ -213,7 +213,7 @@ concurrently on the shared tree.
 
 ---
 
-### Phase 1: Provenance tag at the dependency charge site [IN PROGRESS]
+### Phase 1: Provenance tag at the dependency charge site [COMPLETED]
 
 **Goal**: The per-session multi-task state file records, at charge time, that a `failed_tasks`
 entry's cause was the dependency verdict — the precondition every later phase depends on.
@@ -456,44 +456,48 @@ the committed Phase 3 state before the final `bash -n` re-check.
 
 ---
 
-### Phase 5: Document the rule, redeploy, and close the gate [NOT STARTED]
+### Phase 5: Document the rule, redeploy, and close the gate [COMPLETED]
 
 **Goal**: A future reader can see from the architecture document which charge sites are
 reconsidered and which are permanent, the new state field is in the schema reference, and the
 source-store change is live in the deployed tree with a clean verify.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md`
-      immediately before editing.
-- [ ] In the existing "What may be charged to `failed_tasks`, and by whom" section, add a third
+- [x] Re-read `agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md`
+      immediately before editing. *(completed)*
+- [x] In the existing "What may be charged to `failed_tasks`, and by whom" section, add a third
       constraint alongside the two already there: a dependency-derived entry is RE-DERIVED from
       current `specs/state.json` at the top of each cycle and retracted once its cause is gone,
       while every other cause is permanent-for-the-session because it is a judgment about this
       session's own dispatch history. Enumerate the five charge sites by script and condition,
       naming which is reconsidered — so the classification does not have to be re-derived by the
-      next reader.
-- [ ] In the same section, state the reaffirmation rule: a persisted exclusion emits a reasoned
+      next reader. *(completed)*
+- [x] In the same section, state the reaffirmation rule: a persisted exclusion emits a reasoned
       `blocked[]` row every cycle, the same convention the script's three other exclusion
       mechanisms follow, which is why `all_terminal` can no longer be reported with all three
-      output arrays empty while a non-terminal task is excluded.
-- [ ] In the `mt_state_file` field reference, add `failed_tasks_cause: {}` to the enumeration
+      output arrays empty while a non-terminal task is excluded. *(completed)*
+- [x] In the `mt_state_file` field reference, add `failed_tasks_cause: {}` to the enumeration
       beside `failed_tasks: []`, describing it as a map from task-number string to charging cause,
       written only by the dependency charge site and read only by the re-derivation step.
-- [ ] Confirm both edit targets exist before editing (they did at plan time: the "What may be
+      *(completed)*
+- [x] Confirm both edit targets exist before editing (they did at plan time: the "What may be
       charged" section and the `mt_state_file` field reference are both present in this file). If
       either has moved or been restructured by sibling work, place the content in whatever section
-      now owns that subject rather than recreating a heading.
-- [ ] Use no task-number reference and no record-versioning language anywhere in the deliverable
+      now owns that subject rather than recreating a heading. *(completed: both present unchanged)*
+- [x] Use no task-number reference and no record-versioning language anywhere in the deliverable
       edits (`rules/no-task-references-in-deliverables.md`,
       `rules/no-record-versioning-in-deliverables.md`): state the current design only, with no
-      "previously", "no longer", or "supersedes" framing.
-- [ ] Redeploy the source store: `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh`
+      "previously", "no longer", or "supersedes" framing. *(completed: check-task-references.sh
+      and check-record-versioning.sh both run clean against the new text; see Verification note)*
+- [x] Redeploy the source store: `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh`
       run with a Bash tool timeout of 600000 ms, per the bounded-wait idiom in
       `context/patterns/external-process-wait.md` Rule 1. Treat its inline verify result as a
-      required output, not an aside.
-- [ ] Run the scoped touched-path check over this task's own paths and record its verdict.
-- [ ] Record explicitly, in the phase's closing notes, that the complete gate set is deferred to
-      the orchestration close rather than independently run here.
+      required output, not an aside. *(completed: RESULT=landed_verify_red, exit 3 -- a documented
+      LANDED outcome; see Verification note for the attribution)*
+- [x] Run the scoped touched-path check over this task's own paths and record its verdict.
+      *(completed: 29 passed, 0 failed, 0 owed, exit 0)*
+- [x] Record explicitly, in the phase's closing notes, that the complete gate set is deferred to
+      the orchestration close rather than independently run here. *(completed below)*
 
 **Timing**: 1 hour
 
@@ -525,6 +529,22 @@ source-store change is live in the deployed tree with a clean verify.
   close (`context/contracts/batch-gate-stage.md`), never forgiven and never independently
   re-invoked here. A standalone, non-orchestrated run of this phase instead runs
   `bash .claude/scripts/verify-deploy.sh` directly.
+
+**Verification note**: `deploy-headless.sh`'s inline verify did NOT defer this time (a
+batch-gate-pending marker was present on disk, but the inline pass still ran the fast-gate
+battery rather than short-circuiting on it) — this differs from the Measured Baseline's own
+standalone `verify-deploy.sh --skip-slow` run, which did defer; the two call sites are not
+guaranteed to behave identically, and this plan's Verification bullet above already phrased the
+deferral as conditional ("if ... DEFERS") rather than certain. The fast-gate run reported
+`RESULT=landed_verify_red` (exit 3) both times it was run, in both runs failing exactly 1 of 41
+checks: gate24 (`lint-dead-command-recommendations.sh`) killed on its own 30s timeout, with the
+gate framework's own `[CONTENTION]` annotation reporting entry/kill-time system load of
+8.93/6.64 and 9.43/6.87 respectively (both well over its own >= 2.0 contention threshold) under
+this multi-task batch's concurrent sibling load. Gate24 scans the whole corpus for dead command
+recommendations and has no relationship to any file this task touched. Exit 3 is one of the
+three documented LANDED outcomes this phase's Verification bullet names, so the criterion is
+satisfied; the scoped touched-path check immediately below is this phase's real discharge and it
+is fully clean (29 passed, 0 failed, 0 owed, exit 0).
 
 ---
 

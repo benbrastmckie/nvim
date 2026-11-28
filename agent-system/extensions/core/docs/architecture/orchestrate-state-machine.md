@@ -912,6 +912,36 @@ load-bearing:
   next cycle's `orchestrate-triage-classify.sh` classifies the still-blocked task `needs_human` and
   `orchestrate-cycle-plan.sh` charges it there. Postflight is therefore not the safety net for this
   case, and declining to charge at dispatch time forfeits nothing.
+- **A `failed_tasks` entry charged by the dependency verdict is re-derived from current
+  `specs/state.json` at the top of every cycle, and every other charge site is
+  permanent-for-the-session.** `failed_tasks` has five write sites in total. Exactly one is a
+  pure function of current repository state and is reconsidered every cycle:
+  `orchestrate-cycle-plan.sh`'s own dependency-verdict charge site, tagged
+  `failed_tasks_cause[task] = "dependency"` at charge time. The other four are judgments about
+  THIS session's own dispatch history, not repository state, and stay permanent for the rest of
+  the session by design, with no tag written at all: the `needs_human` charge in
+  `orchestrate-cycle-plan.sh`; the off-schema/failed/blocked dispatch verdict charge in
+  `orchestrate-cycle-postflight.sh`; and the `MAX_INFRA_FAILURES`-cap charge and the generic
+  `verdict == "failed"` charge, both in `skill-orchestrate/SKILL.md`. At the top of every cycle,
+  before the all-terminal check can ever short-circuit the rest of composition,
+  `orchestrate-cycle-plan.sh` re-evaluates the SAME dependency-verdict function every
+  dependency-tagged `failed_tasks` member against `dependency_lists` freshly read from
+  `specs/state.json`, iterated to a fixed point so a whole retracted chain clears in one cycle
+  rather than one task at a time across several. A member whose charging cause has resolved is
+  retracted — both the `failed_tasks` entry and its `failed_tasks_cause` key, together, so the two
+  can never disagree — and the task is dispatched normally on that same cycle. An untagged entry
+  is never retracted, by construction: the re-derivation step is gated strictly on the tag's
+  value, never on the dependency verdict alone, so a blanket re-check can never wrongly un-charge
+  an entry from one of the four permanent causes.
+- **Every `failed_tasks` exclusion that persists past the re-derivation step emits a reasoned
+  `blocked[]` row every cycle it persists, not only the cycle it was charged.** A dependency-tagged
+  entry that is still blocked reaffirms with the same reason text its charge site uses; an
+  untagged entry gets a row naming `failed_tasks` as the exclusion and the fresh-session remedy
+  (re-invoke `/orchestrate` with a new session to retry). This mirrors the reaffirmation
+  convention the engine's other three exclusion mechanisms already use (`MAX_INFRA_FAILURES`, the
+  shared cycle-budget pool, and the identical-dispatch convergence guard), and it is what keeps
+  `all_terminal` from ever again being reported with `dispatch[]`, `deferred[]` and `blocked[]`
+  all empty while a live, non-terminal task sits excluded and unnamed.
 
 If a predecessor is still in-progress (e.g., `researched`, `planned`), the dependent task waits until the next cycle when the predecessor reaches terminal state.
 
@@ -1506,7 +1536,7 @@ reads the JSON back from it, so a backgrounded call stays recoverable.
 
 **This is now the only engine's runtime state file** — `specs/.orchestration/.orchestrator-multi-state-${session_id}.json`, initialized once per invocation (including a single-task-number invocation, which is simply a batch of one). The field list below is the authoritative reference; `skill-orchestrate/SKILL.md` itself carries only the initialization call, not this narrative.
 
-Core identity and counters: `session_id`, `task_numbers`, `waves` (diagnostic echo, recorded not consumed — eligibility is re-derived fresh every cycle from current task statuses plus `dependency_graph`, never from a pre-computed wave schedule), `max_cycles` (the unclamped shared pool value, `task_count * PER_TASK_CYCLES`), `cycle_count: 0`, `failed_tasks: []`, `completed_tasks: []`, `current_statuses: {}`, `task_summaries: {}` (map task_num -> the handoff `summary` string from that task's most recent dispatch, upserted unconditionally on `dispatch_status`/verdict at `orchestrate-cycle-postflight.sh`'s WORK (j) block, guarded only on the string being non-empty — overwrite semantics, mirroring `current_statuses`' map convention, no append; read exactly once, at the batch report's terminal render step, never per-cycle, to compose the consolidated output's leading why-account paragraph), `task_dirs: {}`, `research_agents: {}`, `implement_agents: {}`, `descriptions: {}` (map task_num -> task description, written once per task and read by dispatch composition for both prompt interpolation and Dispatch Prep's hard-required `description` precondition), `infra_failures: {}` (map task_num -> count, default 0, flat `MAX_INFRA_FAILURES=3` per task — not scaled by `task_count`), `dispatch_start_ts: {}` (map task_num -> unix seconds, written at dispatch time), `dispatch_seq_counter: 0` (batch-scoped monotonic counter, never repeats a value across the whole batch), `dispatch_seq: {}` (map task_num -> the `dispatch_seq` minted for that task's most recent dispatch).
+Core identity and counters: `session_id`, `task_numbers`, `waves` (diagnostic echo, recorded not consumed — eligibility is re-derived fresh every cycle from current task statuses plus `dependency_graph`, never from a pre-computed wave schedule), `max_cycles` (the unclamped shared pool value, `task_count * PER_TASK_CYCLES`), `cycle_count: 0`, `failed_tasks: []`, `failed_tasks_cause: {}` (map task_num string -> charging cause; written ONLY by the dependency charge site below, with the literal value `"dependency"` — every other charge site writes no tag at all, and an absent key reads as JSON `null`, which never equals `"dependency"`; read only by the per-cycle re-derivation step described in "What may be charged to `failed_tasks`, and by whom" above, which is the ONLY thing that ever deletes a key from this map), `completed_tasks: []`, `current_statuses: {}`, `task_summaries: {}` (map task_num -> the handoff `summary` string from that task's most recent dispatch, upserted unconditionally on `dispatch_status`/verdict at `orchestrate-cycle-postflight.sh`'s WORK (j) block, guarded only on the string being non-empty — overwrite semantics, mirroring `current_statuses`' map convention, no append; read exactly once, at the batch report's terminal render step, never per-cycle, to compose the consolidated output's leading why-account paragraph), `task_dirs: {}`, `research_agents: {}`, `implement_agents: {}`, `descriptions: {}` (map task_num -> task description, written once per task and read by dispatch composition for both prompt interpolation and Dispatch Prep's hard-required `description` precondition), `infra_failures: {}` (map task_num -> count, default 0, flat `MAX_INFRA_FAILURES=3` per task — not scaled by `task_count`), `dispatch_start_ts: {}` (map task_num -> unix seconds, written at dispatch time), `dispatch_seq_counter: 0` (batch-scoped monotonic counter, never repeats a value across the whole batch), `dispatch_seq: {}` (map task_num -> the `dispatch_seq` minted for that task's most recent dispatch).
 
 `deferred_self_modifying: []` — an APPEND-ONLY OBSERVATION LOG (persists across every cycle of this same `mt_state_file`, never reset mid-invocation) of task numbers the self-modification gate has deferred at least once this invocation. It is NOT an eligibility-exclusion set: a task appearing in this log is not thereby excluded from a later cycle's `eligible_tasks`. The defer is re-evaluated fresh every cycle from `eligible_tasks` and the candidate's own `file_scope`, using the same convergence mechanism `file_scope_collision` uses, and clears on its own once the co-dispatched sibling that caused it leaves `eligible_tasks`. A second, independent, per-cycle exit condition also bounds this: the designated-candidate tie-breaker inside `orchestrate-batch-admit.sh` admits exactly one self-modifying candidate (the lowest task number) on every cycle, so N self-modifying candidates converge to full dispatch in at most N cycles by construction.
 
