@@ -8,7 +8,7 @@
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
-| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 12/14 | prepared |
+| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 14/14 | prepared |
 | [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 0/5 | none |
 | [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 1/2 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 2/10 | none |
@@ -34,7 +34,7 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 
 Make /slice the single user-invoked path from a work-branch tip to a reviewable stack of pull requests on a chosen target, with an oversized slice signed off at the proposal prompt, and delete every other route to review.
 
-- **Progress**: active -- 5/6 batches, 12/14 tasks done -- Two routes still to delete and the second-repo doc-parity demo remains; the size sign-off and the CI fresh checkout landed.
+- **Progress**: active -- 6/6 batches, 14/14 tasks done -- Two routes still to delete and the second-repo doc-parity demo remains; the size sign-off and the CI fresh checkout landed.
 - **Review**: prepared on `refs/heads/master` (updated 2026-11-24)
 - **Gate**: /slice exists with check, build and status; an oversized slice is signed off at the proposal prompt; one real slice has been pushed by a typed grant and opened as a pull request on a chosen target whose CI deploys from a fresh checkout; the inference route and /merge are deleted; and the handoff, the branch docs and the operator runbook name /slice.
 
@@ -48,15 +48,7 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 
 **Batch 5** (done) -- Settle the size sign-off at the proposal prompt, where the operator judges the bar
 
-**Batch 6** -- Narrow the handoff, delete both routes it replaces, then prove doc parity in a second repo (2/4 done)
-
-```
-/orchestrate 704, 694
-704 PARTIAL         remove_merge_command   <- removes /merge, after the precondition that /slice has opened one real request is checked
-694 blocked:704     stack_pr_redeploy_and_second_repo_demo   <- acceptance is one real slice pushed and opened in a second repository, so it stays last
-702 done            narrow_handoff_to_print_slice
-703 done            delete_review_stack_inference_route
-```
+**Batch 6** (done) -- Narrow the handoff, delete both routes it replaces, then prove doc parity in a second repo
 
 <a id="milestone-m10"></a>
 ## M10: /slice reaches full functionality: correct the stack, plan it, submit it
@@ -275,7 +267,7 @@ Settle which paths a phase commit may drop and from which root, and land the pha
 
 ```
 /orchestrate 717
-717 blocked:704     Audit and consolidate the agent system's git-management surfaces   <- terminus is a plan plus edge proposals, not script edits
+717 ready           Audit and consolidate the agent system's git-management surfaces   <- terminus is a plan plus edge proposals, not script edits
 ```
 
 **Batch 8** -- Declare generated paths, so a slice diff reads and its size bar counts hand-written lines
