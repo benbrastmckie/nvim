@@ -1,7 +1,7 @@
 # Implementation Plan: Task #738
 
 - **Task**: 738 - conclusion report verdict and why account
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/738_conclusion_report_verdict_and_why_account/reports/01_conclusion-report-verdict-and-why-account.md
@@ -223,38 +223,43 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Persist the handoff summary into `mt_state_file.task_summaries` [NOT STARTED]
+### Phase 1: Persist the handoff summary into `mt_state_file.task_summaries` [COMPLETED]
 
 **Goal**: The handoff `summary` string already read on every dispatch becomes durable on
 `mt_state_file` for every status, so Move 4's render step has per-task "why" material to draw on —
 with no new read anywhere and no movement in the lead's own per-cycle context budget.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` around the
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` around the
       WORK (j) block (~lines 2528-2615) immediately before editing, per the concurrency note.
-- [ ] Confirm the additive-field assumption still holds: `grep -n 'mt_state_file' ` across
+      *(completed: block re-read at its actual position, ~2523-2618 at implement time — line
+      numbers had drifted as the dispatch warned)*
+- [x] Confirm the additive-field assumption still holds: `grep -n 'mt_state_file' ` across
       `agent-system/extensions/core/scripts/` and `agent-system/extensions/core/scripts/lib/` and
       verify every read is an explicit `.fieldname` jq path, with no generic top-level `keys`/
       `to_entries` iteration. If any generic iterator is found, STOP and record it before editing —
-      the additive-safety argument in Risks depends on this.
-- [ ] In the WORK (j) block, directly after the `current_statuses[$t]` write, add an unconditional
+      the additive-safety argument in Risks depends on this. *(completed: grep for keys/to_entries
+      against mt_state_file found zero generic iterators)*
+- [x] In the WORK (j) block, directly after the `current_statuses[$t]` write, add an unconditional
       (status-independent) upsert of the handoff summary, guarded only on the string being
       non-empty, using the same `jq ... > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp"
       "$mt_state_file"` idiom as its neighbours:
       `jq --arg t "$task_number" --arg s "$dispatch_summary" '.task_summaries[$t] = $s'`.
       Overwrite semantics (latest dispatch per task wins), mirroring `current_statuses`' map
-      convention — no append, no accumulation.
-- [ ] Add a comment above the write stating (i) it is deliberately unconditional on
+      convention — no append, no accumulation. *(completed)*
+- [x] Add a comment above the write stating (i) it is deliberately unconditional on
       `dispatch_status`/`verdict`, (ii) it is a disk write inside this script's own process and is
       never echoed into `postflight_json`, so it is Context-Flatness-neutral by construction, and
-      (iii) it is read exactly once, at Move 4's terminal render step, never per-cycle.
-- [ ] Initialize `.task_summaries //= {}` in `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh`'s
+      (iii) it is read exactly once, at Move 4's terminal render step, never per-cycle. *(completed)*
+- [x] Initialize `.task_summaries //= {}` in `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh`'s
       `mt_json` `//=` block (currently lines 594-642), placed beside `.current_statuses //= {}`.
-- [ ] Extend `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh` with
+      *(completed)*
+- [x] Extend `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh` with
       cases asserting: the field is written for a non-failing status (`implemented` and at least one
       of `researched`/`planned`); a second dispatch for the same task overwrites rather than appends;
       an empty/absent handoff `summary` writes nothing rather than an empty-string entry; and
-      `--dry-run` writes nothing.
+      `--dry-run` writes nothing. *(completed: 6 new cases — 1a implemented, 1b planned, 2 overwrite,
+      3a empty-string no-op, 3b absent-field no-op, 4 dry-run no-op; suite now 398 passed/0 failed)*
 
 **Timing**: 1.75 hours
 

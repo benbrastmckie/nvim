@@ -603,6 +603,7 @@ mt_json=$(jq -c \
   | .failed_tasks //= []
   | .completed_tasks //= []
   | .current_statuses //= {}
+  | .task_summaries //= {}
   | .task_dirs //= {}
   | .research_agents //= {}
   | .implement_agents //= {}

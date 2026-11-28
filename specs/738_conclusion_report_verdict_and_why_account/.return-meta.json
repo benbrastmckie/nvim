@@ -1,29 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/738_conclusion_report_verdict_and_why_account/plans/01_conclusion-report-verdict-and-why-account.md",
-      "summary": "5-phase, 3-wave plan for the conclusion report's leading verdict and why-account block, sourced write-side from the handoff summary already read every dispatch."
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1795800472_5c4f06_738",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 6.25,
-    "dependency_waves": 3
-  },
-  "memory_candidates": [
-    {
-      "content": "A documented 'Context Flatness' style per-cycle context budget is a READ-side budget on what the lead consumes back from a helper script (its compact return JSON), not a disk-size budget on what that helper writes. A new per-task field written to the loop's own runtime state file from inside the helper's own process is budget-neutral by construction and needs no new read: completed_tasks, descriptions, current_statuses and invocation_modified_files are all already instances of that pattern, accumulated across cycles without affecting the measured figure, because the lead re-reads the whole file only once, at the terminal render step. The actionable consequence: when a report needs per-task prose the loop already reads but discards, the fix is to persist it write-side at the existing read site, never to add a read of the artifact it came from. Verify neutrality by re-running the budget's own producing suite and requiring the byte figure to be unchanged -- any movement means the write leaked into the return shape.",
-      "category": "PATTERN",
-      "source_artifact": "specs/738_conclusion_report_verdict_and_why_account/plans/01_conclusion-report-verdict-and-why-account.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["context-flatness", "write-side-persistence", "orchestrate-loop", "runtime-state-file", "budget-neutrality", "handoff-summary"]
-    }
-  ],
-  "dispatch_seq": 21
+    "session_id": "sess_1795800472_5c4f06",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

@@ -2546,6 +2546,21 @@ if [ -z "$loop_guard_file" ]; then
       '.current_statuses[$t] = $fs' \
       "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
 
+    # task_summaries: upsert the handoff `summary` string already read above (dispatch_summary,
+    # line 762) for the conclusion report's why-account block. Deliberately unconditional on
+    # dispatch_status/verdict — every status's summary is material, not only failed/blocked's.
+    # This is a disk write inside this script's own process, never echoed into postflight_json,
+    # so it is Context-Flatness-neutral by construction (see
+    # docs/architecture/orchestrate-state-machine.md's Context Flatness Guarantee). It is read
+    # exactly once, at Move 4's terminal render step, never per-cycle. Overwrite semantics (latest
+    # dispatch per task wins), mirroring current_statuses' map convention — no append, no
+    # accumulation. Guarded on non-empty so an absent/empty summary writes no entry at all.
+    if [ -n "${dispatch_summary:-}" ]; then
+      jq --arg t "$task_number" --arg s "$dispatch_summary" \
+        '.task_summaries[$t] = $s' \
+        "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
+    fi
+
     if [ "$fresh_status" = "completed" ]; then
       jq --argjson t "$task_number" '.completed_tasks = ((.completed_tasks // []) + [$t] | unique)' \
         "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"

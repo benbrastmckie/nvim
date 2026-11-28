@@ -5108,6 +5108,133 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# task_summaries: the handoff `summary` string, upserted unconditionally on every non-dry-run
+# multi-task-mode dispatch for the conclusion report's why-account block. Four regression cases:
+# written for a non-failing status (implemented, and separately planned); a second dispatch for
+# the same task overwrites rather than appends; an absent or empty handoff summary writes no
+# entry at all; --dry-run writes nothing.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+write_ts_fixture() {
+  # write_ts_fixture <candidate_num> <active_status> <dispatch_seq> <handoff_summary_json_value>
+  # <handoff_status> -- handoff_summary_json_value is a jq --argjson value (a quoted string, or
+  # the bare word "null" to omit the field).
+  local num="$1" active_status="$2" seq="$3" summary_val="$4" handoff_status="$5"
+  mkdir -p "$WORKDIR/specs/${num}_candidate/summaries"
+  echo x > "$WORKDIR/specs/${num}_candidate/summaries/01_x-summary.md"
+  write_state <<EOF
+{"next_project_number": 2, "active_projects": [{"project_number": ${num}, "project_name": "candidate", "task_type": "general", "status": "${active_status}", "description": "candidate #${num} -- task_summaries", "dependencies": [], "file_scope": []}]}
+EOF
+  echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+  commit_fixture
+  cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_${num}.json" <<EOF
+{"detected_defects": [], "infra_failures": {}, "dispatch_seq": {"${num}": ${seq}}, "dispatch_start_ts": {}, "cycle_modified_files": []}
+EOF
+  if [ "$summary_val" = "null" ]; then
+    jq -n --arg st "$handoff_status" --argjson seq "$seq" \
+      '{status: $st, dispatch_seq: $seq, artifacts: [], phases_completed: 1, phases_total: 1, blockers: []}' \
+      > "$WORKDIR/specs/${num}_candidate/.orchestrator-handoff.json"
+  else
+    jq -n --arg st "$handoff_status" --argjson seq "$seq" --arg s "$summary_val" \
+      '{status: $st, summary: $s, dispatch_seq: $seq, artifacts: [], phases_completed: 1, phases_total: 1, blockers: []}' \
+      > "$WORKDIR/specs/${num}_candidate/.orchestrator-handoff.json"
+  fi
+  cat > "$WORKDIR/specs/${num}_candidate/.return-meta.json" <<EOF
+{"status":"${handoff_status}","dispatch_seq":${seq},"artifacts":[],"metadata":{"phases_completed":1,"phases_total":1},"modified_files":[]}
+EOF
+}
+
+common_test_info "task_summaries (1a): written for a non-failing status (implemented)"
+setup_sandbox
+ts1a_num=830
+write_ts_fixture "$ts1a_num" "implementing" 1 "Gave scripts/gate.sh a parseable verdict." "implemented"
+run_sut "specs/${ts1a_num}_candidate" --session "sess_${ts1a_num}" --phase implement --task-type general \
+  --agent general-implementation-agent --dispatch-seq 1 --dispatch-start-ts "$(( $(now_ts) - 5 ))" "$ts1a_num"
+ts1a_mt="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_${ts1a_num}.json"
+if jq -e --arg t "$ts1a_num" '.task_summaries[$t] == "Gave scripts/gate.sh a parseable verdict."' "$ts1a_mt" >/dev/null 2>&1; then
+  common_test_pass "task_summaries (1a): the handoff summary is persisted for status=implemented"
+else
+  common_test_fail "task_summaries (1a): expected the handoff summary under this task's key: $(cat "$ts1a_mt" 2>/dev/null)"
+fi
+
+common_test_info "task_summaries (1b): written for a non-failing status (planned)"
+setup_sandbox
+ts1b_num=831
+write_ts_fixture "$ts1b_num" "planning" 1 "Chose a write-side fix over a new read." "planned"
+run_sut "specs/${ts1b_num}_candidate" --session "sess_${ts1b_num}" --phase plan --task-type general \
+  --agent planner-agent --dispatch-seq 1 --dispatch-start-ts "$(( $(now_ts) - 5 ))" "$ts1b_num"
+ts1b_mt="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_${ts1b_num}.json"
+if jq -e --arg t "$ts1b_num" '.task_summaries[$t] == "Chose a write-side fix over a new read."' "$ts1b_mt" >/dev/null 2>&1; then
+  common_test_pass "task_summaries (1b): the handoff summary is persisted for status=planned"
+else
+  common_test_fail "task_summaries (1b): expected the handoff summary under this task's key: $(cat "$ts1b_mt" 2>/dev/null)"
+fi
+
+common_test_info "task_summaries (2): a second dispatch for the same task overwrites rather than appends"
+setup_sandbox
+ts2_num=832
+write_ts_fixture "$ts2_num" "implementing" 1 "First pass: scaffolding only." "implemented"
+run_sut "specs/${ts2_num}_candidate" --session "sess_${ts2_num}" --phase implement --task-type general \
+  --agent general-implementation-agent --dispatch-seq 1 --dispatch-start-ts "$(( $(now_ts) - 5 ))" "$ts2_num"
+# A second dispatch, same candidate, dispatch_seq advanced -- mirrors a real second cycle.
+jq '.dispatch_seq."832" = 2' "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_${ts2_num}.json" \
+  > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_${ts2_num}.json.tmp" \
+  && mv "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_${ts2_num}.json.tmp" \
+     "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_${ts2_num}.json"
+jq -n --arg s "Second pass: wired it through." \
+  '{status: "implemented", summary: $s, dispatch_seq: 2, artifacts: [], phases_completed: 2, phases_total: 2, blockers: []}' \
+  > "$WORKDIR/specs/${ts2_num}_candidate/.orchestrator-handoff.json"
+cat > "$WORKDIR/specs/${ts2_num}_candidate/.return-meta.json" <<EOF
+{"status":"implemented","dispatch_seq":2,"artifacts":[],"metadata":{"phases_completed":2,"phases_total":2},"modified_files":[]}
+EOF
+run_sut "specs/${ts2_num}_candidate" --session "sess_${ts2_num}" --phase implement --task-type general \
+  --agent general-implementation-agent --dispatch-seq 2 --dispatch-start-ts "$(( $(now_ts) - 5 ))" "$ts2_num"
+ts2_mt="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_${ts2_num}.json"
+if jq -e --arg t "$ts2_num" '.task_summaries[$t] == "Second pass: wired it through."' "$ts2_mt" >/dev/null 2>&1; then
+  common_test_pass "task_summaries (2): the second dispatch's summary replaced the first (overwrite, not append)"
+else
+  common_test_fail "task_summaries (2): expected only the second summary under this task's key: $(cat "$ts2_mt" 2>/dev/null)"
+fi
+
+common_test_info "task_summaries (3a): an empty-string handoff summary writes no entry at all"
+setup_sandbox
+ts3a_num=833
+write_ts_fixture "$ts3a_num" "implementing" 1 "" "implemented"
+run_sut "specs/${ts3a_num}_candidate" --session "sess_${ts3a_num}" --phase implement --task-type general \
+  --agent general-implementation-agent --dispatch-seq 1 --dispatch-start-ts "$(( $(now_ts) - 5 ))" "$ts3a_num"
+ts3a_mt="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_${ts3a_num}.json"
+if jq -e --arg t "$ts3a_num" '(.task_summaries // {}) | has($t) | not' "$ts3a_mt" >/dev/null 2>&1; then
+  common_test_pass "task_summaries (3a): an empty-string summary adds no key (not an empty-string entry)"
+else
+  common_test_fail "task_summaries (3a): expected no key for this task: $(cat "$ts3a_mt" 2>/dev/null)"
+fi
+
+common_test_info "task_summaries (3b): an absent handoff summary field writes no entry at all"
+setup_sandbox
+ts3b_num=834
+write_ts_fixture "$ts3b_num" "implementing" 1 "null" "implemented"
+run_sut "specs/${ts3b_num}_candidate" --session "sess_${ts3b_num}" --phase implement --task-type general \
+  --agent general-implementation-agent --dispatch-seq 1 --dispatch-start-ts "$(( $(now_ts) - 5 ))" "$ts3b_num"
+ts3b_mt="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_${ts3b_num}.json"
+if jq -e --arg t "$ts3b_num" '(.task_summaries // {}) | has($t) | not' "$ts3b_mt" >/dev/null 2>&1; then
+  common_test_pass "task_summaries (3b): an absent summary field adds no key"
+else
+  common_test_fail "task_summaries (3b): expected no key for this task: $(cat "$ts3b_mt" 2>/dev/null)"
+fi
+
+common_test_info "task_summaries (4): --dry-run writes nothing"
+setup_sandbox
+ts4_num=835
+write_ts_fixture "$ts4_num" "implementing" 1 "Would have recorded this, but dry-run." "implemented"
+run_sut "specs/${ts4_num}_candidate" --session "sess_${ts4_num}" --phase implement --task-type general \
+  --agent general-implementation-agent --dispatch-seq 1 --dispatch-start-ts "$(( $(now_ts) - 5 ))" --dry-run "$ts4_num"
+ts4_mt="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_${ts4_num}.json"
+if jq -e --arg t "$ts4_num" '(.task_summaries // {}) | has($t) | not' "$ts4_mt" >/dev/null 2>&1; then
+  common_test_pass "task_summaries (4): --dry-run performs no write (no key for this task)"
+else
+  common_test_fail "task_summaries (4): expected --dry-run to write nothing: $(cat "$ts4_mt" 2>/dev/null)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Landing verification at the completion write: the write is refused when the landing gate
 # inside update-task-status.sh refuses, proceeds when it passes, and a task the gate cannot bound
 # is a clean pass-through. No milestone ref is created on any path: postflight lands nothing
