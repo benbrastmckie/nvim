@@ -1,42 +1,30 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/744_rederive_dependency_charged_failed_tasks/reports/01_rederive-dependency-charged-failed-tasks.md",
-      "summary": "Confirms the dependency-charged failed_tasks staleness defect at orchestrate-cycle-plan.sh's eligibility/all-terminal checks, enumerates and cross-checks all 5 failed_tasks charge sites (classifying exactly 1 as safely re-derivable), identifies the provenance-tagging prerequisite, recommends an inline fix reusing the existing has_failed_pred predicate plus a per-cycle blocked[] row (not an all_terminal rename), flags shared file territory with not_started sibling tasks #577/#609, and names the existing test fixtures/idioms to extend."
+      "type": "plan",
+      "path": "specs/744_rederive_dependency_charged_failed_tasks/plans/01_rederive-dependency-charged-failed-tasks.md",
+      "summary": "Five-phase sequential plan: provenance-tag the dependency failed_tasks charge site, extract the dependency verdict into one shared function, re-derive and retract tagged entries with fixed-point propagation plus a reaffirmation blocked[] row for every persisted exclusion, add a six-case regression group, then document the rule and redeploy."
     }
   ],
-  "dispatch_seq": 13,
-  "next_steps": "Run /orchestrate 744 to create an implementation plan",
   "metadata": {
     "session_id": "sess_1795884649_cbeede_744",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 7
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 5.25,
+    "dependency_waves": [[1], [2], [3], [4], [5]]
   },
   "memory_candidates": [
     {
-      "content": "In this orchestrate engine, a multi-task-state exclusion array (failed_tasks[]) that is checked with an early 'continue' BEFORE the block that recomputes the underlying predicate is a structural staleness trap: the fresh data may already be loaded earlier in the same loop iteration (e.g. dependency_lists[$t] in orchestrate-cycle-plan.sh's section (a)), but the early skip means the recomputation code is simply never reached again for an already-excluded item. When auditing a 'should re-derive but doesn't' defect in a cycle-based loop, check the ORDER of the exclusion check relative to the recomputation block, not just whether the recomputation logic itself exists.",
+      "content": "verify-touched.sh -- the sanctioned 'narrow' verification command -- resolves run-all.sh through the DEPLOYED mirror first (<root>/.claude/scripts/tests/run-all.sh) and only falls back to <root>/agent-system/extensions/core/scripts/tests/run-all.sh. Measured: invoked at its own source-store path it still printed 'Mode: deployed (scripts root: .../.claude/scripts)'. Consequence for plan authoring: a source-store code edit is INVISIBLE to verify-touched.sh until a redeploy lands, so naming it as a non-final phase's in-phase check silently verifies stale deployed code. The correct source-store-equivalent is to source scripts/lib/suite-selection-lib.sh, take the FULL suite_selection_select output over the phase's Files to modify set, and pass it to agent-system/extensions/core/scripts/tests/run-all.sh --only (that path's own location-based mode detection selects source-store mode). Using a hand-picked --only subset instead also trips validate-artifact.sh's Tier-Justification under-verification warning; phrasing the justification as verify-touched.sh 'run over this phase's Files to modify set', with no suite basenames, avoids making a suite-list claim at all.",
       "category": "PATTERN",
-      "source_artifact": "specs/744_rederive_dependency_charged_failed_tasks/reports/01_rederive-dependency-charged-failed-tasks.md",
+      "source_artifact": "specs/744_rederive_dependency_charged_failed_tasks/plans/01_rederive-dependency-charged-failed-tasks.md",
       "confidence": 0.85,
-      "suggested_keywords": ["orchestrate", "failed_tasks", "staleness", "early-continue", "cycle-plan"]
-    },
-    {
-      "content": "A bare exclusion array with no provenance/cause field (e.g. failed_tasks: [task_numbers]) cannot safely support a 'retract when the underlying cause resolves' rule for only SOME of its charging causes, because a blanket re-check would also un-charge entries from OTHER, unrelated causes that happen to pass that specific re-check. Before proposing reconsideration logic for such an array, check whether cause-tagging exists; if not, tagging is a load-bearing prerequisite, not a refinement.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/744_rederive_dependency_charged_failed_tasks/reports/01_rederive-dependency-charged-failed-tasks.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["provenance", "state-schema", "reconsideration", "orchestrate", "failed_tasks"]
-    },
-    {
-      "content": "In this repo's orchestrate-cycle-plan.sh, three exclusion mechanisms (MAX_INFRA_FAILURES, the per-run shared cycle-budget pool, and the identical-dispatch convergence guard) already re-emit a reasoned blocked[] row every cycle an exclusion persists, rather than only at charge time. This is the established house convention for 'never go silent on an excluded task' in this script, and is the natural template to follow for any new persistent-exclusion mechanism rather than inventing a new stop_reason value or renaming an existing one.",
-      "category": "PATTERN",
-      "source_artifact": "specs/744_rederive_dependency_charged_failed_tasks/reports/01_rederive-dependency-charged-failed-tasks.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["orchestrate", "blocked-rows", "exclusion-pattern", "all_terminal", "convention"]
+      "suggested_keywords": ["verify-touched", "source-store", "deployed-mirror", "suite-selection", "tier-justification", "plan-authoring"]
     }
-  ]
+  ],
+  "next_steps": "Run /orchestrate 744 to execute the plan",
+  "dispatch_seq": 15
 }

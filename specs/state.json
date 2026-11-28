@@ -23644,18 +23644,20 @@
       "project_number": 744,
       "project_name": "rederive_dependency_charged_failed_tasks",
       "title": "Re-derive dependency-charged failed_tasks entries each cycle",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "topic": "core-agent-system",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
-        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
-        "agent-system/extensions/core/scripts/tests/suite-classification.data"
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "created": "2026-11-28T16:48:42Z",
-      "last_updated": "2026-11-28T17:17:03Z",
+      "last_updated": "2026-11-28T17:29:52Z",
       "audit_verdict": {
         "proposal": {
           "id": "rederive_dependency_charged_failed_tasks",
@@ -23878,13 +23880,18 @@
         },
         "degradations_count": 45
       },
-      "session_id": "sess_1795884649_cbeede_744",
+      "session_id": "sess_1795884649_cbeede",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== THE OBSERVED PROBLEM ===\n\nA failed_tasks[] entry on the per-session multi-task state file is written once and never re-evaluated, so a task excluded for a cause that is subsequently REMOVED stays excluded for the rest of that session -- and because the all-terminal check counts a failed_tasks member as done, the batch then reports the success verdict all_terminal, \"nothing left to do\", while a live non-terminal task sits undispatched.\n\nMEASURED, in this repository on 2026-11-28. A two-task batch was invoked over a task pair. The second task carried a dependency edge onto a record whose status was abandoned, so orchestrate-cycle-plan.sh correctly emitted a blocked[] row reading \"a predecessor dependency reached a non-completed terminal status or is itself failed; this task can never proceed\", and the task was charged into failed_tasks on the multi-task state file. The dead edge was then removed from specs/state.json -- the blocking cause was gone, the task's every remaining dependency was completed, and its own status was still not_started. The NEXT cycle-plan call, same session, nonetheless returned stop.reason=all_terminal with an empty dispatch[], empty deferred[] and empty blocked[]: no row anywhere named the task it had silently dropped. Only minting a fresh session id, which creates a fresh multi-task state file, admitted the task -- after which it researched, planned and implemented normally in three cycles.\n\n=== WHY THE EXISTING RECORDS DO NOT COVER IT ===\n\npending_ask_user_charged_to_failed_tasks owns the opposite half of the same field: which conditions may CHARGE a task into failed_tasks in the first place. This record owns whether an entry already written is ever RECONSIDERED. Both halves could be fixed independently and neither subsumes the other; a correct charging rule still leaves a correctly-charged entry stale once its cause is fixed mid-session.\n\n=== WHAT THIS RECORD OWNS ===\n\n(a) A failed_tasks entry whose charging cause is dependency-derived is re-derived, not trusted, at the top of each cycle. The dependency verdict is already recomputed every cycle from specs/state.json (eligibility is explicitly re-derived fresh per cycle, per the loop's own documented contract); this record makes the failed_tasks membership that a dependency verdict produced follow that same re-derivation instead of persisting independently of it.\n\n(b) The all-terminal check stops reporting the all_terminal SUCCESS verdict when a non-terminal task was dropped only by a failed_tasks membership. Either the verdict is renamed/split so an operator can tell \"everything finished\" from \"everything finished or was written off\", or the excluded task is surfaced in a blocked[] row naming failed_tasks as the reason -- research decides which, but silence is not an option: the measured run printed no row at all for the dropped task.\n\n=== WHAT TO SETTLE (research and planning decide; do not pre-decide) ===\n\n1. WHICH charging causes are safely re-derivable and which are not. A dependency verdict is recomputed from state.json every cycle and is clearly re-derivable. An off-schema halt, a transport-failure count reaching its cap, or an identical-dispatch halt are judgments about THIS session's own history and are probably not. Enumerate the charging sites and classify each, rather than making failed_tasks wholesale ephemeral.\n\n2. WHETHER re-derivation belongs in the cycle-plan script or in a separate reconcile step the loop calls. Prefer whichever keeps a single source of truth for the dependency verdict; deriving it in two places is the drift surface this defect already demonstrates.\n\n3. Whether an operator-visible escape hatch is warranted for the case measured here -- a fixed blocker inside a live session -- or whether correct re-derivation makes one unnecessary.\n\n=== VERIFY BY ===\n\nA regression suite that reproduces the measured sequence mechanically: build a two-task fixture where one task is charged into failed_tasks by a dependency verdict, remove the blocking cause, run the next cycle in the SAME session, and assert the task is dispatched rather than silently dropped. Assert additionally that the batch does not report all_terminal while a non-terminal, non-charged task remains. Then the full gate: deploy-headless.sh reporting a clean verify, and the suite classified in suite-classification.data as a data edit.",
       "artifacts": [
         {
           "path": "specs/744_rederive_dependency_charged_failed_tasks/reports/01_rederive-dependency-charged-failed-tasks.md",
           "type": "report",
           "summary": "Confirms the dependency-charged failed_tasks staleness defect at orchestrate-cycle-plan.sh's eligibility/all-terminal checks, enumerates and cross-checks all 5 failed_tasks charge sites (classifying exactly 1 as safely re-derivable), identifies the provenance-tagging prerequisite, recommends an inline fix reusing the existing has_failed_pred predicate plus a per-cycle blocked[] row (not an all_terminal rename), flags shared file territory with not_started sibling tasks #577/#609, and names the existing test fixtures/idioms to extend."
+        },
+        {
+          "path": "specs/744_rederive_dependency_charged_failed_tasks/plans/01_rederive-dependency-charged-failed-tasks.md",
+          "type": "plan",
+          "summary": "Five-phase plan: provenance tag, predicate extraction, re-derivation/retraction/reaffirmation, six-case regression group, docs plus redeploy."
         }
       ],
       "next_artifact_number": 2

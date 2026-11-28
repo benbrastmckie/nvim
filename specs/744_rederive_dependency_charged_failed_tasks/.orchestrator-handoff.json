@@ -1,0 +1,18 @@
+{
+  "task_number": 744,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 15,
+  "session_id": "sess_1795884649_cbeede_744",
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a five-phase sequential implementation plan for re-deriving dependency-charged failed_tasks entries. The plan tags the one re-derivable charge site (orchestrate-cycle-plan.sh's dependency verdict) with a new failed_tasks_cause map, extracts the dependency predicate into a single shared function so no second copy can drift, adds a re-derivation/retraction step between sections (a) and (b) with fixed-point propagation, and emits a reaffirmation blocked[] row for every persisted exclusion so all_terminal can never again be reported with all three output arrays empty. A six-case regression group pins the measured sequence plus the provenance-gating negative; the final phase documents the five-site reconsidered/permanent classification and redeploys. Every dispatch-flagged carried figure was re-derived against live source and confirmed unchanged; one VERIFY BY item (a suite-classification.data edit) is declined with evidence that the suite is already classified there.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/744_rederive_dependency_charged_failed_tasks/plans/01_rederive-dependency-charged-failed-tasks.md",
+      "summary": "Five-phase plan: provenance tag, predicate extraction, re-derivation/retraction/reaffirmation, six-case regression group, docs plus redeploy."
+    }
+  ]
+}
