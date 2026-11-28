@@ -387,7 +387,10 @@ the pidfile — one liveness check, never a wait.
 Then: render the consolidated output (read
 `context/patterns/orchestrate-batch-results-template.md` and render exactly, including this
 stage's `batch_gate` result when present) and hold it — never print it here; Move 5 Step 6 is
-the sole emission site. Run the residue check (`git status --porcelain --
+the sole emission site. Rendering now also reads `mt_state_file.task_summaries` (alongside
+`completed_tasks`/`failed_tasks`/`current_statuses`) to compose the template's leading
+`**Verdict**:` line and why-account paragraph; that leading block is held with the rest of the
+output exactly like every other section, never printed here. Run the residue check (`git status --porcelain --
 specs/` — warn only, never commits), release the session registry (`task-lock.sh
 session-release "$session_id"`) AND archive the queue record (`task-lock.sh queue-finish
 "$session_id"` -- moves it into `specs/.orchestration/archive/`, never `rm -f`), remove
@@ -413,7 +416,7 @@ surface: `postflight-tool-restrictions.md`'s Conclusion Stage section.
 Never read `reports/*.md`, `plans/*.md`, `summaries/*.md`, or `handoffs/*.md` during the loop —
 `orchestrate-cycle-postflight.sh` performs every sanctioned read on this skill's behalf (the
 handoff, gated by mtime/`dispatch_seq`; the bounded recovery fallbacks). Full accounting and the
-measured 871 B/cycle/task growth figure: `docs/architecture/orchestrate-cycle-postflight.md` and
+measured 995 B/cycle/task growth figure: `docs/architecture/orchestrate-cycle-postflight.md` and
 `orchestrate-state-machine.md`'s `## Context Flatness Guarantee`.
 
 ## MUST NOT (Postflight Boundary)

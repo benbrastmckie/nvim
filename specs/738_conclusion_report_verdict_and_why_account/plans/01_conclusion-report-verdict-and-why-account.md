@@ -370,31 +370,31 @@ must be corrected rather than the header's count adjusted.
 
 ---
 
-### Phase 3: Wire the contract and skill surfaces, and record the dropped source [NOT STARTED]
+### Phase 3: Wire the contract and skill surfaces, and record the dropped source [COMPLETED]
 
 **Goal**: `conclusion-stage.md` Step 6 and `skill-orchestrate/SKILL.md` Move 4 describe the new
 leading block in the same emit-what-Move-4-staged terms they already use for the rest of the
 template, and Decision 3's reasoning is recorded at the point of future temptation.
 
 **Tasks**:
-- [ ] Re-read both files immediately before editing.
-- [ ] `conclusion-stage.md` Step 6: add one sentence stating the leading Verdict + why-account block
+- [x] Re-read both files immediately before editing. *(completed)*
+- [x] `conclusion-stage.md` Step 6: add one sentence stating the leading Verdict + why-account block
       was already composed and staged by Move 4 and is emitted here, not re-derived — the same
-      relationship the step's text already states for the rest of the template.
-- [ ] `conclusion-stage.md`, near Step 6: add a short, explicitly-labelled disposition note
+      relationship the step's text already states for the rest of the template. *(completed)*
+- [x] `conclusion-stage.md`, near Step 6: add a short, explicitly-labelled disposition note
       recording that the plan's Decisions section was considered and DROPPED as a why-account
       source, with Decision 3's three reasons, and stating plainly that adding a `plans/*.md` read
       at Move 5 would violate the Context Flatness Constraint. This is the anti-regression record;
-      it must read as a standing design decision, not as a history of this change.
-- [ ] `skill-orchestrate/SKILL.md` Move 4: extend the "render the consolidated output" instruction
+      it must read as a standing design decision, not as a history of this change. *(completed)*
+- [x] `skill-orchestrate/SKILL.md` Move 4: extend the "render the consolidated output" instruction
       with one sentence noting it now also reads `task_summaries` from `mt_state_file` to compose
       the leading block, and that the block is held with the rest of the output rather than printed
-      there.
-- [ ] `skill-orchestrate/SKILL.md`, `## MUST NOT (Context Flatness Constraint)`: correct the cited
+      there. *(completed)*
+- [x] `skill-orchestrate/SKILL.md`, `## MUST NOT (Context Flatness Constraint)`: correct the cited
       growth figure to the current measured value (995 B/cycle/task). State it as the current
       figure; do not narrate the earlier one
-      (`rules/no-record-versioning-in-deliverables.md`).
-- [ ] Confirm no task number appears in either file's added text.
+      (`rules/no-record-versioning-in-deliverables.md`). *(completed)*
+- [x] Confirm no task number appears in either file's added text. *(completed)*
 
 **Timing**: 1.25 hours
 

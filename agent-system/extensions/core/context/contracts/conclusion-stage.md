@@ -510,7 +510,29 @@ genuinely had nothing to record, or skipped the attestation). Render per
 `### Next Steps` block recommends `/recap` by name unconditionally — the recap this step writes
 below lands on every invocation that reaches this point. Step 5's advisory batch-proposal-lint
 findings (if any) appear with Step 5's own output above, not as a separate section of this
-report.
+report. The template's own leading `**Verdict**:` line, task-number lists, and why-account
+paragraph were already composed and staged by Move 4 from `mt_state_file`
+(`completed_tasks`/`failed_tasks`/`current_statuses`/`task_summaries`); this step emits that
+block exactly as staged, the same relationship this step already holds to every other section
+of the template — never re-derived here.
+
+**Standing disposition: the plan's `## Decisions` section is not a why-account source.** A
+`plans/*.md` read was considered for the why-account paragraph above (a completed task's plan
+often states the design reasoning a reader would want) and deliberately dropped, for three
+reasons recorded here so a future change does not reintroduce it believing the omission was an
+oversight: (a) `mt_state_file` is per-invocation, so a plan phase dispatched in an earlier
+`/orchestrate` invocation leaves nothing in *this* invocation's file for a plan-time extractor to
+have written — covering that case would need a new durable field on `specs/state.json`, a new
+writer at the plan→planned transition, and a new truncation policy, none of which exist; (b) when
+plan and implement run in one invocation, the implement dispatch's own handoff `summary` already
+recaps the decision that mattered; (c) the handoff `summary` is itself where this kind of material
+already lives — a plan's Decisions section is not needed as a second route to the same content.
+Adding a `plans/*.md` (or `reports/*.md`/`summaries/*.md`/`handoffs/*.md`) read at this step, or
+anywhere else in the loop, violates the Context Flatness Constraint
+(`skills/skill-orchestrate/SKILL.md`'s `## MUST NOT (Context Flatness Constraint)` section) —
+the per-task "why" material belongs on `mt_state_file.task_summaries`, written write-side at
+`orchestrate-cycle-postflight.sh`'s existing handoff-summary read site, never re-derived from an
+artifact read here.
 
 After rendering the report above, and before the marker deletion below, compose a short
 speech-shaped prose recap of this run and persist it:

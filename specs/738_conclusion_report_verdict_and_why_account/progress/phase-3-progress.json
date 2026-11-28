@@ -1,0 +1,19 @@
+{
+  "phase": 3,
+  "phase_name": "Wire the contract and skill surfaces, and record the dropped source",
+  "started_at": "2026-11-28T05:40:00Z",
+  "last_updated": "2026-11-28T05:55:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read conclusion-stage.md and SKILL.md", "status": "done", "files_touched": []},
+    {"id": 2, "description": "conclusion-stage.md Step 6: emission sentence", "status": "done", "files_touched": ["agent-system/extensions/core/context/contracts/conclusion-stage.md"]},
+    {"id": 3, "description": "conclusion-stage.md: dropped-source disposition note", "status": "done", "files_touched": ["agent-system/extensions/core/context/contracts/conclusion-stage.md"]},
+    {"id": 4, "description": "SKILL.md Move 4: task_summaries read sentence", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"]},
+    {"id": 5, "description": "SKILL.md: correct 871 B figure to 995 B", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"]},
+    {"id": 6, "description": "Confirm no task number in added text", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [],
+  "verification_notes": "grep -n 'task_summaries' SKILL.md shows the Move 4 sentence; grep -n '871' on SKILL.md returns nothing (corrected to 995). grep -n 'Decisions' conclusion-stage.md shows the disposition note naming the Context Flatness Constraint by name. Diff read-through: no channel gating, --check-approval ledger, or System Defects Detected relationship touched. No task number in either file's added text (grep on the diff found nothing). verify-touched.sh over the two declared paths: 29 suites selected, 28 passed / 1 failed. The 1 failure (test-verify-deploy-context-budget.sh) is a PRE-EXISTING, already-documented row in scripts/tests/known-failures.txt (category real-defect, owner 'the built-in-command exemption question for lint-dead-command-recommendations.sh's zero-tolerance no-allowlist policy') -- unrelated to this task's edits (it traces to gate 24 findings against memory-setup.md/memory-troubleshooting.md, matching the orchestrating session's own note about gate24's pre-existing violations). run-all.sh's own tally confirms 0 NEW failures introduced by this phase's edits."
+}
