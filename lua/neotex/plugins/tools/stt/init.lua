@@ -447,6 +447,19 @@ function M.start_recording()
   }
 
   recording_job_id = vim.fn.jobstart(cmd, {
+    -- Critical: marks this capture `media.role=dictation`, which the meeting
+    -- recorder's detection predicate excludes by design -- see nixos-config
+    -- modules/home/services/lib/video-call-active.nix, "Dictation is not a call
+    -- either". Without the marker a dictation long enough to clear that
+    -- recorder's sustained-detection guard is captured and transcribed as if it
+    -- were a meeting, room audio and all.
+    --
+    -- parecord is a libpulse client, so libpulse merges PULSE_PROP into the
+    -- client proplist and the property lands on the PipeWire Client object.
+    -- That is the half of the predicate's lookup which covers libpulse apps;
+    -- native PipeWire clients carry it on the Node instead, which is why that
+    -- predicate checks both and neither check is redundant.
+    env = { PULSE_PROP = "media.role=dictation" },
     on_exit = function(_, exit_code, _)
       is_recording = false
       vim.g.stt_recording = false
