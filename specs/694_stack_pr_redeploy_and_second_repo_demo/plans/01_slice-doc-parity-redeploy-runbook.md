@@ -227,21 +227,21 @@ beyond what those suites read.
 
 ---
 
-### Phase 2: The /slice Section in docs/guides/user-guide.md [NOT STARTED]
+### Phase 2: The /slice Section in docs/guides/user-guide.md [COMPLETED]
 
 **Goal**: `docs/guides/user-guide.md` carries a `/slice` section stating the five narrative facts
 the dispatch names, is reachable from the Table of Contents, and its Quick Reference row matches
 the other two surfaces.
 
 **Tasks**:
-- [ ] Add a TOC entry under item 4, "Automation Commands": `- [/slice](#slice-command)
+- [x] Add a TOC entry under item 4, "Automation Commands": `- [/slice](#slice-command)
       (user-only)`, placed before `/please` (the slice route is upstream of the push grant
-      `/please` authorizes).
-- [ ] Add a `### /slice Command` body section in `## Automation Commands`, between the `/spawn`
+      `/please` authorizes). *(completed)*
+- [x] Add a `### /slice Command` body section in `## Automation Commands`, between the `/spawn`
       and `/please` sections, following the existing per-command shape in that file (a usage
       block, a `**Behavior**` paragraph, an `**Example**`), extended as the command's complexity
-      needs.
-- [ ] State, in that section, the five facts, each re-read from `commands/slice.md` at
+      needs. *(completed)*
+- [x] State, in that section, the five facts, each re-read from `commands/slice.md` at
       implementation time rather than copied from this plan:
       (1) **user-invoked only** — agents, skills and lifecycle scripts must not invoke it; it
       appears in no skill-to-agent mapping (`commands/slice.md`, "Agent Restrictions");
@@ -256,19 +256,23 @@ the other two surfaces.
       lines and its `approve / adjust bar / revise / cancel` question, before which nothing is
       written (STEP 2, STEP 4);
       (5) **continue on a later invocation** — a later `/slice` with a series in flight offers
-      `continue` first and acts only on what is due (STEP 6).
-- [ ] Add, in the same section, the admission preconditions STEP 1 enforces: the work tree must
+      `continue` first and acts only on what is due (STEP 6). *(completed: re-read from
+      commands/slice.md at implementation time, confirmed against STEP 1, Usage, "One
+      invocation, one target", STEP 2/4, and STEP 6)*
+- [x] Add, in the same section, the admission preconditions STEP 1 enforces: the work tree must
       be on the declared `integration_branch` where one is declared (undeclared stays fail-open
       with an advisory line), and an open roadmap milestone must evaluate `ready` — the proposal
       is derived from the declared milestone and the union of its member tasks' recorded
       `file_scope`, never from the diff, which is read only to report paths attributable to no
-      task.
-- [ ] Update the Quick Reference command-summary row for `/slice` (line 761) to the same usage
-      and description cells Phase 1 landed on the other two surfaces.
-- [ ] Name no second route to a pull request, no stack mode of the removed merge command, no
+      task. *(completed)*
+- [x] Update the Quick Reference command-summary row for `/slice` (line 761) to the same usage
+      and description cells Phase 1 landed on the other two surfaces. *(completed)*
+- [x] Name no second route to a pull request, no stack mode of the removed merge command, no
       inference route, and no `review_base`. Mention no bar figure: describe the bar line as
-      printed before the proposal with its source label, nothing more.
-- [ ] Do not edit `commands/slice.md`.
+      printed before the proposal with its source label, nothing more. *(completed: grep for
+      review_base and /merge both return nothing; no bar digits in any added line)*
+- [x] Do not edit `commands/slice.md`. *(completed: git diff --stat confirms only
+      docs/guides/user-guide.md changed in this phase)*
 
 **Timing**: 1.25 hours
 

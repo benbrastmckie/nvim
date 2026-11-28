@@ -1,0 +1,18 @@
+{
+  "phase": 2,
+  "phase_name": "The /slice Section in docs/guides/user-guide.md",
+  "started_at": "2026-11-28T01:55:00Z",
+  "last_updated": "2026-11-28T02:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Add TOC entry under Automation Commands, before /please", "status": "done", "files_touched": ["agent-system/extensions/core/docs/guides/user-guide.md"]},
+    {"id": 2, "description": "Add ### /slice Command body section between /spawn and /please", "status": "done", "files_touched": ["agent-system/extensions/core/docs/guides/user-guide.md"]},
+    {"id": 3, "description": "State the five narrative facts re-read from commands/slice.md", "status": "done", "files_touched": ["agent-system/extensions/core/docs/guides/user-guide.md"]},
+    {"id": 4, "description": "State admission preconditions (integration_branch, ready milestone, file_scope union)", "status": "done", "files_touched": ["agent-system/extensions/core/docs/guides/user-guide.md"]},
+    {"id": 5, "description": "Update Quick Reference row for /slice", "status": "done", "files_touched": ["agent-system/extensions/core/docs/guides/user-guide.md"]},
+    {"id": 6, "description": "Confirm no second PR route, no merge stack mode, no inference route, no review_base, no bar figure", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

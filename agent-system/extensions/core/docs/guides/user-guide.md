@@ -25,6 +25,7 @@ A comprehensive guide to using the `.claude/` task management system commands fo
 4. [Automation Commands](#automation-commands)
    - [/orchestrate](#orchestrate-command)
    - [/spawn](#spawn-command)
+   - [/slice](#slice-command) (user-only)
    - [/please](#please-command) (user-only)
 5. [Utility Commands](#utility-commands)
    - [/meta](#meta-command)
@@ -571,6 +572,58 @@ Creates new tasks (e.g., Task {N}: "Create API type definitions") and updates th
 
 ---
 
+### /slice Command
+
+Propose, build, and track a stack of reviewable slices cut from the current work ref against a
+chosen target, and open each one as a pull request once it is pushed. **User-only**: agents,
+skills, and lifecycle scripts MUST NOT invoke this command — it appears in no skill-to-agent
+mapping and no lifecycle script calls it (`rules/pr-prohibition.md`). It is the one path from a
+work branch to review: no other command opens a pull request, and no stack mode exists on any
+other command.
+
+```
+/slice [free-text description of what to slice]
+```
+
+**Arguments**:
+- `description` - Optional free-text description. Never required. When given, it steers both
+  prompts below: if it names exactly one candidate target unambiguously, it answers the target
+  prompt (printed, not asked); it never answers the proposal prompt, which is always shown and
+  always needs an explicit "approve".
+
+**Behavior**:
+- **One invocation, one target.** A series never spans two targets: the ancestry test, the
+  bar, and the exhaustiveness check are all facts about one target. Work bound for a second
+  target is a second series, started by a second `/slice` invocation.
+- **Two prompts, nothing written before the second.** Prompt 1 chooses the target from live
+  candidates — an in-flight series for this work ref (if any), the remote's default branch,
+  the bases of the user's own open pull requests where they differ, and free entry last — each
+  shown with its measured difference from the work ref; a candidate that is not an ancestor of
+  the work ref is shown but not selectable, with the merge-up it needs named instead. A bar
+  line is then printed (no question). Prompt 2 is the proposal table — one row per slice, with
+  six always-printed fixed lines (`assigned`, `not landing`, `specs excluded`, `defect`,
+  `generated`, `cost`) — and the question `approve / adjust bar / revise / cancel`. Only
+  `approve` writes the series file and builds the next slice; `adjust bar`, `revise`, and
+  `cancel` all write nothing.
+- **Continue on a later invocation.** When a series is already in flight for the work ref, a
+  later `/slice` offers `continue` first and then acts only on what is due: opening a pushed
+  slice as a pull request, marking a merged slice, or re-building and re-printing the push line
+  for a slice whose base has moved.
+- **Admission preconditions**, checked before any target is resolved: the work tree must be on
+  the declared `integration_branch` where one is declared (undeclared stays fail-open, with an
+  advisory line); and an open roadmap milestone (maintained via `/roadmap`) must evaluate
+  `ready`. The proposal is derived from that milestone and the union of its member tasks'
+  recorded `file_scope` — never from the diff, which is read only to report paths attributable
+  to no task.
+
+**Example**:
+```
+/slice
+/slice "cut the slice-doc-parity work for review"
+```
+
+---
+
 ### /please Command
 
 Authorize exactly one otherwise-blocked git action for this single invocation. **User-only**:
@@ -758,7 +811,7 @@ each domain extension's own routing).
 | `/orchestrate` | `/orchestrate N[,N-N]` | Drive task(s) through full lifecycle autonomously |
 | `/orchestrate` | `/orchestrate N --research\|--plan\|--implement` | Force exactly one lifecycle phase and stop |
 | `/spawn` | `/spawn N [blocker]` | Spawn tasks to unblock a blocked task |
-| `/slice` | `/slice` | Propose, build, and track a stack of reviewable slices cut from the current work ref (user-only) |
+| `/slice` | `/slice [description]` | Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only) |
 | `/please` | `/please push <remote> <branch>` | Authorize one blocked git push (user-only) |
 | `/tag` | `/tag [--patch|--minor|--major]` | Create semantic version tag (user-only) |
 | `/convert` | `/convert SOURCE [OUTPUT]` | Convert documents (requires `filetypes` extension) |
