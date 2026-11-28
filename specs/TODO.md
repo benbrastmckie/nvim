@@ -13,7 +13,7 @@ next_project_number: 744
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,694,706,717,718,730,736,739,740,741 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,730,736,739,740,741 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,472,474,479,481,523,533,540,544,546,552,583,588,590,594,605,609,630,664,719,723,728,731,742,743 | 383,390,399,410,431,438,453,509,511,512,530,539,542,556,563,570,577,586,593,629,706,718,730,736,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,480,492,501,513,518,561,576,595,674,720,724,729 | 439,472,479,491,533,539,552,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,581,596,641,688,721,733,735 | 454,492,501,518,561,577,580,595,720,724 | core-agent-system, neovim, orchestrator, ... |
@@ -114,7 +114,6 @@ next_project_number: 744
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 689 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-694 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
 472 [NOT STARTED] — Stop validate-handoff.sh aborting on a string-shaped blockers...
   └─ 518 [NOT STARTED] — State the blockers] admission contract and...
 513 [NOT STARTED] — Mechanically detect a plan phase that closed without its own...
@@ -2124,7 +2123,7 @@ TERRITORY EDGE OWED. populate_suite_selection_map_for_narrowing (#726, not_start
 ---
 
 ### 694. Stack pr redeploy and second repo demo
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 691, Task 695, Task 699, Task 700, Task 702, Task 703, Task 704
