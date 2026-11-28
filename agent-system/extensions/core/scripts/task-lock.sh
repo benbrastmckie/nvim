@@ -1441,9 +1441,89 @@ cmd_release() {
 # =====================================================================
 # check <task_number>
 # =====================================================================
+# cmd_check_cross_task_note <task_number> <lock_dir>
+#
+# Read-only cross-task diagnostic for cmd_check below: reports on STDERR, as one `NOTE:` line
+# per hit, every cross-task `file_scope` overlap or session-registry contention that
+# cmd_acquire's OWN scan (above) would ABORT on for this same task_number -- the exact
+# mismatch the plan's Description names ("check N reported free while acquire refused").
+# Composes the SAME primitives cmd_acquire's scan uses (get_file_scope, find_held_locks,
+# scopes_overlap, session_liveness, cmd_session_list/session_contention), never cmd_acquire's own
+# branch logic: that function's ABORT/WARN text is a contract cmd_acquire_retry depends on
+# byte-for-byte, so this is an independent read, not a refactor of it. No scope mutex is taken
+# -- this never writes anything, so the scan-then-mkdir TOCTOU race the mutex exists to close
+# does not apply here. Gated by the caller on a non-empty own file_scope. Always returns 0.
+cmd_check_cross_task_note() {
+  local task_number="$1" lock_dir="$2"
+  local own_scope
+  own_scope=$(get_file_scope "$task_number")
+  [ -n "$own_scope" ] && [ "$own_scope" != "[]" ] || return 0
+  ensure_file_scope_overlap_lib || return 0
+
+  local held_dir other_task other_session other_scope overlap_path other_heartbeat other_age
+  while IFS= read -r held_dir; do
+    [ -n "$held_dir" ] || continue
+    other_task=$(read_holder_field "$held_dir" "task_number")
+    other_session=$(read_holder_field "$held_dir" "session_id")
+    [ -n "$other_task" ] || continue
+    [ "$other_task" = "$task_number" ] && continue || true
+
+    other_scope=$(get_file_scope "$other_task")
+    overlap_path=$(scopes_overlap "$own_scope" "$other_scope") || true
+    [ -n "$overlap_path" ] || continue
+
+    other_heartbeat=$(read_holder_field "$held_dir" "heartbeat_at")
+    other_age=$(age_minutes "$other_heartbeat")
+    if [ "$other_age" -le "$TASK_LOCK_STALE_MIN" ]; then
+      # Fresh overlapping foreign lock: acquire would ABORT on this.
+      echo "NOTE: task-lock.sh check: task $task_number's file_scope overlaps task $other_task's file_scope at \"$overlap_path\" (held-lock, session $other_session, heartbeat ${other_age} min ago, fresh) -- acquire would ABORT on this overlap." >&2
+      continue
+    fi
+    local overlap_liveness_reason=""
+    if [ -n "$other_session" ]; then
+      local overlap_entry_file
+      overlap_entry_file="$(session_registry_dir "false")/${other_session}.json"
+      if [ -f "$overlap_entry_file" ]; then
+        local overlap_liveness_out
+        overlap_liveness_out=$(session_liveness "$overlap_entry_file" "$TASK_LOCK_LIVENESS_BAND_MIN")
+        overlap_liveness_reason="${overlap_liveness_out#* }"
+      fi
+    fi
+    if [ "$overlap_liveness_reason" = "pid-alive" ]; then
+      echo "NOTE: task-lock.sh check: task $task_number's file_scope overlaps task $other_task's file_scope at \"$overlap_path\" (held-lock, session $other_session, heartbeat ${other_age} min ago, stale-but-demonstrably-live) -- acquire would ABORT on this overlap." >&2
+    fi
+    # Stale-and-not-live: acquire would only WARN-and-proceed, not refuse -- not diagnostic-worthy.
+  done < <(find_held_locks "$lock_dir")
+
+  # --- session-registry contention pass: mirrors cmd_acquire's own pass. Every hit
+  # session_contention() returns is already confirmed contending (its own D4 exclusions already
+  # applied), so every hit here is, likewise, an ABORT acquire would produce. own_sid is
+  # deliberately empty: this is a read-only query on behalf of no particular session, so no
+  # self-session-id exclusion applies. ---
+  local sessions_json all_json sess_hit
+  sessions_json=$(cmd_session_list --liveness-band-min "$TASK_LOCK_LIVENESS_BAND_MIN" | jq -s -c '.' 2>/dev/null) || true
+  [ -z "$sessions_json" ] && sessions_json='[]' || true
+  all_json=$(jq -c '.active_projects // []' "$STATE_FILE" 2>/dev/null) || true
+  [ -z "$all_json" ] && all_json='[]' || true
+  sess_hit=$(jq -n -c --argjson cscope "$own_scope" --argjson cnum "$task_number" \
+    --arg own_sid "" --argjson all "$all_json" --argjson sessions "$sessions_json" \
+    "$FILE_SCOPE_OVERLAP_JQ_DEFS"'
+session_contention($cscope; $cnum; $own_sid; $all; $sessions)' 2>/dev/null) || true
+  if [ -n "$sess_hit" ] && [ "$sess_hit" != "null" ]; then
+    local sess_session_id sess_covered_num sess_overlap_path sess_liveness
+    sess_session_id=$(jq -r '.session_id' <<<"$sess_hit" 2>/dev/null) || true
+    sess_covered_num=$(jq -r '.covered_task_number' <<<"$sess_hit" 2>/dev/null) || true
+    sess_overlap_path=$(jq -r '.overlapping_path' <<<"$sess_hit" 2>/dev/null) || true
+    sess_liveness=$(jq -r '.liveness_reason' <<<"$sess_hit" 2>/dev/null) || true
+    echo "NOTE: task-lock.sh check: task $task_number's file_scope overlaps registered session $sess_session_id's file_scope at \"$sess_overlap_path\" (session-registry, session covers task #$sess_covered_num, liveness: $sess_liveness) -- acquire would ABORT on this overlap." >&2
+  fi
+  return 0
+}
+
 cmd_check() {
   local task_number="$1"
   local task_dir lock_dir
+  local verdict_line verdict_exit
 
   task_dir=$(resolve_task_dir "$task_number") || {
     echo "ERROR: could not resolve task directory for task $task_number" >&2
@@ -1452,42 +1532,52 @@ cmd_check() {
   lock_dir="$task_dir/.lock"
 
   if [ ! -d "$lock_dir" ] || [ ! -f "$lock_dir/holder.json" ]; then
-    echo "free"
-    return 0
-  fi
+    verdict_line="free"
+    verdict_exit=0
+  else
+    local holder_session holder_heartbeat holder_acquired age never_hb
+    holder_session=$(read_holder_field "$lock_dir" "session_id")
+    holder_heartbeat=$(read_holder_field "$lock_dir" "heartbeat_at")
+    holder_acquired=$(read_holder_field "$lock_dir" "acquired_at")
+    age=$(age_minutes "$holder_heartbeat")
+    never_hb=$(never_heartbeated_flag "$holder_acquired" "$holder_heartbeat")
 
-  local holder_session holder_heartbeat holder_acquired age never_hb
-  holder_session=$(read_holder_field "$lock_dir" "session_id")
-  holder_heartbeat=$(read_holder_field "$lock_dir" "heartbeat_at")
-  holder_acquired=$(read_holder_field "$lock_dir" "acquired_at")
-  age=$(age_minutes "$holder_heartbeat")
-  never_hb=$(never_heartbeated_flag "$holder_acquired" "$holder_heartbeat")
-
-  if [ "$age" -le "$TASK_LOCK_STALE_MIN" ]; then
-    echo "held-fresh session=$holder_session heartbeat_age_min=$age threshold_min=$TASK_LOCK_STALE_MIN never_heartbeated=$never_hb"
-    return 1
-  fi
-
-  # Stale by timestamp alone -- before falling back to the pre-existing held-stale line,
-  # consult the SAME shared session_liveness() verdict the session registry itself uses (never
-  # a second transcription, never keyed on pid -- see context/patterns/task-lock.md's
-  # "`held-live`: stale-heartbeat-but-pid-alive" section). A missing/corrupt registry entry, or
-  # any liveness_reason other than pid-alive, falls through unchanged to held-stale/exit 2.
-  if [ -n "$holder_session" ]; then
-    local session_entry_file session_liveness_out session_liveness_reason
-    session_entry_file="$(session_registry_dir "false")/${holder_session}.json"
-    if [ -f "$session_entry_file" ]; then
-      session_liveness_out=$(session_liveness "$session_entry_file" "$TASK_LOCK_LIVENESS_BAND_MIN")
-      session_liveness_reason="${session_liveness_out#* }"
+    if [ "$age" -le "$TASK_LOCK_STALE_MIN" ]; then
+      verdict_line="held-fresh session=$holder_session heartbeat_age_min=$age threshold_min=$TASK_LOCK_STALE_MIN never_heartbeated=$never_hb"
+      verdict_exit=1
+    else
+      # Stale by timestamp alone -- before falling back to the pre-existing held-stale line,
+      # consult the SAME shared session_liveness() verdict the session registry itself uses
+      # (never a second transcription, never keyed on pid -- see
+      # context/patterns/task-lock.md's "`held-live`: stale-heartbeat-but-pid-alive" section).
+      # A missing/corrupt registry entry, or any liveness_reason other than pid-alive, falls
+      # through unchanged to held-stale/exit 2.
+      local session_entry_file session_liveness_out session_liveness_reason=""
+      if [ -n "$holder_session" ]; then
+        session_entry_file="$(session_registry_dir "false")/${holder_session}.json"
+        if [ -f "$session_entry_file" ]; then
+          session_liveness_out=$(session_liveness "$session_entry_file" "$TASK_LOCK_LIVENESS_BAND_MIN")
+          session_liveness_reason="${session_liveness_out#* }"
+        fi
+      fi
       if [ "$session_liveness_reason" = "pid-alive" ]; then
-        echo "held-live session=$holder_session heartbeat_age_min=$age threshold_min=$TASK_LOCK_STALE_MIN never_heartbeated=$never_hb liveness_reason=pid-alive liveness_band_min=$TASK_LOCK_LIVENESS_BAND_MIN"
-        return 1
+        verdict_line="held-live session=$holder_session heartbeat_age_min=$age threshold_min=$TASK_LOCK_STALE_MIN never_heartbeated=$never_hb liveness_reason=pid-alive liveness_band_min=$TASK_LOCK_LIVENESS_BAND_MIN"
+        verdict_exit=1
+      else
+        verdict_line="held-stale session=$holder_session heartbeat_age_min=$age threshold_min=$TASK_LOCK_STALE_MIN never_heartbeated=$never_hb"
+        verdict_exit=2
       fi
     fi
   fi
 
-  echo "held-stale session=$holder_session heartbeat_age_min=$age threshold_min=$TASK_LOCK_STALE_MIN never_heartbeated=$never_hb"
-  return 2
+  # Read-only cross-task diagnostic, stderr-only, every verdict branch above (free included --
+  # a task can have no lock of its own yet still overlap a foreign held lock or registered
+  # session). stdout's verdict line and the exit code below are byte-identical to before this
+  # diagnostic existed.
+  cmd_check_cross_task_note "$task_number" "$lock_dir"
+
+  echo "$verdict_line"
+  return "$verdict_exit"
 }
 
 # =====================================================================

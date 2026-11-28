@@ -1,0 +1,41 @@
+{
+  "phase": 4,
+  "phase_name": "Make check Report What acquire Would Refuse",
+  "started_at": "2026-11-28T05:30:00Z",
+  "last_updated": "2026-11-28T06:00:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Restructure cmd_check to run a read-only cross-task diagnostic before every return path",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 2,
+      "description": "Emit NOTE: lines to stderr only, stdout/exit codes unchanged",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 3,
+      "description": "Compose shared primitives independently rather than refactoring cmd_acquire",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 4,
+      "description": "Add free+overlap, free+no-overlap, and held-*-unchanged cases",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/tests/test-task-lock-liveness.sh"]
+    },
+    {
+      "id": 5,
+      "description": "Confirm hot-path consumers unaffected",
+      "status": "done",
+      "files_touched": []
+    }
+  ],
+  "current_objective": 5,
+  "approaches_tried": [],
+  "handoff_count": 0
+}

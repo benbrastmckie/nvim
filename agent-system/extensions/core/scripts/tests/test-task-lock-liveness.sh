@@ -491,6 +491,72 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════
+# Case 15: a project with NO lock of its own, but a cross-project file_scope overlap against a
+# held FRESH foreign lock -- check still prints exactly `free` on stdout and exits 0 (unchanged),
+# but now emits a NOTE: line on stderr naming the overlap this project's own `acquire` would
+# ABORT on. This is the plan's named defect: check reporting free while acquire refuses.
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 15: free + cross-project overlap -> free/exit 0 on stdout, NOTE on stderr ==="
+jq '.active_projects += [
+  {"project_number": 840, "project_name": "note_overlap_holder", "status": "implementing", "task_type": "general", "file_scope": ["specs/shared/f.md"]},
+  {"project_number": 841, "project_name": "note_overlap_checked", "status": "implementing", "task_type": "general", "file_scope": ["specs/shared/f.md"]}
+]' "$TMPROOT/specs/state.json" > "$TMPROOT/specs/state.json.tmp" && mv "$TMPROOT/specs/state.json.tmp" "$TMPROOT/specs/state.json"
+LOCK_DIR_15="$TMPROOT/specs/840_note_overlap_holder/.lock"
+write_holder_fixture "$LOCK_DIR_15" 840 "sess_case15_holder" 2
+# Deliberately NO .lock directory created for project 841 -- check must report free for it. The
+# project directory itself must still exist: resolve_task_dir's non-create mode requires it.
+mkdir -p "$TMPROOT/specs/841_note_overlap_checked"
+
+out15=$("$TL" check 841 2>"$TMPROOT/case15.stderr"); rc15=$?
+if [ "$rc15" -eq 0 ] && [ "$out15" = "free" ]; then
+  common_test_pass "(15a) stdout is exactly 'free' and exit code is 0, unchanged by the new diagnostic"
+else
+  common_test_fail "(15a) expected stdout 'free'/exit 0, got exit=$rc15 out=[$out15]"
+fi
+if grep -qF "NOTE:" "$TMPROOT/case15.stderr" && grep -qF "840" "$TMPROOT/case15.stderr"; then
+  common_test_pass "(15b) a NOTE: line on stderr names the overlapping project 840"
+else
+  common_test_fail "(15b) expected a NOTE: line naming project 840 on stderr, got: $(cat "$TMPROOT/case15.stderr")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
+# Case 16: the same free-lock project, but with no cross-project overlap at all -- the
+# diagnostic emits nothing on stderr.
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 16: free + no overlap -> free/exit 0, nothing on stderr ==="
+jq '.active_projects += [{"project_number": 842, "project_name": "note_no_overlap_checked", "status": "implementing", "task_type": "general", "file_scope": ["specs/shared/g-unique.md"]}]' \
+  "$TMPROOT/specs/state.json" > "$TMPROOT/specs/state.json.tmp" && mv "$TMPROOT/specs/state.json.tmp" "$TMPROOT/specs/state.json"
+mkdir -p "$TMPROOT/specs/842_note_no_overlap_checked"
+
+out16=$("$TL" check 842 2>"$TMPROOT/case16.stderr"); rc16=$?
+if [ "$rc16" -eq 0 ] && [ "$out16" = "free" ] && [ ! -s "$TMPROOT/case16.stderr" ]; then
+  common_test_pass "(16) free/exit 0 unchanged, and stderr is empty (no spurious NOTE: line)"
+else
+  common_test_fail "(16) expected free/exit 0 with empty stderr, got exit=$rc16 out=[$out16] stderr=[$(cat "$TMPROOT/case16.stderr" 2>/dev/null)]"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
+# Case 17: held-fresh/held-stale verdicts' stdout line and exit code stay byte-identical with
+# the new diagnostic active (re-asserts earlier cases explicitly in this phase's own terms, now
+# additionally capturing stderr to confirm it carries no NOTE: line for a project with no own
+# file_scope at all).
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 17: held-fresh/held-stale stdout+exit unchanged, no stray NOTE on an unscoped project ==="
+out17_fresh=$("$TL" check 705 2>"$TMPROOT/case17.stderr"); rc17_fresh=$?
+if [ "$rc17_fresh" -eq 1 ] && [[ "$out17_fresh" == held-fresh* ]] && [ ! -s "$TMPROOT/case17.stderr" ]; then
+  common_test_pass "(17a) held-fresh (no own file_scope) stdout/exit unchanged, empty stderr"
+else
+  common_test_fail "(17a) expected held-fresh/exit 1 with empty stderr, got exit=$rc17_fresh out=[$out17_fresh] stderr=[$(cat "$TMPROOT/case17.stderr" 2>/dev/null)]"
+fi
+
+out17_live=$("$TL" check 820 2>"$TMPROOT/case17b.stderr"); rc17_live=$?
+if [ "$rc17_live" -eq 2 ] && [[ "$out17_live" == held-stale* ]]; then
+  common_test_pass "(17b) held-stale (no own file_scope) stdout/exit unchanged"
+else
+  common_test_fail "(17b) expected held-stale/exit 2, got exit=$rc17_live out=[$out17_live]"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 [ "$FAILED" -eq 0 ] && exit 0 || exit 1

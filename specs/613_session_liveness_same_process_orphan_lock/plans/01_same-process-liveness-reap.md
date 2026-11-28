@@ -312,18 +312,18 @@ on a raw `kill -0` against a possibly-shared ancestor pid, and instead consult t
 
 ---
 
-### Phase 4: Make `check` Report What `acquire` Would Refuse [NOT STARTED]
+### Phase 4: Make `check` Report What `acquire` Would Refuse [COMPLETED]
 
 **Goal**: `task-lock.sh check N` no longer reports a bare `free` for a task whose `acquire` would
 be refused by a cross-task `file_scope` or session-registry overlap, with stdout and every exit
 code unchanged.
 
 **Tasks**:
-- [ ] In `cmd_check`, after the verdict line is decided and before returning, run a read-only cross-task pass — reusing the SAME primitives `cmd_acquire` already uses (`get_file_scope`, `find_held_locks`, `scopes_overlap`, and `session_contention` fed by `cmd_session_list --liveness-band-min`) — gated on the task having a non-empty own `file_scope`. No scope mutex is taken: this pass only reads.
-- [ ] Emit one `NOTE:` line per hit to **stderr**, naming the overlapping path, the other task number, the other session, and whether the hit came from a held lock or the session registry. stdout's verdict line and the 0/1/2/3 exit codes are unchanged.
-- [ ] Do NOT extract or re-implement `cmd_acquire`'s branch logic: its ABORT/WARN message text is a contract `cmd_acquire_retry` depends on byte-for-byte (`scripts/task-lock.sh:1226` header), so this pass composes the shared primitives independently rather than refactoring that function.
-- [ ] Add cases to `scripts/tests/test-task-lock-liveness.sh`: (a) a task with no lock of its own but a cross-task overlap against a held fresh lock still prints exactly `free` on stdout, exits 0, and emits the `NOTE:` line on stderr; (b) the same task with no overlap emits nothing on stderr; (c) a `held-fresh`/`held-stale`/`held-live` verdict's stdout line and exit code are byte-identical to before.
-- [ ] Assert the hot-path consumers are unaffected: `bash agent-system/extensions/core/scripts/test-reconcile-demote-stranded.sh` and `bash agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh` pass unchanged.
+- [x] In `cmd_check`, after the verdict line is decided and before returning, run a read-only cross-task pass — reusing the SAME primitives `cmd_acquire` already uses (`get_file_scope`, `find_held_locks`, `scopes_overlap`, and `session_contention` fed by `cmd_session_list --liveness-band-min`) — gated on the task having a non-empty own `file_scope`. No scope mutex is taken: this pass only reads. *(completed: cmd_check restructured to defer its echo/return to the end so every verdict branch, including free, runs the diagnostic first)*
+- [x] Emit one `NOTE:` line per hit to **stderr**, naming the overlapping path, the other task number, the other session, and whether the hit came from a held lock or the session registry. stdout's verdict line and the 0/1/2/3 exit codes are unchanged. *(completed)*
+- [x] Do NOT extract or re-implement `cmd_acquire`'s branch logic: its ABORT/WARN message text is a contract `cmd_acquire_retry` depends on byte-for-byte (`scripts/task-lock.sh:1226` header), so this pass composes the shared primitives independently rather than refactoring that function. *(completed: new standalone `cmd_check_cross_task_note` helper, `cmd_acquire` itself untouched in this phase)*
+- [x] Add cases to `scripts/tests/test-task-lock-liveness.sh`: (a) a task with no lock of its own but a cross-task overlap against a held fresh lock still prints exactly `free` on stdout, exits 0, and emits the `NOTE:` line on stderr; (b) the same task with no overlap emits nothing on stderr; (c) a `held-fresh`/`held-stale`/`held-live` verdict's stdout line and exit code are byte-identical to before. *(completed: Cases 15/16/17)*
+- [x] Assert the hot-path consumers are unaffected: `bash agent-system/extensions/core/scripts/test-reconcile-demote-stranded.sh` and `bash agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh` pass unchanged. *(completed: 7/7 and 26/26)*
 
 **Timing**: 1.5 hours
 
