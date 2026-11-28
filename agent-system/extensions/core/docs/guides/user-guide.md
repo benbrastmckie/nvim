@@ -608,7 +608,7 @@ other command.
 - **Continue on a later invocation.** When a series is already in flight for the work ref, a
   later `/slice` offers `continue` first and then acts only on what is due: opening a pushed
   slice as a pull request, marking a merged slice, or re-building and re-printing the push line
-  for a slice whose base has moved.
+  for a slice whose base has moved OR whose own declared paths have changed on the work ref.
 - **Admission preconditions**, checked before any target is resolved: the work tree must be on
   the declared `integration_branch` where one is declared (undeclared stays fail-open, with an
   advisory line); and an open roadmap milestone (maintained via `/roadmap`) must evaluate
@@ -661,15 +661,18 @@ minted needs its push line typed again.
 
 **The visible-stack cost**: the default order builds and opens a dependent slice only after its
 one dependency has merged, under which every slice is one commit on the target's tip, pushed
-once and never force-pushed. A visible stack (opening a dependent slice early, against its
-unmerged parent's branch) is allowed only when asked for in `revise` at the proposal prompt, and
-costs one further typed `--force-with-lease` push per already-pushed dependent after each
-parent merges.
+once and never force-pushed. A visible stack (opening a dependent slice early) is allowed only
+when asked for in `revise` at the proposal prompt: its pull request opens against its unmerged
+parent's own branch — derived automatically from the slice's recorded `base_slice` field, never
+the target — and costs one further typed `--force-with-lease` push per already-pushed dependent
+after each parent merges.
 
 **What a later `/slice` does once a parent merges**: the merged slice is marked by a content
 test, so a squash merge is recognised. Each unmerged dependent whose base has moved is
 re-derived from its declaration against the current base (never rebased, never restacked), and
-its push line is printed again — as `--force-with-lease` if it was already pushed.
+its push line is printed again — as `--force-with-lease` if it was already pushed. An
+already-open dependent's pull request additionally has its base moved to the target at this
+point, offered at the continue step and performed only from the open step on an explicit "yes".
 
 ---
 

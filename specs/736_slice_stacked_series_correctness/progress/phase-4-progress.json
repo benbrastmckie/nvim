@@ -1,0 +1,22 @@
+{
+  "phase": 4,
+  "phase_name": "Sync the two prose surfaces that document the old behavior",
+  "started_at": "2026-11-28T01:35:00Z",
+  "last_updated": "2026-11-28T02:10:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Update docs/guides/user-guide.md's /slice section (retarget, visible-stack-cost, continue-step) and orchestrator-runtime-files.md's series-document row",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/docs/guides/user-guide.md",
+        "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"
+      ]
+    }
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [],
+  "notes": "verify-touched.sh run (detached, bounded kill -0 wait) tripped the expected OWED-NOT-PAID fallback for user-guide.md and ran 101 suites, 0 failed, 1 owed. verify-deploy.sh --only-gate 3,4 still shows the same pre-existing gate-3 drift already recorded in Phase 3's handoff (slice-series.sh/test-slice-series.sh/orchestrate-cycle-plan.sh); user-guide.md and orchestrator-runtime-files.md are not drift-checked and are confirmed clean."
+}

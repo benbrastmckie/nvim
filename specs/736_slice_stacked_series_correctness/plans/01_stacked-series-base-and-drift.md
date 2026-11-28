@@ -442,27 +442,29 @@ together with the `prose` row's diff read-through.
 
 ---
 
-### Phase 4: Sync the two prose surfaces that document the old behavior [NOT STARTED]
+### Phase 4: Sync the two prose surfaces that document the old behavior [COMPLETED]
 
 **Goal**: `docs/guides/user-guide.md` and `context/standards/orchestrator-runtime-files.md` state
 the new behavior rather than the defect-carrying one.
 
 **Tasks**:
-- [ ] Re-read both files immediately before editing.
-- [ ] In `docs/guides/user-guide.md`'s `### /slice Command` section, extend the "What a later
+- [x] Re-read both files immediately before editing. *(completed)*
+- [x] In `docs/guides/user-guide.md`'s `### /slice Command` section, extend the "What a later
   `/slice` does once a parent merges" paragraph to state the retarget: an already-open
   dependent's request base moves to the target once its parent merges, offered at the continue
-  step and performed only from the open step on an explicit "yes".
-- [ ] In the same section, extend the visible-stack-cost paragraph so "against its unmerged
+  step and performed only from the open step on an explicit "yes". *(completed)*
+- [x] In the same section, extend the visible-stack-cost paragraph so "against its unmerged
   parent's branch" reads as what the mechanism now actually does rather than a mode only
-  reachable via `revise`, consistent with Phase 3's STEP 4 column.
-- [ ] In the same section's continue-step summary (currently "re-building and re-printing the
+  reachable via `revise`, consistent with Phase 3's STEP 4 column. *(completed)*
+- [x] In the same section's continue-step summary (currently "re-building and re-printing the
   push line for a slice whose base has moved"), state that a rebuild is also due when the
-  slice's own declared paths have changed on the work ref.
-- [ ] In `context/standards/orchestrator-runtime-files.md`, extend the series-document row's
+  slice's own declared paths have changed on the work ref. *(completed)*
+- [x] In `context/standards/orchestrator-runtime-files.md`, extend the series-document row's
   Written-by cell so its per-slice field enumeration reads
-  `commit`/`base_commit`/`base_slice`/`ref`/`state`.
-- [ ] Confirm no task number and no record-versioning language is introduced in either file.
+  `commit`/`base_commit`/`base_slice`/`ref`/`state`. *(completed)*
+- [x] Confirm no task number and no record-versioning language is introduced in either file.
+  *(completed: check-task-references.sh reports 0 findings on both files; grep of added lines
+  for previously/no longer/formerly/used to/withdrawn/supersede/v1/carried forward found 0 hits)*
 
 **Timing**: 0.5 hours
 
