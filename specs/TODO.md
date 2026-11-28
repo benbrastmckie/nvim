@@ -55,12 +55,12 @@ next_project_number: 745
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
   └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-736 [NOT STARTED] — Fix three stacked-series correctness defects in /slice
+736 [RESEARCHING] — Fix three stacked-series correctness defects in /slice
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
     └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
       └─ 733 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
         └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
-744 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+744 [RESEARCHING] — Re-derive dependency-charged failed\_tasks entries each cycle
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -131,7 +131,7 @@ next_project_number: 745
 438 [NOT STARTED] — Dependency edges conflate semantic and serialization...
 510 [NOT STARTED] — Fix a missing lib dependency in the predispatch-review test...
 511 [NOT STARTED] — Require git grep, not plain grep, for scope-hypothesis counts
-512 [PLANNED] — Exempt built-in commands from the dead-command-recommendation...
+512 [IMPLEMENTING] — Exempt built-in commands from the dead-command-recommendation...
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 539 [NOT STARTED] — State the precedence and snapshot-prerequisite rules for a...
@@ -182,7 +182,13 @@ next_project_number: 745
 
 ## Tasks
 
-### 744. SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+### 744. Re-derive dependency-charged failed_tasks entries each cycle
+- **Status**: [RESEARCHING]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
 === THE OBSERVED PROBLEM ===
 
@@ -211,10 +217,6 @@ pending_ask_user_charged_to_failed_tasks owns the opposite half of the same fiel
 === VERIFY BY ===
 
 A regression suite that reproduces the measured sequence mechanically: build a two-task fixture where one task is charged into failed_tasks by a dependency verdict, remove the blocking cause, run the next cycle in the SAME session, and assert the task is dispatched rather than silently dropped. Assert additionally that the batch does not report all_terminal while a non-terminal, non-charged task remains. Then the full gate: deploy-headless.sh reporting a clean verify, and the suite classified in suite-classification.data as a data edit.
-- **Status**: [NOT STARTED]
-- **Task Type**: meta
-- **Topic**: core-agent-system
-- **Dependencies**: None
 
 ---
 
@@ -387,7 +389,7 @@ A single-task implement-only /orchestrate invocation emitting its consolidated r
 ---
 
 ### 736. Fix three stacked-series correctness defects in /slice
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -8338,7 +8340,7 @@ RE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-lay
 
 ### 512. Exempt built-in commands from the dead-command-recommendation lint
 - **Effort**: medium
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

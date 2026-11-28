@@ -1,0 +1,22 @@
+{
+  "phase": 1,
+  "phase_name": "Marker recognition and header amendment",
+  "started_at": "2026-11-28T00:00:00Z",
+  "last_updated": "2026-11-28T00:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Insert builtin-cmd-ok marker check in classify_cmd_flag (shared by Layer 2a and 2b), raw-text tested, ordered before VALID_SET lookup", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"]},
+    {"id": 2, "description": "Add BUILT-IN COMMAND EXEMPTION header section amending the no-hardcoded-allowlist decision, with copy-pasteable rendered marker string", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"]}
+  ],
+  "current_objective": 2,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "1.1",
+      "description": "Insert the marker check between the -z \"$cmd\" early return and the VALID_SET lookup inside classify_line() at the plan's cited lines (226-229, 231)",
+      "type": "altered",
+      "reason": "The file has materially refactored since the plan was authored (concurrent sibling work): VALID_SET lookup no longer lives inside classify_line() -- it moved into a new shared classify_cmd_flag() function, called by both Layer 2a (classify_line) and Layer 2b (classify_widened_spans). The plan's cited line numbers no longer exist in this shape. Implemented the marker check as the first statement inside classify_cmd_flag() instead, tested against a new third TEXT parameter threaded from both call sites, which preserves the plan's exact ordering guarantee (reached only after a candidate cmd has been extracted, strictly before the VALID_SET lookup) and additionally covers Layer 2b for free.",
+      "annotation": "*(deviation: altered -- insertion point moved to classify_cmd_flag() due to upstream refactor; same ordering guarantee preserved)*"
+    }
+  ]
+}

@@ -33,6 +33,36 @@
 # in that enumeration; nothing is ever hardcoded here, so adding or removing a command file
 # changes this lint's verdict on the next run with no edit to this script.
 #
+# BUILT-IN COMMAND EXEMPTION (amends the no-hardcoded-allowlist decision above)
+# ------------------------------------------------------------------------------
+# A Claude Code host-provided built-in slash command can never have a `commands/<name>.md` file
+# anywhere in this corpus -- it is not one of this system's own commands -- so a correct
+# recommendation of one is a STRUCTURAL, PERMANENT false positive against the VALID_SET
+# enumeration above, never migration debt that a corpus cleanup could retire. The FALSE-POSITIVE
+# EXCLUSIONS section below already carries a small, exact-name, maintained set for exactly this
+# class (`CLAUDE_CODE_BUILTINS`), but that set is consulted only by Layer 2b (the widened
+# backtick/quoted-reference shape, via `is_false_positive_exclusion`); Layer 2a (the Next:-or-Run
+# recommendation shape) calls straight into the shared enumeration lookup with no such
+# consultation, so a built-in named in THAT shape is still unreachable by any exact-name set.
+# Widening `CLAUDE_CODE_BUILTINS`'s own reach into Layer 2a was weighed and set aside in favor of
+# the mechanism below: a generic, per-line, author-asserted marker that names no command anywhere
+# in this script, so classify_cmd_flag's own no-hardcoded-list invariant for VALID_SET membership
+# stays intact and no second maintained name-list is grown alongside the first.
+#
+# The marker is `builtin-cmd-ok`, checked verbatim against the candidate line's raw,
+# UNNORMALIZED text (never the backtick/emphasis-stripped form Layer 2a matches its own shape
+# against) inside `classify_cmd_flag`, shared by both layers, strictly after a candidate command
+# name has already been extracted and strictly before the VALID_SET lookup -- so a line carrying
+# the marker but no Next:-or-Run (or widened) shape at all still reports the ordinary shapeless
+# reason, never this one. It is a per-site, author-asserted claim, so it carries its own trailing
+# human-readable reason and is fully auditable with `grep -rn builtin-cmd-ok`. The inline form is
+# the only form: this lint classifies one physical line at a time, so a block (`begin`/`end`)
+# marker would have no multi-line candidate shape to ever exempt.
+#
+# Copy-pasteable rendered form for a markdown line (verbatim; the trailing reason after the colon
+# is illustrative and should name the actual built-in on the line it marks):
+#   <!-- builtin-cmd-ok: /ide is a Claude Code native command, not an agent-system command -->
+#
 # NET-SIZE RATIONALE (why this is a new file, not an extension of an existing lint)
 # -------------------------------------------------------------------------------------
 # Two candidate hosts were read in full before deciding to add a new file. lint-routing-wiring.sh
@@ -655,12 +685,27 @@ is_false_positive_exclusion() {
     return 1
 }
 
-# classify_cmd_flag CMD FLAG: the enumeration + flag-acceptance classification shared by both the
-# Next:-or-Run shape (Layer 2a) and the widened shape (Layer 2b). Echoes "VIOLATION:<command>",
+# classify_cmd_flag CMD FLAG [TEXT]: the enumeration + flag-acceptance classification shared by
+# both the Next:-or-Run shape (Layer 2a) and the widened shape (Layer 2b). TEXT, when given, is
+# the raw source line the candidate was extracted from -- used only for the builtin-cmd-ok marker
+# check below, tested against the UNNORMALIZED text (never the backtick/emphasis-stripped form a
+# caller may have normalized for its own regex matching), so the marker survives markdown
+# emphasis stripping applied upstream. Echoes "VIOLATION:<command>",
 # "VIOLATION_FLAG:<command>:<flag>", "EXEMPT_FLAG:<command>:<flag>", or
-# "EXEMPT: /<command> is a defined command".
+# "EXEMPT: /<command> is a defined command" or "EXEMPT: <reason>".
 classify_cmd_flag() {
-    local cmd="$1" flag="$2"
+    local cmd="$1" flag="$2" text="${3:-}"
+
+    # BUILT-IN COMMAND EXEMPTION (see header section of the same name for the full rationale):
+    # a per-line, author-asserted marker naming no command anywhere in this script. Checked here,
+    # shared by both Layer 2a and Layer 2b, strictly AFTER a candidate command name has already
+    # been extracted (both call sites only reach this function once their own shapeless-line
+    # early return has already fired), and strictly BEFORE the VALID_SET lookup immediately
+    # below, so a marked-but-shapeless line still reports the shapeless reason, never this one.
+    if [[ "$text" == *builtin-cmd-ok* ]]; then
+        printf 'EXEMPT: line carries builtin-cmd-ok marker\n'
+        return 0
+    fi
 
     if [[ -z "${VALID_SET[$cmd]+x}" ]]; then
         printf 'VIOLATION:%s\n' "$cmd"
@@ -707,7 +752,7 @@ classify_line() {
         return 0
     fi
 
-    classify_cmd_flag "$cmd" "$flag"
+    classify_cmd_flag "$cmd" "$flag" "$text"
 }
 
 # ---------------------------------------------------------------------------
@@ -732,7 +777,7 @@ classify_widened_spans() {
         if is_false_positive_exclusion "$cmd" "$line" "$leading" "$trailing"; then
             printf 'SKIP:%s\n' "$cmd"
         else
-            classify_cmd_flag "$cmd" "$flag"
+            classify_cmd_flag "$cmd" "$flag" "$line"
         fi
 
         [[ -z "$whole" ]] && break

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #512
 
 - **Task**: 512 - Built-in command exemption for dead-command lint
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None (see Cross-Record Handoff below for a non-blocking downstream relation)
 - **Research Inputs**: specs/512_builtin_command_exemption_for_dead_command_lint/reports/01_builtin-command-exemption-mechanism.md
@@ -128,15 +128,15 @@ choice for the orchestrator/user, not an action this task takes.
 Phases within the same wave can execute in parallel (this plan is a strict chain; no wave has
 more than one phase).
 
-### Phase 1: Marker recognition and header amendment [NOT STARTED]
+### Phase 1: Marker recognition and header amendment [COMPLETED]
 
 **Goal**: `lint-dead-command-recommendations.sh` recognizes an inline `builtin-cmd-ok` marker and
 its header records the amended decision.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh`
-      immediately before editing (concurrent siblings are live on this tree).
-- [ ] In `classify_line()`, insert the marker check between the `-z "$cmd"` early return (current
+- [x] Re-read `agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh`
+      immediately before editing (concurrent siblings are live on this tree). *(completed)*
+- [x] In `classify_line()`, insert the marker check between the `-z "$cmd"` early return (current
       lines 226-229) and the `VALID_SET` lookup (current line 231), testing the **raw** `$text`:
       ```bash
       if [[ "$text" == *builtin-cmd-ok* ]]; then
@@ -146,7 +146,11 @@ its header records the amended decision.
       ```
       This reuses the function's existing `EXEMPT: <reason>` return shape, so the verbose
       reporter at line 279 and the `EXEMPTED` counter need no change.
-- [ ] Add a `BUILT-IN COMMAND EXEMPTION` header section (immediately after the existing
+      *(deviation: altered -- insertion point moved to the shared classify_cmd_flag() function;
+      see progress file phase-1-progress.json deviations array for the full reason. Same
+      ordering guarantee preserved: reached only after a candidate cmd is extracted, strictly
+      before the VALID_SET lookup)*
+- [x] Add a `BUILT-IN COMMAND EXEMPTION` header section (immediately after the existing
       `VALID-COMMAND ENUMERATION (no hardcoded allowlist)` section, lines 15-24, so the amendment
       sits with the decision it amends) stating: a Claude Code host-provided built-in slash
       command can never have a `commands/<name>.md` file in this corpus, making it a structural
@@ -154,13 +158,18 @@ its header records the amended decision.
       command in this script, so the no-hardcoded-list invariant is intact; it is a per-site,
       author-asserted claim carrying its own trailing human-readable reason; it is auditable with
       `grep -rn builtin-cmd-ok`; and the inline form is the only form (this lint classifies one
-      physical line at a time, so a block form would exempt nothing).
-- [ ] In that same header section, record the exact rendered form for a markdown line, matching
+      physical line at a time, so a block form would exempt nothing). *(completed: also notes
+      the existing CLAUDE_CODE_BUILTINS set's Layer-2b-only reach, discovered live during this
+      phase -- see Cross-Record Handoff correction in the task summary)*
+- [x] In that same header section, record the exact rendered form for a markdown line, matching
       the style precedent at `agent-system/extensions/founder/commands/consult.md:22`, as the
       copy-pasteable string a document author (including the sibling record named in
       Cross-Record Handoff) applies:
       `` <!-- builtin-cmd-ok: /ide is a Claude Code native command, not an agent-system command -->``
-- [ ] Record any issue/win via `issue-record.sh` as it arises.
+      *(completed)*
+- [x] Record any issue/win via `issue-record.sh` as it arises. *(completed: stale-premise issue
+      recorded -- the two /ide findings this task was created against are already resolved by an
+      unrelated prior task's CLAUDE_CODE_BUILTINS addition)*
 
 **Timing**: 0.5 hours
 
