@@ -1733,6 +1733,73 @@ compute_dependency_verdict() {
   fi
 }
 
+# ── (a3) Dependency-tagged failed_tasks re-derivation ─────────────────────────────────────────────
+# Re-derive every DEPENDENCY-TAGGED failed_tasks entry from CURRENT specs/state.json before
+# section (b)'s all-terminal check or section (c)'s eligibility pass ever run. This step exists
+# specifically because (b)'s emit_and_exit can fire and return before (c) ever runs on a
+# fully-terminal-or-failed batch -- the exact measured defect: a task charged into failed_tasks by
+# a dependency verdict that was later fixed in specs/state.json stayed excluded for the rest of
+# the session, and the batch reported the all_terminal SUCCESS verdict with dispatch[], deferred[]
+# and blocked[] all empty, naming nothing.
+#
+# Gated STRICTLY on the provenance tag written at the one re-derivable charge site below
+# (`.failed_tasks_cause[$t] == "dependency"`). An entry with any other cause -- including an
+# ABSENT tag, which reads as JSON null and never equals the string "dependency" -- is NEVER
+# touched here and stays excluded for the rest of this session by design: those four other
+# causes (needs_human; an off-schema/failed/blocked dispatch verdict; the MAX_INFRA_FAILURES cap;
+# a generic verdict=="failed") are judgments about THIS session's own dispatch history, not a
+# pure function of repository state, so re-checking them would risk wrongly un-charging an entry
+# whose real cause has nothing to do with dependencies. See
+# docs/architecture/orchestrate-state-machine.md's "What may be charged to failed_tasks, and by
+# whom" section for the full reconsidered/permanent classification by charge site.
+#
+# Iterated to a FIXED POINT, bounded by the number of failed_tasks members, so a dependent task
+# whose charged predecessor is retracted in THIS SAME cycle is retracted too, rather than waiting
+# one more cycle and meanwhile emitting a misleading "predecessor failed" blocked[] row.
+failed_tasks_cause_json=$(mt_get_json '.failed_tasks_cause')
+_fts_bound=$(echo "$failed_tasks_json" | jq 'length')
+_fts_pass=0
+while [ "$_fts_pass" -le "$_fts_bound" ]; do
+  _fts_pass=$((_fts_pass + 1))
+  _fts_retracted_this_pass=false
+  for t in "${task_args[@]}"; do
+    if is_terminal_status "${current_statuses[$t]}"; then continue; fi
+    if ! in_json_array "$t" "$failed_tasks_json"; then continue; fi
+    _fts_cause=$(echo "$failed_tasks_cause_json" | jq -r --arg t "$t" '.[$t] // ""')
+    [ "$_fts_cause" != "dependency" ] && continue
+    compute_dependency_verdict "$t"
+    if [ "$has_failed_pred" != "true" ]; then
+      # The charging cause is gone: retract the entry AND its provenance tag together, in one
+      # write, so they can never disagree -- the same discipline the charge site itself follows.
+      mt_set --arg t "$t" '.failed_tasks = (.failed_tasks - [($t|tonumber)]) | del(.failed_tasks_cause[$t])'
+      failed_tasks_json=$(mt_get_json '.failed_tasks')
+      failed_tasks_cause_json=$(mt_get_json '.failed_tasks_cause')
+      echo "[orchestrate] retracted task $t from failed_tasks: the dependency charging cause no longer holds" >&2
+      _fts_retracted_this_pass=true
+    fi
+  done
+  [ "$_fts_retracted_this_pass" = "false" ] && break
+done
+mt_save
+
+# Reaffirmation: every failed_tasks member STILL excluded after the fixed point above emits a
+# reasoned blocked[] row THIS cycle -- mirroring the pattern the three other exclusion mechanisms
+# in this script already use (MAX_INFRA_FAILURES, the shared cycle-budget pool, the
+# identical-dispatch convergence guard) -- so all_terminal can never again be reported with
+# dispatch[], deferred[] and blocked[] all empty while a non-terminal, excluded task sits silent.
+# Section (c)'s own `continue` on a failed_tasks member (below) means this is the ONLY row a
+# persisted exclusion emits per cycle; it is never duplicated there.
+for t in "${task_args[@]}"; do
+  if is_terminal_status "${current_statuses[$t]}"; then continue; fi
+  if ! in_json_array "$t" "$failed_tasks_json"; then continue; fi
+  _fts_cause=$(echo "$failed_tasks_cause_json" | jq -r --arg t "$t" '.[$t] // ""')
+  if [ "$_fts_cause" = "dependency" ]; then
+    out_blocked_rows+=("$(jq -n -c --argjson t "$t" '{task: $t, reason: "a predecessor dependency reached a non-completed terminal status or is itself failed; this task can never proceed"}')")
+  else
+    out_blocked_rows+=("$(jq -n -c --argjson t "$t" '{task: $t, reason: "excluded by failed_tasks from earlier this session (not a dependency cause, so not re-derived); permanent for the rest of this session -- re-invoke /orchestrate with a fresh session to retry"}')")
+  fi
+done
+
 # ── (b) All-terminal check ───────────────────────────────────────────────────────────────────────
 # Contract: only an explicitly forced phase may admit a terminal task past this check. An
 # `/orchestrate` invocation with no forcing flag on a fully terminal set must still stop here.

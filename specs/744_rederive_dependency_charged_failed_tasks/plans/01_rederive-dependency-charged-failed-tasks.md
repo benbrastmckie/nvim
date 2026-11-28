@@ -311,37 +311,38 @@ this phase's real result, not the inline run's transient collision.
 
 ---
 
-### Phase 3: Re-derive tagged entries, retract the cleared ones, and reaffirm every persisted exclusion [NOT STARTED]
+### Phase 3: Re-derive tagged entries, retract the cleared ones, and reaffirm every persisted exclusion [COMPLETED]
 
 **Goal**: A dependency-tagged `failed_tasks` entry whose cause is gone is retracted at the top of
 the cycle and the task is dispatched; every exclusion that persists emits a reasoned `blocked[]`
 row that cycle, so no cause can produce an empty-output `all_terminal`.
 
 **Tasks**:
-- [ ] Re-read the file immediately before editing.
-- [ ] Add a new step between sections (a) and (b) — placed there specifically because (b)'s
+- [x] Re-read the file immediately before editing. *(completed)*
+- [x] Add a new step between sections (a) and (b) — placed there specifically because (b)'s
       `emit_and_exit` fires before section (c) ever runs on a fully-terminal-or-failed batch,
-      which is the measured case.
-- [ ] For each task in `task_args` that is non-terminal AND in `failed_tasks`: if
+      which is the measured case. *(completed: new "(a3)" step, textually just after
+      compute_dependency_verdict()'s definition and before the "(b)" banner)*
+- [x] For each task in `task_args` that is non-terminal AND in `failed_tasks`: if
       `.failed_tasks_cause[<task>]` is `"dependency"`, call Phase 2's function and, when
       `has_failed_pred` is false, delete both the `failed_tasks` entry and its
-      `failed_tasks_cause` key. Leave every other member untouched.
-- [ ] Iterate that pass to a fixed point, bounded by the number of `failed_tasks` members, so a
+      `failed_tasks_cause` key. Leave every other member untouched. *(completed)*
+- [x] Iterate that pass to a fixed point, bounded by the number of `failed_tasks` members, so a
       dependent whose charged predecessor is retracted in this same cycle is retracted too rather
-      than waiting a cycle and emitting a misleading "predecessor failed" row.
-- [ ] Re-read `failed_tasks_json` from the in-memory state after the fixed point and `mt_save`, so
-      sections (b), (c) and the circuit breaker all see the retracted set.
-- [ ] For every member still excluded after the fixed point, append a `blocked[]` row, mirroring
+      than waiting a cycle and emitting a misleading "predecessor failed" row. *(completed)*
+- [x] Re-read `failed_tasks_json` from the in-memory state after the fixed point and `mt_save`, so
+      sections (b), (c) and the circuit breaker all see the retracted set. *(completed)*
+- [x] For every member still excluded after the fixed point, append a `blocked[]` row, mirroring
       the shape the three other exclusion mechanisms in this script already use: a
       dependency-tagged entry reaffirms with the same reason text the charge site emits; an
       untagged entry gets a row naming `failed_tasks` as the exclusion and the fresh-session
       remedy. Emit at most one row per task per cycle — section (c)'s own `continue` on a
-      `failed_tasks` member already prevents a second row from the charge site.
-- [ ] Add a comment recording that re-derivation is gated strictly on the tag, that an untagged
+      `failed_tasks` member already prevents a second row from the charge site. *(completed)*
+- [x] Add a comment recording that re-derivation is gated strictly on the tag, that an untagged
       entry is permanent-for-the-session by design, and that the reaffirmation row is what keeps
-      `all_terminal` from being a silent success verdict.
-- [ ] Emit a one-line stderr notice when a retraction actually fires, so an operator can see the
-      engine un-charge a task rather than inferring it from a dispatch appearing.
+      `all_terminal` from being a silent success verdict. *(completed)*
+- [x] Emit a one-line stderr notice when a retraction actually fires, so an operator can see the
+      engine un-charge a task rather than inferring it from a dispatch appearing. *(completed)*
 
 **Timing**: 1.5 hours
 
@@ -351,7 +352,7 @@ row that cycle, so no cause can produce an empty-output `all_terminal`.
 
 **Tier Justification**: `bash agent-system/extensions/core/scripts/verify-touched.sh`, run over this phase's `Files to modify` set, is the covering check for the changed engine plus the one enumerated direct dependent that reads the same multi-task state file; the Decisions entry on its deployed-mirror resolution gives the source-store-equivalent invocation the implementer runs in its place before a redeploy has landed.
 
-**Scope Hypothesis**: This phase is hypothesized to touch exactly one file and to need no change to `orchestrate-cycle-postflight.sh` or `skill-orchestrate/SKILL.md`, because neither reads `failed_tasks_cause` and an absent key is fail-safe-permanent there (carried from the research report's five-write-site classification table, re-derived at plan time). Confirm by grepping both files for `failed_tasks_cause` after this phase and finding zero hits; if either turns out to need the field, record the widened scope rather than silently editing beyond the declared set.
+**Scope Hypothesis**: This phase is hypothesized to touch exactly one file and to need no change to `orchestrate-cycle-postflight.sh` or `skill-orchestrate/SKILL.md`, because neither reads `failed_tasks_cause` and an absent key is fail-safe-permanent there (carried from the research report's five-write-site classification table, re-derived at plan time). Confirm by grepping both files for `failed_tasks_cause` after this phase and finding zero hits; if either turns out to need the field, record the widened scope rather than silently editing beyond the declared set. **Confirmed**: zero hits in both files; scope stayed exactly one file.
 
 **Files to modify**:
 - `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` - add the re-derivation/retraction step between sections (a) and (b), with fixed-point propagation and a reaffirmation `blocked[]` row for every persisted exclusion
