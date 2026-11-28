@@ -13,8 +13,8 @@ next_project_number: 745
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,730,736,739,740,741,744 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,479,481,523,533,540,544,546,552,583,588,590,594,605,609,630,664,719,723,728,731,742,743 | 383,390,399,410,431,438,453,509,511,512,530,539,542,556,563,570,577,586,593,629,706,718,730,736,741 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,730,736,739,740,741,744 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,472,474,479,481,523,533,540,544,546,552,583,588,590,594,605,609,630,664,719,723,728,731,742,743 | 383,390,399,410,431,438,453,509,511,530,539,542,556,563,570,577,586,593,629,706,718,730,736,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,480,492,501,513,518,561,576,595,674,720,724,729 | 439,472,479,491,533,539,552,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,581,596,641,688,721,733,735 | 454,492,501,518,561,577,580,595,720,724 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722,725 | 524,581,641,721,733 | core-agent-system, neovim, agent-system |
@@ -131,7 +131,6 @@ next_project_number: 745
 438 [NOT STARTED] — Dependency edges conflate semantic and serialization...
 510 [NOT STARTED] — Fix a missing lib dependency in the predispatch-review test...
 511 [NOT STARTED] — Require git grep, not plain grep, for scope-hypothesis counts
-512 [IMPLEMENTING] — Exempt built-in commands from the dead-command-recommendation...
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 539 [NOT STARTED] — State the precedence and snapshot-prerequisite rules for a...
@@ -8340,12 +8339,13 @@ RE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-lay
 
 ### 512. Exempt built-in commands from the dead-command-recommendation lint
 - **Effort**: medium
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [512_builtin_command_exemption_for_dead_command_lint/reports/01_builtin-command-exemption-mechanism.md]
 - **Plan**: [512_builtin_command_exemption_for_dead_command_lint/plans/01_builtin-command-exemption-marker.md]
+- **Summary**: [512_builtin_command_exemption_for_dead_command_lint/summaries/01_builtin-command-exemption-marker-summary.md]
 
 **Description**: verify-deploy gate 24 reports two findings against lines that are correct and must keep working: memory-setup.md and memory-troubleshooting.md each recommend Claude Code native /ide command to connect an Obsidian vault. The lint derives its valid-command set solely by enumerating agent-system/extensions/*/commands/<name>.md, so a host-provided built-in can never be valid and is flagged forever. Decide and implement the exemption mechanism. The constraint that makes this a task rather than a one-line fix: lint-dead-command-recommendations.sh own header documents zero-tolerance, no allowlist and nothing is ever hardcoded here as a deliberate decision with stated rationale, so any built-in allowlist must amend that recorded decision rather than quietly contradict it, and no authoritative set of Claude Code built-in commands exists anywhere in this repository to scope or maintain one against. Candidate approaches to weigh: amend the recorded policy and add a narrowly-scoped built-in set with a named maintenance owner; add an inline per-line exemption marker following the established task-ref-ok and version-ok substring-marker idiom, which keeps the lint free of any hardcoded list; or rule the findings permanently accepted and teach the gate to report them separately from genuine violations. Rewording the two documents to drop the Run /<name> recommendation shape was considered and rejected as the primary fix: it clears the finding without addressing the mechanism, and the next document that correctly recommends a built-in trips the same false positive. SCOPE BOUNDARY: this record owns the lint and its test suite only. The prose naming the three deleted lifecycle commands is owned by reword_dead_lifecycle_command_prose_per_class, which declares agent-system/extensions/memory/context/ in its own file_scope; that record also covers the separate, genuine defect at memory-setup.md where a numbered connection-test step recommends an unrunnable /research invocation with a --remember flag that does not exist. Do not edit those documents from here. SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** never a deployed .claude/** tree. Evidence: the batch gate run of the orchestration that filed this record measured 25 confirmed verify-deploy findings, of which these two persisted after every other attributable finding was cleared.
 

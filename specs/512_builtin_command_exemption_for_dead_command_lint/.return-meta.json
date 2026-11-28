@@ -1,10 +1,86 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 11,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/512_builtin_command_exemption_for_dead_command_lint/summaries/01_builtin-command-exemption-marker-summary.md",
+      "summary": "Implemented the generic builtin-cmd-ok exemption marker, amended the lint header, added test coverage, redeployed, and corrected the stale two-/ide-findings premise -- both lines already resolved by unrelated prior work."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a generic builtin-cmd-ok inline exemption marker to lint-dead-command-recommendations.sh (shared classify_cmd_flag(), covering both Layer 2a and 2b), amended the lint's header to record the decision, added a proving test case, and redeployed. Discovered and corrected a stale premise: the two /ide findings this task was created against are already resolved by an unrelated prior task's CLAUDE_CODE_BUILTINS addition, so no sibling-record follow-up is needed."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-dead-command-recommendations.sh",
+    ".claude/scripts/lint/lint-dead-command-recommendations.sh",
+    ".claude/scripts/tests/test-lint-dead-command-recommendations.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "lint-dead-command-recommendations.sh's classify_line() (Layer 2a, Next:-or-Run shape) and classify_widened_spans() (Layer 2b, widened backtick/quoted-reference shape) both now delegate enumeration/exemption classification to a single shared classify_cmd_flag(CMD, FLAG, [TEXT]) function. Any future exemption check that must see the raw candidate line (not just the extracted command name) should be added as the first statement of classify_cmd_flag(), tested against the optional TEXT parameter -- this is the single choke point both layers pass through, placed strictly after cmd extraction and strictly before the VALID_SET lookup.",
+      "category": "PATTERN",
+      "source_artifact": "specs/512_builtin_command_exemption_for_dead_command_lint/summaries/01_builtin-command-exemption-marker-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["lint-dead-command-recommendations", "classify_cmd_flag", "builtin-cmd-ok", "exemption marker", "Layer 2a Layer 2b"]
+    },
+    {
+      "content": "lint-dead-command-recommendations.sh self-scans its own comments (it is itself a .sh file in the scanned corpus). Writing the literal substring 'Next:/Run' (slash) anywhere in its own prose -- even in a header comment describing the lint's own behavior -- is itself a Layer 2a match (cmd='Run'), a self-inflicted false positive. The file's established escape idiom is the hyphenated form 'Next:-or-Run', used consistently elsewhere in the file; use it, never the slash form, when describing this shape inside this file.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/512_builtin_command_exemption_for_dead_command_lint/summaries/01_builtin-command-exemption-marker-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["lint-dead-command-recommendations", "self-referential false positive", "Next:-or-Run", "header comment"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lint-dead-command-recommendations.sh CLAUDE_CODE_BUILTINS exclusion set",
+      "value": "A hardcoded, exact-name CLAUDE_CODE_BUILTINS exclusion set (including 'ide') already exists in lint-dead-command-recommendations.sh, added by an unrelated prior task (commit landing 2026-11-26). It is consulted only by Layer 2b (the widened backtick/quoted-reference shape via is_false_positive_exclusion), never by Layer 2a (the Next:/Run-prefixed recommendation shape, which calls straight into the shared enumeration lookup). A built-in named in the Next:/Run shape is still unreachable by that set.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "task 512's originating premise (two live gate-24 /ide findings)",
+      "value": "The claim that verify-deploy gate 24 reports two live findings at memory-setup.md:93 and memory-troubleshooting.md:34 for a Claude Code native /ide recommendation is stale and no longer true. Both lines use a backtick-quoted /ide reference (Layer 2b's widened shape), which the pre-existing CLAUDE_CODE_BUILTINS set already exempts. A fresh --only-gate 24 run and a direct full-corpus lint run both confirm zero /ide findings anywhere in the corpus today.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.95,
+      "source_loc": "specs/512_builtin_command_exemption_for_dead_command_lint/summaries/01_builtin-command-exemption-marker-summary.md"
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh gate 24 residual baseline",
+      "value": "Gate 24 (dead-command-recommendation lint) carries a pre-existing, already-documented residual baseline of roughly 99 findings as of 2026-11-28, none of which involve /ide and none introduced by task 512's edits. This is the known class from the lint's own widened-shape false-positive taxonomy work, not a regression.",
+      "predicate": "measured fact is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh self-referential scanning hazard",
+      "value": "lint-dead-command-recommendations.sh scans its own comments as corpus content (it is a .sh file). Writing the literal substring 'Next:/Run' (slash) anywhere in its own header prose is itself a Layer 2a self-match (cmd='Run'). The file's established safe idiom is the hyphenated form 'Next:-or-Run'; the slash form must never appear in this file's own prose.",
+      "predicate": "constraint is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "verify-touched.sh suite selection for a lint-script path",
+      "value": "Running verify-touched.sh against a touched lint script path (lint-dead-command-recommendations.sh) and its test file selected two suites: test-lint-dead-command-recommendations.sh and test-lint-extension-readme-table.sh. verify-touched.sh's suite-selection mapping is by declared class/path mapping, not necessarily a 1:1 correspondence between a touched script and only its own direct test.",
+      "predicate": "measured behavior is",
+      "ko_type": "fact",
+      "confidence": 0.75,
+      "source_loc": ".claude/scripts/verify-touched.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795884649_cbeede",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

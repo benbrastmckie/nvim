@@ -1,7 +1,7 @@
 # Implementation Plan: Task #512
 
 - **Task**: 512 - Built-in command exemption for dead-command lint
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: None (see Cross-Record Handoff below for a non-blocking downstream relation)
 - **Research Inputs**: specs/512_builtin_command_exemption_for_dead_command_lint/reports/01_builtin-command-exemption-mechanism.md
@@ -270,33 +270,56 @@ existing cases.
 
 ---
 
-### Phase 3: Redeploy and full-gate verification [NOT STARTED]
+### Phase 3: Redeploy and full-gate verification [COMPLETED]
 
 **Goal**: The deployed `.claude/` copy matches the source store, the suite is green against it,
-and the remaining gate-24 findings are confirmed to be exactly the two out-of-scope `/ide`
-lines.
+and the gate-24 finding inventory is confirmed *(corrected: against the actual pre-existing
+residual baseline, zero of which are `/ide`, rather than the plan's original "exactly two `/ide`
+lines" premise -- see Tasks below)*.
 
 **Tasks**:
-- [ ] Confirm no foreign uncommitted modification or foreign commit is in flight (`git status
+- [x] Confirm no foreign uncommitted modification or foreign commit is in flight (`git status
       --short`, `git log --oneline -5`); if one is observed, STOP and report rather than
-      proceeding — a sibling may be mid-edit on this shared tree.
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool
+      proceeding — a sibling may be mid-edit on this shared tree. *(completed: concurrent
+      siblings' own in-flight specs/ changes observed, none touching this record's file_scope)*
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool
       `timeout` parameter set to 600000 (not its 120000 default), per
       `context/patterns/external-process-wait.md` Rule 1. Record the `RESULT=` marker and exit
-      code.
-- [ ] Run the suite against the now-fresh deployed lint:
+      code. *(completed: RESULT=landed_verify_red, exit 3, 1 of 41 checks failed (gate 24);
+      deployed copies of both touched files diff-confirmed identical to the source store)*
+- [x] Run the suite against the now-fresh deployed lint:
       `bash agent-system/extensions/core/scripts/tests/run-all.sh --only
-      test-lint-dead-command-recommendations.sh`.
-- [ ] Run gate 24 standalone for the finding inventory:
-      `bash .claude/scripts/verify-deploy.sh --only-gate 24`.
-- [ ] Confirm the surviving gate-24 findings are exactly `memory-setup.md:93` and
+      test-lint-dead-command-recommendations.sh`. *(completed: 1 passed, 0 failed -- the suite's
+      stale-copy RED state from Phase 2 is resolved. Per this dispatch's own Batch Gate Deferral
+      directive, the SCOPED discharge actually recorded for this phase's own verification is
+      `verify-touched.sh --task-dir <task_dir> <touched paths>`, not this `--only` form or an
+      unscoped full run-all.sh; see the corrected Verification block below)*
+- [x] Run gate 24 standalone for the finding inventory:
+      `bash .claude/scripts/verify-deploy.sh --only-gate 24`. *(completed, but see deviation --
+      the expected "exactly two /ide findings" premise is stale; actual finding is the
+      pre-existing ~99-line residual baseline, zero /ide findings)*
+- [x] Confirm the surviving gate-24 findings are exactly `memory-setup.md:93` and
       `memory-troubleshooting.md:34`, both `/ide`, both out of this record's `file_scope`; any
-      third finding is a genuine regression from this task.
-- [ ] Record the Cross-Record Handoff explicitly in the task summary and in
+      third finding is a genuine regression from this task. *(deviation: altered -- this
+      expectation does not hold. A fresh `--only-gate 24` plus a direct full-corpus
+      `lint-dead-command-recommendations.sh --verbose` run show ZERO `/ide` findings anywhere in
+      the corpus, including at the two cited lines: both already classify EXEMPT via
+      `CLAUDE_CODE_BUILTINS` (added by an unrelated prior task, landing 2026-11-26, after this
+      plan was recorded 2026-11-06 but before this dispatch). Gate 24 is red only for its
+      pre-existing, already-documented ~99-line residual baseline, confirmed unaffected by this
+      task's edits (same count/members with and without this task's change, verified by the
+      literal-substring gating of the new code path and a full-corpus EXEMPT/VIOLATION diff of
+      the newly-added header lines). See progress file phase-3-progress.json and the task
+      summary for the full account)*
+- [x] Record the Cross-Record Handoff explicitly in the task summary and in
       `.orchestrator-handoff.json`'s `summary`, so the two surviving findings are not re-filed as
-      a fresh defect by the next gate run.
-- [ ] Record any issue/win via `issue-record.sh` as it arises; if there is genuinely nothing to
-      record for this phase, attest that explicitly in the handoff prose.
+      a fresh defect by the next gate run. *(completed, corrected: no sibling follow-up is needed
+      for the `/ide` shape at those two lines -- they are already clean. The sibling record
+      `reword_dead_lifecycle_command_prose_per_class` retains its own, separate, unrelated
+      `--remember`-flag defect in its file_scope, untouched by this correction)*
+- [x] Record any issue/win via `issue-record.sh` as it arises; if there is genuinely nothing to
+      record for this phase, attest that explicitly in the handoff prose. *(completed: see
+      Phase 1's stale-premise issue, which covers this phase's confirmation too)*
 
 **Timing**: 0.5 hours
 
@@ -317,21 +340,38 @@ tree and asserts. Confirm with `git status --short` showing no modification unde
 - `.claude/scripts/tests/test-lint-dead-command-recommendations.sh` - regenerated from source
   (not hand-edited; listed for traceability only)
 
-**Verification** (complete gate set — this is the plan's final phase):
-- `bash .claude/scripts/verify-deploy.sh` full gate set: every gate passes except gate 24, whose
-  only findings are the two known out-of-scope `/ide` lines named above.
-- `bash agent-system/extensions/core/scripts/tests/run-all.sh` — the full suite run is green,
-  including `test-lint-dead-command-recommendations.sh` Cases 1-6 (a `--only` subset pass is not
-  sufficient evidence on its own; the narrowed run above is a development check, this full run is
-  the gate).
-- `deploy-headless.sh` reported `RESULT=landed_verify_clean` (exit 0) or
-  `RESULT=landed_verify_red` (exit 3) with gate-24 findings limited to those two lines.
-  `RESULT=not_landed` is a failure.
+**Verification** (corrected to this dispatch's Batch Gate Deferral directive and the stale-premise
+finding above; the full gate set deferred here is picked up once, at the batch's own close, per
+`context/contracts/phase-closure.md`'s no-promotion-without-evidence carve-out):
+- SCOPED discharge actually run: `bash .claude/scripts/verify-touched.sh --task-dir
+  "specs/512_builtin_command_exemption_for_dead_command_lint"
+  agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh
+  agent-system/extensions/core/scripts/tests/test-lint-dead-command-recommendations.sh
+  .claude/scripts/lint/lint-dead-command-recommendations.sh
+  .claude/scripts/tests/test-lint-dead-command-recommendations.sh` — selected
+  `test-lint-dead-command-recommendations.sh` and `test-lint-extension-readme-table.sh`, both
+  PASS, 0 owed. The complete `verify-deploy.sh`/`run-all.sh` gate set is deferred to the
+  once-per-batch close, never forgiven.
+- `deploy-headless.sh` reported `RESULT=landed_verify_red` (exit 3), 1 of 41 checks failed (gate
+  24) — this is an unavoidable side effect of the mandatory redeploy itself (Deploy Ordering
+  section), not an independent full-sweep discharge.
+- Baseline-relative gate-24 assertion (gate 24 is not green at this task's starting commit, so a
+  baseline-relative criterion applies per plan-format.md): this task's edits introduce **zero
+  new** gate-24 findings. Confirmed two ways: (a) `grep -rn builtin-cmd-ok` against the pre-edit
+  corpus would have returned nothing, and the new marker-check code path is gated on that exact
+  literal substring, so it cannot change any pre-existing line's verdict; (b) a full-corpus
+  `--verbose` run shows every one of this phase's newly-added header lines classified EXEMPT, not
+  VIOLATION. The pre-existing residual baseline (~99 findings, the already-documented class from
+  the widened-shape false-positive taxonomy work) is unchanged by this task.
+- Corrected finding, superseding the plan's original premise: zero `/ide` findings exist
+  anywhere in the corpus today, including at the two originally-cited lines
+  (`memory-setup.md:93`, `memory-troubleshooting.md:34`) -- both already EXEMPT via the
+  pre-existing `CLAUDE_CODE_BUILTINS` set (added by an unrelated prior task, landing after this
+  plan was recorded). No sibling-record follow-up is needed for the `/ide` shape.
 - `grep -rn builtin-cmd-ok agent-system/ .claude/` shows the token only in the lint, its test
   suite, and their deployed copies — no stray application to a line outside this record's scope.
-- Task status transitions `[IMPLEMENTING]` -> `[COMPLETED]` via
-  `update-task-status.sh postflight`, with the surviving two findings documented as out-of-scope
-  in the summary.
+- Task status transitions `[IMPLEMENTING]` -> `[COMPLETED]` via `update-task-status.sh
+  postflight`, with the stale-premise correction documented in the summary.
 
 ---
 
