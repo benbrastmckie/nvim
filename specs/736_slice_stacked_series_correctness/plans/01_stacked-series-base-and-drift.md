@@ -282,42 +282,48 @@ field writes, and the static no-push/no-forge assertion this phase's edits could
 
 ---
 
-### Phase 2: Own-path drift and the status arm's base resolution [NOT STARTED]
+### Phase 2: Own-path drift and the status arm's base resolution [COMPLETED]
 
 **Goal**: `status` reports own-path drift and resolves a base by the same rule `build` uses,
 including the multi-dependency and ambiguous cases.
 
 **Tasks**:
-- [ ] Re-read `scripts/slice-series.sh` immediately before editing.
-- [ ] Add `ss_slice_content_matches_work_ref <id> <slice-commit>` immediately beside
+- [x] Re-read `scripts/slice-series.sh` immediately before editing. *(completed)*
+- [x] Add `ss_slice_content_matches_work_ref <id> <slice-commit>` immediately beside
   `ss_slice_content_matches_target`, structurally identical to it but diffing against
   `SS_WORK_COMMIT` rather than `SS_TARGET_COMMIT`: build the `:(glob)` pathspec list from the
   slice's own `.paths`, return non-zero when no pathspec is declared, and return true (exit 0)
   when `git diff --name-only <slice-commit> "$SS_WORK_COMMIT" -- "${pathspecs[@]}"` is empty.
-- [ ] In `ss_cmd_status`, compute `own_path_drift`: `no` when the slice is `merged=yes` (D7) or
+  *(completed)*
+- [x] In `ss_cmd_status`, compute `own_path_drift`: `no` when the slice is `merged=yes` (D7) or
   when there is no local commit to compare, otherwise `yes` exactly when
-  `ss_slice_content_matches_work_ref "$id" "$local_commit"` is false.
-- [ ] Rework the `current_base` computation (lines 903-922 at the starting commit) to call
+  `ss_slice_content_matches_work_ref "$id" "$local_commit"` is false. *(completed)*
+- [x] Rework the `current_base` computation (lines 903-922 at the starting commit) to call
   Phase 1's shared helper for any non-empty unmerged-dependency set, replacing the present
   `-eq 1`-only branch and the `-ge 2` fall-through that leaves `current_base` empty. Set
   `base_state` to `resolved`, `waiting`, or `ambiguous` from the helper's outcome, and
   `base_slice` to the owning dependency's id (or `-` for the target, or `-` when unresolved).
-- [ ] Widen `rebuild_due` to `yes` when EITHER the resolved current base differs from the
+  *(completed: current_base/base_state/base_slice are now computed unconditionally, not only
+  inside the `merged != yes` branch, so the STATUS line always carries a real value -- only
+  rebuild_due itself stays gated on merged != yes, unchanged)*
+- [x] Widen `rebuild_due` to `yes` when EITHER the resolved current base differs from the
   recorded `base_commit` (the present condition, unchanged) OR `own_path_drift` is `yes`
-  (D2), still gated on `merged != yes`.
-- [ ] Append the three new fields to the `STATUS` line in the order fixed by D5:
+  (D2), still gated on `merged != yes`. *(completed)*
+- [x] Append the three new fields to the `STATUS` line in the order fixed by D5:
   `own_path_drift=${own_path_drift} base_slice=${base_slice} base_state=${base_state}`, after
-  the existing `rebuild_due=` field.
-- [ ] Add a NEW regression case for own-path drift: build a slice, assert `status` reports
+  the existing `rebuild_due=` field. *(completed)*
+- [x] Add a NEW regression case for own-path drift: build a slice, assert `status` reports
   `rebuild_due=no own_path_drift=no`, then add a commit on the WORK ref touching a path inside
   that slice's own declared globs, and assert `status` now reports `own_path_drift=yes` and
-  `rebuild_due=yes` while `merged` stays `no` and nothing durable is written.
-- [ ] Add the negative half of that case to the existing moved-base case: after the target moves
+  `rebuild_due=yes` while `merged` stays `no` and nothing durable is written. *(completed)*
+- [x] Add the negative half of that case to the existing moved-base case: after the target moves
   on an UNRELATED path, assert `rebuild_due=yes` (already asserted) AND `own_path_drift=no` —
-  a base-only move must not be reported as own-path drift.
-- [ ] Add a status-arm assertion to the Phase 1 diamond fixture: `status` reports
+  a base-only move must not be reported as own-path drift. *(completed)*
+- [x] Add a status-arm assertion to the Phase 1 diamond fixture: `status` reports
   `base_state=ambiguous` for the diamond slice, and to the linear-chain fixture:
-  `base_state=resolved base_slice=b` for the chained slice.
+  `base_state=resolved base_slice=b` for the chained slice. *(completed: fixture naming is
+  sliceB, not literal "b"; also moved the `status_field` helper definition earlier in the file,
+  ahead of its original Phase 3 section, since these two earlier cases now call it too)*
 
 **Timing**: 1.5 hours
 

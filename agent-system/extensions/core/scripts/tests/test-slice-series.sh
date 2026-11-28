@@ -557,6 +557,14 @@ doc_field() {
   jq -r --arg id "$id" --arg f "$field" '.slices[] | select(.id == $id) | .[$f] // ""' "$path"
 }
 
+# status_field is defined here (ahead of Phase 3's own section below, where it is used most)
+# because a resolvable-linear-chain and a genuine-diamond build case, both earlier in this
+# file, also assert on a `status` line's fields.
+status_field() {
+  local out="$1" id="$2" field="$3"
+  printf '%s\n' "$out" | grep "^STATUS ${id} " | grep -oE "${field}=[^ ]*" | cut -d= -f2-
+}
+
 # -----------------------------------------------------------------------
 # one-slice build (sliceB routed to not_landing so only sliceA is declared)
 # -----------------------------------------------------------------------
@@ -693,6 +701,12 @@ if [ "$LAST_CODE" -eq 0 ] \
 else
   common_test_fail "genuine-diamond ambiguous-base case" "exit=${LAST_CODE} out=${LAST_OUT}"
 fi
+run_ss "$repo" status candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$(status_field "$LAST_OUT" sliceC base_state)" = "ambiguous" ]; then
+  common_test_pass "status reports base_state=ambiguous for the genuine-diamond slice"
+else
+  common_test_fail "status base_state=ambiguous for the diamond slice" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
 assert_untouched "$repo" "the genuine-diamond build leaves HEAD, the shared index, and the working tree unchanged"
 rm -rf "$repo"
 
@@ -760,6 +774,14 @@ if [ "$LAST_CODE" -eq 0 ] \
   common_test_pass "a resolvable linear chain (a <- b, c depends on both) builds c onto b, the unambiguous descendant-most tip"
 else
   common_test_fail "resolvable linear chain case" "exit=${LAST_CODE} sliceB_commit=${sliceB_commit} sliceC_base=${sliceC_base} sliceC_base_slice=${sliceC_base_slice} out=${LAST_OUT}"
+fi
+run_ss "$repo" status candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(status_field "$LAST_OUT" sliceC base_state)" = "resolved" ] \
+  && [ "$(status_field "$LAST_OUT" sliceC base_slice)" = "sliceB" ]; then
+  common_test_pass "status reports base_state=resolved base_slice=sliceB for the chained slice"
+else
+  common_test_fail "status base_state/base_slice for the linear-chain slice" "exit=${LAST_CODE} out=${LAST_OUT}"
 fi
 assert_untouched "$repo" "the resolvable linear-chain build leaves HEAD, the shared index, and the working tree unchanged"
 rm -rf "$repo"
@@ -858,11 +880,6 @@ fi
 # REMOTE_NAME is neither a default remote name ("origin") nor a default branch name, per the
 # same fixture-naming convention BRANCH_TARGET/BRANCH_WORK already follow.
 REMOTE_NAME="forgehub"
-
-status_field() {
-  local out="$1" id="$2" field="$3"
-  printf '%s\n' "$out" | grep "^STATUS ${id} " | grep -oE "${field}=[^ ]*" | cut -d= -f2-
-}
 
 doc_with_remote() {
   base_doc | jq --arg r "$REMOTE_NAME" '.target.remote = $r'
@@ -967,11 +984,41 @@ run_ss "$repo" status candidate.json
 if [ "$rebuild_due_before" = "no" ] \
   && [ "$LAST_CODE" -eq 0 ] \
   && [ "$(status_field "$LAST_OUT" sliceA rebuild_due)" = "yes" ] \
-  && [ "$(status_field "$LAST_OUT" sliceA merged)" = "no" ]; then
-  common_test_pass "status names a rebuild due for an unmerged slice whose base has moved, writing and merging nothing"
+  && [ "$(status_field "$LAST_OUT" sliceA merged)" = "no" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA own_path_drift)" = "no" ]; then
+  common_test_pass "status names a rebuild due for an unmerged slice whose base has moved, writing and merging nothing, and does NOT report own-path drift for a base-only move"
 else
   common_test_fail "rebuild-due-on-moved-base case" "before=${rebuild_due_before} exit=${LAST_CODE} out=${LAST_OUT}"
 fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# own-path drift: a built slice whose own declared paths change on the work ref must report
+# rebuild_due=yes and own_path_drift=yes, even though its base never moved.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(doc_with_remote | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+run_ss "$repo" status candidate.json
+drift_before="$(status_field "$LAST_OUT" sliceA own_path_drift)"
+rebuild_due_before2="$(status_field "$LAST_OUT" sliceA rebuild_due)"
+( cd "$repo" && git checkout -q "$BRANCH_WORK" \
+  && echo two >sliceA/f3.txt && git add sliceA/f3.txt >/dev/null 2>&1 \
+  && git commit -q -m "own-path drift on the work ref" >/dev/null 2>&1 \
+  && git checkout -q "$BRANCH_TARGET" )
+snapshot_repo "$repo"
+run_ss "$repo" status candidate.json
+if [ "$drift_before" = "no" ] && [ "$rebuild_due_before2" = "no" ] \
+  && [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(status_field "$LAST_OUT" sliceA own_path_drift)" = "yes" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA rebuild_due)" = "yes" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA merged)" = "no" ]; then
+  common_test_pass "status reports own-path drift (and a resulting rebuild_due) when a slice's own declared paths change on the work ref, writing nothing durable"
+else
+  common_test_fail "own-path-drift case" "before=${drift_before}/${rebuild_due_before2} exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+assert_untouched "$repo" "the own-path-drift status call writes nothing durable (HEAD, the shared index, and the working tree unchanged)"
 rm -rf "$repo"
 
 # =====================================================================

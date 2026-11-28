@@ -919,6 +919,28 @@ ss_slice_content_matches_target() {
   [ -z "$diff_out" ]
 }
 
+# ss_slice_content_matches_work_ref <id> <slice-commit> -- the own-path drift test: true (exit
+# 0) when this slice's own declared paths are byte-identical at the slice's own built commit and
+# at the current WORK REF (never the target -- that is ss_slice_content_matches_target's job).
+# Structurally identical to that function, differing only in which commit it diffs against;
+# false means the slice's own declared paths have drifted on the work ref since it was built.
+ss_slice_content_matches_work_ref() {
+  local id="$1" slice_commit="$2"
+  local -a globs pathspecs
+  mapfile -d '' -t globs < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
+    .slices[] | select(.id == $id) | (.paths // [])[] | . + "\u0000"')
+  pathspecs=()
+  local g
+  for g in "${globs[@]}"; do
+    [ -n "$g" ] || continue
+    pathspecs+=(":(glob)${g}")
+  done
+  [ "${#pathspecs[@]}" -gt 0 ] || return 1
+  local diff_out
+  diff_out="$(git diff --name-only "$slice_commit" "$SS_WORK_COMMIT" -- "${pathspecs[@]}" 2>/dev/null)"
+  [ -z "$diff_out" ]
+}
+
 # ss_cmd_status <document-path|-> -- per slice: the local ref and the remote tracking ref
 # against the recorded commit, plus the content-based merged test. Purely a report: never
 # writes to the document, never refuses on a condition `build`/`check` would refuse on (e.g.
@@ -980,30 +1002,63 @@ ss_cmd_status() {
       merged="yes"
     fi
 
+    # Base resolution: shared with `build` via Phase 1's ss_resolve_unmerged_base, passed "-"
+    # (no live commit map here -- status never builds anything this invocation) so it falls
+    # back to the document's own recorded .commit for every candidate, exactly as the old
+    # single-dependency-only branch did. Computed regardless of `merged`, so base_state/
+    # base_slice always carry a real value on the STATUS line (D5); only rebuild_due itself is
+    # gated on `merged != yes` (D7), unchanged below.
+    local -a deps
+    mapfile -d '' -t deps < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
+      .slices[] | select(.id == $id) | (.depends_on // [])[] | . + "\u0000"')
+    local -a unmerged_deps=()
+    local d dstate
+    for d in "${deps[@]}"; do
+      [ -n "$d" ] || continue
+      dstate="$(printf '%s' "$SS_DOC" | jq -r --arg id "$d" '.slices[] | select(.id == $id) | .state // ""')"
+      [ "$dstate" = "merged" ] || unmerged_deps+=("$d")
+    done
+
+    local current_base="" base_state="resolved" base_slice="-"
+    if [ "${#unmerged_deps[@]}" -eq 0 ]; then
+      current_base="$SS_TARGET_COMMIT"
+    else
+      local resolution outcome rcommit rowner
+      resolution="$(ss_resolve_unmerged_base "$id" - "${unmerged_deps[@]}")"
+      read -r outcome rcommit rowner <<<"$resolution"
+      case "$outcome" in
+      waiting)
+        base_state="waiting"
+        ;;
+      ambiguous)
+        base_state="ambiguous"
+        ;;
+      *)
+        current_base="$rcommit"
+        base_slice="$rowner"
+        ;;
+      esac
+    fi
+
+    # Own-path drift (D2/D3/D7): a built slice whose own declared paths have changed on the
+    # work ref since it was built, compared by content over the identical glob-to-pathspec
+    # construction the builder itself uses -- never when merged (nothing left to re-derive) and
+    # never when there is no local commit to diff from.
+    local own_path_drift="no"
+    if [ "$merged" != "yes" ] && [ -n "$local_commit" ] \
+      && ! ss_slice_content_matches_work_ref "$id" "$local_commit"; then
+      own_path_drift="yes"
+    fi
+
     local rebuild_due="no"
     if [ "$merged" != "yes" ]; then
-      local -a deps
-      mapfile -d '' -t deps < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
-        .slices[] | select(.id == $id) | (.depends_on // [])[] | . + "\u0000"')
-      local -a unmerged_deps=()
-      local d dstate
-      for d in "${deps[@]}"; do
-        [ -n "$d" ] || continue
-        dstate="$(printf '%s' "$SS_DOC" | jq -r --arg id "$d" '.slices[] | select(.id == $id) | .state // ""')"
-        [ "$dstate" = "merged" ] || unmerged_deps+=("$d")
-      done
-      local current_base=""
-      if [ "${#unmerged_deps[@]}" -eq 0 ]; then
-        current_base="$SS_TARGET_COMMIT"
-      elif [ "${#unmerged_deps[@]}" -eq 1 ]; then
-        current_base="$(printf '%s' "$SS_DOC" | jq -r --arg id "${unmerged_deps[0]}" '.slices[] | select(.id == $id) | .commit // ""')"
-      fi
-      if [ -n "$current_base" ] && [ -n "$rec_base" ] && [ "$current_base" != "$rec_base" ]; then
+      if { [ -n "$current_base" ] && [ -n "$rec_base" ] && [ "$current_base" != "$rec_base" ]; } \
+        || [ "$own_path_drift" = "yes" ]; then
         rebuild_due="yes"
       fi
     fi
 
-    echo "STATUS ${id} state=${state} local_ref=${local_ref_state} local_commit=${local_commit:--} local_matches_recorded=${local_match} remote_ref=${remote_ref_state} remote_commit=${remote_commit:--} remote_matches_recorded=${remote_match} merged=${merged} rebuild_due=${rebuild_due}"
+    echo "STATUS ${id} state=${state} local_ref=${local_ref_state} local_commit=${local_commit:--} local_matches_recorded=${local_match} remote_ref=${remote_ref_state} remote_commit=${remote_commit:--} remote_matches_recorded=${remote_match} merged=${merged} rebuild_due=${rebuild_due} own_path_drift=${own_path_drift} base_slice=${base_slice} base_state=${base_state}"
   done
 }
 
