@@ -1,0 +1,17 @@
+{
+  "task": 592,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a four-phase plan for emitting a '## Recorded Starting Position' section from the dispatch composer: the recorded `created` timestamp plus its age at this run's start, flagged as not independently re-verified, degrading to no section when `created` is absent or unparseable. Plan authoring surfaced a cross-file constraint research had not reached: cycle_plan_dispatch_hash()'s STANDING OBLIGATION makes the research-recommended dispatch_start_ts-derived interval per-cycle-varying content, which would have required extending a shared convergence guard's strip pattern. Resolved inside the declared file scope by deriving the age from the per-run-stable session_id epoch, with a hash-stability pin plus a negative control in the new Group 26. Baselines measured at starting commit 16a287c75: the composer suite is 263 passed / 0 failed, and the scoped 9-suite touched-path run is 9 passed / 0 failed / 0 owed.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/592_dispatch_starting_position_reverification/plans/01_starting-position-reverification.md",
+      "summary": "Four-phase plan: composer emission, Group 26 coverage with a hash-stability pin, the owning Carried-Figure Discipline paragraph, and a final scoped-verification/redeploy phase."
+    }
+  ],
+  "dispatch_seq": 20
+}
