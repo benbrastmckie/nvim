@@ -604,10 +604,11 @@
         {
           "path": "specs/724_slice_greenness_check_repo_agnostic/plans/01_slice-greenness-repo-agnostic.md",
           "type": "plan",
-          "summary": "7-phase plan for the repo-agnostic per-slice greenness facility, with a measured plan-time verification baseline."
+          "summary": "7-phase implementation plan, all phases COMPLETED, with per-phase verification notes recording every baseline-relative check result."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Implemented scripts/slice-greenness.sh, a repo-agnostic per-slice greenness facility driven by slice-series.sh's series JSON and a repository's declared verification_scope.closing_gate: memoized per-distinct-commit ephemeral-worktree capture, three-way classification (baseline/new-regression/undeclared-dependency), /slice STEP 5/6 integration, a durable contract document, and a redeployed, fully-verified tree (41/41 own-suite tests, zero NEW findings against the plan's recorded baseline)."
     },
     {
       "project_number": 725,

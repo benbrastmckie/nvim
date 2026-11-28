@@ -1,10 +1,129 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/724_slice_greenness_check_repo_agnostic/summaries/01_slice-greenness-repo-agnostic-summary.md",
+      "summary": "All 7 phases completed: a new repo-agnostic slice-greenness.sh facility (memoized ephemeral-worktree capture, three-way classification with an UNDECLARED-DEPENDENCY finding class), integrated into /slice, documented in a durable contract, and redeployed with zero NEW verification findings."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented scripts/slice-greenness.sh, a repo-agnostic per-slice greenness facility driven by slice-series.sh's series JSON and a repository's declared verification_scope.closing_gate: memoized per-distinct-commit ephemeral-worktree capture, three-way classification (baseline/new-regression/undeclared-dependency), /slice STEP 5/6 integration, a durable contract document, and a redeployed, fully-verified tree (41/41 own-suite tests, zero NEW findings against the plan's recorded baseline)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/deploy-baseline-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh",
+    "agent-system/extensions/core/scripts/tests/test-deploy-baseline-lib.sh",
+    "agent-system/extensions/core/scripts/slice-greenness.sh",
+    "agent-system/extensions/core/scripts/tests/test-slice-greenness.sh",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
+    "agent-system/extensions/core/commands/slice.md",
+    "agent-system/extensions/core/context/contracts/slice-greenness-check.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "specs/724_slice_greenness_check_repo_agnostic/records/superseded-tools-disposition.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A per-slice (or per-node-in-a-dependency-chain) greenness/baseline check must memoize its reference capture once per DISTINCT COMMIT appearing as a node's own tree or as a node's base, never globally-once and never per-node. A single global baseline against the shared target misattributes a sibling's own accepted changes to its dependent, since a dependent's real base is the sibling's own built commit, not the target. Per-node re-measurement is the opposite error (unaffordable, re-measures standing failures). The cost floor is N+1 captures for a sequential N-node chain -- the minimum correct cost, not an inefficiency to optimize away.",
+      "category": "PATTERN",
+      "source_artifact": "specs/724_slice_greenness_check_repo_agnostic/summaries/01_slice-greenness-repo-agnostic-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "memoization",
+        "dependency-chain",
+        "baseline-check",
+        "distinct-commit",
+        "greenness-check"
+      ]
+    },
+    {
+      "content": "A test fixture for a BRAND-NEW, not-yet-deployed script must not resolve its sibling support files (a deploy-root-guard, a lib/ directory) independently via their own deploy-tree-first preference the way an established-script fixture safely does. The new subject falls back to the source-store copy (since it has no deployed copy yet) while its siblings, which DO already exist in the deployed tree, resolve there instead -- a mixed-mode fixture that silently installs STALE sibling content (e.g. a library missing a function the new script needs) alongside fresh subject content. Fix: derive every sibling path as literally dirname(resolved_subject_path)/..., never via an independent resolution call, so the whole fixture always sits on one tree.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/724_slice_greenness_check_repo_agnostic/summaries/01_slice-greenness-repo-agnostic-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "test-fixture",
+        "deploy-tree-first",
+        "source-store",
+        "sibling-resolution",
+        "stale-dependency"
+      ]
+    },
+    {
+      "content": "Bash state registered inside a function that is itself always invoked through a `$(...)` command substitution (a plain bash array append, e.g. for EXIT-trap cleanup bookkeeping) never reaches the calling scope, because `$(...)` always forks a subshell regardless of whether a pipe is also present. If the registered state must survive to an EXIT trap in the PARENT shell, use a plain file (one entry per line, append via `>>`) instead of an in-memory array -- a filesystem write is visible everywhere, an array append inside a forked subshell is not.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/724_slice_greenness_check_repo_agnostic/summaries/01_slice-greenness-repo-agnostic-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "bash",
+        "subshell",
+        "command-substitution",
+        "exit-trap",
+        "state-registry"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "bash associative array empty-string subscript",
+      "value": "finding is: indexing a bash associative array with a possibly-empty variable (`${arr[\"$x\"]}` with `x=\"\"`) prints a loud 'bad array subscript' diagnostic to stderr even when the subscript is quoted as a string; the `:-` default still resolves correctly (rc 0) but the stderr noise pollutes any captured output. Guard with an explicit `[ -n \"$x\" ]` check before the array access rather than relying on quoting alone to suppress it.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "test fixtures for a brand-new, not-yet-deployed core script",
+      "value": "finding is: a test fixture resolving its subject via a deploy-tree-first preference (correct for an already-deployed script) must NOT independently resolve sibling support files (a deploy-root-guard, a lib/ directory) the same way when the subject itself is brand new. The subject falls back to the source-store copy while siblings that already exist deployed resolve there instead, silently installing stale sibling content (e.g. a library missing the very function the new subject needs) alongside fresh subject content. Fix: derive every sibling path from dirname(resolved_subject_path), never via an independent resolution call.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "git safety: running a git-mutating test suite interactively from a real repo's own cwd",
+      "value": "finding is: a test fixture's own make_repo() helper (git init/add/commit scoped via `-C \"$d\"` with `$d` from `mktemp -d -p \"$WORKDIR\"`) committed directly to the real repository's master branch during interactive, repeated manual invocation -- landing a commit authored 'Test Suite <test@example.com>' on top of a legitimate task commit. Root cause not fully isolated (WORKDIR/mktemp resolution under repeated interactive invocation is the leading hypothesis). Safely recovered WITHOUT a history rewrite (the repo's own guard correctly refused a HEAD-moving reset, citing a live concurrent writer): scoped `git stash push -- <the two affected files>`, `git revert --no-edit <bogus commit>` (a forward fix, not a rewrite), then `git stash pop` and resolve the resulting modify/delete conflict by staging the stashed (correct) content. Lesson: never invoke an under-development, git-mutating test suite interactively/repeatedly from the real repo's own working directory; prefer one clean `bash <path>/test-X.sh` invocation per check rather than copy-pasted ad hoc fixture snippets reusing shared variable names across several manual shell calls.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "bash state registered inside a function invoked through command substitution",
+      "value": "finding is: a bash array append inside a function that is always called via `$(...)` (command substitution) never reaches the caller's own scope, because `$(...)` always forks a subshell regardless of whether a pipe is also present -- this is true even with no pipe at all. If the registered state (e.g. a scratch-directory path for an EXIT-trap cleanup) must survive into the parent shell, use a plain file (append one entry per line) instead of an in-memory array.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "verify-deploy.sh gate 24 (lint-dead-command-recommendations.sh) on this repository",
+      "value": "finding is: measured directly (300s unbounded run, 1417 files scanned) on 2026-11-28: the full-corpus dead-command-recommendation scan reports 99 genuine, pre-existing violations across 30 files, none related to slice-greenness work. The gate's own declared 30s per-gate ceiling in gate-registry.data is insufficient to complete this scan even without host contention, so gate 24 times out and is flagged [CONTENTION] on any invocation under even moderate concurrent load -- worth either raising its ceiling or tackling the 99-violation backlog as a dedicated future task.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "deploy_baseline_command_snapshot design decision",
+      "value": "finding is: when a new declared-command snapshot primitive overlaps in shape with an existing private copy elsewhere in the codebase (orchestrate-batch-gate.sh's own _bg_closing_gate_snapshot), the correct resolution is a bidirectional cross-reference comment at both sites recording that the private copy is a DELIBERATE independent copy (because its own dispatch mechanism, export -f into a child shell, requires a self-contained function with no sourced-library dependency) rather than unifying them into one shared call -- unification was the wrong instinct here because the two call sites have genuinely different invocation-context constraints.",
+      "predicate": "finding is",
+      "ko_type": "decision",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795897975_c84ad5",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  }
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 7,
+    "phases_total": 7
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

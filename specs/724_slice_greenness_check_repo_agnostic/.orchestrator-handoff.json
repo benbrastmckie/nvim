@@ -1,15 +1,25 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 7,
   "phases_total": 7,
-  "summary": "Wrote a 7-phase, 9.5-hour plan for a repo-agnostic per-slice greenness facility: a new slice-greenness.sh sibling beside slice-series.sh (whose five-subcommand set is closed and test-asserted), driven by verification_scope.closing_gate with an explicit skipped-no-command report rather than a verify-deploy.sh default. Phases add one generic declared-command findings-snapshot primitive to deploy-baseline-lib.sh, the entry point plus declarations, per-distinct-commit ephemeral-worktree capture with a durable cache, three-way classification with an [UNDECLARED-DEPENDENCY] finding class reported only, /slice STEP 4/5/6 integration, a contract document, and a redeploy-and-close final phase. A plan-time baseline was measured at starting commit 739009457 so every criterion is baseline-relative rather than an unsatisfiable absolute.",
+  "summary": "Implemented scripts/slice-greenness.sh, a repo-agnostic per-slice greenness facility driven by slice-series.sh's series JSON and a repository's declared verification_scope.closing_gate: memoized per-distinct-commit ephemeral-worktree capture, three-way classification (known-baseline / new-regression / undeclared cross-slice dependency), /slice STEP 5 and STEP 6 integration, and a durable contract document. Redeployed (two attempts; a genuine shellcheck finding from this task's own Phase 1 test addition was fixed in between) with zero NEW findings across every scoped verification in this task's own history; the only red items are two pre-existing, confirmed-unrelated conditions (known-failures.txt suites, and a 99-violation corpus-wide dead-command-recommendation backlog) carried forward, never claimed as fixed.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/724_slice_greenness_check_repo_agnostic/plans/01_slice-greenness-repo-agnostic.md",
-      "summary": "7-phase plan for the repo-agnostic per-slice greenness facility, with a measured plan-time verification baseline."
+      "summary": "7-phase implementation plan, all phases COMPLETED, with per-phase verification notes recording every baseline-relative check result."
+    },
+    {
+      "type": "summary",
+      "path": "specs/724_slice_greenness_check_repo_agnostic/summaries/01_slice-greenness-repo-agnostic-summary.md",
+      "summary": "Full implementation summary: what changed, decisions, the one process deviation, and the complete redeploy/verification account."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/724_slice_greenness_check_repo_agnostic/records/superseded-tools-disposition.md",
+      "summary": "Durable retire-both record for the consuming repository's two superseded local tools (build-pr-slices.sh, negctrl-pr-slices.sh), which this task cannot and does not edit."
     }
   ],
-  "dispatch_seq": 5
+  "dispatch_seq": 6
 }
