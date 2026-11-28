@@ -1,0 +1,17 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795884649_cbeede_736",
+  "dispatch_seq": 12,
+  "findings_count": 3,
+  "next_steps": "Run /orchestrate 736 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/736_slice_stacked_series_correctness/reports/01_stacked_series_correctness.md",
+      "summary": "Confirms all three stacked-series defects in /slice (STEP 7's unconditional target base, status's missing own-path drift check, and the >=2-unmerged-deps refusal with no ancestor resolution), and recommends: persisting a base_slice field on the series document at build time rather than recomputing it in command prose; a separate own_path_drift field alongside rebuild_due; reusing the existing content-diff pathspec pattern for the drift check; and narrowing 'waiting' to the single-unresolved-dependency case while reserving a new distinct phrase for the genuine-diamond refusal."
+    }
+  ],
+  "memory_candidates": []
+}
