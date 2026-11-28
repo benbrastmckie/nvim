@@ -1,7 +1,7 @@
 # Implementation Plan: Task #592
 
 - **Task**: 592 - Re-verify or timestamp a task's recorded starting position at dispatch composition
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.5 hours
 - **Dependencies**: 520, 565, 599 — all `completed` in `specs/state.json`, none blocking. 599 is the dependency the description names by the slug `batch_gate_deferral_narrowing_for_project_sources`; this plan is authored against the post-599 committed composer (see Premise Re-Validation L98 below).
 - **Research Inputs**: specs/592_dispatch_starting_position_reverification/reports/01_starting-position-reverification.md

@@ -16954,7 +16954,7 @@
       "project_number": 592,
       "project_name": "dispatch_starting_position_reverification",
       "title": "Re-verify or timestamp a task recorded starting position at dispatch composition",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "agent-system",
       "effort": "medium",
@@ -16980,10 +16980,15 @@
           "path": "specs/592_dispatch_starting_position_reverification/plans/01_starting-position-reverification.md",
           "type": "plan",
           "summary": "Four-phase plan: composer emission, Group 26 coverage with a hash-stability pin, the owning Carried-Figure Discipline paragraph, and a final scoped-verification/redeploy phase."
+        },
+        {
+          "path": "specs/592_dispatch_starting_position_reverification/summaries/01_starting-position-reverification-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all four phases: composer emission, Group 26 test coverage, Carried-Figure Discipline documentation, and the final scoped-verification/redeploy/audit phase."
         }
       ],
       "created": "2026-11-11T11:00:23Z",
-      "last_updated": "2026-11-28T02:47:40Z",
+      "last_updated": "2026-11-28T03:11:58Z",
       "parent_task": null,
       "priority": "medium",
       "audit_verdict": {
@@ -17215,7 +17220,8 @@
         "degradations_count": 43
       },
       "session_id": "sess_1795800472_5c4f06",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added a '## Recorded Starting Position' section to the /orchestrate dispatch composer, stating a task record's created timestamp and its age at run start (derived from session_id's per-run-stable epoch, never dispatch_start_ts), flagged as not independently re-verified. Covered with six new test cases including a hash-stability companion pin and its negative control, and documented the convention as the named fallback in report-format.md's Carried-Figure Discipline section. All 4 phases completed; suite green at 279/0; deployed."
     },
     {
       "project_number": 593,

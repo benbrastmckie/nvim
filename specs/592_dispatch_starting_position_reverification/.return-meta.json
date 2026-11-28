@@ -22,14 +22,26 @@
       "category": "PATTERN",
       "source_artifact": "specs/592_dispatch_starting_position_reverification/summaries/01_starting-position-reverification-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["test-scoping", "assert-not-contains", "false-positive", "dispatch-composer", "sed-range-extraction"]
+      "suggested_keywords": [
+        "test-scoping",
+        "assert-not-contains",
+        "false-positive",
+        "dispatch-composer",
+        "sed-range-extraction"
+      ]
     },
     {
       "content": "In orchestrate-build-dispatch.sh (and any script sourcing skill-base.sh in its own top-level shell, not a subshell), TASK_DATA is set by skill_validate_input as an unexported plain shell variable holding the task's full specs/state.json record. Any code added later in the SAME script (after the skill_validate_input call) can read fields from it via `echo \"$TASK_DATA\" | jq -r '.field // \"\"'` with no new state.json read and no TASK_DATA_FILE dependency. This is the established, zero-plumbing way to add a new state.json-derived gatherer to the dispatch composer.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/592_dispatch_starting_position_reverification/summaries/01_starting-position-reverification-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["TASK_DATA", "orchestrate-build-dispatch.sh", "skill-base.sh", "state.json", "dispatch-composer"]
+      "suggested_keywords": [
+        "TASK_DATA",
+        "orchestrate-build-dispatch.sh",
+        "skill-base.sh",
+        "state.json",
+        "dispatch-composer"
+      ]
     }
   ],
   "sapience_notes": [
@@ -78,7 +90,11 @@
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }

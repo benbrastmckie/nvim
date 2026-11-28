@@ -13,7 +13,7 @@ next_project_number: 744
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,580,586,592,593,613,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736,738,740,741 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,438,453,456,457,462,475,491,498,502,506,508,509,510,511,512,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,580,586,593,613,629,631,632,640,663,665,671,679,686,689,704,706,718,730,736,738,740,741 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,472,474,479,481,523,533,540,544,546,552,583,588,590,594,605,609,630,664,694,717,719,723,728,731,739,742,743 | 383,390,399,410,431,438,453,509,511,512,530,539,542,556,563,570,577,586,593,629,704,706,718,730,736,738,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,480,492,501,513,518,561,576,595,674,720,724,729 | 439,472,479,491,533,539,552,594,664,719,723,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,581,596,641,688,721,733,735 | 454,492,501,518,561,577,580,595,720,724 | core-agent-system, neovim, orchestrator, ... |
@@ -154,7 +154,6 @@ next_project_number: 744
 570 [NOT STARTED] — Stop the stall signal firing on commits it cannot attribute...
 577 [NOT STARTED] — Make a blocker-triggered aux plan-revision consumable by...
   └─ 609 [NOT STARTED] — Stop a pending user question from charging its own task into...
-592 [IMPLEMENTING] — Re-verify or timestamp a task recorded starting position at...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
@@ -4081,12 +4080,13 @@ not be carried across.
 
 ### 592. Re-verify or timestamp a task recorded starting position at dispatch composition
 - **Effort**: medium
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 520, Task 565, Task 599
 - **Research**: [592_dispatch_starting_position_reverification/reports/01_starting-position-reverification.md]
 - **Plan**: [592_dispatch_starting_position_reverification/plans/01_starting-position-reverification.md]
+- **Summary**: [592_dispatch_starting_position_reverification/summaries/01_starting-position-reverification-summary.md]
 
 **Description**: Agent-system change request from the /orchestrate conclusion stage (channel b), approved by the user.
 
