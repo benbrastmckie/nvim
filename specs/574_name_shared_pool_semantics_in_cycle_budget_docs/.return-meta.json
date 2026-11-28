@@ -1,10 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 17,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/summaries/01_shared-pool-cycle-budget-docs-summary.md",
+      "summary": "All four phases complete: corrected the shared-pool cycle-budget contract across six source-store files plus index-entries.json, removed the unimplemented min(task_count * 5, 25) clamp (zero residue), and ruled on the naming spread via a canonical-names block. Redeploy landed with RESULT=landed_verify_red from two findings confirmed unrelated to this task (documented as Reasoned Exclusions)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Corrected cycle-budget contract prose across six source-store files (orchestrate-state-machine.md, user-guide.md, commands/orchestrate.md, task-lock.md, task-lock.sh, reap-session-runtime-files.sh) plus index-entries.json, naming the shared batch-wide pool semantics, removing the unimplemented min(task_count * 5, 25) clamp (zero residue in the source store), and declaring PER_TASK_CYCLES/BATCH_CYCLE_BUDGET as canonical with MAX_CYCLES/MAX_CYCLES_MT as pool-bound synonyms. No behavior changed; diff is prose and #-comment lines only. Redeployed; the deploy landed but its fast-gate battery reports landed_verify_red from two findings confirmed unrelated to this task (a stray out-of-scope root file and a load-correlated lint timeout), recorded as Phase 4 Reasoned Exclusions."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/docs/guides/user-guide.md",
+    "agent-system/extensions/core/commands/orchestrate.md",
+    "agent-system/extensions/core/context/patterns/task-lock.md",
+    "agent-system/extensions/core/scripts/task-lock.sh",
+    "agent-system/extensions/core/scripts/reap-session-runtime-files.sh",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a verification/build command plausibly exceeds the harness Bash tool's 120s default timeout, pass the tool's own `timeout` parameter explicitly (e.g. 600000ms), redirect output to a file, and poll that file in a bounded kill-0/sleep loop INSIDE THE SAME tool call. A bare foreground call that exceeds 120s gets silently auto-backgrounded by the harness; ending the turn to await the resulting notification strands the dispatch (observed: ~1h50m stall on task 574) since nothing guarantees a timely resume.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/summaries/01_shared-pool-cycle-budget-docs-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["bounded-wait", "auto-background", "verify-touched", "dispatch-strand", "harness-timeout"]
+    },
+    {
+      "content": "verify-touched.sh's OWED fallback classification (a touched path with no declared suite mapping) triggers a full `run-all.sh --cost-class free` sweep as part of its own documented behavior. Seeing a 100+-suite run inside a verify-touched.sh invocation is NOT by itself a violation of a Batch Gate Deferral's 'no additional full sweep' instruction -- that instruction targets a manually/independently invoked second full sweep, not the tool's own OWED escalation for an unmapped path.",
+      "category": "PATTERN",
+      "source_artifact": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/summaries/01_shared-pool-cycle-budget-docs-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["verify-touched", "OWED-fallback", "batch-gate-deferral", "suite-selection"]
+    },
+    {
+      "content": "deploy-headless.sh's gate24 (lint-dead-command-recommendations.sh) can hit its internal 30s timeout under concurrent multi-task batch load in this repository -- a reproducible contention flake, not a real defect. Confirm by running the lint script standalone outside the 30s ceiling; it completes in seconds. A stray untracked file anywhere in the repo root (outside agent-system/**) can also independently fail deploy-headless.sh's check-task-references.sh gate if it happens to contain a task-number reference -- worth checking `git status --porcelain` for root-level untracked files before assuming a RESULT=landed_verify_red is caused by one's own edits.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/summaries/01_shared-pool-cycle-budget-docs-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["deploy-headless", "gate24", "landed_verify_red", "contention-flake", "stray-file"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-plan.sh cycle budget",
+      "value": "The work-cycle budget is an unclamped, batch-wide shared pool: batch_cycle_budget = ntasks * per_task_max_cycles (5 base, 13 under --hard), with no min(,25) clamp anywhere in the script. The eligibility gate sums every batched task's cycle_counts and compares the sum against batch_cycle_budget -- never a single task's own count against its own slice.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "cycle_counts charge site",
+      "value": "Each task's cycle_counts entry is incremented once, at the point a dispatch row is actually built for that task this cycle -- not when an already-charged, unconsumed dispatch is merely replayed (the _pd_replay=true branch reuses the prior charge instead of incrementing again). There is no single shared scalar counter in the script.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "batch-width cap vs. cycle-pool arithmetic",
+      "value": "MAX_TASKS=8 (batch width) is enforced in commands/orchestrate.md's MAX_TASKS Guard, not inside orchestrate-cycle-plan.sh itself, which inherits an already-truncated task list and enforces no width cap of its own. The pool arithmetic (ntasks * per_task_max_cycles) and the width cap are two independent mechanisms that are easy to conflate.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/commands/orchestrate.md"
+    },
+    {
+      "subject": "verify-touched.sh OWED fallback behavior",
+      "value": "A touched path with no declared suite mapping falls into verify-touched.sh's OWED classification, which triggers a full run-all.sh --cost-class free sweep (101 suites in this repository) as documented, built-in behavior -- distinct from, and not a violation of, a Batch Gate Deferral directive's prohibition on independently running an additional full sweep.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": ".claude/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "deploy-headless.sh gate24 contention",
+      "value": "gate24 (lint-dead-command-recommendations.sh) inside verify-deploy.sh's fast-gate battery can hit its internal 30s timeout under concurrent multi-task /orchestrate batch load; this reproduced identically across two consecutive deploy-headless.sh runs in this repository on 2026-11-27/28, but the lint completes cleanly in seconds (99 pre-existing, unrelated violations found) when run standalone outside the 30s ceiling -- a load-correlated flake, not a real defect.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "harness Bash auto-backgrounding and dispatch stalls",
+      "value": "A Bash call left at the harness's 120s default timeout that runs longer gets silently auto-backgrounded; ending the turn to await the resulting notification rather than polling the output within the same call strands the dispatch indefinitely (observed on task 574: ~1h50m stall, classified STRANDED by the orchestrator's watchdog). The robust pattern is an explicit Bash tool timeout (e.g. 600000ms) plus output redirected to a file plus a bounded kill-0/sleep poll loop inside the same call.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

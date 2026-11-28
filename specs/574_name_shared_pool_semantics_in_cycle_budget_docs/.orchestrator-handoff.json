@@ -1,18 +1,18 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 574,
-  "phase": "plan",
-  "session_id": "sess_1795800472_5c4f06_574",
-  "dispatch_seq": 8,
-  "phases_completed": 0,
+  "phase": "implement",
+  "session_id": "sess_1795800472_5c4f06",
+  "dispatch_seq": 17,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase plan correcting the cycle-budget contract prose across six source-store files so it states the implemented mechanism: an unclamped batch-wide pool (ntasks * per_task_max_cycles, 5 base / 13 under --hard) whose eligibility gate tests the SUM of every batched task's cycle_counts. Every carried claim was re-derived live against starting commit 3623fc2 with zero corrections needed: all six clamped-formula occurrences, all four per-task-stop sites, both --hard multiplier sites, the gate expression, and MAX_TASKS=8's upstream enforcement in commands/orchestrate.md. Three of the research report's open questions are ruled on in the plan's Decisions section: the naming spread is settled by a canonical-names synonym block rather than a corpus-wide rename, and both the orchestrate-cycle-plan.sh comment citation and batch-admit-schema.md are excluded. validate-artifact.sh passes with 0 warnings.",
+  "summary": "Corrected cycle-budget contract prose across six source-store files plus index-entries.json, naming the shared batch-wide pool semantics (BATCH_CYCLE_BUDGET = ntasks * PER_TASK_CYCLES, unclamped) and removing the unimplemented min(task_count * 5, 25) clamp with zero remaining residue. Diff is documentation prose and #-comment lines only; scripts/orchestrate-cycle-plan.sh untouched. Redeploy landed but its fast-gate battery reports landed_verify_red from two findings confirmed unrelated to this task (a stray out-of-scope root file and a load-correlated lint timeout), recorded as Phase 4 Reasoned Exclusions -- this task's own touched files are independently confirmed clean via verify-touched.sh.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/plans/01_shared-pool-cycle-budget-docs.md",
-      "summary": "Four-phase plan: canonical-names anchor plus orchestrate-state-machine.md corrections; user-guide.md and commands/orchestrate.md; the task-lock/reap triad comments; residue sweep, no-behavior-change confirmation, and redeploy."
+      "type": "summary",
+      "path": "specs/574_name_shared_pool_semantics_in_cycle_budget_docs/summaries/01_shared-pool-cycle-budget-docs-summary.md",
+      "summary": "Full implementation summary: re-derived formula/gate quotes, per-phase changes, Reasoned Exclusions for the redeploy RESULT, and follow-ups (stray root .return-meta.json cleanup; gate24 timeout tuning)."
     }
   ]
 }
