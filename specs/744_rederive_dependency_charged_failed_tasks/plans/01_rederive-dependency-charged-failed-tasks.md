@@ -370,52 +370,55 @@ row that cycle, so no cause can produce an empty-output `all_terminal`.
 
 ---
 
-### Phase 4: Regression group reproducing the measured sequence [NOT STARTED]
+### Phase 4: Regression group reproducing the measured sequence [COMPLETED]
 
 **Goal**: The measured sequence — charge, fix the cause, run the next cycle in the SAME session —
 is pinned mechanically, together with the negative cases that keep the fix from becoming a blanket
 re-check.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh`
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh`
       immediately before editing; append a new group after the last existing group rather than
-      inserting among them.
-- [ ] Build the group on the two idioms already in this suite: Group 10 Case I's literal `jq -n`
+      inserting among them. *(completed: appended as Group 42, confirming the Scope Hypothesis's
+      predicted group number)*
+- [x] Build the group on the two idioms already in this suite: Group 10 Case I's literal `jq -n`
       pre-seed of `.orchestrator-multi-state-{session}.json`, and Group 18's same-`--session`
       multi-`run_sut` sequence with `write_state` rewriting `specs/state.json` between calls.
-- [ ] **Case A (the measured sequence)**: a task whose only dependency is a record in a
+      *(completed)*
+- [x] **Case A (the measured sequence)**: a task whose only dependency is a record in a
       non-completed terminal status. Cycle 1: assert a `blocked[]` row naming the predecessor
       reason, assert the task is in the state file's `failed_tasks`, and assert
       `failed_tasks_cause` tags it `"dependency"`. Then `write_state` with the blocking cause
       removed. Cycle 2, SAME session: assert the task is dispatched, assert `stop.reason` is not
       `all_terminal`, and assert both the `failed_tasks` entry and its `failed_tasks_cause` key
-      are gone.
-- [ ] **Case B (the silence is closed)**: a batch of one terminal task plus one non-terminal task
+      are gone. *(completed)*
+- [x] **Case B (the silence is closed)**: a batch of one terminal task plus one non-terminal task
       pre-seeded into `failed_tasks` with NO cause tag. Assert `blocked[]` carries a row for the
       excluded task naming `failed_tasks` — i.e. the output is not the measured all-empty triple —
       and assert `stop.reason` is still `all_terminal` (the entry is genuinely unretractable, so
-      the verdict is correct; only the silence was the defect).
-- [ ] **Case C (reaffirmation, not retraction)**: a dependency-tagged entry whose blocking cause is
+      the verdict is correct; only the silence was the defect). *(completed)*
+- [x] **Case C (reaffirmation, not retraction)**: a dependency-tagged entry whose blocking cause is
       still present. Assert the row is re-emitted on the second cycle of the same session and the
-      entry stays charged.
-- [ ] **Case D (provenance gating — the unsafe-blanket-recheck negative)**: a non-terminal task
+      entry stays charged. *(completed)*
+- [x] **Case D (provenance gating — the unsafe-blanket-recheck negative)**: a non-terminal task
       pre-seeded into `failed_tasks` with no cause tag AND with `dependencies: []`, so a
       tag-blind re-check would pass and wrongly retract it. Assert it stays charged and
-      undispatched, with a reaffirmation row.
-- [ ] **Case E (fixed-point propagation)**: two dependency-charged tasks, the second depending on
+      undispatched, with a reaffirmation row. *(completed)*
+- [x] **Case E (fixed-point propagation)**: two dependency-charged tasks, the second depending on
       the first. Remove the first's blocking cause and assert BOTH are retracted in the SAME
-      cycle, not one cycle apart.
-- [ ] **Case F (the dispatch's second assertion, explicitly)**: a batch containing a live,
-      non-terminal, non-charged task never reports `stop.reason == "all_terminal"`.
-- [ ] For any case whose first cycle builds a real dispatch row, pass `--no-plan-cache` (or
+      cycle, not one cycle apart. *(completed)*
+- [x] **Case F (the dispatch's second assertion, explicitly)**: a batch containing a live,
+      non-terminal, non-charged task never reports `stop.reason == "all_terminal"`. *(completed)*
+- [x] For any case whose first cycle builds a real dispatch row, pass `--no-plan-cache` (or
       `del(.plan_cache)` between runs, the Group 18 idiom) so the second cycle genuinely
       recomposes instead of replaying cycle 1's output verbatim. State in a comment which
-      mechanism each case relies on and why.
-- [ ] Add a header comment on the group recording that it is a regression guard for the measured
+      mechanism each case relies on and why. *(completed: Cases A, C, E carry `--no-plan-cache`
+      with a comment on why it is defensive-only in each; Cases B, D, F need no second cycle)*
+- [x] Add a header comment on the group recording that it is a regression guard for the measured
       sequence and naming the three invariants it pins (tagged entries re-derive, untagged entries
-      do not, no exclusion is silent).
-- [ ] Add no row to `suite-classification.data` — the suite is already classified there; see
-      Decisions.
+      do not, no exclusion is silent). *(completed)*
+- [x] Add no row to `suite-classification.data` — the suite is already classified there; see
+      Decisions. *(completed: no edit made)*
 
 **Timing**: 1.5 hours
 
@@ -438,6 +441,18 @@ re-check.
 - Non-vacuousness: confirm Case A fails when Phase 3's re-derivation step is stubbed out (revert
   it temporarily, observe the case go red, restore). A regression case that passes against the
   unfixed engine asserts nothing.
+
+**Verification note**: the first full-suite run after appending Group 42 exited 1 with 19
+failures starting at Group 26 (unrelated file region), several naming a literal
+`ERROR: ... jq is not available.` on stderr. `command -v jq` succeeded immediately afterward and
+an identical, unmodified re-run of the full suite passed 512/512, including all 16 Group 42
+assertions — diagnosed as transient concurrent-sibling resource contention under this multi-task
+batch (the same class of flake Phase 2 recorded for `test-git-commit-scoped.sh`), not a
+regression from this phase's edit. Non-vacuousness was then confirmed by wrapping Phase 3's
+`(a3)` step in `if false; then ... fi`: the full suite re-run went to 503 passed, 9 failed, with
+Cases A (3 assertions), B (1), C (1), D (1) and E (2) all correctly going RED. The guard was
+removed and `git status --porcelain` on `orchestrate-cycle-plan.sh` confirmed byte-identical to
+the committed Phase 3 state before the final `bash -n` re-check.
 
 ---
 

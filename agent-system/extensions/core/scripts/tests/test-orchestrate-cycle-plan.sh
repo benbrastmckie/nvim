@@ -7221,6 +7221,282 @@ cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-statu
 chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 42: dependency-tagged failed_tasks re-derivation -- a failed_tasks entry charged by the
+# dependency verdict is re-derived from current specs/state.json every cycle and retracted once
+# its cause is gone (Cases A, E), while an untagged entry charged by any other cause stays
+# permanent-for-the-session even when its own dependencies[] would otherwise clear (Cases B, D) --
+# the provenance-tag gate that keeps a blanket re-check from wrongly un-charging an unrelated
+# cause. Every exclusion that persists now emits a reasoned blocked[] row every cycle (Cases B, C,
+# D), so all_terminal can never again be reported with dispatch[], deferred[] and blocked[] all
+# empty while a live task sits silently dropped (Case F is the plain control proving an ordinary
+# live task never reports all_terminal at all).
+#
+# Cases A and E need a REAL (non-dry-run) cycle so the retraction is actually persisted to the
+# per-session multi-task state file; both stub orchestrate-build-dispatch.sh and
+# update-task-status.sh (Group 18/41's own minimal-LIVE-cycle convention) so a retracted
+# candidate's resulting dispatch exercises only this SUT's own composition, not the real
+# collaborators' behavior. Cases B and D also need a REAL cycle (to prove the ON-DISK entry is
+# NOT retracted, not merely that --dry-run never persists), but never reach dispatch, so no stub
+# is needed for them. Case C's candidate stays blocked across both its cycles for the same
+# reason. Case F uses --dry-run (Group 1's own style): it only exercises composition logic, never
+# persistence.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 42: dependency-tagged failed_tasks re-derivation, retraction, provenance gating, fixed-point propagation, and the closed all-terminal silence"
+
+cat > "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" <<EOF
+#!/usr/bin/env bash
+proj_num="\$1"; phase="\$2"; shift 2
+seq=""
+while [ "\$#" -gt 0 ]; do
+  case "\$1" in
+    --seq) seq="\$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+dispatch_dir="$WORKDIR/g42-fake-dispatch"
+mkdir -p "\$dispatch_dir"
+dispatch_file="\$dispatch_dir/\${proj_num}-\${phase}.md"
+{ echo "## Identity"; echo ""; echo "- dispatch_seq: \${seq}"; } > "\$dispatch_file"
+jq -n -c --arg f "\$dispatch_file" '{dispatch_file: \$f, model: ""}'
+EOF
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cat > "$WORKDIR/.claude/scripts/update-task-status.sh" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+# ── Case A (the measured sequence): charge, fix the cause, run the next cycle in the SAME
+# session -- the task is dispatched rather than silently dropped. ───────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4201, "project_name": "g42a_dep_retract", "task_type": "general", "status": "not_started", "description": "dependency-charged, then the blocking edge is removed mid-session", "dependencies": [4299], "file_scope": []},
+    {"project_number": 4299, "project_name": "g42a_predecessor", "task_type": "general", "status": "abandoned", "description": "non-completed terminal predecessor", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+g42a_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g42a.json"
+rm -f "$g42a_mt_state"
+
+# Cycle 1 dispatches nothing (the task is charged/blocked), so no plan_cache is ever written --
+# --no-plan-cache is included defensively only, matching the plan's own conservative guidance.
+run_sut --session g42a --no-plan-cache -- 4201
+
+if [ "$(jqf '.blocked | map(select(.task == 4201)) | length')" = "1" ] && \
+   [ "$(jqf '.blocked | map(select(.task == 4201)) | .[0].reason')" = "a predecessor dependency reached a non-completed terminal status or is itself failed; this task can never proceed" ]; then
+  common_test_pass "Group 42 Case A: cycle 1 charges candidate #4201 with the dependency blocked[] row"
+else
+  common_test_fail "Group 42 Case A: cycle 1 did not charge/row #4201 as expected (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jq -r '.failed_tasks | index(4201) != null' "$g42a_mt_state" 2>/dev/null)" = "true" ] && \
+   [ "$(jq -r '.failed_tasks_cause["4201"] // ""' "$g42a_mt_state" 2>/dev/null)" = "dependency" ]; then
+  common_test_pass "Group 42 Case A: cycle 1 persists failed_tasks_cause[4201] = \"dependency\""
+else
+  common_test_fail "Group 42 Case A: expected #4201 tagged dependency in $g42a_mt_state, got: $(cat "$g42a_mt_state" 2>/dev/null)"
+fi
+
+# Remove the blocking cause -- the dead dependency edge is dropped, exactly as in the measured
+# incident -- leaving every remaining dependency (none) completed.
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4201, "project_name": "g42a_dep_retract", "task_type": "general", "status": "not_started", "description": "dependency-charged, then the blocking edge is removed mid-session", "dependencies": [], "file_scope": []},
+    {"project_number": 4299, "project_name": "g42a_predecessor", "task_type": "general", "status": "abandoned", "description": "non-completed terminal predecessor", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+
+# Cycle 2, the SAME session: this cycle DOES build a real dispatch row, but it is also the last
+# call in this case, so there is nothing after it to replay -- --no-plan-cache is again included
+# defensively only.
+run_sut --session g42a --no-plan-cache -- 4201
+
+if [ "$(jqf '.dispatch | map(select(.task == 4201)) | length')" = "1" ]; then
+  common_test_pass "Group 42 Case A: cycle 2 (SAME session) dispatches candidate #4201 instead of silently dropping it"
+else
+  common_test_fail "Group 42 Case A: cycle 2 did not dispatch #4201 (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jqf '.stop')" = "null" ] || [ "$(jqf '.stop.reason')" != "all_terminal" ]; then
+  common_test_pass "Group 42 Case A: cycle 2 does not report stop.reason == all_terminal"
+else
+  common_test_fail "Group 42 Case A: cycle 2 wrongly reported stop.reason == all_terminal (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jq -r '.failed_tasks | index(4201) == null' "$g42a_mt_state" 2>/dev/null)" = "true" ] && \
+   [ "$(jq -r '.failed_tasks_cause | has("4201") | not' "$g42a_mt_state" 2>/dev/null)" = "true" ]; then
+  common_test_pass "Group 42 Case A: cycle 2 retracts both failed_tasks[4201] and failed_tasks_cause[4201]"
+else
+  common_test_fail "Group 42 Case A: expected #4201 fully retracted from $g42a_mt_state, got: $(cat "$g42a_mt_state" 2>/dev/null)"
+fi
+
+# ── Case B (the silence is closed): a batch of one terminal task plus one non-terminal task
+# pre-seeded into failed_tasks with NO cause tag -- blocked[] now carries a row naming
+# failed_tasks (the measured all-empty triple is closed), while stop.reason stays all_terminal
+# because the entry is genuinely unretractable (no cause tag at all, so never re-checked). ──────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4210, "project_name": "g42b_terminal", "task_type": "general", "status": "completed", "description": "ordinary terminal batch member", "dependencies": [], "file_scope": []},
+    {"project_number": 4211, "project_name": "g42b_untagged_failed", "task_type": "general", "status": "not_started", "description": "pre-seeded into failed_tasks with no cause tag", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+g42b_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g42b.json"
+jq -n '{failed_tasks: [4211]}' > "$g42b_mt_state"
+
+run_sut --session g42b -- 4210 4211
+
+if [ "$(jqf '.stop.reason')" = "all_terminal" ]; then
+  common_test_pass "Group 42 Case B: an untagged failed_tasks entry still reports all_terminal (genuinely unretractable)"
+else
+  common_test_fail "Group 42 Case B: expected stop.reason == all_terminal, got: $(jqf '.stop')"
+fi
+if [ "$(jqf '.blocked | map(select(.task == 4211)) | length')" = "1" ] && \
+   [[ "$(jqf '.blocked | map(select(.task == 4211)) | .[0].reason')" == *"failed_tasks"* ]]; then
+  common_test_pass "Group 42 Case B: the all-empty silence is closed -- blocked[] names #4211 via failed_tasks"
+else
+  common_test_fail "Group 42 Case B: expected a blocked[] row for #4211 naming failed_tasks (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jqf '.dispatch | length')" = "0" ] && [ "$(jqf '.deferred | length')" = "0" ]; then
+  common_test_pass "Group 42 Case B: dispatch[] and deferred[] both stay empty (only blocked[] now carries the row)"
+else
+  common_test_fail "Group 42 Case B: expected empty dispatch[]/deferred[] (stdout: $LAST_STDOUT)"
+fi
+
+# ── Case C (reaffirmation, not retraction): a dependency-tagged entry whose blocking cause is
+# STILL present -- the row is re-emitted on the second cycle of the same session and the entry
+# stays charged. ──────────────────────────────────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4220, "project_name": "g42c_still_blocked", "task_type": "general", "status": "not_started", "description": "dependency-charged; the blocking cause is never removed", "dependencies": [4229], "file_scope": []},
+    {"project_number": 4229, "project_name": "g42c_predecessor", "task_type": "general", "status": "abandoned", "description": "non-completed terminal predecessor, stays abandoned throughout", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+g42c_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g42c.json"
+rm -f "$g42c_mt_state"
+
+run_sut --session g42c -- 4220
+run_sut --session g42c -- 4220
+
+if [ "$(jqf '.blocked | map(select(.task == 4220)) | length')" = "1" ] && \
+   [ "$(jqf '.blocked | map(select(.task == 4220)) | .[0].reason')" = "a predecessor dependency reached a non-completed terminal status or is itself failed; this task can never proceed" ]; then
+  common_test_pass "Group 42 Case C: the second cycle of the SAME session re-emits the reaffirmation row"
+else
+  common_test_fail "Group 42 Case C: expected the dependency blocked[] row re-emitted on cycle 2 (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jq -r '.failed_tasks | index(4220) != null' "$g42c_mt_state" 2>/dev/null)" = "true" ] && \
+   [ "$(jq -r '.failed_tasks_cause["4220"] // ""' "$g42c_mt_state" 2>/dev/null)" = "dependency" ]; then
+  common_test_pass "Group 42 Case C: #4220 stays charged (not retracted) after the second cycle"
+else
+  common_test_fail "Group 42 Case C: expected #4220 still tagged dependency in $g42c_mt_state, got: $(cat "$g42c_mt_state" 2>/dev/null)"
+fi
+
+# ── Case D (provenance gating -- the unsafe-blanket-recheck negative): a non-terminal task
+# pre-seeded into failed_tasks with NO cause tag AND with dependencies: [] (so a tag-blind
+# re-check would wrongly see "no failed predecessor" and retract it). Assert it stays charged
+# and undispatched, with a reaffirmation row. ────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4230, "project_name": "g42d_untagged_no_deps", "task_type": "general", "status": "not_started", "description": "pre-seeded into failed_tasks with no cause tag and no dependencies at all", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+g42d_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g42d.json"
+jq -n '{failed_tasks: [4230]}' > "$g42d_mt_state"
+
+run_sut --session g42d -- 4230
+
+if [ "$(jqf '.dispatch | map(select(.task == 4230)) | length')" = "0" ]; then
+  common_test_pass "Group 42 Case D: candidate #4230 stays undispatched (a tag-blind re-check would have wrongly retracted it)"
+else
+  common_test_fail "Group 42 Case D: candidate #4230 was wrongly dispatched (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jqf '.blocked | map(select(.task == 4230)) | length')" = "1" ]; then
+  common_test_pass "Group 42 Case D: a reaffirmation blocked[] row is emitted for #4230"
+else
+  common_test_fail "Group 42 Case D: expected a blocked[] row for #4230 (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jq -r '.failed_tasks | index(4230) != null' "$g42d_mt_state" 2>/dev/null)" = "true" ]; then
+  common_test_pass "Group 42 Case D: #4230 stays charged in failed_tasks (an untagged entry is never retracted)"
+else
+  common_test_fail "Group 42 Case D: #4230 was wrongly retracted from $g42d_mt_state, got: $(cat "$g42d_mt_state" 2>/dev/null)"
+fi
+
+# ── Case E (fixed-point propagation): two dependency-charged tasks, the second depending on the
+# first. Removing the first's blocking cause retracts BOTH in the SAME cycle, not one cycle
+# apart. ──────────────────────────────────────────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4241, "project_name": "g42e_first", "task_type": "general", "status": "not_started", "description": "dependency-charged; its own blocking cause is already removed before this cycle", "dependencies": [], "file_scope": []},
+    {"project_number": 4242, "project_name": "g42e_second", "task_type": "general", "status": "not_started", "description": "dependency-charged on #4241, which is retracted in this same cycle", "dependencies": [4241], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+g42e_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g42e.json"
+jq -n '{failed_tasks: [4241, 4242], failed_tasks_cause: {"4241": "dependency", "4242": "dependency"}}' > "$g42e_mt_state"
+
+# A single cycle: #4241's predecessor is already fixed BEFORE this call, so the fixed-point loop
+# inside this one cycle must retract #4241 and then see #4242 freed in the SAME pass -- this is
+# the first and only call for this case, so --no-plan-cache is moot (nothing precedes it to
+# replay); included defensively only.
+run_sut --session g42e --no-plan-cache -- 4241 4242
+
+if [ "$(jq -r '.failed_tasks | index(4241) == null' "$g42e_mt_state" 2>/dev/null)" = "true" ] && \
+   [ "$(jq -r '.failed_tasks | index(4242) == null' "$g42e_mt_state" 2>/dev/null)" = "true" ]; then
+  common_test_pass "Group 42 Case E: BOTH #4241 and #4242 are retracted in the SAME cycle"
+else
+  common_test_fail "Group 42 Case E: expected both #4241 and #4242 retracted from $g42e_mt_state, got: $(cat "$g42e_mt_state" 2>/dev/null)"
+fi
+if [ "$(jq -r '(.failed_tasks_cause | has("4241")) or (.failed_tasks_cause | has("4242"))' "$g42e_mt_state" 2>/dev/null)" = "false" ]; then
+  common_test_pass "Group 42 Case E: both failed_tasks_cause entries are removed alongside the retraction"
+else
+  common_test_fail "Group 42 Case E: expected both failed_tasks_cause entries removed, got: $(cat "$g42e_mt_state" 2>/dev/null)"
+fi
+
+# ── Case F (the dispatch's second assertion, explicitly): a batch containing a live,
+# non-terminal, non-charged task never reports stop.reason == all_terminal. Composition-only,
+# so --dry-run (Group 1's own style) is sufficient; no stub or persistence check is needed. ─────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4250, "project_name": "g42f_terminal", "task_type": "general", "status": "completed", "description": "ordinary terminal batch member", "dependencies": [], "file_scope": []},
+    {"project_number": 4251, "project_name": "g42f_live", "task_type": "general", "status": "not_started", "description": "live, non-terminal, never charged to failed_tasks", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g42f.json"
+
+run_sut --session g42f --dry-run -- 4250 4251
+
+if [ "$(jqf '.stop')" = "null" ]; then
+  common_test_pass "Group 42 Case F: a live, non-charged task in the batch never reports all_terminal"
+else
+  common_test_fail "Group 42 Case F: unexpectedly reported stop: $(jqf '.stop')"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 4251)) | length')" = "1" ]; then
+  common_test_pass "Group 42 Case F: candidate #4251 dispatches normally"
+else
+  common_test_fail "Group 42 Case F: candidate #4251 did not dispatch (stdout: $LAST_STDOUT)"
+fi
+
+# Group-scoped teardown: restore the REAL orchestrate-build-dispatch.sh and update-task-status.sh
+# so a re-run of this suite in the same sandbox, or any group appended after this one, sees the
+# real collaborators rather than this group's last-installed stub.
+cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then

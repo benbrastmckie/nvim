@@ -1,0 +1,30 @@
+{
+  "phase": 4,
+  "phase_name": "Regression group reproducing the measured sequence",
+  "started_at": "2026-11-28T19:20:00Z",
+  "last_updated": "2026-11-28T21:40:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read the suite file before editing; append new group after the last existing group", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Build the group on Group 10 Case I's jq -n pre-seed idiom and Group 18's same-session multi-run_sut sequence", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]},
+    {"id": 3, "description": "Case A (measured sequence): charge, fix cause, dispatch same session", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]},
+    {"id": 4, "description": "Case B (silence closed): untagged entry reaffirms with named reason, all_terminal stays correct", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]},
+    {"id": 5, "description": "Case C (reaffirmation, not retraction): blocking cause still present", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]},
+    {"id": 6, "description": "Case D (provenance gating negative): untagged + dependencies:[] stays charged", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]},
+    {"id": 7, "description": "Case E (fixed-point propagation): two chained dependency-charged tasks both retract same cycle", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]},
+    {"id": 8, "description": "Case F (dispatch's second assertion): live non-charged task never reports all_terminal", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]},
+    {"id": 9, "description": "--no-plan-cache / del(.plan_cache) discipline per case, documented in comments", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]},
+    {"id": 10, "description": "Header comment recording the group's regression-guard purpose and three invariants", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]},
+    {"id": 11, "description": "No suite-classification.data row added (already classified)", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 11,
+  "approaches_tried": [
+    {"approach": "First full-suite run after appending Group 42 exited 1 with 19 failures starting at Group 26, all with empty stdout or a literal 'jq is not available' stderr line", "result": "diagnosed as transient", "reason": "jq was confirmed present and resolvable via command -v jq immediately afterward; a clean re-run of the identical suite with no code change passed 512/512 including all 16 Group 42 assertions -- concurrent-sibling resource contention under this multi-task batch, not a regression"}
+  ],
+  "handoff_count": 0,
+  "verification": {
+    "bash_n": "exit 0",
+    "full_suite_run_1": "exit 1, 19 failed (environment flake: transient jq unavailability under concurrent batch load, starting Group 26 -- unrelated to Group 42's own file region)",
+    "full_suite_run_2_clean_retry": "512 passed, 0 failed, including all 16 Group 42 assertions (Cases A-F)",
+    "non_vacuousness_check": "Phase 3's (a3) step temporarily wrapped in `if false; then ... fi`, full suite re-run: 503 passed, 9 failed -- Case A (3 assertions), Case B (1), Case C (1), Case D (1), Case E (2) all correctly went RED when the fix was disabled, proving the regression group is non-vacuous. Guard then removed; `git status --porcelain` on orchestrate-cycle-plan.sh confirmed byte-identical to the committed Phase 3 state before re-verifying bash -n."
+  }
+}
