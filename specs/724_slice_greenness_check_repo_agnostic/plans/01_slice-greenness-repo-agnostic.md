@@ -556,7 +556,7 @@ narrowed pass that covers it.
 
 **Phase 4 Verification Notes**: Direct suite invocation (41/41 passed), covering baseline counting, new-regression counting, out-of-chain glob reclassification (naming the sibling), in-chain non-reclassification, identifier-free non-reclassification, zeros-printed-as-zeros, both new exit codes (30, 31) plus exit 0 driven and asserted, the document sha256 unchanged-across-a-run assertion, and a mechanical check that every documented non-zero exit code in the header's table was independently driven somewhere in the suite. `bash -n` and `shellcheck` clean on both files; `lint-unit-integration-boundary.sh` still reports the suite `unit`-classified with 0 violations. `run-all.sh --fail-on-new --only test-slice-greenness.sh,test-lint-unit-integration-boundary.sh,test-suite-selection-data-shape.sh,test-manifest-scripts-sync.sh` exited 0 with 0 NEW. `git worktree list` / `git worktree prune --dry-run` clean after the run. As in Phases 2-3, `verify-touched.sh` cannot resolve `test-slice-greenness.sh` through its own deployed-tree `run-all.sh` backend until Phase 7's redeploy lands the suite there -- the same documented, unavoidable limitation for a brand-new source-store-only suite, not a new gap this phase introduces.
 
-### Phase 5: `/slice` Integration at the Points the Operator Acts [NOT STARTED]
+### Phase 5: `/slice` Integration at the Points the Operator Acts [COMPLETED]
 
 **Goal**: Surface the per-slice verdict inside `/slice` where the operator is about to act on a
 slice, answering the STEP 4 disclaimer's own "nothing here proves it" gap, without turning the
@@ -564,32 +564,32 @@ greenness check into a gate the command cannot proceed past.
 
 **Tasks**:
 
-- [ ] Amend the STEP 4 disclaimer beneath the proposal table. Keep its honesty — nothing in a
+- [x] Amend the STEP 4 disclaimer beneath the proposal table. Keep its honesty — nothing in a
       proposal table proves a slice builds or passes independently — and add one sentence naming
       the command that can answer it and when `/slice` runs it (after a build, in STEP 5 and
       STEP 6), so the disclaimer points somewhere instead of merely conceding.
-- [ ] Add a STEP 5 step on the `declared=yes` path, immediately after the `build --only` success
+- [x] Add a STEP 5 step on the `declared=yes` path, immediately after the `build --only` success
       and before the always-printed `/please push` line: run
       `bash .claude/scripts/slice-greenness.sh check --only <id>
       specs/.orchestration/slices/<series_id>.json` and print its per-slice line. Three printed
       outcomes, each named: a clean verdict; a new-regression verdict; and a skipped-no-command
       report (print it verbatim and state explicitly that no greenness claim was made — never
       let it read as a green).
-- [ ] State explicitly in STEP 5 that the verdict is **printed, never gating**: the
+- [x] State explicitly in STEP 5 that the verdict is **printed, never gating**: the
       `/please push` line is still printed on a red verdict, because the operator decides
       whether to push a slice with a known new regression. What changes is that they now decide
       knowing, instead of not knowing.
-- [ ] Add a STEP 6 bullet alongside the existing rebuild-due reporting: for each slice whose
+- [x] Add a STEP 6 bullet alongside the existing rebuild-due reporting: for each slice whose
       recorded `commit` is current, print its greenness line from one
       `slice-greenness.sh check` run over the whole series (one invocation, memoized per commit —
       never one invocation per slice, which would re-pay every shared base's capture). Follow
       the step's existing "only what is due" discipline: omit the bullet entirely when the
       series has no built slice to report on.
-- [ ] Add the undeclared-dependency outcome to STEP 6's printed set as its OWN named line,
+- [x] Add the undeclared-dependency outcome to STEP 6's printed set as its OWN named line,
       distinct from a red, with the operator action it actually calls for — amend the series
       document's `depends_on` and re-run `/slice` — and state that `/slice` will not make that
       amendment itself.
-- [ ] State in the command's own "Agent Restrictions" neighborhood, or alongside the new STEP 5
+- [x] State in the command's own "Agent Restrictions" neighborhood, or alongside the new STEP 5
       step, that the greenness check performs no push, no forge call, and no write outside its
       own cache directory — so a reader of `/slice` can see the new call is not a new mutation
       surface.
@@ -627,6 +627,9 @@ alongside the diff read-through this tier prescribes.
   and the record-versioning lint over the same path both clean).
 
 ---
+
+
+**Phase 5 Verification Notes**: Diff read-through confirms every changed hunk is prose inside STEP 4/5/6, no `bash` code block logic altered beyond the two new invocations added (STEP 5's per-slice `check --only <id>`, STEP 6's whole-series `check`). `check-task-references.sh` clean (0 occurrences); `check-record-versioning.sh` reports its one advisory finding at a pre-existing, untouched line ("A stale target"), not introduced by this phase. `verify-deploy.sh --skip-slow --only-gate 3,4`: gate 4 (task-reference lint) PASS; gate 3 (doc-lint) FAILs, but every one of its 5 findings is deployed-vs-source drift from Phases 1-4's own already-committed, not-yet-deployed edits (deploy-baseline-lib.sh, orchestrate-batch-gate.sh, suite-classification.data, suite-selection-map.data, test-deploy-baseline-lib.sh) -- `commands/slice.md` itself produces ZERO findings from this gate. This drift is expected and self-resolves at Phase 7's redeploy, per the dispatch's own Deploy Ordering section; it is not a defect this phase introduces. Every command path the new prose names fits `slice-greenness.sh`'s own documented usage line (`check [--only <id>] [--refresh] <document-path|->`); existence in the deployed tree is confirmed at Phase 7.
 
 ### Phase 6: The Contract Document, the Declaration-Surface Amendments, and the Superseded-Tools Record [NOT STARTED]
 

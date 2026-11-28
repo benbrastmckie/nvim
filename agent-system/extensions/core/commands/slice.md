@@ -338,7 +338,8 @@ Every one of the six fixed lines (`assigned`, `not landing`, `specs excluded`, `
 `generated`, `cost`) is always printed, with zeros shown as zeros — never omitted for a zero
 count. `specs excluded` is `slice-series.sh`'s own standing `not_landing_standing=` count,
 reported here even when `<standing_hits>` is `0`. State explicitly, once, beneath the table: "No
-per-slice check ran; nothing here proves slice `b` builds or passes without slice `c`."
+per-slice check ran; nothing here proves slice `b` builds or passes without slice `c`. STEP 5
+runs `slice-greenness.sh` after each build to answer that for the slice just built."
 **Nothing is written before approve.**
 
 **With `--plan` on this invocation and a plan already matched** (a re-run of an existing plan,
@@ -444,7 +445,26 @@ handling reached "approve"):
    every assigned path — needs no separate runtime check here: STEP 4's `check` already proved
    every difference path is assigned to exactly one slice, and the overlay primitive `build`
    uses is the same one the script's own suite statically proves preserves that assignment.
-4. On the `declared=yes` path, print exactly one line, from `build --only`'s own output,
+4. **On the `declared=yes` path**, immediately after the `build --only` success and before the
+   always-printed `/please push` line (item 5 below): run
+   ```bash
+   bash .claude/scripts/slice-greenness.sh check --only <id> specs/.orchestration/slices/<series_id>.json
+   ```
+   and print its per-slice line verbatim. Three printed outcomes, each named:
+   - **A clean verdict** (exit `0`): print the line as-is.
+   - **A new-regression or undeclared-dependency verdict** (exit `30` or `31`): print the
+     line(s) as-is, which already name the finding class (`[UNDECLARED-DEPENDENCY: ...]` for the
+     latter).
+   - **A skipped-no-command report** (exit `20`, no `verification_scope.closing_gate` declared
+     in this repository): print the report verbatim and state explicitly that **no greenness
+     claim was made** for this slice — never let the absence of a verdict read as green.
+   This call performs no push, no forge call, and no write outside its own cache directory under
+   `specs/.orchestration/slices/<series_id>/greenness/` — it is read-only with respect to the
+   series document and the working tree, so it introduces no new mutation surface to this step.
+   The verdict is **printed, never gating**: the `/please push` line in item 5 below is still
+   printed on every outcome, including a red one — the operator decides whether to push a slice
+   with a known new regression, now knowing rather than not knowing.
+5. On the `declared=yes` path, print exactly one line, from `build --only`'s own output,
    followed by the always-printed closing line:
    ```
    a  built  <short sha>   /please push <remote> slice/<series_id>/a
@@ -455,7 +475,7 @@ handling reached "approve"):
    command never pushes it itself. There is never a second slice to report in the same
    invocation under `--only`, so no `waits on` line is ever printed here. The closing
    `then: /slice` line is always printed, on every one of the three branches in item 2.
-5. **Do not push. Do not invoke the forge CLI here. Do not create a pull request.** This step
+6. **Do not push. Do not invoke the forge CLI here. Do not create a pull request.** This step
    ends with the operator holding one typed line, not with anything sent anywhere.
 
 **STOP** here for this invocation. On the `declared=yes` path, the operator now runs the one
@@ -500,6 +520,18 @@ series exists and resolution found it unambiguous):
      now covers two distinct causes — the base moved, or the slice's own declared paths drifted
      on the work ref — and `status`'s `own_path_drift` field names which; the remedy is the same
      `build --only <id>` re-derive either way.
+   - **Per-slice greenness** (only when at least one slice in this series has a current, built
+     `commit` — omit this bullet entirely otherwise): run ONE
+     `bash .claude/scripts/slice-greenness.sh check specs/.orchestration/slices/<series_id>.json`
+     over the whole series — a single invocation, memoized per distinct commit internally, never
+     one invocation per slice, which would re-pay every shared base's capture — and print each
+     returned per-slice line. A skipped-no-command report (no declared
+     `verification_scope.closing_gate` in this repository) prints verbatim with the same
+     explicit "no greenness claim was made" statement STEP 5 uses, once for the whole series
+     rather than once per slice. An undeclared-cross-slice-dependency verdict (a slice's
+     non-baseline findings are reclassified `[UNDECLARED-DEPENDENCY]`) prints as its own named
+     line, distinct from a plain red: the operator action it calls for is to amend the series
+     document's `depends_on` and re-run `/slice` — `/slice` never makes that amendment itself.
    - **A base retarget due**: for each slice that has a `request_url` and whose `status` line's
      `base_slice` differs from its own recorded `base_slice` in the series document (its
      dependency has since merged, so the derived base is now the target), print the old and new
