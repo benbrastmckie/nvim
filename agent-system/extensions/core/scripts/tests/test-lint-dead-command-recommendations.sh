@@ -434,6 +434,75 @@ else
 fi
 
 # =====================================================================
+# Case 11 (built-in exemption marker): a per-line builtin-cmd-ok marker exempts an otherwise
+# undefined command from the Next:-or-Run shape (Layer 2a); the byte-identical line without the
+# marker is still a VIOLATION naming the same command, proving the MARKER -- not the command
+# name -- drives the verdict (mirrors the Case 1 / Case 2 positive-plus-control pattern).
+# =====================================================================
+common_test_info "=== built-in exemption marker: the marker, not the command name, drives the verdict ==="
+
+CASE11_MARKED="$WORKDIR/case11-marked.md"
+cat > "$CASE11_MARKED" << 'EOF'
+Run /totally-fake-cmd-512 <!-- builtin-cmd-ok: synthetic built-in, no definition file by design -->
+EOF
+
+CASE11_MARKED_OUT="$WORKDIR/case11-marked-out.txt"
+if bash "$LINT_SCRIPT" --verbose "$CASE11_MARKED" >"$CASE11_MARKED_OUT" 2>&1; then
+  common_test_pass "a marked recommendation of an undefined command exits 0"
+else
+  common_test_fail "a marked recommendation of an undefined command did not exit 0:
+$(cat "$CASE11_MARKED_OUT")"
+fi
+if grep -q "VIOLATION" "$CASE11_MARKED_OUT"; then
+  common_test_fail "a marked recommendation of an undefined command was flagged as a violation:
+$(cat "$CASE11_MARKED_OUT")"
+else
+  common_test_pass "a marked recommendation of an undefined command reports no violation"
+fi
+if grep -q "line carries builtin-cmd-ok marker" "$CASE11_MARKED_OUT"; then
+  common_test_pass "verbose output reports the builtin-cmd-ok marker reason"
+else
+  common_test_fail "verbose output did not report the builtin-cmd-ok marker reason:
+$(cat "$CASE11_MARKED_OUT")"
+fi
+
+CASE11_UNMARKED="$WORKDIR/case11-unmarked.md"
+cat > "$CASE11_UNMARKED" << 'EOF'
+Run /totally-fake-cmd-512
+EOF
+
+CASE11_UNMARKED_OUT="$WORKDIR/case11-unmarked-out.txt"
+if bash "$LINT_SCRIPT" "$CASE11_UNMARKED" >"$CASE11_UNMARKED_OUT" 2>&1; then
+  common_test_fail "the byte-identical line without the marker exited 0 (expected non-zero -- the marker, not the command name, must drive the verdict):
+$(cat "$CASE11_UNMARKED_OUT")"
+else
+  common_test_pass "the byte-identical line without the marker exits non-zero"
+fi
+if grep -q "totally-fake-cmd-512" "$CASE11_UNMARKED_OUT"; then
+  common_test_pass "the unmarked line names the command as a violation"
+else
+  common_test_fail "the unmarked line did not name the command as a violation:
+$(cat "$CASE11_UNMARKED_OUT")"
+fi
+
+# Ordering assertion: a line carrying the marker but no Next:/Run (or widened) recommendation
+# shape at all reports the ordinary shapeless reason, never the marker reason -- the marker check
+# is reached only after a candidate command has already been extracted.
+CASE11_SHAPELESS="$WORKDIR/case11-shapeless.md"
+cat > "$CASE11_SHAPELESS" << 'EOF'
+This line has no recommendation shape at all <!-- builtin-cmd-ok: irrelevant reason -->
+EOF
+
+CASE11_SHAPELESS_OUT="$WORKDIR/case11-shapeless-out.txt"
+bash "$LINT_SCRIPT" --verbose "$CASE11_SHAPELESS" >"$CASE11_SHAPELESS_OUT" 2>&1
+if grep -q "builtin-cmd-ok marker" "$CASE11_SHAPELESS_OUT"; then
+  common_test_fail "a shapeless line carrying the marker was reported as marker-exempt instead of shapeless:
+$(cat "$CASE11_SHAPELESS_OUT")"
+else
+  common_test_pass "a shapeless line carrying the marker is never even a candidate (marker check is never reached)"
+fi
+
+# =====================================================================
 # External-source-store fixture: a synthetic root holding a .claude-extensions.json whose
 # core.source_dir resolves to THIS repository's own source store, and no local
 # agent-system/extensions directory anywhere in the fixture tree. The lint script (plus its two

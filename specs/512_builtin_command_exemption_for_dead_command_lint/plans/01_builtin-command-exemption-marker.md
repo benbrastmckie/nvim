@@ -207,29 +207,37 @@ showing that single path and no other, before committing.
 
 ---
 
-### Phase 2: Test coverage for the marker [NOT STARTED]
+### Phase 2: Test coverage for the marker [COMPLETED]
 
 **Goal**: The lint's own suite proves the marker drives the verdict, with a negative control in
 the same case.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-lint-dead-command-recommendations.sh`
-      immediately before editing.
-- [ ] Append a `Case 6 (built-in exemption marker)` block after Case 5 (current lines 163-188),
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-lint-dead-command-recommendations.sh`
+      immediately before editing. *(completed)*
+- [x] Append a `Case 6 (built-in exemption marker)` block after Case 5 (current lines 163-188),
       following the file's established structure: `common_test_info` banner, fixture written into
       `$WORKDIR` via a quoted heredoc, `bash "$LINT_SCRIPT" <fixture>` with output captured to
       `$WORKDIR/case6-*.txt`, `common_test_pass`/`common_test_fail` assertions.
-- [ ] Positive half: a fixture whose only candidate line is
+      *(deviation: altered -- the suite already had Cases 1-10 (upstream growth since this plan
+      was authored); appended as Case 11 after the existing Case 10 block instead, same
+      established structure, immediately before the external-source-store fixture section)*
+- [x] Positive half: a fixture whose only candidate line is
       `Run /totally-fake-cmd-512 <!-- builtin-cmd-ok: synthetic built-in, no definition file by design -->`
       exits 0, prints no `VIOLATION`, and under `--verbose` prints the
-      `line carries builtin-cmd-ok marker` reason.
-- [ ] Negative control half: the byte-identical line with the marker comment removed exits
+      `line carries builtin-cmd-ok marker` reason. *(completed: verified directly against the
+      source-store lint)*
+- [x] Negative control half: the byte-identical line with the marker comment removed exits
       non-zero and names `totally-fake-cmd-512` — demonstrating the marker, not the command name,
-      drives the verdict (mirrors the Case 2 / Case 3 positive-plus-control pattern).
-- [ ] Do **not** register anything new: both files are already listed in
-      `agent-system/extensions/core/manifest.json` (lines 240, 367) and the suite is already
-      classified in `agent-system/extensions/core/scripts/tests/suite-classification.data:114`.
-- [ ] Record any issue/win via `issue-record.sh` as it arises.
+      drives the verdict (mirrors the Case 2 / Case 3 positive-plus-control pattern). *(completed:
+      verified directly against the source-store lint)*
+- [x] Do **not** register anything new: both files are already listed in
+      `agent-system/extensions/core/manifest.json` (lines 265, 418 in the current file, not 240/367
+      as the plan's text cites -- same upstream-growth cause) and the suite is already classified
+      in `agent-system/extensions/core/scripts/tests/suite-classification.data:126` (not :114).
+      *(completed: confirmed both, no registration needed)*
+- [x] Record any issue/win via `issue-record.sh` as it arises. *(completed: see Phase 1's
+      stale-premise issue, which also covers this phase's test design)*
 
 **Timing**: 0.5 hours
 
