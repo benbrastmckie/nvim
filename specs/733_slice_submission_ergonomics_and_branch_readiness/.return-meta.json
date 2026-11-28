@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795909746_e7e975_733",
+  "dispatch_seq": 1,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/733_slice_submission_ergonomics_and_branch_readiness/reports/01_slice-submission-ergonomics-branch-readiness.md",
+      "summary": "Grounds all six WHAT TO SETTLE items against live code: 724 is already completed and already landed in slice.md (the task description's premise that it still needs coordinating is stale); the push-grant model already binds push_branch grants to the named ref's commit, supporting batching only the STEP 6 open-bundle without amending one-slice-at-a-time; the maturity predicate's own header comment confirms its state.json-only, non-judgmental contract; the body generator's own comment confirms the no-model-call acceptance criterion and its write-once hand-edit affordance; the slices[].state field is an unenforced five-value enum, so a new deferred-style value is schema-additive; and /spawn's blocker-decomposition purpose maps to exactly one of five maturity-refusal clauses."
+    }
+  ],
+  "findings_count": 6,
+  "memory_candidates": [
+    {
+      "content": "push-grant-lib.sh already binds a push_branch-class grant to the NAMED REF's own commit (resolved via refs/heads/<REF>), not to HEAD -- HEAD-binding applies only to every other action class. This closes both hazards (an unrelated commit killing the grant; the grant not pinning what is pushed) that the slice-command-one-path-to-review.md decision record listed as its 'recommended first' unbuilt successor for grants on a plumbing-built ref like a slice branch.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/733_slice_submission_ergonomics_and_branch_readiness/reports/01_slice-submission-ergonomics-branch-readiness.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["push-grant", "slice", "push_branch", "HEAD binding", "grant provenance"]
+    },
+    {
+      "content": "slice-series.sh's slices[].state field (proposed/built/pushed/open/merged) is documented but never exhaustively validated: every live code comparison in the script tests only for the literal \"merged\" (coverage) or \"proposed\" (the one build-time transition). A new state value is therefore schema-additive and safe to add without touching any existing branch.",
+      "category": "PATTERN",
+      "source_artifact": "specs/733_slice_submission_ergonomics_and_branch_readiness/reports/01_slice-submission-ergonomics-branch-readiness.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["slice-series.sh", "schema", "state enum", "additive change"]
+    },
+    {
+      "content": "context/patterns/topic-assignment-pattern.md states AskUserQuestion requires 2-4 options, but context/patterns/task-review-mode.md's own STEP 7 uses multiSelect with a \"Select all\" option for candidate sets described as exceeding 20 -- an unresolved inconsistency between two existing convention documents that any new multi-candidate AskUserQuestion design (e.g. a slice open-selection surface, or a reviewer picker) will collide with.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/733_slice_submission_ergonomics_and_branch_readiness/reports/01_slice-submission-ergonomics-branch-readiness.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["AskUserQuestion", "option ceiling", "multiSelect", "convention inconsistency"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 733 to create implementation plan"
+}
