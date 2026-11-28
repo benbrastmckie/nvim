@@ -277,6 +277,7 @@ Global task 665 (previous_work_section_in_generated_roadmap) touches the generat
 - **Dependencies**: Task 565
 - **Research**: [738_conclusion_report_verdict_and_why_account/reports/01_conclusion-report-verdict-and-why-account.md]
 - **Plan**: [738_conclusion_report_verdict_and_why_account/plans/01_conclusion-report-verdict-and-why-account.md]
+- **Summary**: [738_conclusion_report_verdict_and_why_account/summaries/01_conclusion-report-verdict-and-why-account-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** in /home/benjamin/.config/nvim (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md) -- task numbers ARE permitted in this description and elsewhere under specs/**, which is exempt, but the DELIVERED files may not carry them.
 

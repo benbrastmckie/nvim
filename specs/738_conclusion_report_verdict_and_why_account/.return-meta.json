@@ -27,21 +27,38 @@
       "category": "PATTERN",
       "source_artifact": "specs/738_conclusion_report_verdict_and_why_account/summaries/01_conclusion-report-verdict-and-why-account-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["measured-figure-drift", "context-flatness", "re-measure-dont-trust", "orchestrate-loop", "regression-suite"]
+      "suggested_keywords": [
+        "measured-figure-drift",
+        "context-flatness",
+        "re-measure-dont-trust",
+        "orchestrate-loop",
+        "regression-suite"
+      ]
     },
     {
       "content": "A per-file eager-load budget ceiling (e.g. a skill file's own byte ceiling in an orchestrator-context-budget.json-style config) can be tight enough that a single prose sentence addition breaches it -- this repo's skill-orchestrate/SKILL.md had only ~217 B of headroom under its 27500 B ceiling before this task, and a documentation sentence added mid-task (93 B) pushed it over, caught only at deploy-headless.sh's gate 20, not at edit time. When adding prose to a file with a known per-file ceiling, check the file's current byte count against its ceiling before writing verbose additions, or budget for a post-hoc trim pass after the first deploy attempt surfaces the overage.",
       "category": "INSIGHT",
       "source_artifact": "specs/738_conclusion_report_verdict_and_why_account/summaries/01_conclusion-report-verdict-and-why-account-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["eager-load-ceiling", "skill-md-budget", "deploy-headless-gate20", "byte-budget", "orchestrator-context-budget"]
+      "suggested_keywords": [
+        "eager-load-ceiling",
+        "skill-md-budget",
+        "deploy-headless-gate20",
+        "byte-budget",
+        "orchestrator-context-budget"
+      ]
     },
     {
       "content": "When a documentation convention places a 'rendered only when X' gating note BEFORE the content it governs in every existing instance of the pattern, and a new addition carries an EXPLICIT literal ordering requirement (e.g. 'this must be the first non-blank line'), do not follow the established convention blindly -- check the literal requirement against the raw template source, not against the semantic intent. In this task, the first draft put the gating commentary before the Verdict content (matching every other section in the template file), which silently violated a requirement that the Verdict line be the literal first non-blank line after the heading. Caught by explicitly re-reading the first lines of the fenced block after the edit, not by trusting that following house style would satisfy a stricter stated constraint.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/738_conclusion_report_verdict_and_why_account/summaries/01_conclusion-report-verdict-and-why-account-summary.md",
       "confidence": 0.75,
-      "suggested_keywords": ["literal-ordering-requirement", "convention-vs-explicit-spec", "template-editing", "verify-raw-text"]
+      "suggested_keywords": [
+        "literal-ordering-requirement",
+        "convention-vs-explicit-spec",
+        "template-editing",
+        "verify-raw-text"
+      ]
     }
   ],
   "sapience_notes": [
@@ -98,8 +115,14 @@
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 5,
     "phases_total": 5
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

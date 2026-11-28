@@ -22607,13 +22607,19 @@
           "path": "specs/738_conclusion_report_verdict_and_why_account/plans/01_conclusion-report-verdict-and-why-account.md",
           "type": "plan",
           "summary": "5-phase, 3-wave plan: mt_state_file.task_summaries write-side plumbing, the template's leading Verdict + why-account block, contract/skill wiring plus the dropped-source record, schema and Context-Flatness documentation, and redeploy with scoped verification."
+        },
+        {
+          "path": "specs/738_conclusion_report_verdict_and_why_account/summaries/01_conclusion-report-verdict-and-why-account-summary.md",
+          "type": "summary",
+          "summary": "All 5 phases complete: the conclusion report now opens with a verdict and why-account block sourced write-side from the handoff summary, with the Context Flatness figure corrected to 995 B and the deployed tree regenerated."
         }
       ],
       "created": "2026-11-27T00:00:20Z",
       "last_updated": "2026-11-28T04:35:06Z",
       "audit_override": "RESOLVED BY USER during /meta prompt-mode interview (session sess_1795736400_meta01). Backlog audit found no prior art for this proposal; all overlaps are shared-file only (#684 on conclusion-stage.md + orchestrate-batch-results-template.md; #551/#565/#571/#577/#609 on skill-orchestrate/SKILL.md). User confirmed creation.",
       "session_id": "sess_1795800472_5c4f06",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added mt_state_file.task_summaries (write-side persistence of the handoff summary), prepended an unheaded Verdict + why-account block to the conclusion report template, wired conclusion-stage.md/SKILL.md to describe it, corrected the stale 871 B Context Flatness figure to the measured 995 B across three files, and redeployed -- all 5 plan phases closed, 0 new verification failures."
     },
     {
       "project_number": 739,
