@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "dispatch_seq": 14,
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Planned task 694 as four chained phases: table-row parity for /slice on README.md and merge-sources/claudemd.md plus a pre-edit gate baseline; a new ### /slice Command section with the five narrative facts and the admission preconditions in docs/guides/user-guide.md; the operator runbook as a subsection of it, with the grant count, the 600-second window and the refs/heads binding read live from the hooks; then redeploy via deploy-headless.sh with the bounded-wait idiom and generate-context-line-counts.sh --check. Corrected the research report's foreground-step table: 701 is abandoned by the ruling's own Successors amendment, so no measured-bar work and no slice_bar declaration exists and no bar digits enter any deliverable. Also recorded that commands/slice.md as built builds one slice per invocation, so the runbook describes that loop rather than the proposal cost line's build-all-then-open-all wording.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/694_stack_pr_redeploy_and_second_repo_demo/plans/01_slice-doc-parity-redeploy-runbook.md",
+      "summary": "Four-phase implementation plan for /slice doc parity, the operator runbook, and the redeploy/reconciliation gate."
+    }
+  ]
+}
