@@ -10,7 +10,7 @@
 
 Lead agents (skill orchestrators, the /orchestrate state machine) must act as **project managers**, not workers. They route tasks, track status via metadata, and delegate all analytical work -- including synthesis -- to subagents with fresh context windows. A lead that reads full artifacts, loads format specs, or performs inline synthesis is violating this pattern.
 
-The reference implementation is `skill-orchestrate`, which grows by a measured 871 B (~218 tokens) per cycle per task regardless of artifact complexity -- see `docs/architecture/orchestrate-state-machine.md`'s `## Context Flatness Guarantee` for the re-runnable measurement.
+The reference implementation is `skill-orchestrate`, which grows by a measured 995 B (~249 tokens) per cycle per task regardless of artifact complexity -- see `docs/architecture/orchestrate-state-machine.md`'s `## Context Flatness Guarantee` for the re-runnable measurement.
 
 ---
 
@@ -147,7 +147,7 @@ After each dispatch cycle, the lead reads only a compact JSON summary object (a 
 illustration below; `skill-orchestrate`'s own implementation gets this from
 `orchestrate-cycle-postflight.sh`'s stdout rather than reading `.orchestrator-handoff.json`
 directly -- see `docs/architecture/orchestrate-state-machine.md`'s `## Context Flatness
-Guarantee` for the measured 871 B/task/cycle figure):
+Guarantee` for the measured 995 B/task/cycle figure):
 
 ```json
 {
@@ -238,7 +238,7 @@ Skill authors should review their lead skills against this checklist:
 3. **Never reads full artifacts** -- Research reports, plans, and summaries are never loaded
 4. **Passes paths to agents** -- `plan_path` and `continuation_context` are paths/objects, not file content
 5. **Explicit constraints** -- Has a documented "MUST NOT" section enforcing these rules
-6. **Constant context growth** -- a measured 871 B (~218 tokens) per cycle per task, regardless of
+6. **Constant context growth** -- a measured 995 B (~249 tokens) per cycle per task, regardless of
    artifact complexity (`scripts/tests/test-orchestrate-context-growth.sh`)
 
 This is the model all lead agents should follow.
