@@ -396,6 +396,7 @@ A single-task implement-only /orchestrate invocation emitting its consolidated r
 - **Dependencies**: None
 - **Research**: [736_slice_stacked_series_correctness/reports/01_stacked_series_correctness.md]
 - **Plan**: [736_slice_stacked_series_correctness/plans/01_stacked-series-base-and-drift.md]
+- **Summary**: [736_slice_stacked_series_correctness/summaries/01_stacked-series-base-and-drift-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for anything under agent-system/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

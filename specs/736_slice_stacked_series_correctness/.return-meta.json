@@ -24,14 +24,28 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/736_slice_stacked_series_correctness/summaries/01_stacked-series-base-and-drift-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["bash", "nameref", "local -n", "dynamic scope", "shared helper", "associative array"]
+      "suggested_keywords": [
+        "bash",
+        "nameref",
+        "local -n",
+        "dynamic scope",
+        "shared helper",
+        "associative array"
+      ]
     },
     {
       "content": "When a plan's phase sequence deliberately edits several source-store scripts across multiple phases before a single deferred redeploy phase, any phase-level verification criterion naming a deploy-drift-sensitive gate (e.g. check-extension-docs.sh's deployed-script-content-drift check, part of verify-deploy.sh's gate 3) will show FAIL from the end of the first such edit until the redeploy phase runs -- this is a structural consequence of the plan's own phase ordering, not a regression in the phase doing the editing. Confirm by checking whether the flagged file is one this task's own earlier phases touched (expected, resolves at the redeploy phase) versus a file outside the task's declared file_scope (likely a concurrently-dispatched sibling's own similarly deferred edit, confirmed via `git log -- <path>`) before treating the gate failure as a blocker.",
       "category": "PATTERN",
       "source_artifact": "specs/736_slice_stacked_series_correctness/summaries/01_stacked-series-base-and-drift-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["verify-deploy", "deploy-drift", "phase-sequencing", "deferred-redeploy", "gate-3", "concurrency"]
+      "suggested_keywords": [
+        "verify-deploy",
+        "deploy-drift",
+        "phase-sequencing",
+        "deferred-redeploy",
+        "gate-3",
+        "concurrency"
+      ]
     }
   ],
   "sapience_notes": [
@@ -72,8 +86,14 @@
     "session_id": "sess_1795884649_cbeede",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 5,
     "phases_total": 5
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

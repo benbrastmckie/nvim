@@ -22614,9 +22614,15 @@
           "path": "specs/736_slice_stacked_series_correctness/plans/01_stacked-series-base-and-drift.md",
           "type": "plan",
           "summary": "Five-phase plan: script base resolution + base_slice (P1), own-path drift + status fields (P2), STEP 7 open/retarget prose (P3), user-guide and runtime-files prose sync (P4), redeploy and close (P5)."
+        },
+        {
+          "path": "specs/736_slice_stacked_series_correctness/summaries/01_stacked-series-base-and-drift-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all five phases."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Fixed all three /slice stacked-series defects: scripts/slice-series.sh now derives and persists a base_slice field (shared ancestor-based resolution for build and status), reports own-path drift, and resolves a linear multi-dependency chain while still refusing a genuine diamond distinctly; commands/slice.md's STEP 7 reads base_slice to open against the correct branch on both forge arms and gained a retarget action; prose docs synced; redeployed and verified byte-identical."
     },
     {
       "project_number": 738,
