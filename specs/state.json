@@ -6435,6 +6435,11 @@
           "path": "specs/613_session_liveness_same_process_orphan_lock/plans/01_same-process-liveness-reap.md",
           "type": "plan",
           "summary": "6-phase sequential plan (8h, complex) banding session_liveness(), rerouting the two raw-pid holder sites, closing both diagnostic defects, and documenting the result in context/patterns/task-lock.md."
+        },
+        {
+          "path": "specs/613_session_liveness_same_process_orphan_lock/summaries/01_same-process-liveness-reap-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary across all 6 phases, verification results, decisions, and the one unplanned deviation."
         }
       ],
       "next_artifact_number": 2,
@@ -6446,11 +6451,13 @@
         "agent-system/extensions/core/scripts/test-session-registry.sh",
         "agent-system/extensions/core/scripts/test-task-lock-reap.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-reconcile-demote-stranded.sh",
         "agent-system/extensions/core/scripts/tests/test-task-lock-liveness.sh"
       ],
       "dependencies": [
         574
-      ]
+      ],
+      "completion_summary": "Closed the same-process orphaned-lock defect in task-lock.sh end-to-end: session_liveness() now takes a caller-supplied freshness band, a new holder_is_live() helper replaces both raw-pid holder checks (cmd_acquire's stale-override, cmd_reap's pid floor), cmd_check gains a stderr-only cross-task overlap diagnostic, and orchestrate-cycle-plan.sh gains a per-cycle best-effort reap call so an orphaned lock self-heals within one run. context/patterns/task-lock.md's seven affected sections are updated. All six plan phases landed as separate commits, each verified by its own scoped verify-touched.sh battery (48/48/49/48/61/13 suites, 0 failed) against a freshly redeployed tree."
     },
     {
       "project_number": 456,

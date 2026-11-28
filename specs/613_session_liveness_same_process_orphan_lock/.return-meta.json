@@ -28,21 +28,40 @@
       "category": "PATTERN",
       "source_artifact": "specs/613_session_liveness_same_process_orphan_lock/summaries/01_same-process-liveness-reap-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["set-e", "pipefail", "exit-code-capture", "bash", "command-substitution", "task-lock"]
+      "suggested_keywords": [
+        "set-e",
+        "pipefail",
+        "exit-code-capture",
+        "bash",
+        "command-substitution",
+        "task-lock"
+      ]
     },
     {
       "content": "verify-touched.sh's suite battery, run WITHOUT a preceding deploy-headless.sh, is only a meaningful check of a source-store edit for suites that explicitly force source-store subject resolution (e.g. via a helper like common_test_resolve_subject(..., \"source-store\", ...) with a stated 'hard correctness requirement' rationale). A suite that instead derives its own fixture-copy source from its OWN invocation path (SCRIPT_DIR via BASH_SOURCE) silently tests the STALE deployed copy when invoked via run-all.sh's deployed-tree discovery, even though it reports PASS. Deploying mid-dispatch (deploy-headless.sh, not just at the very end) before each phase's verify-touched.sh run makes the whole battery meaningful, and is safe as long as no further source-store edit lands after the dispatch's truly final deploy.",
       "category": "INSIGHT",
       "source_artifact": "specs/613_session_liveness_same_process_orphan_lock/summaries/01_same-process-liveness-reap-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verify-touched", "deploy-headless", "source-store", "test-suite-resolution", "stale-fixture"]
+      "suggested_keywords": [
+        "verify-touched",
+        "deploy-headless",
+        "source-store",
+        "test-suite-resolution",
+        "stale-fixture"
+      ]
     },
     {
       "content": "To unit-test an internal bash function with no CLI-level exposure (e.g. no subcommand flag forwards a caller-chosen parameter to it), extract the function (plus its direct dependencies) from the real script via sed range extraction (`sed -n '/^fn() {/,/^}/p' \"$SRC\"`) and run it in an isolated `bash -c` with any required globals/constants pinned explicitly. This avoids sourcing the whole script (which may run an unconditional bottom-of-file CLI dispatch with its own `exit`, terminating before any post-source test code runs) and avoids adding a test-only CLI flag just to expose internals. Precedent: test-orchestrate-cycle-plan.sh already uses this for cycle_plan_dispatch_hash() and territory-contention-lib.sh's _paths_contend().",
       "category": "TECHNIQUE",
       "source_artifact": "specs/613_session_liveness_same_process_orphan_lock/summaries/01_same-process-liveness-reap-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["bash-testing", "function-extraction", "sed-range", "unit-test", "no-cli-exposure"]
+      "suggested_keywords": [
+        "bash-testing",
+        "function-extraction",
+        "sed-range",
+        "unit-test",
+        "no-cli-exposure"
+      ]
     }
   ],
   "sapience_notes": [
@@ -99,11 +118,17 @@
     "session_id": "sess_1795800472_5c4f06",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/tests/test-reconcile-demote-stranded.sh"
-  ]
+  ],
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }
