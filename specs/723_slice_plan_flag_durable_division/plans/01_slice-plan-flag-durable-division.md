@@ -403,7 +403,7 @@ time) to `test-batch-admission-lib.sh`, `test-context-reachability.sh`, `test-de
 
 ---
 
-### Phase 3: `/slice --plan` and the plan-as-proposal-source path [NOT STARTED]
+### Phase 3: `/slice --plan` and the plan-as-proposal-source path [COMPLETED]
 
 **Goal**: `commands/slice.md` carries the `--plan` surface, the no-flag path's plan-source branch,
 the staleness refusal, the in-flight collision refusal, and the plan dir's own `not_landing`
@@ -411,63 +411,71 @@ self-exclusion — with the no-plan path byte-identical to today and `slice-seri
 
 **Tasks**:
 
-- [ ] Add argument parsing ahead of STEP 1 so `--plan` is recognized as a flag rather than
+- [x] Add argument parsing ahead of STEP 1 so `--plan` is recognized as a flag rather than
       swallowed as the free-text description the `argument-hint` frontmatter advertises. Record
       explicitly that `--plan` and a free-text description compose (the description still steers
-      prompt 1 and still never answers prompt 2).
-- [ ] Resolve the plan directory once, at the head of the command, via Phase 1's reader from the
+      prompt 1 and still never answers prompt 2). *(completed)*
+- [x] Resolve the plan directory once, at the head of the command, via Phase 1's reader from the
       already-`source`d `batch-admission-lib.sh`, and print the resolved directory on the STEP 1
       resolution block so the operator can see where a plan would be written or read from.
-- [ ] Add the plan lookup as a single named predicate (Decision D4): list `<plan_dir>/*.json`,
+      *(completed: `plan_dir="$(batch_admission_slice_plan_dir .)"`, printed as `plan dir`)*
+- [x] Add the plan lookup as a single named predicate (Decision D4): list `<plan_dir>/*.json`,
       select every document whose `work_ref.name` resolves to the current work ref by live
       `git rev-parse` comparison **and** whose `target.remote`/`target.branch` equal the resolved
       target. Specify all three outcomes: zero matches, exactly one match, more than one match
       (refused by name with every match listed, no write, no fallback to re-derivation).
-- [ ] Extend STEP 4 with the plan-source branch (record item (b)): with exactly one plan matched,
+      *(completed)*
+- [x] Extend STEP 4 with the plan-source branch (record item (b)): with exactly one plan matched,
       the plan **is** the candidate document — do not re-derive from `roadmap_milestones`. Keep
       `check`, keep the proposal table, keep the "approve" question verbatim. With no plan matched,
       leave the existing milestone-derivation text untouched and unreferenced by the new branch, so
-      the no-plan path is provably unchanged.
-- [ ] Have the draft step declare `<plan_dir>/**` on the candidate document's existing
+      the no-plan path is provably unchanged. *(completed: verified by diff read-through — every
+      milestone-derivation line appears as unmodified context)*
+- [x] Have the draft step declare `<plan_dir>/**` on the candidate document's existing
       `not_landing` array (Decision D3), on both the `--plan` and no-flag paths, and state in the
       command text why: a tracked plan file is otherwise a `path_unassigned` refusal against its
       own series, and a zero-hit `not_landing` glob is a reported no-op rather than a refusal.
       Exclude the plan dir from the defect-path reporting too, so it is never reported as work
-      attributable to no task.
-- [ ] Add the `--plan` terminal step: on "approve", write the candidate document to
+      attributable to no task. *(completed)*
+- [x] Add the `--plan` terminal step: on "approve", write the candidate document to
       `<plan_dir>/<series_id>.json` (allocating the `series_id` by the same work-ref-and-target
       derivation STEP 5 already uses, so the plan and the series it later becomes share one
       identity), creating the directory if absent, and **STOP**. State explicitly that this path
       writes no document under `specs/.orchestration/slices/`, calls neither `next` nor `build`,
       creates no refs, and prints no `/please push` line. Print instead the plan's path and the two
       lines the operator acts on next: commit/review the plan, or re-run `/slice --plan` after
-      editing it.
-- [ ] Specify the `--plan` re-run semantics (Decision D5): with a plan already matched, re-run
+      editing it. *(completed: STEP 4a)*
+- [x] Specify the `--plan` re-run semantics (Decision D5): with a plan already matched, re-run
       `check` against *that* plan and render the current counts plus a moved block naming the paths
       now unassigned and any slice glob now matching zero difference paths. On a refusing `check`,
       print the refusal and the moved block and offer the existing adjust-bar / revise / approve /
       cancel loop — a refusing `check` is the reason the operator ran `--plan`, not a stop. On
-      approve, write the corrected plan back to the same path.
-- [ ] Add the no-flag staleness refusal (record item (d)): with a plan matched whose `check` now
+      approve, write the corrected plan back to the same path. *(completed)*
+- [x] Add the no-flag staleness refusal (record item (d)): with a plan matched whose `check` now
       refuses, print `check`'s own refusal verbatim and one line naming `/slice --plan` as the
       remedy, then **STOP**. Never fall back to milestone re-derivation — that would silently
       discard the operator's division, which is the defect this record exists to close.
-- [ ] Add the STEP 5 pre-write collision refusal (Decision D8): before writing the durable series
+      *(completed)*
+- [x] Add the STEP 5 pre-write collision refusal (Decision D8): before writing the durable series
       document, check whether `specs/.orchestration/slices/<series_id>.json` already exists; if it
       does, refuse by name, print both the existing document's path and its slice states, direct
       the operator to STEP 6's `abandon`, and write nothing. Pure read-then-stop — no deletion
-      logic in this command.
-- [ ] Add one documentation line (Decision D7) naming
+      logic in this command. *(completed)*
+- [x] Add one documentation line (Decision D7) naming
       `bash .claude/scripts/slice-series.sh check <path>` as the sanctioned way to validate an
       operator-authored plan file directly, and one sentence recording that a plan whose slices are
       not one-per-milestone is admissible whenever `check` passes (record item (c)) while the
-      default drafter stays milestone-derived.
-- [ ] Confirm the `allowed-tools` frontmatter already covers every new operation (`Write` for the
+      default drafter stays milestone-derived. *(completed: `## Hand-authored and declared
+      plans` section)*
+- [x] Confirm the `allowed-tools` frontmatter already covers every new operation (`Write` for the
       plan file, `Read`/`Glob` for the lookup, `Bash(.claude/scripts/slice-series.sh:*)` for
-      `check`) and widen it only if a genuine gap is found; record either outcome.
-- [ ] Verify no task-number reference and no record-versioning language entered the file — in
+      `check`) and widen it only if a genuine gap is found; record either outcome. *(completed: no
+      gap found — `Write`, `Read`, `Glob`, and `Bash(.claude/scripts/slice-series.sh:*)` were
+      already present; frontmatter unchanged)*
+- [x] Verify no task-number reference and no record-versioning language entered the file — in
       particular, describe `--plan` as the command's plan stage, never as a revision of an earlier
-      version of the command.
+      version of the command. *(completed: grep of added lines against both prohibition pattern
+      sets returns zero hits)*
 
 **Timing**: 1.75 hours
 

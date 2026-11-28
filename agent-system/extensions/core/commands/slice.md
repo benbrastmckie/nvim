@@ -1,7 +1,7 @@
 ---
 description: Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only)
 allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), AskUserQuestion, Read, Write, Glob
-argument-hint: "[free-text description of what to slice]"
+argument-hint: "[--plan] [free-text description of what to slice]"
 model: sonnet
 ---
 
@@ -29,18 +29,29 @@ forge CLI for the one call that opens a pull request.
 - **Series**: one work ref cut into slices for one target, recorded at
   `specs/.orchestration/slices/<series id>.json`.
 - **Slice**: one path set, cut from the work ref's tip, built as one commit on the target.
+- **Plan**: a durable, revisable candidate division for one (work ref, target) pair, recorded
+  under the declared or default plan directory (see "The plan directory" below) — a series
+  document at the proposed stage (every slice `state: "proposed"`), with no series in flight, no
+  refs built, and no push line printed.
 
 ---
 
 ## Usage
 
 ```
-/slice [free-text description of what to slice]
+/slice [--plan] [free-text description of what to slice]
 ```
 
 A description is optional and never required. When given, it steers both prompts: if it names
 exactly one candidate target unambiguously, that answers prompt 1 (printed, not asked); it never
 answers prompt 2 — the proposal is always shown and always needs an explicit "approve".
+
+`--plan` and a free-text description compose: the description still steers prompt 1 exactly as
+without `--plan`, and still never answers prompt 2. With `--plan`, STEP 1 through STEP 4 run
+exactly as without it; only the terminal step differs — see "STEP 4a: the `--plan` terminal
+step" below. Without `--plan`, a plan present for the current work-ref/target pair is used as
+STEP 4's proposal source instead of being re-derived from milestones; with no plan present,
+behaviour is exactly as if `--plan` had never been added to this command.
 
 ---
 
@@ -48,6 +59,11 @@ answers prompt 2 — the proposal is always shown and always needs an explicit "
 
 **EXECUTE NOW**: Follow these steps in sequence. Do not just describe what should happen —
 actually perform each step.
+
+**Argument parsing (before STEP 1)**: if the invocation's argument text contains a `--plan`
+token as its own word, this is a `--plan` invocation; strip that token from the argument text.
+Whatever free text remains, if any, is still the optional description that steers STEP 2's
+prompt 1, exactly as without `--plan`.
 
 ### STEP 1: Resolution (printed, no question)
 
@@ -64,7 +80,15 @@ state_file="specs/state.json"
 archive_file="specs/archive/state.json"
 [ -f "$archive_file" ] || archive_file="/dev/null"
 candidate="$(milestone_maturity_candidate "$state_file")"
+plan_dir="$(batch_admission_slice_plan_dir .)"
 ```
+
+**The plan directory.** `plan_dir`, resolved above, is the declared `slice_plan_dir` or the
+documented default `.slice-plans` (see `context/standards/repo-level-declarations.md`'s "The
+`slice_plan_dir` Declaration" section) — a tracked, repo-root-relative directory, never under
+`specs/.orchestration/`. It is printed below so the operator can see where a plan would be
+written to or read from, and it is used by both the `--plan` path and the no-flag plan lookup
+(STEP 4).
 
 - **Integration-branch half**: if `declared_branch` is non-empty and differs from
   `current_branch` (including a detached HEAD, which reads as empty), print one line naming
@@ -113,6 +137,7 @@ work ref   <work_ref> at <work_sha>
 remote     <remote>
 fetched    <remote> just now   (or: fetch failed, figures are against the last fetch)
 tree       <dirty_paths> uncommitted paths are not sliced   (only when dirty_paths > 0)
+plan dir   <plan_dir>
 ```
 
 **IMMEDIATELY CONTINUE** to STEP 2.
@@ -202,6 +227,32 @@ bar        1,500 added lines / 30 files   default
 
 ### STEP 4: Prompt 2 — the proposal
 
+**EXECUTE NOW, before drafting anything**: the plan lookup (Decision D4). List `<plan_dir>/*.json`
+(the directory `plan_dir` resolved in STEP 1); for each document found, select it when **both**:
+- its `work_ref.name` resolves to the current work ref by a live `git rev-parse` comparison
+  (mirroring STEP 2's own in-flight-series detection, so a renamed branch still matches), **and**
+- its `target.remote` and `target.branch` equal the target resolved in STEP 2.
+
+Three outcomes:
+- **Zero matches**: no plan is present for this work-ref/target pair. Proceed to "Draft a
+  candidate series document" below, exactly as if `--plan` had never been added to this command.
+- **Exactly one match**: the matched document **is** the candidate document — do **not**
+  re-derive from `roadmap_milestones`. Skip the drafting paragraph below entirely and go straight
+  to "Validate the candidate document", with that document in hand. A hand-authored plan whose
+  slices are not one-per-milestone is admissible here whenever `check` passes (record item (c));
+  the milestone-derivation drafter below stays the default, never a requirement.
+- **More than one match**: refuse by name — print every matching path — and **STOP**. Write
+  nothing, and never fall back to picking one or to re-deriving from milestones; silently picking
+  one is the exact failure mode this plan exists to close.
+
+Whichever branch supplies the candidate document (plan-sourced or freshly drafted below),
+declare `<plan_dir>/**` on it as an entry in its own, already-existing `not_landing` array
+(Decision D3) before validating: a tracked plan file is otherwise a `path_unassigned` refusal
+against its own series, and a zero-hit `not_landing` glob is a reported no-op, never a refusal
+(`glob_empty` was narrowed to slice globs only — see the validation bullets below). Exclude the
+plan directory from the printed `defect` count the same way: it is never work attributable to no
+task.
+
 **EXECUTE NOW**: Draft a candidate series document (never the durable path yet — a throwaway
 file under your own scratch area, or piped on stdin to `check`) from the declared roadmap
 milestones, never from the diff or the directory structure of the changed paths:
@@ -248,6 +299,18 @@ reason tells you what to fix before a table can even be shown:
   longer refuses here, it prints a `not_landing_degraded=` note and the run continues.
 - `depends_on_unknown` / `depends_on_cycle` — fix the declared edges.
 
+**On the plan-source branch specifically** (STEP 4's plan lookup matched exactly one document): a
+refusal here is staleness, not a defect to regroup by hand. What happens next depends on whether
+this invocation itself carries `--plan`:
+- **No `--plan` on this invocation** (record item (d)): print `check`'s own refusal verbatim,
+  then one line — `Stale plan: re-run /slice --plan to update it before continuing.` — and
+  **STOP**. Never fall back to milestone-derivation here: that would silently discard the
+  operator's declared division, the exact defect this plan exists to close.
+- **`--plan` on this invocation** (a re-run, Decision D5): a refusing `check` is the reason the
+  operator ran `--plan` — not a stop. Print the refusal, print the moved block exactly as
+  specified below the proposal table, and offer the same adjust-bar / revise / approve / cancel
+  loop STEP 4's response handling already offers on an unmatched proposal.
+
 An over-bar slice is never a reason `check` (or `build`) refuses: `ss_check_bar` reports it
 per-row — an `over=yes` marker on its printed `SLICE ...` line, carrying any declared
 `over_bar_reason` (`single_file` or `generated_tree`) through unchanged — and both commands
@@ -278,6 +341,20 @@ reported here even when `<standing_hits>` is `0`. State explicitly, once, beneat
 per-slice check ran; nothing here proves slice `b` builds or passes without slice `c`."
 **Nothing is written before approve.**
 
+**With `--plan` on this invocation and a plan already matched** (a re-run of an existing plan,
+Decision D5): print, immediately below the table and above the approve question, a moved block
+naming what `check` reports has changed since the plan was last written — there is no recorded
+prior count to diff against (the schema carries none, and adding one would be the second schema
+item 2 of this record's description forbids), so this states `check`'s own current figures, never
+a delta against a stored count:
+```
+ moved      <n> paths now unassigned (not covered by any declared slice)
+            <n> slice glob(s) now match zero difference paths: <id>, ...
+```
+Omit either line when its count is zero. This block is shown on both a succeeding and a refusing
+`check` (see the staleness bullets above) — on a refusing `check` it accompanies the refusal
+itself, not the table.
+
 Ask via `AskUserQuestion`:
 ```json
 {
@@ -294,7 +371,8 @@ Ask via `AskUserQuestion`:
 ```
 
 **Response handling**:
-- **"approve"**: **IMMEDIATELY CONTINUE** to STEP 5.
+- **"approve"**: with `--plan` on this invocation, **IMMEDIATELY CONTINUE** to STEP 4a.
+  Otherwise, **IMMEDIATELY CONTINUE** to STEP 5.
 - **"adjust bar"**: ask for the new lines/files pair as free text, substitute `lines` and `files`
   into the candidate document's `bar` object with `source` recorded as `chosen at prompt`,
   re-run `bash .claude/scripts/slice-series.sh check` against the candidate document, and return
@@ -309,14 +387,38 @@ Ask via `AskUserQuestion`:
 
 ---
 
+### STEP 4a: The `--plan` terminal step
+
+**EXECUTE NOW** (reached only when this invocation carries `--plan` and STEP 4's response
+handling reached "approve"):
+
+1. Allocate a `series_id` by the same work-ref-and-target derivation STEP 5 uses below — never a
+   task number — so the plan and the series it may later become share one identity.
+2. Create `plan_dir` if it does not already exist, and write the approved candidate document to
+   `<plan_dir>/<series_id>.json`. On a re-run of an already-matched plan, this overwrites the
+   same path it was read from; on a fresh plan, this is a new file.
+3. **STOP.** This path writes no document under `specs/.orchestration/slices/`, calls neither
+   `next` nor `build`, creates no refs, and prints no `/please push` line. Print instead:
+   ```
+   plan written   <plan_dir>/<series_id>.json
+   next:  commit and review the plan, or edit it and re-run /slice --plan
+          when ready to put it in flight, run /slice (no flag)
+   ```
+
+---
+
 ### STEP 5: On approval
 
-**EXECUTE NOW**:
+**EXECUTE NOW** (reached only when this invocation does **not** carry `--plan`):
 
 1. Allocate a `series_id` (short, stable, derived from the work ref and target — never a task
-   number) and write the approved candidate document to the durable path
-   `specs/.orchestration/slices/<series_id>.json`. This is the first durable write of this
-   invocation.
+   number). **Before writing anything** (Decision D8): check whether
+   `specs/.orchestration/slices/<series_id>.json` already exists. If it does, refuse by name —
+   print that path and its current slice states (`bash .claude/scripts/slice-series.sh status
+   specs/.orchestration/slices/<series_id>.json`) — and direct the operator to STEP 6's `abandon`
+   subcommand on it. Write nothing; this is a pure read-then-stop, never a deletion — `abandon`
+   remains the only code path that ever deletes a series document. Otherwise, write the approved
+   candidate document to that durable path. This is the first durable write of this invocation.
 2. Ask which slice is next:
    ```bash
    bash .claude/scripts/slice-series.sh next specs/.orchestration/slices/<series_id>.json
@@ -473,6 +575,22 @@ command waits for and never performs itself.
 A series never spans two targets, because the bar, the ancestry test, and the exhaustiveness
 check (STEP 4's `check` run) are all facts about one target. Work bound for a second target is a
 second series, started by a second `/slice` invocation choosing a different target at STEP 2.
+
+---
+
+## Hand-authored and declared plans
+
+A plan is a series document at the proposed stage — `series_id`, `target`, `work_ref`, `bar`,
+`not_landing`, `slices`, every slice `state: "proposed"` — nothing more; this is exactly what
+```bash
+bash .claude/scripts/slice-series.sh check <document-path-or- "-" for stdin>
+```
+already validates for any path, writing nothing. An operator may author a plan by hand at this
+path directly (under the directory STEP 1 resolves and prints), validating it with the command
+above before ever running `/slice --plan` or `/slice` against it. A hand-authored plan whose
+slices are not one-per-milestone is admissible whenever `check` passes — the milestone-derivation
+drafter in STEP 4 stays the default source of a plan, never the only admissible one, and no
+diff-shaped or directory-structure-shaped heuristic is reintroduced by this.
 
 ---
 
