@@ -8,18 +8,18 @@
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
-| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 13/14 | prepared |
+| [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 12/14 | prepared |
 | [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 0/5 | none |
 | [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 1/2 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 2/10 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 3/15 | none |
-| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 9/23 | none |
+| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 10/23 | none |
 | [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 2/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 7/22 | none |
 | [M14: Repo-specific Lean standards tooling moves into the shared extensions](#milestone-m14) | planned | 1/3 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 5/8 | none |
-| [M1: Current work](#milestone-m1) | active | 12/60 | none |
+| [M1: Current work](#milestone-m1) | active | 18/60 | none |
 | [M3: Batch worktree isolation off a per-batch branch](#milestone-m3) | planned | - | none |
 
 See also: [Rules, conventions and repo context](#roadmap-context)
@@ -34,7 +34,7 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 
 Make /slice the single user-invoked path from a work-branch tip to a reviewable stack of pull requests on a chosen target, with an oversized slice signed off at the proposal prompt, and delete every other route to review.
 
-- **Progress**: active -- 5/6 batches, 13/14 tasks done -- Two routes still to delete and the second-repo doc-parity demo remains; the size sign-off and the CI fresh checkout landed.
+- **Progress**: active -- 5/6 batches, 12/14 tasks done -- Two routes still to delete and the second-repo doc-parity demo remains; the size sign-off and the CI fresh checkout landed.
 - **Review**: prepared on `refs/heads/master` (updated 2026-11-24)
 - **Gate**: /slice exists with check, build and status; an oversized slice is signed off at the proposal prompt; one real slice has been pushed by a typed grant and opened as a pull request on a chosen target whose CI deploys from a fresh checkout; the inference route and /merge are deleted; and the handoff, the branch docs and the operator runbook name /slice.
 
@@ -48,14 +48,14 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 
 **Batch 5** (done) -- Settle the size sign-off at the proposal prompt, where the operator judges the bar
 
-**Batch 6** -- Narrow the handoff, delete both routes it replaces, then prove doc parity in a second repo (3/4 done)
+**Batch 6** -- Narrow the handoff, delete both routes it replaces, then prove doc parity in a second repo (2/4 done)
 
 ```
-/orchestrate 694
-694 ready           stack_pr_redeploy_and_second_repo_demo   <- acceptance is one real slice pushed and opened in a second repository, so it stays last
+/orchestrate 704, 694
+704 PARTIAL         remove_merge_command   <- removes /merge, after the precondition that /slice has opened one real request is checked
+694 blocked:704     stack_pr_redeploy_and_second_repo_demo   <- acceptance is one real slice pushed and opened in a second repository, so it stays last
 702 done            narrow_handoff_to_print_slice
 703 done            delete_review_stack_inference_route
-704 done            remove_merge_command
 ```
 
 <a id="milestone-m10"></a>
@@ -231,7 +231,7 @@ Make a green battery informative: clear the standing verify-deploy reds, retire 
 
 Settle which paths a phase commit may drop and from which root, and land the phase-commit boundary detector, so the generated-path declaration that the slice size bar counts through has no open predecessor left.
 
-- **Progress**: active -- 3/8 batches, 9/23 tasks done -- The generated-path declaration now waits on three open predecessors: the git-management ruling, 553 and 513.
+- **Progress**: active -- 3/8 batches, 10/23 tasks done -- The generated-path declaration now waits on three open predecessors: the git-management ruling, 553 and 513.
 - **Review**: none
 - **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; the phase-commit boundary detector takes an expected-ref parameter; the git-management surfaces carry one consolidated contract with a ruling on the records that claim them; and the generated-path declaration behind the slice size bar has no open dependency left.
 
@@ -241,17 +241,17 @@ Settle which paths a phase commit may drop and from which root, and land the pha
 
 **Batch 3** (done) -- Settle which paths a phase commit may drop, and how one drop event is recorded
 
-**Batch 4** -- Make every containment and commit site agree on which paths a commit may drop
+**Batch 4** -- Make every containment and commit site agree on which paths a commit may drop (1/7 done)
 
 ```
-/orchestrate 556, 519, 570, 472, 501, 524, 536
+/orchestrate 556, 570, 472, 501, 524, 536
 472 blocked:556,570 Stop validate-handoff.sh aborting on a string-shaped blockers array, and stop...
 501 blocked:472,570 Give the cycle-postflight containment site predicate parity and a guarded rec...   <- the ignored-specs postflight narrowing it must not co-admit with has closed, so that bar can no longer bind
 524 blocked:501     Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and...
 536 blocked:524     Source-store-aware commit path and plan-time registration-description review
-570 blocked:519     Stop the stall signal firing on commits it cannot attribute to the dispatch u...
-519 ready           Infra exempt transport error dispatch deaths
 556 ready           Fix validate-handoff.sh crash-as-false-negative and settle the canonical bloc...
+570 ready           Stop the stall signal firing on commits it cannot attribute to the dispatch u...
+519 done            Infra exempt transport error dispatch deaths
 ```
 
 **Batch 5** -- Finish the containment block last, once the sites that reshape it have settled
@@ -275,7 +275,7 @@ Settle which paths a phase commit may drop and from which root, and land the pha
 
 ```
 /orchestrate 717
-717 ready           Audit and consolidate the agent system's git-management surfaces   <- terminus is a plan plus edge proposals, not script edits
+717 blocked:704     Audit and consolidate the agent system's git-management surfaces   <- terminus is a plan plus edge proposals, not script edits
 ```
 
 **Batch 8** -- Declare generated paths, so a slice diff reads and its size bar counts hand-written lines
@@ -436,21 +436,21 @@ Make a repository bindable to a shared Sapience project and workable by a second
 
 Work already scheduled when this store adopted milestones. Divide it into real milestones on a later /roadmap run.
 
-- **Progress**: active -- 2/20 batches, 12/60 tasks done -- The undivided bucket. The verification-battery, email and Lean-standards clusters have been lifted out; what remains is still mixed.
+- **Progress**: active -- 3/20 batches, 18/60 tasks done -- The undivided bucket. The verification-battery, email and Lean-standards clusters have been lifted out; what remains is still mixed.
 - **Review**: none
 
 **Batch 1** (done) -- Support a gitignored specs tree: price the durability exposure, then the predicate and demotion fix
 
 **Batch 2** (done) -- Decide before building: the commit-layer order, the milestone schema, then the topology ruling
 
-**Batch 3** -- Hard stops: task creation dies on a big verdict, a lock never reaps, a run never converges
+**Batch 3** -- Hard stops: task creation dies on a big verdict, a lock never reaps, a run never converges (3/4 done)
 
 ```
-/orchestrate 475, 613, 514, 574
+/orchestrate 475
 475 ready           Close the audit-evidence gate internal --argjson hole: a large verdict dies w...
-514 ready           Convergence guard blind to zero-dispatch cycles
-574 ready           Correct the cycle-budget contract to state shared-pool semantics wherever rem...
-613 ready           Make session liveness distinguish a dead same-process session so an orphaned ...
+514 done            Convergence guard blind to zero-dispatch cycles
+574 done            Correct the cycle-budget contract to state shared-pool semantics wherever rem...
+613 done            Make session liveness distinguish a dead same-process session so an orphaned ...
 ```
 
 **Batch 4** -- Orchestration cycles spent on nothing: the double redeploy, the oversized plan, the batch gate (1/3 done)
@@ -486,14 +486,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 598 blocked:548     Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
 ```
 
-**Batch 8** -- Dispatch composition: a re-verified starting position, deploy ordering, archived prior-art paths
-
-```
-/orchestrate 592, 520, 565
-520 ready           Emit deploy ordering in implement dispatch body
-565 ready           Resolve archived prior-art paths when composing dispatch and task-description...
-592 ready           Re-verify or timestamp a task recorded starting position at dispatch composition
-```
+**Batch 8** (done) -- Dispatch composition: a re-verified starting position, deploy ordering, archived prior-art paths
 
 **Batch 9** -- Bounded-waiter: unstrand the dispatches a blocked wait killed, and stop the hook self-refusing
 
@@ -661,6 +654,9 @@ Run each batch in its own worktree off its own batch branch so concurrent dispat
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
-739 blocked:738     Stop a stale authored roadmap batch from pre-empting the next-batch selection...
-738 ready           Open the orchestration report with a verdict and a plain-prose account of wha...
+742 blocked:741     Act on a dispatched agent's idle notice that carries a stale dispatch_seq, an...
+743 blocked:741     Fix four small defects a consumer-repo batch surfaced: octal sequence parse, ...
+739 ready           Stop a stale authored roadmap batch from pre-empting the next-batch selection...
+740 ready           Give file_scope widening a path with no status transition, and refuse an impl...
+741 ready           Classify a lead-stopped hung dispatch, stop a failed task from blocking its s...
 ```
