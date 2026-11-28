@@ -1,7 +1,7 @@
 # Implementation Plan: Task #738
 
 - **Task**: 738 - conclusion report verdict and why account
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/738_conclusion_report_verdict_and_why_account/reports/01_conclusion-report-verdict-and-why-account.md
