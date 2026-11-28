@@ -1,7 +1,7 @@
 # Implementation Plan: Task #723
 
 - **Task**: 723 - Add a `--plan` flag to `/slice` for a durable, revisable slice division
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.25 hours
 - **Dependencies**: 710, 711, 714, 715, 716, 736 (all `completed`; re-verified live against `specs/state.json` at plan time)
 - **Research Inputs**: specs/723_slice_plan_flag_durable_division/reports/01_slice_plan_flag_durable_division.md
