@@ -1675,6 +1675,64 @@ identical_dispatch_halted_json=$(mt_get_json '.identical_dispatch_halted')
 
 # task_has_forced_phase(): extracted to scripts/lib/task-classification-lib.sh (sourced above).
 
+# compute_dependency_verdict(): the single source of truth for the dependency verdict on one
+# task. Reads the task number as $1 plus the surrounding globals already in scope at this point
+# in the cycle (dependency_lists, failed_tasks_json, task_args, lookup_project,
+# is_terminal_status), and sets its five results as named globals the caller reads --
+# all_preds_done, has_failed_pred, dangling_preds, pending_preds_in_batch and
+# pending_preds_out_of_batch -- exactly as the inline block it replaces did, so every existing
+# caller needs no further change. Two callers: the eligibility pass in section (c) below, and the
+# re-derivation step this cycle's own per-session state re-evaluation runs ahead of section (b).
+# Never duplicate this predicate inline a second time; add a third caller instead.
+compute_dependency_verdict() {
+  local _cdv_t="$1" _cdv_deps _cdv_dep_count _cdv_d _cdv_d_entry _cdv_d_status
+  _cdv_deps="${dependency_lists[$_cdv_t]}"
+  _cdv_dep_count=$(echo "$_cdv_deps" | jq 'length')
+  all_preds_done=true
+  has_failed_pred=false
+  dangling_preds=""
+  pending_preds_in_batch=""
+  pending_preds_out_of_batch=""
+  if [ "$_cdv_dep_count" -gt 0 ]; then
+    while IFS= read -r _cdv_d; do
+      [ -z "$_cdv_d" ] && continue
+      _cdv_d_entry=$(lookup_project "$_cdv_d") || _cdv_d_entry=""
+      _cdv_d_status=$(echo "${_cdv_d_entry:-null}" | jq -r '.status // ""' 2>/dev/null) || _cdv_d_status=""
+      if is_terminal_status "$_cdv_d_status"; then
+        if [ "$(echo "$_cdv_d_status" | tr '[:upper:]' '[:lower:]')" != "completed" ]; then
+          has_failed_pred=true
+        fi
+        continue
+      fi
+      if in_json_array "$_cdv_d" "$failed_tasks_json"; then
+        has_failed_pred=true
+        continue
+      fi
+      # A dependency that resolves in NEITHER active_projects NOR the archive is dangling: the
+      # number names no task this repo knows about (a hand-edited dependencies[], a vault
+      # renumber, a deleted task). Never let it masquerade as "predecessor still in flight" and
+      # drop the task silently — that is exactly how the archived-dependency defect stayed
+      # invisible. Report it in blocked[] with the offending numbers named.
+      if [ -z "$_cdv_d_entry" ]; then
+        dangling_preds="${dangling_preds:+${dangling_preds},}${_cdv_d}"
+        continue
+      fi
+      # The predecessor is live and non-terminal. Classify it by BATCH MEMBERSHIP, because the
+      # two cases have opposite operator meanings and only one of them is a defect to surface:
+      #   in-batch     -> ordinary wave ordering. A later cycle of THIS run will dispatch the
+      #                   predecessor and then this task becomes eligible. Stay silent.
+      #   out-of-batch -> this task can NEVER become eligible this run, because nothing in the
+      #                   batch will ever advance that predecessor. Surfaced in blocked[] below.
+      if printf '%s\n' "${task_args[@]}" | grep -qxF "$_cdv_d"; then
+        pending_preds_in_batch="${pending_preds_in_batch:+${pending_preds_in_batch},}${_cdv_d}"
+      else
+        pending_preds_out_of_batch="${pending_preds_out_of_batch:+${pending_preds_out_of_batch},}${_cdv_d}"
+      fi
+      all_preds_done=false
+    done < <(echo "$_cdv_deps" | jq -r '.[]')
+  fi
+}
+
 # ── (b) All-terminal check ───────────────────────────────────────────────────────────────────────
 # Contract: only an explicitly forced phase may admit a terminal task past this check. An
 # `/orchestrate` invocation with no forcing flag on a fully terminal set must still stop here.
@@ -1709,51 +1767,7 @@ for t in "${task_args[@]}"; do
     continue
   fi
 
-  deps="${dependency_lists[$t]}"
-  dep_count=$(echo "$deps" | jq 'length')
-  all_preds_done=true
-  has_failed_pred=false
-  dangling_preds=""
-  pending_preds_in_batch=""
-  pending_preds_out_of_batch=""
-  if [ "$dep_count" -gt 0 ]; then
-    while IFS= read -r d; do
-      [ -z "$d" ] && continue
-      d_entry=$(lookup_project "$d") || d_entry=""
-      d_status=$(echo "${d_entry:-null}" | jq -r '.status // ""' 2>/dev/null) || d_status=""
-      if is_terminal_status "$d_status"; then
-        if [ "$(echo "$d_status" | tr '[:upper:]' '[:lower:]')" != "completed" ]; then
-          has_failed_pred=true
-        fi
-        continue
-      fi
-      if in_json_array "$d" "$failed_tasks_json"; then
-        has_failed_pred=true
-        continue
-      fi
-      # A dependency that resolves in NEITHER active_projects NOR the archive is dangling: the
-      # number names no task this repo knows about (a hand-edited dependencies[], a vault
-      # renumber, a deleted task). Never let it masquerade as "predecessor still in flight" and
-      # drop the task silently — that is exactly how the archived-dependency defect stayed
-      # invisible. Report it in blocked[] with the offending numbers named.
-      if [ -z "$d_entry" ]; then
-        dangling_preds="${dangling_preds:+${dangling_preds},}${d}"
-        continue
-      fi
-      # The predecessor is live and non-terminal. Classify it by BATCH MEMBERSHIP, because the
-      # two cases have opposite operator meanings and only one of them is a defect to surface:
-      #   in-batch     -> ordinary wave ordering. A later cycle of THIS run will dispatch the
-      #                   predecessor and then this task becomes eligible. Stay silent.
-      #   out-of-batch -> this task can NEVER become eligible this run, because nothing in the
-      #                   batch will ever advance that predecessor. Surfaced in blocked[] below.
-      if printf '%s\n' "${task_args[@]}" | grep -qxF "$d"; then
-        pending_preds_in_batch="${pending_preds_in_batch:+${pending_preds_in_batch},}${d}"
-      else
-        pending_preds_out_of_batch="${pending_preds_out_of_batch:+${pending_preds_out_of_batch},}${d}"
-      fi
-      all_preds_done=false
-    done < <(echo "$deps" | jq -r '.[]')
-  fi
+  compute_dependency_verdict "$t"
 
   if [ "$has_failed_pred" = "true" ]; then
     # This is the one `failed_tasks` write site whose cause is a pure function of current

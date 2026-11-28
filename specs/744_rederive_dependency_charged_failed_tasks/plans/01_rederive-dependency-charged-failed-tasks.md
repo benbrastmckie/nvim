@@ -258,31 +258,31 @@ entry's cause was the dependency verdict — the precondition every later phase 
 
 ---
 
-### Phase 2: Extract the dependency verdict into one shared function [NOT STARTED]
+### Phase 2: Extract the dependency verdict into one shared function [COMPLETED]
 
 **Goal**: The dependency predicate exists exactly once in the script, callable from both the
 eligibility pass and the re-derivation step Phase 3 adds — so no second copy can ever drift.
 
 **Tasks**:
-- [ ] Re-read the file immediately before editing.
-- [ ] Extract the dependency-recomputation block in section (c) — the `while IFS= read -r d` loop
+- [x] Re-read the file immediately before editing. *(completed)*
+- [x] Extract the dependency-recomputation block in section (c) — the `while IFS= read -r d` loop
       that computes `has_failed_pred`, `all_preds_done`, `dangling_preds`,
       `pending_preds_in_batch` and `pending_preds_out_of_batch` from `dependency_lists[$t]` — into
-      one shell function defined before section (b).
-- [ ] Have the function take the task number and read the same inputs the inline block reads
+      one shell function defined before section (b). *(completed: compute_dependency_verdict())*
+- [x] Have the function take the task number and read the same inputs the inline block reads
       (`dependency_lists`, `failed_tasks_json`, `task_args`, `lookup_project`,
       `is_terminal_status`), setting its five results as named globals the caller reads — the
       mechanism the surrounding code already uses — so the extraction is mechanical rather than a
       rewrite. Follow the helper-function placement convention this script already uses for its
-      other sourced/local helpers.
-- [ ] Replace the inline block in section (c) with a call to the function, leaving every branch
+      other sourced/local helpers. *(completed)*
+- [x] Replace the inline block in section (c) with a call to the function, leaving every branch
       that consumes its results (the charge, the dangling row, the out-of-batch row, the
-      `all_preds_done` skip) byte-for-byte as it is.
-- [ ] Document on the function that it is the single source of truth for the dependency verdict,
-      naming its two callers.
-- [ ] Confirm NO fixture in `test-orchestrate-cycle-plan.sh` needed editing. If one did, treat
+      `all_preds_done` skip) byte-for-byte as it is. *(completed)*
+- [x] Document on the function that it is the single source of truth for the dependency verdict,
+      naming its two callers. *(completed)*
+- [x] Confirm NO fixture in `test-orchestrate-cycle-plan.sh` needed editing. If one did, treat
       that as evidence the extraction changed behavior and revert rather than adjusting the
-      fixture.
+      fixture. *(completed: git diff on the suite file is empty)*
 
 **Timing**: 0.75 hours
 
@@ -302,6 +302,12 @@ eligibility pass and the re-derivation step Phase 3 adds — so no second copy c
   refactor that needed a fixture change is not a pure refactor.
 - `git diff -- agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh` is empty
   for this phase.
+
+**Verification note**: the inline scoped `--only` run reported `test-git-commit-scoped.sh` as a
+NEW failure (26/27). Re-run standalone (no `--only` concurrency with the other 26 suites), it
+passed 93/93. This script's own git-commit-dependent suite is sensitive to concurrent sibling
+commits landing on this shared working tree mid-batch; the standalone green re-run is treated as
+this phase's real result, not the inline run's transient collision.
 
 ---
 
