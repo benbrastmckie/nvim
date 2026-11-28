@@ -1,7 +1,7 @@
 # Implementation Plan: Task #744
 
 - **Task**: 744 - Re-derive dependency-charged failed_tasks entries instead of trusting them for the life of a session
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.25 hours
 - **Dependencies**: None declared in `specs/state.json`
 - **Research Inputs**: `specs/744_rederive_dependency_charged_failed_tasks/reports/01_rederive-dependency-charged-failed-tasks.md`
@@ -213,24 +213,27 @@ concurrently on the shared tree.
 
 ---
 
-### Phase 1: Provenance tag at the dependency charge site [NOT STARTED]
+### Phase 1: Provenance tag at the dependency charge site [IN PROGRESS]
 
 **Goal**: The per-session multi-task state file records, at charge time, that a `failed_tasks`
 entry's cause was the dependency verdict — the precondition every later phase depends on.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` immediately before
-      editing (a sibling task is dispatched this same cycle on this shared tree).
-- [ ] Add `| .failed_tasks_cause //= {}` to the `mt_json` initialization filter, adjacent to the
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` immediately before
+      editing (a sibling task is dispatched this same cycle on this shared tree). *(completed)*
+- [x] Add `| .failed_tasks_cause //= {}` to the `mt_json` initialization filter, adjacent to the
       existing `| .failed_tasks //= []` line, so the field is a map keyed by task-number string.
-- [ ] At the dependency charge site, extend the existing single `mt_set` call so the same write
+      *(completed)*
+- [x] At the dependency charge site, extend the existing single `mt_set` call so the same write
       that appends the task number also sets `.failed_tasks_cause[$t] = "dependency"`. One write,
-      not two — the entry and its provenance must never be able to disagree.
-- [ ] Add a short comment at the charge site stating that this is the one re-derivable cause, that
+      not two — the entry and its provenance must never be able to disagree. *(completed)*
+- [x] Add a short comment at the charge site stating that this is the one re-derivable cause, that
       the tag is what gates re-derivation, and that an untagged entry is permanent-for-the-session.
-- [ ] Verify by inspection that the four other write sites are untouched and therefore write no
+      *(completed)*
+- [x] Verify by inspection that the four other write sites are untouched and therefore write no
       tag: an absent key reads as JSON `null`, which never equals `"dependency"`, so those causes
-      are fail-safe-permanent with no edit to them at all.
+      are fail-safe-permanent with no edit to them at all. *(completed: confirmed SKILL.md:290,305
+      and orchestrate-cycle-postflight.sh:2590 and orchestrate-cycle-plan.sh:2130 all untouched)*
 
 **Timing**: 0.5 hours
 

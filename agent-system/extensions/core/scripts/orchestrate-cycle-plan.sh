@@ -601,6 +601,7 @@ mt_json=$(jq -c \
   | .max_cycles_per_task //= {}
   | .cycle_count //= 0
   | .failed_tasks //= []
+  | .failed_tasks_cause //= {}
   | .completed_tasks //= []
   | .current_statuses //= {}
   | .task_summaries //= {}
@@ -1755,7 +1756,14 @@ for t in "${task_args[@]}"; do
   fi
 
   if [ "$has_failed_pred" = "true" ]; then
-    mt_set --arg t "$t" '.failed_tasks = ((.failed_tasks + [($t|tonumber)]) | unique)'
+    # This is the one `failed_tasks` write site whose cause is a pure function of current
+    # repository state (the dependency verdict, recomputed above from `dependency_lists`, which
+    # is itself re-read fresh from specs/state.json every cycle). The `"dependency"` tag below is
+    # what gates re-derivation: it is written in the SAME mt_set call that appends the task
+    # number, so the entry and its provenance can never disagree. An entry written at any of the
+    # other four `.failed_tasks` sites gets no tag, reads back as JSON `null`, and is therefore
+    # fail-safe-permanent-for-the-session with no edit needed at those sites.
+    mt_set --arg t "$t" '.failed_tasks = ((.failed_tasks + [($t|tonumber)]) | unique) | .failed_tasks_cause[$t] = "dependency"'
     out_blocked_rows+=("$(jq -n -c --argjson t "$t" '{task: $t, reason: "a predecessor dependency reached a non-completed terminal status or is itself failed; this task can never proceed"}')")
     continue
   fi

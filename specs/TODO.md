@@ -55,12 +55,12 @@ next_project_number: 745
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
   └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-736 [PLANNED] — Fix three stacked-series correctness defects in /slice
+736 [IMPLEMENTING] — Fix three stacked-series correctness defects in /slice
   └─ 723 [NOT STARTED] — Add a --plan flag to /slice for a durable, revisable slice...
     └─ 724 [NOT STARTED] — Make the per-slice greenness check repo-agnostic and...
       └─ 733 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
         └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
-744 [PLANNED] — Re-derive dependency-charged failed\_tasks entries each cycle
+744 [IMPLEMENTING] — Re-derive dependency-charged failed\_tasks entries each cycle
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
   └─ 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
@@ -182,7 +182,7 @@ next_project_number: 745
 ## Tasks
 
 ### 744. Re-derive dependency-charged failed_tasks entries each cycle
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -390,7 +390,7 @@ A single-task implement-only /orchestrate invocation emitting its consolidated r
 ---
 
 ### 736. Fix three stacked-series correctness defects in /slice
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None

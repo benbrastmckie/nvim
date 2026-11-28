@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/744_rederive_dependency_charged_failed_tasks/plans/01_rederive-dependency-charged-failed-tasks.md",
-      "summary": "Five-phase sequential plan: provenance-tag the dependency failed_tasks charge site, extract the dependency verdict into one shared function, re-derive and retract tagged entries with fixed-point propagation plus a reaffirmation blocked[] row for every persisted exclusion, add a six-case regression group, then document the rule and redeploy."
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1795884649_cbeede_744",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 5.25,
-    "dependency_waves": [[1], [2], [3], [4], [5]]
+    "session_id": "sess_1795884649_cbeede",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "memory_candidates": [
-    {
-      "content": "verify-touched.sh -- the sanctioned 'narrow' verification command -- resolves run-all.sh through the DEPLOYED mirror first (<root>/.claude/scripts/tests/run-all.sh) and only falls back to <root>/agent-system/extensions/core/scripts/tests/run-all.sh. Measured: invoked at its own source-store path it still printed 'Mode: deployed (scripts root: .../.claude/scripts)'. Consequence for plan authoring: a source-store code edit is INVISIBLE to verify-touched.sh until a redeploy lands, so naming it as a non-final phase's in-phase check silently verifies stale deployed code. The correct source-store-equivalent is to source scripts/lib/suite-selection-lib.sh, take the FULL suite_selection_select output over the phase's Files to modify set, and pass it to agent-system/extensions/core/scripts/tests/run-all.sh --only (that path's own location-based mode detection selects source-store mode). Using a hand-picked --only subset instead also trips validate-artifact.sh's Tier-Justification under-verification warning; phrasing the justification as verify-touched.sh 'run over this phase's Files to modify set', with no suite basenames, avoids making a suite-list claim at all.",
-      "category": "PATTERN",
-      "source_artifact": "specs/744_rederive_dependency_charged_failed_tasks/plans/01_rederive-dependency-charged-failed-tasks.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["verify-touched", "source-store", "deployed-mirror", "suite-selection", "tier-justification", "plan-authoring"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 744 to execute the plan",
-  "dispatch_seq": 15
+  "dispatch_seq": 17
 }

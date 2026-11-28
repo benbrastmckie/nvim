@@ -1,0 +1,21 @@
+{
+  "phase": 1,
+  "phase_name": "Provenance tag at the dependency charge site",
+  "started_at": "2026-11-28T17:00:00Z",
+  "last_updated": "2026-11-28T17:15:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read orchestrate-cycle-plan.sh before editing", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Add failed_tasks_cause //= {} to mt_json init filter", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"]},
+    {"id": 3, "description": "Extend charge-site mt_set call to also tag failed_tasks_cause[$t] = \"dependency\"", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"]},
+    {"id": 4, "description": "Add comment at charge site re provenance tag", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"]},
+    {"id": 5, "description": "Verify by inspection the four other write sites are untouched", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 5,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "verification": {
+    "bash_n": "exit 0",
+    "scoped_suite_run": "27 passed, 0 failed, 0 skipped, 27 total (exit 0)",
+    "grep_count_failed_tasks_cause": 2
+  }
+}
