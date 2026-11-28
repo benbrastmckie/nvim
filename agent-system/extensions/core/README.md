@@ -84,14 +84,14 @@ core/
 │   ├── scout-agent.md
 │   └── README.md
 │
-├── commands/                  # 15 slash command definitions
-│   ├── task.md, research.md, plan.md, implement.md
-│   ├── todo.md, meta.md, review.md, revise.md
-│   ├── errors.md, fix-it.md, refresh.md
-│   ├── spawn.md, merge.md, project-overview.md, tag.md
+├── commands/                  # 17 slash command definitions
+│   ├── task.md, orchestrate.md, revise.md, review.md
+│   ├── todo.md, meta.md, roadmap.md, telemetry.md
+│   ├── fix-it.md, refresh.md, zulip.md, recap.md
+│   ├── spawn.md, slice.md, please.md, project-overview.md, tag.md
 │   └── (each defines preflight, delegation, postflight)
 │
-├── skills/                    # 10 skill wrappers
+├── skills/                    # 14 skill wrappers
 │   ├── skill-orchestrate/     # Autonomous lifecycle state machine (/orchestrate command)
 │   ├── skill-meta/            # System building
 │   ├── skill-status-sync/     # Atomic status updates
@@ -100,13 +100,23 @@ core/
 │   ├── skill-reviser/         # Plan revision
 │   ├── skill-spawn/           # Blocker decomposition
 │   ├── skill-git-workflow/    # Scoped git commits
-│   └── skill-fix-it/          # Tag scanning
+│   ├── skill-fix-it/          # Tag scanning
+│   ├── skill-roadmap/         # Milestone entry maintenance
+│   ├── skill-telemetry/       # Cross-repo improvement proposals
+│   ├── skill-project-overview/ # Repository analysis
+│   ├── skill-recap/           # Spoken run recap (user-only)
+│   └── skill-zulip/           # Zulip thread fetch
 │
-├── rules/                     # 6 auto-applied rules
+├── rules/                     # 11 auto-applied rules
 │   ├── artifact-formats.md
 │   ├── error-handling.md
 │   ├── git-workflow.md
+│   ├── no-record-versioning-in-deliverables.md
+│   ├── no-task-references-in-deliverables.md
 │   ├── plan-format-enforcement.md
+│   ├── project-overview-detection.md
+│   ├── pr-prohibition.md
+│   ├── source-store-deploy-boundary.md
 │   ├── state-management.md
 │   └── workflows.md
 │

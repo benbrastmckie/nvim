@@ -57,6 +57,7 @@ test-census-count.sh	unit	-
 test-central-log-lib.sh	unit	-
 test-check-record-versioning.sh	unit	-
 test-check-task-references.sh	integration	invokes:verify-deploy.sh
+test-check-working-tree-residue.sh	unit	-
 test-claude-refresh-matcher.sh	integration	invokes:verify-deploy.sh
 test-claude-stop-notify.sh	unit	-
 test-commit-source-store-path.sh	unit	-
@@ -107,6 +108,7 @@ test-init-specs.sh	unit	-
 test-install-uninstall-extension.sh	unit	-
 test-issue-record.sh	unit	-
 test-lake-build-guard.sh	unit	-
+test-lean-challenge-observe.sh	integration	references:deploy-headless.sh (SKIP-message string, not a spawn)
 test-lean-challenge-snapshot.sh	unit	-
 test-lean-comparator-run.sh	unit	-
 test-lean-mcp-preflight-check.sh	unit	-
@@ -209,11 +211,13 @@ test-sapience-context-scoping.sh	unit	-
 test-sapience-mcp-registration.sh	unit	-
 test-sapience-project-bind.sh	unit	-
 test-sapience-publish.sh	unit	-
+test-sapience-remember.sh	unit	-
+test-sapience-tag-pending.sh	unit	-
 test-sapience-vault-read.sh	unit	-
 test-scope-excursion-record-lib.sh	unit	-
 test-script-inventory.sh	unit	-
 test-skill-base-lifecycle.sh	integration	invokes:deploy-headless.sh
-test-slice-series.sh	unit	-
+test-slice-series.sh	integration	references:verify-deploy.sh (asserted literal in a generated body, not a spawn)
 test-source-store-path-lib.sh	unit	-
 test-specs-artifact-corpus.sh	unit	-
 test-specs-ignore-lib.sh	unit	-
