@@ -317,10 +317,13 @@ TASK_LOCK_REAP_MIN="${TASK_LOCK_REAP_MIN:-$(( TASK_LOCK_STALE_MIN * 4 ))}"
 # Session-registry reap threshold in minutes, overridable via env var. Default 240 (4 hours).
 # Deliberately NOT derived from TASK_LOCK_REAP_MIN -- for the same reason
 # ORCHESTRATOR_SESSION_REAP_MIN (reap-session-runtime-files.sh) is not: a batch orchestration
-# session can legitimately run far longer than any single task's lock window (up to
-# MAX_CYCLES_MT = min(task_count * 5, 25) cycles), so the safe threshold must be materially
-# longer than a single task's lock threshold. Matches ORCHESTRATOR_SESSION_REAP_MIN's default
-# (240) since both bound the same class of "batch session, not single task" runtime.
+# session can legitimately run far longer than any single task's lock window (up to MAX_TASKS=8
+# tasks each contributing PER_TASK_CYCLES=13 cycles under --hard to the shared pool, 104 cycles
+# in the worst case -- see docs/architecture/orchestrate-state-machine.md's "MAX_CYCLES
+# Enforcement" section for the canonical names and the full pool contract), so the safe threshold
+# must be materially longer than a single task's lock threshold. Matches
+# ORCHESTRATOR_SESSION_REAP_MIN's default (240) since both bound the same class of "batch
+# session, not single task" runtime.
 SESSION_REGISTRY_REAP_MIN="${SESSION_REGISTRY_REAP_MIN:-240}"
 
 # Dead-pid floor in minutes, overridable via env var. Default 10. resolve_session_pid()'s bounded

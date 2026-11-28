@@ -320,30 +320,30 @@ agent-system/extensions/core/commands/orchestrate.md` covers this markdown-only 
 
 ---
 
-### Phase 3: Lock and Reap Surfaces (Comment-Only in Both Scripts) [NOT STARTED]
+### Phase 3: Lock and Reap Surfaces (Comment-Only in Both Scripts) [COMPLETED]
 
 **Goal**: Correct the clamped formula where the lock-window and reap-threshold justifications
 depend on it — one context pattern file and two script header comments — without touching a
 single executable line or either hardcoded threshold value.
 
 **Tasks**:
-- [ ] Re-read `context/patterns/task-lock.md` around line 1287, `scripts/task-lock.sh` around
+- [x] Re-read `context/patterns/task-lock.md` around line 1287, `scripts/task-lock.sh` around
       line 321, and `scripts/reap-session-runtime-files.sh` around line 48 immediately before
-      editing, confirming each occurrence still sits inside a comment or prose region.
-- [ ] Replace the clamped formula in `context/patterns/task-lock.md` with the unclamped pool
+      editing, confirming each occurrence still sits inside a comment or prose region. *(completed)*
+- [x] Replace the clamped formula in `context/patterns/task-lock.md` with the unclamped pool
       statement, keeping the surrounding argument about lock-window duration intact and citing
       `orchestrate-state-machine.md`'s MAX_CYCLES Enforcement section by name for the canonical
-      names.
-- [ ] Replace the clamped formula in `scripts/task-lock.sh`'s header comment. The threshold value
+      names. *(completed)*
+- [x] Replace the clamped formula in `scripts/task-lock.sh`'s header comment. The threshold value
       the comment justifies does not change; only the arithmetic the comment appeals to does. The
-      worst case to state is `MAX_TASKS=8` x `PER_TASK_CYCLES=13` under `--hard` = 104 cycles.
-- [ ] Replace the clamped formula in `scripts/reap-session-runtime-files.sh`'s header comment on
-      the same terms.
-- [ ] Review `git diff` for the two `.sh` files and confirm that every changed line begins with
+      worst case to state is `MAX_TASKS=8` x `PER_TASK_CYCLES=13` under `--hard` = 104 cycles. *(completed)*
+- [x] Replace the clamped formula in `scripts/reap-session-runtime-files.sh`'s header comment on
+      the same terms. *(completed)*
+- [x] Review `git diff` for the two `.sh` files and confirm that every changed line begins with
       `#`. If any executable line would change, STOP and report rather than committing — this is
-      the task's own VERIFY (3) instruction, not a discretionary check.
-- [ ] Do NOT hand-edit `index-entries.json`; its `line_count` entry for `patterns/task-lock.md`
-      is regenerated in Phase 4.
+      the task's own VERIFY (3) instruction, not a discretionary check. *(completed: confirmed, every changed line begins with # in both files)*
+- [x] Do NOT hand-edit `index-entries.json`; its `line_count` entry for `patterns/task-lock.md`
+      is regenerated in Phase 4. *(completed: not hand-edited, deferred to Phase 4 redeploy as planned)*
 
 **Timing**: 0.75 hours
 

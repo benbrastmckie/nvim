@@ -44,11 +44,13 @@
 # advancing once the writing invocation truly terminates.
 #
 # Threshold: ORCHESTRATOR_SESSION_REAP_MIN, default 240 minutes. Deliberately NOT
-# TASK_LOCK_REAP_MIN (task-lock.sh's own threshold) — a multi-task batch can run up to
-# MAX_CYCLES_MT = min(task_count * 5, 25) cycles, each potentially a full research + plan +
-# implement dispatch per task, so the safe threshold must be materially longer than a single
-# task's lock threshold, and there is no PID/heartbeat liveness signal for the batch orchestrator
-# the way task-lock.sh has for a single task's lock.
+# TASK_LOCK_REAP_MIN (task-lock.sh's own threshold) — a multi-task batch can run up to MAX_TASKS=8
+# tasks each contributing PER_TASK_CYCLES=13 cycles under --hard to the shared pool (104 cycles in
+# the worst case -- see docs/architecture/orchestrate-state-machine.md's "MAX_CYCLES Enforcement"
+# section for the canonical names and the full pool contract), each cycle potentially a full
+# research + plan + implement dispatch per task, so the safe threshold must be materially longer
+# than a single task's lock threshold, and there is no PID/heartbeat liveness signal for the batch
+# orchestrator the way task-lock.sh has for a single task's lock.
 #
 # Usage:
 #   reap-session-runtime-files.sh [--dry-run]

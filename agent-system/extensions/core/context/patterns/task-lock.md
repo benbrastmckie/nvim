@@ -1284,9 +1284,11 @@ exactly as `reap` falls back to the `.lock` directory mtime, and is reported via
 - `SESSION_REGISTRY_REAP_MIN` (default 240 minutes / 4 hours) — deliberately NOT derived from
   `TASK_LOCK_REAP_MIN`, for the same reason `ORCHESTRATOR_SESSION_REAP_MIN`
   (`reap-session-runtime-files.sh`) is not: a batch orchestration session can legitimately run far
-  longer than any single task's lock window (up to `MAX_CYCLES_MT = min(task_count * 5, 25)`
-  cycles). Matches `ORCHESTRATOR_SESSION_REAP_MIN`'s own default, since both bound the same class
-  of "batch session, not single task" runtime.
+  longer than any single task's lock window (up to `MAX_TASKS=8` tasks each contributing
+  `PER_TASK_CYCLES=13` cycles under `--hard` to the shared pool, 104 cycles in the worst case --
+  see `docs/architecture/orchestrate-state-machine.md`'s "MAX_CYCLES Enforcement" section for the
+  canonical names and the full pool contract). Matches `ORCHESTRATOR_SESSION_REAP_MIN`'s own
+  default, since both bound the same class of "batch session, not single task" runtime.
 - `SESSION_REGISTRY_DEAD_PID_MIN` (default 10 minutes) — the floor below which the dead-pid
   shortcut never fires. `resolve_session_pid()`'s ancestor walk can, in principle, resolve to the
   wrong pid (a misresolved or since-reused pid); this floor guards against that: even a bogus pid
