@@ -180,6 +180,7 @@ mkdir -p "$CMD_RUN_DIR"
 
 # Case cs1: a clean command (zero findings, rc 0) -- empty output, no abort under set -e -o
 # pipefail (the same bug class pinned for deploy_findings_snapshot's own case 1).
+# shellcheck disable=SC1090  # $LIB is resolved at runtime (source-store vs deployed path); not a constant shellcheck can follow.
 cs1_out="$( (set -euo pipefail; source "$LIB"; deploy_baseline_command_snapshot "true" "$CMD_RUN_DIR") )"
 cs1_result="$?"
 if [ "$cs1_result" = "0" ] && [ -z "$cs1_out" ]; then

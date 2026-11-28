@@ -724,33 +724,33 @@ against the live manifest. Confirm at implementation time by re-reading
 
 **Phase 6 Verification Notes**: `wc -l` on the new contract document (170) matches its declared `line_count` in `index-entries.json` exactly. `check-task-references.sh` over the whole `agent-system/extensions/core` tree: 0 occurrences. The whole-tree forbidden-names grep (`sf1|pr-series|build-pr-slices|negctrl`) surfaces exactly ONE hit, in a PRE-EXISTING, untouched test fixture (`test-verification-scope-lib.sh`, committed under an unrelated task) whose `sf1-v2` is a generic placeholder project name with no connection to this task's consuming repository -- confirmed via `git log`/`git status` showing zero changes to that file. The same grep scoped to every file this task actually touched (12 paths) returns nothing. `check-extension-docs.sh` found one genuine NEW finding this phase caused and fixed in the same phase: editing `repo-level-declarations.md` grew it from 568 to 591 lines without updating its own pre-existing `index-entries.json` line_count entry (Rule R) -- corrected. After that fix, `check-extension-docs.sh` shows zero findings attributable to this phase's own new/edited files; the remaining FAIL lines are the same Phases-1-4 deployed-vs-source drift already noted in Phases 2-5's own verification notes, expected and self-resolving at Phase 7. `manifest.json` confirmed to need no edit (`provides.context` enumerates directories, not files). `verify-touched.sh` over the four declared paths: 7 directly-selected suites plus the OWED free-cost-class fallback (triggered because the two new markdown files have no suite-by-class mapping) together totaled 101 passed, 0 failed, 0 NEW across the whole run.
 
-### Phase 7: Redeploy, Reconcile Derived Surfaces, Close [NOT STARTED]
+### Phase 7: Redeploy, Reconcile Derived Surfaces, Close [COMPLETED]
 
 **Goal**: Land the source-store work in the deployed tree, reconcile every derived surface the
 new files move, and close this task's verification obligation.
 
 **Tasks**:
 
-- [ ] Redeploy from the source store under the bounded-wait idiom:
+- [x] Redeploy from the source store under the bounded-wait idiom:
       `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool timeout set to
       600000, per the external-process wait rule. Never an unbounded wait, and never a
       no-op filler poll.
-- [ ] Confirm the deploy landed the new files: `.claude/scripts/slice-greenness.sh`,
+- [x] Confirm the deploy landed the new files: `.claude/scripts/slice-greenness.sh`,
       `.claude/scripts/tests/test-slice-greenness.sh` (still executable), the new context
       contract document, and the amended `commands/slice.md` all present in the deployed tree
       and byte-identical to their source-store originals.
-- [ ] Reconcile the derived index: confirm the generated `context/index.json` carries the new
+- [x] Reconcile the derived index: confirm the generated `context/index.json` carries the new
       contract entry with the correct `line_count`, repairing via the deploy's own regeneration
       rather than by hand-editing a generated file.
-- [ ] Run this task's own scoped touched-path check — `bash .claude/scripts/verify-touched.sh`
+- [x] Run this task's own scoped touched-path check — `bash .claude/scripts/verify-touched.sh`
       with this task's own touched paths appended as explicit `PATH...` arguments (never the
       no-argument form, whose default derivation would sweep in concurrent siblings' edits) —
       read per-suite against the Measured Baseline: zero NEW failing suites.
-- [ ] Record explicitly, in this phase's own closing notes, that the complete gate set is
+- [x] Record explicitly, in this phase's own closing notes, that the complete gate set is
       **deferred to the orchestration close** (`/orchestrate`'s once-per-invocation batch gate
       stage), not independently run here, and that the scoped check above is this dispatch's own
       discharge. The complete set is owed once per invocation and never forgiven.
-- [ ] Confirm the working tree carries no residue outside this task's declared scope before the
+- [x] Confirm the working tree carries no residue outside this task's declared scope before the
       closing commit: `git status --short` shows only files this plan declared, and
       `git diff --staged` is reviewed before each targeted, explicit-file-list commit.
 
@@ -782,6 +782,23 @@ new files move, and close this task's verification obligation.
   leaked into the primary repository from any phase's suite run.
 
 ---
+
+
+**Phase 7 Verification Notes**:
+
+**Redeploy, attempt 1** (`timeout 540 bash .claude/scripts/deploy-headless.sh`): landed (`RESULT=landed_verify_red`, exit 3), with verify-deploy.sh's fast-gate battery reporting 2 of 41 checks failed -- these are a DIFFERENT, gate-level mechanism from the shell-suite known-failures.txt rows the plan's Measured Baseline tracks, and neither of the two matched the final scoped-check's two EXPECTED suite failures (see below):
+- **Gate 22 (shellcheck lint)**: a genuine NEW finding this task itself caused -- Phase 1's added `cs1_out=...` test case in `test-deploy-baseline-lib.sh` omitted the `# shellcheck disable=SC1090` directive the three other identical `source "$LIB"`-in-a-subshell cases in that same file already carry (copy-paste oversight). **Fixed** by adding the missing directive (one line) and confirmed with `shellcheck -S warning` directly.
+- **Gate 24 (dead-command-recommendation lint)**: timed out under its own 30s per-gate ceiling, flagged `[CONTENTION]` (host load 11.9-13.15, >= 2.0 threshold) on BOTH redeploy attempts. Ground-truthed by running the lint directly with a 300s bound (no ceiling): it completed and reported 99 genuine, **pre-existing** violations across 30 files (of 1417 scanned) -- none of which are files this task touched. Confirmed pre-existing via `git log`/`git show` against the starting commit `739009457` for a representative flagged file (`validate-context-budgets.sh`, last touched by unrelated tasks). **NOT fixed** -- a corpus-wide `/research`/`/plan`/`/implement`-reference cleanup backlog, wholly out of this task's scope. Recorded in `issues.jsonl` (`class: "pre-existing out-of-scope gate failure"`).
+
+**Redeploy, attempt 2** (after the gate-22 fix, re-run under the same bounded-wait idiom): landed, verify-deploy.sh reported 1 of 41 failed (gate 24 only, same pre-existing out-of-scope condition above; gate 22 now clean).
+
+**Deployed artifacts**: `.claude/scripts/slice-greenness.sh`, `.claude/scripts/tests/test-slice-greenness.sh` (confirmed still executable), `.claude/context/contracts/slice-greenness-check.md`, and the amended `.claude/commands/slice.md` all confirmed present and byte-identical to their source-store originals via direct `diff`. The derived `.claude/context/index.json` carries the new `contracts/slice-greenness-check.md` entry with `line_count: 170`, matching `index-entries.json` exactly -- reconciled automatically by the redeploy's own regeneration, never hand-edited.
+
+**Final scoped touched-path check** (`verify-touched.sh --task-dir <this task's dir> <all 13 touched paths>`): the directly-selected narrowed set reported `56 passed, 2 failed (2 expected, 0 NEW), 1 skipped, 59 total` -- the two failures are `test-gate-cache-equivalence.sh` and `test-verify-deploy-context-budget.sh`, BOTH of the four `known-failures.txt` rows recorded in this plan's own Measured Baseline at the starting commit, confirmed EXPECTED and genuinely pre-existing (not caused by this task, and not the same thing as the gate-22/gate-24 fast-gate findings above, which are a separate, gate-numbered mechanism inside `verify-deploy.sh` rather than a shell test suite). The OWED `--cost-class free` fallback set (triggered by the two brand-new markdown files with no suite-by-class mapping) reported `101 passed, 0 failed (0 expected, 0 NEW), 0 skipped, 101 total`. Combined `EXIT=1` is attributable solely to the two EXPECTED failures; **zero NEW findings** across the entire scoped run. `test-slice-greenness.sh` itself now resolves and runs through the deployed-tree `run-all.sh` backend for the first time in this task's history (previously invisible to it pre-redeploy, per Phases 2-4's own verification notes).
+
+**The complete 41-gate `verify-deploy.sh` battery and the full shell-suite set are explicitly DEFERRED to the orchestration close** (`/orchestrate`'s once-per-invocation batch gate stage), never independently re-run here a third time -- the scoped check above is this dispatch's own discharge, per the dispatch's own Batch Gate Deferral directive. The owed, out-of-scope gate-24 condition is carried forward as a standing, unfixed pre-existing defect, never forgiven and never silently treated as resolved.
+
+**Worktree/residue check**: `git worktree list` and `git worktree prune --dry-run` both clean (only the primary checkout listed, nothing to prune) after every suite run this phase triggered. `git status --short` before the closing commit shows only this task's own declared files, plus unrelated concurrent-sibling-task changes elsewhere in `specs/` (correctly left untouched).
 
 ## Testing & Validation
 

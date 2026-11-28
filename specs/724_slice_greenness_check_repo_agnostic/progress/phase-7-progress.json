@@ -1,0 +1,21 @@
+{
+  "phase": 7,
+  "phase_name": "Redeploy, Reconcile Derived Surfaces, Close",
+  "started_at": "2026-11-28T22:50:00Z",
+  "last_updated": "2026-11-28T23:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "Redeploy under bounded-wait idiom", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Confirm new/amended deployed artifacts byte-identical to source", "status": "done", "files_touched": []},
+    {"id": 3, "description": "Reconcile derived context/index.json (regeneration, not hand-edit)", "status": "done", "files_touched": []},
+    {"id": 4, "description": "Scoped touched-path verify-touched.sh with --task-dir", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Record full gate set deferred to orchestration close", "status": "done", "files_touched": []},
+    {"id": 6, "description": "Confirm no residue outside declared scope before closing commit", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-deploy-baseline-lib.sh"]}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [
+    {"approach": "Trust the first deploy-headless.sh run's landed_verify_red (2 of 41) as acceptable without investigation", "result": "failed", "reason": "one of the two (gate22, shellcheck) was a genuine NEW finding this task's own Phase 1 test addition caused (a missing # shellcheck disable=SC1090 directive, copy-paste-omitted from the identical pre-existing pattern three other cases already carry) -- fixed and redeployed rather than left unaddressed."},
+    {"approach": "Treat gate24's 30s timeout-under-contention as inconclusive and move on without ground-truthing it", "result": "failed", "reason": "ran the lint directly with a 300s bound instead; it completed and reported 99 genuine, pre-existing violations across 30 files, none touched by this task, confirmed pre-dating the starting commit via git log/git show -- a real but out-of-scope corpus backlog, not a contention false-positive and not something 724 should fix."}
+  ],
+  "handoff_count": 0,
+  "deviations": []
+}
