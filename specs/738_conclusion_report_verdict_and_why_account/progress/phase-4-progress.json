@@ -1,0 +1,20 @@
+{
+  "phase": 4,
+  "phase_name": "Document the new field and the Context Flatness write/read distinction",
+  "started_at": "2026-11-28T06:00:00Z",
+  "last_updated": "2026-11-28T06:15:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read orchestrate-state-machine.md and orchestrate-cycle-postflight.md", "status": "done", "files_touched": []},
+    {"id": 2, "description": "orchestrate-state-machine.md: document task_summaries in mt_state_file Field Reference", "status": "done", "files_touched": ["agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"]},
+    {"id": 3, "description": "orchestrate-state-machine.md: add write/read budget-neutrality paragraph to Context Flatness Guarantee", "status": "done", "files_touched": ["agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"]},
+    {"id": 4, "description": "orchestrate-state-machine.md: correct figure to 995 B with breakdown", "status": "done", "files_touched": ["agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"]},
+    {"id": 5, "description": "orchestrate-cycle-postflight.md: add write/read distinction sentence, correct 871 citation", "status": "done", "files_touched": ["agent-system/extensions/core/docs/architecture/orchestrate-cycle-postflight.md"]},
+    {"id": 6, "description": "grep -rn '871' across agent-system/extensions/core/ and resolve/record", "status": "done", "files_touched": []},
+    {"id": 7, "description": "Confirm no task number in added text", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 7,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [],
+  "verification_notes": "grep -n 'task_summaries' orchestrate-state-machine.md shows the field entry with its read-exactly-once property. grep -rn '871' agent-system/extensions/core/ found 3 occurrences outside this phase's declared Files to modify (context/patterns/context-protective-lead.md:13,150,241) -- recorded via issue-record.sh (class 'documentation drift', minor) rather than silently widened into, per the plan's own Scope Hypothesis instruction. grep -n '995' on both of this phase's declared files shows the corrected figure (added a one-line cross-reference mention to orchestrate-cycle-postflight.md so both files carry it, per the plan's literal verification wording). verify-touched.sh over the two declared paths: 7/7 suites passed, 0 owed. No task number in the added text (grep on the diff found nothing)."
+}

@@ -491,16 +491,26 @@ accounting, and `docs/architecture/orchestrate-cycle-postflight.md`'s own
 `## Context Flatness: What Each Read Is Bounded To` section for exactly what that script reads on
 the lead's behalf (never restated here).
 
-Per-task-per-cycle growth is a **measured** figure, not an estimate: **871 bytes** (~218 tokens),
+This budget measures what the lead reads BACK from `orchestrate-cycle-postflight.sh`
+(`postflight_json`, above) — it is not a disk-size budget on what that script writes to
+`mt_state_file`. A field written to `mt_state_file` from INSIDE
+`orchestrate-cycle-postflight.sh`'s own process, on disk, is budget-neutral by construction: the
+lead re-reads the whole file only once, at the terminal consolidated-output render step, never
+per-cycle, so accumulating a new per-task map entry on every dispatch never touches this figure.
+`completed_tasks`, `descriptions`, `current_statuses`, and `task_summaries` are all instances of
+this pattern — each grows across the batch's cycles without appearing anywhere in
+`postflight_json`.
+
+Per-task-per-cycle growth is a **measured** figure, not an estimate: **995 bytes** (~249 tokens),
 produced by `scripts/tests/test-orchestrate-context-growth.sh` — a disposable 3-task fixture cycle
 through the real `orchestrate-cycle-plan.sh` / `orchestrate-build-dispatch.sh` /
 `orchestrate-cycle-postflight.sh` call graph. Re-run that suite (deterministic; it prints a
 `PER_TASK_PER_CYCLE_BYTES:` line) to reproduce or re-derive the number after a future change,
 rather than trusting this sentence. The measured total breaks down as: an amortized share of one
-`orchestrate-cycle-plan.sh` call's `plan_json` per cycle (~234 B/task on a 3-task batch — this
+`orchestrate-cycle-plan.sh` call's `plan_json` per cycle (210 B/task on a 3-task batch — this
 includes real, currently-unfiltered noise from `update-task-status.sh`'s unredirected preflight
-`echo`, not just the clean JSON), the Move 2 pointer prompt plus Context object per task (~463 B),
-and the Move 3 `orchestrate-cycle-postflight.sh` compact JSON per task (~174 B).
+`echo`, not just the clean JSON), the Move 2 pointer prompt plus Context object per task (463 B),
+and the Move 3 `orchestrate-cycle-postflight.sh` compact JSON per task (322 B).
 
 ---
 
@@ -1496,7 +1506,7 @@ reads the JSON back from it, so a backgrounded call stays recoverable.
 
 **This is now the only engine's runtime state file** — `specs/.orchestration/.orchestrator-multi-state-${session_id}.json`, initialized once per invocation (including a single-task-number invocation, which is simply a batch of one). The field list below is the authoritative reference; `skill-orchestrate/SKILL.md` itself carries only the initialization call, not this narrative.
 
-Core identity and counters: `session_id`, `task_numbers`, `waves` (diagnostic echo, recorded not consumed — eligibility is re-derived fresh every cycle from current task statuses plus `dependency_graph`, never from a pre-computed wave schedule), `max_cycles` (the unclamped shared pool value, `task_count * PER_TASK_CYCLES`), `cycle_count: 0`, `failed_tasks: []`, `completed_tasks: []`, `current_statuses: {}`, `task_dirs: {}`, `research_agents: {}`, `implement_agents: {}`, `descriptions: {}` (map task_num -> task description, written once per task and read by dispatch composition for both prompt interpolation and Dispatch Prep's hard-required `description` precondition), `infra_failures: {}` (map task_num -> count, default 0, flat `MAX_INFRA_FAILURES=3` per task — not scaled by `task_count`), `dispatch_start_ts: {}` (map task_num -> unix seconds, written at dispatch time), `dispatch_seq_counter: 0` (batch-scoped monotonic counter, never repeats a value across the whole batch), `dispatch_seq: {}` (map task_num -> the `dispatch_seq` minted for that task's most recent dispatch).
+Core identity and counters: `session_id`, `task_numbers`, `waves` (diagnostic echo, recorded not consumed — eligibility is re-derived fresh every cycle from current task statuses plus `dependency_graph`, never from a pre-computed wave schedule), `max_cycles` (the unclamped shared pool value, `task_count * PER_TASK_CYCLES`), `cycle_count: 0`, `failed_tasks: []`, `completed_tasks: []`, `current_statuses: {}`, `task_summaries: {}` (map task_num -> the handoff `summary` string from that task's most recent dispatch, upserted unconditionally on `dispatch_status`/verdict at `orchestrate-cycle-postflight.sh`'s WORK (j) block, guarded only on the string being non-empty — overwrite semantics, mirroring `current_statuses`' map convention, no append; read exactly once, at the batch report's terminal render step, never per-cycle, to compose the consolidated output's leading why-account paragraph), `task_dirs: {}`, `research_agents: {}`, `implement_agents: {}`, `descriptions: {}` (map task_num -> task description, written once per task and read by dispatch composition for both prompt interpolation and Dispatch Prep's hard-required `description` precondition), `infra_failures: {}` (map task_num -> count, default 0, flat `MAX_INFRA_FAILURES=3` per task — not scaled by `task_count`), `dispatch_start_ts: {}` (map task_num -> unix seconds, written at dispatch time), `dispatch_seq_counter: 0` (batch-scoped monotonic counter, never repeats a value across the whole batch), `dispatch_seq: {}` (map task_num -> the `dispatch_seq` minted for that task's most recent dispatch).
 
 `deferred_self_modifying: []` — an APPEND-ONLY OBSERVATION LOG (persists across every cycle of this same `mt_state_file`, never reset mid-invocation) of task numbers the self-modification gate has deferred at least once this invocation. It is NOT an eligibility-exclusion set: a task appearing in this log is not thereby excluded from a later cycle's `eligible_tasks`. The defer is re-evaluated fresh every cycle from `eligible_tasks` and the candidate's own `file_scope`, using the same convergence mechanism `file_scope_collision` uses, and clears on its own once the co-dispatched sibling that caused it leaves `eligible_tasks`. A second, independent, per-cycle exit condition also bounds this: the designated-candidate tie-breaker inside `orchestrate-batch-admit.sh` admits exactly one self-modifying candidate (the lowest task number) on every cycle, so N self-modifying candidates converge to full dispatch in at most N cycles by construction.
 

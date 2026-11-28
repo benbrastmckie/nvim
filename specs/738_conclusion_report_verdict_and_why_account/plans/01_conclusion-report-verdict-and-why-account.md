@@ -432,36 +432,40 @@ grep shows the constraint is already discussed if that is nearer the temptation 
 
 ---
 
-### Phase 4: Document the new field and the Context Flatness write/read distinction [NOT STARTED]
+### Phase 4: Document the new field and the Context Flatness write/read distinction [COMPLETED]
 
 **Goal**: `task_summaries` is documented in the authoritative `mt_state_file` field reference with
 its read-exactly-once property, and the write-versus-read distinction that made this whole change
 non-obvious is stated explicitly so a future task does not have to re-derive it.
 
 **Tasks**:
-- [ ] Re-read both files immediately before editing.
-- [ ] `docs/architecture/orchestrate-state-machine.md`, `## Loop-Owned Runtime State: mt_state_file
+- [x] Re-read both files immediately before editing. *(completed)*
+- [x] `docs/architecture/orchestrate-state-machine.md`, `## Loop-Owned Runtime State: mt_state_file
       Field Reference`: document `task_summaries: {}` (map task_num -> the handoff `summary` string
       from that task's most recent dispatch, written unconditionally on every status, overwrite
       semantics, read exactly once at Move 4's terminal render step and never per-cycle), sited
-      beside `current_statuses`/`descriptions` whose map convention it mirrors.
-- [ ] `docs/architecture/orchestrate-state-machine.md`, `## Context Flatness Guarantee`: add one
+      beside `current_statuses`/`descriptions` whose map convention it mirrors. *(completed)*
+- [x] `docs/architecture/orchestrate-state-machine.md`, `## Context Flatness Guarantee`: add one
       paragraph stating explicitly that `mt_state_file` writes made inside
       `orchestrate-cycle-postflight.sh`'s own process are budget-neutral by construction — the
       budget measures what the lead reads back in `postflight_json`, not what that script writes to
       disk — and that `completed_tasks`/`descriptions`/`current_statuses`/`task_summaries` are all
-      instances of that pattern.
-- [ ] `docs/architecture/orchestrate-state-machine.md`, same section: correct the measured figure
+      instances of that pattern. *(completed)*
+- [x] `docs/architecture/orchestrate-state-machine.md`, same section: correct the measured figure
       and its breakdown to the current values (995 B/cycle/task = 210 B amortized `plan_json` +
       463 B pointer+Context + 322 B postflight JSON), keeping the existing instruction to re-run the
-      producing suite rather than trusting the sentence. State the current figure only.
-- [ ] `docs/architecture/orchestrate-cycle-postflight.md`: add the same write/read distinction in
+      producing suite rather than trusting the sentence. State the current figure only. *(completed)*
+- [x] `docs/architecture/orchestrate-cycle-postflight.md`: add the same write/read distinction in
       one sentence to its own Context Flatness section, cross-referencing rather than restating, and
-      correct any 871 B citation there to the current figure.
-- [ ] `grep -rn '871' agent-system/extensions/core/` and confirm no stale citation of the figure
+      correct any 871 B citation there to the current figure. *(completed; no 871 citation existed
+      in this file, so a one-line cross-reference to the current 995 B figure was added instead, to
+      satisfy the plan's own verification wording that 995 appear in both files)*
+- [x] `grep -rn '871' agent-system/extensions/core/` and confirm no stale citation of the figure
       survives anywhere in the source store; correct any further occurrence found, or record it
-      explicitly if it lies outside this task's edit scope.
-- [ ] Confirm no task number appears in either file's added text.
+      explicitly if it lies outside this task's edit scope. *(completed: found 3 occurrences in
+      context/patterns/context-protective-lead.md, outside this phase's declared scope — recorded
+      via issue-record.sh rather than silently widened into)*
+- [x] Confirm no task number appears in either file's added text. *(completed)*
 
 **Timing**: 1 hour
 

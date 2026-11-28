@@ -72,7 +72,12 @@ to ~450 tokens per cycle regardless of artifact complexity — enforced entirely
 now, not duplicated across two engine bodies. (This is the script's own read ceiling, not the
 lead's total per-cycle context growth, which also includes the cycle-plan JSON and the Move 2
 dispatch prompt — see `docs/architecture/orchestrate-state-machine.md`'s `## Context Flatness
-Guarantee` for that measured, larger figure.)
+Guarantee` for that measured, larger figure.) This read ceiling is unrelated to, and never
+widened by, what this script WRITES to `mt_state_file` from inside its own process (e.g.
+`current_statuses`, `task_summaries`) — that budget is a read-side measure of what the lead
+consumes back as `postflight_json`, never a disk-size limit on this script's own writes; see
+the Context Flatness Guarantee section cross-referenced above for the full write/read
+distinction and the current measured figure (995 B/cycle/task).
 
 ### Recovery exception (return-meta fallback)
 
