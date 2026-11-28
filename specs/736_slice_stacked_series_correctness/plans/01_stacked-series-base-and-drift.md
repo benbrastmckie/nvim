@@ -1,7 +1,7 @@
 # Implementation Plan: Stacked-series base resolution and own-path drift in /slice
 
 - **Task**: 736 - Fix three stacked-series correctness defects in /slice
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None (this record runs first of its five-member serialized group)
 - **Research Inputs**: specs/736_slice_stacked_series_correctness/reports/01_stacked_series_correctness.md
@@ -194,16 +194,16 @@ escape hatch, which prefers an absolute criterion when the named gate IS green):
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Multi-dependency base resolution and the persisted `base_slice` field [NOT STARTED]
+### Phase 1: Multi-dependency base resolution and the persisted `base_slice` field [COMPLETED]
 
 **Goal**: `ss_cmd_build` resolves a base for two or more unmerged dependencies when one is the
 descendant-most tip, refuses a genuine diamond with a distinct message, and persists which
 dependency the base came from.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/slice-series.sh` immediately before
-  editing (a sibling task is dispatched on this same tree this cycle).
-- [ ] Add a shared resolution helper near `ss_slice_content_matches_target`, e.g.
+- [x] Re-read `agent-system/extensions/core/scripts/slice-series.sh` immediately before
+  editing (a sibling task is dispatched on this same tree this cycle). *(completed)*
+- [x] Add a shared resolution helper near `ss_slice_content_matches_target`, e.g.
   `ss_resolve_unmerged_base <id> <dep...>`: for each unmerged dependency id, resolve its commit
   by the existing two-step lookup (the caller's freshly built map where one exists, else the
   document's recorded `.commit`); if any is unresolvable, report `waiting` with that dependency
@@ -212,37 +212,40 @@ dependency the base came from.
   declared `depends_on` order for determinism when two candidates share a commit; if no
   candidate qualifies, report the ambiguous-base case with every candidate id named. The helper
   echoes the resolved commit and the owning slice id, and signals which of the three outcomes
-  occurred; it performs no write and no forge call.
-- [ ] Rework `ss_cmd_build`'s dependency arms (currently the `-ge 2` arm at line 749, the
+  occurred; it performs no write and no forge call. *(completed: placed immediately before
+  ss_cmd_build, not after it as ss_slice_content_matches_target sits; takes a <commit-map-name>
+  parameter, "-" meaning no live map, so both build and status Phase 2 can share it)*
+- [x] Rework `ss_cmd_build`'s dependency arms (currently the `-ge 2` arm at line 749, the
   `-eq 1` arm, and the `else` target arm) to call that one helper for every non-empty unmerged
   set, so the single- and multi-dependency cases share one resolution path. The zero-unmerged
-  case keeps `parent="$SS_TARGET_COMMIT"` with an empty owning slice id.
-- [ ] On the ambiguous outcome, print
+  case keeps `parent="$SS_TARGET_COMMIT"` with an empty owning slice id. *(completed)*
+- [x] On the ambiguous outcome, print
   `SLICE ${id} blocked ambiguous_base=<dep1,dep2,...>` (comma-joined in declared order) and
   `continue` without building, exactly as the present `waiting` arm does. On the unresolvable
-  outcome, keep printing `SLICE ${id} waiting unmerged_depends_on=<dep>` unchanged.
-- [ ] Persist `base_slice` in the per-slice `jq` update alongside `commit`/`base_commit`/`ref`/
-  `state`: the owning dependency's id, or `""` when the base is the target.
-- [ ] Append `base_slice=${base_slice:--}` to `build`'s own per-slice built line, after
-  `base_commit=`.
-- [ ] Add `base_slice` to the script's own header schema block (the per-slice field list that
+  outcome, keep printing `SLICE ${id} waiting unmerged_depends_on=<dep>` unchanged. *(completed)*
+- [x] Persist `base_slice` in the per-slice `jq` update alongside `commit`/`base_commit`/`ref`/
+  `state`: the owning dependency's id, or `""` when the base is the target. *(completed)*
+- [x] Append `base_slice=${base_slice:--}` to `build`'s own per-slice built line, after
+  `base_commit=`. *(completed)*
+- [x] Add `base_slice` to the script's own header schema block (the per-slice field list that
   currently documents `id`/`title`/`paths`/`depends_on`/`over_bar_reason`/`state`/`ref`/
   `commit`/`base_commit`/`request_url`), describing it as the id of the slice whose commit this
-  slice's tree was overlaid onto, empty when that was the target.
-- [ ] Relabel the existing genuine-diamond case in
+  slice's tree was overlaid onto, empty when that was the target. *(completed)*
+- [x] Relabel the existing genuine-diamond case in
   `agent-system/extensions/core/scripts/tests/test-slice-series.sh` (the case asserting
   `^SLICE sliceC waiting unmerged_depends_on=sliceA,sliceB$`): keep the fixture and both
   `depends_on: []` declarations exactly as they are — it is already a genuine diamond — and
   change only the asserted string to the new `blocked ambiguous_base=` form and the case label
-  to name the ambiguous-base outcome.
-- [ ] Add a NEW regression case for the resolvable linear chain: a four-slice fixture where
+  to name the ambiguous-base outcome. *(completed)*
+- [x] Add a NEW regression case for the resolvable linear chain: a four-slice fixture where
   `b` declares `depends_on: ["a"]` and `c` declares `depends_on: ["a","b"]`; assert `c` builds
   (state `built`, non-empty `commit`), that its recorded `base_commit` equals `b`'s commit, that
   its recorded `base_slice` is `b`, and that no `waiting` or `blocked` line is printed for `c`.
-  Pair it with `assert_untouched`, as every other build case does.
-- [ ] Add an assertion to an existing single-dependency build case that its dependent slice's
+  Pair it with `assert_untouched`, as every other build case does. *(completed: fixture uses the
+  suite's existing sliceA/sliceB/sliceC naming convention rather than literal a/b/c)*
+- [x] Add an assertion to an existing single-dependency build case that its dependent slice's
   recorded `base_slice` equals the dependency's id, and to an existing independent-slice case
-  that `base_slice` is empty.
+  that `base_slice` is empty. *(completed)*
 
 **Timing**: 1.5 hours
 

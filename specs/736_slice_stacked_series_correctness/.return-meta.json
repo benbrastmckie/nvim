@@ -1,29 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/736_slice_stacked_series_correctness/plans/01_stacked-series-base-and-drift.md",
-      "summary": "Five-phase plan fixing three /slice stacked-series defects: script-side base derivation with a persisted base_slice field, own-path drift reporting, ancestor-based multi-dependency base resolution, the open/retarget forge step, prose sync, and redeploy."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 16,
   "metadata": {
-    "session_id": "sess_1795884649_cbeede_736",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 5,
-    "dependency_waves": [[1], [2], [3], [4], [5]]
-  },
-  "memory_candidates": [
-    {
-      "content": "A test suite using common_test_resolve_subject with mode \"deploy-tree-first\" silently resolves its subject to the DEPLOYED .claude/scripts/ copy even when the suite itself is invoked from the source store. A source-store-only edit is therefore verified against the pre-edit deployed copy: new assertions fail and old ones pass for the wrong reason. CORE_TEST_SUBJECT_MODE=source-store is the sanctioned override (read by common_test_resolve_subject before it defaults to deploy-tree-first) and forces the source-store subject, allowing a phase to be verified green before any redeploy. Any plan phase that edits a source-store script and verifies via its own suite must name this override explicitly, and defer the unqualified deployed-mode run to a post-redeploy phase -- that deployed-mode run is the only thing proving the fix reached the deploy tree.",
-      "category": "PATTERN",
-      "source_artifact": "specs/736_slice_stacked_series_correctness/plans/01_stacked-series-base-and-drift.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["source-store", "deploy-tree-first", "CORE_TEST_SUBJECT_MODE", "subject-resolution", "verification", "redeploy"]
-    }
-  ],
-  "dispatch_seq": 14
+    "session_id": "sess_1795884649_cbeede",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

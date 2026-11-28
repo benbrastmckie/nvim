@@ -590,8 +590,10 @@ if [ "$LAST_CODE" -eq 0 ] \
   && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "built" ] \
   && [ "$(doc_field "$repo/candidate.json" sliceB state)" = "built" ] \
   && [ "$(doc_field "$repo/candidate.json" sliceA base_commit)" = "$target_tip" ] \
-  && [ "$(doc_field "$repo/candidate.json" sliceB base_commit)" = "$target_tip" ]; then
-  common_test_pass "an independent two-slice build: both slices built on the target's tip"
+  && [ "$(doc_field "$repo/candidate.json" sliceB base_commit)" = "$target_tip" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA base_slice)" = "" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceB base_slice)" = "" ]; then
+  common_test_pass "an independent two-slice build: both slices built on the target's tip, base_slice empty"
 else
   common_test_fail "independent two-slice build" "exit=${LAST_CODE} out=${LAST_OUT}"
 fi
@@ -619,12 +621,14 @@ snapshot_repo "$repo"
 run_ss "$repo" build candidate.json
 sliceA_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
 sliceB_base="$(doc_field "$repo/candidate.json" sliceB base_commit)"
+sliceB_base_slice="$(doc_field "$repo/candidate.json" sliceB base_slice)"
 if [ "$LAST_CODE" -eq 0 ] \
   && [ -n "$sliceA_commit" ] \
   && [ "$sliceB_base" = "$sliceA_commit" ] \
+  && [ "$sliceB_base_slice" = "sliceA" ] \
   && [ "$(doc_field "$repo/candidate.json" sliceB state)" = "built" ] \
   && git -C "$repo" cat-file -e "${sliceA_commit}:sliceA/f1.txt" 2>/dev/null; then
-  common_test_pass "a dependent slice is built on its one unmerged dependency's freshly built commit"
+  common_test_pass "a dependent slice is built on its one unmerged dependency's freshly built commit, recorded as base_slice"
 else
   common_test_fail "dependent slice build" "exit=${LAST_CODE} sliceA_commit=${sliceA_commit} sliceB_base=${sliceB_base} out=${LAST_OUT}"
 fi
@@ -632,7 +636,8 @@ assert_untouched "$repo" "dependent two-slice build leaves HEAD, the shared inde
 rm -rf "$repo"
 
 # -----------------------------------------------------------------------
-# a slice with two unmerged dependencies is reported waiting and not built
+# a genuine diamond: two unmerged dependencies with no single commit among them that is an
+# ancestor of the other refuses with a distinct, named ambiguous-base outcome -- never built.
 # -----------------------------------------------------------------------
 make_repo3() {
   local d
@@ -679,16 +684,84 @@ printf '%s' "$doc" >"$repo/candidate.json"
 snapshot_repo "$repo"
 run_ss "$repo" build candidate.json
 if [ "$LAST_CODE" -eq 0 ] \
-  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceC waiting unmerged_depends_on=sliceA,sliceB$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceC blocked ambiguous_base=sliceA,sliceB$' \
   && [ "$(doc_field "$repo/candidate.json" sliceC state)" = "proposed" ] \
   && [ -z "$(doc_field "$repo/candidate.json" sliceC commit)" ] \
   && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "built" ] \
   && [ "$(doc_field "$repo/candidate.json" sliceB state)" = "built" ]; then
-  common_test_pass "a slice with two unmerged dependencies is reported waiting and not built"
+  common_test_pass "a genuine diamond (two unmerged dependencies, neither an ancestor of the other) is reported blocked with a distinct ambiguous_base, and not built"
 else
-  common_test_fail "two-unmerged-dependency waiting case" "exit=${LAST_CODE} out=${LAST_OUT}"
+  common_test_fail "genuine-diamond ambiguous-base case" "exit=${LAST_CODE} out=${LAST_OUT}"
 fi
-assert_untouched "$repo" "the waiting-slice build leaves HEAD, the shared index, and the working tree unchanged"
+assert_untouched "$repo" "the genuine-diamond build leaves HEAD, the shared index, and the working tree unchanged"
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a resolvable linear chain: a <- b, and c depends on both a and b. b's commit already contains
+# a's, so b is the unambiguous base and c builds onto it -- this is NOT a diamond even though c
+# declares two unmerged dependencies.
+# -----------------------------------------------------------------------
+make_repo4() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  git -C "$d" add README.md >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA" "$d/sliceB" "$d/sliceC"
+  echo one >"$d/sliceA/f1.txt"
+  echo one >"$d/sliceB/f1.txt"
+  echo one >"$d/sliceC/f1.txt"
+  git -C "$d" add sliceA sliceB sliceC >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+chain_doc() {
+  cat <<EOF
+{
+  "series_id": "s1",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "sliceA", "title": "A", "paths": ["sliceA/*"], "depends_on": [], "over_bar_reason": "", "state": "proposed"},
+    {"id": "sliceB", "title": "B", "paths": ["sliceB/*"], "depends_on": ["sliceA"], "over_bar_reason": "", "state": "proposed"},
+    {"id": "sliceC", "title": "C", "paths": ["sliceC/*"], "depends_on": ["sliceA", "sliceB"], "over_bar_reason": "", "state": "proposed"}
+  ]
+}
+EOF
+}
+
+repo="$(make_repo4)"
+doc="$(chain_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+snapshot_repo "$repo"
+run_ss "$repo" build candidate.json
+sliceB_commit="$(doc_field "$repo/candidate.json" sliceB commit)"
+sliceC_base="$(doc_field "$repo/candidate.json" sliceC base_commit)"
+sliceC_base_slice="$(doc_field "$repo/candidate.json" sliceC base_slice)"
+sliceC_commit="$(doc_field "$repo/candidate.json" sliceC commit)"
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ -n "$sliceB_commit" ] \
+  && [ "$sliceC_base" = "$sliceB_commit" ] \
+  && [ "$sliceC_base_slice" = "sliceB" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceC state)" = "built" ] \
+  && [ -n "$sliceC_commit" ] \
+  && ! printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceC waiting' \
+  && ! printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceC blocked'; then
+  common_test_pass "a resolvable linear chain (a <- b, c depends on both) builds c onto b, the unambiguous descendant-most tip"
+else
+  common_test_fail "resolvable linear chain case" "exit=${LAST_CODE} sliceB_commit=${sliceB_commit} sliceC_base=${sliceC_base} sliceC_base_slice=${sliceC_base_slice} out=${LAST_OUT}"
+fi
+assert_untouched "$repo" "the resolvable linear-chain build leaves HEAD, the shared index, and the working tree unchanged"
 rm -rf "$repo"
 
 # -----------------------------------------------------------------------

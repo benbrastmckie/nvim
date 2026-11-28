@@ -106,6 +106,8 @@
 #                         (refs/heads/slice/<series id>/<id>).
 #     commit             string, the slice's built commit.
 #     base_commit        string, the commit the slice's tree was overlaid onto.
+#     base_slice         string, the id of the slice whose commit this slice's tree was
+#                         overlaid onto, empty when that was the target.
 #     request_url        string, the pull request URL once opened.
 #
 # The pull-request body for slice <id> of series <series id> lives beside the series document
@@ -675,6 +677,81 @@ ss_write_pr_body_if_absent() {
   printf '%s\n' "${lines[@]}" >"$path"
 }
 
+# ss_resolve_unmerged_base <id> <commit-map-name> <dep...> -- resolves the base among a
+# non-empty set of unmerged dependency ids declared by slice <id>. Each dependency's commit is
+# looked up first in the associative array named by <commit-map-name> (a live map the caller
+# has been building this invocation, e.g. `build`'s own `commit_for`; pass "-" when the caller
+# has no such map, e.g. `status`, which never builds anything), falling back to the document's
+# own recorded `.commit` field for any id not found there -- the same two-step lookup the
+# single-dependency arm already used. Exactly one candidate short-circuits to `resolved` without
+# any ancestor test. Two or more candidates are tested with `git merge-base --is-ancestor`: the
+# one candidate whose commit has every other candidate's commit as an ancestor is the resolved
+# base (the first such candidate in <dep...> order wins a tie where two candidates share a
+# commit); no such candidate is a genuine diamond, reported as `ambiguous`. Performs no write
+# and no forge call -- pure resolution over commits already known.
+#
+# Echoes exactly one line, three space-separated fields (an echoed commit is a hex string and an
+# echoed id/id-list is never space-containing, so a plain `read` on the result is safe):
+#   resolved <commit> <owning-dependency-id>
+#   waiting  -        <first-unresolvable-dependency-id>
+#   ambiguous -       <candidate-ids, comma-joined, in <dep...> order>
+ss_resolve_unmerged_base() {
+  local id="$1" map_name="$2"
+  shift 2
+  local -a deps=("$@")
+  local -a candidate_ids=() candidate_commits=()
+  local d c
+  for d in "${deps[@]}"; do
+    c=""
+    if [ "$map_name" != "-" ]; then
+      local -n _ss_commit_map="$map_name"
+      c="${_ss_commit_map[$d]:-}"
+      unset -n _ss_commit_map
+    fi
+    if [ -z "$c" ]; then
+      c="$(printf '%s' "$SS_DOC" | jq -r --arg id "$d" '.slices[] | select(.id == $id) | .commit // ""')"
+    fi
+    if [ -z "$c" ]; then
+      echo "waiting - ${d}"
+      return 0
+    fi
+    candidate_ids+=("$d")
+    candidate_commits+=("$c")
+  done
+
+  if [ "${#candidate_ids[@]}" -eq 1 ]; then
+    echo "resolved ${candidate_commits[0]} ${candidate_ids[0]}"
+    return 0
+  fi
+
+  local i j is_tip tip_idx=-1
+  for ((i = 0; i < ${#candidate_ids[@]}; i++)); do
+    is_tip=1
+    for ((j = 0; j < ${#candidate_ids[@]}; j++)); do
+      [ "$i" -eq "$j" ] && continue
+      if ! git merge-base --is-ancestor "${candidate_commits[$j]}" "${candidate_commits[$i]}" 2>/dev/null; then
+        is_tip=0
+        break
+      fi
+    done
+    if [ "$is_tip" -eq 1 ]; then
+      tip_idx="$i"
+      break
+    fi
+  done
+
+  if [ "$tip_idx" -ge 0 ]; then
+    echo "resolved ${candidate_commits[$tip_idx]} ${candidate_ids[$tip_idx]}"
+  else
+    local joined
+    joined="$(
+      IFS=,
+      echo "${candidate_ids[*]}"
+    )"
+    echo "ambiguous - ${joined}"
+  fi
+}
+
 # ss_cmd_build <document-path|-> [only-id] -- turns an approved series document into one commit
 # per buildable slice and moves each slice's ref by compare-and-swap. Refuses whatever `check`
 # refuses by calling the exact same validation functions `check` uses, never a duplicated
@@ -745,23 +822,25 @@ ss_cmd_build() {
       [ "$dstate" = "merged" ] || unmerged_deps+=("$d")
     done
 
-    local parent=""
-    if [ "${#unmerged_deps[@]}" -ge 2 ]; then
-      echo "SLICE ${id} waiting unmerged_depends_on=$(
-        IFS=,
-        echo "${unmerged_deps[*]}"
-      )"
-      continue
-    elif [ "${#unmerged_deps[@]}" -eq 1 ]; then
-      local dep="${unmerged_deps[0]}"
-      parent="${commit_for[$dep]:-}"
-      if [ -z "$parent" ]; then
-        parent="$(printf '%s' "$SS_DOC" | jq -r --arg id "$dep" '.slices[] | select(.id == $id) | .commit // ""')"
-      fi
-      if [ -z "$parent" ]; then
-        echo "SLICE ${id} waiting unmerged_depends_on=${dep}"
+    local parent="" base_slice=""
+    if [ "${#unmerged_deps[@]}" -gt 0 ]; then
+      local resolution outcome rcommit rowner
+      resolution="$(ss_resolve_unmerged_base "$id" commit_for "${unmerged_deps[@]}")"
+      read -r outcome rcommit rowner <<<"$resolution"
+      case "$outcome" in
+      waiting)
+        echo "SLICE ${id} waiting unmerged_depends_on=${rowner}"
         continue
-      fi
+        ;;
+      ambiguous)
+        echo "SLICE ${id} blocked ambiguous_base=${rowner}"
+        continue
+        ;;
+      *)
+        parent="$rcommit"
+        base_slice="$rowner"
+        ;;
+      esac
     else
       parent="$SS_TARGET_COMMIT"
     fi
@@ -794,20 +873,21 @@ ss_cmd_build() {
     fi
     rm -f "$caserr"
 
+    # shellcheck disable=SC2034 # read via ss_resolve_unmerged_base's nameref indirection, not directly
     commit_for["$id"]="$new_commit"
 
     local new_state="$state"
     [ "$new_state" = "proposed" ] && new_state="built"
 
     SS_OUT_DOC="$(printf '%s' "$SS_OUT_DOC" | jq --arg id "$id" --arg commit "$new_commit" \
-      --arg base "$parent" --arg ref "$ref" --arg state "$new_state" '
+      --arg base "$parent" --arg base_slice "$base_slice" --arg ref "$ref" --arg state "$new_state" '
       .slices |= map(if .id == $id then
-        .commit = $commit | .base_commit = $base | .ref = $ref | .state = $state
+        .commit = $commit | .base_commit = $base | .base_slice = $base_slice | .ref = $ref | .state = $state
       else . end)')"
 
     ss_write_pr_body_if_absent "$series_id" "$id" "$title"
 
-    echo "SLICE ${id} built commit=${new_commit} ref=${ref} base_commit=${parent}"
+    echo "SLICE ${id} built commit=${new_commit} ref=${ref} base_commit=${parent} base_slice=${base_slice:--}"
   done
 
   if [ "$input_path" != "-" ]; then
