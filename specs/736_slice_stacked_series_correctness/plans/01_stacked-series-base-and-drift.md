@@ -358,50 +358,55 @@ sits beside.
 
 ---
 
-### Phase 3: The open step derives its base, and gains the retarget action [NOT STARTED]
+### Phase 3: The open step derives its base, and gains the retarget action [COMPLETED]
 
 **Goal**: `commands/slice.md` opens a stacked slice against its dependency's branch on both
 forge arms by reading `base_slice`, and retargets an already-open request to the target once its
 dependency merges — with every forge call still inside STEP 7.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/commands/slice.md` immediately before editing.
-- [ ] Rewrite STEP 7 item 2 to derive the base from the series document's recorded `base_slice`
+- [x] Re-read `agent-system/extensions/core/commands/slice.md` immediately before editing.
+  *(completed)*
+- [x] Rewrite STEP 7 item 2 to derive the base from the series document's recorded `base_slice`
   for the slice being opened: when it is empty, the base is the target (as now); when it names a
   dependency, the base is `slice/<series_id>/<base_slice>`. State the derivation once and apply
   it to BOTH arms — `gh pr create --base <derived-base> --head slice/<series_id>/<id> ...` and
   `glab mr create --target-branch <derived-base> --source-branch slice/<series_id>/<id> ...`.
   State explicitly that the command never recomputes the base from `depends_on` (D1).
-- [ ] Add the retarget action to STEP 7 as its own numbered item, reachable only from an
+  *(completed)*
+- [x] Add the retarget action to STEP 7 as its own numbered item, reachable only from an
   explicit operator "yes" at STEP 6: for GitHub `gh pr edit <request_url> --base <derived-base>`;
   for GitLab `glab mr update <request_url> --target-branch <derived-base>`. On success record
   nothing new beyond leaving `request_url` and `state` as they are; on failure print the CLI's
   error verbatim and leave the series document untouched for that slice, matching the open
-  arm's existing failure handling.
-- [ ] Update STEP 7's heading and its closing paragraph so both state that this step covers two
+  arm's existing failure handling. *(completed)*
+- [x] Update STEP 7's heading and its closing paragraph so both state that this step covers two
   forge actions — opening a request and retargeting an open one — and that it remains the only
   place in this command, the script, or anywhere else in this record that calls a forge CLI
-  (D6).
-- [ ] Add a "base retarget due" bullet to STEP 6 item 3, in the same "only what is due" shape as
+  (D6). *(completed)*
+- [x] Add a "base retarget due" bullet to STEP 6 item 3, in the same "only what is due" shape as
   its siblings: for each slice that has a `request_url` and whose `status` line's `base_slice`
   differs from its own recorded `base_slice` in the series document, print the old and new base
   and offer to retarget; "yes" runs STEP 7's retarget item for that slice. State that STEP 6
-  itself only prints and asks — it performs no forge call.
-- [ ] Update STEP 6's "A rebuild due" bullet to mention that `rebuild_due=yes` now covers two
+  itself only prints and asks — it performs no forge call. *(completed)*
+- [x] Update STEP 6's "A rebuild due" bullet to mention that `rebuild_due=yes` now covers two
   causes, and that `status`'s `own_path_drift` field names which, with the same remedy
-  (`build --only <id>`, re-derive never rebase) either way.
-- [ ] Update STEP 6 item 2 so the printed state line includes the new fields.
-- [ ] Update STEP 4's proposal-table `opens against` column so a dependent slice's projected
+  (`build --only <id>`, re-derive never rebase) either way. *(completed)*
+- [x] Update STEP 6 item 2 so the printed state line includes the new fields. *(completed)*
+- [x] Update STEP 4's proposal-table `opens against` column so a dependent slice's projected
   base reads as that dependency's own branch rather than `<target>, after a merges`, derived by
   the same rule, without otherwise changing the table's shape or its six fixed lines.
-- [ ] Update the "The visible stack and re-derive, never rebase" section to state what happens
+  *(completed)*
+- [x] Update the "The visible stack and re-derive, never rebase" section to state what happens
   to an already-open request's base when its dependency merges (it retargets to the target, from
   STEP 7, on an explicit "yes" at STEP 6) — the one thing this record owns that was documented
-  nowhere before.
-- [ ] Confirm no task number and no record-versioning language is introduced
+  nowhere before. *(completed)*
+- [x] Confirm no task number and no record-versioning language is introduced
   (`rules/no-task-references-in-deliverables.md`,
   `rules/no-record-versioning-in-deliverables.md`): the new prose states the current design
-  only, with no "previously", "no longer", or "v1" framing.
+  only, with no "previously", "no longer", or "v1" framing. *(completed: verified via
+  check-task-references.sh (0 findings) and a grep of the diff's added lines for
+  previously/no longer/formerly/used to/withdrawn/supersede/v1/carried forward (0 hits))*
 
 **Timing**: 1 hour
 

@@ -259,7 +259,7 @@ Once `check` succeeds, print the proposal:
 ```
  id  title                          files   lines / bar     depends on   opens against
  a   <title>                           9     1,204 / 1,500   -            <target>
- b   <title>                          12     1,610 / 1,500   a            <target>, after a merges
+ b   <title>                          12     1,610 / 1,500   a            slice/<series_id>/a
  c   <title>                           1     3,300 / 1,500   -            <target>   OVER: single_file
 
  assigned     <assigned> of <diff_total> changed paths      unassigned <unassigned>   in two slices <in_two_slices>
@@ -373,7 +373,7 @@ series exists and resolution found it unambiguous):
    bash .claude/scripts/slice-series.sh status specs/.orchestration/slices/<series_id>.json
    ```
 2. Print one state line per slice from that output (local/remote ref state, `merged`,
-   `rebuild_due`).
+   `rebuild_due`, `own_path_drift`, `base_slice`, `base_state`).
 
    To discard this series entirely instead of continuing it, run
    `bash .claude/scripts/slice-series.sh abandon specs/.orchestration/slices/<series_id>.json`:
@@ -383,9 +383,10 @@ series exists and resolution found it unambiguous):
 3. Ask, via `AskUserQuestion`, **only what is due** — omit any bullet below with nothing to act
    on:
    - **A request to open**: for each slice whose remote ref equals its recorded commit
-     (`remote_matches_recorded=yes`) and that has no `request_url` yet, show base, head, and
-     title, and offer to open it. "Yes" runs STEP 7 for that slice; the URL is recorded in the
-     series file afterward.
+     (`remote_matches_recorded=yes`) and that has no `request_url` yet, show base (the slice's
+     derived base — its unmerged dependency's branch, or the target when it has none), head, and
+     title, and offer to open it. "Yes" runs STEP 7's open action for that slice; the URL is
+     recorded in the series file afterward.
    - **A merged marking**: for each slice `status` reports `merged=yes`, mark its `state` as
      `merged` in the series document (a content test result, so a squash merge is recognised —
      no question needed, this is a factual update).
@@ -393,7 +394,15 @@ series exists and resolution found it unambiguous):
      `build --only <id>` for that one slice (re-derive, never rebase — a fresh overlay against
      the current base, never a restack or a three-way merge) and print the push line again: a
      plain `/please push <remote> slice/<series_id>/<id>` if it was never pushed, or
-     `/please push <remote> slice/<series_id>/<id> --force-with-lease` if it was.
+     `/please push <remote> slice/<series_id>/<id> --force-with-lease` if it was. `rebuild_due`
+     now covers two distinct causes — the base moved, or the slice's own declared paths drifted
+     on the work ref — and `status`'s `own_path_drift` field names which; the remedy is the same
+     `build --only <id>` re-derive either way.
+   - **A base retarget due**: for each slice that has a `request_url` and whose `status` line's
+     `base_slice` differs from its own recorded `base_slice` in the series document (its
+     dependency has since merged, so the derived base is now the target), print the old and new
+     base and offer to retarget. "Yes" runs STEP 7's retarget action for that slice. This bullet
+     only prints and asks — the retarget itself is a forge call and happens only in STEP 7.
    - **A stale target**: if the target is no longer an ancestor of the work ref, print one line
      naming the merge-up needed and nothing else — `/slice` never merges and performs no further
      action in this series until the operator (or an ordinary task, in a repository that
@@ -404,24 +413,39 @@ just say "yes" to.
 
 ---
 
-### STEP 7: The open step — the only place a forge call appears
+### STEP 7: The open and retarget step — the only place a forge call appears
 
-**EXECUTE NOW**, only for a slice the operator just said "yes" to opening (from STEP 6, or
-immediately after a STEP 5 build if the operator says so in the same invocation — never
-automatically):
+**EXECUTE NOW**, only for a slice the operator just said "yes" to (opening, from STEP 6's "A
+request to open" bullet or immediately after a STEP 5 build if the operator says so in the same
+invocation; or retargeting, from STEP 6's "A base retarget due" bullet — never automatically):
 
 1. Detect the platform as in STEP 2's candidate list above (remote URL host, falling back to
    `gh auth status` / `glab auth status`).
-2. For GitHub: `gh pr create --base <target> --head slice/<series_id>/<id> --title "<title>" --body-file specs/.orchestration/slices/<series_id>/<id>.md`.
-   For GitLab: `glab mr create --target-branch <target> --source-branch slice/<series_id>/<id> --title "<title>" --description "$(cat specs/.orchestration/slices/<series_id>/<id>.md)"`.
-3. On success, extract the URL and record it as that slice's `request_url` in the series
-   document, and set its `state` to `open`.
-4. On failure, print the CLI's error verbatim and leave the series document untouched for that
-   slice — the operator can retry `/slice` once the underlying problem (auth, an unpushed ref,
-   an existing request) is fixed.
+2. **Derive the base.** Read the slice's `base_slice` field from the series document (written by
+   `slice-series.sh build`, never recomputed here from `depends_on`): empty means the base is
+   `<target>`, as now; a dependency id means the base is `slice/<series_id>/<base_slice>`. This
+   one derivation feeds both actions below and both forge arms.
+3. **Open** (for a slice the operator said "yes" to opening):
+   - For GitHub: `gh pr create --base <derived-base> --head slice/<series_id>/<id> --title "<title>" --body-file specs/.orchestration/slices/<series_id>/<id>.md`.
+   - For GitLab: `glab mr create --target-branch <derived-base> --source-branch slice/<series_id>/<id> --title "<title>" --description "$(cat specs/.orchestration/slices/<series_id>/<id>.md)"`.
+   - On success, extract the URL and record it as that slice's `request_url` in the series
+     document, and set its `state` to `open`.
+   - On failure, print the CLI's error verbatim and leave the series document untouched for that
+     slice — the operator can retry `/slice` once the underlying problem (auth, an unpushed ref,
+     an existing request) is fixed.
+4. **Retarget** (for a slice the operator said "yes" to retargeting — an already-open request
+   whose dependency has since merged, so its derived base is now `<target>` instead of the
+   dependency's branch it was opened against):
+   - For GitHub: `gh pr edit <request_url> --base <derived-base>`.
+   - For GitLab: `glab mr update <request_url> --target-branch <derived-base>`.
+   - On success, record nothing new: `request_url` and `state` stay exactly as they are — the
+     base itself lives on the forge, not in the series document.
+   - On failure, print the CLI's error verbatim and leave the series document untouched for that
+     slice, matching the open action's own failure handling.
 
 This is the **only** step in this command, the script, or anywhere else in this record that
-calls a forge CLI. Nothing upstream of here ever does.
+calls a forge CLI — covering both of this step's forge actions, open and retarget. Nothing
+upstream of here ever calls one.
 
 ---
 
@@ -433,7 +457,10 @@ never force-pushed. A **visible stack** (opening a dependent slice early, agains
 unmerged dependency's own branch) is allowed only when asked for in "revise" at STEP 4; its cost
 is stated in the cost line before approval — after the dependency merges, every already-pushed
 dependent is rebuilt on the new base and needs one further typed `--force-with-lease` push
-(STEP 6's rebuild-due handling).
+(STEP 6's rebuild-due handling). A dependent slice opened early additionally has its
+already-open request's own base retargeted to the target once its dependency merges — offered
+as STEP 6's "A base retarget due" bullet and performed only from STEP 7's retarget action, on an
+explicit "yes", never automatically.
 
 **Re-derive, never rebase.** Every rebuild in this command (STEP 6) is a fresh overlay against
 the then-current base. There is no restack operation, no three-way merge of slice commits, and
