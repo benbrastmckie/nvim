@@ -422,48 +422,53 @@ both greps as this phase's first task, and independently by case (b) itself.
 
 ---
 
-### Phase 3: Document the convention in the owning subsection [NOT STARTED]
+### Phase 3: Document the convention in the owning subsection [COMPLETED]
 
 **Goal**: `report-format.md`'s "The premise a dispatch acts on" subsection states the age-and-
 unverified-flag emission as the named fallback for the case its own "Cost" paragraph excludes, so
 the rule lives in exactly one place.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/context/formats/report-format.md`'s
+- [x] Re-read `agent-system/extensions/core/context/formats/report-format.md`'s
       `## Carried-Figure Discipline` section immediately before editing, and confirm the four
       anchor paragraphs are where this plan found them: "**The premise a dispatch acts on**"
       (line 194), "**Owner ruling — split by capability**" (203), "**Mechanical conflict
       DETECTION is excluded, in writing.**" (214), "**Cost**" (220), "**Enumeration
-      completeness.**" (225).
-- [ ] Insert one new paragraph between the "**Cost**" paragraph and "**Enumeration
+      completeness.**" (225). *(completed: all five anchors confirmed at exactly those line
+      numbers, unshifted since plan authoring)*
+- [x] Insert one new paragraph between the "**Cost**" paragraph and "**Enumeration
       completeness.**", recording: that the composer additionally states the task record's own
       recorded timestamp and its age at the run's start, flagged as not independently
       re-verified; that this is the change request's named fallback for exactly the case the
       preceding "Cost" paragraph excludes (a first dispatch, where no prior artifact exists to
       drive the lexical check); that it emits an already-stored value and adjudicates nothing, so
       the Owner ruling above governs it unchanged; and that it degrades to no emission rather than
-      to an "unknown" placeholder when the record carries no parseable timestamp.
-- [ ] State, in that same paragraph, the two carrier exclusions as settled rulings rather than
+      to an "unknown" placeholder when the record carries no parseable timestamp. *(completed)*
+- [x] State, in that same paragraph, the two carrier exclusions as settled rulings rather than
       open questions: not `last_updated` (bumped by every preflight/postflight call on every
       phase, so it measures when a status transition was last recorded, not when the description's
       content was last written) and not a commit SHA (a squash landing orphans a work-branch-only
-      SHA — this task's own ADDED CONSTRAINT).
-- [ ] Record the reference-epoch ruling in one clause, so a future editor of the composer does not
+      SHA — this task's own ADDED CONSTRAINT). *(completed)*
+- [x] Record the reference-epoch ruling in one clause, so a future editor of the composer does not
       "simplify" it away: the age is computed against the run-start epoch carried in `session_id`,
       not against the dispatch's own composition timestamp, so the emitted line is per-run stable
       and does not add per-cycle-varying content to the dispatch body. Name
-      `cycle_plan_dispatch_hash()`'s STANDING OBLIGATION as the reason.
-- [ ] MUST NOT: do not restate the rule in the composer's header comment as a second normative
+      `cycle_plan_dispatch_hash()`'s STANDING OBLIGATION as the reason. *(completed)*
+- [x] MUST NOT: do not restate the rule in the composer's header comment as a second normative
       copy, and do not add a new standalone contract document. The subsection's own "Placement
       record" paragraph already rejected both placements; Phase 1's comment is an
-      implementation-side pointer, not a second statement of the rule.
-- [ ] MUST NOT: reference no task number anywhere in this file — it is a deliverable outside
+      implementation-side pointer, not a second statement of the rule. *(completed: no new
+      standalone document added; Phase 1's header comment is the already-sanctioned pointer)*
+- [x] MUST NOT: reference no task number anywhere in this file — it is a deliverable outside
       `specs/**` (`.claude/rules/no-task-references-in-deliverables.md`). Cite the durable anchors
-      instead (the subsection heading, the function name, the field names).
-- [ ] MUST NOT: use record-versioning language ("previously", "no longer", "v2", "superseded")
+      instead (the subsection heading, the function name, the field names). *(completed: verified
+      by `grep -n 'task [0-9]'` over the whole file, no match)*
+- [x] MUST NOT: use record-versioning language ("previously", "no longer", "v2", "superseded")
       — `.claude/rules/no-record-versioning-in-deliverables.md`. State the current design only.
-- [ ] Record issues and wins via `issue-record.sh` as they arise, or attest explicitly that there
-      were none.
+      *(completed: verified by a case-insensitive grep over the new hunk, no match)*
+- [x] Record issues and wins via `issue-record.sh` as they arise, or attest explicitly that there
+      were none. *(completed: nothing to record for this phase -- the edit landed on the first
+      attempt with no deviation)*
 
 **Timing**: 1 hour
 

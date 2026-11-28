@@ -222,6 +222,25 @@ artifact to compare against — the composer emits nothing when the task directo
 earlier research/plan/implementation artifact, matching the Prior Decisions block's own
 no-input-no-change precedent in the same dispatch-composition function.
 
+**The fallback for exactly that first-dispatch gap.** For the case the "Cost" paragraph above
+excludes — a first dispatch, where no prior artifact exists to drive the lexical check — the
+composer additionally states the task record's own recorded timestamp and its age at this run's
+start, flagged as not independently re-verified. This emits an already-stored value and an
+elapsed interval; it adjudicates nothing, so the Owner ruling above governs it unchanged — the
+composer still never decides whether the age means any claim in the description is still
+accurate, only the receiving agent does. When the record carries no parseable timestamp, this
+degrades to no emission at all, never to an "unknown" placeholder. The carrier is the record's
+`created` field, never `last_updated` (rewritten by every preflight/postflight call on every
+phase, so it measures when a status transition was last recorded, not when the description's
+content was last written) and never a commit SHA (a squash landing orphans one reachable only
+from a work branch). The age's reference epoch is the run-start epoch carried in the dispatch's
+own `session_id`, never the dispatch's own composition timestamp: `session_id` stays fixed across
+every cycle of one run, so the emitted line is per-run stable and adds no per-cycle-varying
+content to the composed dispatch body — the reason this matters is
+`cycle_plan_dispatch_hash()`'s STANDING OBLIGATION, which requires any new per-cycle-varying
+dispatch-body content to extend that function's own strip pattern in the same change, on pain of
+the IDENTICAL DISPATCH HALT convergence guard silently going inert.
+
 **Enumeration completeness.** A self-derived enumeration carries an implicit completeness claim
 when it asserts or implies that the listed set is COMPLETE — "every", "all", "exact", "the N
 sites", or a closed table a later phase will treat as its work list — as opposed to presenting
