@@ -1,7 +1,7 @@
 # Implementation Plan: Stacked-series base resolution and own-path drift in /slice
 
 - **Task**: 736 - Fix three stacked-series correctness defects in /slice
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None (this record runs first of its five-member serialized group)
 - **Research Inputs**: specs/736_slice_stacked_series_correctness/reports/01_stacked_series_correctness.md
