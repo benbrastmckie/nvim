@@ -60,21 +60,43 @@ provides exclusivity:
 ### Pid-Liveness Floor (Reap and Stale-Override)
 
 Both `cmd_reap` and `cmd_acquire`'s stale-override branch refuse to act against a lock whose
-recorded `pid` is confirmably alive (`kill -0 "$pid"` succeeds), even once the lock's
-`heartbeat_at` has exceeded the relevant staleness threshold:
+holder is demonstrably live, even once the lock's `heartbeat_at` has exceeded the relevant
+staleness threshold. Both consult the shared `holder_is_live <lock_dir>` helper rather than a
+bare `kill -0 "$pid"` against the holder's recorded pid:
 
-- **`reap`**: a stale-by-timestamp lock with a live holder pid is reported as
-  `SKIP: ... (holder pid <pid> is alive; refusing to reap a live process's lock)` in both
-  `--dry-run` and real modes, and is left in place rather than removed.
-- **`acquire`'s stale-override**: a stale-by-timestamp lock with a live holder pid returns the
-  same ABORT/exit-1 shape as the fresh-lock-held-by-another-session branch, naming the live pid
-  and instructing manual override (`rm -rf`), instead of silently overriding it.
+1. Resolve `session_id` and `pid_source` from `holder.json`.
+2. If a session-registry entry exists for that `session_id`, the registry's OWN heartbeat is
+   authoritative: call `session_liveness` on it with `TASK_LOCK_LIVENESS_BAND_MIN` and treat
+   ONLY `pid-alive` as live.
+3. If no registry entry exists at all, fall through to the raw-pid floor, but GATED on
+   `pid_source`: live only when `pid_source` is NOT `ancestor-claude` (a pid that genuinely is
+   1:1 with its own process -- `self`/`ppid`/`explicit`) AND the raw `kill -0` succeeds.
 
-A live pid under a stale heartbeat most likely means the holder process is wedged or its
+**Why not a bare `kill -0`, the way this section used to describe it**: for a Claude Code
+session, the recorded pid is commonly `pid_source: ancestor-claude` — the shared host `claude`
+process, not the holder's own dispatch. A bare `kill -0` against that pid reads as alive for as
+long as the ANCESTOR process runs, regardless of whether the holder's own command finished long
+ago. `holder_is_live()` closes exactly this gap by preferring the registry entry's OWN
+heartbeat (refreshed per-session, not per-process) whenever one exists, and by refusing to treat
+an `ancestor-claude` pid with no registry entry as discriminating at all.
+
+Call-site behavior, unchanged in shape:
+
+- **`reap`**: a stale-by-timestamp lock whose holder is live per `holder_is_live()` is reported
+  as `SKIP: ... (holder is demonstrably live: <reason>; refusing to reap a live process's
+  lock)` in both `--dry-run` and real modes, and is left in place rather than removed.
+- **`acquire`'s stale-override**: a stale-by-timestamp lock whose holder is live per
+  `holder_is_live()` returns the same ABORT/exit-1 shape as the fresh-lock-held-by-another-session
+  branch, naming the deciding reason and instructing manual override (`rm -rf`), instead of
+  silently overriding it.
+
+A live holder under a stale heartbeat most likely means the holder process is wedged or its
 heartbeat mechanism is broken, not that it is gone -- automatic reap/override in that case would
-let a second session or sweep silently act against a lock a live process still holds. A holder
-with no `pid` field (legacy `holder.json`) or an unresolvable/non-numeric pid falls through
-unchanged to the prior timestamp-only behavior on both paths.
+let a second session or sweep silently act against a lock a live process still holds. The
+missing/unparseable-`holder.json` fallback branch (which never populates `session_id` or `pid` at
+all) degrades to `holder_is_live()`'s own no-registry-entry, empty-pid-field branch and is
+therefore unchanged: deterministically not-live, exactly as the pre-existing `kill -0` check on
+an empty pid always was.
 
 ## Why `mkdir`, Not `jq -n > file`
 
@@ -257,6 +279,20 @@ exit-code table; `check`'s exit codes are intentionally distinct from
 resolution here is strictly read-only: `check` never creates a directory, even against a task
 that `state.json` names but that has no directory on disk yet.
 
+**Cross-task diagnostic (stderr only).** `check` additionally runs a read-only cross-task
+`file_scope` overlap and session-registry contention pass over the checked task, on EVERY
+verdict branch including `free` -- closing the defect where an operator saw `check N` report
+`free` while `acquire N` refused, because the refusal came from a cross-task overlap rather than
+the task's own lock, with no way to see that from `check` alone. The pass composes the same
+primitives `cmd_acquire`'s own scan uses (`get_file_scope`, `find_held_locks`, `scopes_overlap`,
+`session_liveness`, `cmd_session_list --liveness-band-min`) independently, never by refactoring
+`cmd_acquire` itself (its ABORT/WARN text is a contract `cmd_acquire_retry` depends on
+byte-for-byte). Every hit prints one `NOTE: task-lock.sh check: ...` line to **stderr**, naming
+the overlapping path, the other task number, the other session, and whether the hit came from a
+held lock or the session registry. **stdout's verdict line and every exit code are
+byte-identical to before this diagnostic existed** -- a task with no overlap at all emits
+nothing on stderr. No scope mutex is taken; this pass only reads.
+
 ### `held-live`: stale-heartbeat-but-pid-alive
 
 Observed live (the motivating incident for Piece 2 of the honest-session-liveness task):
@@ -301,6 +337,22 @@ both can report the identical pid with `pid_source: ancestor-claude`. Comparing 
 would treat a genuinely foreign, live session as "self" and silently disable cross-session
 detection for the single most common concurrency case this mechanism exists to catch. `held-live`
 therefore resolves liveness exclusively through the session registry, by `session_id`.
+
+**The INVERSE hazard: the same shared pid also makes a DEAD same-process session read as
+LIVE.** The paragraph above forbids pid-equality self-exclusion so a foreign session is never
+mistaken for self; the opposite defect went unaddressed for a time -- a `pid_source:
+ancestor-claude` holder whose OWN dispatch ended long ago still reads as `pid-alive` for as long
+as the shared ancestor `claude` process keeps running, because `kill -0` on that pid can never
+tell "this session's command finished" from "a sibling session in the same process is still
+working". An orphaned lock from an earlier command in the same process was therefore
+permanently unreapable and un-overridable: `cmd_acquire`'s stale-override and `cmd_reap`'s pid
+floor both used to consult the raw pid directly, so neither the band-aware `session_liveness()`
+registry lookup above nor anything else could rescue them. This is why `cmd_acquire`'s
+stale-override and `cmd_reap`'s pid floor now both resolve liveness through the shared
+`holder_is_live()` helper (see "Pid-Liveness Floor (Reap and Stale-Override)" above) instead of
+a bare `kill -0`: it prefers the holder's OWN session-registry heartbeat when one exists, and
+treats a `pid_source: ancestor-claude` holder with no registry entry at all as NOT live -- the
+non-discriminating pid has no signal left to rescue it with.
 
 **Cross-task overlap escalation** (`cmd_acquire`, Piece 2b): the SAME `session_liveness()`
 verdict feeds a second site -- `cmd_acquire`'s cross-task `file_scope` overlap pass. Its
@@ -585,15 +637,28 @@ threshold Tmin)` when nothing qualified).
 **Exit codes**: `0` always, whether or not anything qualified for reaping — reap reports, it
 never fails on "nothing to do". `2` on a usage error (an unrecognized argument).
 
-**Never implicit (CONSTRAINT 1)**: `reap` is reachable ONLY via this explicit subcommand. It is
-never called from `cmd_acquire`, `cmd_heartbeat`, `cmd_release`, or `cmd_check` — those four
+**Never called from cmd_acquire/cmd_heartbeat/cmd_release/cmd_check (still true)**: those four
 functions are entirely unmodified by this feature except for the additive top-of-file usage
-comment. The "never touch the foreign lock" comment inside `cmd_acquire`'s cross-task overlap
-scan (see "Cross-Task `file_scope` Overlap Check" above) governs ONLY that scan's read-only
-inspection of a FOREIGN task's lock — it says nothing about, and does not conflict with, the
-pre-existing same-task stale-override branch inside `cmd_acquire` (documented in the `acquire`
-contract above), which legitimately overwrites the ACQUIRING task's own lock. Reap composes with
-neither: it is a wholly separate, explicitly-invoked code path from both.
+comment (and, since the same-process-liveness-reap fix, `cmd_acquire`'s own-task stale-override
+routing through `holder_is_live()` -- see "Pid-Liveness Floor (Reap and Stale-Override)" above,
+a change orthogonal to reap never being CALLED from any of the four). The "never touch the
+foreign lock" comment inside `cmd_acquire`'s cross-task overlap scan (see "Cross-Task
+`file_scope` Overlap Check" above) governs ONLY that scan's read-only inspection of a FOREIGN
+task's lock — it says nothing about, and does not conflict with, the pre-existing same-task
+stale-override branch inside `cmd_acquire` (documented in the `acquire` contract above), which
+legitimately overwrites the ACQUIRING task's own lock. Reap composes with neither: it is a
+wholly separate code path from both.
+
+**Reachable from TWO call sites, not reap-subcommand-exclusively any more**: this explicit
+`reap` subcommand (e.g. `/refresh`'s own step), and a best-effort, `|| true`-posture per-cycle
+call in `orchestrate-cycle-plan.sh`'s section (a), co-sited with that script's
+session-heartbeat/queue-heartbeat refreshes, filtered to `reaped:` lines and sent to STDERR
+(never that script's stdout, which is a single parsed JSON blob). Added so a same-process
+orphaned lock -- the defect `holder_is_live()` above makes overridable past
+`TASK_LOCK_LIVENESS_BAND_MIN` -- self-heals within a single `/orchestrate` run rather than
+sitting until an operator runs `/refresh`. Measured cost in this repository: 0.045s real
+wall-clock for a one-lock sweep (`task-lock.sh reap --dry-run`), well under any cycle-noticeable
+budget, so the call is unconditional (no cycle-count gate).
 
 ### Threshold Derivation
 
@@ -1237,6 +1302,19 @@ exclusion) consume ONE shared bash function, `session_liveness()`, rather than e
 two-signal staleness rule independently. Given an entry file path, it prints `"<age_minutes>
 <liveness_reason>"`, where `liveness_reason` is one of:
 
+**`session_liveness <entry_file_path> [band_min]`**: the `stale-heartbeat` comparison below is
+evaluated against `band_min` if supplied, defaulting to `SESSION_REGISTRY_REAP_MIN` when the
+argument is omitted or empty. Every registry-housekeeping caller (`session-reap`, `session-list`'s
+no-flag path, `session_contention()`'s own default admission cadence) omits the argument and is
+therefore byte-identical to before this parameter existed. One freshness threshold reused across
+callers whose natural timescales differ by roughly 8x was itself the defect this parameter
+closes: a task-lock consumer (`cmd_check`'s `held-live`, `cmd_acquire`'s cross-task overlap
+escalation and session-registry contention pass) instead passes `TASK_LOCK_LIVENESS_BAND_MIN`
+(60 min at defaults) so its verdict is evaluated at task-lock timescales (the 30-60-120-minute
+family) rather than registry-housekeeping timescales (240 minutes) -- see "Threshold Constants"
+below for the full ordering and `cmd_session_list`'s own `--liveness-band-min N` opt-in flag,
+which forwards this same parameter so `session_contention()`'s input sees the tight band too.
+
 - **`corrupt`** — entry file is missing/unparseable JSON. `age` falls back to the file's own
   mtime. Checked FIRST and short-circuits the other five — an unparseable entry's `pid`/
   `heartbeat_at` fields cannot be trusted at all.
@@ -1295,6 +1373,19 @@ exactly as `reap` falls back to the `.lock` directory mtime, and is reported via
   can only ever shorten the wait down to this floor, never reap a genuinely live, recently
   heartbeated session. This is what makes a `ppid`/`self` `pid_source` fallback an acceptable
   outcome rather than a safety hole.
+- `TASK_LOCK_LIVENESS_BAND_MIN` (default 60 minutes, `TASK_LOCK_STALE_MIN * 2`) — the task-lock
+  side's own freshness band for `session_liveness()`'s optional second argument, deliberately
+  NOT `SESSION_REGISTRY_REAP_MIN`. Sits strictly inside the existing ordering: 30
+  (`TASK_LOCK_STALE_MIN`, stale) < 60 (this band) < 120 (`TASK_LOCK_REAP_MIN`, reap) < 240
+  (`SESSION_REGISTRY_REAP_MIN`, registry housekeeping) — so `reap`, the final word that a lock
+  is dead, can always act once this band has expired. Derived proportionally from
+  `TASK_LOCK_STALE_MIN`, mirroring `TASK_LOCK_REAP_MIN`'s own derivation above, deliberately
+  rather than inventing a second idiom. Consumed by `cmd_check`'s `held-live` branch,
+  `cmd_acquire`'s cross-task overlap escalation, `cmd_acquire`'s session-registry contention
+  pass (via `cmd_session_list --liveness-band-min`), and the shared `holder_is_live()` helper
+  (see "Pid-Liveness Floor (Reap and Stale-Override)" above) — never by `session-reap`,
+  `session-list`'s no-flag path, or `orchestrate-batch-admit.sh`'s own `session-list` call,
+  which all stay on the 240-minute default.
 
 ### Never Implicit
 
@@ -1692,15 +1783,17 @@ lifecycle commands' removal — re-deriving it today via
 returns a single hit (`revise.md`), since `/orchestrate`'s own single-task GATE IN sequencing was
 also deleted (see `batch-orchestration-guardrails.md`'s "Inter-Cycle Redeploy Checkpoint"
 section). Re-verifying and correcting every count and consumer-list entry this sourcing figure
-feeds (including the "Six Distinct Wiring Paths" heading and list below) is a restructure beyond
-this record's per-site reword scope (see Non-Goals); flagged as a named follow-up. This count
+feeds (including the "Consumers" heading and list below, currently "Seven Distinct Wiring
+Paths" after the same-process-liveness-reap fix added the per-cycle `reap` path as item 7) is a
+restructure beyond this record's per-site reword scope (see Non-Goals); flagged as a named
+follow-up. This count
 must not be trusted as frozen — re-derive it rather than citing this prose, since both a future
 command gaining a new call site and a command's removal change it. The session-identity branch is checked FIRST,
 unconditionally, before any staleness computation
 — a session re-acquiring its own lock (e.g. a research dispatch for 42 immediately
 followed by a plan dispatch for 42 in the same conversation) always succeeds. This property has a dedicated functional test and should never be weakened by future edits.
 
-## Consumers (Six Distinct Wiring Paths)
+## Consumers (Seven Distinct Wiring Paths)
 
 1. **Single-task gate scripts**: `command-gate-in.sh` (acquire after the terminal-status guard)
    and `command-gate-out.sh` (unconditional release) — covers the research, plan,
@@ -1746,13 +1839,12 @@ followed by a plan dispatch for 42 in the same conversation) always succeeds. Th
    `.orchestrator-loop-guard` creation unconditionally, plus `.orchestrator-churn-state.json`
    creation when `hard_mode` is true (formerly a separate hard-mode engine's own Stage 2, since
    merged in and deleted).
-4. **`reap` call site** (see the "Reap Contract" section above): `skill-refresh/SKILL.md`'s
-   "Reap Stale Task Locks" step is the SOLE caller — reap is explicit-invocation-only, so it has
-   exactly one wiring path rather than the acquire/release-style multiple entry points above.
-   This consumer is NOT on the hourly systemd cadence: `claude-refresh.timer` invokes
-   `claude-refresh.sh` (process cleanup only), not this skill's `specs/` sweep, so reap only runs
-   when `/refresh` is invoked explicitly (see `commands/refresh.md`'s "Stale Task Locks" section
-   for the same scoping note from the caller's side).
+4. **`reap` explicit-invocation call site** (see the "Reap Contract" section above):
+   `skill-refresh/SKILL.md`'s "Reap Stale Task Locks" step. This consumer is NOT on the hourly
+   systemd cadence: `claude-refresh.timer` invokes `claude-refresh.sh` (process cleanup only),
+   not this skill's `specs/` sweep, so this wiring path only runs when `/refresh` is invoked
+   explicitly (see `commands/refresh.md`'s "Stale Task Locks" section for the same scoping note
+   from the caller's side). A second, per-cycle wiring path now exists too -- see item 7 below.
 5. **Session-registry call sites** (see the "Session-Registry CLI" section above — register/
    heartbeat/release across the gate scripts, the three commands' batch steps, the orchestrate
    stages, and the implementer's per-phase checkpoint):
@@ -1788,6 +1880,15 @@ followed by a plan dispatch for 42 in the same conversation) always succeeds. Th
      degradation contract for the omitted case) — wired into `commands/research.md`,
      `commands/plan.md`, `commands/implement.md`'s new batch-admission pre-check step, and into
      `skill-orchestrate/SKILL.md` Stage MT-3 step 4.5's per-cycle admission call.
+7. **`reap` per-cycle call site** (the same-process-liveness-reap fix's second reap wiring path,
+   alongside item 4 above): `orchestrate-cycle-plan.sh`'s section (a), co-sited with that
+   script's session-heartbeat/queue-heartbeat refreshes, fires once per non-dry-run cycle so a
+   same-process orphaned lock self-heals within a single `/orchestrate` run rather than waiting
+   for an operator to invoke `/refresh`. Best-effort (`|| true`, stderr-suppressed on the
+   subprocess call itself) and filtered to `reaped:` lines, which are themselves sent to STDERR
+   -- never that script's stdout, which is a single JSON blob every consumer parses as such.
+   Never fires under `--dry-run`. Measured cost in this repository: 0.045s real for a one-lock
+   sweep, well under any cycle-noticeable budget.
 
 Every `.lock/`-based path calls the SAME `task-lock.sh` subcommands — never reimplemented inline —
 so the wiring paths cannot drift from each other's semantics.

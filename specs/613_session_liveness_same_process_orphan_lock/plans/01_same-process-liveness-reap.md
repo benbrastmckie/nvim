@@ -381,20 +381,20 @@ true.
 
 ---
 
-### Phase 6: Document the Band, the New Call Site, and the Deliberate Threshold Split [NOT STARTED]
+### Phase 6: Document the Band, the New Call Site, and the Deliberate Threshold Split [COMPLETED]
 
 **Goal**: `context/patterns/task-lock.md` records the new band constant and why the registry's band
 and the task-lock consumers' band are deliberately different, names the inverse pid-sharing hazard
 this task closed, and corrects the Reap Contract's call-site claim.
 
 **Tasks**:
-- [ ] Extend the `### session_liveness(): the shared two-signal computation` section (around `context/patterns/task-lock.md:1233`) with the band parameter, its default, and the statement that one freshness threshold was previously reused across callers whose natural timescales differ by 8x.
-- [ ] Extend `### Threshold Constants` (around line 1282) with `TASK_LOCK_LIVENESS_BAND_MIN`, its derivation from `TASK_LOCK_STALE_MIN`, and the 30 < 60 < 120 < 240 ordering — mirroring the existing "Deliberately NOT derived from `TASK_LOCK_REAP_MIN`" explanation's shape rather than inventing a second idiom.
-- [ ] Extend the `### Keyed on session_id, never on pid` paragraph (inside `### held-live`, around line 300) with the INVERSE hazard: the same shared ancestor pid that forbids pid-equality self-exclusion also makes a dead same-process session read as live, which is why the two raw-pid holder sites now resolve through the registry and why a `pid_source: ancestor-claude` holder with no registry entry is treated as not-live.
-- [ ] Rewrite `### Pid-Liveness Floor (Reap and Stale-Override)` (around line 60) to describe `holder_is_live`'s actual rules rather than the raw `kill -0` it replaces.
-- [ ] Correct the `## Reap Contract` section's "reachable ONLY via this explicit subcommand" claim (around line 533) to name the per-cycle orchestrate call site added in Phase 5, keeping the still-true "never called from acquire/heartbeat/release/check" clause.
-- [ ] Extend `### check <task_number>` (around line 251) with the stderr cross-task `NOTE:` line, stating explicitly that stdout and the exit-code table are unchanged.
-- [ ] Add the per-cycle reap call to `## Consumers (Six Distinct Wiring Paths)` (around line 1701), updating that section's own count in its heading.
+- [x] Extend the `### session_liveness(): the shared two-signal computation` section (around `context/patterns/task-lock.md:1233`) with the band parameter, its default, and the statement that one freshness threshold was previously reused across callers whose natural timescales differ by 8x. *(completed)*
+- [x] Extend `### Threshold Constants` (around line 1282) with `TASK_LOCK_LIVENESS_BAND_MIN`, its derivation from `TASK_LOCK_STALE_MIN`, and the 30 < 60 < 120 < 240 ordering — mirroring the existing "Deliberately NOT derived from `TASK_LOCK_REAP_MIN`" explanation's shape rather than inventing a second idiom. *(completed)*
+- [x] Extend the `### Keyed on session_id, never on pid` paragraph (inside `### held-live`, around line 300) with the INVERSE hazard: the same shared ancestor pid that forbids pid-equality self-exclusion also makes a dead same-process session read as live, which is why the two raw-pid holder sites now resolve through the registry and why a `pid_source: ancestor-claude` holder with no registry entry is treated as not-live. *(completed)*
+- [x] Rewrite `### Pid-Liveness Floor (Reap and Stale-Override)` (around line 60) to describe `holder_is_live`'s actual rules rather than the raw `kill -0` it replaces. *(completed)*
+- [x] Correct the `## Reap Contract` section's "reachable ONLY via this explicit subcommand" claim (around line 533) to name the per-cycle orchestrate call site added in Phase 5, keeping the still-true "never called from acquire/heartbeat/release/check" clause. *(completed)*
+- [x] Extend `### check <task_number>` (around line 251) with the stderr cross-task `NOTE:` line, stating explicitly that stdout and the exit-code table are unchanged. *(completed)*
+- [x] Add the per-cycle reap call to `## Consumers (Six Distinct Wiring Paths)` (around line 1701), updating that section's own count in its heading. *(completed: heading now "Seven Distinct Wiring Paths", new item 7; also fixed a stale quoted reference to the old heading text in the nearby residue note)*
 
 **Timing**: 1.5 hours
 

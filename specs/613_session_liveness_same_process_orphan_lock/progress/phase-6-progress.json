@@ -1,0 +1,59 @@
+{
+  "phase": 6,
+  "phase_name": "Document the Band, the New Call Site, and the Deliberate Threshold Split",
+  "started_at": "2026-11-28T07:20:00Z",
+  "last_updated": "2026-11-28T07:55:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Extend session_liveness() section with band parameter",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/context/patterns/task-lock.md"]
+    },
+    {
+      "id": 2,
+      "description": "Extend Threshold Constants with TASK_LOCK_LIVENESS_BAND_MIN",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/context/patterns/task-lock.md"]
+    },
+    {
+      "id": 3,
+      "description": "Extend the session_id-not-pid paragraph with the inverse hazard",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/context/patterns/task-lock.md"]
+    },
+    {
+      "id": 4,
+      "description": "Rewrite Pid-Liveness Floor to describe holder_is_live's actual rules",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/context/patterns/task-lock.md"]
+    },
+    {
+      "id": 5,
+      "description": "Correct the Reap Contract's call-site-exclusivity claim",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/context/patterns/task-lock.md"]
+    },
+    {
+      "id": 6,
+      "description": "Extend check's contract with the stderr NOTE: line",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/context/patterns/task-lock.md"]
+    },
+    {
+      "id": 7,
+      "description": "Add the per-cycle reap call to the Consumers wiring list, update heading count",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/context/patterns/task-lock.md"]
+    },
+    {
+      "id": 8,
+      "description": "Deploy and confirm index-entries.json line_count auto-repairs",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/index-entries.json"]
+    }
+  ],
+  "current_objective": 8,
+  "approaches_tried": [],
+  "handoff_count": 0
+}
