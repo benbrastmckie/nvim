@@ -631,7 +631,7 @@ alongside the diff read-through this tier prescribes.
 
 **Phase 5 Verification Notes**: Diff read-through confirms every changed hunk is prose inside STEP 4/5/6, no `bash` code block logic altered beyond the two new invocations added (STEP 5's per-slice `check --only <id>`, STEP 6's whole-series `check`). `check-task-references.sh` clean (0 occurrences); `check-record-versioning.sh` reports its one advisory finding at a pre-existing, untouched line ("A stale target"), not introduced by this phase. `verify-deploy.sh --skip-slow --only-gate 3,4`: gate 4 (task-reference lint) PASS; gate 3 (doc-lint) FAILs, but every one of its 5 findings is deployed-vs-source drift from Phases 1-4's own already-committed, not-yet-deployed edits (deploy-baseline-lib.sh, orchestrate-batch-gate.sh, suite-classification.data, suite-selection-map.data, test-deploy-baseline-lib.sh) -- `commands/slice.md` itself produces ZERO findings from this gate. This drift is expected and self-resolves at Phase 7's redeploy, per the dispatch's own Deploy Ordering section; it is not a defect this phase introduces. Every command path the new prose names fits `slice-greenness.sh`'s own documented usage line (`check [--only <id>] [--refresh] <document-path|->`); existence in the deployed tree is confirmed at Phase 7.
 
-### Phase 6: The Contract Document, the Declaration-Surface Amendments, and the Superseded-Tools Record [NOT STARTED]
+### Phase 6: The Contract Document, the Declaration-Surface Amendments, and the Superseded-Tools Record [COMPLETED]
 
 **Goal**: Give the facility a durable contract document, name it as a `verification_scope`
 consumer where that schema is documented, and record the decided fate of the consuming
@@ -639,7 +639,7 @@ repository's superseded tools in a durable record this task owns.
 
 **Tasks**:
 
-- [ ] Create `context/contracts/slice-greenness-check.md` documenting: the
+- [x] Create `context/contracts/slice-greenness-check.md` documenting: the
       memoization-over-distinct-commits model and why a single global baseline is wrong rather
       than merely more expensive; the three-way classification vocabulary and its checking order;
       the `[UNDECLARED-DEPENDENCY]` named finding class, its token-to-glob heuristic, and both
@@ -649,20 +649,20 @@ repository's superseded tools in a durable record this task owns.
       `verify-deploy.sh` default, with the false-green reasoning behind it; the durable cache's
       location, key, and command-string invalidation; and the worktree-teardown and bounded-timeout
       disciplines. Name no consuming-repository branch, slice, path, or tool name anywhere in it.
-- [ ] Reference the new contract from `context/standards/repo-level-declarations.md` and from
+- [x] Reference the new contract from `context/standards/repo-level-declarations.md` and from
       the `/slice` prose added in Phase 5, so the context orphan check has a live referrer.
-- [ ] Add the new file's entry to `index-entries.json` with schema-conformant fields (`path`,
+- [x] Add the new file's entry to `index-entries.json` with schema-conformant fields (`path`,
       `domain`, `subdomain`, `summary`, `line_count`, `keywords`, `topics`, `load_when`,
       `on_demand`), modelled on the existing `contracts/batch-gate-stage.md` entry, with
       `line_count` set to the file's actual length so the source index line-count accuracy rule
       has nothing to report.
-- [ ] Amend `context/standards/repo-level-declarations.md`: add `scripts/slice-greenness.sh` to
+- [x] Amend `context/standards/repo-level-declarations.md`: add `scripts/slice-greenness.sh` to
       the `verification_scope` consumer list, and extend the `closing_gate` bullet to record that
       this second consumer deliberately does NOT default to `verify-deploy.sh` on absence —
       naming the reason (that default verifies this agent system's own deploy tree, not a
       consuming project's code) so the asymmetry between the two consumers reads as a decision
       rather than an inconsistency.
-- [ ] Write `specs/724_slice_greenness_check_repo_agnostic/records/superseded-tools-disposition.md`
+- [x] Write `specs/724_slice_greenness_check_repo_agnostic/records/superseded-tools-disposition.md`
       as the durable carrier for the decided fate of the consuming repository's
       `integration/tools/build-pr-slices.sh` and `integration/tools/negctrl-pr-slices.sh`:
       **retire both** once the repo-agnostic facility ships and that repository's own deploy
@@ -672,7 +672,7 @@ repository's superseded tools in a durable record this task owns.
       so retirement costs nothing there) and the explicit note that this task edits nothing in
       that repository. Confirm at implementation time that the `records/` directory exists or
       create it; this record, not any machine-written orchestration sidecar, is the carrier.
-- [ ] Flag to the operator, in that same record, the consuming repository's CI bootstrap
+- [x] Flag to the operator, in that same record, the consuming repository's CI bootstrap
       condition as a reason to prioritize adopting the facility there — stated as the task
       record's own unverified carried evidence, not as a re-asserted measurement.
 
@@ -720,6 +720,9 @@ against the live manifest. Confirm at implementation time by re-reading
   branch, slice, or path names anywhere under `agent-system/**`.
 
 ---
+
+
+**Phase 6 Verification Notes**: `wc -l` on the new contract document (170) matches its declared `line_count` in `index-entries.json` exactly. `check-task-references.sh` over the whole `agent-system/extensions/core` tree: 0 occurrences. The whole-tree forbidden-names grep (`sf1|pr-series|build-pr-slices|negctrl`) surfaces exactly ONE hit, in a PRE-EXISTING, untouched test fixture (`test-verification-scope-lib.sh`, committed under an unrelated task) whose `sf1-v2` is a generic placeholder project name with no connection to this task's consuming repository -- confirmed via `git log`/`git status` showing zero changes to that file. The same grep scoped to every file this task actually touched (12 paths) returns nothing. `check-extension-docs.sh` found one genuine NEW finding this phase caused and fixed in the same phase: editing `repo-level-declarations.md` grew it from 568 to 591 lines without updating its own pre-existing `index-entries.json` line_count entry (Rule R) -- corrected. After that fix, `check-extension-docs.sh` shows zero findings attributable to this phase's own new/edited files; the remaining FAIL lines are the same Phases-1-4 deployed-vs-source drift already noted in Phases 2-5's own verification notes, expected and self-resolving at Phase 7. `manifest.json` confirmed to need no edit (`provides.context` enumerates directories, not files). `verify-touched.sh` over the four declared paths: 7 directly-selected suites plus the OWED free-cost-class fallback (triggered because the two new markdown files have no suite-by-class mapping) together totaled 101 passed, 0 failed, 0 NEW across the whole run.
 
 ### Phase 7: Redeploy, Reconcile Derived Surfaces, Close [NOT STARTED]
 

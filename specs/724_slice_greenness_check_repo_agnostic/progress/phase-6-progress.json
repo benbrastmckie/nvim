@@ -1,0 +1,18 @@
+{
+  "phase": 6,
+  "phase_name": "The Contract Document, the Declaration-Surface Amendments, and the Superseded-Tools Record",
+  "started_at": "2026-11-28T17:15:00Z",
+  "last_updated": "2026-11-28T17:45:00Z",
+  "objectives": [
+    {"id": 1, "description": "Create context/contracts/slice-greenness-check.md", "status": "done", "files_touched": ["agent-system/extensions/core/context/contracts/slice-greenness-check.md"]},
+    {"id": 2, "description": "Reference contract from repo-level-declarations.md and /slice prose (already done in Phase 5 reverse-reference; add forward reference too)", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/repo-level-declarations.md"]},
+    {"id": 3, "description": "Add index-entries.json entry with accurate line_count", "status": "done", "files_touched": ["agent-system/extensions/core/index-entries.json"]},
+    {"id": 4, "description": "Amend repo-level-declarations.md consumer list and closing_gate bullet", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/repo-level-declarations.md"]},
+    {"id": 5, "description": "Write superseded-tools-disposition.md (retire both, with reasoning)", "status": "done", "files_touched": ["specs/724_slice_greenness_check_repo_agnostic/records/superseded-tools-disposition.md"]},
+    {"id": 6, "description": "Flag the CI bootstrap condition in the same record", "status": "done", "files_touched": ["specs/724_slice_greenness_check_repo_agnostic/records/superseded-tools-disposition.md"]}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

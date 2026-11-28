@@ -167,8 +167,10 @@ One object, one key, read by `scripts/lib/verification-scope-lib.sh`
 `verification_scope_resolver_command` / `verification_scope_resolver_compose` /
 `verification_scope_closing_gate` / `verification_scope_project_gates`) and consumed by
 `scripts/verify-touched.sh`, `scripts/lib/suite-resolver-lib.sh`, `scripts/validate-artifact.sh`,
-`scripts/report-suite-coverage.sh`, `scripts/orchestrate-batch-gate.sh`, and
-`scripts/orchestrate-build-dispatch.sh`.
+`scripts/report-suite-coverage.sh`, `scripts/orchestrate-batch-gate.sh`,
+`scripts/orchestrate-build-dispatch.sh`, and `scripts/slice-greenness.sh` (the second
+`closing_gate` consumer — see that bullet's own note on the two consumers' deliberately
+different absence behavior).
 
 - `tree_roots` (array of strings, optional) — the repository tree(s) a touched-path scoped run
   covers (a consumer repository running a copied `.claude/` tree under several deploy roots, or
@@ -201,7 +203,11 @@ One object, one key, read by `scripts/lib/verification-scope-lib.sh`
   Capture/Confirm/Attribute pipeline consume either source unmodified. See "Decisions Settled"
   below for the field's own resolution, including the one deliberate loud-failure exception to
   this surface's fail-open posture (a declared-but-unusable command never reads as a clean,
-  empty result).
+  empty result). **Second consumer, second absence behavior**: `scripts/slice-greenness.sh`'s
+  own per-slice greenness check also reads this field, but deliberately does NOT fall back to
+  `verify-deploy.sh` on absence the way Move 4's batch gate stage does — see the
+  `closing_gate` bullet under "Decisions Settled" for why the two consumers' absence behavior is
+  a decision, not an inconsistency.
 - `project_gates` (array of objects, optional) — the consumer repository's OWN declared
   project-specific gates (a Lean build, a typst sync check, a module-invariant lint -- anything
   outside the deploy tree's own shell suites), resolved as a third narrowing form by the composed
@@ -279,6 +285,23 @@ actually needed it, rather than leaving the reservation's own eventual resolutio
   `orchestrate-batch-gate.sh`'s `_bg_closing_gate_snapshot`, rather than read as a clean, empty
   result — silently treating an unusable command as "nothing found" would be worse than a loud,
   attributed failure a human can act on.
+
+  **A second, later consumer with the OPPOSITE absence behavior, by design.**
+  `scripts/slice-greenness.sh`'s per-slice greenness facility
+  (`context/contracts/slice-greenness-check.md`) also reads `closing_gate`
+  (`verification_scope_closing_gate`), via its own `deploy_baseline_command_snapshot` primitive
+  in `scripts/lib/deploy-baseline-lib.sh` rather than `orchestrate-batch-gate.sh`'s private
+  `_bg_closing_gate_snapshot` (the two are a deliberate independent-copy pair; see that
+  library's own header). On absence this consumer does **NOT** default to `verify-deploy.sh` —
+  it prints an explicit, named, reserved-exit-code skipped report instead. The two consumers'
+  defaults diverge because they verify different things: Move 4's batch gate stage verifies
+  THIS AGENT SYSTEM'S OWN deploy tree, which is always present, so defaulting to
+  `verify-deploy.sh` on absence is still a meaningful check; `slice-greenness.sh` verifies A
+  CONSUMING REPOSITORY'S OWN project code, which `verify-deploy.sh` says nothing about —
+  defaulting to it there would be a false green, reading as "this slice is clean" when in fact
+  no check ran at all. Same field, same reader function, two correct and opposite defaults,
+  because the two callers' own absence-fallback semantics differ, not because either one is
+  wrong.
 - **`project_gates`**: resolved, following the `closing_gate` precedent on the same object. The
   project-sources narrowing record (this one) is this field's consumer: the composed
   `## Batch Gate Deferral` directive (`scripts/orchestrate-build-dispatch.sh`) resolves it via

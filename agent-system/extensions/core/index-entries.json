@@ -3970,7 +3970,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Repo-level hand-authored sibling keys in .claude-extensions.json: the derived_artifact_probes declaration, its fail-open guarantee, bounded execution, and why this is the first blocking staleness gate",
-      "line_count": 568,
+      "line_count": 591,
       "keywords": [
         "derived-artifact-probes",
         "staleness",
@@ -4186,6 +4186,31 @@
       ],
       "topics": [
         "git-workflow"
+      ],
+      "load_when": {
+        "agents": [],
+        "task_types": []
+      },
+      "on_demand": true
+    },
+    {
+      "path": "contracts/slice-greenness-check.md",
+      "domain": "core",
+      "subdomain": "contracts",
+      "summary": "Repo-agnostic per-slice greenness facility: memoization-over-distinct-commits model and why a single global baseline is wrong rather than merely more expensive, the three-way classification (baseline/new-regression/undeclared-dependency) and its checking order, the undeclared-dependency glob-match heuristic and both of its failure directions, the reported-only depends_on resolution, the skipped-no-command posture as a deliberate divergence from the batch gate stage's verify-deploy.sh default, the durable cache's location/key/command-string invalidation, and the worktree-teardown and bounded-timeout disciplines",
+      "line_count": 170,
+      "keywords": [
+        "slice-greenness",
+        "closing_gate",
+        "undeclared-dependency",
+        "memoization",
+        "ephemeral-worktree",
+        "three-way-classification"
+      ],
+      "topics": [
+        "contracts",
+        "slice",
+        "verification"
       ],
       "load_when": {
         "agents": [],
