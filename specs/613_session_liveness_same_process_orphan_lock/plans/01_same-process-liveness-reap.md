@@ -276,19 +276,19 @@ because none of them passes it yet.
 
 ---
 
-### Phase 3: Route the Two Raw-Pid Holder Sites Through the Banded Verdict [NOT STARTED]
+### Phase 3: Route the Two Raw-Pid Holder Sites Through the Banded Verdict [COMPLETED]
 
 **Goal**: `cmd_acquire`'s own-task stale-override and `cmd_reap`'s pid-liveness floor stop keying
 on a raw `kill -0` against a possibly-shared ancestor pid, and instead consult the banded
 `session_liveness()` verdict for the holder's recorded `session_id`.
 
 **Tasks**:
-- [ ] Add one shared helper, `holder_is_live <lock_dir>`, returning success only when the holder is demonstrably live under the new rules: resolve `session_id` and `pid_source` from `holder.json`; if a registry entry exists for that `session_id`, use `session_liveness "$entry" "$TASK_LOCK_LIVENESS_BAND_MIN"` and treat only `pid-alive` as live; if no entry exists, fall through to live-only-when `pid_source` is NOT `ancestor-claude` AND the raw `kill -0` succeeds. One helper, two call sites — never two transcriptions.
-- [ ] Replace `cmd_acquire`'s stale-override pid check (`scripts/task-lock.sh:1171`) with `holder_is_live`, keeping the ABORT message's existing field set and adding the reason that produced the verdict so the refusal stays diagnosable.
-- [ ] Replace `cmd_reap`'s pid floor (`scripts/task-lock.sh:1474`) with `holder_is_live`, keeping the `SKIP:` line's existing field set and extending it the same way.
-- [ ] Leave the missing/unparseable-`holder.json` fallback branch (`scripts/task-lock.sh:1448-1464`) strictly untouched: it never populates `holder_pid` or `session_id`, and its mtime-only reap decision must stay byte-identical.
-- [ ] Add cases to `scripts/test-task-lock-reap.sh`: (a) a `pid_source: ancestor-claude` holder with a 90-minute-stale registry entry and a live `$$` pid IS reaped; (b) the same holder with a 45-minute-stale entry is SKIPped; (c) a `pid_source: self` holder with NO registry entry and a live pid is still SKIPped; (d) the corrupt-`holder.json` fallback's verdict is unchanged.
-- [ ] Add the matching override cases to `scripts/tests/test-task-lock-liveness.sh` for `cmd_acquire`'s stale-override branch.
+- [x] Add one shared helper, `holder_is_live <lock_dir>`, returning success only when the holder is demonstrably live under the new rules: resolve `session_id` and `pid_source` from `holder.json`; if a registry entry exists for that `session_id`, use `session_liveness "$entry" "$TASK_LOCK_LIVENESS_BAND_MIN"` and treat only `pid-alive` as live; if no entry exists, fall through to live-only-when `pid_source` is NOT `ancestor-claude` AND the raw `kill -0` succeeds. One helper, two call sites — never two transcriptions. *(completed: also prints a reason token on stdout for the caller's own ABORT/SKIP message)*
+- [x] Replace `cmd_acquire`'s stale-override pid check (`scripts/task-lock.sh:1171`) with `holder_is_live`, keeping the ABORT message's existing field set and adding the reason that produced the verdict so the refusal stays diagnosable. *(completed)*
+- [x] Replace `cmd_reap`'s pid floor (`scripts/task-lock.sh:1474`) with `holder_is_live`, keeping the `SKIP:` line's existing field set and extending it the same way. *(completed)*
+- [x] Leave the missing/unparseable-`holder.json` fallback branch (`scripts/task-lock.sh:1448-1464`) strictly untouched: it never populates `holder_pid` or `session_id`, and its mtime-only reap decision must stay byte-identical. *(completed: verified by Case J re-asserting Case E's own verdicts)*
+- [x] Add cases to `scripts/test-task-lock-reap.sh`: (a) a `pid_source: ancestor-claude` holder with a 90-minute-stale registry entry and a live `$$` pid IS reaped; (b) the same holder with a 45-minute-stale entry is SKIPped; (c) a `pid_source: self` holder with NO registry entry and a live pid is still SKIPped; (d) the corrupt-`holder.json` fallback's verdict is unchanged. *(completed: Cases G/H/I/J)*
+- [x] Add the matching override cases to `scripts/tests/test-task-lock-liveness.sh` for `cmd_acquire`'s stale-override branch. *(completed: Cases 12/13/14)*
 
 **Timing**: 1.5 hours
 

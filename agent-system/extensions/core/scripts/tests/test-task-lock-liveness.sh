@@ -69,18 +69,30 @@ iso_at() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
 minutes_ago_iso() { iso_at "$(( $(now_epoch) - ($1 * 60) ))"; }
 
 write_holder_fixture() {
-  # write_holder_fixture <lock_dir> <task_number> <session_id> <heartbeat_minutes_ago>
-  local lock_dir="$1" task_number="$2" session_id="$3" mins_ago="$4"
-  local ts
+  # write_holder_fixture <lock_dir> <task_number> <session_id> <heartbeat_minutes_ago> [pid] [pid_source]
+  # pid/pid_source are optional (default empty -> jq null, same as a pre-pid-field legacy
+  # holder.json) -- added for Phase 3's holder_is_live() own-task stale-override cases, which
+  # need a holder-recorded pid_source to exercise the no-registry-entry fallback branch; every
+  # pre-existing call site passing only 4 args is unaffected (null pid/pid_source, exactly as
+  # before this parameter existed).
+  local lock_dir="$1" task_number="$2" session_id="$3" mins_ago="$4" pid="${5:-}" pid_source="${6:-}"
+  local ts pid_json
   ts=$(minutes_ago_iso "$mins_ago")
   mkdir -p "$lock_dir"
+  if [[ "$pid" =~ ^[0-9]+$ ]]; then
+    pid_json="$pid"
+  else
+    pid_json="null"
+  fi
   jq -n \
     --arg session_id "$session_id" \
     --argjson task_number "$task_number" \
     --arg operation "implement" \
     --arg ts "$ts" \
     --arg command "/revise $task_number" \
-    '{session_id: $session_id, task_number: $task_number, operation: $operation, acquired_at: $ts, heartbeat_at: $ts, command: $command}' \
+    --argjson pid "$pid_json" \
+    --arg pid_source "$pid_source" \
+    '{session_id: $session_id, task_number: $task_number, operation: $operation, acquired_at: $ts, heartbeat_at: $ts, command: $command, pid: $pid, pid_source: $pid_source}' \
     > "$lock_dir/holder.json"
 }
 
@@ -406,6 +418,76 @@ if [ "$rc11b" -eq 1 ] && [[ "$acquire_out11b" == *"ABORT:"* ]] && [[ "$acquire_o
   common_test_pass "(11b) a 45min-stale same-pid foreign session still ABORTs the overlap escalation (inside the tight band)"
 else
   common_test_fail "(11b) expected ABORT/exit 1 with liveness_reason=pid-alive, got exit=$rc11b out=[$acquire_out11b]"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
+# Case 12: cmd_acquire's OWN-TASK stale-override branch (re-acquiring the SAME task number,
+# distinct from Cases 6-11's cross-task overlap pass) via holder_is_live(): an ancestor-claude
+# holder with a 90min-stale registry entry (outside the 60min band) is now overridable --
+# WARN-and-proceed, exit 0 -- where a raw kill -0 on the shared ancestor pid would have ABORTed
+# forever.
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 12: own-task stale-override, ancestor-claude, 90min registry -> override, exit 0 ==="
+jq '.active_projects += [{"project_number": 830, "project_name": "own_task_override_case", "status": "implementing", "task_type": "general"}]' \
+  "$TMPROOT/specs/state.json" > "$TMPROOT/specs/state.json.tmp" && mv "$TMPROOT/specs/state.json.tmp" "$TMPROOT/specs/state.json"
+LOCK_DIR_12="$TMPROOT/specs/830_own_task_override_case/.lock"
+write_holder_fixture "$LOCK_DIR_12" 830 "sess_case12_holder" 90 "$OWN_PID" "ancestor-claude"
+write_session_fixture "$SESSIONS_DIR" "sess_case12_holder" "$OWN_PID" "[830]" "[]" 90
+
+acquire_out12=$("$TL" acquire 830 implement "sess_case12_acquirer" "/revise 830" 2>&1); rc12=$?
+if [ "$rc12" -eq 0 ]; then
+  common_test_pass "(12a) own-task re-acquire overrides (exit 0) a 90min-stale ancestor-claude holder"
+else
+  common_test_fail "(12a) expected exit 0 (override), got $rc12: $acquire_out12"
+fi
+if [[ "$acquire_out12" == *"WARN:"* ]] && [[ "$acquire_out12" != *"demonstrably live"* ]]; then
+  common_test_pass "(12b) override message is the plain WARN text, no demonstrably-live refusal"
+else
+  common_test_fail "(12b) expected plain WARN text, got: $acquire_out12"
+fi
+new_holder_session12=$(jq -r '.session_id' "$LOCK_DIR_12/holder.json" 2>/dev/null)
+if [ "$new_holder_session12" = "sess_case12_acquirer" ]; then
+  common_test_pass "(12c) the lock was actually transferred to the new acquiring session"
+else
+  common_test_fail "(12c) expected holder.json session_id=sess_case12_acquirer, got $new_holder_session12"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
+# Case 13 (mirror of 12): the SAME ancestor-claude fixture at 45 minutes (inside the 60min band)
+# still ABORTs -- the fix does not strip protection from a recently-heartbeating session.
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 13: own-task stale-override mirror, ancestor-claude, 45min registry -> ABORT, exit 1 ==="
+jq '.active_projects += [{"project_number": 831, "project_name": "own_task_override_mirror", "status": "implementing", "task_type": "general"}]' \
+  "$TMPROOT/specs/state.json" > "$TMPROOT/specs/state.json.tmp" && mv "$TMPROOT/specs/state.json.tmp" "$TMPROOT/specs/state.json"
+LOCK_DIR_13="$TMPROOT/specs/831_own_task_override_mirror/.lock"
+write_holder_fixture "$LOCK_DIR_13" 831 "sess_case13_holder" 45 "$OWN_PID" "ancestor-claude"
+write_session_fixture "$SESSIONS_DIR" "sess_case13_holder" "$OWN_PID" "[831]" "[]" 45
+
+acquire_out13=$("$TL" acquire 831 implement "sess_case13_acquirer" "/revise 831" 2>&1); rc13=$?
+if [ "$rc13" -eq 1 ] && [[ "$acquire_out13" == *"ABORT:"* ]] && [[ "$acquire_out13" == *"demonstrably live"* ]]; then
+  common_test_pass "(13) a 45min-stale ancestor-claude holder still ABORTs the own-task override (inside the tight band)"
+else
+  common_test_fail "(13) expected ABORT/exit 1 naming demonstrably live, got exit=$rc13 out=[$acquire_out13]"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
+# Case 14: pid_source=self (a GENUINELY 1:1 pid, not a shared ancestor), NO registry entry at
+# all, live pid -- must still ABORT. Proves holder_is_live()'s no-registry-entry fallback
+# retains today's protection for a holder whose pid actually discriminates.
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 14: own-task stale-override, pid_source=self, no registry entry -> ABORT, exit 1 ==="
+jq '.active_projects += [{"project_number": 832, "project_name": "own_task_self_pid_case", "status": "implementing", "task_type": "general"}]' \
+  "$TMPROOT/specs/state.json" > "$TMPROOT/specs/state.json.tmp" && mv "$TMPROOT/specs/state.json.tmp" "$TMPROOT/specs/state.json"
+LOCK_DIR_14="$TMPROOT/specs/832_own_task_self_pid_case/.lock"
+write_holder_fixture "$LOCK_DIR_14" 832 "sess_case14_holder" 90 "$OWN_PID" "self"
+# Deliberately no specs/.sessions/sess_case14_holder.json -- exercises the no-registry-entry
+# fallback branch.
+
+acquire_out14=$("$TL" acquire 832 implement "sess_case14_acquirer" "/revise 832" 2>&1); rc14=$?
+if [ "$rc14" -eq 1 ] && [[ "$acquire_out14" == *"ABORT:"* ]] && [[ "$acquire_out14" == *"demonstrably live"* ]]; then
+  common_test_pass "(14) a pid_source=self holder with no registry entry and a live pid still ABORTs"
+else
+  common_test_fail "(14) expected ABORT/exit 1 naming demonstrably live, got exit=$rc14 out=[$acquire_out14]"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════

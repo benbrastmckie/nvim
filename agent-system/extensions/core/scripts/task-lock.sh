@@ -1022,6 +1022,77 @@ TASK_LOCK_RETRY_BUDGET_MS="${TASK_LOCK_RETRY_BUDGET_MS:-15000}"
 TASK_LOCK_RETRY_POLL_MS="${TASK_LOCK_RETRY_POLL_MS:-500}"
 
 # =====================================================================
+# holder_is_live <lock_dir>
+# =====================================================================
+# Shared pid-liveness decision for a task lock's own recorded holder, consumed by BOTH
+# cmd_acquire's stale-override and cmd_reap's pid floor -- one helper, never two
+# transcriptions of the same rule. Replaces a raw `kill -0 $holder_pid` at each site, which is
+# UNSOUND for a `pid_source: ancestor-claude` holder: that pid is the shared host `claude`
+# process, not the holder's own dispatch, so it reads as alive for as long as the ANCESTOR
+# process runs regardless of whether the holder's own command finished long ago -- the
+# same-process orphaned-lock defect this task exists to close (see
+# TASK_LOCK_LIVENESS_BAND_MIN's own comment).
+#
+# Decision, in order:
+#   1. Resolve `session_id` and `pid_source` from $lock_dir/holder.json.
+#   2. If a session-registry entry exists for that session_id, the registry's OWN heartbeat is
+#      authoritative: call `session_liveness` on it with `TASK_LOCK_LIVENESS_BAND_MIN` and treat
+#      ONLY `pid-alive` as live. A `pid_source: ancestor-claude` holder whose own dispatch ended
+#      is exactly the case this resolves correctly where a raw `kill -0` could not -- the
+#      registry entry's heartbeat (refreshed per-session, not per-process) is what actually went
+#      stale, independent of the shared ancestor pid.
+#   3. If no registry entry exists at all, fall through to the pre-existing raw-pid floor, but
+#      GATED on `pid_source`: live only when `pid_source` is NOT `ancestor-claude` (a pid that
+#      genuinely is 1:1 with its own process -- `self`/`ppid`/`explicit`) AND the raw `kill -0`
+#      succeeds. An `ancestor-claude` holder with no registry entry is therefore never rescued by
+#      the raw pid alone -- it has no discriminating signal left, so it is NOT live.
+#
+# Prints one reason token on stdout (for the caller's own ABORT/SKIP message) and returns 0
+# (live) or 1 (not live). Reason tokens:
+#   registry:<liveness_reason>  - a registry entry existed; <liveness_reason> is whatever
+#                                 session_liveness() returned (pid-alive is the only live one).
+#   no-entry-raw-pid-alive      - no registry entry, pid_source is NOT ancestor-claude, and the
+#                                 raw pid is confirmably alive (live).
+#   no-entry-ancestor-pid       - no registry entry and pid_source IS ancestor-claude: the pid
+#                                 cannot discriminate this holder from any sibling session in the
+#                                 same process, so it is never treated as live on pid alone.
+#   no-entry-pid-dead-or-unresolvable - no registry entry, and either the pid is dead or the
+#                                 pid field is empty/non-numeric.
+# Never mutates anything.
+holder_is_live() {
+  local lock_dir="$1"
+  local holder_session holder_pid_source holder_pid
+
+  holder_session=$(read_holder_field "$lock_dir" "session_id")
+  holder_pid_source=$(read_holder_field "$lock_dir" "pid_source")
+  holder_pid=$(read_holder_field "$lock_dir" "pid")
+
+  if [ -n "$holder_session" ]; then
+    local entry_file
+    entry_file="$(session_registry_dir "false")/${holder_session}.json"
+    if [ -f "$entry_file" ]; then
+      local liveness_out liveness_reason
+      liveness_out=$(session_liveness "$entry_file" "$TASK_LOCK_LIVENESS_BAND_MIN")
+      liveness_reason="${liveness_out#* }"
+      echo "registry:${liveness_reason}"
+      [ "$liveness_reason" = "pid-alive" ] && return 0 || return 1
+    fi
+  fi
+
+  # No registry entry: fall through to the raw-pid floor, gated on pid_source.
+  if [ "$holder_pid_source" = "ancestor-claude" ]; then
+    echo "no-entry-ancestor-pid"
+    return 1
+  fi
+  if [[ "$holder_pid" =~ ^[0-9]+$ ]] && kill -0 "$holder_pid" 2>/dev/null; then
+    echo "no-entry-raw-pid-alive"
+    return 0
+  fi
+  echo "no-entry-pid-dead-or-unresolvable"
+  return 1
+}
+
+# =====================================================================
 # acquire <task_number> <operation> <session_id> [command]
 # =====================================================================
 cmd_acquire() {
@@ -1179,16 +1250,19 @@ session_contention($cscope; $cnum; $own_sid; $all; $sessions)' 2>/dev/null) || t
     return 1
   fi
 
-  # Stale-by-timestamp, but pid-liveness floor: refuse to override a lock whose recorded holder
-  # pid is confirmably still alive, mirroring cmd_reap's own refusal above. A live holder pid
-  # under a stale heartbeat most likely means the holder process is wedged (or its heartbeat
-  # mechanism is broken) rather than gone -- an automatic override here would let a second
-  # session silently steal a lock a live process still holds. A legacy holder with no pid field,
-  # or an unresolvable/non-numeric pid, keeps today's override-and-warn behavior unchanged.
-  local holder_pid
-  holder_pid=$(read_holder_field "$lock_dir" "pid")
-  if [[ "$holder_pid" =~ ^[0-9]+$ ]] && kill -0 "$holder_pid" 2>/dev/null; then
-    echo "ABORT: Task $task_number's lock (session $holder_session, heartbeat ${age} min ago) is stale (> ${TASK_LOCK_STALE_MIN} min threshold), but its recorded holder pid $holder_pid is still alive; refusing to override automatically." >&2
+  # Stale-by-timestamp, but pid-liveness floor: refuse to override a lock whose holder is
+  # demonstrably live per holder_is_live() (session_id-keyed, banded registry verdict when a
+  # registry entry exists; pid_source-gated raw pid otherwise -- never a bare `kill -0` against
+  # a possibly-shared ancestor pid, which could never distinguish a dead same-process dispatch
+  # from a live one). A live holder under a stale heartbeat most likely means the holder process
+  # is wedged (or its heartbeat mechanism is broken) rather than gone -- an automatic override
+  # here would let a second session silently steal a lock a live process still holds. A holder
+  # found not-live here (including a dead/corrupt registry entry, or no entry at all with a
+  # non-discriminating ancestor-claude pid) falls through to today's override-and-warn behavior.
+  local holder_live_reason="" holder_live_rc=0
+  holder_live_reason=$(holder_is_live "$lock_dir") || holder_live_rc=$?
+  if [ "$holder_live_rc" -eq 0 ]; then
+    echo "ABORT: Task $task_number's lock (session $holder_session, heartbeat ${age} min ago) is stale (> ${TASK_LOCK_STALE_MIN} min threshold), but its holder is demonstrably live (${holder_live_reason}); refusing to override automatically." >&2
     echo "  Investigate the live process before overriding manually: rm -rf \"$lock_dir\"" >&2
     return 1
   fi
@@ -1484,14 +1558,22 @@ cmd_reap() {
 
     if [ "$age" -gt "$TASK_LOCK_REAP_MIN" ]; then
       # Pid-liveness floor, mirroring the session-registry side's dead-pid check: a lock whose
-      # recorded holder pid is confirmably still alive is never reaped on timestamp age alone,
-      # in EITHER --dry-run or real mode -- this is a refusal to act on a bad timestamp, not a
-      # cosmetic dry-run distinction. A holder with no pid field (legacy holder.json, or the
-      # missing/unparseable-holder.json fallback branch above, which never populates holder_pid)
-      # or an unresolvable/non-numeric pid falls through unchanged to today's timestamp-only
-      # reap behavior below.
-      if [[ "$holder_pid" =~ ^[0-9]+$ ]] && kill -0 "$holder_pid" 2>/dev/null; then
-        echo "SKIP: $lock_dir task=$task_number session=$session_id operation=$operation age_min=$age never_heartbeated=$never_hb (holder pid $holder_pid is alive; refusing to reap a live process's lock)"
+      # holder is demonstrably live per holder_is_live() (session_id-keyed, banded registry
+      # verdict when a registry entry exists; pid_source-gated raw pid otherwise -- see that
+      # helper's own header) is never reaped on timestamp age alone, in EITHER --dry-run or real
+      # mode -- this is a refusal to act on a bad timestamp, not a cosmetic dry-run distinction.
+      # The missing/unparseable-holder.json fallback branch above (strictly untouched by this
+      # change, per the plan's Decision) reads its own holder.json directly via
+      # read_holder_field, which degrades to empty for a missing/unparseable file -- so
+      # holder_is_live() deterministically falls through to its no-registry-entry,
+      # empty-pid-field branch and returns not-live every time, byte-identical to the
+      # pre-existing `[[ "$holder_pid" =~ ^[0-9]+$ ]]` check (also always false there, since
+      # holder_pid is never populated in that branch). The fallback's mtime-only reap decision
+      # is therefore unchanged.
+      local holder_live_reason="" holder_live_rc=0
+      holder_live_reason=$(holder_is_live "$lock_dir") || holder_live_rc=$?
+      if [ "$holder_live_rc" -eq 0 ]; then
+        echo "SKIP: $lock_dir task=$task_number session=$session_id operation=$operation age_min=$age never_heartbeated=$never_hb (holder is demonstrably live: ${holder_live_reason}; refusing to reap a live process's lock)"
         continue
       fi
       reaped_count=$(( reaped_count + 1 ))

@@ -101,6 +101,45 @@ write_corrupt_holder_fixture() {
   touch -d "@$epoch" "$lock_dir"
 }
 
+write_holder_fixture_pid() {
+  # write_holder_fixture_pid <lock_dir> <task_number> <session_id> <heartbeat_minutes_ago> <pid> <pid_source>
+  # holder_is_live() cases (Phase 3 of the same-process-liveness-reap fix) need a holder.json
+  # carrying pid/pid_source, unlike write_holder_fixture above (which this suite's pre-existing
+  # cases A-F rely on staying null/absent -- never changed here).
+  local lock_dir="$1" task_number="$2" session_id="$3" mins_ago="$4" pid="$5" pid_source="$6"
+  local ts
+  ts=$(minutes_ago_iso "$mins_ago")
+  mkdir -p "$lock_dir"
+  jq -n \
+    --arg session_id "$session_id" \
+    --argjson task_number "$task_number" \
+    --arg operation "implement" \
+    --arg ts "$ts" \
+    --arg command "/revise $task_number" \
+    --argjson pid "$pid" \
+    --arg pid_source "$pid_source" \
+    '{session_id: $session_id, task_number: $task_number, operation: $operation, acquired_at: $ts, heartbeat_at: $ts, command: $command, pid: $pid, pid_source: $pid_source}' \
+    > "$lock_dir/holder.json"
+}
+
+write_session_fixture() {
+  # write_session_fixture <sessions_dir> <session_id> <pid> <heartbeat_minutes_ago>
+  local sessions_dir="$1" session_id="$2" pid="$3" mins_ago="$4"
+  local ts
+  ts=$(minutes_ago_iso "$mins_ago")
+  mkdir -p "$sessions_dir"
+  jq -n \
+    --arg session_id "$session_id" \
+    --argjson pid "$pid" \
+    --arg pid_source "ancestor-claude" \
+    --arg command "/test $session_id" \
+    --argjson task_numbers "[]" \
+    --argjson file_scope "[]" \
+    --arg ts "$ts" \
+    '{session_id: $session_id, pid: $pid, pid_source: $pid_source, command: $command, task_numbers: $task_numbers, file_scope: $file_scope, started_at: $ts, heartbeat_at: $ts}' \
+    > "$sessions_dir/${session_id}.json"
+}
+
 # --- Fixture state.json ---
 cat > "$TMPROOT/specs/state.json" << 'EOF'
 {
@@ -111,7 +150,10 @@ cat > "$TMPROOT/specs/state.json" << 'EOF'
     {"project_number": 604, "project_name": "corrupt_fresh", "status": "implementing", "task_type": "general"},
     {"project_number": 605, "project_name": "corrupt_stale", "status": "implementing", "task_type": "general"},
     {"project_number": 606, "project_name": "foreign_stale", "status": "implementing", "task_type": "general", "file_scope": ["specs/coordination"]},
-    {"project_number": 607, "project_name": "acquire_probe", "status": "implementing", "task_type": "general", "file_scope": ["specs/coordination/topic.md"]}
+    {"project_number": 607, "project_name": "acquire_probe", "status": "implementing", "task_type": "general", "file_scope": ["specs/coordination/topic.md"]},
+    {"project_number": 608, "project_name": "ancestor_claude_reapable", "status": "implementing", "task_type": "general"},
+    {"project_number": 609, "project_name": "ancestor_claude_protected", "status": "implementing", "task_type": "general"},
+    {"project_number": 610, "project_name": "self_pid_no_entry", "status": "implementing", "task_type": "general"}
   ]
 }
 EOF
@@ -133,6 +175,32 @@ write_corrupt_holder_fixture "$CORRUPT_FRESH_DIR" 5
 write_corrupt_holder_fixture "$CORRUPT_STALE_DIR" 300
 write_holder_fixture "$FOREIGN_STALE_DIR" 606 "sess_fixture_606" 200
 
+# --- Phase 3 holder_is_live() fixtures: lock heartbeat age (150min) is ALWAYS > TASK_LOCK_REAP_MIN
+# (120, default) -- that is a precondition for cmd_reap to reach the pid-liveness floor at all.
+# The registry entry's own age is the variable under test here, mirroring
+# test-task-lock-liveness.sh's Case 12/13 pattern.
+SESSIONS_DIR="$TMPROOT/specs/.sessions"
+ANCESTOR_REAPABLE_DIR="$TMPROOT/specs/608_ancestor_claude_reapable/.lock"
+ANCESTOR_PROTECTED_DIR="$TMPROOT/specs/609_ancestor_claude_protected/.lock"
+SELF_PID_NO_ENTRY_DIR="$TMPROOT/specs/610_self_pid_no_entry/.lock"
+
+# (a) pid_source=ancestor-claude, registry entry 90min-stale (outside the 60min
+# TASK_LOCK_LIVENESS_BAND_MIN, inside the 240min registry default) -- IS reaped. Before this
+# fix, a raw `kill -0 "$$"` would have skipped this lock forever.
+write_holder_fixture_pid "$ANCESTOR_REAPABLE_DIR" 608 "sess_reap_case_a" 150 "$$" "ancestor-claude"
+write_session_fixture "$SESSIONS_DIR" "sess_reap_case_a" "$$" 90
+
+# (b) mirror: same pid_source=ancestor-claude holder, registry entry 45min-stale (inside the
+# 60min band) -- NOT reaped (SKIP).
+write_holder_fixture_pid "$ANCESTOR_PROTECTED_DIR" 609 "sess_reap_case_b" 150 "$$" "ancestor-claude"
+write_session_fixture "$SESSIONS_DIR" "sess_reap_case_b" "$$" 45
+
+# (c) pid_source=self (a genuinely 1:1 pid), NO registry entry at all, live pid -- still SKIPped.
+# Proves the no-registry-entry fallback keeps today's protection for a pid that actually
+# discriminates.
+write_holder_fixture_pid "$SELF_PID_NO_ENTRY_DIR" 610 "sess_reap_case_c" 150 "$$" "self"
+# Deliberately no specs/.sessions/sess_reap_case_c.json.
+
 info "Fixture built at $TMPROOT"
 
 # =====================================================================
@@ -143,7 +211,8 @@ dry_run_exit=$?
 
 c_ok=true
 [ "$dry_run_exit" -eq 0 ] || { c_ok=false; info "dry-run exit code was $dry_run_exit, expected 0"; }
-for d in "$FRESH_DIR" "$STALE_DIR" "$ARCHIVE_DIR" "$CORRUPT_FRESH_DIR" "$CORRUPT_STALE_DIR" "$FOREIGN_STALE_DIR"; do
+for d in "$FRESH_DIR" "$STALE_DIR" "$ARCHIVE_DIR" "$CORRUPT_FRESH_DIR" "$CORRUPT_STALE_DIR" "$FOREIGN_STALE_DIR" \
+         "$ANCESTOR_REAPABLE_DIR" "$ANCESTOR_PROTECTED_DIR" "$SELF_PID_NO_ENTRY_DIR"; do
   [ -d "$d" ] || { c_ok=false; info "dry-run removed $d"; }
 done
 echo "$dry_run_out" | grep -qF "602_stale_lock" || { c_ok=false; info "dry-run output missing 602_stale_lock"; }
@@ -222,6 +291,60 @@ if [ "$f_ok" = true ]; then
   pass "F: depth-3 specs/archive/{N}_{slug}/.lock is found and reaped (proves -maxdepth 3, not 2)"
 else
   fail "F: archive depth-3 case failed (see INFO lines above) -- reaper may have reinherited find_held_locks()'s -maxdepth 2"
+fi
+
+# --- Case G: pid_source=ancestor-claude, registry entry 90min-stale (outside the 60min band) --
+# IS reaped via holder_is_live(). Before this fix, a raw kill -0 on the shared ancestor pid would
+# have SKIPped this lock forever.
+g_ok=true
+[ -d "$ANCESTOR_REAPABLE_DIR" ] && { g_ok=false; info "608_ancestor_claude_reapable was NOT reaped"; }
+echo "$live_out" | grep -E "reaped:.*task=608" >/dev/null || { g_ok=false; info "live output missing a reaped line for task=608"; }
+
+if [ "$g_ok" = true ]; then
+  pass "G: an ancestor-claude holder with a 90min-stale registry entry (outside the tight band) IS reaped"
+else
+  fail "G: ancestor-claude-reapable case failed (see INFO lines above)"
+fi
+
+# --- Case H (mirror of G): same pid_source=ancestor-claude holder, registry entry 45min-stale
+# (inside the 60min band) -- NOT reaped (SKIP), proving the fix does not strip protection from a
+# recently-heartbeating session.
+h_ok=true
+[ -d "$ANCESTOR_PROTECTED_DIR" ] || { h_ok=false; info "609_ancestor_claude_protected was incorrectly reaped"; }
+echo "$live_out" | grep -E "SKIP:.*task=609.*demonstrably live" >/dev/null || { h_ok=false; info "live output missing a demonstrably-live SKIP line for task=609"; }
+
+if [ "$h_ok" = true ]; then
+  pass "H: an ancestor-claude holder with a 45min-stale registry entry (inside the tight band) is NOT reaped"
+else
+  fail "H: ancestor-claude-protected case failed (see INFO lines above)"
+fi
+
+# --- Case I: pid_source=self (genuinely 1:1 pid), NO registry entry, live pid -- still SKIPped.
+# Proves holder_is_live()'s no-registry-entry fallback retains today's protection for a pid that
+# actually discriminates.
+i_ok=true
+[ -d "$SELF_PID_NO_ENTRY_DIR" ] || { i_ok=false; info "610_self_pid_no_entry was incorrectly reaped"; }
+echo "$live_out" | grep -E "SKIP:.*task=610.*demonstrably live" >/dev/null || { i_ok=false; info "live output missing a demonstrably-live SKIP line for task=610"; }
+
+if [ "$i_ok" = true ]; then
+  pass "I: a pid_source=self holder with no registry entry and a live pid is NOT reaped"
+else
+  fail "I: self-pid-no-entry case failed (see INFO lines above)"
+fi
+
+# --- Case J: the missing/unparseable-holder.json fallback branch (Case E's corrupt fixtures)
+# is UNCHANGED by holder_is_live() -- its mtime-only reap decision never consults the registry
+# or any pid at all, since that branch never populates session_id/pid in the first place. This
+# re-asserts Case E's own verdicts explicitly in this phase's own terms, per the plan's Decision
+# that this branch stays strictly untouched.
+j_ok=true
+[ -d "$CORRUPT_FRESH_DIR" ] || { j_ok=false; info "604_corrupt_fresh was incorrectly reaped (fallback branch regression)"; }
+[ -d "$CORRUPT_STALE_DIR" ] && { j_ok=false; info "605_corrupt_stale was NOT reaped (fallback branch regression)"; }
+
+if [ "$j_ok" = true ]; then
+  pass "J: the missing/unparseable-holder.json fallback's mtime-only reap decision is unchanged"
+else
+  fail "J: corrupt-holder-fallback-unchanged case failed (see INFO lines above)"
 fi
 
 # =====================================================================

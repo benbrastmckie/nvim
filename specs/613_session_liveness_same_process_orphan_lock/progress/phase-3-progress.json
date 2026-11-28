@@ -1,0 +1,58 @@
+{
+  "phase": 3,
+  "phase_name": "Route the Two Raw-Pid Holder Sites Through the Banded Verdict",
+  "started_at": "2026-11-28T04:45:00Z",
+  "last_updated": "2026-11-28T05:20:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Add shared holder_is_live helper",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 2,
+      "description": "Replace cmd_acquire's stale-override pid check with holder_is_live",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 3,
+      "description": "Replace cmd_reap's pid floor with holder_is_live",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/task-lock.sh"]
+    },
+    {
+      "id": 4,
+      "description": "Verify the missing/unparseable-holder.json fallback branch stays untouched",
+      "status": "done",
+      "files_touched": []
+    },
+    {
+      "id": 5,
+      "description": "Add reap cases to test-task-lock-reap.sh",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/test-task-lock-reap.sh"]
+    },
+    {
+      "id": 6,
+      "description": "Add matching stale-override cases to tests/test-task-lock-liveness.sh",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/tests/test-task-lock-liveness.sh"]
+    }
+  ],
+  "current_objective": 6,
+  "approaches_tried": [
+    {
+      "approach": "Capture holder_is_live's exit code via `$?` immediately after a bare `var=$(holder_is_live ...)` assignment",
+      "result": "failed",
+      "reason": "task-lock.sh runs under `set -euo pipefail`; a bare command-substitution assignment whose command returns non-zero (the expected, routine not-live case) would abort the whole script before $? could even be read"
+    },
+    {
+      "approach": "`var=$(holder_is_live ...) || rc=$?` with rc pre-initialized to 0",
+      "result": "success",
+      "reason": "the `||` branch makes the overall statement always exit 0, so set -e never triggers, while rc still captures the real non-zero exit code when the command fails"
+    }
+  ],
+  "handoff_count": 0
+}
