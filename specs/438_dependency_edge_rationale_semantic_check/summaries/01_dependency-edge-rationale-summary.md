@@ -120,15 +120,15 @@ redeployed.
 
 ## Follow-ups
 
-- **Two edited files landed on disk and in the redeploy but are NOT yet committed to git**:
-  `agent-system/extensions/core/agents/meta-builder-agent.md` and
-  `agent-system/extensions/core/agents/roadmap-agent.md`. Both are outside task 438's declared
-  `file_scope`, so `git-commit-phase.sh`'s Containment Self-Check dropped them (warn-and-deposit,
-  the sanctioned outcome) and a direct `git-commit-scoped.sh` follow-up was independently refused
-  for the same reason. Their content is deposited in `.return-meta.json`'s `proposed_file_scope`
-  for a later process (or an operator) to widen the task's declared scope and land a follow-up
-  commit. No functional gap — the deployed `.claude/` tree already carries the correct content,
-  confirmed byte-identical.
+- **RESOLVED during this dispatch**: two edited files (`agent-system/extensions/core/agents/
+  meta-builder-agent.md`, `agent-system/extensions/core/agents/roadmap-agent.md`) were initially
+  outside task 438's declared `file_scope`, so `git-commit-phase.sh`'s Containment Self-Check
+  dropped them from the Phase 5 commit (warn-and-deposit into `.return-meta.json`'s
+  `proposed_file_scope`, the sanctioned outcome) and a direct `git-commit-scoped.sh` follow-up
+  was independently refused for the same reason. Before this summary was finalized, an external
+  process widened task 438's `file_scope` to cover both paths and landed them in commit
+  `b2a07ef89` ("task 438: land leftover implementation work"). Confirmed: both files are now
+  committed and the task's `file_scope` includes both paths.
 - `agents/roadmap-agent.md`'s known-constraint limitation (a genuinely semantic edge judgment
   recorded as `kind: serialization` because `edge_only` carries no `consumes` path) is accepted,
   not fixed — a future task could reconsider this if it becomes a recurring audit cost.

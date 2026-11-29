@@ -32,10 +32,6 @@
     "agent-system/extensions/core/agents/roadmap-agent.md",
     "agent-system/extensions/core/context/workflows/meta-interview.md"
   ],
-  "proposed_file_scope": [
-    "agent-system/extensions/core/agents/meta-builder-agent.md",
-    "agent-system/extensions/core/agents/roadmap-agent.md"
-  ],
   "memory_candidates": [
     {
       "content": "git-commit-phase.sh's Phase-Commit Containment Self-Check drops (warn + deposit into .return-meta.json's proposed_file_scope) any files_touched path not contained in the task's own declared file_scope, and a direct git-commit-scoped.sh --task N follow-up call for that same path is ALSO independently refused by that script's own, separate containment guard against the same unwidened file_scope. There is no caller-side override for either guard. When implementation legitimately discovers it must touch a file outside the task's declared file_scope (e.g. a Scope Hypothesis instructing 'add any eighth writer found'), the correct response is: write the file (it still deploys correctly via deploy-headless.sh's filesystem copy, independent of git commit status), let the drop-and-deposit fire, and document the residual explicitly in the summary's Follow-ups -- do not attempt update-task-status.sh postflight <N> implement --file-scope-add mid-implementation, since postflight:implement resolves STATE_STATUS to 'completed' and would prematurely close the task.",
@@ -137,6 +133,6 @@
     "phases_completed": 6,
     "phases_total": 6
   },
-  "deploy_pending": true,
-  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
+  "deploy_pending": false,
+  "deploy_pending_reason": "RESOLVED: the deploy_pending=true flag an external process set earlier in this dispatch (after its own 'land leftover implementation work' commit landed meta-builder-agent.md/roadmap-agent.md after this task's first deploy-headless.sh run) is cleared -- this dispatch ran a second deploy-headless.sh redeploy afterward per the dispatch's Deploy Ordering section, and a direct byte-diff confirmed every one of this task's edited files (including both newly-landed ones) is now identical between source and deployed copies. The second redeploy itself reported RESULT=landed_verify_red, but for a confirmed load-induced timeout on two unrelated gates (gate6, gate24), not a content drift; see the issue log for the full account. No further redeploy is owed by this task."
 }
