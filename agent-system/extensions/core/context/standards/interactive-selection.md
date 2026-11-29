@@ -76,19 +76,20 @@ Headers appear above the question in the UI.
 
 ### Format Rules
 
-- **Length**: 1-3 words
-- **Case**: Title Case
+- **Length**: max 12 characters — a hard schema cap, not a word count (the tool's own prose:
+  "Very short label displayed as a chip/tag (max 12 chars)").
+- **Case**: Title Case — a project convention, not a tool limit.
 - **Content**: Noun phrase describing the selection type
 
 ### Header Examples
 
 | Good | Bad | Reason |
 |------|-----|--------|
-| Task Types | Select the task types you want | Too long |
-| TODO Selection | todos | Not Title Case |
+| Task Types | Select the task types you want | Too long (exceeds 12 chars) |
+| TODO List | todos | Not Title Case |
 | Confirm | Are you sure? | Question, not noun |
-| Orphans | Orphaned Directories Found in Specs | Too long |
-| CLAUDE.md Updates | claude suggestions | Not Title Case |
+| Orphans | Orphaned Directories Found in Specs | Too long (exceeds 12 chars) |
+| Doc Updates | claude suggestions | Not Title Case |
 
 ## Label Format Guidelines
 
@@ -105,7 +106,8 @@ Labels are the clickable/selectable options.
 
 ### Label Best Practices
 
-- Keep under 60 characters
+- Keep under 60 characters — a **project readability convention**, not a tool limit; the tool
+  schema's only guidance on `label` is "concise (1-5 words)" and carries no character count.
 - Include count in parentheses when relevant
 - Use consistent verb forms (imperative: "Track", "Skip", "Create")
 - Add prefixes for mixed group/individual lists
@@ -114,8 +116,10 @@ Labels are the clickable/selectable options.
 
 | Label | Use Case |
 |-------|----------|
-| "Select all" | When >20 items, provides bulk selection |
-| "Skip" / "Skip all" | Decline selection without action |
+| "Select all N items" | Fixed triage-gate option whenever `N > 4` (see `## Threshold Guidelines`'s "The >4 Verdict") — independent of how large `N` is, not gated on a specific bracket |
+| "Narrow by {axis}" | Triage-gate option when a grouping axis exists |
+| "Choose specific items" | Triage-gate option that proceeds to the packing or batched-calls tier |
+| "Skip" / "Skip all" / "Cancel" | Decline selection without action |
 | "Keep as grouped tasks" | Preserve groupings |
 | "Expand into individual tasks" | Break down groups |
 | "Show issues and select manually" | Third-tier drill-down |
@@ -135,10 +139,26 @@ Descriptions provide context for each option.
 
 ### Description Best Practices
 
-- Keep under 100 characters
+- Keep under 100 characters — a **project convention**; the tool schema places no length
+  guidance of any kind on `description` (it is documented only as free-form "explanation of what
+  this option means or what will happen if chosen").
 - Use `|` as visual separator for multiple info types
 - Start with most relevant info
 - Avoid redundancy with label
+
+## Preview Field
+
+`preview` is an optional per-option field, rendered side-by-side with the question (content is
+either markdown in a monospace box, or a self-contained HTML fragment — the variant depends on
+the client build, so a consumer adopting `preview` must confirm which one its client renders).
+
+- **Single-select only.** The tool documents it as unavailable for a `multiSelect: true`
+  question — "previews are only supported for single-select questions (not multiSelect)".
+- **Good fit**: the triage-gate and narrowing-axis questions this standard's corrected model
+  introduces (`## Threshold Guidelines`) are single-select, making them the natural home for a
+  richer side-by-side preview of what each triage choice means.
+- **Not a substitute for `description`.** `description` remains the only per-item detail channel
+  available inside a `multiSelect` question — `preview` cannot stand in for it there.
 
 ## Threshold Guidelines
 
@@ -277,7 +297,9 @@ User selects from multiple items.
 
 Progressive refinement of selection.
 
-**Tier 1: Group selection**
+**Tier 1: Group selection** (shown with one option for brevity; the full `options` array holds
+at most 4 — if there are more than 4 groups, Tier 1 itself is an `N > 4` case and must go through
+`## Threshold Guidelines`'s triage gate before this question is asked)
 ```json
 {
   "question": "Which task groups should be created?",
@@ -311,6 +333,37 @@ Progressive refinement of selection.
 }
 ```
 
+### Packed-Call Example (5 <= N <= 16 tier)
+
+A single call carrying multiple `multiSelect` questions, each covering one chunk of up to 4
+items. Question text MUST differ across the packed questions (`answers` is keyed by question
+text — see "Answer-Map Constraint" above), and each `header` names its chunk within the
+12-character cap:
+
+```json
+{
+  "questions": [
+    {
+      "question": "Which items in chunk 1 of 3 should be selected?",
+      "header": "Chunk 1/3",
+      "multiSelect": true,
+      "options": [
+        { "label": "Add LSP configuration", "description": "src/config/server.ext:67" },
+        { "label": "Implement helper function", "description": "utils/helpers.lua:23" }
+      ]
+    },
+    {
+      "question": "Which items in chunk 2 of 3 should be selected?",
+      "header": "Chunk 2/3",
+      "multiSelect": true,
+      "options": [
+        { "label": "Fix parser error", "description": "parser/lex.lua:14" }
+      ]
+    }
+  ]
+}
+```
+
 ## Decision Tree: Confirmation vs Selection
 
 ```
@@ -333,10 +386,12 @@ The `/meta` command demonstrates the full multi-task creation standard with inte
 
 ### Reference Implementation: /fix-it
 
-The `/fix-it` command demonstrates:
-- Tiered selection (task types -> individual items -> topic grouping)
-- Threshold handling with "Select all" for >20 items
-- Empty selection handling (no tasks created)
+The `/fix-it` command demonstrates tiered selection (task types -> individual items -> topic
+grouping) and empty selection handling (no tasks created). Its threshold handling still
+prescribes the retired ">20 items" bracket (see
+`specs/580_interactive_selection_option_ceiling/records/consumer-handoff.md`) and is **not yet
+conformant** with this standard's triage-gate model — it is cited here for the tiered pattern
+only, not as a reference implementation of the corrected threshold handling.
 
 ## Empty Selection Behavior
 
@@ -353,7 +408,7 @@ When user makes no selection or selects "Skip":
 |-------|----------|
 | Empty options array | Log error, skip prompt, continue |
 | All options filtered | Show "No items match criteria" message |
-| Selection timeout | Preserve state, allow retry |
+| Selection timeout (`afkTimeoutMs` present — dialog auto-resolved after operator idle time) | Preserve state, allow retry; distinct from an operator-driven skip, dismissal, or chat reply, which is handled by the Abandonment Rule in `## Threshold Guidelines` |
 | Invalid selection index | Re-prompt with error message |
 
 ## Related Standards

@@ -245,45 +245,46 @@ covers this phase's declared set, which `suite_selection_select` maps to
 
 ---
 
-### Phase 2: Reconcile the Dependent Sections and Capability Claims [NOT STARTED]
+### Phase 2: Reconcile the Dependent Sections and Capability Claims [COMPLETED]
 
 **Goal**: Every other section of the document that was premised on the retired bracket model or
 on an invented capability limit is restated against the corrected model, and `preview` is
 documented.
 
 **Tasks**:
-- [ ] Re-read the file immediately before editing.
-- [ ] Restate the `### Standard Option Labels` table's "Select all" row: drop the ">20 items"
+- [x] Re-read the file immediately before editing.
+- [x] Restate the `### Standard Option Labels` table's "Select all" row: drop the ">20 items"
       premise entirely and state that "Select all {N} items" is a fixed option inside the triage
       gate, available whenever `N > 4`, independent of how large `N` is.
-- [ ] Correct `## Header Format Guidelines`: the real constraint is a 12-character cap, not
+- [x] Correct `## Header Format Guidelines`: the real constraint is a 12-character cap, not
       "1-3 words". Keep Title Case explicitly labeled as a project convention, not a tool limit.
       Re-check the "Header Examples" table's Good/Bad verdicts against the 12-character cap and
       correct any row the cap falsifies.
-- [ ] Correct `### Label Best Practices`: "Keep under 60 characters" has no basis in the tool
+- [x] Correct `### Label Best Practices`: "Keep under 60 characters" has no basis in the tool
       schema; restate it as a project readability convention derived from the tool's own
       "concise (1-5 words)" hint, and say so in those terms.
-- [ ] Correct `### Description Best Practices`: "Keep under 100 characters" has no tool-schema
+- [x] Correct `### Description Best Practices`: "Keep under 100 characters" has no tool-schema
       basis of any kind; restate it as a project convention and say so.
-- [ ] Add a `## Preview Field` section: `preview` is an optional per-option field rendered
+- [x] Add a `## Preview Field` section: `preview` is an optional per-option field rendered
       side-by-side; it is **single-select only** and unavailable in any `multiSelect` question;
       it is a good fit for the triage-gate and narrowing-axis questions the corrected model
       introduces; it is **not** a substitute for `description`, which remains the only
       per-item detail channel inside a `multiSelect` question. Note that the content format
       varies by client build (markdown in a monospace box, or a self-contained HTML fragment),
       so a consumer adopting it must confirm which variant its client expects.
-- [ ] Update `### Tiered Selection Pattern` so its Tier 1 example is consistent with the
+- [x] Update `### Tiered Selection Pattern` so its Tier 1 example is consistent with the
       4-option cap, and add a worked packed-call example showing 2-3 questions in one call with
       distinct question text and chunk-naming headers.
-- [ ] Update `## Implementation Examples`: the `/fix-it` bullet's "Threshold handling with
+- [x] Update `## Implementation Examples`: the `/fix-it` bullet's "Threshold handling with
       'Select all' for >20 items" describes the retired model — restate it against the triage
       gate, and mark `/fix-it` as a consumer not yet conformant rather than as a reference
       implementation of the corrected model.
-- [ ] Update the `## Error Handling` table's "Selection timeout" row: the output carries
+- [x] Update the `## Error Handling` table's "Selection timeout" row: the output carries
       `afkTimeoutMs` when the dialog auto-resolved after idle, which is a distinct outcome from
       an operator-driven skip and is handled by the abandonment rule from Phase 1.
-- [ ] Add one durable sentence stating that this model is defined here and must not be
-      re-derived or restated at a consumer.
+- [x] Add one durable sentence stating that this model is defined here and must not be
+      re-derived or restated at a consumer. *(completed: this sentence was already added in
+      Phase 1's `## Threshold Guidelines` intro paragraph; no further edit needed here)*
 
 **Timing**: 1 hour
 
