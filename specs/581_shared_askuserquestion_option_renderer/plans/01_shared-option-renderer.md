@@ -536,42 +536,44 @@ place the selection step before that stage instead, so the review genuinely prec
 
 ---
 
-### Phase 6: Build the option-rendering lint and wire it as a gate [NOT STARTED]
+### Phase 6: Build the option-rendering lint and wire it as a gate [COMPLETED]
 
 **Goal**: The convention is mechanically enforced, so the 50-vs-60 class of drift that produced
 this task cannot recur silently — a lint catches a drifted width literal, a bare character-slice
 label, and a non-Title-Case severity token, and it runs on every redeploy and in CI.
 
 **Tasks**:
-- [ ] Author `agent-system/extensions/core/scripts/lint/lint-option-rendering.sh`, modeled on the
+- [x] Author `agent-system/extensions/core/scripts/lint/lint-option-rendering.sh`, modeled on the *(completed)*
       lint/shared-pattern pairing `check-task-references.sh` + `lib/task-reference-patterns.sh`
       establishes and on gates 24-30's current `scripts/lint/` shape, detecting at least three
       violation classes: a truncation-width literal other than the module's own constant
       appearing in an option-rendering context; a bare character-slice label expression
       (`description[:N]`, `.[0:N]`, or equivalent) with no accompanying word-boundary logic; and
       a lowercase severity token rendered into an option `description`.
-- [ ] Factor the shared regexes and the single width constant into
+- [x] Factor the shared regexes and the single width constant into
       `agent-system/extensions/core/scripts/lib/option-render-patterns.sh` if more than one
       consumer needs them, following the `task-reference-patterns.sh` precedent; keep it to the
       lint alone if not — do not create a library with one consumer for symmetry's sake.
-- [ ] Give the lint a `--quiet` mode and a `--verbose` mode matching the sibling lints' flag
+      *(completed: only one consumer exists -- the lint itself -- so the patterns stay inline per
+      this task's own stated rule; option-render-patterns.sh was not created)*
+- [x] Give the lint a `--quiet` mode and a `--verbose` mode matching the sibling lints' flag *(completed)*
       conventions, and an optional path-scope argument so a non-final phase can scope it.
-- [ ] Include an allowlist mechanism with a per-entry stated reason, following the precedent in
+- [x] Include an allowlist mechanism with a per-entry stated reason, following the precedent in *(completed)*
       `lint-subject-resolution-declaration.sh`, so a legitimate exception is recorded rather than
       silently excluded — and state the lint's own known limitation (regex-only, file-level)
       plainly in its header rather than implying call-site precision it does not have.
-- [ ] Author `agent-system/extensions/core/scripts/tests/test-lint-option-rendering.sh` pinning
+- [x] Author `agent-system/extensions/core/scripts/tests/test-lint-option-rendering.sh` pinning *(completed)*
       each violation class, a no-false-positive case over the correctly-authored sites this plan
       produced, and the allowlist path.
-- [ ] Wire the lint as gate **32** (the current maximum registered id is 31, so 32 keeps
+- [x] Wire the lint as gate **32** (the current maximum registered id is 31, so 32 keeps *(completed)*
       `lint-gate-registry.sh`'s Check E contiguity): add a `gate32_run` function to
       `scripts/verify-deploy.sh` following gates 24-30's shape, and add the matching
       `gate-registry.data` row with `invoke` `gate32_run`, `dependencies` `-`,
       `requires_source_store` `true`, timeout `30`, cost class `free`, `serialized` `false`, and
       an `input_corpus` naming the five adopting sites plus the module.
-- [ ] Register the new files in `manifest.json`'s `provides.scripts` and add the new suite's row
+- [x] Register the new files in `manifest.json`'s `provides.scripts` and add the new suite's row *(completed)*
       to `scripts/tests/suite-classification.data`.
-- [ ] Run the lint over the whole source store and confirm it reports zero findings against the
+- [x] Run the lint over the whole source store and confirm it reports zero findings against the *(completed)*
       state Phases 1-5 produced — if it reports a finding, fix the site, never the lint's
       threshold.
 

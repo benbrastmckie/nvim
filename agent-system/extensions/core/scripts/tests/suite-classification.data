@@ -133,6 +133,7 @@ test-lint-fixture-dependency-declaration.sh	unit	-
 test-lint-hook-registration-paths.sh	integration	invokes:verify-deploy.sh
 test-lint-json-channel-discipline.sh	integration	invokes:verify-deploy.sh
 test-lint-lifecycle-status-var.sh	unit	-
+test-lint-option-rendering.sh	unit	-
 test-lint-postflight-boundary.sh	unit	-
 test-lint-roadmap-batch-proposals.sh	unit	-
 test-lint-scoped-commit-boundary.sh	unit	-

@@ -2863,6 +2863,34 @@ say ""
 fi
 }
 
+gate32_run() {
+if gate_selected 32; then
+say "32. Option-rendering convention lint (lint-option-rendering.sh)"
+CURRENT_GATE="gate32"
+if [ ! -d "$TARGET/agent-system/extensions" ]; then
+  say "  [SKIP] $TARGET is a deploy consumer, not the source store -- option-rendering convention lint does not apply"
+elif [ ! -f "$TARGET/agent-system/extensions/core/scripts/lint/lint-option-rendering.sh" ]; then
+  fail "lint-option-rendering.sh not found in source store"
+else
+  option_rendering_lint_output=$(cd "$TARGET" && REPO_ROOT="$TARGET" bash "$TARGET/agent-system/extensions/core/scripts/lint/lint-option-rendering.sh" --verbose 2>&1)
+  option_rendering_lint_status=$?
+  if [ "$option_rendering_lint_status" -eq 0 ]; then
+    pass "option-rendering convention lint reports no drifted width literal, bare character-slice label, or lowercase severity token"
+  else
+    fail "option-rendering convention lint reported a violation" \
+         "re-run for detail: bash agent-system/extensions/core/scripts/lint/lint-option-rendering.sh --verbose" ""
+    if [ "$FINDINGS" = "true" ]; then
+      while IFS= read -r option_rendering_lint_line; do
+        FINDINGS_LIST+=("FINDING gate32 $option_rendering_lint_line")
+      done < <(verify_deploy_extract_verdict_lines '[VIOLATION]' "$option_rendering_lint_output")
+    fi
+  fi
+fi
+
+say ""
+fi
+}
+
 # Per-gate bounded execution (Phase 6, "Uniform Bounded Timeouts Per Gate and Per Suite"): each
 # gate's declared `timeout_s` (gate-registry.data) is now enforced via
 # gate_registry_exec_bounded, which runs the gate's invoke function and, on a clean finish,
