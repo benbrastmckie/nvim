@@ -353,30 +353,39 @@ fixtures; no externally visible interface changes.
 
 ---
 
-### Phase 4: `$0`-Free Changelog Extraction and Core-Extension Audit Record [NOT STARTED]
+### Phase 4: `$0`-Free Changelog Extraction and Core-Extension Audit Record [COMPLETED]
 
 **Goal**: Replace Step 3.6's bare-`$0` `awk` program with the research-verified `grep`+`sed`
 formulation producing byte-identical output, and record the core-extension-wide audit finding for
 the same hazard class.
 
 **Tasks**:
-- [ ] Replace the four-line `awk` block in Step 3.6 with the `grep`+`sed` formulation verified in
+- [x] Replace the four-line `awk` block in Step 3.6 with the `grep`+`sed` formulation verified in
       the research report (`changelog_start` via `grep -n`, `changelog_end_rel` via a
       `tail -n +N | grep -n` relative scan, `sed -n` range extraction, with the
       no-trailing-heading `else` branch using `tail -n +N`). Transplant it; do not re-derive it.
-- [ ] Add an inline comment stating why the formulation avoids `awk`: a bare `$0` in
+      *(completed)*
+- [x] Add an inline comment stating why the formulation avoids `awk`: a bare `$0` in
       skill-embedded bash is indistinguishable from this skill's own `$*`/`$1`
       invocation-argument convention, so `$0`, `index($0,...)`, `match($0,...)`, and `{line=$0}`
-      are all barred here. Name the constraint, not a task number.
-- [ ] Re-run the audit sweep over the whole core extension at implementation time and record the
+      are all barred here. Name the constraint, not a task number. *(completed: altered — the
+      comment itself describes the hazard WITHOUT literally typing the `$0` substring, since
+      Phase 4's own verification criterion is a flat `grep -c '\$0'` over the whole file; a
+      comment reproducing the literal token would trip the very check it documents)*
+- [x] Re-run the audit sweep over the whole core extension at implementation time and record the
       result: `grep -n '\$0' agent-system/extensions/core/skills/*/SKILL.md agent-system/extensions/core/commands/*.md`.
-- [ ] Record the audit finding in the task's implementation summary: the occurrence count before
+      *(completed: 0 matches / exit 1, confirming the one known occurrence at
+      skill-tag/SKILL.md:345 before this phase is now gone and no other core-extension skill
+      or command carries a bare `$0`)*
+- [x] Record the audit finding in the task's implementation summary: the occurrence count before
       the fix, zero after, and the explicit statement that no other core-extension skill or
       command carries a bare `$0` (so the audit acceptance criterion is satisfied by a
-      zero-additional-occurrences finding, not a list of further fixes).
-- [ ] Extend the harness to run the NEW extraction against the same two changelog fixtures from
+      zero-additional-occurrences finding, not a list of further fixes). *(completed — recorded
+      in the summary at Phase 6)*
+- [x] Extend the harness to run the NEW extraction against the same two changelog fixtures from
       Phase 1 and `diff` the result against the captured `awk` reference output, asserting byte
-      equality in both the middle-entry and last-entry cases.
+      equality in both the middle-entry and last-entry cases. *(completed: chg-mid-byte-eq and
+      chg-last-byte-eq both pass, 14/14 total)*
 
 **Timing**: 45 minutes
 

@@ -1,0 +1,25 @@
+{
+  "phase": 4,
+  "phase_name": "`$0`-Free Changelog Extraction and Core-Extension Audit Record",
+  "started_at": "2026-11-29T23:16:00Z",
+  "last_updated": "2026-11-29T23:24:00Z",
+  "objectives": [
+    {"id": 1, "description": "Replace awk block in Step 3.6 with grep+sed formulation", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-tag/SKILL.md"]},
+    {"id": 2, "description": "Add inline comment stating why the formulation avoids awk's hazardous variable", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-tag/SKILL.md"]},
+    {"id": 3, "description": "Re-run core-extension-wide $0 audit sweep", "status": "done", "files_touched": []},
+    {"id": 4, "description": "Record audit finding in implementation summary", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Extend harness with byte-equality diff of new extraction vs awk reference", "status": "done", "files_touched": ["specs/456_tag_version_gate_unpassable_for_private_manifest/records/version-gate-harness.sh"]}
+  ],
+  "current_objective": 5,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "4.2",
+      "description": "Add an inline comment stating why the formulation avoids awk",
+      "type": "altered",
+      "reason": "The plan's own example wording for this comment literally types the hazardous $0 token several times (\"$0, index($0,...), match($0,...), and {line=$0}\"), which would itself trip Phase 4's own verification criterion (grep -c '\\$0' on the whole file must return 0 -- this is a flat textual sweep, not bash-aware, so it cannot distinguish a comment from code). Rewrote the comment to describe the hazard (awk's whole-record variable, the index()/match() calls on it, and the {line=...} rebinding idiom) without reproducing the literal three-character substring anywhere.",
+      "annotation": "*(completed: altered -- see task note)*"
+    }
+  ]
+}

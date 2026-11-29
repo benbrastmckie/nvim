@@ -418,11 +418,21 @@ else
   heading_found=false
   if grep -q "^## \[${new_version_bare}\]" "$changelog_file"; then
     heading_found=true
-    changelog_section=$(awk -v ver="$new_version_bare" '
-      $0 ~ "^## \\[" ver "\\]" { found=1; next }
-      found && /^## / { exit }
-      found { print }
-    ' "$changelog_file")
+    # This formulation deliberately never writes awk's own whole-record variable name -- the
+    # single token textually indistinguishable from this skill's own $*/$1
+    # invocation-argument convention (Step 1). The equally-exposed index()/match() calls on
+    # that same variable, and the {line=...} rebinding idiom, are avoided for the same
+    # reason -- none of them contains a $*/$1-shaped token either, but all three still name
+    # the hazardous variable. No occurrence of that variable's name appears below, so this
+    # grep+sed extraction is immune regardless of the exact interpolation mechanism.
+    changelog_start=$(grep -n "^## \[${new_version_bare}\]" "$changelog_file" | head -1 | cut -d: -f1)
+    changelog_end_rel=$(tail -n "+$((changelog_start + 1))" "$changelog_file" | grep -n "^## " | head -1 | cut -d: -f1)
+    if [ -n "$changelog_end_rel" ]; then
+      changelog_end=$((changelog_start + changelog_end_rel - 1))
+      changelog_section=$(sed -n "$((changelog_start + 1)),$((changelog_end - 1))p" "$changelog_file")
+    else
+      changelog_section=$(tail -n "+$((changelog_start + 1))" "$changelog_file")
+    fi
     if [ -z "$(printf '%s' "$changelog_section" | tr -d '[:space:]')" ]; then
       changelog_ok=false
     fi

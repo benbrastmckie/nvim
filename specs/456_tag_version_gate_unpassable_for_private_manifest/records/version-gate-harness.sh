@@ -234,6 +234,24 @@ run_changelog_extraction_awk() {
 }
 
 # ---------------------------------------------------------------------------------------
+# Step 3.6 logic, copied verbatim from skill-tag/SKILL.md's Phase 4 $0-free replacement
+# (grep+sed formulation, functionally verified byte-identical to the awk program above).
+# ---------------------------------------------------------------------------------------
+run_changelog_extraction_new() {
+  local changelog_file="$1"
+  local new_version_bare="$2"
+  local changelog_start changelog_end_rel changelog_end
+  changelog_start=$(grep -n "^## \[${new_version_bare}\]" "$changelog_file" | head -1 | cut -d: -f1)
+  changelog_end_rel=$(tail -n "+$((changelog_start + 1))" "$changelog_file" | grep -n "^## " | head -1 | cut -d: -f1)
+  if [ -n "$changelog_end_rel" ]; then
+    changelog_end=$((changelog_start + changelog_end_rel - 1))
+    sed -n "$((changelog_start + 1)),$((changelog_end - 1))p" "$changelog_file"
+  else
+    tail -n "+$((changelog_start + 1))" "$changelog_file"
+  fi
+}
+
+# ---------------------------------------------------------------------------------------
 # Manifest-case runner: covers (a)-(j). Variadic --require/--forbid substring assertions
 # follow the fixed positional args (case_id, manifest_name, manifest_content, expect_exit).
 # manifest_name/manifest_content may additionally be "FILE:<name>:<content>" pairs joined
@@ -347,6 +365,26 @@ run_changelog_awk_case() {
     note_result "$case_id" true "awk extraction matches recorded baseline"
   else
     note_result "$case_id" false "awk extraction differs from recorded baseline (got: $(printf '%s' "$output" | head -c 200))"
+  fi
+}
+
+# ---------------------------------------------------------------------------------------
+# Byte-equality case runner: diffs the NEW grep+sed extraction against the awk reference
+# captured above, for the same fixture content.
+# ---------------------------------------------------------------------------------------
+run_changelog_byte_equality_case() {
+  local case_id="$1" content="$2"
+  local tmp
+  tmp=$(mktemp -d)
+  printf '%s' "$content" > "$tmp/CHANGELOG.md"
+  local awk_output new_output
+  awk_output=$(run_changelog_extraction_awk "$tmp/CHANGELOG.md" "$NEW_VERSION_BARE")
+  new_output=$(run_changelog_extraction_new "$tmp/CHANGELOG.md" "$NEW_VERSION_BARE")
+  rm -rf "$tmp"
+  if [ "$new_output" = "$awk_output" ]; then
+    note_result "$case_id" true "new grep+sed extraction is byte-identical to the awk reference"
+  else
+    note_result "$case_id" false "new extraction DIFFERS from awk reference (awk: $(printf '%s' "$awk_output" | head -c 120); new: $(printf '%s' "$new_output" | head -c 120))"
   fi
 }
 
@@ -467,6 +505,10 @@ Last entry one.
 Last entry two."
 run_changelog_awk_case "chg-last" "$CHANGELOG_LAST" "Last entry one.
 Last entry two."
+
+# --- Byte-equality cases: new grep+sed extraction vs. the awk reference, same fixtures ---
+run_changelog_byte_equality_case "chg-mid-byte-eq" "$CHANGELOG_MID"
+run_changelog_byte_equality_case "chg-last-byte-eq" "$CHANGELOG_LAST"
 
 echo ""
 echo "=== Summary: $PASS passed, $FAIL failed ==="
