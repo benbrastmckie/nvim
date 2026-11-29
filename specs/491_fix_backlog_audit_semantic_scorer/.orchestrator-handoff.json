@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Planned the Pass-2 scorer fix as four linear phases: replace the min-normalized overlap coefficient with corpus-derived IDF-weighted Jaccard in audit-task-proposals.sh, add two hermetic fixtures (long-verbose-record and boilerplate-only-sharing) with a red-against-pre-fix-scorer proof taken from git history rather than a transiently red commit, correct both rationale surfaces plus the coupled index-entries.json line_count, then redeploy. Re-measured the research's figures at plan time in the hermetic N=2 DF regime it never covered: the must-catch Fixture A pair scores 0.4447 (clears 0.4), so the metric swap preserves the true positive in both DF regimes. Also measured the audit suite green at the starting commit (16 passed, 0 failed), so every phase criterion is stated absolutely rather than baseline-relative.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/491_fix_backlog_audit_semantic_scorer/plans/01_fix-pass2-semantic-scorer.md",
+      "summary": "Four-phase plan: IDF-weighted Jaccard metric replacement, two regression fixtures, both rationale surfaces corrected, deploy."
+    }
+  ],
+  "dispatch_seq": 2
+}

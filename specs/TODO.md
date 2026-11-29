@@ -36,7 +36,7 @@ next_project_number: 745
 456 [NOT STARTED] — Exempt private npm/Cargo manifests from /tag's version gate
 475 [NOT STARTED] — Close the audit-evidence gate internal --argjson hole: a...
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
-491 [RESEARCHED] — Fix the Pass-2 semantic scorer whose normalization inflates...
+491 [PLANNED] — Fix the Pass-2 semantic scorer whose normalization inflates...
   └─ 492 [NOT STARTED] — Make backlog-audit corroboration computable and gate the...
     └─ 581 [NOT STARTED] — Extract one shared AskUserQuestion option renderer and adopt...
       └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request
@@ -8927,11 +8927,12 @@ the two are serialized rather than run concurrently.
 
 ### 491. Fix the Pass-2 semantic scorer whose normalization inflates against verbose corpus records
 - **Effort**: small
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 328
 - **Research**: [491_fix_backlog_audit_semantic_scorer/reports/01_fix-pass2-semantic-scorer.md]
+- **Plan**: [491_fix_backlog_audit_semantic_scorer/plans/01_fix-pass2-semantic-scorer.md]
 
 **Description**: Fix the Pass-2 semantic scorer in audit-task-proposals.sh, whose normalization inflates scores against verbose corpus records and so fires duplicate-of-open on proposals that share only house boilerplate.
 

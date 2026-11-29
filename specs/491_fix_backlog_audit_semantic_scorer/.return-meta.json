@@ -1,39 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795944774_c76c93_491",
-  "dispatch_seq": 1,
-  "findings_count": 7,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/491_fix_backlog_audit_semantic_scorer/reports/01_fix-pass2-semantic-scorer.md",
-      "summary": "Measures the Pass-2 scorer's normalization asymmetry against the real corpus (759 docs), shows proposal-side normalization is mathematically identical to the current defect in the dominant case, shows plain Jaccard fixes the measured defect but fails a second boilerplate-sharing case, and recommends IDF-weighted Jaccard (DF table over the full corpus) as the metric that satisfies both outcomes while preserving the existing hermetic fixture at the unchanged 0.4 threshold; discloses a residual extreme-length-asymmetry false-negative trade-off."
+      "type": "plan",
+      "path": "specs/491_fix_backlog_audit_semantic_scorer/plans/01_fix-pass2-semantic-scorer.md",
+      "summary": "Four-phase plan replacing Pass 2's min-normalized overlap coefficient with corpus-derived IDF-weighted Jaccard, adding two hermetic regression fixtures with a red-against-pre-fix proof, and correcting both rationale surfaces."
     }
   ],
+  "next_steps": "Run /orchestrate 491 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1795944774_c76c93_491",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 3.5,
+    "dependency_waves": 4
+  },
   "memory_candidates": [
     {
-      "content": "In audit-task-proposals.sh's Pass-2 scorer, proposal-side normalization (inter/|proposal|) is mathematically IDENTICAL to the current $inter/min(la,lb) metric whenever the proposal is the smaller token set, which is the dominant case in this repo's corpus (proposals run tens of tokens; corpus records can run into the hundreds). Any fix proposal that recommends proposal-side normalization as a replacement for the min-normalized overlap coefficient is not actually a fix.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/491_fix_backlog_audit_semantic_scorer/reports/01_fix-pass2-semantic-scorer.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["token-overlap", "jaccard", "normalization", "semantic-scorer", "audit-task-proposals"]
-    },
-    {
-      "content": "Plain (unweighted) Jaccard fixes length-asymmetry-driven false positives in a token-overlap matcher but does NOT fix boilerplate-sharing false positives between two documents of comparable length that both carry fixed house-style scaffolding (e.g. a repeated SOURCE STORE boilerplate paragraph). Measured: two unrelated short proposals sharing only that paragraph scored Jaccard 0.408, above a 0.4 threshold. IDF-weighting (document frequency computed over the live corpus) fixed this case (0.0836) while plain Jaccard did not -- the two defect dimensions (length asymmetry vs. boilerplate inflation) require separate mitigations.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/491_fix_backlog_audit_semantic_scorer/reports/01_fix-pass2-semantic-scorer.md",
+      "content": "When a plan adopts a corpus-statistics-weighted matcher (TF-IDF, DF weighting, any corpus-derived term weight) and a hermetic test suite exercises that matcher against a small synthetic corpus, the research's measurements against the LIVE corpus do not transfer: at N=1 document every record token has df=1, so IDF carries almost no discriminating signal and the metric degenerates to its unweighted form. Measured instance in this repo: a boilerplate-sharing proposal pair scored 0.232 against a 7-document corpus but 0.379 against a 1-document corpus, versus a 0.4 threshold -- a 5 percent margin instead of a 42 percent one. Plan-time action: measure the metric in BOTH DF regimes before committing to a threshold, and constrain any hermetic fixture that is supposed to exercise the weighting itself to carry several corpus documents sharing the vocabulary under test. A fixture built on a single corpus record tests Jaccard's denominator, not the weighting.",
+      "category": "PATTERN",
+      "source_artifact": "specs/491_fix_backlog_audit_semantic_scorer/plans/01_fix-pass2-semantic-scorer.md",
       "confidence": 0.85,
-      "suggested_keywords": ["document-frequency", "idf-weighting", "jaccard", "boilerplate-inflation", "token-overlap"]
-    },
-    {
-      "content": "Computing document frequency (DF) across a ~750-document jq corpus via a naive per-word `index()` scan (building a vocab array then indexing each document per word) did not complete within 120 seconds and had to be abandoned. The `reduce (docs[] | tokenize | .[]) as $w ({}; .[$w] += 1)` pattern (reduce-based counting, O(total tokens) rather than O(vocab x docs)) completed the same computation in well under a minute. Any future jq-based corpus-wide frequency table should use the reduce pattern, never per-word index().",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/491_fix_backlog_audit_semantic_scorer/reports/01_fix-pass2-semantic-scorer.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["jq", "performance", "document-frequency", "reduce", "corpus-scale"]
+      "suggested_keywords": ["idf-weighting", "document-frequency", "hermetic-fixture", "corpus-size", "threshold-measurement", "token-overlap"]
     }
   ],
-  "next_steps": "Run /orchestrate 491 to create implementation plan"
+  "dispatch_seq": 2
 }
