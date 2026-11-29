@@ -249,27 +249,29 @@ set names `test-context-reachability.sh`, `test-deploy-orphans.sh`,
 
 ---
 
-### Phase 2: Add `reviewer` to the Series-Document Schema [NOT STARTED]
+### Phase 2: Add `reviewer` to the Series-Document Schema [COMPLETED]
 
 **Goal**: `scripts/slice-series.sh`'s schema header documents an optional per-slice `reviewer`
 field beside `request_url`, with no code change, so STEP 7 has a documented place to record the
 attached login.
 
 **Tasks**:
-- [ ] In the `THE SERIES-DOCUMENT SCHEMA` header block, add a `reviewer` entry to the `slices`
+- [x] In the `THE SERIES-DOCUMENT SCHEMA` header block, add a `reviewer` entry to the `slices`
       object immediately after `request_url`, wording mirroring that field: a string, optional,
-      the attached reviewer's login once requested.
-- [ ] State in that entry that it is written only by the command's own forge step, on attach
+      the attached reviewer's login once requested. *(completed)*
+- [x] State in that entry that it is written only by the command's own forge step, on attach
       success, and is never read or written by `check`/`build`/`status`/`next`/`abandon`/`defer`.
-- [ ] Keep every added line a leading-`#` comment line, and name no bare `gh pr`/`glab mr`
+      *(completed)*
+- [x] Keep every added line a leading-`#` comment line, and name no bare `gh pr`/`glab mr`
       invocation in it — the suite's forbidden-invocation grep over this script excludes
       `^#`-leading lines, so the comment is safe, but naming a CLI invocation buys a needless
-      dependency on that exclusion.
-- [ ] Make no code change: confirm (by reading the two write sites) that `build`'s
+      dependency on that exclusion. *(completed)*
+- [x] Make no code change: confirm (by reading the two write sites) that `build`'s
       `.slices |= map(if .id == $id then .commit = $commit | ... )` and `defer`'s own
       `.slices |= map(...)` are per-field merges, so a `reviewer` field survives both; and that
       `check` validates required fields and relations without a closed key set, so an extra field
-      is tolerated.
+      is tolerated. *(completed: confirmed both write sites are per-field jq merges at lines 913,
+      1211, 1218; spot-checked check tolerates the extra field via a throwaway stdin document)*
 
 **Timing**: 25 minutes
 

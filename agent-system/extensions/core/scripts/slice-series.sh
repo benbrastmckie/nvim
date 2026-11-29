@@ -120,6 +120,10 @@
 #     base_slice         string, the id of the slice whose commit this slice's tree was
 #                         overlaid onto, empty when that was the target.
 #     request_url        string, the pull request URL once opened.
+#     reviewer           string, optional, the attached reviewer's login once one has been
+#                         requested. Written only by the command's own forge step, on reviewer
+#                         attach success -- never read or written by `check`/`build`/`status`/
+#                         `next`/`abandon`/`defer`.
 #     open_deferred      boolean, optional (default absent/false), written only by the `defer`
 #                         subcommand. An operator-intent axis orthogonal to `state`: a slice can
 #                         be `built` (or `pushed`) and still carry `open_deferred=true`,
