@@ -9,7 +9,7 @@
 |---|---|---|---|
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
 | [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 14/14 | prepared |
-| [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 3/5 | none |
+| [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 4/5 | none |
 | [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 1/2 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 3/10 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
@@ -55,7 +55,7 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 
 Close what the first real slice series had to do by hand: a correct base and drift report for a stacked slice, a durable authored division, a green check per slice, and one open prompt that shows the body, takes a subset and names a reviewer.
 
-- **Progress**: planned -- 2/3 batches, 3/5 tasks done -- 736 is the ready head the plan stage waits on; the open prompt is designed once for the body, the subset and the reviewer.
+- **Progress**: planned -- 2/3 batches, 4/5 tasks done -- 736 is the ready head the plan stage waits on; the open prompt is designed once for the body, the subset and the reviewer.
 - **Review**: none
 - **Gate**: A stacked slice opens against its dependency's branch, reports own-path drift, and resolves a chain base while refusing a genuine diamond distinctly; --plan leaves a durable division the no-flag path consumes and refuses by name when stale; a per-slice green check classifies new regressions; and one open prompt shows the body, submits a chosen subset and names a reviewer.
 
@@ -63,12 +63,12 @@ Close what the first real slice series had to do by hand: a correct base and dri
 
 **Batch 2** (done) -- Give the division a durable plan stage, then a green gate per slice, on the same two files
 
-**Batch 3** -- One open prompt, designed once: a visible body, a chosen subset, and a reviewer offered
+**Batch 3** -- One open prompt, designed once: a visible body, a chosen subset, and a reviewer offered (1/2 done)
 
 ```
-/orchestrate 733, 725
-725 blocked:581,733 Offer reviewers when /slice opens a request   <- the first real request opened with an empty reviewer list and a maintainer attached by hand afterwards
-733 ready           slice_submission_ergonomics_and_branch_readiness   <- the request body is never shown, there is no subset selection, and a refused maturity check offers no route onward
+/orchestrate 725
+725 blocked:581     Offer reviewers when /slice opens a request   <- the first real request opened with an empty reviewer list and a maintainer attached by hand afterwards
+733 done            slice_submission_ergonomics_and_branch_readiness
 ```
 
 <a id="milestone-m11"></a>
@@ -86,7 +86,7 @@ Move /slice, /please and /tag out of the core extension on a boundary research d
 
 ```
 /orchestrate 727
-727 blocked:725,733 Extract the agent system's git surfaces into a git extension   <- research-first: the extraction boundary is a per-surface verdict, and the unload test is the acceptance bar
+727 blocked:725     Extract the agent system's git surfaces into a git extension   <- research-first: the extraction boundary is a per-surface verdict, and the unload test is the acceptance bar
 ```
 
 <a id="milestone-m8"></a>
