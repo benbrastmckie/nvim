@@ -14,7 +14,7 @@
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 3/10 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 3/15 | none |
-| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 10/23 | none |
+| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 11/23 | none |
 | [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 2/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 7/22 | none |
 | [M14: Repo-specific Lean standards tooling moves into the shared extensions](#milestone-m14) | planned | 1/3 | none |
@@ -212,7 +212,7 @@ Make a green battery informative: clear the standing verify-deploy reds, retire 
 
 Settle which paths a phase commit may drop and from which root, and land the phase-commit boundary detector, so the generated-path declaration that the slice size bar counts through has no open predecessor left.
 
-- **Progress**: active -- 3/8 batches, 10/23 tasks done -- The generated-path declaration now waits on three open predecessors: the git-management ruling, 553 and 513.
+- **Progress**: active -- 3/8 batches, 11/23 tasks done -- The generated-path declaration now waits on three open predecessors: the git-management ruling, 553 and 513.
 - **Review**: none
 - **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; the phase-commit boundary detector takes an expected-ref parameter; the git-management surfaces carry one consolidated contract with a ruling on the records that claim them; and the generated-path declaration behind the slice size bar has no open dependency left.
 
@@ -243,13 +243,13 @@ Settle which paths a phase commit may drop and from which root, and land the pha
 553 blocked:536,548 Name the typst-sync gate as the cause when git-commit-scoped.sh reports a ref...
 ```
 
-**Batch 6** -- Make a phase closing without its commit detectable, on a landing target it can name
+**Batch 6** -- Make a phase closing without its commit detectable, on a landing target it can name (1/3 done)
 
 ```
-/orchestrate 438, 479, 513
-479 blocked:438     Require every task to name a landing target: a creation-time gate on report-o...
+/orchestrate 479, 513
 513 blocked:479     Mechanically detect a plan phase that closed without its own commit
-438 ready           Dependency edges conflate semantic and serialization rationale, and a semanti...
+479 ready           Require every task to name a landing target: a creation-time gate on report-o...
+438 done            Dependency edges conflate semantic and serialization rationale, and a semanti...
 ```
 
 **Batch 7** -- Consolidate the git-management doc surfaces and rule on the records that claim them
@@ -503,7 +503,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 ```
 /orchestrate 491, 492, 559, 580, 581
 492 blocked:479,491 Make backlog-audit corroboration computable and gate the confirm prompt on it
-581 blocked:438,479,492,580  Extract one shared AskUserQuestion option renderer and adopt it acro...
+581 blocked:479,492,580  Extract one shared AskUserQuestion option renderer and adopt it across a...
 491 ready           Fix the Pass-2 semantic scorer whose normalization inflates against verbose c...
 559 ready           Stop one low-specificity shared path from producing duplicate-of-open, and se...
 580 ready           Correct the interactive-selection threshold model to AskUserQuestion's real f...
