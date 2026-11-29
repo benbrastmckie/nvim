@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "dispatch_seq": 11,
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Authored a 6-phase, ~5-hour plan for /slice reviewer selection, all edits in agent-system/extensions/core. Phase 1 documents a new single-pick-from-an-open-ended-set shape in interactive-selection.md (resolving the research report's flagged triage-gate mismatch); Phase 2 adds an optional reviewer field to slice-series.sh's schema header with no code change (its build/defer writes were confirmed to be per-field jq merges); Phases 3-4 build the candidate-union question at STEP 6's named extension point and the attach sub-step in STEP 7; Phase 5 pins slice.md in the option-rendering lint corpus; Phase 6 redeploys and reconciles the coupled index-entries line_count. Suite selection was run per phase for honest Tier Justifications and verification baselines were measured at starting commit 753f0ff4c; the plan passes validate-artifact.sh in both default and --strict mode with 0 warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/725_slice_reviewer_selection/plans/01_slice-reviewer-selection.md",
+      "summary": "Six-phase plan for forge-sourced reviewer selection in /slice: a single-pick selection standard, a reviewer schema field, the STEP 6 question and STEP 7 attach, lint-corpus pinning, and redeploy."
+    }
+  ]
+}

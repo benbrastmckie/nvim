@@ -1,39 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795944774_c76c93_725",
-  "dispatch_seq": 10,
-  "findings_count": 12,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/725_slice_reviewer_selection/reports/01_slice-reviewer-selection.md",
-      "summary": "Locates the exact STEP 6 extension point and STEP 7 forge-call pattern in commands/slice.md, the series-document schema field to add (reviewer, beside request_url), the shared option-rendering convention to adopt (option-render.jq / interactive-selection.md), and flags two open risks: login resolution for commit authors, and the mismatch between the existing N>4 triage-gate model (built for inclusion-selection) and a single-reviewer pick."
+      "type": "plan",
+      "path": "specs/725_slice_reviewer_selection/plans/01_slice-reviewer-selection.md",
+      "summary": "Six-phase plan for forge-sourced reviewer selection in /slice: a single-pick selection standard, a reviewer schema field, the STEP 6 question and STEP 7 attach, lint-corpus pinning, and redeploy."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1795944774_c76c93_725",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 5,
+    "dependency_waves": [[1, 2], [3], [4], [5], [6]]
+  },
   "memory_candidates": [
     {
-      "content": "In agent-system/extensions/core, commands/slice.md's STEP 7 is documented as the ONLY place any forge CLI (gh/glab) is called, with a strict per-action success/failure idiom: on success, write a new fact to the series document and advance state; on failure, print the CLI error verbatim and leave the series document untouched for that slice. Any new forge-facing sub-step (e.g. a reviewer attach) should be added as a new action inside STEP 7 following this exact idiom, never as a separate step or inside slice-series.sh (which is test-enforced to contain zero push/checkout/merge/gh/glab calls).",
-      "category": "PATTERN",
-      "source_artifact": "specs/725_slice_reviewer_selection/reports/01_slice-reviewer-selection.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["slice", "forge-cli", "STEP 7", "failure-handling", "series-document"]
-    },
-    {
-      "content": "context/standards/interactive-selection.md's Threshold Guidelines triage-gate model (N<=4 direct, N>4 triage gate with 'Select all N items'/'Narrow by axis'/'Choose specific items'/'Cancel') is designed for inclusion-selection tasks (which subset of N items gets created/archived/etc). It does not map cleanly onto a single-person-pick from an open-ended candidate union (e.g. choosing one PR reviewer) because 'Select all N' is nonsensical there and a free-entry slot plus any 'none' option already consumes most of the real 4-option ceiling. A future single-pick-from-many feature needs its own ranked-top-N-plus-free-entry resolution rather than reusing the inclusion-selection triage gate verbatim.",
+      "content": "AskUserQuestion's own schema (context/standards/interactive-selection.md, '## AskUserQuestion Schema') states the tool supplies its own 'Other' option automatically and an authored option list MUST NOT add one. Any requirement phrased as 'always offer free entry as the last option' is therefore already satisfied by the tool, and authoring a free-entry option to meet it literally violates the schema. The four authored slots are spent entirely on real choices; free entry is named in the question text instead. This also means a pick-exactly-one question over an open-ended candidate set fits at most 3 ranked candidates plus one decline option.",
       "category": "INSIGHT",
-      "source_artifact": "specs/725_slice_reviewer_selection/reports/01_slice-reviewer-selection.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["AskUserQuestion", "threshold-guidelines", "option-ceiling", "single-select", "interactive-selection"]
-    },
-    {
-      "content": "git log yields commit author names/emails, not forge logins, but gh/glab reviewer-attach commands (gh pr edit --add-reviewer, glab mr update --reviewer) require a login. The forge's own commits REST endpoint (gh api repos/<owner>/<repo>/commits --jq '.[].author.login') resolves emails to logins when GitHub can match them, and should be preferred over raw git log whenever a feature needs to turn commit authorship into an actionable forge identity. This was flagged as unverified against a live repository and needs confirmation at implementation time.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/725_slice_reviewer_selection/reports/01_slice-reviewer-selection.md",
-      "confidence": 0.6,
-      "suggested_keywords": ["gh-api", "forge-login", "commit-authorship", "reviewer", "git-log"]
+      "source_artifact": "specs/725_slice_reviewer_selection/plans/01_slice-reviewer-selection.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["AskUserQuestion", "free-entry", "option-ceiling", "single-select", "interactive-selection"]
     }
   ],
-  "next_steps": "Run /orchestrate 725 to create implementation plan"
+  "next_steps": "Run /orchestrate 725 to execute the plan",
+  "dispatch_seq": 11
 }
