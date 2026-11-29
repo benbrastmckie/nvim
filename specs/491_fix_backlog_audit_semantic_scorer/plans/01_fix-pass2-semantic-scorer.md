@@ -218,38 +218,38 @@ closes.
 
 ---
 
-### Phase 2: Add the regression fixture and prove it red against the pre-fix scorer [NOT STARTED]
+### Phase 2: Add the regression fixture and prove it red against the pre-fix scorer [COMPLETED]
 
 **Goal**: The measured false-positive shape is locked below threshold by a hermetic fixture, with
 recorded evidence that the same fixture fails against the pre-Phase-1 scorer.
 
 **Tasks**:
-- [ ] Add **Fixture F — long verbose record, structural vocabulary only** to
+- [x] Add **Fixture F — long verbose record, structural vocabulary only** to
       `test-audit-task-proposals.sh`, modeled on the measured pair: one synthetic corpus record
       with several hundred unique tokens, written as a plain JSON heredoc in the same style as
       Fixtures A-D (no live-state dependency, written into the existing `mktemp -d` workdir),
       carrying this repo's structural vocabulary (`agent-system`, `extensions`, `core`,
       `scripts`, `specs`, `state`, `json`, `source`, `store`, `deploy`, and similar) and a
       subject wholly unrelated to the proposal; plus a short proposal declaring a **disjoint**
-      `file_scope`.
-- [ ] Assert on Fixture F: the verdict for that record is NOT `duplicate-of-open` and NOT
+      `file_scope`. *(completed: record 601, 290 filler tokens, single-document corpus)*
+- [x] Assert on Fixture F: the verdict for that record is NOT `duplicate-of-open` and NOT
       `covered-by-closed`; `mechanical_class` is `"none"`; `semantic_score` is below the
       threshold Phase 1 settled. Assert the score numerically, not only the verdict, so a future
       threshold change cannot silently hollow the fixture out. The record declares a
-      `file_scope`, so `scope-blind` must not be the escape hatch either.
-- [ ] Add **Fixture G — boilerplate-only sharing at comparable length**, the second dimension
+      `file_scope`, so `scope-blind` must not be the escape hatch either. *(completed: measured 0.0377 via a threshold-forced-to-0 probe of the real record_verdict def, since the CLI's own "else empty" branch correctly emits nothing for this pair)*
+- [x] Add **Fixture G — boilerplate-only sharing at comparable length**, the second dimension
       plain Jaccard does not fix: a corpus of several synthetic records that EACH carry the house
       boilerplate paragraph plus distinct subject matter, and a short proposal sharing only that
       boilerplate with one of them. Plan-time measurement: 0.232 at 7 corpus documents versus
       0.379 at 1 — build it with several boilerplate-bearing documents, never one, and assert the
-      score below threshold.
-- [ ] Obtain the red proof: `git show <pre-Phase-1-sha>:agent-system/extensions/core/scripts/audit-task-proposals.sh`
+      score below threshold. *(completed: 7-document corpus, real house boilerplate paragraph, measured 0.2394, matching the plan-time 0.232 prediction)*
+- [x] Obtain the red proof: `git show <pre-Phase-1-sha>:agent-system/extensions/core/scripts/audit-task-proposals.sh`
       into the scratchpad, run Fixture F's and Fixture G's own proposal/state/archive inputs
       through it, and record the pre-fix verdict and `semantic_score` for each. Fixture F must
       show `duplicate-of-open` with `semantic_score >= 0.4` against the pre-fix scorer. Do not
-      wire this proof into the hermetic suite — it stays a one-time recorded step.
-- [ ] Confirm the suite's existing "specs/** untouched" assertion still passes (both new fixtures
-      write only into the `mktemp -d` workdir).
+      wire this proof into the hermetic suite — it stays a one-time recorded step. *(completed as a one-time scratchpad step, recorded in .phase-notes/phase-2.md: F=0.5455, G=0.6290, both duplicate-of-open >=0.4. An earlier draft wired this into the permanent suite via git show at run time; caught and removed per this exact constraint before closing the phase)*
+- [x] Confirm the suite's existing "specs/** untouched" assertion still passes (both new fixtures
+      write only into the `mktemp -d` workdir). *(completed)*
 
 **Timing**: 1 hour
 

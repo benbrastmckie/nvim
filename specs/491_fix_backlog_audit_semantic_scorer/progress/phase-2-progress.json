@@ -1,0 +1,22 @@
+{
+  "phase": 2,
+  "phase_name": "Add the regression fixture and prove it red against the pre-fix scorer",
+  "started_at": "2026-11-29T00:30:00Z",
+  "last_updated": "2026-11-29T01:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Add Fixture F (long verbose record, structural vocabulary only)", "status": "done",
+     "files_touched": ["agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh"]},
+    {"id": 2, "description": "Add Fixture G (boilerplate-only sharing at comparable length)", "status": "done",
+     "files_touched": ["agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh"]},
+    {"id": 3, "description": "Obtain red proof against pre-Phase-1 scorer blob", "status": "done",
+     "files_touched": ["specs/491_fix_backlog_audit_semantic_scorer/.phase-notes/phase-2.md"]},
+    {"id": 4, "description": "Confirm specs/** untouched assertion still passes", "status": "done",
+     "files_touched": []}
+  ],
+  "current_objective": 4,
+  "approaches_tried": [
+    {"approach": "wire git-show-based red-proof materialization directly into test-audit-task-proposals.sh for a permanent per-run assertion", "result": "rejected", "reason": "plan's Risks & Mitigations decision note explicitly requires the red proof to stay a one-time, non-wired step since the hermetic suite must not depend on git history; caught before closing the phase and removed"}
+  ],
+  "handoff_count": 0,
+  "deviations": []
+}

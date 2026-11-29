@@ -45,6 +45,76 @@ run_audit() {
   bash "$SCRIPT_UNDER_TEST" --proposals-file "$1" --state-file "$2" --archive-file "$3"
 }
 
+# --- Helpers for Fixtures F/G's numeric score assertions and the pre-Phase-1 red proof. ---
+#
+# record_verdict's open-side branch chain suppresses a record ENTIRELY (jq `empty`) when
+# mechanical_class is "none"/"overlap" (not exact/subset/superset), the semantic score is below
+# threshold, and the record is not scope-blind -- there is no output line to read a
+# mechanical_class or semantic_score off of in that (correct, intended) case. probe_pair() below
+# re-invokes the SAME real `record_verdict` def from a script blob (current source, or a
+# materialized git-historical blob) with the threshold argument forced to 0, which only flips
+# the emit-or-suppress decision (sem_score >= 0 is always true) and never touches the score
+# computation itself -- this is how Fixtures F/G can assert the REAL mechanical_class/
+# semantic_score numerically even for a pair the normal 0.4-threshold CLI path correctly
+# suppresses to no verdict at all.
+
+# extract_jq_defs_only <script_path>: print just the `def` chain inside <script_path>'s
+# JQ_PROGRAM_BODY heredoc, stopping before that body's own trailing top-level pipeline (which
+# begins at the `($live_arr[0]) as $live_doc |` line) -- callers append their OWN final
+# expression instead of that one.
+extract_jq_defs_only() {
+  awk '
+    /^read -r -d .. JQ_PROGRAM_BODY/ { flag=1; next }
+    /^\(\$live_arr\[0\]\) as \$live_doc \|/ { exit }
+    /^JQPROG$/ { exit }
+    flag { print }
+  ' "$1"
+}
+
+# probe_pair <script_path> <lib_dir> <state_file> <archive_file> <record_project_number>
+#            <proposal_jq_literal> <record_verdict_call>
+# <lib_dir> must contain file-scope-overlap.sh (the same one <script_path> itself sources, or --
+# for a materialized git-historical blob with no adjacent lib/ -- a copy materialized from the
+# same historical commit). <record_verdict_call> is literal jq text, e.g.
+# 'record_verdict($p; $r; 0; $df; $N)' for a defs chain carrying document_frequency/idf, or
+# 'record_verdict($p; $r; 0)' for a pre-Phase-1 chain that does not.
+probe_pair() {
+  local script_path="$1" lib_dir="$2" state_file="$3" archive_file="$4" record_num="$5" \
+    proposal_lit="$6" rv_call="$7"
+  local overlap_defs=""
+  if [[ -r "$lib_dir/file-scope-overlap.sh" ]]; then
+    overlap_defs="$(. "$lib_dir/file-scope-overlap.sh"; printf '%s' "$FILE_SCOPE_OVERLAP_JQ_DEFS")"
+  fi
+  local defs_only
+  defs_only="$(extract_jq_defs_only "$script_path")"
+  local df_bind=""
+  if printf '%s' "$defs_only" | grep -q '^def document_frequency'; then
+    df_bind='document_frequency($corpus) as $df | ($corpus|length) as $N |'
+  fi
+  local final_expr
+  final_expr="
+(\$live_arr[0]) as \$live_doc |
+(\$archive_arr[0]) as \$archive_doc |
+full_corpus(\$live_doc; \$archive_doc) as \$corpus |
+${df_bind}
+(\$corpus[] | select(.project_number == ${record_num})) as \$r |
+(${proposal_lit}) as \$p |
+${rv_call}
+"
+  jq -n \
+    --slurpfile live_arr <(jq -c '.' "$state_file") \
+    --slurpfile archive_arr <(jq -c '.' "$archive_file") \
+    "$overlap_defs"$'\n'"$defs_only"$'\n'"$final_expr"
+}
+
+# num_lt <value> <threshold>: print "true"/"false" -- plain `[` numeric comparison mishandles
+# jq's floating-point output, so route the comparison back through jq. (The pre-Phase-1 red
+# proof's own ">= 0.4" check is a one-time implementation-phase step, recorded in
+# .phase-notes/phase-2.md, never wired into this hermetic suite -- see the plan's Risks &
+# Mitigations decision note on why this suite must not depend on git history -- so only the
+# "below threshold" direction is needed here.)
+num_lt() { jq -n --argjson v "$1" --argjson t "$2" '$v < $t'; }
+
 # =====================================================================
 # Fixture A: the motivating incident -- subset-of-open (302-analog), duplicate-of-open
 # (272-analog, caught ONLY by the semantic pass with exactly one shared path), genuinely-new.
@@ -262,6 +332,138 @@ if bash "$SCRIPT_UNDER_TEST" --proposals-file "$FXB_DIR/proposals.json" --state-
 else
   common_test_fail "Fixture E: re-run exited non-zero unexpectedly"
 fi
+
+# lib/file-scope-overlap.sh sits alongside SCRIPT_UNDER_TEST regardless of CORE_TEST_SUBJECT_MODE
+# (deploy-tree-first or source-store) -- probe_pair() below needs this path to source the SAME
+# overlap defs the script under test itself uses.
+CURRENT_LIB_DIR="$(dirname "$SCRIPT_UNDER_TEST")/lib"
+
+# =====================================================================
+# Fixture F: long verbose record, structural vocabulary only -- the measured false-positive
+# shape (a short proposal vs. a long, unrelated record sharing only this repo's structural
+# vocabulary) that motivated this task. Outcome 1 (verbosity-dependent normalization).
+# =====================================================================
+common_test_info "=== Fixture F: long verbose record, structural vocabulary only ==="
+
+FXF_DIR="$WORKDIR/fixture-f"
+mkdir -p "$FXF_DIR/archive"
+
+# 280 distinct filler tokens standing in for a long, unrelated record's own subject-matter
+# vocabulary -- tokenize() only needs distinct, non-stopword, length>2 alnum runs, and synthetic
+# filler keeps this fixture's overlap-with-the-proposal exactly zero by construction (never by
+# assumption).
+FXF_FILLER="$(printf 'fxf601w%03d ' $(seq 1 280))"
+
+cat > "$FXF_DIR/state.json" <<EOF
+{
+  "active_projects": [
+    {"project_number": 601, "project_name": "rebuild_unrelated_subject_pipeline",
+     "status": "not_started",
+     "title": "Rebuild an unrelated reporting pipeline end to end",
+     "description": "This record touches agent-system extensions core scripts specs state json source store deploy write operations extensively. $FXF_FILLER",
+     "file_scope": ["src/greenhouse/irrigation-scheduler.sh"]}
+  ]
+}
+EOF
+echo '{}' > "$FXF_DIR/archive/state.json"
+
+FXF_PROPOSAL_LIT='{id:"fxf-1", title:"Patch the PDF export formatter", description:"The agent-system extensions core scripts specs state json source store deploy write export formatter drops embedded hyperlinks. fxfprop001 fxfprop002 fxfprop003", file_scope:["scripts/pdf-export/formatter.sh"]}'
+jq -n "[${FXF_PROPOSAL_LIT}]" > "$FXF_DIR/proposals.json"
+
+FXF_OUT="$WORKDIR/fixture-f-out.ndjson"
+if run_audit "$FXF_DIR/proposals.json" "$FXF_DIR/state.json" "$FXF_DIR/archive/state.json" > "$FXF_OUT" 2>"$WORKDIR/fixture-f-err.txt"; then
+  common_test_pass "Fixture F: audit ran to completion (exit 0)"
+else
+  common_test_fail "Fixture F: audit exited non-zero: $(cat "$WORKDIR/fixture-f-err.txt")"
+fi
+
+if jq -e '.verdicts[] | select(.verdict == "duplicate-of-open" or .verdict == "covered-by-closed")' "$FXF_OUT" >/dev/null 2>&1; then
+  common_test_fail "Fixture F: the long verbose record with only structural-vocabulary overlap wrongly cleared threshold:
+$(cat "$FXF_OUT")"
+else
+  common_test_pass "Fixture F: the long verbose record with only structural-vocabulary overlap does NOT yield duplicate-of-open/covered-by-closed"
+fi
+
+FXF_PROBE="$(probe_pair "$SCRIPT_UNDER_TEST" "$CURRENT_LIB_DIR" "$FXF_DIR/state.json" "$FXF_DIR/archive/state.json" \
+  601 "$FXF_PROPOSAL_LIT" 'record_verdict($p; $r; 0; $df; $N)')"
+FXF_MC="$(printf '%s' "$FXF_PROBE" | jq -r '.mechanical_class')"
+FXF_SCORE="$(printf '%s' "$FXF_PROBE" | jq -r '.semantic_score')"
+if [[ "$FXF_MC" == "none" ]]; then
+  common_test_pass "Fixture F: mechanical_class is 'none' (disjoint file_scope -- the record declares a scope, so scope-blind is not the escape hatch)"
+else
+  common_test_fail "Fixture F: mechanical_class was '$FXF_MC', expected 'none'"
+fi
+if [[ "$(num_lt "${FXF_SCORE:-1}" 0.4)" == "true" ]]; then
+  common_test_pass "Fixture F: semantic_score ($FXF_SCORE) is numerically below the 0.4 threshold"
+else
+  common_test_fail "Fixture F: semantic_score ($FXF_SCORE) is NOT below 0.4 -- the normalization is still verbosity-dependent"
+fi
+# The red proof against the pre-Phase-1 scorer blob (git history) is a one-time, recorded
+# implementation-phase step -- see .phase-notes/phase-2.md -- deliberately NOT wired into this
+# hermetic suite, which must not depend on git history (plan's Risks & Mitigations decision note).
+
+# =====================================================================
+# Fixture G: boilerplate-only sharing at comparable length -- the second, independent dimension
+# plain (unweighted) Jaccard does not fix. Outcome 2 (boilerplate inflation), using a
+# multi-document corpus (N=7) so document-frequency weighting has signal to suppress on -- a
+# single-document corpus degenerates (every present token gets the same weight) per the plan's
+# own risk analysis.
+# =====================================================================
+common_test_info "=== Fixture G: boilerplate-only sharing at comparable length ==="
+
+FXG_DIR="$WORKDIR/fixture-g"
+mkdir -p "$FXG_DIR/archive"
+
+# The real house boilerplate paragraph this repo's own meta-task descriptions carry
+# (rules/source-store-deploy-boundary.md's convention) -- not a stand-in, the actual text.
+FXG_BOILERPLATE='SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1).'
+
+FXG_RECORDS_JSON="$(jq -n --arg boiler "$FXG_BOILERPLATE" '
+  [range(1;8) | (700 + .) as $n |
+    { project_number: $n, project_name: ("unrelated_meta_cleanup_" + ($n|tostring)),
+      status: "not_started",
+      title: ("Housekeeping task " + ($n|tostring) + " carrying the standard boilerplate"),
+      description: ($boiler + " " + ([range(1;21) | "fxg\($n)s" + (if . < 10 then "00" + (.|tostring) else "0" + (.|tostring) end)] | join(" "))),
+      file_scope: ["docs/misc/record-" + ($n|tostring) + ".md"] } ]')"
+jq -n --argjson ps "$FXG_RECORDS_JSON" '{active_projects: $ps}' > "$FXG_DIR/state.json"
+echo '{}' > "$FXG_DIR/archive/state.json"
+
+FXG_PROP_FILLER="$(jq -n '[range(1;21) | "fxgprops" + (if . < 10 then "00" + (.|tostring) else "0" + (.|tostring) end)] | join(" ")' -r)"
+FXG_PROPOSAL_LIT="$(jq -n --arg boiler "$FXG_BOILERPLATE" --arg filler "$FXG_PROP_FILLER" \
+  '{id:"fxg-1", title:"Short proposal sharing only the boilerplate", description: ($boiler + " " + $filler), file_scope: ["scripts/unrelated-proposal-scope.sh"]} | tojson' -r)"
+jq -n "[${FXG_PROPOSAL_LIT}]" > "$FXG_DIR/proposals.json"
+
+FXG_OUT="$WORKDIR/fixture-g-out.ndjson"
+if run_audit "$FXG_DIR/proposals.json" "$FXG_DIR/state.json" "$FXG_DIR/archive/state.json" > "$FXG_OUT" 2>"$WORKDIR/fixture-g-err.txt"; then
+  common_test_pass "Fixture G: audit ran to completion (exit 0)"
+else
+  common_test_fail "Fixture G: audit exited non-zero: $(cat "$WORKDIR/fixture-g-err.txt")"
+fi
+
+if jq -e '.verdicts[] | select(.verdict == "duplicate-of-open" or .verdict == "covered-by-closed")' "$FXG_OUT" >/dev/null 2>&1; then
+  common_test_fail "Fixture G: a proposal sharing only house boilerplate with a 7-document corpus wrongly cleared threshold:
+$(cat "$FXG_OUT")"
+else
+  common_test_pass "Fixture G: a proposal sharing only house boilerplate with a 7-document corpus does NOT yield duplicate-of-open/covered-by-closed"
+fi
+
+FXG_PROBE="$(probe_pair "$SCRIPT_UNDER_TEST" "$CURRENT_LIB_DIR" "$FXG_DIR/state.json" "$FXG_DIR/archive/state.json" \
+  701 "$FXG_PROPOSAL_LIT" 'record_verdict($p; $r; 0; $df; $N)')"
+FXG_MC="$(printf '%s' "$FXG_PROBE" | jq -r '.mechanical_class')"
+FXG_SCORE="$(printf '%s' "$FXG_PROBE" | jq -r '.semantic_score')"
+if [[ "$FXG_MC" == "none" ]]; then
+  common_test_pass "Fixture G: mechanical_class is 'none' against record 701 (disjoint file_scope)"
+else
+  common_test_fail "Fixture G: mechanical_class was '$FXG_MC', expected 'none'"
+fi
+if [[ "$(num_lt "${FXG_SCORE:-1}" 0.4)" == "true" ]]; then
+  common_test_pass "Fixture G: semantic_score ($FXG_SCORE) is numerically below the 0.4 threshold -- IDF weighting suppresses the shared boilerplate"
+else
+  common_test_fail "Fixture G: semantic_score ($FXG_SCORE) is NOT below 0.4 -- boilerplate inflation is not suppressed"
+fi
+# The red proof against the pre-Phase-1 scorer blob (git history) is a one-time, recorded
+# implementation-phase step -- see .phase-notes/phase-2.md -- deliberately NOT wired into this
+# hermetic suite, which must not depend on git history (plan's Risks & Mitigations decision note).
 
 # =====================================================================
 # Closed-record durable-anchor assertion: no verdict anywhere identifies a closed record by a
