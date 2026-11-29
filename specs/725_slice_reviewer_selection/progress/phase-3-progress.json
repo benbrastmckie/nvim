@@ -1,0 +1,21 @@
+{
+  "phase": 3,
+  "phase_name": "Build the Reviewer Question at STEP 6's Extension Point",
+  "started_at": "2026-11-29T14:30:00Z",
+  "last_updated": "2026-11-29T14:45:00Z",
+  "objectives": [
+    {"id": 1, "description": "Confirm live forge CLI output shapes before writing command text", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Record unresolved-login-dropped rule in command text", "status": "done", "files_touched": ["agent-system/extensions/core/commands/slice.md"]},
+    {"id": 3, "description": "Add the once-per-invocation assembly block to STEP 6", "status": "done", "files_touched": ["agent-system/extensions/core/commands/slice.md"]},
+    {"id": 4, "description": "Replace Extension point sentence with the question itself", "status": "done", "files_touched": ["agent-system/extensions/core/commands/slice.md"]},
+    {"id": 5, "description": "Author question per Phase 1 shape (<=4 options, ranked, source tags, overflow count)", "status": "done", "files_touched": ["agent-system/extensions/core/commands/slice.md"]},
+    {"id": 6, "description": "Cite interactive-selection.md sections by name, no literal restated", "status": "done", "files_touched": ["agent-system/extensions/core/commands/slice.md"]},
+    {"id": 7, "description": "Add degrade path (CLI unavailable/empty sources -> skip, proceed to STEP 7)", "status": "done", "files_touched": ["agent-system/extensions/core/commands/slice.md"]},
+    {"id": 8, "description": "State chosen login carried into STEP 7 as named parameter", "status": "done", "files_touched": ["agent-system/extensions/core/commands/slice.md"]}
+  ],
+  "current_objective": 8,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [],
+  "notes": "Confirmed live CLI shapes against this repo's own GitHub remote (benbrastmckie/nvim) and public GitLab projects (gitlab-org/gitlab, gitlab-org/gitlab-runner), both authenticated: gh api {owner}/{repo}/... placeholders resolve from the current repo; gh api .../collaborators 403s without push access (contributes no candidates, not a hard failure); gh api .../commits needs -X GET -F sha=... -F per_page=... (bare -F triggers POST/404); glab api has no --jq (must pipe jq), supports :fullpath placeholder (documented in glab api --help, not independently re-verified against a live GitLab remote since this repo has none); glab mr list has no --state/--json flags but -F json works; GitLab's commits endpoint (repository/commits) carries only author_name/author_email, never a username -- a genuine asymmetry with GitHub's commits endpoint (which has author.login) not anticipated in the plan's risk table at this granularity -- resolved by matching commit author_email against the members list's own public_email field, dropping unmatched entries; glab mr update --reviewer without a '+' prefix REPLACES existing reviewers rather than adding, noted for Phase 4's attach command. Lint (lint-option-rendering.sh) and verify-touched.sh (test-slice-series.sh) both green; test-slice-series.sh's CMD resolves via common_test_resolve_subject's documented deploy-tree-first preference, so its content-sensitive static assertions are exercising the pre-redeploy deployed copy until Phase 6 -- this is documented, intentional behavior (common.sh's own STALENESS GUARD comment), not a gap, and neither assertion's grep target (forge create lines, allowed-tools line) was touched by this phase's edit."
+}

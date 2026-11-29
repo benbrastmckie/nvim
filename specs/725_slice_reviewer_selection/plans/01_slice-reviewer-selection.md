@@ -300,41 +300,46 @@ declared set names `test-slice-greenness.sh` and `test-slice-series.sh`.
 
 ---
 
-### Phase 3: Build the Reviewer Question at STEP 6's Extension Point [NOT STARTED]
+### Phase 3: Build the Reviewer Question at STEP 6's Extension Point [COMPLETED]
 
 **Goal**: `commands/slice.md` assembles the candidate union once per invocation and asks a
 per-slice reviewer question at the point STEP 6 already names, carrying the answer forward to
 STEP 7.
 
 **Tasks**:
-- [ ] Confirm, before writing any command text, the actual output shape of each intended
+- [x] Confirm, before writing any command text, the actual output shape of each intended
       invocation on the forge CLI available here (`gh` and `glab` are both installed): the
       invoking user's own login; the collaborators/members list; recent request authors on the
       derived base or target; and recent commit authorship on the target, taken from the forge's
       own commits endpoint (which carries a login field) rather than `git log` (which yields a
       name and email with no guaranteed login). Where a GitLab invocation does not mirror its
       GitHub counterpart's flag surface, pipe through `jq` instead of assuming `--jq`.
-- [ ] Record, in the command text itself, the rule that a candidate whose login does not resolve
+      *(completed: confirmed live against this repo's own GitHub remote and public GitLab
+      projects; found GitLab's commits endpoint carries no username at all, not just a
+      flag-surface mismatch — resolved via public_email cross-match, recorded in the command
+      text)*
+- [x] Record, in the command text itself, the rule that a candidate whose login does not resolve
       is dropped rather than offered: the attach call takes a login, and an unusable name offered
-      as an option produces a failure the operator cannot act on.
-- [ ] Add the assembly block to STEP 6, run ONCE per invocation before the first slice's question:
+      as an option produces a failure the operator cannot act on. *(completed)*
+- [x] Add the assembly block to STEP 6, run ONCE per invocation before the first slice's question:
       union the three sources, de-duplicate, exclude the invoking user's own login, and rank by
-      corroboration then recency, per Phase 1's new subsection.
-- [ ] Replace STEP 6's `**Extension point**` sentence with the question itself, keeping it exactly
+      corroboration then recency, per Phase 1's new subsection. *(completed)*
+- [x] Replace STEP 6's `**Extension point**` sentence with the question itself, keeping it exactly
       where that sentence sat: after the per-slice body gate's own approval (including the
-      revise-replace arm's second approve) and before STEP 7's forge call.
-- [ ] Author the question per Phase 1's subsection: single-select, at most 3 ranked candidates plus
+      revise-replace arm's second approve) and before STEP 7's forge call. *(completed)*
+- [x] Author the question per Phase 1's subsection: single-select, at most 3 ranked candidates plus
       one decline option, a per-candidate source tag in the description, the overflow count in the
       question text, no authored free-entry option, and the whole candidate set printed in full
       before the question so the operator sees everything the four slots cannot show.
-- [ ] Cite `context/standards/interactive-selection.md`'s `## Option Rendering Helper` and the new
-      single-pick subsection by name; restate no width or vocabulary literal inline.
-- [ ] Add the degrade path: if the forge CLI is unavailable or unauthenticated, or every source
+      *(completed)*
+- [x] Cite `context/standards/interactive-selection.md`'s `## Option Rendering Helper` and the new
+      single-pick subsection by name; restate no width or vocabulary literal inline. *(completed)*
+- [x] Add the degrade path: if the forge CLI is unavailable or unauthenticated, or every source
       fails or returns empty after exclusion, print one line stating no candidate set could be
       assembled and that a reviewer can be attached by hand, then proceed to STEP 7 unchanged —
-      the question is skipped, never retried, and nothing fails.
-- [ ] State that the chosen login (or an explicit "none") is carried into STEP 7's Open action as a
-      named parameter of that slice's open.
+      the question is skipped, never retried, and nothing fails. *(completed)*
+- [x] State that the chosen login (or an explicit "none") is carried into STEP 7's Open action as a
+      named parameter of that slice's open. *(completed)*
 
 **Timing**: 1.5 hours
 

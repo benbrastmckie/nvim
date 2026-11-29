@@ -544,6 +544,41 @@ series exists and resolution found it unambiguous):
      - **Selected**: if it already carries `open_deferred` from a previous round, first run
        `bash .claude/scripts/slice-series.sh defer specs/.orchestration/slices/<series_id>.json <id> --clear`;
        then proceed, in order, to the per-slice body gate below.
+   - **The reviewer candidate pool** (assembled ONCE per invocation, before the first slice's
+     body gate below runs — never reassembled per slice): detect the platform exactly as STEP 2's
+     candidate-set step above (remote URL host, falling back to `gh auth status` / `glab auth
+     status`). If neither resolves, record the pool as empty, print one line stating no
+     candidate set could be assembled and that a reviewer can be attached by hand, and skip the
+     reviewer question below for every slice this invocation — the question is never retried.
+     Otherwise, collect three sources and union them by login/username, dropping the invoking
+     user's own login (`gh api user --jq '.login'`, or `glab api user 2>/dev/null | jq -r
+     '.username'` — `glab api` has no `--jq`; pipe through `jq` instead):
+     - **Collaborators/members** — GitHub: `gh api repos/{owner}/{repo}/collaborators --jq
+       '.[].login' 2>/dev/null` (the literal `{owner}/{repo}` placeholders are substituted by
+       `gh` from the current repository; a 403, which this call returns whenever the invoking
+       user lacks push access, contributes no candidates from this source rather than failing the
+       assembly). GitLab: `glab api :fullpath/members/all 2>/dev/null | jq -r '.[].username'`
+       (`:fullpath` is substituted by `glab` from the current repository).
+     - **Recent request authors** on the derived base/target — GitHub: `gh pr list --base
+       <derived-base-or-target> --state all --limit 30 --json author --jq '.[].author.login'`.
+       GitLab: `glab mr list --target-branch <derived-base-or-target> --per-page 30 -F json
+       2>/dev/null | jq -r '.[].author.username'` (`glab mr list` has no `--state`/`--json`
+       flag; `-F json` plus `jq` is the equivalent).
+     - **Recent commit authorship** on the target branch, from the forge's own commits endpoint —
+       never `git log`, which yields a name and email with no guaranteed forge login. GitHub:
+       `gh api repos/{owner}/{repo}/commits -X GET -F sha=<target> -F per_page=30 --jq
+       '.[].author.login'`, dropping any entry whose `login` is `null` (no linked GitHub
+       account). GitLab's commits endpoint (`glab api :fullpath/repository/commits?ref_name=
+       <target>&per_page=30`) carries only `author_name`/`author_email`, never a username — a
+       confirmed asymmetry with GitHub's endpoint, not an oversight. Resolve it by matching each
+       commit's `author_email` against the `public_email` field already returned by the
+       collaborators/members call above; drop any commit author whose email matches no member
+       rather than guessing a username from a name.
+     - De-duplicate the union by login. Rank per `context/standards/interactive-selection.md`'s
+       `### Single-Pick From an Open-Ended Candidate Set`: most-corroborated first (attested by
+       more than one source outranks a single-source candidate), with each candidate's most
+       recent attesting date (its latest PR or commit) as the tie-break among equally-corroborated
+       candidates.
    - **The per-slice body gate** (for each selected slice, in order): `Read` the body file at
      `specs/.orchestration/slices/<series_id>/<id>.md` and print it in full — the operator sees
      the exact bytes STEP 7 would publish, before any forge call. Ask approve / revise / skip:
@@ -563,9 +598,48 @@ series exists and resolution found it unambiguous):
          candidate document, never the body) is never reused for it. Then `Read` the file back
          from disk and print it in full, and ask approve-or-cancel a second time before any forge
          call: "cancel" returns to this slice's body gate; "approve" proceeds to STEP 7.
-     **Extension point**: a future per-slice reviewer-offering question is inserted here, after
-     this body gate's own approval and before STEP 7's forge call — this command names the
-     insertion point rather than building that question itself.
+     **The reviewer question** (immediately after this slice's body-gate approval above, before
+     STEP 7's open call): print the whole candidate pool assembled above in full, one line per
+     candidate naming its login, source tag(s) (`collaborator`, `author`, `committer` — joined
+     when more than one), and its most recent attesting date — the operator sees every candidate
+     the question's own slots cannot show. Then ask, per
+     `context/standards/interactive-selection.md`'s `## Option Rendering Helper` and its
+     `### Single-Pick From an Open-Ended Candidate Set` subsection:
+     - **Pool non-empty**: single-select, the top 3 ranked candidates (fewer if the pool has
+       fewer than 3) plus exactly one decline option, never more than 4 options. State the
+       omitted count in the question text when the pool has more than 3 candidates
+       (`"<shown> of <total> shown, most-corroborated first"`). No free-entry option is
+       authored — the question text names free entry as the route for a login not listed, since
+       the tool supplies its own "Other" option automatically:
+       ```json
+       {
+         "question": "Who should review slice <id>: <title>? (not listed? type a login)",
+         "header": "Pick Reviewer",
+         "multiSelect": false,
+         "options": [
+           {"label": "<login>", "description": "<source tag(s)> · last seen <date>"},
+           {"label": "Skip", "description": "open with no reviewer requested"}
+         ]
+       }
+       ```
+     - **Pool empty**: the schema's two-option minimum, relying on the tool's own free entry for
+       a typed login instead of a third authored option:
+       ```json
+       {
+         "question": "No reviewer candidate was found for slice <id>: <title> — attach one now?",
+         "header": "Pick Reviewer",
+         "multiSelect": false,
+         "options": [
+           {"label": "Skip", "description": "open with no reviewer requested"},
+           {"label": "Attach later by hand", "description": "print the typed attach line instead"}
+         ]
+       }
+       ```
+     Carry the chosen login (an explicit "none" for "Skip"/"Attach later by hand", or the typed
+     free-entry value) into STEP 7's Open action as that slice's named reviewer parameter. When
+     the candidate-pool assembly above found the forge CLI unavailable or unauthenticated, this
+     question is skipped entirely for every slice this invocation — not asked, not retried — per
+     that assembly step's own degrade line.
    - **A merged marking**: for each slice `status` reports `merged=yes`, mark its `state` as
      `merged` in the series document (a content test result, so a squash merge is recognised —
      no question needed, this is a factual update).
