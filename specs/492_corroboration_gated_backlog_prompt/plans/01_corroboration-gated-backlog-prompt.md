@@ -1,7 +1,7 @@
 # Implementation Plan: Task #492
 
 - **Task**: 492 - Key the backlog-audit confirmation prompt to corroboration rather than to the verdict label, and define that bar once instead of re-deriving it at each consumer
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 10 hours
 - **Dependencies**: 479 (completed), 491 (completed)
 - **Research Inputs**: `specs/492_corroboration_gated_backlog_prompt/reports/01_corroboration-gated-backlog-prompt.md`
@@ -179,36 +179,50 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Record the territory edge and calibrate the bar's constants [NOT STARTED]
+### Phase 1: Record the territory edge and calibrate the bar's constants [COMPLETED]
 
 **Goal**: Serialize the overlapping sibling record behind this one, and replace every guessed
 threshold with a measured one, so Phase 2 names no constant that was not derived from the live
 corpus.
 
 **Tasks**:
-- [ ] Add the serializing dependency edge, ordering the sibling backlog-audit predicate record
+- [x] Add the serializing dependency edge, ordering the sibling backlog-audit predicate record
       (the `not_started` record declaring `scripts/audit-task-proposals.sh`,
       `context/patterns/backlog-reconciliation.md`,
       `docs/reference/standards/multi-task-creation-standard.md` and
       `scripts/tests/test-audit-task-proposals.sh`) behind task 492:
       `bash .claude/scripts/update-task-status.sh preflight <sibling> edge_only "$session_id" --depends-on-add='[492]'`.
       Confirm the edge landed by reading that record's `dependencies` back out of `specs/state.json`.
-- [ ] Re-run the research report's three probes against the live corpus with
+      *(completed: sibling is task 559; `dependencies` now reads `[492]`)*
+- [x] Re-run the research report's three probes against the live corpus with
       `REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/audit-task-proposals.sh`, and
       record each run's verdict counts broken down by `verdict`, `mechanical_class`, and
       `shared_paths` length. Confirm or correct the report's carried figures explicitly.
-- [ ] Sweep the corpus for the dilution and directory-prefix shapes: for every open and closed
+      *(completed: probes 1 and 2 match the plan's carried figures exactly (45 verdicts;
+      73 verdicts); probe 3 reconstructed at 52 verdicts vs. the carried 58 since the exact two
+      recap paths were not recorded verbatim in the report -- see records/bar-calibration.md)*
+- [x] Sweep the corpus for the dilution and directory-prefix shapes: for every open and closed
       record carrying a `file_scope`, record its declared scope SIZE and how many entries are
       directory-level (trailing `/`). This is the distribution the dilution ratio is read off.
-- [ ] Enumerate the catch-all basenames that appear in a large fraction of records' `file_scope`
+      *(completed)*
+- [x] Enumerate the catch-all basenames that appear in a large fraction of records' `file_scope`
       arrays (the `README.md` / `index.json` / `manifest.json` class), measured rather than assumed.
-- [ ] Derive and record two constants with their measured justification: `DILUTION_MIN_RATIO`
+      *(completed: measured by EXACT-PATH frequency rather than bare basename -- see
+      records/bar-calibration.md's "Why exact-path frequency, not basename frequency" subsection
+      for why basename-level measurement is the wrong signal for this predicate)*
+- [x] Derive and record two constants with their measured justification: `DILUTION_MIN_RATIO`
       (the minimum `shared_paths`-to-record-scope-size ratio a bare `overlap` must clear to count as
       corroborated) and `PROMPT_SEMANTIC_THRESHOLD` (the higher bar at which a Pass-2-only verdict
       is promoted from a count to a prompt). Each must be chosen so the measured true positives in
       probes 2 and 3 still prompt and the measured false positives do not.
-- [ ] Write the measurements to `specs/492_corroboration_gated_backlog_prompt/records/bar-calibration.md`
-      as the durable record Phase 2 cites.
+      *(completed: DILUTION_MIN_RATIO=0.15, PROMPT_SEMANTIC_THRESHOLD=0.6, plus a third measured
+      constant CATCHALL_PATH_FREQ_THRESHOLD=0.10 the plan did not separately name but Phase 2's
+      "measured catch-all basename" task requires; deviation: the dilution+specificity test is
+      applied uniformly across exact/subset/superset/overlap rather than exempting containment
+      relations, since Probe 2 measured 8 of 9 subset-class verdicts as false positives -- see
+      bar-calibration.md's "Design refinement, recorded explicitly" subsection)*
+- [x] Write the measurements to `specs/492_corroboration_gated_backlog_prompt/records/bar-calibration.md`
+      as the durable record Phase 2 cites. *(completed)*
 
 **Timing**: 1.5 hours
 

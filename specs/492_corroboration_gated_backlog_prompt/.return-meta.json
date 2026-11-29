@@ -1,29 +1,12 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/492_corroboration_gated_backlog_prompt/plans/01_corroboration-gated-backlog-prompt.md",
-      "summary": "7-phase plan defining the Corroboration Bar once in backlog-reconciliation.md, implementing it as one shared filter script with tests, wiring --file-scope at the two starved command-layer sites, repointing all five consumers, adding a non-automatic fold-into-existing remediation, reconciling the multi-task-creation standard, and retiring review.md's project_name substring duplicate check."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 6,
   "metadata": {
-    "session_id": "sess_1795944774_c76c93_492",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 7,
-    "estimated_hours": 10,
-    "dependency_waves": [[1], [2], [3], [4, 5], [6], [7]]
-  },
-  "memory_candidates": [
-    {
-      "content": "When two task records declare overlapping file territory and one of the overlapping files belongs to the other record's core subject, a cheaper resolution than merging or blocking is to relocate the computation: if the needed derived quantity can be looked up by the CONSUMER from durable state (specs/state.json) instead of being emitted by the shared producer script, a new consumer-side script computes it and the overlap reduces to the doc files alone. Applied to the backlog-audit corroboration bar: rather than widening audit-task-proposals.sh to emit scope-size fields (its own sibling record's territory), the bar's filter looks the matched record's file_scope length up itself, cutting a four-file collision to two. Pair this with the guardrails-mandated serializing dependency edge rather than treating relocation as a substitute for the edge.",
-      "category": "PATTERN",
-      "source_artifact": "specs/492_corroboration_gated_backlog_prompt/plans/01_corroboration-gated-backlog-prompt.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["territory-collision", "file-scope-overlap", "dependency-edge", "plan-decomposition", "consumer-side-computation"]
-    }
-  ],
-  "dispatch_seq": 5
+    "session_id": "sess_1795944774_c76c93",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 7
+  }
 }
