@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/630_known_failures_rows_for_two_red_suites/plans/01_premise-superseded-no-roster-rows.md",
-      "summary": "Three-phase decision-gate plan: re-measure both named suites live (both green at 3be7838f5), then record a dated deliberate-exclusion note in known-failures.txt instead of the dishonest rows the stale description asked for, then redeploy and confirm the roster's EXPECTED/NEW signal is unchanged."
-    }
-  ],
-  "next_steps": "Run /orchestrate 630 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 11,
   "metadata": {
-    "session_id": "sess_1795966564_ccb8cc_630",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 1.5,
-    "dependency_waves": [[1], [2], [3]]
-  },
-  "dispatch_seq": 10,
-  "memory_candidates": [
-    {
-      "content": "known-failures.txt (agent-system/extensions/core/scripts/tests/) has an established in-file convention for recording a DELIBERATE NON-ROSTERING: a '#'-prefixed note block in the file body stating which suite was evaluated, why it was not given a row, the evidence, and the re-add condition -- the existing test-typst-element-lint.sh note is the model ('deliberately excluded because its redness traced to an uncommitted, concurrently in-flight working-tree change ... re-add it here if it is still red against a clean, fully-committed tree'). This is the correct deliverable when a roster task's premise goes stale and the suite is now green: a row for a passing suite has no failure to annotate and would pre-annotate a genuine future regression as EXPECTED, while a comment note is parser-inert (the header declares '#' lines ignored), stays inside a known-failures.txt-only file_scope, and leaves a durable in-tree answer so the same task is not re-filed from the stale description. Owner/attribution in this file must use durable anchors (suite basenames, commit shas, the suites' own headers) and never a bare task number -- the file lives under agent-system/extensions/**, outside the specs/** task-reference exemption.",
-      "category": "PATTERN",
-      "source_artifact": "specs/630_known_failures_rows_for_two_red_suites/plans/01_premise-superseded-no-roster-rows.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["known-failures.txt", "deliberate-exclusion-note", "gate8", "stale-premise", "roster", "EXPECTED-vs-NEW"]
-    }
-  ]
+    "session_id": "sess_1795966564_ccb8cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

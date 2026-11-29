@@ -1,7 +1,7 @@
 # Implementation Plan: Task #630
 
 - **Task**: 630 - Give test-deploy-propagation.sh and test-gate-registry-resolution.sh declared known-failures rows
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: Task 629 (completed)
 - **Research Inputs**: specs/630_known_failures_rows_for_two_red_suites/reports/01_premise-restale-check.md
@@ -161,29 +161,34 @@ holds one phase.
 
 ---
 
-### Phase 1: Re-measure both suites and select the branch (decision gate) [NOT STARTED]
+### Phase 1: Re-measure both suites and select the branch (decision gate) [COMPLETED]
 
 **Goal**: Establish, by live measurement at implementation time, whether either named suite is
 currently red -- and record which branch Phase 2 therefore takes. This phase writes no files.
 
 **Tasks**:
 
-- [ ] Record the implementation-time starting commit: `git rev-parse HEAD`.
-- [ ] Run the real Gate 8 mechanism, narrowed to exactly the two suites:
+- [x] Record the implementation-time starting commit: `git rev-parse HEAD`. *(completed:
+      c4911fb35e47a0037bfa515c077ac003f29a638d)*
+- [x] Run the real Gate 8 mechanism, narrowed to exactly the two suites:
       `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-deploy-propagation.sh,test-gate-registry-resolution.sh`
-      and capture the tally line verbatim.
-- [ ] Confirm the roster still carries no row for either suite:
+      and capture the tally line verbatim. *(completed: `2 passed, 0 failed (0 expected, 0 NEW),
+      0 skipped, 2 total`; both suites `[PASS]`)*
+- [x] Confirm the roster still carries no row for either suite:
       `grep -c test-deploy-propagation agent-system/extensions/core/scripts/tests/known-failures.txt`
-      and the same for `test-gate-registry-resolution` (expect `0` and `0`).
-- [ ] Select the branch and state it explicitly before proceeding:
+      and the same for `test-gate-registry-resolution` (expect `0` and `0`). *(completed: `0` and
+      `0`, confirmed)*
+- [x] Select the branch and state it explicitly before proceeding:
       - **GREEN branch** (expected; tally shows `0 failed` and both suites `[PASS]`): Phase 2
         authors the exclusion note.
       - **RED branch** (either suite `[FAIL]`): Phase 2 instead authors one dated, attributed
         pipe-delimited row per red suite, following the file's `basename|category|reason|owner`
         format with a durable-anchor owner (never a bare task number), and Phase 3's verification
         additionally requires the Gate 8 tally to annotate that suite EXPECTED rather than NEW.
+      *(completed: GREEN branch selected -- tally shows `0 failed` and both suites `[PASS]`)*
 - [ ] If the RED branch is taken, record the divergence from this plan's expected branch via
       `issue-record.sh` (`--kind issue --class "..." --severity minor`) before continuing.
+      *(deviation: skipped — not applicable, GREEN branch was taken, no divergence to record)*
 
 **Timing**: 0.25 hours
 
