@@ -1,0 +1,16 @@
+{
+  "phase": 2,
+  "phase_name": "Classify All 98 Violations Into Remedy Classes",
+  "started_at": "2026-11-29T16:30:00Z",
+  "last_updated": "2026-11-29T17:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Capture full --verbose lint output and extract 98 VIOLATION lines", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Record per-site ledger with four remedy verdicts", "status": "done", "files_touched": ["specs/560_nvim_deploy_standing_verify_findings/gate24-triage-ledger.md"]},
+    {"id": 3, "description": "Reconcile ledger totals against 14/58/26", "status": "done", "note": "14/59/25 measured; one-row discrepancy (command-flag-declaration-conventions.md /Run) named explicitly in ledger"},
+    {"id": 4, "description": "Name exclusion mechanism for every structural-exclusion verdict", "status": "done", "files_touched": ["specs/560_nvim_deploy_standing_verify_findings/gate24-triage-ledger.md"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

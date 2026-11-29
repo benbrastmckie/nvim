@@ -226,15 +226,15 @@ D1 claim about keeping `moderate` truthful needs re-recording.
 
 ---
 
-### Phase 2: Classify All 98 Violations Into Remedy Classes [NOT STARTED]
+### Phase 2: Classify All 98 Violations Into Remedy Classes [COMPLETED]
 
 **Goal**: a per-site ledger that names, for each of the 98 violations, which remedy applies --
 so Phase 3 can only close classes that were judged structural before any exclusion was written.
 
 **Tasks**:
-- [ ] Capture the full `--verbose` lint output at HEAD into the task directory and extract the 98
-      `[VIOLATION]` lines verbatim.
-- [ ] For each site, record: file, line, command name, the raw line text, which detection layer
+- [x] Capture the full `--verbose` lint output at HEAD into the task directory and extract the 98
+      `[VIOLATION]` lines verbatim. *(completed: captured to scratchpad, all 98 rows accounted for)*
+- [x] For each site, record: file, line, command name, the raw line text, which detection layer
       produced it (Layer 2a's `Next:`-or-`Run` shape, or Layer 2b's widened span), and one of four
       remedy verdicts:
       - `structural-exclusion` -- a measured false-positive CLASS the lint should not flag at all
@@ -248,12 +248,13 @@ so Phase 3 can only close classes that were judged structural before any exclusi
         onto `/orchestrate`.
       - `prose-drop` -- a genuine recommendation of something that does not exist and has no
         replacement: drop the recommendation.
-- [ ] Reconcile the ledger's class totals against the measured composition table in this plan's
+      *(completed: see `specs/560_nvim_deploy_standing_verify_findings/gate24-triage-ledger.md` -- 98 rows, verdicts: 22 structural-exclusion, 12 q4-keyword, 47 prose-repoint, 17 prose-drop)*
+- [x] Reconcile the ledger's class totals against the measured composition table in this plan's
       Overview (14 / 58 / 26). A disagreement means either the ledger or the baseline is wrong;
-      resolve it before Phase 3 starts.
-- [ ] For every `structural-exclusion` verdict, name the exclusion mechanism that will carry it
+      resolve it before Phase 3 starts. *(completed: 14/59/25 measured -- the 59/25 vs 58/26 one-row discrepancy is the command-flag-declaration-conventions.md /Run false positive, named explicitly in the ledger's own Composition Reconciliation section rather than silently absorbed)*
+- [x] For every `structural-exclusion` verdict, name the exclusion mechanism that will carry it
       (basename exclusion, shape-based rule, or `GENERIC_PLACEHOLDER_WORDS` membership) and why an
-      exact-name allowlist entry is NOT the right carrier.
+      exact-name allowlist entry is NOT the right carrier. *(completed: see ledger's "Structural Exclusion Mechanisms" section)*
 
 **Timing**: 1.5 hours
 
