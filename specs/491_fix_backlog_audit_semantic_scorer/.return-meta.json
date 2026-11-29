@@ -1,43 +1,118 @@
 {
-  "status": "planned",
+  "status": "implemented",
+  "dispatch_seq": 3,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/491_fix_backlog_audit_semantic_scorer/plans/01_fix-pass2-semantic-scorer.md",
-      "summary": "Four-phase plan replacing Pass 2's min-normalized overlap coefficient with corpus-derived IDF-weighted Jaccard, adding two hermetic regression fixtures with a red-against-pre-fix proof, and correcting both rationale surfaces."
+      "type": "summary",
+      "path": "specs/491_fix_backlog_audit_semantic_scorer/summaries/01_fix-pass2-semantic-scorer-summary.md",
+      "summary": "Replaced the Pass-2 scorer's min-normalized overlap coefficient with IDF-weighted Jaccard, added two hermetic regression fixtures (Fixture F: verbosity-asymmetry false positive; Fixture G: boilerplate-only sharing at comparable length) proven red against the pre-fix scorer, and updated both rationale surfaces to describe the corrected metric, its measured scores, and a disclosed residual."
     }
   ],
-  "next_steps": "Run /orchestrate 491 to execute the plan",
-  "metadata": {
-    "session_id": "sess_1795944774_c76c93_491",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "plan",
-      "planner-agent"
-    ],
-    "phase_count": 4,
-    "estimated_hours": 3.5,
-    "dependency_waves": 4
+  "completion_data": {
+    "completion_summary": "Fixed the Pass-2 semantic scorer's normalization asymmetry by replacing it with corpus-derived IDF-weighted Jaccard, added Fixtures F and G to lock the regression, updated both rationale surfaces, and redeployed the source store -- all four phases complete with the scoped suite green (24 passed, 0 failed) against both the source and the freshly redeployed tree."
   },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/audit-task-proposals.sh",
+    "agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh",
+    "agent-system/extensions/core/context/patterns/backlog-reconciliation.md",
+    "agent-system/extensions/core/index-entries.json",
+    ".claude-extensions.json",
+    "specs/491_fix_backlog_audit_semantic_scorer/plans/01_fix-pass2-semantic-scorer.md",
+    "specs/491_fix_backlog_audit_semantic_scorer/summaries/01_fix-pass2-semantic-scorer-summary.md",
+    "specs/491_fix_backlog_audit_semantic_scorer/.phase-notes/phase-1.md",
+    "specs/491_fix_backlog_audit_semantic_scorer/.phase-notes/phase-2.md",
+    "specs/491_fix_backlog_audit_semantic_scorer/.phase-notes/phase-3.md",
+    "specs/491_fix_backlog_audit_semantic_scorer/.phase-notes/phase-4.md",
+    "specs/491_fix_backlog_audit_semantic_scorer/progress/phase-1-progress.json",
+    "specs/491_fix_backlog_audit_semantic_scorer/progress/phase-2-progress.json",
+    "specs/491_fix_backlog_audit_semantic_scorer/progress/phase-3-progress.json",
+    "specs/491_fix_backlog_audit_semantic_scorer/progress/phase-4-progress.json",
+    "specs/491_fix_backlog_audit_semantic_scorer/handoffs/phase-1-handoff-20261129T002500Z.md",
+    "specs/491_fix_backlog_audit_semantic_scorer/handoffs/phase-2-handoff-20261129T011500Z.md",
+    "specs/491_fix_backlog_audit_semantic_scorer/handoffs/phase-3-handoff-20261129T014500Z.md",
+    "specs/491_fix_backlog_audit_semantic_scorer/handoffs/phase-4-handoff-20261129T021000Z.md"
+  ],
   "memory_candidates": [
     {
-      "content": "When a plan adopts a corpus-statistics-weighted matcher (TF-IDF, DF weighting, any corpus-derived term weight) and a hermetic test suite exercises that matcher against a small synthetic corpus, the research's measurements against the LIVE corpus do not transfer: at N=1 document every record token has df=1, so IDF carries almost no discriminating signal and the metric degenerates to its unweighted form. Measured instance in this repo: a boilerplate-sharing proposal pair scored 0.232 against a 7-document corpus but 0.379 against a 1-document corpus, versus a 0.4 threshold -- a 5 percent margin instead of a 42 percent one. Plan-time action: measure the metric in BOTH DF regimes before committing to a threshold, and constrain any hermetic fixture that is supposed to exercise the weighting itself to carry several corpus documents sharing the vocabulary under test. A fixture built on a single corpus record tests Jaccard's denominator, not the weighting.",
-      "category": "PATTERN",
-      "source_artifact": "specs/491_fix_backlog_audit_semantic_scorer/plans/01_fix-pass2-semantic-scorer.md",
+      "content": "To numerically assert an internal score when a correctly-designed verdict-emission chain intentionally suppresses output for a below-threshold/non-corroborated case (a jq def with a final 'else empty' branch, as in audit-task-proposals.sh's record_verdict), probe by re-invoking the SAME production def directly with the threshold argument forced to an always-passing value (e.g. 0) rather than reimplementing the scoring logic in the test. This flips only the emit-or-suppress branch (score >= 0 is always true) and never touches the score computation itself, letting a hermetic test assert the real internal number even though the CLI's own output has no line to read it from.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/491_fix_backlog_audit_semantic_scorer/summaries/01_fix-pass2-semantic-scorer-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": [
-        "idf-weighting",
-        "document-frequency",
-        "hermetic-fixture",
-        "corpus-size",
-        "threshold-measurement",
-        "token-overlap"
-      ]
+      "suggested_keywords": ["jq-testing", "threshold-forcing", "suppressed-output", "verdict-emission", "probe-technique"]
+    },
+    {
+      "content": "A plan's own Risks & Mitigations decision note explicitly requiring a 'red proof' demonstration (running fixed test inputs through a pre-fix code blob materialized via git show) to stay a ONE-TIME, out-of-band step -- never wired into the permanent hermetic test suite, which must not depend on git history -- is easy to violate by accident during implementation (embedding the git-show materialization directly into the test file as a permanent per-run assertion). Re-read the plan's Risks & Mitigations section specifically before closing any phase that adds a 'prove it was broken' style test, and remove any git-dependent setup from the permanent suite if found.",
+      "category": "PATTERN",
+      "source_artifact": "specs/491_fix_backlog_audit_semantic_scorer/summaries/01_fix-pass2-semantic-scorer-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["red-proof", "hermetic-suite", "git-history-dependency", "plan-constraint", "test-isolation"]
+    },
+    {
+      "content": "A script that must run from an agent-system source-store tree (rather than the deployed .claude/scripts/ mirror) typically needs an explicit REPO_ROOT=$(pwd) override on invocation, because its own relative path resolution (e.g. deploy-root-guard.sh, or a hardcoded '../..' repo-root derivation) assumes the deployed-tree layout by default and resolves to a bogus root otherwise. generate-context-line-counts.sh and audit-task-proposals.sh both use this same REPO_ROOT-bypass convention (also used by check-extension-docs.sh).",
+      "category": "CONFIG",
+      "source_artifact": "specs/491_fix_backlog_audit_semantic_scorer/summaries/01_fix-pass2-semantic-scorer-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["repo-root-override", "source-store-invocation", "deploy-root-guard", "script-invocation-mode"]
     }
   ],
-  "dispatch_seq": 2,
+  "sapience_notes": [
+    {
+      "subject": "audit-task-proposals.sh Pass-2 scorer",
+      "predicate": "finding is",
+      "value": "Replaced the min-normalized overlap coefficient ($inter / min($la,$lb)) with IDF-weighted Jaccard (sum of idf(t) over the intersection / sum of idf(t) over the union, idf derived from a corpus-wide document-frequency table built once per invocation). The union denominator removes verbosity-dependence; the DF-derived weighting suppresses house boilerplate/structural vocabulary without hand-naming any repo noun in a stopword list.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/audit-task-proposals.sh"
+    },
+    {
+      "subject": "IDF smoothing at tiny corpus sizes",
+      "predicate": "finding is",
+      "value": "idf(w) = ln((N+1)/(df(w)+1)) + 1 gives EVERY present token the same weight (exactly 1) when the corpus has only N=1 document, since any token present in that one document necessarily has df=N=1. A hermetic fixture meant to exercise document-frequency-based suppression (not just union normalization) needs several corpus documents sharing the vocabulary under test, or the weighting carries no discriminating signal at all.",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/audit-task-proposals.sh"
+    },
+    {
+      "subject": "Testing a jq verdict matcher with an intentional empty-suppression branch",
+      "predicate": "finding is",
+      "value": "record_verdict's open-side branch chain emits jq `empty` (no output line at all) for a record with mechanical_class none/overlap, a sub-threshold semantic score, and a declared (non-empty) file_scope. There is then no CLI output line to read the suppressed semantic_score/mechanical_class from. Probing with the threshold argument forced to 0 (reusing the real def) reveals the true numbers without reimplementing the scoring logic.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh"
+    },
+    {
+      "subject": "Plan constraint: red-proof demonstrations must stay out of the hermetic suite",
+      "predicate": "finding is",
+      "value": "This repo's plan-authoring convention treats a 'prove the fixture is red against the pre-fix code' demonstration as a ONE-TIME, out-of-band measurement recorded in phase notes -- never a live git-show call wired into the permanent test suite, which must not depend on git history. A first implementation draft that embeds the git-history materialization directly into the test file is a real, catchable deviation, not a style preference, and should be checked for explicitly before closing a phase that adds this kind of regression evidence.",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "specs/491_fix_backlog_audit_semantic_scorer/.phase-notes/phase-2.md"
+    },
+    {
+      "subject": "generate-context-line-counts.sh source-store invocation",
+      "predicate": "finding is",
+      "value": "generate-context-line-counts.sh refuses to run from the agent-system source-store scripts/ directory unless REPO_ROOT is explicitly set (REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write/--check) -- the same bypass pattern check-extension-docs.sh uses -- because its own relative '../..' resolution otherwise assumes a deployed .claude/scripts/ tree layout.",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh Containment Self-Check and __WHOLE_TREE__-declared deploy phases",
+      "predicate": "finding is",
+      "value": "A phase declaring the __WHOLE_TREE__ file_scope sentinel (for a deploy-headless.sh regeneration step) does not automatically admit every tracked file the deploy touches into git-commit-phase.sh's own Containment Self-Check -- a tracked side-effect file outside the task's other declared file_scope entries (observed: .claude-extensions.json, regenerated by the deploy) is still dropped with a WARNING and deposited into proposed_file_scope, requiring a separate scoped follow-up commit via git-commit-scoped.sh directly rather than a second git-commit-phase.sh call for the same path.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/491_fix_backlog_audit_semantic_scorer/.phase-notes/phase-4.md"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1795944774_c76c93",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
+  },
   "proposed_file_scope": [
     ".claude-extensions.json"
   ]
