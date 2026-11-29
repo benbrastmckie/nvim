@@ -1,6 +1,130 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 5,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/438_dependency_edge_rationale_semantic_check/summaries/01_dependency-edge-rationale-summary.md",
+      "summary": "Six-phase implementation: canonical dependency-edge-rationale pattern file, additive dependency_rationale state.json field with full schema/validator/doc/renumber plumbing, self-labelling --depends-on-add, advisory Check 14, and pointers plus population logic at nine authoring sites (seven planned, two found at implement time), redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Closed the authoring-path gap that let a dependencies[] edge be filed as semantic when it was serialization at best: landed context/patterns/dependency-edge-rationale.md, an additive dependency_rationale state.json field with full plumbing, a self-labelling --depends-on-add, a new advisory validate-state.sh check, and population at nine authoring sites, then redeployed."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/patterns/dependency-edge-rationale.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/commands/todo.md",
+    "agent-system/extensions/core/scripts/update-task-status.sh",
+    "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+    "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md",
+    "agent-system/extensions/core/context/patterns/multi-task-operations.md",
+    "agent-system/extensions/core/agents/spawn-agent.md",
+    "agent-system/extensions/core/commands/task.md",
+    "agent-system/extensions/core/skills/skill-spawn/SKILL.md",
+    "agent-system/extensions/core/skills/skill-fix-it/SKILL.md",
+    "agent-system/extensions/core/skills/skill-meta/SKILL.md",
+    "agent-system/extensions/core/agents/meta-builder-agent.md",
+    "agent-system/extensions/core/agents/roadmap-agent.md",
+    "agent-system/extensions/core/context/workflows/meta-interview.md"
+  ],
+  "proposed_file_scope": [
+    "agent-system/extensions/core/agents/meta-builder-agent.md",
+    "agent-system/extensions/core/agents/roadmap-agent.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "git-commit-phase.sh's Phase-Commit Containment Self-Check drops (warn + deposit into .return-meta.json's proposed_file_scope) any files_touched path not contained in the task's own declared file_scope, and a direct git-commit-scoped.sh --task N follow-up call for that same path is ALSO independently refused by that script's own, separate containment guard against the same unwidened file_scope. There is no caller-side override for either guard. When implementation legitimately discovers it must touch a file outside the task's declared file_scope (e.g. a Scope Hypothesis instructing 'add any eighth writer found'), the correct response is: write the file (it still deploys correctly via deploy-headless.sh's filesystem copy, independent of git commit status), let the drop-and-deposit fire, and document the residual explicitly in the summary's Follow-ups -- do not attempt update-task-status.sh postflight <N> implement --file-scope-add mid-implementation, since postflight:implement resolves STATE_STATUS to 'completed' and would prematurely close the task.",
+      "category": "PATTERN",
+      "source_artifact": "specs/438_dependency_edge_rationale_semantic_check/summaries/01_dependency-edge-rationale-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "file_scope",
+        "git-commit-phase.sh",
+        "containment-check",
+        "proposed_file_scope",
+        "deploy-headless"
+      ]
+    },
+    {
+      "content": "agent-system/extensions/core/scripts/generate-context-line-counts.sh refuses to run directly from the source store (its own guard message: '../..' resolves to a bogus repo root there); it must be invoked via the deployed .claude/scripts/generate-context-line-counts.sh copy, which still correctly reads/writes every extension's SOURCE index-entries.json despite being invoked from the deployed tree.",
+      "category": "CONFIG",
+      "source_artifact": "specs/438_dependency_edge_rationale_semantic_check/summaries/01_dependency-edge-rationale-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "generate-context-line-counts.sh",
+        "source-store",
+        "deployed-tree",
+        "index-entries.json"
+      ]
+    },
+    {
+      "content": "A jq merge of the form '(.dependency_rationale // {}) as $base | .dependency_rationale = reduce ($dep[] | tostring) as $k ($base; if ($base | has($k)) then . else . + {($k): {...}} end)' both adds new object-keyed entries from an array and PRESERVES any existing entry for a key already present in $base -- the pattern used to make update-task-status.sh --depends-on-add's dependency_rationale write idempotent and non-clobbering across repeated calls that may have been preceded by a different site's semantic label for the same predecessor.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/438_dependency_edge_rationale_semantic_check/summaries/01_dependency-edge-rationale-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "jq",
+        "reduce",
+        "idempotent-merge",
+        "preserve-existing-key"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "skill-meta/SKILL.md's external_dependencies delegation-context field",
+      "predicate": "is",
+      "value": "a data-forwarding line into meta-builder-agent's delegation context, not a state.json write call -- the actual dependencies[]/dependency_rationale write for /meta-created tasks happens in agents/meta-builder-agent.md's Interview Stage 6 (CreateTasks), not in skill-meta/SKILL.md itself.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/skills/skill-meta/SKILL.md, agents/meta-builder-agent.md Interview Stage 6"
+    },
+    {
+      "subject": "update-task-status.sh --depends-on-add",
+      "predicate": "constraint is",
+      "value": "valid ONLY on a call whose operation:target_status pair resolves to the task's own CURRENT status (a no-op replay) -- it never performs a real status transition in the same call. Calling 'postflight <N> implement <session_id>' (a real transition) always resolves STATE_STATUS to 'completed', so it must never be used mid-implementation merely to ride along a --file-scope-add or --depends-on-add flag.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/update-task-status.sh map_status()"
+    },
+    {
+      "subject": "dependency_rationale kind for update-task-status.sh --depends-on-add",
+      "predicate": "decision is",
+      "value": "recorded as the CONSTANT kind:serialization for every edge this flag adds, never a caller-supplied argument, because the flag IS the serializing-edge primitive by its own documented contract and carries no path by which a caller could name a consumed artifact for a semantic label.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/update-task-status.sh header comment, --depends-on-add section"
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh (verify-deploy.sh gate 24)",
+      "predicate": "finding is",
+      "value": "a standing, pre-existing failure independent of any single task: 99 violations across 30 files repo-wide as of 2026-11-29, already recorded in scripts/tests/known-failures.txt as an owned-elsewhere defect (e.g. two findings against memory-setup.md/memory-troubleshooting.md explicitly called out as correct-as-written). A deploy-headless.sh RESULT=landed_verify_red attributable solely to this gate, with zero new findings traceable to the task's own edited files (confirmed via git show against the starting commit), should be treated as baseline-relative and is not cause to re-deploy or attempt a fix within an unrelated task's scope.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "scripts/tests/known-failures.txt, scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "agents/roadmap-agent.md's edge-adding write contract",
+      "predicate": "constraint is",
+      "value": "its sole sanctioned write path for a dependency edge is update-task-status.sh preflight <N> edge_only --depends-on-add=[M], which always records dependency_rationale kind:serialization -- even when the agent's own 'Deciding Edges' judgment (two tasks observably sequenced because one's description presupposes the other) is genuinely semantic. This is an accepted, documented limitation, not a bug: edge_only carries no path to name a consumed artifact, and Decisions explicitly rejected inventing a new --depends-on-add flag surface to carry one.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/agents/roadmap-agent.md, Deciding Edges / Write Contract sections"
+    },
+    {
+      "subject": "context/workflows/meta-interview.md's dependency_map and external_dependencies",
+      "predicate": "finding is",
+      "value": "both structures conflate semantic (user Question 5/5b answers) and serialization (Component 4a's auto-added file-overlap edges) entries with no discriminator at all prior to this task -- the auto-vs-custom distinction previously existed only as a display-only '(auto: file overlap)' annotation in the Stage 5 confirmation summary, never persisted into the captured data structures themselves, which is exactly the generalizable failure mode this task's dependency_rationale field exists to close.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/workflows/meta-interview.md Interview Stage 3"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795928662_d17c34",
     "agent_type": "general-implementation-agent",
@@ -9,10 +133,10 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   },
-  "proposed_file_scope": [
-    "agent-system/extensions/core/agents/meta-builder-agent.md",
-    "agent-system/extensions/core/agents/roadmap-agent.md"
-  ]
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

@@ -6844,6 +6844,8 @@
       ],
       "file_scope": [
         "__WHOLE_TREE__",
+        "agent-system/extensions/core/agents/meta-builder-agent.md",
+        "agent-system/extensions/core/agents/roadmap-agent.md",
         "agent-system/extensions/core/agents/spawn-agent.md",
         "agent-system/extensions/core/commands/revise.md",
         "agent-system/extensions/core/commands/task.md",
@@ -6874,12 +6876,18 @@
           "path": "specs/438_dependency_edge_rationale_semantic_check/plans/01_dependency-edge-rationale.md",
           "type": "plan",
           "summary": "Six-phase plan for the dependency-edge rationale distinction, the additive dependency_rationale field, and pointers from seven authoring sites."
+        },
+        {
+          "path": "specs/438_dependency_edge_rationale_semantic_check/summaries/01_dependency-edge-rationale-summary.md",
+          "type": "summary",
+          "summary": "Six-phase implementation: canonical dependency-edge-rationale pattern file, additive dependency_rationale state.json field with full schema/validator/doc/renumber plumbing, self-labelling --depends-on-add, advisory Check 14, and pointers plus population logic at nine authoring sites (seven planned, two found at implement time), redeployed."
         }
       ],
       "session_id": "sess_1795928662_d17c34",
       "created": "2026-10-17T06:34:52Z",
       "last_updated": "2026-11-29T05:28:08Z",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Closed the authoring-path gap that let a dependencies[] edge be filed as semantic when it was serialization at best: landed context/patterns/dependency-edge-rationale.md, an additive dependency_rationale state.json field with full plumbing, a self-labelling --depends-on-add, a new advisory validate-state.sh check, and population at nine authoring sites, then redeployed."
     },
     {
       "project_number": 452,

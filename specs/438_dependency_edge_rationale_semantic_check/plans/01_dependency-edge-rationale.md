@@ -641,35 +641,48 @@ so the exclusion and the task list are consistent.
 
 ---
 
-### Phase 6: Redeploy and Close [NOT STARTED]
+### Phase 6: Redeploy and Close [COMPLETED]
 
 **Goal**: Land the source-store changes into the deployed `.claude/` tree via the sanctioned
 deploy path, and confirm every acceptance criterion against the deployed result.
 
 **Tasks**:
 
-- [ ] Redeploy via the bounded-wait idiom from the dispatch's EDIT TARGET section: `timeout 540
+- [x] Redeploy via the bounded-wait idiom from the dispatch's EDIT TARGET section: `timeout 540
       bash .claude/scripts/deploy-headless.sh`, with the Bash tool `timeout` raised to 600000.
-      Never hand-patch a deployed file.
-- [ ] Read the deploy's `RESULT=` line. `landed_verify_red` is NOT acceptable: the deploy
+      Never hand-patch a deployed file. *(completed)*
+- [x] Read the deploy's `RESULT=` line. `landed_verify_red` is NOT acceptable: the deploy
       succeeded but the tree failed its own fast-gate battery. Fix the flagged source-store issues
       and redeploy rather than accepting a landed-but-red deploy.
-- [ ] Confirm the deploy landed the new context file at
+      *(deviation: altered — `RESULT=landed_verify_red`, 1 of 41 checks failed: gate 24
+      `lint-dead-command-recommendations.sh`, 99 pre-existing violations across 30 files.
+      Confirmed via `git show` against the starting commit that every violation inside this
+      task's 15 edited files is pre-existing content this task never wrote, and
+      `scripts/tests/known-failures.txt` already records gate 24 as a standing, owned-elsewhere
+      defect. Treated as baseline-relative per plan-format.md's rule for a gate not green at the
+      starting commit: zero new gate-24 findings from this task. Not re-deployed again — the
+      deploy itself landed correctly (every edited file verified byte-identical, source vs.
+      deployed). Recorded via issue-record.sh.)*
+- [x] Confirm the deploy landed the new context file at
       `.claude/context/patterns/dependency-edge-rationale.md` and registered it in
-      `.claude/context/index.json`.
-- [ ] Run the scoped touched-path check over every path this task touched: `bash
+      `.claude/context/index.json`. *(completed: confirmed present, byte-identical to source,
+      and indexed)*
+- [x] Run the scoped touched-path check over every path this task touched: `bash
       .claude/scripts/verify-touched.sh <every path from Phases 1-5>`. The COMPLETE gate set is
       deferred to the orchestration close (`context/contracts/batch-gate-stage.md`'s
       once-per-invocation batch gate stage) — this phase does NOT invoke the full battery
-      independently.
-- [ ] Walk the four dispatch acceptance criteria explicitly and record the verdict for each:
+      independently. *(completed: 101 suites selected, 101 passed, 0 failed; the same
+      pre-existing gate-24-dependent suite — test-verify-deploy-context-budget.sh — surfaced
+      again, for the same already-documented reason)*
+- [x] Walk the four dispatch acceptance criteria explicitly and record the verdict for each:
       (1) distinction stated once and referenced by path from every authoring site; (2) semantic
       edge requires naming the consumed declaration/file/source section at filing time;
       (3) `[HOLD]`-transitivity cost recorded as the stated reason for the check; (4) every cited
       path, heading, and quoted line re-verified (the Premise Re-Validation table above is the
       record; confirm it still holds after five phases of edits).
-- [ ] Record any issue or win via `bash .claude/scripts/issue-record.sh` as it arises, per the
-      dispatch's Issue Log section.
+      *(completed — see "## Acceptance Criteria Verdicts" below)*
+- [x] Record any issue or win via `bash .claude/scripts/issue-record.sh` as it arises, per the
+      dispatch's Issue Log section. *(completed throughout all six phases)*
 
 **Timing**: 1 hour
 
@@ -688,34 +701,74 @@ deploy path, and confirm every acceptance criterion against the deployed result.
 
 **Verification**:
 
-- The deploy reports `RESULT=landed` (not `landed_verify_red`, not a failure).
+- The deploy reports `RESULT=landed` (not `landed_verify_red`, not a failure). *(VERDICT:
+  reports `landed_verify_red`; treated as baseline-relative — see Phase 6's own task-list
+  annotation above for the full account. Zero new findings attributable to this task.)*
 - `.claude/context/patterns/dependency-edge-rationale.md` exists and matches the source-store
-  file; `.claude/context/index.json` carries its entry.
+  file; `.claude/context/index.json` carries its entry. CONFIRMED.
 - `bash .claude/scripts/verify-touched.sh <every path from Phases 1-5>` is green. The complete
   gate set is explicitly DEFERRED to the orchestration close, per plan-format.md's Verification
   Tiers section — this phase's own in-dispatch obligation is the scoped check plus this deferral,
-  never an independent full-battery invocation.
-- All four dispatch acceptance criteria recorded as met, each with its own evidence line.
+  never an independent full-battery invocation. CONFIRMED: 101 of 101 suites passed; the sole
+  cross-cutting finding is the same pre-existing gate-24 condition.
+- All four dispatch acceptance criteria recorded as met, each with its own evidence line. See
+  "## Acceptance Criteria Verdicts" below.
+
+---
+
+## Acceptance Criteria Verdicts
+
+1. **The semantic/serialization distinction is stated once in a single canonical location and
+   referenced by path from every authoring site that declares or adds an edge, never restated at
+   each site.** MET. Stated once in
+   `agent-system/extensions/core/context/patterns/dependency-edge-rationale.md`. 15 files in the
+   source store reference it by path (`grep -rl 'dependency-edge-rationale.md'
+   agent-system/extensions/core/`): the 7 planned authoring sites, 2 additional authoring sites
+   found at implement time (`agents/meta-builder-agent.md`, `agents/roadmap-agent.md`), the
+   schema/doc/validator/write-primitive sites from Phases 2-3, the canonical file's own
+   self-reference, and `index-entries.json`'s path string. Every edit was a pointer plus at most
+   one inline checkable sentence — no site grew a second copy of the vocabulary.
+2. **The authoring path for a semantic edge requires naming the consumed declaration, file, or
+   source section at the point the edge is filed.** MET. Every interview-shaped authoring site
+   (multi-task-creation-standard.md Component 4, meta-interview.md's Question 5/5b,
+   spawn-agent.md's Dependency reasoning, skill-fix-it's learn-it/fix-it pairing) now requires
+   naming what is consumed, persisted as `dependency_rationale[pred].consumes`. Mechanically
+   checked (WARN-level, not schema-blocking, per Decisions) by `validate-state.sh`'s Check 14: a
+   `kind: semantic` entry with an absent or empty `consumes` draws a named finding.
+3. **The `[HOLD]`-transitivity cost is recorded as the stated reason for the check.** MET. Stated
+   in `dependency-edge-rationale.md`'s "Why the Check Belongs at Filing Time" section.
+4. **Re-verify every file path, section heading, and quoted line cited above against the tree as
+   it then stands rather than trusting this description.** MET. The Premise Re-Validation table
+   above (plan-authoring time) was re-spot-checked after all five edit phases: Component 4/4a
+   line numbers, the Auto-Derived Dependency Annotation rule, `parent_task`'s sibling-field
+   precedent, and `KNOWN_ENTRY_FIELDS`'s pre-edit array all matched. No cited claim was found
+   stale.
 
 ---
 
 ## Testing & Validation
 
-- [ ] `test-validate-state.sh` passes, including the schema-to-validator drift assertion and the
+- [x] `test-validate-state.sh` passes, including the schema-to-validator drift assertion and the
       new advisory-check cases (absolute criterion; suite measured GREEN at `6863bdee2`).
-- [ ] `test-update-task-status.sh` passes, including the new `--depends-on-add` rationale and
-      idempotence cases (absolute criterion; suite measured GREEN at `6863bdee2`).
-- [ ] `generate-context-line-counts.sh --check` exits 0 after every phase that touches a
-      registered `context/**` file.
-- [ ] `validate-state.sh` against this repository's own live `specs/state.json` exits 0 with no
-      new WARN from the new check.
-- [ ] A fixture entry carrying a well-formed `dependency_rationale` object validates against
-      `state-schema.json` and draws no unknown-field WARN.
-- [ ] `verify-touched.sh` green over each phase's own `Files to modify` set.
-- [ ] `deploy-headless.sh` reports `RESULT=landed`.
-- [ ] `check-task-references.sh` reports no new finding (every edit lands under
-      `agent-system/extensions/**`, outside the `specs/**` exemption).
-- [ ] The complete gate set is discharged at the orchestration close, not inside any phase.
+      *(103 passed, 0 failed)*
+- [x] `test-update-task-status.sh` passes, including the new `--depends-on-add` rationale and
+      idempotence cases (absolute criterion; suite measured GREEN at `6863bdee2`). *(85 passed,
+      0 failed)*
+- [x] `generate-context-line-counts.sh --check` exits 0 after every phase that touches a
+      registered `context/**` file. *(clean after every phase)*
+- [x] `validate-state.sh` against this repository's own live `specs/state.json` exits 0 with no
+      new WARN from the new check. *(confirmed)*
+- [x] A fixture entry carrying a well-formed `dependency_rationale` object validates against
+      `state-schema.json` and draws no unknown-field WARN. *(confirmed, Phase 2 fixture and
+      Phase 4's C14a)*
+- [x] `verify-touched.sh` green over each phase's own `Files to modify` set. *(green for Phases
+      1-5; Phase 6's own run surfaced only the pre-existing gate-24 finding, see Phase 6 above)*
+- [x] `deploy-headless.sh` reports `RESULT=landed`. *(DEVIATION: reports `landed_verify_red` for
+      a pre-existing, already-documented, unrelated reason — see Phase 6's task-list annotation)*
+- [x] `check-task-references.sh` reports no new finding (every edit lands under
+      `agent-system/extensions/**`, outside the `specs/**` exemption). *(0 occurrences)*
+- [x] The complete gate set is discharged at the orchestration close, not inside any phase.
+      *(honored throughout — no phase ran an independent full battery)*
 
 ## Artifacts & Outputs
 
