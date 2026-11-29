@@ -51,6 +51,12 @@ Example: `specs/1_setup_lsp_config/.return-meta.json`
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/example-script.sh"
   ],
+  "landing_target": {
+    "resolved": true,
+    "kind": "document-or-manual-section",
+    "target": "context/formats/report-format.md#Metadata",
+    "obstruction": null
+  },
   "errors": [
     {
       "type": "validation|execution|timeout",
@@ -733,6 +739,31 @@ overwrite-on-write (not append) semantics — see
 build time and joined into a single string passed as `--focus` to
 `orchestrate-build-dispatch.sh`.
 
+### landing_target (optional)
+
+**Type**: optional object at the **top level** of `.return-meta.json` — a sibling of
+`proposed_file_scope`.
+
+**Include if**: `status` is `researched`. Required on that path per
+`context/standards/task-creation-standard.md`'s Research-Phase Completion Contract; absent for
+every other `status` value.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `resolved` | boolean | `true` when a landing target was named; `false` for a located obstruction. |
+| `kind` | string or `null` | One of the four admissible kinds `context/standards/task-creation-standard.md`'s Definition section names (a library module, a theorem-index-or-ledger-row, a document-or-manual-section, or a tracked probe under `specs/evidence/`), or `null` when `resolved` is `false`. |
+| `target` | string or `null` | The target's path or description, or `null` when `resolved` is `false`. |
+| `obstruction` | object or `null` | Required (non-`null`) when `resolved` is `false`; carries the located obstruction's content per that same standard's Located Obstruction subsection — what was sought, which candidate destinations were examined and why each was rejected, what would resolve the obstruction, and who or what would resolve it. `null` when `resolved` is `true`. |
+
+A located obstruction (`resolved: false`) is a **complete** research outcome: `status` stays
+`researched`, never `partial`, `blocked`, or `failed` — explicitly analogous to
+`needs_research`, already a complete non-failure planner outcome in the same status vocabulary.
+
+**Consumer**: the planner reads this field to plan toward the named target, or to plan the work
+that would resolve a located obstruction. `stranded_research_task_detector` is this field's
+retrospective consumer, by its durable slug — a periodic check over the backlog for a
+`[RESEARCHED]` task carrying no declared landing target.
+
 ### claim_invalidations (optional)
 
 **Type**: optional array of objects at the **top level** of `.return-meta.json` — a sibling of
@@ -894,6 +925,12 @@ rm -f "specs/${padded_num}_${task_slug}/.return-meta.json"
   "proposed_file_scope": [
     "lua/neotex/plugins/lsp/servers/example-server.lua"
   ],
+  "landing_target": {
+    "resolved": true,
+    "kind": "library-module",
+    "target": "lua/neotex/plugins/lsp/servers/example-server.lua",
+    "obstruction": null
+  },
   "metadata": {
     "session_id": "sess_1736700000_abc123",
     "agent_type": "general-research-agent",

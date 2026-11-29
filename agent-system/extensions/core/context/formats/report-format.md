@@ -11,8 +11,16 @@
 - **Sources/Inputs**: bullet list of inputs consulted
 - **Artifacts**: list of produced artifacts (paths)
 - **Standards**: status-markers.md, artifact-management.md, tasks.md, this file
+- **Landing Target**: for a research dispatch, where the findings will land — see
+  `context/standards/task-creation-standard.md`'s Creation-Time Gate and Research-Phase
+  Completion Contract sections for the admissible kinds and the located-obstruction shape; a
+  located obstruction is recorded in this field rather than left blank.
 
-**Note**: Status metadata belongs in TODO.md and state.json only, not in reports. Include **Started**/**Completed** timestamps in metadata; do not use emojis.
+**Note**: Status metadata belongs in TODO.md and state.json only, not in reports. Include **Started**/**Completed** timestamps in metadata; do not use emojis. The **Landing Target** field is a
+prose requirement of `context/standards/task-creation-standard.md`, not a
+`scripts/validate-artifact.sh` check — the same enforcement-level statement
+`## Cross-Record Decision Citation` already carries for itself, so a reader cannot mistake it
+for a mechanically gated field.
 
 ## Structure
 1. **Project Context (optional)** – dependency relationships if applicable (see below).

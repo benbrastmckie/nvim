@@ -355,26 +355,26 @@ definition, with the result visible to the operator.
 
 ---
 
-### Phase 3: Wire the research-phase completion contract [NOT STARTED]
+### Phase 3: Wire the research-phase completion contract [COMPLETED]
 
 **Goal**: A research dispatch's report and its return metadata both carry the landing target, and
 the located-obstruction outcome is specified as complete.
 
 **Tasks**:
 
-- [ ] In `context/formats/report-format.md`, add `- **Landing Target**:` to the existing
+- [x] In `context/formats/report-format.md`, add `- **Landing Target**:` to the existing
       `## Metadata (required)` list as a ninth sibling of Task/Started/Completed/Effort/
       Dependencies/Sources-Inputs/Artifacts/Standards. Do **not** add a new `##` heading: the
       five required headings are a closed, mechanically matched set (`validate-artifact.sh`'s
       `REPORT_SECTIONS`, exact-text any-depth-prefix match) and a sixth risks the near-miss class
       that file already documents. State the field's admissible values by pointing at
       `context/standards/task-creation-standard.md`, and state that a located obstruction is
-      recorded in this field rather than left blank.
-- [ ] Note in the same place that the field is a prose requirement of this standard, not a
+      recorded in this field rather than left blank. *(completed)*
+- [x] Note in the same place that the field is a prose requirement of this standard, not a
       `validate-artifact.sh` check — the same enforcement-level sentence
       `## Cross-Record Decision Citation` already carries for itself, so a reader cannot mistake
-      it for a mechanically gated field.
-- [ ] In `context/formats/return-metadata-file.md`, add a `### landing_target (optional)` section
+      it for a mechanically gated field. *(completed)*
+- [x] In `context/formats/return-metadata-file.md`, add a `### landing_target (optional)` section
       following that file's own per-field convention exactly (Type / Include if / field table /
       Consumer): type object at the top level, a sibling of `proposed_file_scope`; include if
       `status` is `researched`; fields `resolved` (boolean), `kind` (one of the four admissible
@@ -382,18 +382,21 @@ the located-obstruction outcome is specified as complete.
       (object, required when `resolved` is `false`) carrying the located obstruction's content
       per Phase 1's list. Name the planner as the consumer that plans toward the target, and name
       `stranded_research_task_detector` as the retrospective consumer, by its durable slug.
-- [ ] Add the field to that file's `## Schema` JSON block and to its `### Research Success`
-      example, so the shape appears where a writing agent actually looks.
-- [ ] State that a located obstruction is a **complete** research outcome: `status` stays
+      *(completed)*
+- [x] Add the field to that file's `## Schema` JSON block and to its `### Research Success`
+      example, so the shape appears where a writing agent actually looks. *(completed)*
+- [x] State that a located obstruction is a **complete** research outcome: `status` stays
       `researched`, never `partial`, `blocked` or `failed` — explicitly analogous to
       `needs_research`, already a complete non-failure planner outcome in the same vocabulary.
-- [ ] In `context/contracts/phase-closure.md`, add a short cross-reference under or beside
+      *(completed)*
+- [x] In `context/contracts/phase-closure.md`, add a short cross-reference under or beside
       `## Why [PARTIAL] is costly` tying a research dispatch's terminus to
       `task-creation-standard.md`'s definition and `return-metadata-file.md`'s field spec. A
       pointer of a few lines, never a restatement — that file owns phase-opening sequencing, not
-      field schemas.
-- [ ] Reconcile `line_count` for all three indexed files:
+      field schemas. *(completed)*
+- [x] Reconcile `line_count` for all three indexed files:
       `bash .claude/scripts/generate-context-line-counts.sh --write`, then `--check`.
+      *(completed: 613/613 exact, 0 mismatch)*
 
 **Timing**: 1.25 hours
 

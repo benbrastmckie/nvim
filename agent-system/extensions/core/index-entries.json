@@ -327,7 +327,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Research report file format specification",
-      "line_count": 416,
+      "line_count": 424,
       "keywords": [
         "format",
         "report",
@@ -351,7 +351,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Metadata file schema for subagent returns",
-      "line_count": 1053,
+      "line_count": 1090,
       "keywords": [
         "format",
         "metadata",
@@ -2591,7 +2591,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Depth-first phase-closure contract: close one phase entirely before opening the next, order remaining phases cheapest-closure-first, stop at a closed phase boundary rather than opening a phase that cannot finish; applies in BOTH standard and hard mode",
-      "line_count": 227,
+      "line_count": 234,
       "keywords": [
         "depth-first",
         "phase-closure",

@@ -83,6 +83,13 @@ phase is a `[PARTIAL]` liability until it closes. One phase closed cleanly, with
 for the rest, strictly dominates four phases opened with only one of them closed: the first state
 has zero `[PARTIAL]` phases and a clear resume point; the second has three.
 
+**A research dispatch's own terminus** is a narrower, related concern this contract does not
+own: see `context/standards/task-creation-standard.md`'s Research-Phase Completion Contract for
+the landing-target definition and the located-obstruction outcome, and
+`context/formats/return-metadata-file.md`'s `### landing_target (optional)` section for the
+field a research dispatch's `.return-meta.json` carries. Neither reaches this file's own
+phase-opening sequencing; this is a pointer, not a restatement.
+
 ## Scope limitation
 
 This contract governs a single dispatch's own phase-opening sequencing only: it forbids ONE AGENT
