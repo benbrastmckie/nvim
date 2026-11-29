@@ -122,7 +122,7 @@ next_project_number: 745
 
 390 [NOT STARTED] — Migrate seven mis-sited agent-system tasks out of...
   └─ 481 [NOT STARTED] — Rule on and migrate the 32-record mis-sited agent-system task...
-438 [RESEARCHING] — Dependency edges conflate semantic and serialization...
+438 [RESEARCHED] — Dependency edges conflate semantic and serialization...
 510 [NOT STARTED] — Fix a missing lib dependency in the predispatch-review test...
 511 [NOT STARTED] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
@@ -10167,10 +10167,11 @@ grep -rc 'completion notification' agent-system/extensions/*/agents/*.md
 ---
 
 ### 438. Dependency edges conflate semantic and serialization rationale, and a semantic edge is filed with no check against landed artifacts
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 312, Task 313, Task 401, Task 446, Task 458, Task 500
+- **Research**: [438_dependency_edge_rationale_semantic_check/reports/01_dependency-edge-rationale.md]
 
 **Description**: CONTEXT. A declared `dependencies[]` edge was filed as a semantic dependency when it was nothing of the kind, and nothing in the authoring path caught it before it cost a full batch run. Measured in the BimodalLogic repository: task 809 declared a dependency on task 734. The edge was refuted on the landed artifacts -- (a) no probe under `specs/evidence/seam-gluing-ray-product/` cross-references the mosaic/`StabSaturated` probe in either direction; (b) the two lines import disjoint `FormalSystem` subtrees (the mosaic probes take the `FormalSystem` root, while 809's inputs resolve to `RaySummary.AnchorLayer`/`LadderModel`); (c) 734's own landed probe header records its predicate as identically true and as deciding nothing about the R2 route; and (d) the paywalled Handbook sections 734 cannot obtain (ch. 11 sections 5.10 "Mosaics" and 5.11 "Monodic fragments") are recorded in the literature-index hazard field itself as the sections the R2 route needs, whereas 809 sits on the R1 ladder line and carries no literature clause at all. Consequence: tasks 809 and 807 were requested in a batch run and never dispatched -- stranded behind an externally-blocked `[HOLD]` whose technical contribution neither of them consumed.
 
