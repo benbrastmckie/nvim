@@ -300,7 +300,7 @@ these counts.
 
 ---
 
-### Phase 3: Redeploy and confirm the roster's behavior is unchanged [NOT STARTED]
+### Phase 3: Redeploy and confirm the roster's behavior is unchanged [COMPLETED]
 
 **Goal**: Propagate the source-store edit into this repo's deployed `.claude/` tree, and confirm
 that a narrowed Gate 8 run still reports exactly what Phase 1 measured -- so the roster's
@@ -308,31 +308,35 @@ EXPECTED/NEW signal is provably unaffected by the edit.
 
 **Tasks**:
 
-- [ ] Redeploy from the source store:
+- [x] Redeploy from the source store:
       `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh --skip-verify /home/benjamin/.config/nvim`
       with the Bash-tool `timeout` parameter raised to `600000` per
       `context/patterns/external-process-wait.md` Rule 1. Exit `4` is the expected, documented
       outcome of `--skip-verify` (tree modified, inline verification deliberately suppressed and
       deferred, per this plan's Decisions) -- treat exit `1` or `2` as a real failure, and on an
       inner-bound exit `124` re-check whether the deploy landed (RESULT marker) before concluding
-      failure.
-- [ ] Confirm propagation reached the deployed mirror:
+      failure. *(completed: RESULT=landed_verify_skipped, exit 4 as expected)*
+- [x] Confirm propagation reached the deployed mirror:
       `diff agent-system/extensions/core/scripts/tests/known-failures.txt .claude/scripts/tests/known-failures.txt`
-      reports no difference.
-- [ ] Re-run the narrowed Gate 8 mechanism and compare against Phase 1's recorded tally:
+      reports no difference. *(completed: no difference)*
+- [x] Re-run the narrowed Gate 8 mechanism and compare against Phase 1's recorded tally:
       `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-deploy-propagation.sh,test-gate-registry-resolution.sh`.
       GREEN branch: the tally must still read `0 failed (0 expected, 0 NEW)` -- the edit must not
       have converted anything into an EXPECTED annotation. RED branch: the tally must now annotate
-      each rostered red suite EXPECTED rather than NEW.
-- [ ] Run the scoped touched-path check over this phase's own touched paths:
+      each rostered red suite EXPECTED rather than NEW. *(completed: `2 passed, 0 failed (0
+      expected, 0 NEW), 0 skipped, 2 total` -- identical to Phase 1's tally)*
+- [x] Run the scoped touched-path check over this phase's own touched paths:
       `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/tests/known-failures.txt .claude/scripts/tests/known-failures.txt`
-      and record its verdict.
-- [ ] State explicitly in the dispatch's own record that the complete gate set is **deferred to
+      and record its verdict. *(completed: invoked with `--task-dir` per the dispatch's Batch
+      Gate Deferral directive; same 4 suites selected as Phase 2, all PASS, 0 owed, exit 0)*
+- [x] State explicitly in the dispatch's own record that the complete gate set is **deferred to
       the orchestration close** (`context/contracts/batch-gate-stage.md`'s once-per-invocation
-      batch gate stage) and is NOT discharged inside this dispatch.
-- [ ] Record the follow-up note for task 631 (its `[NOT STARTED]` status is unreconciled against
+      batch gate stage) and is NOT discharged inside this dispatch. *(completed: stated in
+      progress/phase-3-progress.json objective 5 and in this dispatch's own summary)*
+- [x] Record the follow-up note for task 631 (its `[NOT STARTED]` status is unreconciled against
       commit `a4e32ff9e`, which already applied the fix it describes) in this task's own
-      `specs/**` record -- not in any file under `agent-system/extensions/**`.
+      `specs/**` record -- not in any file under `agent-system/extensions/**`. *(completed: via
+      issue-record.sh, class stale-task-status, severity minor)*
 
 **Timing**: 0.5 hours
 
