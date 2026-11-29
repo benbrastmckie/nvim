@@ -94,6 +94,17 @@ done
 errors=0
 warnings=0
 fixes=0
+# env_advisories tallies a warning that reports a PROPERTY OF THIS DEPLOY-CONSUMER REPOSITORY'S
+# OWN SHAPE (e.g. a declared verification_scope.project_suite_roots entry not resolving to an
+# on-disk directory here) rather than a defect in the artifact being validated. It is printed
+# identically to an ordinary [WARN] (see log_env_advisory below) and still counts toward nothing
+# promoted by --strict: total_issues below deliberately omits it even in strict mode, so an
+# environment-condition advisory of this kind can never fail --strict on its own. It is NOT
+# folded into $warnings, so it also never appears in the "$warnings warning(s)" tallies printed
+# at [PASS]/[FAIL]/[FIXED] time -- it is reported inline via its own [WARN] line only. This is a
+# narrow, single-purpose carve-out: every other --strict check (including every other call to
+# log_warn) is unchanged and still promotes under --strict exactly as before.
+env_advisories=0
 
 # NOTE: use `var=$((var + 1))` assignment form, not bare `((var++))`. Under `set -euo pipefail`,
 # a bare post-increment `((var++))` evaluates to the PRE-increment value, so the 0->1 transition
@@ -102,6 +113,12 @@ fixes=0
 # [PASS]/[FAIL] summary. The assignment form has no such landmine.
 log_error() { echo "  [ERROR] $1"; errors=$((errors + 1)); }
 log_warn()  { echo "  [WARN]  $1"; warnings=$((warnings + 1)); }
+# log_env_advisory - identical presentation to log_warn, but for a finding about this
+# deploy-consumer repository's own environment/shape (not the artifact under validation). Never
+# counted toward $warnings or $errors, so --strict can never fail on this alone. See the
+# env_advisories declaration above for the full rationale; use this ONLY for a genuine
+# environment-condition advisory, never as a way to silence an artifact-content check.
+log_env_advisory() { echo "  [WARN]  $1"; env_advisories=$((env_advisories + 1)); }
 log_fix()   { echo "  [FIXED] $1"; fixes=$((fixes + 1)); }
 log_info()  { echo "  [INFO]  $1"; }
 
@@ -569,7 +586,12 @@ if [ "$artifact_type" = "plan" ]; then
   # require a second, ad hoc read of the same declaration this library already owns, which the
   # plan's own hard constraints forbid.
   if [ "${#_suite_selection_unresolved_declared_roots[@]}" -gt 0 ]; then
-    log_warn "Tier Justification corpus resolution: declared project suite root(s) (${_suite_selection_unresolved_declared_roots[*]}) did not resolve to an on-disk suite-selection-lib.sh -- every phase's Tier Justification measurement this run uses the deployed/sibling fallback corpus instead (${_suite_selection_lib})"
+    # Environment-shape advisory, not an artifact defect: this fires because THIS
+    # deploy-consumer repository's own declared verification_scope.project_suite_roots entry
+    # does not resolve to an on-disk directory here -- a property of the repository, not of the
+    # plan/artifact being validated. log_env_advisory (not log_warn) so --strict can never fail
+    # a plan on this alone; see env_advisories' declaration above.
+    log_env_advisory "Tier Justification corpus resolution: declared project suite root(s) (${_suite_selection_unresolved_declared_roots[*]}) did not resolve to an on-disk suite-selection-lib.sh -- every phase's Tier Justification measurement this run uses the deployed/sibling fallback corpus instead (${_suite_selection_lib})"
   fi
 
   # --- Plan-level Status-line grammar check (error level: DEFECT 2 -- the validator previously

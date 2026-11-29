@@ -62,11 +62,18 @@
 #     echo "Note: issue recording failed (non-fatal)" >&2
 #
 # An argument-shaped refusal (an unrecognized flag) does NOT simply vanish under that
-# redirection: it self-records a refusal entry into the same task's issues.jsonl (kind: issue,
-# class: "knowledge-capture gap", tags.issue_record_refusal naming the offending flag and the
-# caller's own --what-happened prose verbatim), then exits 2. A caller whose fallback note
-# fires should check the task's issues.jsonl for such an entry rather than assume nothing was
-# attempted. See context/formats/issue-log.md's refusal-entry subsection for the full shape.
+# redirection: it self-records an entry into the same task's issues.jsonl, then exits 2. This
+# recording is NON-DESTRUCTIVE: every field the caller already supplied before the unrecognized
+# flag was hit (kind/class/severity/phase/what-happened/evidence-path/cost/resolution/
+# suggested-channel/tags/session/dispatch-seq) is preserved into the written entry exactly as
+# the caller intended, rather than being discarded in favor of a fixed "issue" / "knowledge-
+# capture gap" / "minor" shape. Only the hard-required fields still empty at that point (because
+# the unknown flag was hit before they were ever parsed) fall back to stated-residual defaults.
+# The unrecognized flag itself is recorded (never silently dropped) into
+# tags.issue_record_dropped_flag, merged with any --tags-json the caller already supplied. A
+# caller whose fallback note fires should check the task's issues.jsonl for such an entry rather
+# than assume nothing was attempted. See context/formats/issue-log.md's refusal-entry
+# subsection for the full shape.
 #
 # Exit codes:
 #   0 - Appended. stdout: the entry_id of the appended line.
@@ -74,10 +81,10 @@
 #       --tags-json, unresolvable --task number, unresolvable task directory, an unrecognized
 #       value for a TRUE closed-set field). Nothing written.
 #   2 - Argument-shaped refusal: the invocation named a flag this script does not recognize.
-#       A refusal entry is self-recorded into the resolved task's issues.jsonl when a task
-#       directory could resolve; stated residual: when the unrecognized flag precedes (or
-#       otherwise prevents resolving) --task-dir/--task, no task directory resolves and no
-#       entry can be appended -- this still exits 2, with stderr only.
+#       A non-destructive entry (see above) is self-recorded into the resolved task's
+#       issues.jsonl when a task directory could resolve; stated residual: when the unrecognized
+#       flag precedes (or otherwise prevents resolving) --task-dir/--task, no task directory
+#       resolves and no entry can be appended -- this still exits 2, with stderr only.
 #
 # stdout: the entry_id on success (exit 0 only). stderr: diagnostics, including the --class
 # leniency warning and, on an argument-shaped refusal, the offending flag and (when appended)
@@ -177,9 +184,10 @@ while [ $# -gt 0 ]; do
     *)
       # Refusal mode, not an immediate usage()/exit: stop parsing here (any remaining
       # arguments, including anything the caller intended after this point, are not
-      # consumed) and fall through to the refusal-mode block below, which forces every
-      # field to a value that survives the ordinary validation blocks unchanged so the
-      # normal append path runs and records a refusal entry instead of writing nothing.
+      # consumed) and fall through to the refusal-mode block below, which non-destructively
+      # preserves every field already parsed so the normal append path runs and records the
+      # caller's own intended entry (with the dropped flag noted in tags) instead of writing
+      # nothing.
       unknown_arg="$1"
       echo "error: unknown argument: $1" >&2
       break
@@ -187,36 +195,90 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# --- Refusal mode: an unrecognized flag was encountered above. Force every field to a value
-# that will pass the ordinary validation blocks below unchanged, so the normal
-# validate-resolve-append path runs to completion and records a schema-valid refusal entry
-# (instead of the unknown-flag case previously exiting immediately with nothing written). The
-# caller's own --what-happened (when parsed before the unrecognized flag) is preserved
-# verbatim inside the synthesized what_happened below; --task-dir/--task, --phase, and
-# --session (when parsed before the unrecognized flag) are left untouched since they are
-# needed for normal task-directory resolution and entry construction. See
-# context/formats/issue-log.md's refusal-entry subsection for the full shape. ---
+# --- Refusal mode: an unrecognized flag was encountered above. NON-DESTRUCTIVE by design: every
+# field the caller already supplied before the unrecognized flag was hit is PRESERVED, so the
+# entry written below is the entry the caller actually meant to write (same kind/class/severity/
+# phase/what-happened/etc.), not a fixed-shape refusal record that swallows it. Only the hard-
+# required fields that are still EMPTY (because the unknown flag was hit before they were ever
+# parsed) fall back to the stated-residual defaults, so the append below always has a
+# schema-valid kind/class/severity/what_happened. The unrecognized flag itself is never silently
+# dropped without a trace: it is recorded into tags.issue_record_dropped_flag (merged with, not
+# replacing, any --tags-json the caller already supplied), using the open "tags seam" --
+# see context/formats/issue-log.md's "The tags Seam" section and its refusal-entry subsection
+# (both updated to match this behavior; keep them in sync with any further change here). ---
 refusal_tags_json=""
 if [ -n "$unknown_arg" ]; then
-  if [ -n "$what_happened_arg" ]; then
-    what_happened_arg="issue-record.sh refused this invocation: unrecognized argument '$unknown_arg'. The caller's own --what-happened was: $what_happened_arg"
-  else
+  if [ -z "$kind_arg" ]; then kind_arg="issue"; fi
+  if [ -z "$class_arg" ]; then class_arg="knowledge-capture gap"; fi
+  if [ -z "$severity_arg" ]; then severity_arg="minor"; fi
+  if [ -z "$what_happened_arg" ]; then
     what_happened_arg="issue-record.sh refused this invocation: unrecognized argument '$unknown_arg'. No --what-happened was parsed before the unrecognized argument was encountered."
   fi
-  kind_arg="issue"
-  class_arg="knowledge-capture gap"
-  severity_arg="minor"
-  refusal_tags_json="$(jq -c -n --arg flag "$unknown_arg" --arg raw_tags "$tags_json_arg" \
-    '{issue_record_refusal: ({flag: $flag} + (if $raw_tags == "" then {} else {caller_tags_json: $raw_tags} end))}')"
-  evidence_path_arg=""
-  cost_value_arg=""
-  cost_unit_arg=""
-  resolution_arg=""
-  suggested_channel_arg=""
-  tags_json_arg=""
-  if ! [[ "$dispatch_seq_arg" =~ ^[0-9]+$ ]]; then
+
+  # Forgive (clear with a warning) any OPTIONAL field that is malformed or orphaned solely
+  # because argument parsing stopped early at the unrecognized flag (e.g. --cost-value parsed
+  # but its paired --cost-unit never reached) -- clearing here is strictly safer than letting
+  # the shared validation blocks below abort the entire write (exit 1, nothing written at all),
+  # which would be MORE destructive than the old fixed-shape refusal entry, not less.
+  if [ -n "$kind_arg" ]; then
+    case "$kind_arg" in
+      issue|win) ;;
+      *) echo "warning: dropping malformed --kind '$kind_arg' from non-destructive refusal entry; defaulting to 'issue'" >&2; kind_arg="issue" ;;
+    esac
+  fi
+  if [ -n "$severity_arg" ]; then
+    case "$severity_arg" in
+      blocking|costly|minor|none) ;;
+      *) echo "warning: dropping malformed --severity '$severity_arg' from non-destructive refusal entry; defaulting to 'minor'" >&2; severity_arg="minor" ;;
+    esac
+  fi
+  if [ -n "$phase_arg" ]; then
+    case "$phase_arg" in
+      research|plan|implement|conclusion|other) ;;
+      *) echo "warning: dropping malformed --phase '$phase_arg' from non-destructive refusal entry" >&2; phase_arg="" ;;
+    esac
+  fi
+  if [ -n "$resolution_arg" ]; then
+    case "$resolution_arg" in
+      fixed_inline|worked_around|open) ;;
+      *) echo "warning: dropping malformed --resolution '$resolution_arg' from non-destructive refusal entry" >&2; resolution_arg="" ;;
+    esac
+  fi
+  if [ -n "$suggested_channel_arg" ]; then
+    case "$suggested_channel_arg" in
+      fix_now|follow_up_task|agent_system) ;;
+      *) echo "warning: dropping malformed --suggested-channel '$suggested_channel_arg' from non-destructive refusal entry" >&2; suggested_channel_arg="" ;;
+    esac
+  fi
+  if [ -n "$dispatch_seq_arg" ] && ! [[ "$dispatch_seq_arg" =~ ^[0-9]+$ ]]; then
+    echo "warning: dropping malformed --dispatch-seq '$dispatch_seq_arg' from non-destructive refusal entry" >&2
     dispatch_seq_arg=""
   fi
+  if { [ -n "$cost_value_arg" ] && [ -z "$cost_unit_arg" ]; } || { [ -z "$cost_value_arg" ] && [ -n "$cost_unit_arg" ]; }; then
+    echo "warning: dropping orphaned --cost-value/--cost-unit (only one was parsed before the unrecognized flag) from non-destructive refusal entry" >&2
+    cost_value_arg=""
+    cost_unit_arg=""
+  elif [ -n "$cost_value_arg" ] && ! [[ "$cost_value_arg" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+    echo "warning: dropping malformed --cost-value '$cost_value_arg' from non-destructive refusal entry" >&2
+    cost_value_arg=""
+    cost_unit_arg=""
+  fi
+
+  # Merge (never replace) any already-parsed --tags-json, adding issue_record_dropped_flag.
+  caller_tags_valid="false"
+  if [ -n "$tags_json_arg" ] && echo "$tags_json_arg" | jq -e 'type == "object"' >/dev/null 2>&1; then
+    caller_tags_valid="true"
+  fi
+  if [ "$caller_tags_valid" = "true" ]; then
+    refusal_tags_json="$(jq -c -n --arg flag "$unknown_arg" --argjson caller_tags "$tags_json_arg" \
+      '$caller_tags + {issue_record_dropped_flag: {flag: $flag}}')"
+  else
+    if [ -n "$tags_json_arg" ]; then
+      echo "warning: dropping malformed --tags-json from non-destructive refusal entry (not valid JSON object)" >&2
+    fi
+    refusal_tags_json="$(jq -c -n --arg flag "$unknown_arg" '{issue_record_dropped_flag: {flag: $flag}}')"
+  fi
+  tags_json_arg="$refusal_tags_json"
 fi
 
 # --- Validate required arguments (refuse, nothing written) ---
@@ -480,9 +542,6 @@ tags_arg="$tags_json_arg"
 if [ -z "$tags_arg" ]; then
   tags_arg='{}'
 fi
-if [ -n "$unknown_arg" ]; then
-  tags_arg="$refusal_tags_json"
-fi
 
 # --- Build exactly one line via jq -c -n (never string concatenation) ---
 line=$(jq -c -n \
@@ -535,8 +594,10 @@ central_log_promote "issues.jsonl" "$line" || true
 if [ -n "$unknown_arg" ]; then
   # Refusal mode: the stdout-is-the-entry_id contract is for success only. The documented
   # invocation form redirects both stdout and stderr, so this line is a direct-invocation
-  # convenience only -- the refusal entry appended above is what the caller actually recovers.
-  echo "error: issue-record.sh refused this invocation (unrecognized argument: $unknown_arg); recorded refusal entry $entry_id" >&2
+  # convenience only -- the entry appended above (the caller's own intended entry, non-
+  # destructively preserved; see the refusal-mode block above) is what the caller actually
+  # recovers.
+  echo "error: issue-record.sh refused this invocation (unrecognized argument: $unknown_arg); recorded entry $entry_id (caller's own kind/class/severity/what-happened preserved where already parsed; see tags.issue_record_dropped_flag)" >&2
   exit 2
 fi
 

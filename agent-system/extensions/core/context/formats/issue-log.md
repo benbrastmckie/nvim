@@ -71,25 +71,40 @@ content-shaped refusal: a missing/empty required field, an unresolvable `--task`
 unrecognized value for a true closed-set field, and so on). This exists because the prescribed
 non-fatal invocation form (`>/dev/null 2>&1 || echo "Note: ..." >&2`) discards the script's own
 stderr diagnostic, so a mistyped flag was otherwise indistinguishable from any other refusal and
-the caller's intended entry was simply lost with no signal.
+the caller's intended entry was otherwise lost with no signal.
 
-The refusal entry's shape:
+**This recording is non-destructive.** The entry written is the caller's own intended entry, not
+a fixed-shape placeholder: every field already parsed before the unrecognized flag was hit
+(`kind`, `class`, `severity`, `phase`, `what_happened`, `evidence_path`,
+`estimated_cost`/`--cost-value`+`--cost-unit`, `resolution`, `suggested_channel`, `tags`,
+`task_dir`/`task`, `session_id`, `dispatch_seq`) is carried through into the appended entry
+exactly as the caller supplied it — three observed incidents of a caller guessing an unsupported
+flag name (`--recommendation`, `--estimated-cost-value`) each lost their intended
+classification this way before this behavior was introduced; this is the mechanism that keeps a
+caller's real `kind`/`class`/`severity`/`what_happened` from being swallowed into a generic
+refusal shape when the slip is otherwise cosmetic. Only the hard-required fields still empty at
+the point the unrecognized flag was hit (because parsing never reached them) fall back to the
+stated-residual defaults:
 - `kind`: `"issue"`
 - `class`: `"knowledge-capture gap"` (one of the 18 seed classes — see "Seed Class Enum" below)
 - `severity`: `"minor"`
-- `what_happened`: generated prose naming the offending flag and quoting the caller's own
-  `--what-happened` value verbatim when one was parsed before the unrecognized flag (or stating
-  explicitly that none was)
-- `tags.issue_record_refusal`: an object carrying at least `flag` (the offending flag) and,
-  when the caller passed one, `caller_tags_json` (the caller's raw `--tags-json` string,
-  preserved as a string rather than merged in as structured tags) — see "The `tags` Seam" below
-  for the general convention this uses; no schema change was needed.
+- `what_happened`: generated prose naming the offending flag, stating explicitly that no
+  `--what-happened` was parsed before it
 
-Every other optional field the caller may have already parsed (`--evidence-path`,
-`--cost-value`/`--cost-unit`, `--resolution`, `--suggested-channel`, `--tags-json` itself) is
-discarded on this path rather than carried into the refusal entry; `--task-dir`/`--task`,
-`--phase`, and `--session` are preserved when already parsed, since they are what let the entry
-reach the right task directory at all.
+The offending flag is never silently dropped without a trace: it is recorded into
+`tags.issue_record_dropped_flag` (`{flag: "..."}`), **merged with**, not replacing, any
+`--tags-json` object the caller already supplied — see "The `tags` Seam" below for the general
+convention this uses; no schema change was needed.
+
+An optional field that is well-formed but left **orphaned** by the early stop (e.g. `--cost-value`
+was parsed but the unrecognized flag arrived before its paired `--cost-unit`) is cleared with a
+stderr warning rather than carried through malformed, and rather than allowed to abort the
+entire write the way it would for an ordinary invocation (exit `1`, nothing written) — that
+would be *more* destructive than the fixed-shape refusal entry this behavior replaces, not less.
+A field that is independently malformed (an unrecognized `--phase`/`--resolution`/
+`--suggested-channel` value, a non-integer `--dispatch-seq`, a non-object `--tags-json`) is
+handled the same way: cleared (or, for `--kind`/`--severity`, defaulted) with a stderr warning,
+never allowed to abort the write.
 
 **Stated residual**: when the unrecognized flag precedes (or otherwise prevents resolving)
 `--task-dir`/`--task`, no task directory resolves and no entry can be appended. This case still
