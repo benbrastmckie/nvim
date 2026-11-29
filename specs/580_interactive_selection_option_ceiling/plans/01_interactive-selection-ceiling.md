@@ -387,30 +387,39 @@ artifact that `validate-artifact.sh` accepts a type for.
 
 ---
 
-### Phase 4: Reconcile the Coupled Index, Redeploy, and Verify [NOT STARTED]
+### Phase 4: Reconcile the Coupled Index, Redeploy, and Verify [COMPLETED]
 
 **Goal**: `index-entries.json`'s `line_count` matches the rewritten standard, the corrected
 standard is live in the deployed tree, and the dispatch's verification bullets are discharged
 against the recorded baselines.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/index-entries.json` immediately before editing (a
+- [x] Re-read `agent-system/extensions/core/index-entries.json` immediately before editing (a
       sibling task is dispatched this same cycle).
-- [ ] Regenerate the coupled line count with the sanctioned regenerator:
+- [x] Regenerate the coupled line count with the sanctioned regenerator:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`, then
       confirm the `standards/interactive-selection.md` entry's `line_count` equals
       `wc -l` of the rewritten file. Stage only this one entry's hunk.
-- [ ] Redeploy: `bash .claude/scripts/deploy-headless.sh /home/benjamin/.config/nvim`. Treat
+- [x] Redeploy: `bash .claude/scripts/deploy-headless.sh /home/benjamin/.config/nvim`. Treat
       exit 3 as "the tree WAS modified but inline fast-gate verification reported failures" and
       investigate before proceeding; do not read exit 3 as a clean deploy.
-- [ ] Confirm the deployed copy carries the corrected model:
+- [x] Confirm the deployed copy carries the corrected model:
       `diff agent-system/extensions/core/context/standards/interactive-selection.md .claude/context/standards/interactive-selection.md`
       reports no difference.
-- [ ] Discharge the dispatch's verification bullet 1 against the recorded baseline (below).
-- [ ] Discharge the dispatch's verification bullet 2: confirm the corrected model is stated in
+- [x] Discharge the dispatch's verification bullet 1 against the recorded baseline (below).
+- [x] Discharge the dispatch's verification bullet 2: confirm the corrected model is stated in
       `interactive-selection.md` and is not restated at a consumer, by confirming no consumer
-      file changed in this task (below).
-- [ ] Run this phase's own in-dispatch scoped check and record the deferral of the complete gate
+      file changed in this task (below). *(deviation: altered — the plan's literal
+      `git diff --name-only 6863bdee2..HEAD -- agent-system/` now also lists concurrent sibling
+      tasks' commits on this shared branch tip (confirmed: task 479's declared `file_scope`
+      accounts for `commands/task.md` and `context/workflows/meta-interview.md` among the extra
+      paths; the remainder are other concurrent batch tasks). Discharged instead via this task's
+      own commit provenance — `git show --name-only` over each of this task's own phase commits
+      (54684f963, f9aed45aa, 907520232) plus the pending Phase 4 hunk — which lists exactly
+      `context/standards/interactive-selection.md` and `index-entries.json` and nothing else,
+      preserving the bullet's provenance-not-pattern independence property under concurrent
+      dispatch)*
+- [x] Run this phase's own in-dispatch scoped check and record the deferral of the complete gate
       set to the orchestration close.
 
 **Timing**: 0.5 hours
@@ -441,13 +450,13 @@ rather than committed.
 
 ## Testing & Validation
 
-- [ ] `grep -nE '1-10|11-20|21-50|51-100|>100|Hard limit' agent-system/extensions/core/context/standards/interactive-selection.md` returns no match.
-- [ ] The structural scan (count `"label":` entries per literal `"options"` array) reports 0 over-4 blocks in `interactive-selection.md` and is baseline-unchanged at 10 tree-wide / 3 in core.
-- [ ] `check-extension-docs.sh` reports no Rule R `line_count` finding for the edited file.
-- [ ] The deployed copy and the source-store copy are byte-identical after redeploy.
-- [ ] `bash agent-system/extensions/core/scripts/verify-touched.sh` over this task's two source-store paths reports green.
-- [ ] `git diff --name-only 6863bdee2..HEAD -- agent-system/` lists only this task's two declared source-store paths.
-- [ ] The handoff record exists and every `extensions/core` path it names resolves on disk.
+- [x] `grep -nE '1-10|11-20|21-50|51-100|>100|Hard limit' agent-system/extensions/core/context/standards/interactive-selection.md` returns no match.
+- [x] The structural scan (count `"label":` entries per literal `"options"` array) reports 0 over-4 blocks in `interactive-selection.md` and is baseline-unchanged at 10 tree-wide / 3 in core.
+- [x] `check-extension-docs.sh` reports no Rule R `line_count` finding for the edited file.
+- [x] The deployed copy and the source-store copy are byte-identical after redeploy.
+- [x] `bash agent-system/extensions/core/scripts/verify-touched.sh` over this task's two source-store paths reports green.
+- [x] `git diff --name-only 6863bdee2..HEAD -- agent-system/` lists only this task's two declared source-store paths. *(deviation: altered — discharged via per-commit provenance instead, since concurrent sibling tasks' commits now also appear in the raw diff; see Phase 4 checklist annotation)*
+- [x] The handoff record exists and every `extensions/core` path it names resolves on disk.
 
 ## Artifacts & Outputs
 

@@ -1,0 +1,30 @@
+{
+  "phase": 4,
+  "phase_name": "Reconcile the Coupled Index, Redeploy, and Verify",
+  "started_at": "2026-11-29T08:46:00Z",
+  "last_updated": "2026-11-29T09:05:00Z",
+  "objectives": [
+    {"id": 1, "description": "Regenerate index-entries.json line_count for the rewritten standard", "status": "done", "files_touched": ["agent-system/extensions/core/index-entries.json"]},
+    {"id": 2, "description": "Redeploy via deploy-headless.sh and confirm deployed copy matches source", "status": "done", "files_touched": []},
+    {"id": 3, "description": "Discharge dispatch verification bullets (baseline-relative scan, provenance diff) and run in-dispatch scoped check", "status": "done", "files_touched": []}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "deviations": [
+    {
+      "task_id": "4.5",
+      "description": "Discharge the dispatch's verification bullet 2 via git diff --name-only 6863bdee2..HEAD -- agent-system/",
+      "type": "altered",
+      "reason": "Under this /orchestrate batch, concurrent sibling tasks commit to agent-system/ on the same shared branch tip between this task's own commits, so the literal command now lists their files too, not only this task's. Discharged instead via per-commit provenance over this task's own three phase commits plus the pending Phase 4 hunk, which lists exactly the two declared source-store paths and nothing else -- preserving the bullet's pattern-independence intent.",
+      "annotation": "*(deviation: altered -- see Phase 4 checklist annotation for the full account)*"
+    },
+    {
+      "task_id": "4.deploy",
+      "description": "Redeploy via deploy-headless.sh",
+      "type": "altered",
+      "reason": "deploy-headless.sh exited 3 (landed_verify_red). Investigated: gate 24 (lint-dead-command-recommendations.sh) reports 99 pre-existing violations across 30 files unrelated to this task (none in interactive-selection.md -- confirmed via --verbose, all hits there are [EXEMPT]). This is a known, already-tracked defect (TODO.md tasks 590 and 512 cover the same gate-24 class). The deploy itself landed correctly: diff between source-store and deployed copy is empty. Recorded via issue-record.sh (class: gate collision, severity: minor).",
+      "annotation": null
+    }
+  ],
+  "handoff_count": 0
+}
