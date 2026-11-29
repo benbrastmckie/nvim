@@ -1,0 +1,40 @@
+{
+  "phase": 2,
+  "phase_name": "Record the roster's judgment about both suites",
+  "started_at": "2026-11-29T18:50:00Z",
+  "last_updated": "2026-11-29T18:55:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "GREEN branch: append deliberate-exclusion note for both suites",
+      "status": "done",
+      "files_touched": ["agent-system/extensions/core/scripts/tests/known-failures.txt"]
+    },
+    {
+      "id": 2,
+      "description": "Confirm parser's view of file unchanged (row count / grep -c)",
+      "status": "done",
+      "files_touched": [],
+      "note": "Pipe-delimited row count unchanged at 3 ('^[^#]' count); no new row for either suite ('^test-deploy-propagation\\.sh|' and '^test-gate-registry-resolution\\.sh|' both 0). The literal naive probe named in the plan (`grep -c test-deploy-propagation` / `grep -c test-gate-registry-resolution`, substring anywhere in file) now returns 3 and 3, not 0 and 0, because the exclusion note itself names both suites in prose -- exactly as the file's PRE-EXISTING test-typst-element-lint.sh exclusion note already does (`grep -c test-typst-element-lint` returns 1, not 0, for the identical reason). This is not a new defect introduced here; it is an inherent property of this already-established exclusion-note convention that the plan's literal grep -c wording did not anticipate. The real invariant -- no new pipe-delimited data row, total row count unchanged, EXPECTED/NEW annotation behavior unaffected -- holds and is the basis for calling this objective done."
+    },
+    {
+      "id": 3,
+      "description": "Run scoped verify-touched check and record verdict",
+      "status": "done",
+      "files_touched": [],
+      "note": "bash agent-system/extensions/core/scripts/verify-touched.sh agent-system/extensions/core/scripts/tests/known-failures.txt -- selected exactly the 4 suites the Tier Justification predicted (test-gate8-expected-new-distinction.sh, test-orchestrate-cycle-plan.sh, test-run-all-failure-reporting.sh, test-run-all-selection.sh); all 4 PASS, 0 owed, exit 0."
+    }
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "2.3",
+      "description": "Confirm the parser's view of the file is unchanged by the edit (GREEN branch): the row count and both grep -c probes are identical to Phase 1's recorded values.",
+      "type": "altered",
+      "reason": "The literal naive grep -c substring probe cannot return 0 after writing a note that names the suites in prose (an inherent property already exhibited by the file's pre-existing test-typst-element-lint.sh note); verified the real invariant instead (pipe-delimited row pattern '^suite.sh|' unchanged at 0, total row count unchanged at 3).",
+      "annotation": "*(deviation: altered — verified via anchored row-pattern grep instead of the literal naive-substring grep -c, since the note's own prose mentions of the suite names make the naive probe nonzero by the same mechanism the pre-existing typst note already exhibits; the real invariant — no new pipe-delimited row, row count unchanged at 3 — holds)*"
+    }
+  ]
+}

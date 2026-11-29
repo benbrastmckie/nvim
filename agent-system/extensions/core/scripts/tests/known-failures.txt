@@ -39,3 +39,17 @@ test-gate-cache-equivalence.sh|load-sensitive|Part 0's cold-baseline case invoke
 # fixed call sites). None of them traces to a missing or externally-resolved
 # agent-system/extensions directory.
 test-double-loading-check.sh|real-defect|Case 5 (degraded): expected the affected command in the unclassifiable-command bucket; the [DEGRADED ROUTE DERIVATION] banner fires correctly but the bucket assignment does not match -- a bucket-classification assertion, unrelated to source-store or extensions-root resolution|needs-owner
+#
+# test-deploy-propagation.sh and test-gate-registry-resolution.sh were each evaluated for a row
+# on 2026-11-29 and deliberately NOT rostered here, confirmed by:
+#   bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-deploy-propagation.sh,test-gate-registry-resolution.sh
+#   [run-all] 2 passed, 0 failed (0 expected, 0 NEW), 0 skipped, 2 total
+# test-deploy-propagation.sh: Assertions A/B pass on the live deploy path, and the suite's own
+# trailing summary now states that a RED A or B "is a genuine regression ... investigate it
+# rather than treating it as expected" -- it no longer calls a red A/B expected-by-design.
+# test-gate-registry-resolution.sh: case32's prior gate-29 cascade was cleared by commit
+# a4e32ff9e ("core: clear batch-gate findings (gate8 suites, gate10 timeout, gate29 lint)"),
+# which replaced the affected script's fixed-depth REPO_ROOT walk with a git-first resolution;
+# case32 now probes --only-gate against a live-derived REGISTRY_MAX (today's registry max) and
+# no longer touches gate 29 at all.
+# Re-add a row here for either suite if it is red again against a clean, fully-committed tree.

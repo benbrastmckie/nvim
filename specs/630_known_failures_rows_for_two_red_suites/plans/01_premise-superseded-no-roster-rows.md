@@ -214,7 +214,7 @@ measurement the phase exists to produce.
 
 ---
 
-### Phase 2: Record the roster's judgment about both suites [NOT STARTED]
+### Phase 2: Record the roster's judgment about both suites [COMPLETED]
 
 **Goal**: Leave `known-failures.txt` carrying a dated, attributed statement of the branch Phase 1
 selected -- on the GREEN branch, a deliberate-exclusion comment note; on the RED branch, the
@@ -222,7 +222,7 @@ attributed rows the description originally asked for.
 
 **Tasks**:
 
-- [ ] **GREEN branch only**: append a `#`-prefixed note block at the end of
+- [x] **GREEN branch only**: append a `#`-prefixed note block at the end of
       `agent-system/extensions/core/scripts/tests/known-failures.txt`, in the same shape as the
       file's existing `test-typst-element-lint.sh` exclusion note. It must state, in prose:
       - that `test-deploy-propagation.sh` and `test-gate-registry-resolution.sh` were each
@@ -240,14 +240,26 @@ attributed rows the description originally asked for.
         `run-all.sh --only` command. **No task numbers**: this file lives under
         `agent-system/extensions/**`, where `no-task-references-in-deliverables.md` and the file's
         own header both prohibit them.
+      *(completed: 14-line comment-only note appended; no task-number reference confirmed)*
 - [ ] **RED branch only**: author one `basename|category|reason|owner` row per red suite instead
       of the note, with `category` drawn from the file's declared enum
       (`real-defect`/`intermittent`/`load-sensitive`/`wip-transient`), a reason naming the real
       cause rather than a bare "flaky", and a durable-anchor owner (or the literal `needs-owner`).
       Do not write the note in this case.
-- [ ] Confirm the parser's view of the file is unchanged by the edit (GREEN branch): the row count
+      *(deviation: skipped — not applicable, GREEN branch was taken)*
+- [x] Confirm the parser's view of the file is unchanged by the edit (GREEN branch): the row count
       and both `grep -c` probes are identical to Phase 1's recorded values.
-- [ ] Run the scoped check named in the Tier Justification below and record its verdict.
+      *(deviation: altered — verified via anchored row-pattern grep (`^suite.sh|`, unchanged at
+      0 for both) and total pipe-delimited row count (unchanged at 3) instead of the literal
+      naive-substring `grep -c`, since the note's own prose mentions of both suite names make
+      that naive probe return 3/3 rather than 0/0 by the same mechanism the file's pre-existing
+      `test-typst-element-lint.sh` exclusion note already exhibits (`grep -c test-typst-element-lint`
+      returns 1, not 0). The real invariant — no new pipe-delimited row, row count unchanged —
+      holds.)*
+- [x] Run the scoped check named in the Tier Justification below and record its verdict.
+      *(completed: `verify-touched.sh` selected the 4 predicted suites
+      (test-gate8-expected-new-distinction.sh, test-orchestrate-cycle-plan.sh,
+      test-run-all-failure-reporting.sh, test-run-all-selection.sh); all 4 PASS, 0 owed, exit 0)*
 
 **Timing**: 0.5 hours
 
