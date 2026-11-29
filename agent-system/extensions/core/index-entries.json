@@ -2011,6 +2011,31 @@
       }
     },
     {
+      "path": "standards/task-creation-standard.md",
+      "domain": "core",
+      "subdomain": "standards",
+      "summary": "Defines landing target (four admissible kinds) and the creation-time gate plus research-close contract that reference it",
+      "line_count": 133,
+      "keywords": [
+        "landing target",
+        "task creation",
+        "declared abandonment",
+        "located obstruction"
+      ],
+      "topics": [
+        "task-lifecycle",
+        "state"
+      ],
+      "load_when": {
+        "agents": [],
+        "task_types": [],
+        "commands": [
+          "/task",
+          "/meta"
+        ]
+      }
+    },
+    {
       "path": "standards/task-management.md",
       "domain": "core",
       "subdomain": "standards",

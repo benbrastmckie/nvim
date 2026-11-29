@@ -3,7 +3,7 @@
 - **Task**: 479 - Require every task to name a landing target: a creation-time gate on
   report-only task descriptions, and a research-phase completion contract naming where findings
   land
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.5 hours
 - **Dependencies**: 360 (`validate_carried_unverified_names_a_source`) and 438
   (`dependency_edge_rationale_semantic_check`) — both confirmed terminal (`completed`); neither
@@ -195,55 +195,62 @@ creates.
 
 ---
 
-### Phase 1: Author the landing-target definition [NOT STARTED]
+### Phase 1: Author the landing-target definition [COMPLETED]
 
 **Goal**: One new source-store standard that states the concept once, so every later pointer has
 something to point at.
 
 **Tasks**:
 
-- [ ] Create `agent-system/extensions/core/context/standards/task-creation-standard.md`,
+- [x] Create `agent-system/extensions/core/context/standards/task-creation-standard.md`,
       structured like its nearest sibling `context/standards/task-management.md` (Purpose / Core
       Principles / per-standard sections). Read that sibling first and match its register.
-- [ ] State the definition once: a landing target is a durable artifact OUTSIDE `specs/` that a
+      *(completed)*
+- [x] State the definition once: a landing target is a durable artifact OUTSIDE `specs/` that a
       task's findings will end up in. Enumerate the four admissible kinds: (1) a library module
       (source that ships); (2) a theorem-index or ledger row in a maintained index — cite the
       live examples `SORRY_REGISTRY.md` and `TACTIC_REGISTRY.md` (both already named in
       `commands/task.md`'s Command Integration section) and `index-entries.json`; (3) a document
       or manual section; (4) a tracked probe under `specs/evidence/`.
-- [ ] State the non-example explicitly: a report under `specs/{NNN}_{SLUG}/reports/` is NOT a
+      *(deviation: altered — `commands/task.md` has no "Command Integration" section; the
+      registries are actually named in `context/standards/task-management.md`'s own Command
+      Integration section (line 92), and the new standard cites that location instead)*
+- [x] State the non-example explicitly: a report under `specs/{NNN}_{SLUG}/reports/` is NOT a
       landing target — the report is the vehicle, the landing target is the destination.
-- [ ] State kind 4's narrowness per D4: it qualifies only because the location is tracked and
+      *(completed)*
+- [x] State kind 4's narrowness per D4: it qualifies only because the location is tracked and
       guarded by the consumer repository's own construction, and the archival-loss risk it hedges
       against is a property of a repository whose `.gitignore` excludes `specs/archive/` — never
       asserted as this framework's universal behaviour. Do not write the absolute "a research
       task cannot reach `[COMPLETED]`" (premise row 2); write that it has no *declared*
-      destination.
-- [ ] State the creation-time gate contract: refuse or re-prompt a description whose only
+      destination. *(completed)*
+- [x] State the creation-time gate contract: refuse or re-prompt a description whose only
       declared deliverable is a report, a verdict, an investigation or a recommendation; the
       refusal carries a concrete suggested target inferred from the description's own file scope
       or subject matter; exactly three admissible resolutions (named target,
       inferred-and-confirmed target, declared-abandonment mark) and explicitly no fourth silent
-      path; an accept-any-non-empty-string reading is named and forbidden.
-- [ ] State the escape hatch: `declared_abandon_on_completion` + `declared_abandon_reason` on the
+      path; an accept-any-non-empty-string reading is named and forbidden. *(completed)*
+- [x] State the escape hatch: `declared_abandon_on_completion` + `declared_abandon_reason` on the
       task's own `state.json` entry (D5), pointing at `context/schemas/state-schema.json` for the
       field shape rather than restating it, and at `commands/todo.md` for the archival behaviour.
-- [ ] State the located-obstruction outcome's required content: what was sought, which candidate
+      *(completed)*
+- [x] State the located-obstruction outcome's required content: what was sought, which candidate
       destinations were examined and why each was rejected, what would resolve the obstruction,
       and who or what would resolve it — enough that the record rests honestly rather than merely
-      rests.
-- [ ] Write the worked-example ruling per D3, citing the record in the durable
+      rests. *(completed)*
+- [x] Write the worked-example ruling per D3, citing the record in the durable
       `{project_name}'s {artifact-type} {NN}, Decision {N}` form that
       `report-format.md`'s `## Cross-Record Decision Citation` section mandates. No numeric task
       id, no "task N" phrasing, no record-versioning language anywhere in the file.
-- [ ] Add the `index-entries.json` row for the new file: `path` `standards/task-creation-standard.md`,
+      *(completed: cites cross_task_traceability_and_changelog_verdict's report 01, Decision 5)*
+- [x] Add the `index-entries.json` row for the new file: `path` `standards/task-creation-standard.md`,
       `domain` `core`, `subdomain` `standards`, a one-line `summary`, `line_count`, `keywords`,
       `topics`, and a **non-empty** `load_when` naming `/task` and `/meta` under `commands` (a
       non-empty `load_when` is what makes the file index-reachable; the entry schema requires
       `path`/`domain`/`summary`/`line_count` and forbids any key outside the eleven allowed,
-      with `additionalProperties: false`).
-- [ ] Reconcile `line_count`: `bash .claude/scripts/generate-context-line-counts.sh --write`,
-      then `--check`.
+      with `additionalProperties: false`). *(completed)*
+- [x] Reconcile `line_count`: `bash .claude/scripts/generate-context-line-counts.sh --write`,
+      then `--check`. *(completed: 613/613 exact, 0 mismatch)*
 
 **Timing**: 1.5 hours
 
