@@ -9,11 +9,11 @@
 |---|---|---|---|
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
 | [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 14/14 | prepared |
-| [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 5/5 | none |
+| [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 5/5 | prepared |
 | [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 1/2 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 3/10 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
-| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 3/15 | none |
+| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 7/15 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 12/23 | none |
 | [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 2/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 7/22 | none |
@@ -56,7 +56,7 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 Close what the first real slice series had to do by hand: a correct base and drift report for a stacked slice, a durable authored division, a green check per slice, and one open prompt that shows the body, takes a subset and names a reviewer.
 
 - **Progress**: planned -- 3/3 batches, 5/5 tasks done -- 736 is the ready head the plan stage waits on; the open prompt is designed once for the body, the subset and the reviewer.
-- **Review**: none
+- **Review**: prepared (updated 2026-11-29)
 - **Gate**: A stacked slice opens against its dependency's branch, reports own-path drift, and resolves a chain base while refusing a genuine diamond distinctly; --plan leaves a durable division the no-flag path consumes and refuses by name when stale; a per-slice green check classifies new regressions; and one open prompt shows the body, submits a chosen subset and names a reviewer.
 
 **Batch 1** (done) -- Correct the stacked base, own-path drift and chain resolution before anything builds on them
@@ -163,19 +163,19 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 
 Make a green battery informative: clear the standing verify-deploy reds, retire or demote the suites the cost probe indicts, repair the gates that silently never run, and make narrowing resolve against declared rows.
 
-- **Progress**: planned -- 1/4 batches, 3/15 tasks done -- Four claimants, lifted out of Current work: the verify-deploy reds, the battery's cost and roster, the gates that never fire, then the rows.
+- **Progress**: planned -- 1/4 batches, 7/15 tasks done -- Four claimants, lifted out of Current work: the verify-deploy reds, the battery's cost and roster, the gates that never fire, then the rows.
 - **Review**: none
 - **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a specs/-only tree resolves to a stated, materially smaller suite set with declared-row coverage reported as a number.
 
-**Batch 1** -- Make verify-deploy and its verdict mean something again: the standing reds, a roster row, the cache (2/7 done)
+**Batch 1** -- Make verify-deploy and its verdict mean something again: the standing reds, a roster row, the cache (6/7 done)
 
 ```
-/orchestrate 560, 629, 630, 631, 632
-630 blocked:629     Give test-deploy-propagation.sh and test-gate-registry-resolution.sh declared...
-560 ready           Clear the three standing verify-deploy findings blocking a clean nvim deploy
-629 ready           Fix the two-engine defect: scan_all_artifacts' sync_scan allow-list post-filt...
+/orchestrate 631
 631 ready           Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundar...   <- gate 29 reports 0 violations and the fixed-depth walk is already replaced -- confirm before dispatch
-632 ready           Stop orchestrator-context-budget.json's derivation log from re-breaking the t...   <- gate 4 is green; what remains is the exemption-vs-house-style ruling, not a live violation
+560 done            Clear the three standing verify-deploy findings blocking a clean nvim deploy
+629 done            Fix the two-engine defect: scan_all_artifacts' sync_scan allow-list post-filt...
+630 done            Give test-deploy-propagation.sh and test-gate-registry-resolution.sh declared...
+632 done            Stop orchestrator-context-budget.json's derivation log from re-breaking the t...
 645 done            Fix the .mcp.json merge defect that drops a hand-authored server entry across...
 680 done            gate_cache_key_in_deployed_repos
 ```
