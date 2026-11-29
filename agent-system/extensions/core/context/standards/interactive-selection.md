@@ -146,6 +146,60 @@ Descriptions provide context for each option.
 - Start with most relevant info
 - Avoid redundancy with label
 
+## Option Rendering Helper
+
+A code call site (shell or jq) renders every option through
+`scripts/lib/option-render.jq` — the single executable definition of the rules below.
+A markdown-authored call site (an agent-read skill or workflow document has no execution engine
+to call into) follows this section by citation instead of restating these values inline; cite
+the section by name rather than repeating a width or vocabulary literal at the call site.
+
+**Severity vocabulary.** Title Case, exactly four values: `Critical`, `High`, `Medium`, `Low`.
+An upstream token outside this set is never passed through silently — the module's
+`severity_label` renders it as `Unknown(<token>)` so a drifted or misspelled token is noticed
+rather than hidden.
+
+**Two location shapes, deliberately not unified.** An item-level location is
+`{file}:{line}` (collapsing to bare `{file}` when `line` is absent, and to empty when both are
+absent) — the module's `item_location`. A group-level summary is the separate
+`Files: a, b, c...` shape — the first three files joined with `, `, with an ASCII ellipsis
+appended only when more remain — the module's `group_file_list`. These stay separate because
+they answer different questions: `item_location` names the one file a single item belongs to;
+`group_file_list` names representative files across many items in a group-level summary. Do not
+collapse one into the other.
+
+**Truncation: word-boundary only, at one width.** The named width is **60** characters
+(`label_width` — the one place this number exists in executable form). Truncation breaks at the
+last whitespace at or before the limit, appending an ASCII `...`; it falls back to a hard
+character break only when a single token with no whitespace at all exceeds the width on its own.
+A bare character slice (`text[:N]`, `.[0:N]`, or equivalent with no word-boundary check) is
+prohibited at every site — this is exactly the defect class a mechanical lint
+(`scripts/lint/lint-option-rendering.sh`) exists to catch.
+
+**Description: one clause, never restating the label.** A description adds the detail the label
+does not already carry — severity, location, or (in the multi-group case only) which group an
+item came from. It is not a second rendering of the label's own content.
+
+**Group label: stated once, not per option.** When a selection has narrowed to exactly one
+group, that group is fully determined and belongs in the question text — a per-option `From:
+{group}` clause on every option is pure redundancy and is dropped. When a selection spans more
+than one group, a per-item group tag is the only way an operator can tell which group a
+flattened item came from, so it is kept, compacted to `From: {group}` rather than removed. The
+module's `render_option` takes this as its `include_group_label` option (false by default).
+
+**Follow-up not built here**: once ceiling adoption reaches `tier-selection.sh`'s own
+packed-call chunking, a chunk whose contents span several groups could instead name its
+dominant group once in that chunk's own `question`/`header`, removing even the compacted
+per-item tag. This depends on a ceiling-adoption change outside this section's scope and is
+recorded here as a forward pointer only, not designed or built.
+
+**Cross-reference for a code call site**: `scripts/lib/option-render.jq` defines
+`severity_label`, `item_location`, `group_file_list`, `truncate_label(width)`, and
+`render_option(item; opts)` — the five functions implementing every rule stated above. A reader
+checking the two surfaces for agreement should find this section's prose and that module's
+constants in lockstep; if they diverge, the module is normative for a code call site and this
+section needs correcting.
+
 ## Preview Field
 
 `preview` is an optional per-option field, rendered side-by-side with the question (content is
@@ -415,3 +469,5 @@ When user makes no selection or selects "Skip":
 
 - [command-output.md](../formats/command-output.md) - Output formatting for command results
 - [multi-task-creation-standard.md](../../docs/reference/standards/multi-task-creation-standard.md) - Full multi-task workflow
+- `scripts/lib/option-render.jq` - the executable definition the `## Option Rendering Helper` section above documents for a code call site
+- `scripts/lint/lint-option-rendering.sh` - mechanical enforcement catching a drifted width literal, a bare character-slice label, or a lowercase severity token

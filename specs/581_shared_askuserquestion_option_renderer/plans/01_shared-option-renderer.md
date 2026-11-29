@@ -294,7 +294,7 @@ needed, add it to this module rather than inlining it at a call site.
 
 ---
 
-### Phase 2: Append the option-rendering convention to interactive-selection.md [NOT STARTED]
+### Phase 2: Append the option-rendering convention to interactive-selection.md [COMPLETED]
 
 **Goal**: One appended section of `context/standards/interactive-selection.md` is the textual
 source of truth the three markdown-authored sites cite, stating the same rules the Phase 1 module
@@ -302,7 +302,7 @@ executes, with the two location shapes documented side by side so a future reade
 mistake their difference for inconsistency.
 
 **Tasks**:
-- [ ] Append an `## Option Rendering Helper` section to
+- [x] Append an `## Option Rendering Helper` section to *(completed)*
       `agent-system/extensions/core/context/standards/interactive-selection.md`, placed after
       `## Description Format Guidelines` and before `## Preview Field` so it sits with the other
       per-field guidance, stating: the Title-Case severity vocabulary and its four values; the
@@ -310,17 +310,17 @@ mistake their difference for inconsistency.
       why the two are deliberately not unified; word-boundary truncation at width 60 with ASCII
       `...` and an explicit prohibition on a bare character slice; and the single-clause,
       no-restating-the-label description rule.
-- [ ] State in that section that `scripts/lib/option-render.jq` is the executable definition for
+- [x] State in that section that `scripts/lib/option-render.jq` is the executable definition for *(completed)*
       any jq/shell call site, and that a markdown-authored site — having no execution engine —
       follows this section by citation rather than restating its values inline. Name the module's
       function names so a reader can cross-check the two surfaces.
-- [ ] Record the multi-group follow-up note (state the group once per packed-call chunk's own
+- [x] Record the multi-group follow-up note (state the group once per packed-call chunk's own *(completed)*
       `question`/`header` once ceiling adoption reaches `tier-selection.sh`) as an explicit
       forward pointer in this section, so the deferred half is visible where the rule lives
       rather than only in a task record.
-- [ ] Add the new section and the module to the file's `## Related Standards` list where that
+- [x] Add the new section and the module to the file's `## Related Standards` list where that *(completed)*
       helps navigation, without restating the rules a second time.
-- [ ] Reconcile `index-entries.json`'s `line_count` for this file by running
+- [x] Reconcile `index-entries.json`'s `line_count` for this file by running *(completed)*
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`.
 
 **Timing**: 0.75 hours
