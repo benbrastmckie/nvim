@@ -5530,7 +5530,7 @@
       "project_number": 630,
       "project_name": "known_failures_rows_for_two_red_suites",
       "title": "Give test-deploy-propagation.sh and test-gate-registry-resolution.sh declared known-failures rows",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh.\n\nTwo Gate 8 shell suites fail with ZERO rows in agent-system/extensions/core/scripts/tests/known-failures.txt (measured: grep -c returns 0 for each). Because the roster is what run-all.sh reads to annotate a failure EXPECTED vs NEW, an unrostered red suite makes every Gate 8 run report a NEW failure that is not new -- degrading the gate's binary signal in exactly the way the roster exists to prevent.\n\nTHE TWO SUITES AND WHY EACH IS RED:\n  scripts/tests/test-deploy-propagation.sh -- assertions A/B are expected-red BY DESIGN, per the suite's own header comment, pending the scan_all_artifacts allow-list post-filter fix. Its row should be attributed to that defect, not marked flaky.\n  scripts/tests/test-gate-registry-resolution.sh -- its case32 fails ONLY because verify-deploy.sh --only-gate 29 itself returns non-zero (the typescript fixed-depth REPO_ROOT walk), not because of any registry-resolution defect. Its row is a CASCADE and should say so, so that fixing gate 29 is known to clear it.\n\nNEITHER IS IN SCOPE OF THE EXISTING SEVEN-SUITE ROSTER WORK. That record enumerates its seven suites explicitly and these two are not among them; do not fold this into it or duplicate its work.\n\nACCEPTANCE: both suites carry dated, attributed rows; a Gate 8 run annotates both EXPECTED rather than NEW. Prefer attributing each row to its real cause over a bare 'flaky' classification.",
       "effort": "small",
@@ -5539,7 +5539,7 @@
         629
       ],
       "created": "2026-11-14T09:49:33Z",
-      "last_updated": "2026-11-29T18:43:00Z",
+      "last_updated": "2026-11-29T18:58:31Z",
       "artifacts": [
         {
           "path": "specs/630_known_failures_rows_for_two_red_suites/reports/01_premise-restale-check.md",
@@ -5550,6 +5550,11 @@
           "path": "specs/630_known_failures_rows_for_two_red_suites/plans/01_premise-superseded-no-roster-rows.md",
           "type": "plan",
           "summary": "Three-phase decision-gate plan: live re-measurement, dated deliberate-exclusion note in known-failures.txt (RED-branch contingency authors attributed rows instead), redeploy plus scoped touched-path verification with the full battery deferred to the orchestration close."
+        },
+        {
+          "path": "specs/630_known_failures_rows_for_two_red_suites/summaries/01_premise-superseded-no-roster-rows-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: both suites re-measured green, deliberate-exclusion note authored, redeploy and re-verification complete."
         }
       ],
       "file_scope": [
@@ -5777,7 +5782,8 @@
         "degradations_count": 43
       },
       "session_id": "sess_1795966564_ccb8cc",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Re-measured test-deploy-propagation.sh and test-gate-registry-resolution.sh live (both green, matching tally before and after the edit) and appended a dated, attributed deliberate-exclusion note to agent-system/extensions/core/scripts/tests/known-failures.txt instead of the stale description's requested rows, mirroring the file's existing test-typst-element-lint.sh note. Redeployed via deploy-headless.sh --skip-verify, confirmed byte-identical propagation to the deployed mirror, and re-confirmed the roster's EXPECTED/NEW tally is unchanged."
     },
     {
       "project_number": 631,

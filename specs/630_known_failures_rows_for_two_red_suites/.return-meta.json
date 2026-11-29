@@ -1,10 +1,109 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 11,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/630_known_failures_rows_for_two_red_suites/summaries/01_premise-superseded-no-roster-rows-summary.md",
+      "summary": "Both named suites re-measured green twice (starting commit and post-redeploy); authored a dated, attributed deliberate-exclusion comment note in known-failures.txt instead of the stale description's dishonest rows, redeployed, and confirmed the roster's EXPECTED/NEW signal is unaffected."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Re-measured test-deploy-propagation.sh and test-gate-registry-resolution.sh live (both green, matching tally before and after the edit) and appended a dated, attributed deliberate-exclusion note to agent-system/extensions/core/scripts/tests/known-failures.txt instead of the stale description's requested rows, mirroring the file's existing test-typst-element-lint.sh note. Redeployed via deploy-headless.sh --skip-verify, confirmed byte-identical propagation to the deployed mirror, and re-confirmed the roster's EXPECTED/NEW tally is unchanged."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/tests/known-failures.txt",
+    ".claude/scripts/tests/known-failures.txt"
+  ],
+  "memory_candidates": [
+    {
+      "content": "known-failures.txt's naive `grep -c <suite-basename>` probe (no anchor) returns a NONZERO count once any deliberate-exclusion comment note names that suite in prose -- this is not a defect, it is an inherent property of the file's own established exclusion-note convention (confirmed independently on both the pre-existing test-typst-element-lint.sh note and a newly-authored one for test-deploy-propagation.sh/test-gate-registry-resolution.sh). When a plan or verification step needs to confirm 'no new pipe-delimited row was added for suite X', use an ANCHORED pattern instead: `grep -c '^X\\.sh|' known-failures.txt` (expect 0) plus the file's total `grep -c '^[^#]'` row count (expect unchanged) -- never the bare substring probe, which will read nonzero after any note mentioning the suite by name.",
+      "category": "PATTERN",
+      "source_artifact": "specs/630_known_failures_rows_for_two_red_suites/summaries/01_premise-superseded-no-roster-rows-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "known-failures.txt",
+        "grep-c-probe",
+        "anchored-pattern",
+        "exclusion-note",
+        "gate8",
+        "verification-criterion"
+      ]
+    },
+    {
+      "content": "bash agent-system/extensions/core/scripts/verify-touched.sh (and the deployed .claude/scripts/verify-touched.sh mirror) routinely runs past the Bash tool's default 120s foreground timeout and gets auto-backgrounded by the harness. Recovery: find the real PID via `ps aux | grep verify-touched` (it spawns a child run-all.sh under its own bash invocation), then wait with a bounded `timeout N bash -c 'while kill -0 \"$pid\" 2>/dev/null; do sleep 5; done'` and read the harness-reported output file directly once the loop exits -- do not just wait idly for the harness's own completion notification. For a repeat/exploratory re-check after this, deploy-headless.sh's redeploy mode wasn't needed between the two runs; the second run (Phase 3) re-selected the identical 4-suite set as the first (Phase 2), confirming the selection is stable across a plain comment-only edit.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/630_known_failures_rows_for_two_red_suites/summaries/01_premise-superseded-no-roster-rows-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "bounded-build-waiter",
+        "kill-0",
+        "auto-backgrounded",
+        "bash-timeout"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "known-failures.txt grep -c substring probe",
+      "value": "A naive `grep -c <suite-basename>` probe on agent-system/extensions/core/scripts/tests/known-failures.txt returns nonzero once any comment-based deliberate-exclusion note names that suite in prose (confirmed on both the pre-existing test-typst-element-lint.sh note, grep -c returns 1, and a newly-authored one for two other suites, grep -c returns 3 each). The real no-new-row invariant requires an anchored `^basename\\.sh|` pipe-row pattern instead.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/known-failures.txt"
+    },
+    {
+      "subject": "test-deploy-propagation.sh expected-red framing",
+      "value": "test-deploy-propagation.sh's own header/trailing-summary no longer calls a red Assertion A/B 'expected-by-design'; it now states a red A or B 'is a genuine regression ... investigate it rather than treating it as expected.' This correction landed via a prior task (task 629) independently of this one.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh"
+    },
+    {
+      "subject": "test-gate-registry-resolution.sh case32 cascade",
+      "value": "case32's prior gate-29 cascade (failing only because verify-deploy.sh --only-gate 29 itself returned non-zero) was cleared by commit a4e32ff9e, which replaced a fixed-depth REPO_ROOT walk with a git-first resolution. case32 now probes --only-gate against a live-derived REGISTRY_MAX (the current registry's real max id) and no longer touches gate 29 at all.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-gate-registry-resolution.sh:716-733"
+    },
+    {
+      "subject": "task 631 status vs commit a4e32ff9e",
+      "value": "Task 631 remains [NOT STARTED] although commit a4e32ff9e already applied the fix (test-gate-registry-resolution.sh case32's gate-29 cascade clearance) that its description appears to describe. A future pass should reconcile its status rather than re-investigate the already-fixed defect.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "specs/631 (task description)"
+    },
+    {
+      "subject": "deploy-headless.sh --skip-verify exit code",
+      "value": "deploy-headless.sh --skip-verify exits 4 (RESULT=landed_verify_skipped) as its documented, expected outcome when the tree was modified and inline verification was deliberately suppressed -- not a failure signal. Exit 1 or 2 are the real failure signals for this invocation.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "verify-touched.sh suite selection for known-failures.txt",
+      "value": "verify-touched.sh resolves a touch on agent-system/extensions/core/scripts/tests/known-failures.txt (or its deployed mirror .claude/scripts/tests/known-failures.txt) to exactly 4 suites: test-gate8-expected-new-distinction.sh, test-orchestrate-cycle-plan.sh, test-run-all-failure-reporting.sh, test-run-all-selection.sh. Confirmed stable across two separate invocations (source-store path alone, then both source-store and deployed paths together) spanning a comment-only edit and a redeploy.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795966564_ccb8cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

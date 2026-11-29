@@ -1,7 +1,7 @@
 # Implementation Plan: Task #630
 
 - **Task**: 630 - Give test-deploy-propagation.sh and test-gate-registry-resolution.sh declared known-failures rows
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: Task 629 (completed)
 - **Research Inputs**: specs/630_known_failures_rows_for_two_red_suites/reports/01_premise-restale-check.md

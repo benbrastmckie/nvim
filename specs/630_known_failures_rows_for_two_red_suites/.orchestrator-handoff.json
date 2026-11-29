@@ -1,23 +1,27 @@
 {
-  "status": "planned",
-  "dispatch_seq": 10,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 11,
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Re-derived the 15-day-stale premise independently at starting commit 3be7838f5: run-all.sh --only on exactly the two named suites reports '2 passed, 0 failed (0 expected, 0 NEW), 0 skipped, 2 total', so the description's acceptance criterion ('both suites carry dated, attributed rows; a Gate 8 run annotates both EXPECTED rather than NEW') is unsatisfiable -- there is no failure to annotate. Wrote a three-phase decision-gate plan that re-measures once at implementation time, then (GREEN branch) records a dated deliberate-exclusion comment note in known-failures.txt attributing each suite's greenness to its real fixing work, instead of rows that would pre-annotate a future regression as EXPECTED. Phase 3 redeploys via deploy-headless.sh --skip-verify, confirms the deployed mirror matches, and defers the complete gate set to the orchestration close.",
+  "summary": "Re-measured both named suites live at the implementation-time starting commit (c4911fb35) and again after redeploy; both PASS both times ('2 passed, 0 failed (0 expected, 0 NEW), 0 skipped, 2 total'), confirming the plan's GREEN branch. Appended a dated, attributed deliberate-exclusion comment note to agent-system/extensions/core/scripts/tests/known-failures.txt (mirroring the file's existing test-typst-element-lint.sh note) instead of the stale description's requested rows, redeployed via deploy-headless.sh --skip-verify (exit 4, documented expected outcome), and confirmed byte-identical propagation plus an unchanged roster tally. The full Gate 8/verify-deploy.sh battery is deferred to the orchestration close per this dispatch's Batch Gate Deferral directive.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/630_known_failures_rows_for_two_red_suites/summaries/01_premise-superseded-no-roster-rows-summary.md",
+      "summary": "Full implementation summary: both suites re-measured green, deliberate-exclusion note authored, redeploy and re-verification complete."
+    },
+    {
       "type": "plan",
       "path": "specs/630_known_failures_rows_for_two_red_suites/plans/01_premise-superseded-no-roster-rows.md",
-      "summary": "Three-phase decision-gate plan: live re-measurement, dated deliberate-exclusion note in known-failures.txt (RED-branch contingency authors attributed rows instead), redeploy plus scoped touched-path verification with the full battery deferred to the orchestration close."
+      "summary": "Three-phase decision-gate plan, all phases [COMPLETED]."
     }
   ],
   "decisions_made": [
-    "No pipe-delimited known-failures.txt row is authored for either suite while it is green: the manifest is defined by its own header as the record of which suites ARE known-failing, and a row for a passing suite would convert a genuine future regression into a silent EXPECTED.",
-    "The task's real intent is discharged by a dated deliberate-exclusion comment note in the same file (the shape it already uses for test-typst-element-lint.sh) rather than by a no-op close, so the answer lives durably in-tree and not only in this task's specs/** artifacts.",
-    "deploy-headless.sh is invoked with --skip-verify (expected exit 4) and the complete gate set is deferred to the orchestration close; the inline --skip-slow battery's scope far exceeds a comment-only edit and was deliberately not measured at the starting commit, so no absolute criterion is phrased over it.",
-    "Phase 1 is a genuine decision gate: a red measurement at implementation time reinstates the description's original row-authoring work as Phase 2's RED branch."
+    "GREEN branch confirmed on both measurements (starting commit and post-redeploy) -- no pipe-delimited row authored for either suite.",
+    "Phase 2's literal 'grep -c probes identical to Phase 1's values' verification wording was altered: verified via an anchored '^basename.sh|' row pattern (unchanged at 0) and total row count (unchanged at 3) instead of the naive substring grep -c, which is necessarily nonzero (3/3) once the note names both suites in prose -- the same property the file's pre-existing test-typst-element-lint.sh note already exhibits.",
+    "Complete Gate 8 suite battery and full verify-deploy.sh gate set deferred to the once-per-invocation orchestration-close batch gate stage, per this dispatch's own directive; this task's own scoped discharge was two verify-touched.sh runs (4 suites selected both times, all PASS, 0 owed)."
   ],
-  "next_steps": "Run /orchestrate 630 to execute the plan (expected GREEN branch: one comment-only edit to agent-system/extensions/core/scripts/tests/known-failures.txt, then redeploy).",
-  "notes": "Follow-up carried, not acted on (outside this task's known-failures.txt-only file_scope): task 631 is still [NOT STARTED] although commit a4e32ff9e already applied the test-typescript-verify.sh REPO_ROOT fix it describes; a future pass should reconcile its status rather than re-investigate."
+  "next_steps": "None required for this task. Follow-up carried (not acted on): task 631 is still [NOT STARTED] although commit a4e32ff9e already applied the fix it describes; a future pass should reconcile its status.",
+  "notes": "modified_files: agent-system/extensions/core/scripts/tests/known-failures.txt (source store, git-tracked, committed in phase 2) and .claude/scripts/tests/known-failures.txt (deployed mirror, gitignored, regenerated by deploy-headless.sh in phase 3 -- confirmed byte-identical via diff, not itself a git-tracked change)."
 }
