@@ -418,32 +418,36 @@ file.
 
 ---
 
-### Phase 5: Documentation Sync (SKILL.md Error Handling and commands/tag.md) [NOT STARTED]
+### Phase 5: Documentation Sync (SKILL.md Error Handling and commands/tag.md) [COMPLETED]
 
 **Goal**: Bring both files' user-facing documentation into line with the shipped behavior: the
 skill's Error Handling worked examples and its Command Syntax prose, and the command file's flag
 table, Workflow, and Requirements.
 
 **Tasks**:
-- [ ] Add a new `### Manifest Excluded From the Version Check` subsection to `SKILL.md`'s Error
+- [x] Add a new `### Manifest Excluded From the Version Check` subsection to `SKILL.md`'s Error
       Handling section, immediately after `### No Declared Version Found`, showing the disclosure
       block verbatim for a `private: true` manifest and stating that this is an informational
-      outcome, not a failure, in every invocation mode including `--dry-run`.
-- [ ] Verify (do not assume) that the three existing Error Handling subsections —
+      outcome, not a failure, in every invocation mode including `--dry-run`. *(completed)*
+- [x] Verify (do not assume) that the three existing Error Handling subsections —
       `### Version Mismatch`, `### No Declared Version Found`, `### Version Check Skipped by
       Flag` — still mirror the shipped output verbatim after Phases 2-3, and correct any line
       that drifted. All three exist at the starting commit (confirmed at plan time); if a
       subsection heading has moved or been renamed, correct the heading rather than adding a
-      duplicate.
-- [ ] Update `SKILL.md`'s `--skip-version-check` flag-table row and the Step 3.5 prose to state
+      duplicate. *(completed: all three verified unchanged and accurate -- Phases 2-3 only
+      added code paths BEFORE these three branches, never altering their own text)*
+- [x] Update `SKILL.md`'s `--skip-version-check` flag-table row and the Step 3.5 prose to state
       that the override is for a genuine drift the user chooses to tag through, and that an
       intentionally non-tracking manifest is handled by `private`/`publish = false` detection or
       `.tagversionignore` instead — so the override is no longer the standing answer.
-- [ ] Update `commands/tag.md`: add a `.tagversionignore` entry to the Requirements section
+      *(completed)*
+- [x] Update `commands/tag.md`: add a `.tagversionignore` entry to the Requirements section
       (location, format, purpose); amend the `--skip-version-check` flag-table row to match the
       skill's wording; amend Workflow step 3 to say the gate compares the declared version of
       every manifest that declares one, excluding unpublishable and opted-out manifests.
-- [ ] Re-read both files' flag tables side by side and confirm every row's description matches.
+      *(completed)*
+- [x] Re-read both files' flag tables side by side and confirm every row's description matches.
+      *(completed)*
 
 **Timing**: 45 minutes
 

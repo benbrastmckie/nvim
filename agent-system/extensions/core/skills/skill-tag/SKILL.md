@@ -24,7 +24,7 @@ Direct execution skill for creating and pushing semantic version tags to trigger
 | `--major` | Increment major version, reset minor and patch: `v0.2.3` -> `v1.0.0` |
 | `--force` | Skip confirmation prompt |
 | `--dry-run` | Show what would be done without executing |
-| `--skip-version-check` | Bypass a declared-version mismatch (still prints a loud warning naming both versions) |
+| `--skip-version-check` | Bypass a GENUINE declared-version mismatch the user chooses to tag through anyway (still prints a loud warning naming both versions). A manifest that intentionally does not track release tags is handled by `private`/`publish = false` detection or `.tagversionignore` instead — this flag is not the standing answer for that case |
 | `--skip-changelog-check` | Bypass a missing or empty CHANGELOG entry (still prints the full failure detail first) |
 
 ## Execution
@@ -192,7 +192,10 @@ comments and blank lines ignored — the same shape as the `.syncprotect` preced
 manifest that intentionally does not track release tags. For example, a line reading
 `legacy/package.json` excludes exactly that manifest. This is for a manifest that deliberately
 diverges from the release-tag convention, not a way to mute a real version drift — a mismatch in
-any manifest NOT listed here still fails the gate.
+any manifest NOT listed here still fails the gate. `--skip-version-check` remains available for a
+GENUINE drift the user chooses to tag through anyway; it is no longer the standing answer for a
+manifest that simply never tracked release tags at all — the `private`/`publish = false`
+detection and `.tagversionignore` above cover that case without an override flag.
 
 ```bash
 echo ""
@@ -754,6 +757,23 @@ in every invocation mode including `--dry-run`:
 
 ```
 === Validating Version Consistency ===
+
+No declared package version found (checked pyproject.toml, setup.cfg, setup.py,
+package.json, Cargo.toml near repo root). Skipping version-consistency check.
+```
+
+### Manifest Excluded From the Version Check
+
+This is an **informational** outcome, not a failure, and runs in every invocation mode including
+`--dry-run`. A `package.json` with `"private": true`, a `Cargo.toml` with `publish = false`, or
+any manifest listed in a project-root `.tagversionignore` declares no release version, so it is
+excluded from the gate and the exclusion is disclosed rather than silent:
+
+```
+=== Validating Version Consistency ===
+
+Excluded from the version-consistency check (manifest declares no release version):
+  package.json (private=true means npm never publishes this package, so its version is inert)
 
 No declared package version found (checked pyproject.toml, setup.cfg, setup.py,
 package.json, Cargo.toml near repo root). Skipping version-consistency check.
