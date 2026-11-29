@@ -222,7 +222,7 @@ prompt/no-prompt split against three live probes:
 
 | Constant | Value | Role |
 |---|---|---|
-| `DILUTION_MIN_RATIO` | `0.15` | minimum `shared_count / matched_record_scope_size` a match must clear, uniformly across all four non-trivial mechanical classes |
+| `DILUTION_MIN_RATIO` | `0.13` | minimum `shared_count / matched_record_scope_size` a match must clear, uniformly across all four non-trivial mechanical classes |
 | `CATCHALL_PATH_FREQ_THRESHOLD` | `0.10` | a shared path whose EXACT normalized form is declared by at least this fraction of all scope-declaring corpus records is treated as weak regardless of dilution ratio, alongside any directory-level entry (unconditionally weak) |
 | `PROMPT_SEMANTIC_THRESHOLD` | `0.6` | the bar an Uncorroborated verdict's `semantic_score` must clear to prompt rather than count |
 

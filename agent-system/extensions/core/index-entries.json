@@ -2359,7 +2359,7 @@
       "domain": "core",
       "subdomain": "workflows",
       "summary": "The /meta interactive-interview and prompt-mode clarification/confirmation workflow, relocated verbatim from meta-builder-agent.md so it runs in skill-meta's own execution, where AskUserQuestion actually works",
-      "line_count": 732,
+      "line_count": 769,
       "keywords": [
         "workflows",
         "meta",
@@ -4048,7 +4048,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Two-pass (mechanical file-footprint + semantic token-overlap) backlog comparison and verdict vocabulary for task-creation reconciliation against open and closed records",
-      "line_count": 217,
+      "line_count": 355,
       "keywords": [
         "backlog",
         "reconciliation",

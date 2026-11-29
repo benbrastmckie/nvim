@@ -302,6 +302,7 @@ MATCHER_UNDER_TEST="$(common_test_resolve_subject "audit-task-proposals.sh" "dep
   "$REPO_ROOT_RESOLVED/.claude/scripts/audit-task-proposals.sh" \
   "$SCRIPT_DIR/../audit-task-proposals.sh")"
 if [[ -n "$MATCHER_UNDER_TEST" ]]; then
+  common_test_declare_subject "$MATCHER_UNDER_TEST"
   FX12_RAW="$(bash "$MATCHER_UNDER_TEST" --title "narrow proposal" --description "exercises the narrow exact match fixture" \
     --file-scope '["src/foo.sh","src/bar.sh"]' --id fx12 \
     --state-file "$CORPUS_DIR/state.json" --archive-file "$CORPUS_DIR/archive/state.json")"
