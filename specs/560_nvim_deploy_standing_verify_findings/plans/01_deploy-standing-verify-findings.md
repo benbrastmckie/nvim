@@ -279,32 +279,44 @@ the handoff rather than forced into the nearest class.
 
 ---
 
-### Phase 3: Close the Structural False-Positive Classes in the Lint [NOT STARTED]
+### Phase 3: Close the Structural False-Positive Classes in the Lint [COMPLETED]
 
 **Goal**: every site the Phase 2 ledger marked `structural-exclusion` or `q4-keyword` stops being
 reported, with no genuine finding suppressed.
 
 **Tasks**:
-- [ ] Extend `WIDENED_NEGATIVE_RE` with the missing historical signals the ledger identified
+- [x] Extend `WIDENED_NEGATIVE_RE` with the missing historical signals the ledger identified
       (`historical`, `superseded`, `since been` and any others it named), and make the match
-      case-insensitive so a sentence-initial `Historical:` is reached.
-- [ ] Give Layer 2a access to the Q4 rules and the false-positive exclusions, which it does not
+      case-insensitive so a sentence-initial `Historical:` is reached. *(completed: scoped `shopt nocasematch` save/restore around the one check)*
+- [x] Give Layer 2a access to the Q4 rules and the false-positive exclusions, which it does not
       consult today. The lint's own header records that this was previously set aside on the
       grounds that `Next:`/`Run` is "a much narrower gate than any backticked span" -- the
       measured class (b) shows that reasoning no longer holds once normalization strips backticks,
       because `` `Next:`/`Run` `` in ordinary prose now reaches Layer 2a as a `/Run` candidate.
       Update that header paragraph to record what changed and why.
-- [ ] Add the self-scan exclusion for `lint-dead-command-recommendations.sh` per D3, in the same
+      *(deviation: altered -- gave Layer 2a access to only the FOUR CATEGORICAL cmd-only exclusion
+      sets (CLAUDE_CODE_BUILTINS, FS_PATH_PREFIXES, GENERIC_PLACEHOLDER_WORDS,
+      KNOWN_EXTERNAL_API_ENDPOINTS), not the full `is_false_positive_exclusion`. A measured
+      regression showed the full function's `WIDENED_NEGATIVE_RE` check falsely exempts a genuine
+      violation when the candidate's own flag name happens to contain a Q4 keyword
+      (`--retired`), breaking the pre-existing Case 6 fixture in
+      `test-lint-dead-command-recommendations.sh`. `Run` was added to `GENERIC_PLACEHOLDER_WORDS`
+      to close the one measured `/Run` false positive via the categorical path instead.)*
+- [x] Add the self-scan exclusion for `lint-dead-command-recommendations.sh` per D3, in the same
       register as the existing test-harness basename exclusion, and replace the header's
-      "reported, not rewritten ... known residual" paragraph with the exclusion's own rationale.
-- [ ] Add the remaining shape-based rules the ledger named for the non-command token classes
+      "reported, not rewritten ... known residual" paragraph with the exclusion's own rationale. *(completed)*
+- [x] Add the remaining shape-based rules the ledger named for the non-command token classes
       (the colon-delimited label idiom and the currency/rate `/unit` shape are the two measured at
       plan time). Prefer a shape rule over `GENERIC_PLACEHOLDER_WORDS` membership wherever the
       class is open-ended, per the lint's own layered, structural-first narrowing principle.
-- [ ] Extend `test-lint-dead-command-recommendations.sh` with a positive fixture for each new
+      *(completed: the colon-idiom EXCLUSION RULE already existed; the actual defect was a
+      non-overlapping consumption bug in the scan loop that dropped the shared boundary character
+      between chained items -- fixed by leaving the trailing boundary char in `remaining` across
+      iterations. New `RATE_DENOMINATOR_RE` shape rule added for the currency/rate `/unit` class.)*
+- [x] Extend `test-lint-dead-command-recommendations.sh` with a positive fixture for each new
       exclusion AND a no-false-positive negative fixture proving a genuine finding of the same
-      surface shape is still reported.
-- [ ] Re-run the lint and record the new violation count.
+      surface shape is still reported. *(completed: Case 12 (a)-(e), 10 new assertions)*
+- [x] Re-run the lint and record the new violation count. *(completed: 98 -> 76 violations, 29 -> 26 files)*
 
 **Timing**: 2 hours
 

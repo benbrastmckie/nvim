@@ -503,6 +503,137 @@ else
 fi
 
 # =====================================================================
+# Case 12 (Phase 3 structural fixes): one positive + one no-false-positive negative fixture per
+# new exclusion mechanism added this phase.
+# =====================================================================
+common_test_info "=== Phase 3: Run placeholder, rate-denominator, Q4 case-insensitivity, colon-chain, self-scan ==="
+
+# (a) GENERIC_PLACEHOLDER_WORDS[Run]: the "`Next:`/`Run`" cross-reference idiom (used by this
+# corpus's own command-flag-declaration-conventions.md) must not be flagged as a /Run violation,
+# but a genuine Next:/Run-shaped recommendation of a fake command on another line must still be.
+CASE12A="$WORKDIR/case12a-run-placeholder.md"
+cat > "$CASE12A" << 'EOF'
+Not only a `Next:`/`Run` recommendation line, this one just cross-references the shape.
+Next: /totally-fake-cmd-512
+EOF
+CASE12A_OUT="$WORKDIR/case12a-out.txt"
+bash "$LINT_SCRIPT" --verbose "$CASE12A" >"$CASE12A_OUT" 2>&1
+if grep -q "VIOLATION:Run" "$CASE12A_OUT"; then
+  common_test_fail "the Next:/Run cross-reference idiom was flagged as a /Run violation:
+$(cat "$CASE12A_OUT")"
+else
+  common_test_pass "the Next:/Run cross-reference idiom (GENERIC_PLACEHOLDER_WORDS[Run]) is not flagged"
+fi
+if grep -q "totally-fake-cmd-512" "$CASE12A_OUT"; then
+  common_test_pass "a genuine Next:/Run-shaped recommendation on another line is still flagged"
+else
+  common_test_fail "a genuine Next:/Run-shaped recommendation was NOT flagged alongside the exempted idiom:
+$(cat "$CASE12A_OUT")"
+fi
+
+# (b) RATE_DENOMINATOR_RE: a currency/count rate expression must not be flagged, but a genuinely
+# fake command elsewhere in the same file must still be.
+CASE12B="$WORKDIR/case12b-rate.md"
+cat > "$CASE12B" << 'EOF'
+Budget tier: $250K+ /year direct costs, full categorical breakdown.
+See `/totally-fake-cmd-512` for details.
+EOF
+CASE12B_OUT="$WORKDIR/case12b-out.txt"
+bash "$LINT_SCRIPT" --verbose "$CASE12B" >"$CASE12B_OUT" 2>&1
+if grep -F "/year" "$CASE12B_OUT" | grep -q "VIOLATION"; then
+  common_test_fail "the currency rate expression (\$250K+ /year) was flagged as a VIOLATION:
+$(grep -F "/year" "$CASE12B_OUT")"
+else
+  common_test_pass "the currency rate expression (RATE_DENOMINATOR_RE) is not flagged"
+fi
+if grep -q "totally-fake-cmd-512" "$CASE12B_OUT"; then
+  common_test_pass "a genuinely fake command in the same rate-expression file is still flagged"
+else
+  common_test_fail "the genuinely fake command was NOT flagged alongside the exempted rate expression:
+$(cat "$CASE12B_OUT")"
+fi
+
+# (c) WIDENED_NEGATIVE_RE historical/superseded, case-insensitive: a sentence-initial
+# "**Historical**:" or "**Superseded**:" marker must exempt its own line's command mention, but a
+# genuinely fake command elsewhere in the same file must still be flagged.
+CASE12C="$WORKDIR/case12c-historical.md"
+cat > "$CASE12C" << 'EOF'
+**Historical**: the `/retired-cmd-512` command named below has since been deleted.
+**Superseded note**: `/another-retired-512` was the original design.
+See `/totally-fake-cmd-512` for details.
+EOF
+CASE12C_OUT="$WORKDIR/case12c-out.txt"
+bash "$LINT_SCRIPT" --verbose "$CASE12C" >"$CASE12C_OUT" 2>&1
+if grep -F "retired-cmd-512" "$CASE12C_OUT" | grep -q "VIOLATION"; then
+  common_test_fail "the sentence-initial **Historical**: line was flagged as a VIOLATION:
+$(grep -F "retired-cmd-512" "$CASE12C_OUT")"
+else
+  common_test_pass "a sentence-initial **Historical**: marker exempts its own line (case-insensitive Q4 match)"
+fi
+if grep -F "another-retired-512" "$CASE12C_OUT" | grep -q "VIOLATION"; then
+  common_test_fail "the sentence-initial **Superseded note**: line was flagged as a VIOLATION:
+$(grep -F "another-retired-512" "$CASE12C_OUT")"
+else
+  common_test_pass "a sentence-initial **Superseded note**: marker exempts its own line (case-insensitive Q4 match)"
+fi
+if grep -q "totally-fake-cmd-512" "$CASE12C_OUT"; then
+  common_test_pass "a genuinely fake command in the same historical-marker file is still flagged"
+else
+  common_test_fail "the genuinely fake command was NOT flagged alongside the exempted historical markers:
+$(cat "$CASE12C_OUT")"
+fi
+
+# (d) Colon-chain consumption fix: EVERY item in a "label1:/label2:/label3:" chain must be
+# exempted by the colon-delimited label-alternative idiom, not only the first -- and a command
+# that merely starts with a colon-preceded slash but does NOT close on a trailing colon must
+# still be flagged (the idiom requires BOTH boundaries).
+CASE12D="$WORKDIR/case12d-colonchain.md"
+cat > "$CASE12D" << 'EOF'
+Each of goal:/tried:/failed: is omitted when its subfield is absent.
+See label1:/totally-fake-cmd-512 is great for details.
+EOF
+CASE12D_OUT="$WORKDIR/case12d-out.txt"
+bash "$LINT_SCRIPT" --verbose "$CASE12D" >"$CASE12D_OUT" 2>&1
+if grep -E "VIOLATION:(tried|failed)$" "$CASE12D_OUT"; then
+  common_test_fail "a non-first item in the goal:/tried:/failed: colon chain was flagged:
+$(cat "$CASE12D_OUT")"
+else
+  common_test_pass "every item in a colon-delimited label chain is exempted, not only the first"
+fi
+if grep -q "totally-fake-cmd-512" "$CASE12D_OUT"; then
+  common_test_pass "a colon-led span with no trailing colon (idiom not satisfied) is still flagged"
+else
+  common_test_fail "the genuinely fake command (no trailing colon) was NOT flagged:
+$(cat "$CASE12D_OUT")"
+fi
+
+# (e) Self-scan exclusion: a copy of the lint's own file, kept at its own real basename, must
+# report zero self-findings; the IDENTICAL content under a DIFFERENT basename must still be
+# flagged -- proving the exclusion is basename-specific, not a blanket content allowlist.
+CASE12E_DIR="$WORKDIR/case12e-selfscan"
+mkdir -p "$CASE12E_DIR"
+cp "$LINT_SCRIPT" "$CASE12E_DIR/lint-dead-command-recommendations.sh"
+cp "$LINT_SCRIPT" "$CASE12E_DIR/not-excluded-copy.sh"
+CASE12E_SELF_OUT="$WORKDIR/case12e-self-out.txt"
+CASE12E_OTHER_OUT="$WORKDIR/case12e-other-out.txt"
+bash "$LINT_SCRIPT" --quiet "$CASE12E_DIR/lint-dead-command-recommendations.sh" >"$CASE12E_SELF_OUT" 2>&1
+CASE12E_SELF_RC=$?
+bash "$LINT_SCRIPT" --quiet "$CASE12E_DIR/not-excluded-copy.sh" >"$CASE12E_OTHER_OUT" 2>&1
+CASE12E_OTHER_RC=$?
+if [[ "$CASE12E_SELF_RC" -eq 0 ]] && [[ ! -s "$CASE12E_SELF_OUT" ]]; then
+  common_test_pass "a copy at the lint's own basename reports zero self-findings (self-scan exclusion)"
+else
+  common_test_fail "a copy at the lint's own basename was NOT fully self-scan-excluded (rc=$CASE12E_SELF_RC):
+$(cat "$CASE12E_SELF_OUT")"
+fi
+if [[ "$CASE12E_OTHER_RC" -ne 0 ]] && [[ -s "$CASE12E_OTHER_OUT" ]]; then
+  common_test_pass "the identical content under a DIFFERENT basename is still flagged (exclusion is basename-specific)"
+else
+  common_test_fail "the IDENTICAL content under a different basename was also fully exempt (exclusion is not basename-specific, rc=$CASE12E_OTHER_RC):
+$(cat "$CASE12E_OTHER_OUT")"
+fi
+
+# =====================================================================
 # External-source-store fixture: a synthetic root holding a .claude-extensions.json whose
 # core.source_dir resolves to THIS repository's own source store, and no local
 # agent-system/extensions directory anywhere in the fixture tree. The lint script (plus its two

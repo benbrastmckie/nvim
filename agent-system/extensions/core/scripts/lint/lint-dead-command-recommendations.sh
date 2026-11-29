@@ -8,10 +8,16 @@
 # file's own comments are scanned as corpus content once *.sh is in the scanned set (see SCANNED
 # FILE TYPES below), and an illustrative example reproducing the exact Next:-or-Run-prefixed
 # shape this lint's own Layer 2a classifies would cause this header to flag itself on every run.
-# Most of this file's other illustrative examples further down are a different, already-accepted
-# case -- reported, not rewritten, as this lint's own known residual rather than an allowlist
-# entry -- because they do not reproduce that one anchored, exclusion-free shape; this header
-# line did, which is why it alone is rephrased instead of reported.
+# Most of this file's other illustrative examples further down (the Layer 1/2 shape comments, the
+# fixture names in the SELF-SCAN EXCLUSION paragraph below) reproduce the exact detected shapes in
+# order to document this lint's own rules -- and a content lint that scans its own source as *.sh
+# corpus cannot coherently hold a zero-tolerance policy against its own documentation of the thing
+# it detects. Rather than degrade that documentation with a prose rewrite, or carry an exact-name
+# allowlist entry per illustrative example, this file's own basename is excluded from the scanned
+# corpus entirely (SELF-SCAN EXCLUSION, below) -- the same FILE-ROLE register as the TEST-HARNESS
+# FILE EXCLUSION already applied to `test-*.sh`/`test_*.sh`: a test file's job is to construct the
+# detected shape to exercise other scripts, never to recommend a command, and this file's job is
+# to document the detected shape to explain its own rules, never to recommend a command either.
 #
 # WHY THIS EXISTS
 # ----------------
@@ -529,11 +535,17 @@ lint_corpus_scan_collect_files FILES "${DEFAULT_SCAN:-}" '*.md' '*.json' '*.sh' 
 # the same register as excluding `commands/README.md` from the valid-command enumeration itself.
 # `scripts/deprecated/` is deliberately NOT given the same treatment: Phase 4 of this landing
 # fixes real stale-command residue living there, which this exclusion would make unreachable.
+#
+# SELF-SCAN EXCLUSION: this lint's own basename (`lint-dead-command-recommendations.sh`) is
+# excluded on the same FILE-ROLE register as the test-harness exclusion directly above -- see the
+# header's own rationale (this file's comments document the exact shapes it detects, which makes
+# every one of its own illustrative examples a guaranteed self-finding under a zero-tolerance,
+# no-allowlist policy).
 _FILTERED_FILES=()
 for _f in "${FILES[@]}"; do
     _fb="$(basename "$_f")"
     case "$_fb" in
-        test-*.sh|test_*.sh) continue ;;
+        test-*.sh|test_*.sh|lint-dead-command-recommendations.sh) continue ;;
         *) _FILTERED_FILES+=("$_f") ;;
     esac
 done
@@ -593,10 +605,16 @@ declare -A FS_PATH_PREFIXES=(
 # GENERIC_PLACEHOLDER_WORDS: a documentation stand-in token (`/command`, `/something`) or a
 # common English function word that surfaces only via the "`X`/word" alternate-phrasing idiom
 # this corpus uses in prose (e.g. "`skill_link_artifacts`/the sanctioned helper", meaning
-# "...or the sanctioned helper") -- never a real identifier anyone could invoke.
+# "...or the sanctioned helper") -- never a real identifier anyone could invoke. `Run` (exact
+# case) is this lint's OWN Layer 2a trigger word: once Layer 2a's normalization strips the
+# backticks from the idiom "`Next:`/`Run`" (a cross-reference to the Next:-or-Run shape itself,
+# not a recommendation), the result reads exactly like a genuine `Next: /Run` candidate, and
+# because both the idiom's delimiters happen to be backticks on both ends it is indistinguishable
+# from a fully-quoted reference by leading/trailing boundary alone -- an exact-case placeholder
+# entry is the narrowest fix, since a real future command would be named lowercase `/run`.
 declare -A GENERIC_PLACEHOLDER_WORDS=(
     [command]=1 [something]=1 [cmd]=1 [foo]=1 [bar]=1 [baz]=1 [example]=1
-    [the]=1 [a]=1 [an]=1 [path]=1
+    [the]=1 [a]=1 [an]=1 [path]=1 [Run]=1
 )
 # KNOWN_EXTERNAL_API_ENDPOINTS: a REST endpoint path segment this corpus names repeatedly when
 # documenting a THIRD-PARTY service this system calls (Sapience's knowledge-object ingest,
@@ -613,8 +631,20 @@ declare -A KNOWN_EXTERNAL_API_ENDPOINTS=(
 # see the Q4 header section above for why these are one regex rather than two, and for the
 # negated-test-assertion sub-case this regex deliberately does NOT need to reach (those lines are
 # never candidates in the first place -- the dead command sits inside a quoted ERE pattern string
-# with no boundary context this lint recognizes as a live reference).
-WIDENED_NEGATIVE_RE='moved|removed|no longer|not available|unavailable|deprecated|retired|previously named|was considered|there is no|never |the old |does not exist|no [^.]*(line|command)\b'
+# with no boundary context this lint recognizes as a live reference). `historical`, `superseded`
+# and `since been` were added after the measured corpus showed a sentence-initial `**Historical**:`
+# or `**Superseded note**:` marker introducing exactly this kind of retired-command mention; the
+# match against this regex is made case-insensitive at the call site (see is_false_positive_exclusion)
+# so the sentence-initial capitalized form is reached without needing a second, duplicated
+# lowercase/uppercase alternation here.
+WIDENED_NEGATIVE_RE='moved|removed|no longer|not available|unavailable|deprecated|retired|previously named|was considered|there is no|never |the old |does not exist|no [^.]*(line|command)\b|historical|superseded|since been'
+# RATE_DENOMINATOR_RE: a currency/count rate expression ("$250K+ /year", "10 requests/month") --
+# the slash reads syntactically identical to a command reference, but a digit (optionally
+# followed by a unit suffix and/or `+`) immediately preceding the span, paired with a known
+# rate-denominator word, is structurally never a command. Tested against the full line rather
+# than the single leading/trailing boundary character, since the digit can sit several characters
+# before the slash (through a unit suffix or whitespace).
+RATE_DENOMINATOR_RE='[0-9][A-Za-z]*\+?[[:space:]]*/(year|month|week|day|quarter|hour)([^A-Za-z]|$)'
 
 # is_false_positive_exclusion CMD LINE: true if CMD is categorically excluded from enumeration
 # (Claude Code built-in, bare filesystem path prefix, generic placeholder) or LINE is an HTTP/REST
@@ -681,7 +711,19 @@ is_false_positive_exclusion() {
     # A whole-line HTML comment (`<!-- /some-marker-name -->`) is a documentation anchor/marker
     # convention, never a command reference.
     [[ "$line" =~ $html_comment_re ]] && return 0
-    [[ "$line" =~ $WIDENED_NEGATIVE_RE ]] && return 0
+    # Currency/count rate expression ("$250K+ /year"): see RATE_DENOMINATOR_RE's own comment.
+    [[ "$line" =~ $RATE_DENOMINATOR_RE ]] && return 0
+    # Q4 historical/absence-assertion check, matched case-insensitively (scoped to this one test
+    # via a saved/restored shopt, never left set globally) so a sentence-initial `**Historical**:`
+    # or `**Superseded note**:` marker is reached without a second, duplicated keyword list.
+    local _ifpe_nocasematch_was_set=0
+    shopt -q nocasematch && _ifpe_nocasematch_was_set=1
+    shopt -s nocasematch
+    if [[ "$line" =~ $WIDENED_NEGATIVE_RE ]]; then
+        [ "$_ifpe_nocasematch_was_set" -eq 0 ] && shopt -u nocasematch
+        return 0
+    fi
+    [ "$_ifpe_nocasematch_was_set" -eq 0 ] && shopt -u nocasematch
     return 1
 }
 
@@ -752,6 +794,21 @@ classify_line() {
         return 0
     fi
 
+    # Layer 2a now ALSO consults the four CATEGORICAL, cmd-only false-positive exclusion sets
+    # Layer 2b has always had access to (CLAUDE_CODE_BUILTINS, FS_PATH_PREFIXES,
+    # GENERIC_PLACEHOLDER_WORDS, KNOWN_EXTERNAL_API_ENDPOINTS) -- deliberately NOT the full
+    # is_false_positive_exclusion (which also runs WIDENED_NEGATIVE_RE and the other LINE-content
+    # heuristics against the whole line): a measured regression showed WIDENED_NEGATIVE_RE's
+    # own "retired" keyword matching inside a candidate's OWN FLAG NAME (e.g. "Next: /fakecmd-434
+    # --retired to proceed.") would falsely exempt a genuine violation, which
+    # test-lint-dead-command-recommendations.sh's case 6 fixture is specifically pinned against.
+    # The categorical sets carry no such risk since they match only the extracted $cmd itself.
+    if [[ -n "${CLAUDE_CODE_BUILTINS[$cmd]+x}" ]] || [[ -n "${FS_PATH_PREFIXES[$cmd]+x}" ]] ||
+       [[ -n "${GENERIC_PLACEHOLDER_WORDS[$cmd]+x}" ]] || [[ -n "${KNOWN_EXTERNAL_API_ENDPOINTS[$cmd]+x}" ]]; then
+        printf 'EXEMPT: /%s is a false-positive exclusion (Layer 2a)\n' "$cmd"
+        return 0
+    fi
+
     classify_cmd_flag "$cmd" "$flag" "$text"
 }
 
@@ -781,7 +838,14 @@ classify_widened_spans() {
         fi
 
         [[ -z "$whole" ]] && break
-        remaining="${remaining#*"$whole"}"
+        # Advance past "whole" MINUS its own trailing boundary character, leaving that character
+        # in `remaining` so a chained delimiter (e.g. the middle colon in "goal:/tried:/failed:")
+        # can serve as the NEXT span's own leading character too. Consuming the full "whole"
+        # (the pre-existing behavior) silently drops every item after the first in such a chain,
+        # since the trailing colon of item N is also the would-be leading colon of item N+1.
+        local _consumed="$whole"
+        [[ -n "$trailing" ]] && _consumed="${whole:0:${#whole}-${#trailing}}"
+        remaining="${remaining#*"$_consumed"}"
     done
 }
 
