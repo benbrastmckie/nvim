@@ -1,0 +1,19 @@
+{
+  "status": "planned",
+  "task_number": 632,
+  "phase": "plan",
+  "dispatch_seq": 6,
+  "session_id": "sess_1795966564_ccb8cc_632",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a 3-phase plan adopting option (b): derivation/note ledger entries cite a date plus a short descriptive decision name, never a bare task number, with the convention written into the config's own _comment (Phase 1) and pointed at from Gate 20's over-ceiling remediation line (Phase 2), then redeployed and proven against both acceptance clauses (Phase 3). Option (a) is rejected on the exemption taxonomy's own terms. Re-derived the dispatch's stale premise: check-task-references.sh already exits 0 repo-wide at the starting commit, so no scrub is in scope and the real deliverable is the written convention. Measured baselines for every gate the plan names, including a pre-existing rostered failure in test-verify-deploy-context-budget.sh that forced baseline-relative criteria.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/632_context_budget_derivation_task_reference_recurrence/plans/01_context-budget-derivation-house-style.md",
+      "summary": "3-phase plan adopting option (b) (durable-anchor house style for the budget config's derivation/note ledgers), recording it in the config _comment and Gate 20's remediation output, then redeploying and proving both acceptance clauses."
+    }
+  ],
+  "next_steps": "Run /orchestrate 632 to execute the plan"
+}

@@ -6000,25 +6000,32 @@
       "project_number": 632,
       "project_name": "context_budget_derivation_task_reference_recurrence",
       "title": "Stop orchestrator-context-budget.json's derivation log from re-breaking the task-reference lint on every ceiling move",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh.\n\nverify-deploy.sh gate 4 (check-task-references.sh) reports exactly ONE unexempted occurrence repo-wide, and it is a single field: agent-system/extensions/core/context/config/orchestrator-context-budget.json's 'derivation' string. That field is a long, append-only historical commentary recording every dated ceiling move, and the most recent entry names a task number inline.\n\nTHIS IS A RECURRENCE, NOT A ONE-OFF. The field grows by one dated entry every time the orchestrator eager-load ceiling is moved, and the house style for those entries has been to attribute the growth to the record that caused it. So a one-time scrub fixes the lint until the next ceiling move and no longer -- which is why this is filed as a decision, not a cleanup.\n\nDECIDE BETWEEN (state the reasoning, do not just pick):\n  (a) Exempt this field or this file, via the exemption taxonomy in context/standards/task-reference-exemptions.md and the mechanical patterns in scripts/lib/task-reference-patterns.sh -- treating the derivation log as a provenance record akin to the specs/** exemption.\n  (b) Change the house style so derivation entries cite durable anchors (a date, a filename, a decision-record name) instead of a task number, per rules/no-task-references-in-deliverables.md's own 'cite durable anchors instead' direction, and scrub the existing entries to match.\n\nOption (b) aligns with the rule's stated intent -- task numbers are renumbered during vault operations and are meaningless to a future reader -- but option (a) may be the honest answer if this field really is provenance. Whichever is chosen, the outcome must be that a future ceiling move does not reintroduce the finding.\n\nACCEPTANCE: check-task-references.sh exits 0 repo-wide, AND a hypothetical new derivation entry written in the chosen style would keep it at 0.",
       "effort": "small",
       "topic": "agent-system",
       "dependencies": [],
       "created": "2026-11-14T09:49:33Z",
-      "last_updated": "2026-11-29T15:56:19Z",
+      "last_updated": "2026-11-29T17:31:25Z",
       "artifacts": [
         {
           "path": "specs/632_context_budget_derivation_task_reference_recurrence/reports/01_context-budget-derivation-decision.md",
           "type": "report",
           "summary": "Decides Option (b) (durable-anchor house style, documented in the file's own _comment) over Option (a) (exempting the field); finds the lint already passes 0 repo-wide (the one historical citation was already scrubbed ad hoc and undocumented) and that the real recurrence risk is a Write|Edit-only PreToolUse hook that never sees Bash/jq-based edits to this JSON file."
+        },
+        {
+          "path": "specs/632_context_budget_derivation_task_reference_recurrence/plans/01_context-budget-derivation-house-style.md",
+          "type": "plan",
+          "summary": "3-phase plan adopting option (b) (durable-anchor house style for the budget config's derivation/note ledgers), recording it in the config _comment and Gate 20's remediation output, then redeploying and proving both acceptance clauses."
         }
       ],
       "file_scope": [
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/context/standards/task-reference-exemptions.md",
-        "agent-system/extensions/core/scripts/lib/task-reference-patterns.sh"
+        "agent-system/extensions/core/scripts/lib/task-reference-patterns.sh",
+        "agent-system/extensions/core/scripts/verify-deploy.sh"
       ],
       "audit_verdict": {
         "proposal": {
@@ -6241,7 +6248,7 @@
         "degradations_count": 44
       },
       "roadmap_annotation": "gate 4 is green; what remains is the exemption-vs-house-style ruling, not a live violation",
-      "session_id": "sess_1795966564_ccb8cc_632",
+      "session_id": "sess_1795966564_ccb8cc",
       "next_artifact_number": 2
     },
     {
