@@ -1,10 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/733_slice_submission_ergonomics_and_branch_readiness/summaries/01_slice-submission-ergonomics-readiness-summary.md",
+      "summary": "All four plan phases completed: a richer maturity report and route onward beside the predicate; a defer subcommand and schema fields for deferred-slice representation; the combined open-prompt selection/body-display/revise surface; redeploy with a clean touched-path verification matching the plan-time baseline."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented the body-visible open prompt, the multi-slice selection surface, the in-prompt revise path, and the richer maturity report with a route onward across milestone-maturity-lib.sh, slice-series.sh, and commands/slice.md, with all four plan phases completed, the deploy landed, and the scoped touched-path gate matching the plan-time baseline exactly (12 passed, 0 failed, 0 NEW)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+    "agent-system/extensions/core/commands/slice.md",
+    "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh",
+    "agent-system/extensions/core/scripts/slice-series.sh",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/scripts/tests/test-slice-series.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "scripts/tests/test-slice-series.sh (and similarly-shaped suites) resolve their subject-under-test via common_test_resolve_subject in deploy-tree-first mode, which silently prefers the deployed .claude/ copy of a script over an edited source-store copy whenever a deployed mirror already exists -- which it does on any task editing agent-system/extensions/** before its own Phase 4 redeploy. Running such a suite without exporting CORE_TEST_SUBJECT_MODE=source-store would falsely report green against stale deployed code instead of the edits under test. Export it for every such suite invocation during Phases that edit the source store but have not yet redeployed.",
+      "category": "PATTERN",
+      "source_artifact": "specs/733_slice_submission_ergonomics_and_branch_readiness/summaries/01_slice-submission-ergonomics-readiness-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "CORE_TEST_SUBJECT_MODE",
+        "common_test_resolve_subject",
+        "deploy-tree-first",
+        "source-store",
+        "stale deployed code"
+      ]
+    },
+    {
+      "content": "When a plan calls for adding reporting-only capability beside an existing predicate/decision function without touching the predicate's own contract, the clean pattern already established in this codebase (milestone_maturity_member_file_scope beside milestone_maturity_evaluate) is: place the new function immediately after the existing reporting-only precedent, reuse the same jq defs and guard shape (fail-open, return 0 on every degrade path), and add a dedicated regression test asserting the predicate's own verdict/clause/message literals are byte-identical before and after -- this makes the 'predicate unchanged' claim mechanically verified rather than merely asserted in prose.",
+      "category": "PATTERN",
+      "source_artifact": "specs/733_slice_submission_ergonomics_and_branch_readiness/summaries/01_slice-submission-ergonomics-readiness-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "reporting-only sibling function",
+        "predicate unchanged",
+        "regression test",
+        "byte-identical",
+        "decision record"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-slice-series.sh / common_test_resolve_subject subject resolution",
+      "value": "common_test_resolve_subject in deploy-tree-first mode (the default for scripts/lib/common.sh test-suite helpers in this repository) silently resolves the stale deployed copy of a script under test whenever a deployed mirror exists and differs from a source-store edit not yet redeployed. CORE_TEST_SUBJECT_MODE=source-store must be exported explicitly to verify source-store edits before a redeploy; otherwise a suite run can falsely report green against old code.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/common.sh"
+    },
+    {
+      "subject": "milestone-maturity-lib.sh reporting-only sibling pattern",
+      "value": "A new reporting-only function (milestone_maturity_member_report) was added immediately after the existing precedent (milestone_maturity_member_file_scope) in the same library, reusing the same guard shape and MILESTONE_MATURITY_JQ_DEFS, with a regression test pinning the predicate's own verdict/clause/message literals byte-for-byte to prove the predicate function itself was never touched.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh"
+    },
+    {
+      "subject": "slice-series.sh defer subcommand design",
+      "value": "Deferral state is represented as two additive sibling fields (open_deferred boolean, open_deferred_at ISO-8601 string) on a slice, deliberately not a sixth `state` enum value, because `state` already tracks the build/publication lifecycle and overwriting it would lose the fact a deferred slice is still built, and would need a rewind on later open.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/slice-series.sh"
+    },
+    {
+      "subject": "deploy-headless.sh verify under concurrent-batch contention",
+      "value": "Under heavy concurrent multi-task /orchestrate batch load (measured load average ~35 on a 24-core machine), deploy-headless.sh's own internal fast-gate verify can report RESULT=landed_verify_red purely from unrelated gates (lint-scoped-commit-boundary.sh, lint-dead-command-recommendations.sh) timing out and self-flagging [CONTENTION], even though the deploy itself landed correctly and the task's own touched-path suites are fully green against the post-redeploy mirror.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "commands/slice.md forge-call body visibility, tool-grant impact",
+      "value": "Adding a body-visible open prompt, a multi-slice selection surface, and an in-prompt revise path to commands/slice.md required zero allowed-tools changes: Read, Write, and AskUserQuestion were already granted for other purposes, confirming the implementation plan's own Scope Hypothesis before any edit was made.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/commands/slice.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795909746_e7e975",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 3
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }

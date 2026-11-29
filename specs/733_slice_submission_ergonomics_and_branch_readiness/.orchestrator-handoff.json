@@ -1,19 +1,19 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 733,
-  "phase": "plan",
-  "session_id": "sess_1795909746_e7e975_733",
-  "dispatch_seq": 2,
-  "phases_completed": 0,
+  "phase": "implement",
+  "session_id": "sess_1795909746_e7e975",
+  "dispatch_seq": 3,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase implementation plan that settles all six WHAT TO SETTLE items from the research report without reopening any landed decision: only the forge-calling open step is batched (one-slice-at-a-time build/push untouched), the richer maturity report is a new reporting-only sibling function beside the predicate with a regression case asserting the predicate's verdicts unchanged, the judgment-bearing branch-delineation review is deliberately closed out of scope with a recorded rationale, and deferral is represented by additive sibling fields written by a new defer subcommand rather than a sixth state value. The no-model-on-the-body-path criterion is preserved structurally by a new static assertion over commands/slice.md's forge lines and allowed-tools, not by prose alone. The plan-time baseline for all 12 suites the selector returns for the touched paths was measured green at starting commit eae164ced, so every phase carries an absolute criterion.",
+  "summary": "Implemented all four plan phases: a per-member maturity report plus a per-clause route onward beside the (byte-unchanged) predicate; a defer subcommand and two additive sibling schema fields representing deferred-slice state; the combined open-prompt selection surface, per-slice body display, and two named revise arms with no new tool grant; and a redeploy whose scoped touched-path check matched the plan-time baseline exactly (12 passed, 0 failed, 0 NEW). deploy-headless.sh's own internal fast-gate verify reported 2 contention-flagged, unrelated-gate timeouts under heavy concurrent-batch load, deferred to the once-per-invocation orchestration close per this task's Batch Gate Deferral directive.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/733_slice_submission_ergonomics_and_branch_readiness/plans/01_slice-submission-ergonomics-readiness.md",
-      "summary": "Four-phase plan: maturity report and route onward beside the predicate; deferred-slice representation in the series document; the combined open prompt with selection, body display and revise; redeploy and verify."
+      "type": "summary",
+      "path": "specs/733_slice_submission_ergonomics_and_branch_readiness/summaries/01_slice-submission-ergonomics-readiness-summary.md",
+      "summary": "All four plan phases completed: maturity report and route onward; deferred-slice representation; combined open prompt (selection, body display, revise); redeploy and verify matching the plan-time baseline."
     }
   ],
-  "next_steps": "Run /orchestrate 733 to execute the plan"
+  "next_steps": "Implementation complete; task ready for postflight completion."
 }
