@@ -2891,6 +2891,35 @@
       }
     },
     {
+      "path": "patterns/dependency-edge-rationale.md",
+      "domain": "core",
+      "subdomain": "patterns",
+      "summary": "Semantic vs. serialization dependency-edge rationale, the filing-time checkability requirement, and the dependency_rationale state.json field contract",
+      "line_count": 135,
+      "keywords": [
+        "patterns",
+        "dependencies",
+        "rationale",
+        "semantic",
+        "serialization",
+        "orchestrate"
+      ],
+      "topics": [
+        "orchestration"
+      ],
+      "load_when": {
+        "agents": [],
+        "task_types": [],
+        "commands": [
+          "/task",
+          "/meta",
+          "/orchestrate",
+          "/spawn",
+          "/revise"
+        ]
+      }
+    },
+    {
       "path": "reference/orchestrator-critical-paths.json",
       "domain": "core",
       "subdomain": "reference",

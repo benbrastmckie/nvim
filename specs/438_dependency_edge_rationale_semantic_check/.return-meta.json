@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/438_dependency_edge_rationale_semantic_check/plans/01_dependency-edge-rationale.md",
-      "summary": "Six-phase plan: one canonical dependency-edge-rationale context file, an additive optional dependency_rationale state.json field with full schema/validator/doc/renumber plumbing, a self-labelling --depends-on-add, one advisory key-consistency check, pointers from seven authoring sites, and a redeploy."
-    }
-  ],
-  "next_steps": "Run /orchestrate 438 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 5,
   "metadata": {
-    "session_id": "sess_1795928662_d17c34_438",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 9,
-    "dependency_waves": [[1], [2], [3, 4], [5], [6]]
-  },
-  "dispatch_seq": 4,
-  "memory_candidates": [
-    {
-      "content": "In this agent-system schema, adding a new optional per-task field to specs/state.json has FOUR mandatory declaration/survival sites, not two: (1) context/schemas/state-schema.json's definitions.projectEntry.properties (additionalProperties:false rejects an unlisted field outright); (2) scripts/validate-state.sh's KNOWN_ENTRY_FIELDS array -- scripts/tests/test-validate-state.sh asserts the two sets are byte-equal as sorted sets in BOTH directions, so either edit alone fails; (3) context/reference/state-management-schema.md's Project Entry Fields table plus its own section; and (4) commands/todo.md Step 5.7.7's vault renumber checklist, but ONLY when the field's values or KEYS carry task numbers -- parent_task is the worked precedent for exactly this, added there as its own checklist item rather than folded into the dependencies-array item. Missing (4) orphans every value silently at the next vault operation.",
-      "category": "PATTERN",
-      "source_artifact": "specs/438_dependency_edge_rationale_semantic_check/plans/01_dependency-edge-rationale.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["state.json", "schema-field-addition", "KNOWN_ENTRY_FIELDS", "vault-renumber", "parent_task", "drift-test"]
-    }
-  ]
+    "session_id": "sess_1795928662_d17c34",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

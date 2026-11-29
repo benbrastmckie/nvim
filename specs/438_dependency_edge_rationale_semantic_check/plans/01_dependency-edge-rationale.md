@@ -1,7 +1,7 @@
 # Implementation Plan: Task #438
 
 - **Task**: 438 - Dependency edge rationale semantic check
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/438_dependency_edge_rationale_semantic_check/reports/01_dependency-edge-rationale.md
@@ -189,7 +189,7 @@ No `roadmap_path` in the delegation context and no `roadmap_flag`; no roadmap ph
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Author the Canonical Dependency-Edge-Rationale File [NOT STARTED]
+### Phase 1: Author the Canonical Dependency-Edge-Rationale File [COMPLETED]
 
 **Goal**: One new context file that is the single home for the two-rationale vocabulary, the
 semantic-edge checkability requirement, the asymmetry reversal against `file_scope`, the
@@ -198,8 +198,8 @@ can point at it instead of restating it.
 
 **Tasks**:
 
-- [ ] Create `agent-system/extensions/core/context/patterns/dependency-edge-rationale.md` with
-      these sections, each stated once:
+- [x] Create `agent-system/extensions/core/context/patterns/dependency-edge-rationale.md` with
+      these sections, each stated once: *(completed)*
   - **The two rationales.** A `dependencies[]` edge carries EITHER a semantic rationale (this
     task consumes a declaration, a result, or a source the predecessor produces) OR a
     serialization rationale (the two tasks have an unordered `file_scope` overlap and must not
@@ -234,19 +234,21 @@ can point at it instead of restating it.
   - A **Related Documentation** section pointing at `patterns/file-footprint-overlap.md`,
     `patterns/multi-task-operations.md`, `reference/state-management-schema.md`, and
     `docs/reference/standards/multi-task-creation-standard.md`.
-- [ ] Add the matching entry to `agent-system/extensions/core/index-entries.json`, modelled
+- [x] Add the matching entry to `agent-system/extensions/core/index-entries.json`, modelled
       field-for-field on the `patterns/file-footprint-overlap.md` entry (`domain: "core"`,
       `subdomain: "patterns"`, a one-line `summary`, `line_count`, `keywords`, `topics:
       ["orchestration"]`, and `load_when.commands` covering at least `/task`, `/meta`,
       `/orchestrate`, `/spawn`, `/revise`). Do NOT add `planner-agent` or any other
-      cross-domain-shared agent to `load_when.agents[]`.
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` so
+      cross-domain-shared agent to `load_when.agents[]`. *(completed)*
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` so
       the new entry's `line_count` matches `wc -l`, then confirm `--check` is clean.
-- [ ] Verify no task-number reference leaked into the new file: it lives under
+      *(completed: ran via deployed .claude/scripts/ copy per the script's own deployed-tree
+      requirement; 135 was already exact, --check passed)*
+- [x] Verify no task-number reference leaked into the new file: it lives under
       `agent-system/extensions/**`, so `.claude/rules/no-task-references-in-deliverables.md`
       applies. Describe the incident by its durable anchors (the stab-witnessing vs.
       stab-self-reference contrast, the predicate names, the Handbook sections) and never by task
-      number.
+      number. *(completed: check-task-references.sh reports 0 occurrences)*
 
 **Timing**: 1.5 hours
 
