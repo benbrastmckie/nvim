@@ -362,7 +362,7 @@ suites the edited context standard selects) — run in full via the source-store
 
 ---
 
-### Phase 3: The combined open prompt — selection, body display, revise [NOT STARTED]
+### Phase 3: The combined open prompt — selection, body display, revise [COMPLETED]
 
 **Goal**: One open prompt that selects a subset over the eligible built slices, displays each
 selected slice's request body from the file that will be published, offers approve/revise/skip,
@@ -370,49 +370,49 @@ and defers the rest explicitly — with the no-model-on-the-body-path criterion 
 mechanically.
 
 **Tasks**:
-- [ ] Read `commands/slice.md` STEP 6 and STEP 7 in full, including Phase 1's STEP 1 edit, before
-      editing.
-- [ ] Replace STEP 6's "A request to open" bullet with the selection surface: print the full
+- [x] Read `commands/slice.md` STEP 6 and STEP 7 in full, including Phase 1's STEP 1 edit, before
+      editing. *(completed)*
+- [x] Replace STEP 6's "A request to open" bullet with the selection surface: print the full
       eligible set first (every slice with `remote_matches_recorded=yes` and no `request_url`),
       each line naming id, title, derived base, head, and whether it carries `open_deferred` from a
       previous round ("deferred last round") or not ("not yet considered"); then ask with
       `multiSelect: true`, chunked to at most 4 options per question, until every eligible slice
-      has been offered exactly once.
-- [ ] Specify the disposition of every eligible slice: selected -> proceed to the per-slice body
+      has been offered exactly once. *(completed)*
+- [x] Specify the disposition of every eligible slice: selected -> proceed to the per-slice body
       gate; not selected -> run
       `bash .claude/scripts/slice-series.sh defer <document> <id>` so the deferral is durable, and
       print one line per deferred slice saying it stays built and held back. Selecting a
-      previously-deferred slice runs `defer <document> <id> --clear` before proceeding.
-- [ ] For each selected slice, in order: `Read` the body file at
+      previously-deferred slice runs `defer <document> <id> --clear` before proceeding. *(completed)*
+- [x] For each selected slice, in order: `Read` the body file at
       `specs/.orchestration/slices/<series_id>/<id>.md`, print it in full, then ask approve /
       revise / skip. `approve` -> STEP 7's open action. `skip` -> `defer` as above. `revise` ->
-      the two arms below.
-- [ ] Specify revise arm (a): print the body's own path and state that an edit made there survives
+      the two arms below. *(completed)*
+- [x] Specify revise arm (a): print the body's own path and state that an edit made there survives
       every subsequent rebuild (the write-once guard), then stop for that slice without deferring
-      or opening it, so a re-run picks it up as still eligible.
-- [ ] Specify revise arm (b): accept the operator's literal replacement text, transcribe it
+      or opening it, so a re-run picks it up as still eligible. *(completed)*
+- [x] Specify revise arm (b): accept the operator's literal replacement text, transcribe it
       byte-for-byte to the body path with `Write`, re-`Read` the file from disk, print it in full,
       and ask approve-or-cancel a second time before any forge call. State explicitly, in the
       command body, that no paraphrasing, summarizing, re-wording, re-formatting, or
       model-authored filling-in of the operator's text is permitted, and that STEP 4's free-text
-      `revise` mechanism is not reused here.
-- [ ] In STEP 7, add a mandatory re-read-and-display of the body file from disk immediately before
+      `revise` mechanism is not reused here. *(completed)*
+- [x] In STEP 7, add a mandatory re-read-and-display of the body file from disk immediately before
       the forge invocation, and leave both forge arms referencing the body path exactly as they do
       now (`--body-file <path>` for GitHub, `$(cat <path>)` for GitLab) — no inline body string on
-      either arm.
-- [ ] Add a named extension point in STEP 6/7's prose marking where a future per-slice reviewer
+      either arm. *(completed)*
+- [x] Add a named extension point in STEP 6/7's prose marking where a future per-slice reviewer
       question is inserted (after body approval, before the forge call), phrased with durable
-      anchors only — no task numbers, no record-versioning language.
-- [ ] Leave STEP 5, the `/please push` line, the approve gate, the per-slice greenness bullet, the
+      anchors only — no task numbers, no record-versioning language. *(completed)*
+- [x] Leave STEP 5, the `/please push` line, the approve gate, the per-slice greenness bullet, the
       merged-marking bullet, the rebuild-due bullet, the base-retarget bullet, the stale-target
       bullet, and the `allowed-tools` frontmatter line unchanged. In particular, add neither
-      `Agent` nor `Skill` to `allowed-tools`.
-- [ ] Add a static assertion to `scripts/tests/test-slice-series.sh`, beside its existing static
+      `Agent` nor `Skill` to `allowed-tools`. *(completed)*
+- [x] Add a static assertion to `scripts/tests/test-slice-series.sh`, beside its existing static
       check, over `agent-system/extensions/core/commands/slice.md`: every forge invocation line
       references the body path via `--body-file` or `$(cat ...)`, and no line passes an inline
       `--body ` / `--description "` literal body. Assert also that the command's `allowed-tools`
-      line contains neither `Agent` nor `Skill`.
-- [ ] Run the selector-returned suite set via the source-store `run-all.sh --only` (never the deployed mirror) and confirm clean.
+      line contains neither `Agent` nor `Skill`. *(completed)*
+- [x] Run the selector-returned suite set via the source-store `run-all.sh --only` (never the deployed mirror) and confirm clean. *(completed)*
 
 **Timing**: 2 hours
 

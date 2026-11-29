@@ -1,0 +1,93 @@
+{
+  "phase": 3,
+  "phase_name": "The combined open prompt \u2014 selection, body display, revise",
+  "started_at": "2026-11-29T00:26:00Z",
+  "last_updated": "2026-11-29T00:28:02Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Read STEP 6 and STEP 7 in full, including Phase 1's STEP 1 edit",
+      "status": "done",
+      "files_touched": []
+    },
+    {
+      "id": 2,
+      "description": "Replace STEP 6's open bullet with the selection surface (print full eligible set, multiSelect chunked to 4)",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/commands/slice.md"
+      ]
+    },
+    {
+      "id": 3,
+      "description": "Specify disposition of every eligible slice: selected -> body gate; not selected -> defer; re-select clears defer",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/commands/slice.md"
+      ]
+    },
+    {
+      "id": 4,
+      "description": "For each selected slice: Read body, print, approve/revise/skip",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/commands/slice.md"
+      ]
+    },
+    {
+      "id": 5,
+      "description": "Specify revise arm (a): print body path, stop without deferring/opening",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/commands/slice.md"
+      ]
+    },
+    {
+      "id": 6,
+      "description": "Specify revise arm (b): literal transcription via Write, re-read, display, second approve",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/commands/slice.md"
+      ]
+    },
+    {
+      "id": 7,
+      "description": "STEP 7: mandatory re-read-and-display before forge call; both arms still reference body path",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/commands/slice.md"
+      ]
+    },
+    {
+      "id": 8,
+      "description": "Add named extension point for future reviewer question",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/commands/slice.md"
+      ]
+    },
+    {
+      "id": 9,
+      "description": "Leave STEP 5 etc unchanged; no Agent/Skill added to allowed-tools",
+      "status": "done",
+      "files_touched": []
+    },
+    {
+      "id": 10,
+      "description": "Add static assertion over commands/slice.md: forge lines reference body path, allowed-tools has neither Agent nor Skill",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/tests/test-slice-series.sh"
+      ]
+    },
+    {
+      "id": 11,
+      "description": "Run selector suite set via source-store run-all.sh --only (CORE_TEST_SUBJECT_MODE=source-store) and confirm clean",
+      "status": "done",
+      "files_touched": []
+    }
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0
+}

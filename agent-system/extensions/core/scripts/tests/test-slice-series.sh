@@ -26,8 +26,15 @@ GUARD="$(common_test_resolve_subject "deploy-root-guard.sh" "deploy-tree-first" 
   "$REPO_ROOT/.claude/scripts/deploy-root-guard.sh" \
   "$EXT_ROOT/core/scripts/deploy-root-guard.sh")" || exit 2
 LIBDIR="$(dirname "$GUARD")/lib"
+# CMD -- commands/slice.md, resolved the same deploy-tree-first way as SS/GUARD above, for the
+# static assertion over its forge lines and allowed-tools (added alongside the defer
+# subcommand's own static re-assertion).
+CMD="$(common_test_resolve_subject "commands/slice.md" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/commands/slice.md" \
+  "$EXT_ROOT/core/commands/slice.md")" || exit 2
 common_test_declare_subject "$SS"
 common_test_declare_subject "$GUARD"
+common_test_declare_subject "$CMD"
 
 PASSED=0
 FAILED=0
@@ -1703,6 +1710,36 @@ if [ -z "$forbidden_hits_final" ]; then
   common_test_pass "static check (re-asserted): slice-series.sh still contains no push/checkout/switch/merge/rebase/replay/gh/glab invocation"
 else
   common_test_fail "static check (re-asserted): found forbidden invocation(s)" "$forbidden_hits_final"
+fi
+
+# =====================================================================
+# Static assertion over commands/slice.md: every forge invocation that carries a body
+# references the body path via --body-file or $(cat ...), never an inline literal body; and
+# the command's allowed-tools frontmatter line gains neither Agent nor Skill (the body-visible
+# open prompt and the revise/defer additions need no new tool grant).
+# =====================================================================
+forge_create_lines="$(grep -nE 'gh pr create|glab mr create' "$CMD" || true)"
+bad_create_lines="$(printf '%s\n' "$forge_create_lines" | grep -vE -- '--body-file |\$\(cat ' || true)"
+if [ -n "$forge_create_lines" ] && [ -z "$bad_create_lines" ]; then
+  common_test_pass "static check: commands/slice.md's forge create lines (gh pr create / glab mr create) all reference the body path via --body-file or \$(cat ...)"
+else
+  common_test_fail "static check: a forge create line is missing a body-path reference, or no forge create line was found" "forge_create_lines=[${forge_create_lines}] bad=[${bad_create_lines}]"
+fi
+
+inline_body_hits="$(grep -nE -- '--body "|--description "[^$]' "$CMD" || true)"
+if [ -z "$inline_body_hits" ]; then
+  common_test_pass "static check: commands/slice.md passes no inline --body/--description literal on any forge line"
+else
+  common_test_fail "static check: found an inline literal body argument" "$inline_body_hits"
+fi
+
+allowed_tools_line="$(grep -n '^allowed-tools:' "$CMD" || true)"
+if [ -n "$allowed_tools_line" ] \
+  && ! printf '%s' "$allowed_tools_line" | grep -qE '\bAgent\b' \
+  && ! printf '%s' "$allowed_tools_line" | grep -qE '\bSkill\b'; then
+  common_test_pass "static check: commands/slice.md's allowed-tools line contains neither Agent nor Skill"
+else
+  common_test_fail "static check: allowed-tools line missing, or names Agent or Skill" "$allowed_tools_line"
 fi
 
 echo ""

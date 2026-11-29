@@ -515,11 +515,57 @@ series exists and resolution found it unambiguous):
    recorded `request_url`.
 3. Ask, via `AskUserQuestion`, **only what is due** — omit any bullet below with nothing to act
    on:
-   - **A request to open**: for each slice whose remote ref equals its recorded commit
-     (`remote_matches_recorded=yes`) and that has no `request_url` yet, show base (the slice's
-     derived base — its unmerged dependency's branch, or the target when it has none), head, and
-     title, and offer to open it. "Yes" runs STEP 7's open action for that slice; the URL is
-     recorded in the series file afterward.
+   - **A selection over slices eligible to open**: build the eligible set — every slice whose
+     remote ref equals its recorded commit (`remote_matches_recorded=yes`, from this step's own
+     `status` run above) and that has no `request_url` yet. Print the full eligible set first,
+     one line per slice, naming its id, title, derived base (its unmerged dependency's branch, or
+     the target when it has none), head, and whether `status`'s own `open_deferred` field reports
+     `true` (`deferred last round`) or not (`not yet considered`) — the operator sees the whole
+     picture before any question is asked, regardless of how many chunks the question below is
+     split into. Then ask, via `AskUserQuestion` with `multiSelect: true`, chunked to at most 4
+     options per question (the documented 2-4 ceiling), until every eligible slice has been
+     offered exactly once:
+     ```json
+     {
+       "question": "Which of these slices should open now?",
+       "header": "Select To Open",
+       "multiSelect": true,
+       "options": [
+         {"label": "<id>: <title>", "description": "base <derived-base>, head slice/<series_id>/<id> — deferred last round | not yet considered"}
+       ]
+     }
+     ```
+     **Disposition, for every eligible slice, whether selected or not**:
+     - **Not selected**: run
+       `bash .claude/scripts/slice-series.sh defer specs/.orchestration/slices/<series_id>.json <id>`
+       so the deferral is durable, and print one line per deferred slice stating it stays built
+       and held back — this is how a later invocation tells a deliberate deferral from a slice
+       that was simply never considered.
+     - **Selected**: if it already carries `open_deferred` from a previous round, first run
+       `bash .claude/scripts/slice-series.sh defer specs/.orchestration/slices/<series_id>.json <id> --clear`;
+       then proceed, in order, to the per-slice body gate below.
+   - **The per-slice body gate** (for each selected slice, in order): `Read` the body file at
+     `specs/.orchestration/slices/<series_id>/<id>.md` and print it in full — the operator sees
+     the exact bytes STEP 7 would publish, before any forge call. Ask approve / revise / skip:
+     - **"approve"**: proceed to STEP 7's open action for this slice; the URL is recorded in the
+       series file afterward.
+     - **"skip"**: defer this slice exactly as "not selected" above.
+     - **"revise"**: offer two named arms rather than a free-text prompt that could be read as
+       asking for a rewritten body:
+       - **(a) edit on disk**: print the body's own path and state that an edit made there
+         survives every subsequent rebuild — `slice-series.sh build` only writes a slice's body
+         file when one is not already present — then stop for this slice without deferring or
+         opening it; a later `/slice` picks it up as still eligible.
+       - **(b) replace here**: accept the operator's literal replacement text as a single typed
+         block and transcribe it byte-for-byte to the body path with `Write`. No paraphrasing, no
+         summarizing, no re-wording, no re-formatting, and no model-authored filling-in of the
+         operator's text is permitted on this arm, and STEP 4's free-text `revise` (over the
+         candidate document, never the body) is never reused for it. Then `Read` the file back
+         from disk and print it in full, and ask approve-or-cancel a second time before any forge
+         call: "cancel" returns to this slice's body gate; "approve" proceeds to STEP 7.
+     **Extension point**: a future per-slice reviewer-offering question is inserted here, after
+     this body gate's own approval and before STEP 7's forge call — this command names the
+     insertion point rather than building that question itself.
    - **A merged marking**: for each slice `status` reports `merged=yes`, mark its `state` as
      `merged` in the series document (a content test result, so a squash merge is recognised —
      no question needed, this is a factual update).
@@ -560,9 +606,10 @@ just say "yes" to.
 
 ### STEP 7: The open and retarget step — the only place a forge call appears
 
-**EXECUTE NOW**, only for a slice the operator just said "yes" to (opening, from STEP 6's "A
-request to open" bullet or immediately after a STEP 5 build if the operator says so in the same
-invocation; or retargeting, from STEP 6's "A base retarget due" bullet — never automatically):
+**EXECUTE NOW**, only for a slice the operator just said "yes" to (opening, from STEP 6's
+per-slice body gate's "approve" arm or immediately after a STEP 5 build if the operator says so
+in the same invocation; or retargeting, from STEP 6's "A base retarget due" bullet — never
+automatically):
 
 1. Detect the platform as in STEP 2's candidate list above (remote URL host, falling back to
    `gh auth status` / `glab auth status`).
@@ -571,6 +618,12 @@ invocation; or retargeting, from STEP 6's "A base retarget due" bullet — never
    `<target>`, as now; a dependency id means the base is `slice/<series_id>/<base_slice>`. This
    one derivation feeds both actions below and both forge arms.
 3. **Open** (for a slice the operator said "yes" to opening):
+   - **Immediately before the forge call**: re-`Read` the body file at
+     `specs/.orchestration/slices/<series_id>/<id>.md` from disk and print it in full. This
+     mandatory re-read-and-display runs regardless of which call site reached this step — STEP
+     6's body gate above, or immediately after a STEP 5 build — so the operator always sees the
+     exact bytes about to be sent, from the file that will actually be read, immediately before
+     it is sent.
    - For GitHub: `gh pr create --base <derived-base> --head slice/<series_id>/<id> --title "<title>" --body-file specs/.orchestration/slices/<series_id>/<id>.md`.
    - For GitLab: `glab mr create --target-branch <derived-base> --source-branch slice/<series_id>/<id> --title "<title>" --description "$(cat specs/.orchestration/slices/<series_id>/<id>.md)"`.
    - On success, extract the URL and record it as that slice's `request_url` in the series
