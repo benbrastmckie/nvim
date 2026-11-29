@@ -882,6 +882,7 @@ common_test_info "=== Case 17: --depends-on-add ==="
 FIXTURE_ROOT="$WORKDIR/case17"
 build_multi_task_fixture_repo "$FIXTURE_ROOT"
 deps_of() { jq -c --argjson n "$1" '.active_projects[] | select(.project_number == $n) | (.dependencies // [])' "$FIXTURE_ROOT/specs/state.json" 2>/dev/null; }
+rationale_of() { jq -c --argjson n "$1" '.active_projects[] | select(.project_number == $n) | (.dependency_rationale // {})' "$FIXTURE_ROOT/specs/state.json" 2>/dev/null; }
 all_active() { jq -c '.active_projects' "$FIXTURE_ROOT/specs/state.json" 2>/dev/null; }
 
 # --- 17a: write-time cycle refusal. Pre-existing edge: entry 2 depends on entry 1. Adding
@@ -934,6 +935,12 @@ if UTS postflight 3 research sess_test_17c --depends-on-add='[1]' \
   else
     common_test_fail "17c: expected dependencies [1] for entry 3, got '$d3' (see $WORKDIR/c17c1.err)"
   fi
+  r3="$(rationale_of 3)"
+  if [[ "$r3" == '{"1":{"kind":"serialization"}}' ]]; then
+    common_test_pass "17c: dependency_rationale carries exactly one serialization entry for the added predecessor"
+  else
+    common_test_fail "17c: expected dependency_rationale {\"1\":{\"kind\":\"serialization\"}} for entry 3, got '$r3' (see $WORKDIR/c17c1.err)"
+  fi
 else
   common_test_fail "17c: valid acyclic --depends-on-add exited nonzero (see $WORKDIR/c17c1.err)"
 fi
@@ -942,7 +949,7 @@ if UTS postflight 3 research sess_test_17c2 --depends-on-add='[1]' \
     >"$WORKDIR/c17c2.out" 2>"$WORKDIR/c17c2.err"; then
   AFTER_17C2="$(all_active)"
   if [[ "$AFTER_17C1" == "$AFTER_17C2" ]]; then
-    common_test_pass "17c: repeated identical --depends-on-add call is a byte-for-byte no-op"
+    common_test_pass "17c: repeated identical --depends-on-add call is a byte-for-byte no-op (dependencies AND dependency_rationale)"
   else
     common_test_fail "17c: repeated identical --depends-on-add call changed state.json"
   fi
@@ -1027,6 +1034,17 @@ if UTS postflight 2 research sess_test_17h --depends-on-add='[3]' --dry-run \
     common_test_pass "17h: --dry-run prints the dependencies union-merge diff"
   else
     common_test_fail "17h: --dry-run did not print the expected diff line (see $WORKDIR/c17h.out)"
+  fi
+  if grep -q "dependency_rationale merge (kind: serialization" "$WORKDIR/c17h.out"; then
+    common_test_pass "17h: --dry-run prints the dependency_rationale merge diff"
+  else
+    common_test_fail "17h: --dry-run did not print the expected dependency_rationale diff line (see $WORKDIR/c17h.out)"
+  fi
+  r2="$(rationale_of 2)"
+  if [[ "$r2" == '{}' ]]; then
+    common_test_pass "17h: --dry-run writes nothing -- dependency_rationale for entry 2 stays absent/empty"
+  else
+    common_test_fail "17h: --dry-run on a valid edge changed dependency_rationale for entry 2, got '$r2'"
   fi
 else
   common_test_fail "17h: --dry-run on a valid edge exited nonzero unexpectedly (see $WORKDIR/c17h.err)"

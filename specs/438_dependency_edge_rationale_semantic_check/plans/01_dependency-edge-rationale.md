@@ -372,32 +372,35 @@ turns up, add it to this phase rather than deferring it.
 
 ---
 
-### Phase 3: Make `--depends-on-add` Self-Labelling [NOT STARTED]
+### Phase 3: Make `--depends-on-add` Self-Labelling [COMPLETED]
 
 **Goal**: The one programmatic edge-adding primitive records its own rationale, at zero caller
 cost and with no new flag surface — so a serialization backfill is never again an unlabelled edge.
 
 **Tasks**:
 
-- [ ] In `agent-system/extensions/core/scripts/update-task-status.sh`, extend the SINGLE existing
+- [x] In `agent-system/extensions/core/scripts/update-task-status.sh`, extend the SINGLE existing
       `state-write.sh` invocation that the `--depends-on-add` union-merge rides inside so it also
       sets `dependency_rationale["<pred>"] = {"kind": "serialization"}` for each predecessor in
       the flag's array. Never a second write. Preserve an existing entry for a key rather than
       overwriting it, so a repeated call stays idempotent exactly as the `+= $dep | unique`
-      union-merge already is.
-- [ ] Add a paragraph to the flag's own header-comment section (lines 134-206) recording that the
+      union-merge already is. *(completed; also extended the --dry-run preview to render the
+      same diff)*
+- [x] Add a paragraph to the flag's own header-comment section (lines 134-206) recording that the
       flag now records `kind: serialization` for every edge it adds, that this is a CONSTANT
       rather than a caller argument because the flag IS the serializing-edge primitive by its own
       documented contract, and that a semantic edge is filed elsewhere — with a pointer to
       `context/patterns/dependency-edge-rationale.md`. Do not restate the vocabulary.
-- [ ] Add a case to `agent-system/extensions/core/scripts/tests/test-update-task-status.sh`:
+      *(completed)*
+- [x] Add a case to `agent-system/extensions/core/scripts/tests/test-update-task-status.sh`:
       after a `--depends-on-add` call, the dependent's `dependency_rationale` carries one
       `{"kind": "serialization"}` entry per added predecessor and no entry for any other task;
       a second identical call leaves the object byte-identical (idempotence); `--dry-run` writes
-      nothing.
-- [ ] Confirm the write still passes the flag's MANDATORY WRITE-TIME CYCLE REFUSAL path
+      nothing. *(completed: extended Case 17c and 17h; full suite 85 passed, 0 failed)*
+- [x] Confirm the write still passes the flag's MANDATORY WRITE-TIME CYCLE REFUSAL path
       unchanged — the scratch-copy `validate-state.sh --deep` run now sees the new field, which
-      is why Phase 2's schema and `KNOWN_ENTRY_FIELDS` edits must already be landed.
+      is why Phase 2's schema and `KNOWN_ENTRY_FIELDS` edits must already be landed. *(confirmed:
+      Cases 17a/17b, the cycle-refusal cases, still pass against the extended write)*
 
 **Timing**: 1.5 hours
 

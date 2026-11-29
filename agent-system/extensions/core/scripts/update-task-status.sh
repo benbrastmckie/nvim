@@ -205,6 +205,17 @@
 #   branch, the identical mandatory write-time cycle refusal, and the identical value/self-edge/
 #   missing-predecessor guards every other `--depends-on-add` call already goes through.
 #
+#   DEPENDENCY_RATIONALE RECORDING: this flag ALSO sets `dependency_rationale[pred] = {"kind":
+#   "serialization"}` for every predecessor it adds, inside the SAME state-write.sh invocation
+#   (never a second write) -- a CONSTANT, not a caller-supplied argument, because this flag IS
+#   the serializing-edge primitive by its own documented contract above and carries no path by
+#   which a caller could name a consumed artifact to justify a `semantic` label. An existing
+#   `dependency_rationale` entry for a given predecessor is preserved rather than overwritten
+#   (idempotent, mirroring the `dependencies[]` union-merge). A semantic edge is never filed
+#   through this flag -- it is filed at task creation or by a plan/revise path that records what
+#   is consumed. See context/patterns/dependency-edge-rationale.md for the full semantic/
+#   serialization vocabulary; not restated here.
+#
 # Phase-heading grammar: sourced from scripts/lib/phase-heading-patterns.sh, the single anchor
 # for the canonical `### Phase N: {name} [STATUS]` shape, the closed status-marker enum, and
 # non-conforming-heading detection -- see context/formats/plan-format.md's "Canonical
@@ -1143,6 +1154,12 @@ update_state_json() {
       _depends_resulting_deps="$(jq -c --argjson cur "$_depends_current_deps" --argjson dep "$DEPENDS_ON_ADD" \
         -n '($cur + $dep | unique)')"
       echo "[dry-run] state.json: dependencies union-merge -> ${_depends_current_deps} -> ${_depends_resulting_deps}"
+      _depends_current_rationale="$(jq -c --arg num "$task_number" \
+        '.active_projects[] | select(.project_number == ($num | tonumber)) | (.dependency_rationale // {})' \
+        "$STATE_FILE")"
+      _depends_resulting_rationale="$(jq -c --argjson base "$_depends_current_rationale" --argjson dep "$DEPENDS_ON_ADD" \
+        -n 'reduce ($dep[] | tostring) as $k ($base; if ($base | has($k)) then . else . + {($k): {"kind": "serialization"}} end)')"
+      echo "[dry-run] state.json: dependency_rationale merge (kind: serialization, existing entries preserved) -> ${_depends_current_rationale} -> ${_depends_resulting_rationale}"
     fi
     echo "[dry-run] TODO.md: regenerate from state.json via generate-todo.sh"
     return 0
@@ -1219,8 +1236,24 @@ update_state_json() {
       # which is what makes this primitive idempotent. The write-time cycle refusal above has
       # already run and exited before this point if the candidate edge would close a cycle, so
       # reaching here means the edge is cycle-safe.
+      #
+      # This flag IS the serializing-edge primitive by its own documented contract (see the
+      # flag's own header-comment section), so it also records dependency_rationale[pred] =
+      # {"kind": "serialization"} for every predecessor it adds -- a CONSTANT, never a caller
+      # argument, because this flag carries no path by which a caller could name a consumed
+      # artifact. See context/patterns/dependency-edge-rationale.md for the full
+      # semantic/serialization vocabulary; a semantic edge is filed elsewhere, never through this
+      # flag. An existing dependency_rationale entry for a given predecessor is preserved rather
+      # than overwritten, so the merge stays idempotent exactly like the dependencies union-merge
+      # above, and never clobbers a semantic label a different site already recorded for the same
+      # predecessor.
       "$SCRIPT_DIR/state-write.sh" \
-        '(.active_projects[] | select(.project_number == ($num | tonumber)) | .dependencies) |= ((. // []) + $dep | unique)' \
+        '(.active_projects[] | select(.project_number == ($num | tonumber))) |= (
+            .dependencies |= ((. // []) + $dep | unique)
+          | ((.dependency_rationale // {}) as $base
+             | .dependency_rationale = reduce ($dep[] | tostring) as $k
+                 ($base; if ($base | has($k)) then . else . + {($k): {"kind": "serialization"}} end))
+         )' \
         --session-id "$session_id" \
         --arg num "$task_number" \
         --argjson dep "$DEPENDS_ON_ADD" \
