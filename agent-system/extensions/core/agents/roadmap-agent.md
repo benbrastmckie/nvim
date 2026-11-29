@@ -122,6 +122,17 @@ between them in `specs/state.json`. Do not invent an edge from batch co-membersh
 two tasks in the same batch is this agent's own ordering judgment, not evidence of a missing
 graph edge (see `batch-orchestration-guardrails.md`'s Gate Catalogue).
 
+**Known constraint on this agent's own write contract**: the sole write path below
+(`update-task-status.sh preflight ... edge_only --depends-on-add=...`) always records
+`dependency_rationale[pred] = {"kind": "serialization"}` for an edge it adds — that primitive's
+own contract, not something this agent can override (see
+`.claude/context/patterns/dependency-edge-rationale.md` for the full semantic/serialization
+vocabulary). An edge this agent judges missing because one task's description genuinely
+presupposes the other is, by the vocabulary that file defines, a SEMANTIC judgment — yet it will
+be recorded as `serialization` regardless, since `edge_only` carries no path to name a consumed
+artifact. This is a known, accepted limitation of this agent's write contract, not a bug to work
+around: do not invent a second write path to express it differently.
+
 ## Write Contract (MUST NOT)
 
 **MUST NOT** write `specs/state.json` by any path other than `state-write.sh`:

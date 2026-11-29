@@ -273,18 +273,32 @@ has actually been written (incremental allocation, not a precomputed map):
 ```
 for task_idx in 1..len(task_list):
   final_deps = []
+  final_rationale = {}  # resolved task-number-keyed {kind, consumes} object, per
+                         # context/patterns/dependency-edge-rationale.md's field shape -- not
+                         # restated here. Built in parallel with final_deps below, from the
+                         # index-keyed dependency_rationale{} this agent's delegation context
+                         # carries alongside dependency_map/external_dependencies.
 
   # Add internal dependencies (convert indices to task numbers). Safe to resolve here because
   # topological order guarantees dep_idx was already written (and task_number_map[dep_idx]
   # already populated) before task_idx is reached.
   for dep_idx in dependency_map.get(task_idx, []):
-    final_deps.append(task_number_map[dep_idx])
+    dep_num = task_number_map[dep_idx]
+    final_deps.append(dep_num)
+    rationale_entry = dependency_rationale.get(task_idx, {}).get(dep_idx)
+    if rationale_entry is not None:
+      final_rationale[str(dep_num)] = rationale_entry
 
   # Add external dependencies (already task numbers)
   for ext_num in external_dependencies.get(task_idx, []):
     final_deps.append(ext_num)
+    rationale_entry = dependency_rationale.get(task_idx, {}).get(ext_num)
+    if rationale_entry is not None:
+      final_rationale[str(ext_num)] = rationale_entry
 
-  # Store: dependencies[task_idx] = final_deps
+  # Store: dependencies[task_idx] = final_deps; dependency_rationale[task_idx] = final_rationale
+  # (omitted from the eventual write entirely when final_rationale is empty -- see the
+  # state-write.sh call below).
 ```
 
 **For each task** (iterate in sorted order, foundational tasks first): allocate the real number
@@ -313,7 +327,11 @@ for position, task_idx in enumerate(sorted_indices); do
   slug=$(echo "{title}" | tr '[:upper:]' '[:lower:]' | tr ' ' '_' | tr -cd 'a-z0-9_' | cut -c1-50)
 
   # 2. Resolve this task's final dependencies array (see "Merge dependencies" above) into a JSON
-  #    array string, e.g. final_deps_json='[35,34]' (or '[]' when there are none).
+  #    array string, e.g. final_deps_json='[35,34]' (or '[]' when there are none), and its
+  #    final_rationale object into a JSON object string, e.g.
+  #    final_rationale_json='{"35":{"kind":"semantic","consumes":"..."},"34":{"kind":"serialization"}}'
+  #    (or '{}' when there are none -- an empty object is what makes the write below omit the
+  #    field entirely, per dependency_rationale's own omit-the-key-when-absent convention).
 
   # 3. Allocate the number and write the entry in one call. $task_title/$task_description come
   #    from task_list[].title/.description populated during the interview (Stage 3A);
@@ -326,10 +344,10 @@ for position, task_idx in enumerate(sorted_indices); do
        project_number: $new_num, project_name: $ARGS.named.slug, status: "not_started",
        task_type: "meta", title: $ARGS.named.title, description: $ARGS.named.desc,
        topic: $ARGS.named.topic, dependencies: $deps, artifacts: []
-     }]' \
+     } + (if ($rationale | length) > 0 then {dependency_rationale: $rationale} else {} end)]' \
     --allocate-into new_num \
     --arg slug "$slug" --arg title "$task_title" --arg desc "$task_description" \
-    --arg topic "$batch_topic" --argjson deps "$final_deps_json" \
+    --arg topic "$batch_topic" --argjson deps "$final_deps_json" --argjson rationale "$final_rationale_json" \
     --audit-verdict "$BACKLOG_AUDIT_VERDICT_FILE" \
     --session-id "$SESSION_ID"
 
@@ -368,9 +386,14 @@ above, for reference only; it is not a second, separate write):
   "description": "{task.description}",
   "topic": "agent-system",
   "dependencies": [35, 34],
+  "dependency_rationale": {"35": {"kind": "semantic", "consumes": "..."}, "34": {"kind": "serialization"}},
   "artifacts": []
 }
 ```
+(`dependency_rationale` present only when `final_rationale` is non-empty for this task — omitted
+entirely otherwise, per the field's own omit-the-key convention. See
+`.claude/context/patterns/dependency-edge-rationale.md` for the full vocabulary, not restated
+here.)
 
 Note: The `"topic"` field is always populated (topic assignment is mandatory, no
 Skip option exists in Stage 4.5's Mode A picker).
