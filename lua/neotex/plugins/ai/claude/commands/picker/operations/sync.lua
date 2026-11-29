@@ -232,20 +232,31 @@ function M.scan_all_artifacts(global_dir, project_dir, config)
 
     -- Allow-list post-filter: only keep files that appear in the core provides.
     --
-    -- Anchor invariant: the directory-name match below is built from `subdir` (the
-    -- directory actually passed to this scan), never from `filter_category` (the
-    -- logical category name). The two are equal at every call site except OpenCode
-    -- agents, where `agents_subdir` resolves to "agent/subagents" while
-    -- `filter_category` stays "agents" -- anchoring on `filter_category` there would
-    -- build a pattern that can never match the real path, silently dropping every
-    -- OpenCode agent (a new instance of the very defect this filter fixes). This
-    -- single rule replaces the former `filter_category == "context"` special case:
-    -- context's directory-shaped entries and skills' directory-shaped entries (the
-    -- prior mismatch: `provides.skills` names directories like "skill-orchestrate"
-    -- while every scanned file's basename is the literal "SKILL.md") are both
-    -- handled by extracting the first path segment after `subdir`. Flat categories
-    -- (agents, commands, rules, hooks, scripts) still match correctly because their
-    -- first path segment IS the basename when the file sits directly under `subdir`.
+    -- Three-arm match order, full-path first:
+    -- 1. Full-relative-path arm (checked first): `manifest.build_allow_list` keys the
+    --    allow-list by the exact `provides` entry string, so a flat category's
+    --    subdirectory-nested entry -- e.g. `provides.scripts = { "lib/alpha.sh" }`,
+    --    scanned `rel_path` "lib/alpha.sh" -- is a direct key hit here. A
+    --    directory-shaped entry like "skill-orchestrate" is NOT a direct key hit
+    --    (the real scanned rel_path is "skill-orchestrate/SKILL.md"), so it misses
+    --    this arm and falls through to arm 2 below, unaffected.
+    -- 2. Anchor invariant (top_dir arm): the directory-name match is built from
+    --    `subdir` (the directory actually passed to this scan), never from
+    --    `filter_category` (the logical category name). The two are equal at every
+    --    call site except OpenCode agents, where `agents_subdir` resolves to
+    --    "agent/subagents" while `filter_category` stays "agents" -- anchoring on
+    --    `filter_category` there would build a pattern that can never match the real
+    --    path, silently dropping every OpenCode agent (a new instance of the very
+    --    defect this filter fixes). This rule also covers context's and skills'
+    --    directory-shaped entries (the prior mismatch: `provides.skills` names
+    --    directories like "skill-orchestrate" while every scanned file's basename is
+    --    the literal "SKILL.md") by extracting the first path segment after `subdir`.
+    --    Flat categories (agents, commands, rules, hooks, scripts) whose entry has no
+    --    nested subdirectory still match correctly here because their first path
+    --    segment IS the basename when the file sits directly under `subdir`.
+    -- 3. Basename fallback (arm 3): used only when `subdir` did not appear in the
+    --    scanned path (or matched with no trailing segment), degrading to the
+    --    pre-generalization behavior instead of silently wiping the category.
     if allow_list and filter_category and allow_list[filter_category] then
       local allowed = allow_list[filter_category]
       local filtered = {}
@@ -253,13 +264,11 @@ function M.scan_all_artifacts(global_dir, project_dir, config)
         local admitted = false
         local rel_path = file_info.global_path:match("/" .. vim.pesc(subdir) .. "/(.+)$")
         local top_dir = rel_path and rel_path:match("^([^/]+)")
-        if top_dir and allowed[top_dir] then
+        if rel_path and allowed[rel_path] then
+          admitted = true
+        elseif top_dir and allowed[top_dir] then
           admitted = true
         elseif not top_dir and allowed[file_info.name] then
-          -- Basename fallback: `subdir` did not appear in the scanned path (or
-          -- matched with no trailing segment). Degrades to the pre-generalization
-          -- behavior instead of silently wiping the category, so a future call
-          -- site whose path shape doesn't match this pattern still gets a chance.
           admitted = true
         end
         if admitted then

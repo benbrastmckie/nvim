@@ -227,46 +227,46 @@ than closing the sweep against the hypothesis.
 
 ---
 
-### Phase 2: Generalize sync_scan's allow-list match and cover the uncovered shape [NOT STARTED]
+### Phase 2: Generalize sync_scan's allow-list match and cover the uncovered shape [COMPLETED]
 
 **Goal**: `sync_scan`'s allow-list post-filter admits a flat category's subdirectory-nested
 `provides` entry, and `sync_spec.lua` has a case that fails if that regresses — without changing
 the outcome of any of its five existing cases.
 
 **Tasks**:
-- [ ] Re-grep `scan_all_artifacts` across every file type (not only `*.lua`) and record the
+- [x] Re-grep `scan_all_artifacts` across every file type (not only `*.lua`) and record the
       result. If any production call site exists, STOP, record it via `issue-record.sh`, and
       re-plan this phase rather than proceeding — the no-blast-radius premise would be false.
-- [ ] Run `nvim --headless -c "PlenaryBustedFile lua/neotex/plugins/ai/claude/commands/picker/operations/sync_spec.lua" -c qa`
+- [x] Run `nvim --headless -c "PlenaryBustedFile lua/neotex/plugins/ai/claude/commands/picker/operations/sync_spec.lua" -c qa`
       and record the pre-change baseline (plan-time measurement at `97126623a`: 5 successes,
       0 failures, 0 errors).
-- [ ] Reproduce the defect read-only against the live manifest and record the count, to confirm
+- [x] Reproduce the defect read-only against the live manifest and record the count, to confirm
       Finding 4 still holds at this phase's own starting point (plan-time figure: 116 of 469
       declared `provides.scripts` entries survive, canary absent).
-- [ ] In `lua/neotex/plugins/ai/claude/commands/picker/operations/sync.lua`'s `sync_scan`
+- [x] In `lua/neotex/plugins/ai/claude/commands/picker/operations/sync.lua`'s `sync_scan`
       post-filter, add a full-relative-path arm ahead of the existing `top_dir` arm:
       `if rel_path and allowed[rel_path] then admitted = true`, keeping the existing
       `elseif top_dir and allowed[top_dir]` and `elseif not top_dir and allowed[file_info.name]`
       arms unchanged and in that order.
-- [ ] Extend the anchor-invariant comment block above that chain to document the three-arm order
+- [x] Extend the anchor-invariant comment block above that chain to document the three-arm order
       and why full-path-first is correct: `manifest.build_allow_list` keys the allow-list by the
       full `provides` entry string, so a nested entry like `lib/phase-heading-patterns.sh` is a
       direct key hit, while a directory-shaped entry like `skill-orchestrate` is not and still
       resolves through the `top_dir` arm. Keep the existing OpenCode `agents_subdir` anchor
       rationale intact. Use durable anchors only — no task or plan-phase numbers (this file is
       outside `specs/**`).
-- [ ] Add one `it(...)` case to `sync_spec.lua` covering the uncovered shape: a scratch core
+- [x] Add one `it(...)` case to `sync_spec.lua` covering the uncovered shape: a scratch core
       manifest declaring `scripts = { "lib/alpha.sh", "flat.sh" }` with both files written on
       disk, asserting both are admitted; and, in the same case, that a nested file present on
       disk but absent from `provides` (e.g. `lib/undeclared.sh`) is still excluded, so the new arm
       is demonstrably not a pass-through.
-- [ ] Update `sync_spec.lua`'s own header comment to name the second shape the suite now guards
+- [x] Update `sync_spec.lua`'s own header comment to name the second shape the suite now guards
       (a flat category with a subdirectory-nested `provides` entry), keeping the existing
       skills/OpenCode rationale.
-- [ ] Confirm all five pre-existing cases are still green alongside the new one.
-- [ ] Re-run the read-only live-manifest reproduction and confirm the canary is now present and
+- [x] Confirm all five pre-existing cases are still green alongside the new one.
+- [x] Re-run the read-only live-manifest reproduction and confirm the canary is now present and
       the surviving count is strictly greater than the recorded 116 baseline.
-- [ ] Keep indentation at 2 spaces and lines within ~100 characters, per `neovim-lua.md`.
+- [x] Keep indentation at 2 spaces and lines within ~100 characters, per `neovim-lua.md`.
 
 **Timing**: 0.75 hours
 

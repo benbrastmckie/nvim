@@ -6,9 +6,12 @@
 -- the literal "SKILL.md", so a basename-only lookup silently dropped every skill. The
 -- generalized post-filter in sync.lua's sync_scan() anchors on the scanned `subdir`
 -- (not `filter_category`, which diverges for OpenCode agents) and falls back to a
--- basename check when the anchor does not apply. These specs build isolated scratch
--- trees rooted at vim.fn.tempname() and never read or write the real .claude/ or
--- agent-system/ trees.
+-- basename check when the anchor does not apply. A second shape is also guarded: a
+-- FLAT category (e.g. "scripts") can still declare a subdirectory-nested `provides`
+-- entry (e.g. "lib/alpha.sh"), which neither the directory-shaped nor the basename
+-- match admits -- the full-relative-path arm, checked first, is what admits it. These
+-- specs build isolated scratch trees rooted at vim.fn.tempname() and never read or
+-- write the real .claude/ or agent-system/ trees.
 
 describe("picker.operations.sync allow-list post-filter", function()
   local sync
@@ -118,5 +121,24 @@ describe("picker.operations.sync allow-list post-filter", function()
 
     assert.equals(1, #(artifacts.skills or {}))
     assert.equals("skill-alpha", vim.fn.fnamemodify(artifacts.skills[1].global_path, ":h:t"))
+  end)
+
+  it("admits a flat category's nested provides entry, excludes an undeclared nested file", function()
+    write_core_manifest({ scripts = { "lib/alpha.sh", "flat.sh" } })
+    local scripts_base = scratch_root .. "/agent-system/extensions/core/scripts"
+    write(scripts_base .. "/lib/alpha.sh", { "# alpha" })
+    write(scripts_base .. "/flat.sh", { "# flat" })
+    write(scripts_base .. "/lib/undeclared.sh", { "# undeclared" })
+
+    local artifacts = sync.scan_all_artifacts(scratch_root, project_dir, { base_dir = ".claude" })
+
+    assert.equals(2, #(artifacts.scripts or {}))
+    local rel_paths = {}
+    for _, f in ipairs(artifacts.scripts) do
+      rel_paths[f.global_path:sub(#scripts_base + 2)] = true
+    end
+    assert.is_true(rel_paths["lib/alpha.sh"])
+    assert.is_true(rel_paths["flat.sh"])
+    assert.is_nil(rel_paths["lib/undeclared.sh"])
   end)
 end)
