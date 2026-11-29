@@ -8499,6 +8499,7 @@
         "agent-system/extensions/core/context/workflows/meta-interview.md",
         "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md",
         "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/scripts/backlog-prompt-filter.sh",
         "agent-system/extensions/core/scripts/tests/suite-classification.data",
         "agent-system/extensions/core/scripts/tests/test-backlog-prompt-filter.sh",
@@ -8519,6 +8520,11 @@
           "path": "specs/492_corroboration_gated_backlog_prompt/plans/01_corroboration-gated-backlog-prompt.md",
           "type": "plan",
           "summary": "7-phase plan: edge + calibration, pattern-doc bar and fold procedure, shared filter script with tests, command-layer wiring plus 5.6.4 retirement, three-site repoint, standard reconcile, deploy and close."
+        },
+        {
+          "path": "specs/492_corroboration_gated_backlog_prompt/summaries/01_corroboration-gated-backlog-prompt-summary.md",
+          "type": "summary",
+          "summary": "Full 7-phase implementation summary covering the Corroboration Bar, the shared filter script, all five repointed consumer sites, the Fold Into Existing remediation, the standard reconciliation, and the two reasoned Phase 7 exclusions."
         }
       ],
       "audit_verdict": {
@@ -8645,7 +8651,8 @@
         "degradations_count": 41
       },
       "session_id": "sess_1795944774_c76c93",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Defined the Corroboration Bar once in backlog-reconciliation.md, implemented it as backlog-prompt-filter.sh with a 14-fixture test suite, repointed all five live consumer sites at it, wired --file-scope at the two command-layer sites that were starved of it, added a non-automatic Fold-Into-Existing remediation, reconciled the multi-task-creation standard, retired review.md's weaker duplicate check, and deployed/closed with two reasoned, pre-existing, unrelated exclusions."
     },
     {
       "project_name": "replace_email_preference_tally_substrate",

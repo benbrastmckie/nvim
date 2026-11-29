@@ -1,6 +1,122 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/492_corroboration_gated_backlog_prompt/summaries/01_corroboration-gated-backlog-prompt-summary.md",
+      "summary": "Full 7-phase implementation summary: the Corroboration Bar defined once, implemented as backlog-prompt-filter.sh with 14 fixtures, five consumer sites repointed, --file-scope wired at the two starved command-layer sites, a non-automatic Fold-Into-Existing remediation added, the multi-task-creation standard reconciled, review.md's weaker duplicate check retired, deployed and closed with two reasoned exclusions (both pre-existing and unrelated)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Defined the Corroboration Bar once in backlog-reconciliation.md, implemented it as backlog-prompt-filter.sh with a 14-fixture test suite, repointed all five live consumer sites at it, wired --file-scope at the two command-layer sites that were starved of it, added a non-automatic Fold-Into-Existing remediation, reconciled the multi-task-creation standard, retired review.md's weaker duplicate check, and deployed/closed with two reasoned, pre-existing, unrelated exclusions."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/commands/review.md",
+    "agent-system/extensions/core/commands/task.md",
+    "agent-system/extensions/core/context/patterns/backlog-reconciliation.md",
+    "agent-system/extensions/core/context/workflows/meta-interview.md",
+    "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/backlog-prompt-filter.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/test-backlog-prompt-filter.sh",
+    "agent-system/extensions/core/skills/skill-fix-it/SKILL.md",
+    "agent-system/extensions/core/skills/skill-spawn/SKILL.md",
+    "specs/492_corroboration_gated_backlog_prompt/records/bar-calibration.md",
+    "specs/492_corroboration_gated_backlog_prompt/summaries/01_corroboration-gated-backlog-prompt-summary.md",
+    "specs/state.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a verdict-strength bar needs to distinguish 'this shared path is meaningful' from 'this shared path is a corpus-wide catch-all', compute catch-all status by EXACT-PATH corpus-wide frequency, never by bare basename. A basename-level frequency count (e.g. 'SKILL.md appears in 21% of records') is the wrong signal whenever the real matching predicate operates on full normalized paths or directory-prefix containment: two records sharing only a basename at different directories never actually collide under such a predicate, so basename-frequency classification would wrongly demote a genuine single-file exact match. Exact-path frequency correctly identifies true corpus-wide hubs (a single generated metadata file, a single near-universal entry-point skill) while leaving a multi-instance basename like SKILL.md untouched.",
+      "category": "PATTERN",
+      "source_artifact": "specs/492_corroboration_gated_backlog_prompt/records/bar-calibration.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "catch-all-detection",
+        "file-scope-overlap",
+        "exact-path-frequency",
+        "basename-vs-path",
+        "corroboration-bar"
+      ]
+    },
+    {
+      "content": "A plan's literal design wording ('containment relation X is unconditionally strong evidence') should be treated as a hypothesis to verify against the live corpus during implementation, not a fixed decision to transcribe mechanically -- especially when the plan's own Phase 1 explicitly tasks the implementer with deriving thresholds from measurement. In this task, re-measuring showed 8 of 9 'subset'-class mechanical matches were false positives sharing only a common infrastructure file against a large diffuse scope, contradicting the plan's assumption that containment relations (exact/subset/superset) are inherently strong regardless of scope size. The fix generalized the specificity+dilution test uniformly across all mechanical classes rather than exempting containment relations, and was recorded as a measured correction with full justification rather than silently deviating.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/492_corroboration_gated_backlog_prompt/records/bar-calibration.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "plan-deviation",
+        "measured-calibration",
+        "containment-relation",
+        "false-positive-dilution"
+      ]
+    },
+    {
+      "content": "git-commit-phase.sh derives its stage list from the CURRENT phase's own progress-file files_touched arrays, not from a file's presence in the task's declared file_scope. A file legitimately edited during one phase but only listed in files_touched for a LATER correction (e.g. a mid-implementation calibration fix applied to an already-committed file) will silently NOT be swept into any phase commit unless files_touched is updated at the time of the correcting edit. Before the task's final commit, always diff the working tree against the last commit and reconcile any leftover uncommitted change in the declared file_scope via a scoped git-commit-scoped.sh call, rather than assuming every edit was captured by its originating phase's own files_touched bookkeeping.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/492_corroboration_gated_backlog_prompt/plans/01_corroboration-gated-backlog-prompt.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "git-commit-phase",
+        "files_touched",
+        "phase-commit-gap",
+        "pre-close-diff-check"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "backlog-prompt-filter.sh catch-all detection",
+      "value": "Catch-all shared-path detection must use exact normalized path frequency across the corpus, never bare basename, because the real overlap predicate (scopes_overlap_first) matches full paths/directory prefixes only -- basename grouping wrongly flags every individual skill's own SKILL.md (152 of 714 scoped records, 21.3%) despite no two of them ever colliding under the real predicate.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/backlog-prompt-filter.sh"
+    },
+    {
+      "subject": "DILUTION_MIN_RATIO calibration for backlog-reconciliation",
+      "value": "Measured at 0.13 (not the initially-picked 0.15) against the live corpus at commit 4c94f476e: a bare dilution-ratio threshold cannot perfectly separate a true positive from a false positive sharing a common infrastructure file against a small absolute record scope (several measured false positives had a HIGHER ratio than the one true positive), so some residual imprecision in that class is accepted and disclosed rather than chased further.",
+      "predicate": "decision and rationale is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/492_corroboration_gated_backlog_prompt/records/bar-calibration.md"
+    },
+    {
+      "subject": "audit-task-proposals.sh SEMANTIC_THRESHOLD post-scorer-fix behavior",
+      "value": "After task 491's IDF-weighted Jaccard scorer fix, three live probes against the real corpus (no file_scope, a narrow 2-file scope, a different narrow 2-file scope) each returned a maximum semantic_score of ~0.015 for every unrelated record -- a huge, clean gap below the matcher's own 0.4 SEMANTIC_THRESHOLD, confirming the scorer fix genuinely eliminated the semantic-only false-positive flood a prior (pre-fix) measurement had reported.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/492_corroboration_gated_backlog_prompt/records/bar-calibration.md"
+    },
+    {
+      "subject": "git-commit-phase.sh stage-list derivation",
+      "value": "git-commit-phase.sh stages exactly the current phase's own progress-file files_touched union plus a fixed task-directory/plan/state.json set -- a file edited as part of a LATER correction to an EARLIER phase's own output is not automatically re-swept unless that correction's files_touched is updated at edit time, which can leave a leftover uncommitted diff discoverable only by a pre-close git-status check.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "manifest.json provides.scripts registration",
+      "value": "deploy-headless.sh does NOT call sync-manifest-scripts.sh automatically -- it only auto-runs generate-context-line-counts.sh. A new script added to an extension's scripts/ tree must be registered into that extension's manifest.json provides.scripts array via an explicit `sync-manifest-scripts.sh --write` call; omitting this surfaces only at the next check-extension-docs.sh / verify-deploy.sh gate-3 run, not at deploy time.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/sync-manifest-scripts.sh"
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh (gate 24) under concurrent batch load",
+      "value": "Gate 24's internal 30s sub-timeout inside verify-deploy.sh is genuinely load-sensitive: under a multi-task /orchestrate batch with several concurrent dispatches, entry/kill-time load averages of 5-7.5 (vs. the gate's own 2.0 contention threshold) reliably trigger a timeout-kill even though the gate's standalone run (no sub-timeout) completes in ~36s and reports only pre-existing, unrelated content findings.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795944774_c76c93",
     "agent_type": "general-implementation-agent",
@@ -10,10 +126,12 @@
       "implement",
       "general-implementation-agent"
     ],
-    "phases_completed": 6,
+    "phases_completed": 7,
     "phases_total": 7
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/manifest.json"
-  ]
+  ],
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

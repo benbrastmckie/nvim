@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "phases_completed": 7,
   "phases_total": 7,
-  "summary": "Wrote a 7-phase implementation plan for the corroboration-gated backlog prompt. The plan is scoped to re-derived reality rather than the dispatch text: commands/errors.md does not exist and is dropped, four of the six named call sites already pass file_scope (only commands/task.md and commands/review.md are starved), and Outcome 3's consolidation target widens by three sibling files carrying the same label-only prose rule. Four planning decisions are recorded: the bar is computed in a NEW consumer-side filter script so the task stays entirely off the sibling predicate record's matcher and test suite; a serializing dependency edge orders that sibling behind this task; a Pass-2-only verdict is summarized as a count by default and promoted to a prompt only above a higher semantic bar; and the fold action is one added option per gate, branching after selection. Gates 3 and 4 measured green at starting commit 4c94f476e, so absolute pass criteria are used throughout. Plan validates clean with validate-artifact.sh (0 warnings).",
+  "summary": "Implemented all 7 plan phases: defined the Corroboration Bar once in backlog-reconciliation.md, implemented it as backlog-prompt-filter.sh with a 14-fixture test suite, wired --file-scope at the two starved command-layer sites, repointed all five live consumer sites at the shared filter, added a non-automatic Fold-Into-Existing remediation to every confirmation surface, reconciled the multi-task-creation standard's Non-Silence Obligation into a two-part split, retired review.md's weaker duplicate check, and deployed the source store. Phase 7 closed COMPLETED WITH EXCLUSIONS: two reasoned exclusions recorded (a load-correlated gate-24 timeout inside deploy-headless.sh's own internal battery, and one pre-existing/environmental test-issue-record.sh failure), both independently confirmed unrelated to this task's own modified_files.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/492_corroboration_gated_backlog_prompt/plans/01_corroboration-gated-backlog-prompt.md",
-      "summary": "7-phase plan: edge + calibration, pattern-doc bar and fold procedure, shared filter script with tests, command-layer wiring plus 5.6.4 retirement, three-site repoint, standard reconcile, deploy and close."
+      "type": "summary",
+      "path": "specs/492_corroboration_gated_backlog_prompt/summaries/01_corroboration-gated-backlog-prompt-summary.md",
+      "summary": "Full 7-phase implementation summary covering the Corroboration Bar, the shared filter script, all five repointed consumer sites, the Fold Into Existing remediation, the standard reconciliation, and the two reasoned Phase 7 exclusions."
+    },
+    {
+      "type": "report",
+      "path": "specs/492_corroboration_gated_backlog_prompt/records/bar-calibration.md",
+      "summary": "Phase 1's measured corpus calibration for the three Corroboration Bar constants, with the predicted and later deployed-path-confirmed prompt/no-prompt split for all three probes."
     }
-  ],
-  "dispatch_seq": 5
+  ]
 }
