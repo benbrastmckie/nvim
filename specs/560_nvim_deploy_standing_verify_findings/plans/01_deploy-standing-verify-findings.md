@@ -1,7 +1,7 @@
 # Implementation Plan: Clear the Standing verify-deploy Findings
 
 - **Task**: 560 - nvim deploy standing verify findings
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 10.5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research phase ran; premise re-derived live at plan time -- see Overview)

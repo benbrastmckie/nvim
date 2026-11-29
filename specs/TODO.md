@@ -13,7 +13,7 @@ next_project_number: 745
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,727,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,727,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,590,594,605,609,630,664,719,728,731,742,743 | 383,390,399,410,431,453,509,511,530,539,542,556,563,570,577,586,593,629,706,718,730,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,595,674,720,729 | 439,472,533,539,552,594,664,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,577,595,720 | core-agent-system, neovim, orchestrator, ... |
@@ -132,7 +132,6 @@ next_project_number: 745
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
 556 [NOT STARTED] — Fix validate-handoff.sh crash-as-false-negative and settle...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
-560 [IMPLEMENTING] — Clear the three standing verify-deploy findings blocking a...
 570 [NOT STARTED] — Stop the stall signal firing on commits it cannot attribute...
 577 [NOT STARTED] — Make a blocker-triggered aux plan-revision consumable by...
   └─ 609 [NOT STARTED] — Stop a pending user question from charging its own task into...
@@ -5506,7 +5505,7 @@ surface, and that rationale does not survive into this repository.
 
 ### 560. Clear the three standing verify-deploy findings blocking a clean nvim deploy
 - **Effort**: low
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

@@ -13658,7 +13658,7 @@
       "project_number": 560,
       "project_name": "nvim_deploy_standing_verify_findings",
       "title": "Clear the three standing verify-deploy findings blocking a clean nvim deploy",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "Clear the three standing verify-deploy findings in the nvim config repo so deploy-headless.sh can reach RESULT=landed_verify_clean again. All three are committed (not merely uncommitted) and were confirmed foreign to the gate-collision guidance work that observed them.\n\nFINDING 1 -- gate 22 (shellcheck lint): SC2155 at agent-system/extensions/lean/scripts/lean-plan-compliance-check.sh:207 (declare and assign separately to avoid masking return values).\n\nFINDING 2 -- gate 24 (dead-command-recommendation lint): two recommendations naming a command with no definition file, both for /ide -- agent-system/extensions/memory/.../memory-setup.md:93 and memory-troubleshooting.md:34. Decide per site whether the recommendation should be dropped or repointed at a command that exists; do not create an /ide definition just to satisfy the lint.\n\nFINDING 3 -- gate 20 (orchestrator context budget): eager-load total measured 67096 B against a 66800 B baseline, 296 B over. A counterfactual run proved 182 B of that overage persists with the guidance-file referrer bullet entirely removed, so it is pre-existing growth from other committed work, not attributable to any one recent addition. Either trim elsewhere in the eager-load set or re-baseline deliberately with a recorded justification -- do not raise the baseline silently.\n\nVerification: run timeout 900 bash .claude/scripts/deploy-headless.sh from /home/benjamin/.config/nvim with a direct unbuffered file redirect (never piped through tail, which buffers and destroys the diagnostics of a killed run), and confirm RESULT=landed_verify_clean.\n\n=== MIGRATION PROVENANCE (appended on migration; every line above this marker is the record verbatim) ===\nMigrated from the BimodalLogic repository, where this record was #891 (project_name `nvim_deploy_standing_verify_findings`), on 2026-11-08, under the ruling that all meta records live in this repository, following\ncontext/patterns/cross-repo-task-migration.md.\n\nCITATION RESOLVABILITY (procedure step 3): no iss_* ids cited; nothing to re-point.\nFILE SCOPE (procedure step 7): deployed .claude/** mirror entries were stripped as a consequence of the move,\nnot as a correction -- they were declared so the source repository overlap gate could see a collision\nsurface, and that rationale does not survive into this repository.\nPARENT: source-repository parent #785 did not migrate; recorded as provenance rather than\nas a number resolving to an unrelated record here.\n",
       "effort": "low",
@@ -13703,7 +13703,7 @@
         "specs/560_nvim_deploy_standing_verify_findings/gate24-triage-ledger.md"
       ],
       "created": "2026-11-07T22:59:59Z",
-      "last_updated": "2026-11-29T15:55:57Z",
+      "last_updated": "2026-11-29T17:34:23Z",
       "artifacts": [
         {
           "path": "specs/560_nvim_deploy_standing_verify_findings/plans/01_deploy-standing-verify-findings.md",
