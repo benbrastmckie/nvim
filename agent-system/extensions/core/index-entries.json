@@ -193,7 +193,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Slash command file structure and organization",
-      "line_count": 991,
+      "line_count": 992,
       "keywords": [
         "format",
         "command",
@@ -880,7 +880,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Context discovery query patterns",
-      "line_count": 425,
+      "line_count": 426,
       "keywords": [
         "patterns",
         "context",
@@ -1185,7 +1185,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Multi-task command syntax and parallel processing patterns",
-      "line_count": 698,
+      "line_count": 697,
       "keywords": [
         "patterns",
         "multi-task",
@@ -1255,7 +1255,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Canonical Stage-N skeleton and shared-block map for lifecycle skills, including the two postflight shapes and division of labor with creating-skills.md",
-      "line_count": 353,
+      "line_count": 352,
       "keywords": [
         "patterns",
         "skill",
