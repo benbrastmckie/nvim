@@ -1,0 +1,40 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/560_nvim_deploy_standing_verify_findings/plans/01_deploy-standing-verify-findings.md",
+      "summary": "7-phase plan clearing the real blocker to RESULT=landed_verify_clean: gate 24's 30s timeout kill plus 98 dead-command-recommendation violations across 29 files. All three findings named in the 21-day-old task record were re-derived as already closed."
+    }
+  ],
+  "next_steps": "Run /orchestrate 560 to execute the plan",
+  "user_decision": {
+    "question": "Gate 24's standing red is not the three small fixes the task record described: it is a 30s timeout kill plus 98 violations across 29 files, 14 of them inside the lint's own file which the lint's own header deliberately records as an accepted permanent residual. Clear it fully, or formally accept it as a standing failure and restate the acceptance bar?",
+    "options": [
+      "Clear it fully -- raise gate 24's timeout, speed up the lint, close the structural false-positive classes (including a self-scan exclusion the lint's header previously declined), and retire all 98 violations to zero, reaching RESULT=landed_verify_clean as the record demands.",
+      "Accept gate 24 as a recorded standing failure -- add a known-failures row and restate this task's acceptance bar as baseline-relative (no new gate-24 findings traceable to this task's own files) rather than absolute."
+    ],
+    "recommended": "Clear it fully -- raise gate 24's timeout, speed up the lint, close the structural false-positive classes (including a self-scan exclusion the lint's header previously declined), and retire all 98 violations to zero, reaching RESULT=landed_verify_clean as the record demands.",
+    "blocking": false,
+    "obligation": "deploy-headless.sh reaches RESULT=landed_verify_clean from /home/benjamin/.config/nvim with gate 24 completing inside its declared timeout and reporting zero violations -- not skipped, not excluded by cost-class filtering, and not absorbed into known-failures.txt."
+  },
+  "phase_count": 7,
+  "estimated_hours": 10.5,
+  "dependency_waves": [[1, 2], [3], [4, 5], [6], [7]],
+  "memory_candidates": [
+    {
+      "content": "A full-corpus content lint that includes its own source file in the scanned set cannot coherently hold a zero-tolerance, no-allowlist policy. Its header must document the very shapes it detects in order to explain its own rules, so every rule it documents becomes a finding against itself. lint-dead-command-recommendations.sh in the nvim agent-system reached 14 self-findings this way and its header had already conceded them as an accepted permanent residual -- which silently made its gate unreachable-green. The structural remedy is a self-scan basename exclusion in the same register as the test-harness-file exclusion such a lint usually already has (a test file's job is to construct the detected shape, not to recommend it; a lint's own header has the identical property), not a prose rewrite that degrades the documentation and not an exact-name allowlist. A second, related asymmetry to check in any layered lint: when a later widening adds a broad detection layer with false-positive exclusions, verify the ORIGINAL narrow layer gained access to them too. Here Layer 2a consulted no exclusion at all, so once normalization began stripping backticks, ordinary prose quoting the lint's own trigger keywords started failing through the exclusion-free path.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/560_nvim_deploy_standing_verify_findings/plans/01_deploy-standing-verify-findings.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["corpus-lint", "self-reference", "false-positive-exclusion", "zero-tolerance-policy", "layered-detection", "gate-unreachable-green"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1795966564_ccb8cc_560",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 1
+}
