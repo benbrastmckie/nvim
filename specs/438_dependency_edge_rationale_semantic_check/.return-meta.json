@@ -132,7 +132,5 @@
     ],
     "phases_completed": 6,
     "phases_total": 6
-  },
-  "deploy_pending": false,
-  "deploy_pending_reason": "RESOLVED: the deploy_pending=true flag an external process set earlier in this dispatch (after its own 'land leftover implementation work' commit landed meta-builder-agent.md/roadmap-agent.md after this task's first deploy-headless.sh run) is cleared -- this dispatch ran a second deploy-headless.sh redeploy afterward per the dispatch's Deploy Ordering section, and a direct byte-diff confirmed every one of this task's edited files (including both newly-landed ones) is now identical between source and deployed copies. The second redeploy itself reported RESULT=landed_verify_red, but for a confirmed load-induced timeout on two unrelated gates (gate6, gate24), not a content drift; see the issue log for the full account. No further redeploy is owed by this task."
+  }
 }
