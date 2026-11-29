@@ -13,8 +13,8 @@ next_project_number: 746
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,631,640,663,664,665,671,679,686,689,706,717,718,727,730,739,740,741,745 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,609,674,719,728,731,742,743 | 383,390,399,410,431,453,509,511,530,539,542,556,563,570,577,586,593,664,718,730,741 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,631,640,663,664,671,679,686,689,706,717,718,727,730,739,740,741,745 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,609,665,674,719,728,731,742,743 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,570,577,586,593,664,718,730,739,740,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,595,720,729 | 439,472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,577,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
@@ -33,7 +33,7 @@ next_project_number: 746
   └─ 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
     └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
   └─ 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
-456 [NOT STARTED] — Exempt private npm/Cargo manifests from /tag's version gate
+456 [RESEARCHED] — Exempt private npm/Cargo manifests from /tag's version gate
 475 [NOT STARTED] — Close the audit-evidence gate internal --argjson hole: a...
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
@@ -101,12 +101,12 @@ next_project_number: 746
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
   └─ 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
     └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
-665 [NOT STARTED] — Record the last dispatching orchestration batch in a...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 689 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 472 [NOT STARTED] — Stop validate-handoff.sh aborting on a string-shaped blockers...
   └─ 518 [NOT STARTED] — State the blockers] admission contract and...
+665 [NOT STARTED] — Record the last dispatching orchestration batch in a...
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 688 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 
@@ -142,9 +142,10 @@ next_project_number: 746
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
 739 [NOT STARTED] — Stop a stale authored roadmap batch from pre-empting the...
 740 [NOT STARTED] — Give file\_scope widening a path with no status transition,...
+  └─ 743 [NOT STARTED] — Fix four small defects a consumer-repo batch surfaced: octal...
 741 [NOT STARTED] — Classify a lead-stopped hung dispatch, stop a failed task...
   └─ 742 [NOT STARTED] — Act on a dispatched agent's idle notice that carries a stale...
-  └─ 743 [NOT STARTED] — Fix four small defects a consumer-repo batch surfaced: octal...
+  └─ 743 [NOT STARTED] — Fix four small defects a consumer-repo batch surfaced: octal... (see above)
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
@@ -198,7 +199,7 @@ VERIFICATION.
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 741
+- **Dependencies**: Task 740, Task 741
 
 **Description**: Four independent, small defects, each with a measured reproduction. (1) validate-artifact.sh (about line 1001) evaluates a zero-padded artifact sequence number in an arithmetic context, where bash reads it as octal: `09: value too great for base`. It is non-fatal today (the script still exits 0) but the check it guards is skipped for sequence numbers 08 and 09; force base 10. (2) scripts/lib/task-lookup-lib.sh's header comment says an active_projects entry wins a duplicate project_number collision against the archive. Measured against jq, the archive entry wins, because from_entries/add lets the later-concatenated group overwrite. Decide which is intended and make the comment and the fold order agree. (3) Every completion in the batch logged 'WARNING: task completed with empty completion_summary (reason=NONE)': typescript-implementation-agent never writes completion_summary, so every completed task carries none. Either require it in the agent contract or have postflight derive it from the handoff summary. (4) scripts/lib/task-type-detect.sh classified two task descriptions about TypeScript code under a consumer repo's own source tree as `meta`, because the prose mentions an extensions/core/scripts path and the word specs; the strong-anchor rule for meta fires on a path mention alone. Narrow the anchor so a description that only cites such a path is not routed to the meta agents.
 
@@ -1140,7 +1141,7 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 697, Task 702
+- **Dependencies**: Task 697, Task 702, Task 739
 
 **Description**: Record the last dispatching orchestration batch in a displaced "Previous work" section of the generated roadmap
 
@@ -3788,7 +3789,7 @@ as a number resolving to an unrelated record here.
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 542
+- **Dependencies**: Task 506, Task 542
 
 **Description**: Give the bounded-waiter discipline mechanical coverage of the shape that actually stranded two
 dispatches, instead of leaving a blocking gate on the one rule that was not broken.
@@ -6849,10 +6850,11 @@ specs/reviews/review-2026-11-02.md in ~/Projects/BimodalLogic, High Priority Iss
 ---
 
 ### 456. Exempt private npm/Cargo manifests from /tag's version gate
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
+- **Research**: [456_tag_version_gate_unpassable_for_private_manifest/reports/01_version_gate_private_manifest.md]
 
 **Description**: /tag's version-consistency gate is unpassable when a manifest version intentionally does not track release tags
 

@@ -1,36 +1,33 @@
 {
-  "status": "tasks_created",
-  "summary": "Created 1 meta task (#456) to fix /tag's version-consistency gate, which is unpassable in repos whose manifest version intentionally does not track release tags, plus the Step 3.6 bare-$0 awk interpolation defect folded into the same plan.",
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1795991349_8bc7f2_456",
+  "task_number": 456,
+  "dispatch_seq": 1,
+  "findings_count": 6,
+  "next_steps": "Run /orchestrate 456 to create implementation plan",
   "artifacts": [
     {
-      "type": "handoff",
-      "path": "/home/benjamin/.config/nvim/specs/456_tag_version_gate_unpassable_for_private_manifest/",
-      "summary": "Task directory created for task #456 (empty; reports/plans/summaries are authored by the research/plan/implement lifecycle)"
+      "type": "report",
+      "path": "specs/456_tag_version_gate_unpassable_for_private_manifest/reports/01_version_gate_private_manifest.md",
+      "summary": "Confirms the private/publish=false manifest gap by direct reproduction, verifies the pyproject dynamic-version and Cargo workspace-version branches are already correct, audits all 14 core-extension SKILL.md files for the bare-$0 hazard (found only at skill-tag/SKILL.md:345), and supplies a verified grep+sed replacement plus a .tagversionignore opt-out recommendation."
     }
   ],
-  "next_steps": "Run /orchestrate 456 (or /research 456) to begin. Research must RULE on the three candidate root fixes rather than assume the preferred one.",
-  "metadata": {
-    "session_id": "sess_1792397915_7c1ea3",
-    "agent_type": "meta-builder-agent",
-    "duration_seconds": 180,
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "skill-meta", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 1,
-    "task_numbers": [456],
-    "task_slug": "tag_version_gate_unpassable_for_private_manifest",
-    "topic": "core-agent-system",
-    "split_decision": "single task; both defects share one file, one invocation path, one redeploy and one verification run, so splitting would serialize two plans over the same file with no parallelism gained"
-  },
-  "modified_files": [
-    "/home/benjamin/.config/nvim/specs/state.json",
-    "/home/benjamin/.config/nvim/specs/TODO.md"
-  ],
-  "proposed_file_scope": [
-    "agent-system/extensions/core/skills/skill-tag/SKILL.md",
-    "agent-system/extensions/core/commands/tag.md"
-  ],
-  "errors": []
+  "memory_candidates": [
+    {
+      "content": "A skill-embedded bash snippet whose own markdown-level invocation-argument convention uses bare $*/$1 tokens (e.g. skill-tag/SKILL.md's \"$*\" == *\"--minor\"* idiom) can collide with an embedded sub-language's identically-shaped token, such as awk's $0 (whole input record). When the skill body is loaded/interpreted with real invocation arguments, a bare $0 occurring for any unrelated reason gets corrupted the same way a real argument placeholder would. An awk `{line=$0}` rewrite does NOT fix this -- it still contains the literal $0 substring. The safe fix is to eliminate the token entirely, e.g. replace an awk range-extraction idiom with grep -n (for line numbers) + sed -n '<start>,<end>p' (for extraction), which can be made byte-identical to the original awk output including the no-trailing-heading edge case.",
+      "category": "PATTERN",
+      "source_artifact": "specs/456_tag_version_gate_unpassable_for_private_manifest/reports/01_version_gate_private_manifest.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["skill-embedded-bash", "bare-dollar-zero", "awk-interpolation-hazard", "argument-substitution", "skill-authoring"]
+    },
+    {
+      "content": "npm's `private: true` and Cargo's `publish = false` are the two idioms that mark a manifest's declared version field as inert (never consumed by a publish step). A version-consistency gate comparing a manifest's declared version against a release tag must special-case these (treat as \"no declared version\", same signal as PEP 621 `dynamic = [\"version\"]` or Cargo `version.workspace = true` already yield) -- otherwise the gate can never pass in any repo using deploy-marker tags (e.g. Cloudflare Pages/Astro sites) rather than publish-tracking tags. Cargo's `publish` key can also be an array (restricted-registry publish, still published) -- only the literal boolean `false` means unpublishable; an array must NOT be treated the same way.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/456_tag_version_gate_unpassable_for_private_manifest/reports/01_version_gate_private_manifest.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["npm-private", "cargo-publish-false", "version-consistency-gate", "semantic-versioning", "manifest-exclusion"]
+    }
+  ]
 }
