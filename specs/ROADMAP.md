@@ -9,7 +9,7 @@
 |---|---|---|---|
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
 | [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 14/14 | prepared |
-| [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 4/5 | none |
+| [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 5/5 | none |
 | [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 1/2 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 3/10 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
@@ -19,7 +19,7 @@
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 7/22 | none |
 | [M14: Repo-specific Lean standards tooling moves into the shared extensions](#milestone-m14) | planned | 1/3 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 5/8 | none |
-| [M1: Current work](#milestone-m1) | active | 19/60 | none |
+| [M1: Current work](#milestone-m1) | active | 22/60 | none |
 | [M3: Batch worktree isolation off a per-batch branch](#milestone-m3) | planned | - | none |
 
 See also: [Rules, conventions and repo context](#roadmap-context)
@@ -55,7 +55,7 @@ Make /slice the single user-invoked path from a work-branch tip to a reviewable 
 
 Close what the first real slice series had to do by hand: a correct base and drift report for a stacked slice, a durable authored division, a green check per slice, and one open prompt that shows the body, takes a subset and names a reviewer.
 
-- **Progress**: planned -- 2/3 batches, 4/5 tasks done -- 736 is the ready head the plan stage waits on; the open prompt is designed once for the body, the subset and the reviewer.
+- **Progress**: planned -- 3/3 batches, 5/5 tasks done -- 736 is the ready head the plan stage waits on; the open prompt is designed once for the body, the subset and the reviewer.
 - **Review**: none
 - **Gate**: A stacked slice opens against its dependency's branch, reports own-path drift, and resolves a chain base while refusing a genuine diamond distinctly; --plan leaves a durable division the no-flag path consumes and refuses by name when stale; a per-slice green check classifies new regressions; and one open prompt shows the body, submits a chosen subset and names a reviewer.
 
@@ -63,13 +63,7 @@ Close what the first real slice series had to do by hand: a correct base and dri
 
 **Batch 2** (done) -- Give the division a durable plan stage, then a green gate per slice, on the same two files
 
-**Batch 3** -- One open prompt, designed once: a visible body, a chosen subset, and a reviewer offered (1/2 done)
-
-```
-/orchestrate 725
-725 blocked:581     Offer reviewers when /slice opens a request   <- the first real request opened with an empty reviewer list and a maintainer attached by hand afterwards
-733 done            slice_submission_ergonomics_and_branch_readiness
-```
+**Batch 3** (done) -- One open prompt, designed once: a visible body, a chosen subset, and a reviewer offered
 
 <a id="milestone-m11"></a>
 ## M11: The agent system's git surfaces leave core for a git extension
@@ -86,7 +80,7 @@ Move /slice, /please and /tag out of the core extension on a boundary research d
 
 ```
 /orchestrate 727
-727 blocked:725     Extract the agent system's git surfaces into a git extension   <- research-first: the extraction boundary is a per-surface verdict, and the unload test is the acceptance bar
+727 ready           Extract the agent system's git surfaces into a git extension   <- research-first: the extraction boundary is a per-surface verdict, and the unload test is the acceptance bar
 ```
 
 <a id="milestone-m8"></a>
@@ -417,7 +411,7 @@ Make a repository bindable to a shared Sapience project and workable by a second
 
 Work already scheduled when this store adopted milestones. Divide it into real milestones on a later /roadmap run.
 
-- **Progress**: active -- 3/20 batches, 19/60 tasks done -- The undivided bucket. The verification-battery, email and Lean-standards clusters have been lifted out; what remains is still mixed.
+- **Progress**: active -- 3/20 batches, 22/60 tasks done -- The undivided bucket. The verification-battery, email and Lean-standards clusters have been lifted out; what remains is still mixed.
 - **Review**: none
 
 **Batch 1** (done) -- Support a gitignored specs tree: price the durability exposure, then the predicate and demotion fix
@@ -498,15 +492,15 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 502 ready           Require research reports to enumerate generated doc-sync surfaces
 ```
 
-**Batch 12** -- The backlog and selection surfaces: corroboration, duplicate rows, one question renderer (1/5 done)
+**Batch 12** -- The backlog and selection surfaces: corroboration, duplicate rows, one question renderer (4/5 done)
 
 ```
-/orchestrate 491, 492, 559, 581
-492 blocked:491     Make backlog-audit corroboration computable and gate the confirm prompt on it
-581 blocked:492     Extract one shared AskUserQuestion option renderer and adopt it across all fo...
-491 ready           Fix the Pass-2 semantic scorer whose normalization inflates against verbose c...
+/orchestrate 559
 559 ready           Stop one low-specificity shared path from producing duplicate-of-open, and se...
+491 done            Fix the Pass-2 semantic scorer whose normalization inflates against verbose c...
+492 done            Make backlog-audit corroboration computable and gate the confirm prompt on it
 580 done            Correct the interactive-selection threshold model to AskUserQuestion's real f...
+581 done            Extract one shared AskUserQuestion option renderer and adopt it across all fo...
 ```
 
 **Batch 13** -- Displace one record of the last dispatching batch into the generated roadmap
