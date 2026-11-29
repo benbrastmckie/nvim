@@ -1,10 +1,91 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 8,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/632_context_budget_derivation_task_reference_recurrence/summaries/01_context-budget-derivation-house-style-summary.md",
+      "summary": "All 3 plan phases completed: a house-style sentence recorded in orchestrator-context-budget.json's own _comment, a matching pointer added to Gate 20's over-ceiling remediation text, and both acceptance clauses (Gate 4 at 0 repo-wide; a hypothetical new ledger entry measuring 0/0 with a bare-task-number negative control measuring non-zero) demonstrated post-redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Adopted option (b): recorded a durable-anchor house style for orchestrator-context-budget.json's derivation/note ledgers in the config's own _comment, pointed Gate 20's over-ceiling remediation text at it, redeployed, and proved both acceptance clauses (Gate 4 at 0 repo-wide; a hypothetical compliant entry measures 0/0 against the live patterns while a bare-task-number negative control measures non-zero)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/scripts/verify-deploy.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a config/script file is edited via the Edit tool and its own derived content ledger grows by dated, append-only prose entries referencing a causing change, the durable-anchor house style (date + short descriptive decision name, never a bare task number) should be stated in the file's own header/comment AND pointed to from whatever error/remediation output sends an editor there in the first place -- the point of write (where the convention lives) and the point of arrival (where the editor is told about it) are both needed; stating it only at the point of write leaves the residual risk of an editor who never reads the header.",
+      "category": "PATTERN",
+      "source_artifact": "specs/632_context_budget_derivation_task_reference_recurrence/summaries/01_context-budget-derivation-house-style-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["house-style", "task-reference-lint", "derivation-ledger", "remediation-text", "durable-anchor"]
+    },
+    {
+      "content": "A test suite that computes an 'extensions root' by walking a fixed number of directory levels up from its own SCRIPT_DIR can pass cleanly when invoked from the source store (agent-system/extensions/core/scripts/tests/) but fail with a 'discovered total 0' symptom when the identical script is invoked from its deployed mirror (.claude/scripts/tests/), because the deployed tree's directory depth from scripts/tests/ to a plausible 'extensions root' does not match the source store's. This is a structural layout mismatch, not a suite-code regression tied to any particular edit -- confirm by re-running the identical suite from both locations before attributing the failure to recent changes.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/632_context_budget_derivation_task_reference_recurrence/summaries/01_context-budget-derivation-house-style-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["verify-touched", "deployed-vs-source", "test-discovery", "extensions-root", "run-all.sh"]
+    },
+    {
+      "content": "verify-touched.sh invocations that map a single touched file to a large selector set (e.g. a 37-suite set for a one-script edit) routinely exceed the harness Bash tool's auto-background threshold (observed around 180s) even when an explicit larger `timeout` tool parameter is passed; piping such a long-running command through `tail` also loses all output if the process is later killed by an inner `timeout`, since `tail` buffers until EOF. Prefer `nohup cmd > logfile 2>&1 &` (no pipe) plus a `kill -0 \"$pid\"` polling loop across successive Bash calls, reading the logfile directly, rather than relying on a single foreground call with a pipe to capture a long-running local suite's output.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/632_context_budget_derivation_task_reference_recurrence/summaries/01_context-budget-derivation-house-style-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["bounded-build-waiter", "nohup", "kill-0", "verify-touched", "tail-buffering"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrator-context-budget.json task-reference recurrence",
+      "value": "The recurring task-reference lint break in this file's derivation/note ledgers was closed by writing down the house style (date + descriptive decision name, never a bare task number) in the config's own _comment and pointing Gate 20's over-ceiling remediation text at it, rather than exempting the field -- the ledger is hand-appended live deliverable prose, not a regeneratable or illustrative artifact, so no exemption category in the taxonomy fit.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "validate-no-task-references.sh write-time guard",
+      "value": "The write-time guard is registered with matcher 'Write|Edit' only, so a Bash-tool jq/sed/python rewrite of a JSON string value never trips it; check-task-references.sh (Gate 4) is the sole backstop for such edits, firing only after the commit. This is why appending to a long single-line JSON string value via Edit (not jq) is both a style convention and a real safety property: it is the only path that gets validated as it lands.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "test-gate-slow-bucket-split.sh deployed-vs-source discrepancy",
+      "value": "This suite's case(a) computes an 'extensions root' as two directory levels above its own SCRIPT_DIR and walks it for test-*.sh files. From the source store (agent-system/extensions/core/scripts/tests/) this correctly finds all extension directories and passes 9/9. From the deployed mirror (.claude/scripts/tests/) the same walk lands on a directory that does not have the same multi-extension layout, so it discovers 0 suites and fails case(a) with 'union (10) != real discovered total (0)'. This is a pre-existing, unrostered structural gap, not tied to any specific edit.",
+      "predicate": "measured behavior is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/tests/test-gate-slow-bucket-split.sh"
+    },
+    {
+      "subject": "test-lint-unit-integration-boundary.sh live-corpus gap",
+      "value": "This suite's live-corpus case always checks the DEPLOYED lint-unit-integration-boundary.sh (its SUBJECT is hardcoded to the deployed path regardless of invocation location) and currently reports 2 violations: test-audit-task-proposals.sh and test-option-render.sh are classified 'unit' in scripts/tests/suite-classification.data but their content references deploy-headless.sh/verify-deploy.sh/run-all.sh. Neither suite is in known-failures.txt; this is an unrostered, unowned pre-existing gap.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/tests/test-lint-unit-integration-boundary.sh"
+    },
+    {
+      "subject": "verify-touched.sh long-running invocation and the Bash tool's auto-background threshold",
+      "value": "A verify-touched.sh invocation that resolves to a large suite set (e.g. 37 suites for one touched script) reliably exceeds the harness's observed ~180s foreground auto-background threshold, regardless of the `timeout` tool parameter passed to the Bash call. Piping such a command through `tail` loses all buffered output if the process is subsequently killed (e.g. by an inner `timeout N` that fires before the suite finishes) -- `tail` only flushes at EOF. The reliable pattern is `nohup cmd > logfile 2>&1 &`, capture `$!`, and poll with `kill -0 \"$pid\"` across successive Bash calls, reading the logfile directly rather than relying on a single call's captured stdout.",
+      "predicate": "measured behavior is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795966564_ccb8cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 8
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }

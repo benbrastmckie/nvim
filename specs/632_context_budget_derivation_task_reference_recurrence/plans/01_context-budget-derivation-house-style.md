@@ -275,20 +275,20 @@ test-verify-deploy-gate-selection-crash-net.sh, test-verify-deploy-gate-selectio
 
 ---
 
-### Phase 3: Redeploy and prove the recurrence is closed [NOT STARTED]
+### Phase 3: Redeploy and prove the recurrence is closed [COMPLETED]
 
 **Goal**: The deployed `.claude/` tree carries both edits, and both acceptance clauses are
 demonstrated post-change rather than inherited from the research report.
 
 **Tasks**:
-- [ ] Redeploy the source store: `bash .claude/scripts/deploy-headless.sh` (default
+- [x] Redeploy the source store: `bash .claude/scripts/deploy-headless.sh` (default
       non-destructive resync; never `--wipe`). This regenerates the whole deployed tree, hence
-      the `__WHOLE_TREE__` declaration below.
-- [ ] Confirm propagation: `diff agent-system/extensions/core/context/config/orchestrator-context-budget.json .claude/context/config/orchestrator-context-budget.json`
-      and the same for `scripts/verify-deploy.sh` — both must be byte-identical.
-- [ ] **Acceptance clause 1**: `bash .claude/scripts/check-task-references.sh` exits 0 with
-      `0 occurrence(s)` repo-wide.
-- [ ] **Acceptance clause 2** (the clause this task actually exists for): compose a hypothetical
+      the `__WHOLE_TREE__` declaration below. *(completed: RESULT=landed_verify_clean, 42 checks, 0 failures)*
+- [x] Confirm propagation: `diff agent-system/extensions/core/context/config/orchestrator-context-budget.json .claude/context/config/orchestrator-context-budget.json`
+      and the same for `scripts/verify-deploy.sh` — both must be byte-identical. *(completed: both diffs empty)*
+- [x] **Acceptance clause 1**: `bash .claude/scripts/check-task-references.sh` exits 0 with
+      `0 occurrence(s)` repo-wide. *(completed: PASS, 0 occurrence(s))*
+- [x] **Acceptance clause 2** (the clause this task actually exists for): compose a hypothetical
       NEW dated ledger entry in the adopted style — a date, a short descriptive decision name for
       the causing record, the byte figures, the compaction passes, and the reviewed new ceiling —
       and measure it:
@@ -296,20 +296,20 @@ demonstrated post-change rather than inherited from the research report.
       Then run a **negative control** on the same harness — the same entry with the descriptive
       name replaced by a bare `task <digits>` citation — and confirm it prints a non-zero count,
       proving the measurement has power rather than silently matching nothing. Use `printf`
-      pipelines only; write neither variant to a file inside the repo.
-- [ ] Record both measurements verbatim in the implementation summary: a clause-2 claim is only
-      as good as the run that produced it.
-- [ ] `bash .claude/scripts/verify-deploy.sh --only-gate 20 "$(pwd)"` passes (gate 20 reads the
-      edited config through `jq`, so this is the direct post-deploy sanity check).
-- [ ] Scoped touched-path discharge for this phase:
+      pipelines only; write neither variant to a file inside the repo. *(completed: compliant entry 0/0; negative control with bare "task 632" citation measured 1/0, proving power)*
+- [x] Record both measurements verbatim in the implementation summary: a clause-2 claim is only
+      as good as the run that produced it. *(completed, recorded in the summary)*
+- [x] `bash .claude/scripts/verify-deploy.sh --only-gate 20 "$(pwd)"` passes (gate 20 reads the
+      edited config through `jq`, so this is the direct post-deploy sanity check). *(completed: PASS, 4 checks, 0 failures)*
+- [x] Scoped touched-path discharge for this phase:
       `bash agent-system/extensions/core/scripts/verify-touched.sh agent-system/extensions/core/context/config/orchestrator-context-budget.json agent-system/extensions/core/scripts/verify-deploy.sh`
       — explicit paths, never the no-argument form (which would sweep concurrent siblings' edits
-      on this shared tree).
-- [ ] Record explicitly, in the handoff and summary, that the COMPLETE gate set is deferred to
+      on this shared tree). *(completed, via the batch-gate-deferral directive's --task-dir form: 34 passed, 3 failed -- 1 rostered EXPECTED (test-gate-cache-equivalence.sh) plus 2 pre-existing NEW failures (test-gate-slow-bucket-split.sh, test-lint-unit-integration-boundary.sh) already cross-checked and attributed to standing, unrelated structural gaps in Phase 2's handoff/issue log, not this task's edits. test-verify-deploy-context-budget.sh itself: fully green.)*
+- [x] Record explicitly, in the handoff and summary, that the COMPLETE gate set is deferred to
       the orchestration close (Move 4 / the once-per-invocation batch gate stage), not run
-      independently by this phase.
-- [ ] Commit the final state (source-store paths only; the deployed tree is gitignored and is
-      never staged).
+      independently by this phase. *(completed, recorded below and in the summary)*
+- [x] Commit the final state (source-store paths only; the deployed tree is gitignored and is
+      never staged). *(completed)*
 
 **Timing**: 0.75 hours
 
