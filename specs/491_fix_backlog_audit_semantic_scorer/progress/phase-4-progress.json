@@ -1,0 +1,22 @@
+{
+  "phase": 4,
+  "phase_name": "Deploy the source store and close",
+  "started_at": "2026-11-29T01:50:00Z",
+  "last_updated": "2026-11-29T02:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Redeploy via deploy-headless.sh", "status": "done",
+     "files_touched": [".claude-extensions.json"]},
+    {"id": 2, "description": "Confirm deployed copies match source, nothing hand-patched", "status": "done",
+     "files_touched": []},
+    {"id": 3, "description": "Run scoped touched-path check over all touched paths", "status": "done",
+     "files_touched": []},
+    {"id": 4, "description": "Record batch gate deferral note", "status": "done",
+     "files_touched": ["specs/491_fix_backlog_audit_semantic_scorer/.phase-notes/phase-4.md"]},
+    {"id": 5, "description": "Record follow-up note for audit_verdict blob size + task 492 precondition", "status": "done",
+     "files_touched": ["specs/491_fix_backlog_audit_semantic_scorer/.phase-notes/phase-4.md"]}
+  ],
+  "current_objective": 5,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

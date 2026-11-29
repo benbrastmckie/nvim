@@ -12,7 +12,11 @@
     "session_id": "sess_1795944774_c76c93_491",
     "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "plan",
+      "planner-agent"
+    ],
     "phase_count": 4,
     "estimated_hours": 3.5,
     "dependency_waves": 4
@@ -23,8 +27,18 @@
       "category": "PATTERN",
       "source_artifact": "specs/491_fix_backlog_audit_semantic_scorer/plans/01_fix-pass2-semantic-scorer.md",
       "confidence": 0.85,
-      "suggested_keywords": ["idf-weighting", "document-frequency", "hermetic-fixture", "corpus-size", "threshold-measurement", "token-overlap"]
+      "suggested_keywords": [
+        "idf-weighting",
+        "document-frequency",
+        "hermetic-fixture",
+        "corpus-size",
+        "threshold-measurement",
+        "token-overlap"
+      ]
     }
   ],
-  "dispatch_seq": 2
+  "dispatch_seq": 2,
+  "proposed_file_scope": [
+    ".claude-extensions.json"
+  ]
 }

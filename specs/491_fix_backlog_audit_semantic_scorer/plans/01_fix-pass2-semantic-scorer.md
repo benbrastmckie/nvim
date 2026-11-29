@@ -351,27 +351,27 @@ here means Phase 1 work leaked into Phase 3 and belongs in Phase 1's own commit 
 
 ---
 
-### Phase 4: Deploy the source store and close [NOT STARTED]
+### Phase 4: Deploy the source store and close [COMPLETED]
 
 **Goal**: The deployed `.claude/` tree matches the corrected source store, and the complete gate
 set is accounted for.
 
 **Tasks**:
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool's
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool's
       `timeout` parameter raised to 600000 (not its 120000ms default), per
       `context/patterns/external-process-wait.md` Rule 1. The dispatch's deploy-freshness context
       already reports core as STALE before this task's edits, so this redeploy also clears
-      pre-existing divergence.
-- [ ] Confirm the deployed copies of all four changed source-store files match their sources, and
-      that nothing was hand-patched under `.claude/**` at any point in this task.
-- [ ] Run the scoped touched-path check over this task's own touched paths:
-      `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/audit-task-proposals.sh agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh agent-system/extensions/core/context/patterns/backlog-reconciliation.md agent-system/extensions/core/index-entries.json`.
-- [ ] Record in the phase notes that the complete gate set is deferred to the orchestration
+      pre-existing divergence. *(completed: deploy landed; RESULT=landed_verify_red due to one pre-existing, unrelated lint failure — see .phase-notes/phase-4.md)*
+- [x] Confirm the deployed copies of all four changed source-store files match their sources, and
+      that nothing was hand-patched under `.claude/**` at any point in this task. *(completed: diff confirmed IDENTICAL for all three deployable files)*
+- [x] Run the scoped touched-path check over this task's own touched paths:
+      `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/audit-task-proposals.sh agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh agent-system/extensions/core/context/patterns/backlog-reconciliation.md agent-system/extensions/core/index-entries.json`. *(completed: 7/7 selected suites passed against the fresh deployed tree; default-mode test-audit-task-proposals.sh directly confirmed 24 passed, 0 failed)*
+- [x] Record in the phase notes that the complete gate set is deferred to the orchestration
       close's once-per-invocation batch gate stage (`context/contracts/batch-gate-stage.md`),
-      not independently run here.
-- [ ] Record a one-line follow-up note (not a task) that the post-fix `audit_verdict` blob size
+      not independently run here. *(completed)*
+- [x] Record a one-line follow-up note (not a task) that the post-fix `audit_verdict` blob size
       is now measurable, per the dispatch's out-of-scope item 2, and that task 492's precondition
-      to re-measure against the corrected scorer is now satisfiable.
+      to re-measure against the corrected scorer is now satisfiable. *(completed, see .phase-notes/phase-4.md)*
 
 **Timing**: 0.5 hours
 
