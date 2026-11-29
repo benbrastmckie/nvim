@@ -13,9 +13,9 @@ next_project_number: 745
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,479,491,498,502,506,508,509,510,511,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,479,491,498,502,506,508,509,510,511,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,472,474,480,481,492,513,523,533,540,544,546,552,583,588,590,594,605,609,630,664,719,728,731,742,743 | 383,390,399,410,431,453,479,491,509,511,530,539,542,556,563,570,577,586,593,629,706,718,730,741 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,473,501,518,561,576,581,595,674,720,729 | 439,472,492,533,539,552,580,594,664,719,728 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,473,501,518,561,576,581,595,674,720,729 | 439,472,492,533,539,552,594,664,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,725,735 | 454,501,518,561,577,581,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722,727 | 524,641,721,725 | core-agent-system, neovim, agent-system |
 | 6 | 548 | 536 | agent-system |
@@ -50,8 +50,6 @@ next_project_number: 745
 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 575 [NOT STARTED] — Stop the cross-phase ceiling check reading a stop-word as a...
 579 [NOT STARTED] — Record the selector's full-path-set aggregation rule in the...
-580 [IMPLEMENTING] — Correct the interactive-selection threshold model to...
-  └─ 581 [NOT STARTED] — Extract one shared AskUserQuestion option renderer and adopt... (see above)
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
   └─ 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
@@ -4622,7 +4620,7 @@ hard-code the same wrong assumption into one more place, this time a shared one.
 ---
 
 ### 580. Correct the interactive-selection threshold model to AskUserQuestion's real four-option ceiling
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
