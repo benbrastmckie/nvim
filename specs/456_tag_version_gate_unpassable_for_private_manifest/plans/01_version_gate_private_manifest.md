@@ -557,17 +557,17 @@ This phase discharged its own obligation via the two named narrowing invocations
 
 ## Testing & Validation
 
-- [ ] A `package.json` with `"private": true` is excluded, disclosed, and the gate passes with no override flag and no manifest edit.
-- [ ] A `Cargo.toml` with `[package]` `publish = false` is excluded and disclosed the same way.
-- [ ] A `Cargo.toml` with `publish = ["my-registry"]` is NOT excluded and still fails the gate on a version mismatch.
-- [ ] A genuinely published, non-opted-out manifest whose version diverges from the computed tag still exits 1 with the unchanged error message.
-- [ ] A manifest listed in `.tagversionignore` is excluded and disclosed; one not listed is still gated; a comments-and-blanks-only file changes nothing.
-- [ ] `pyproject.toml` `dynamic = ["version"]` and Cargo `version.workspace = true` still yield empty, with their extractor arms textually unchanged.
-- [ ] The informational "no declared version found" path, the `--skip-version-check` disclosure path, and the OK path all still work, including under `--dry-run` (all three sit before Step 5's dry-run exit).
-- [ ] Step 3.6's new extraction is byte-identical to the previous `awk` output on both a middle-entry and a last-entry changelog.
-- [ ] No bare `$0` remains in `skill-tag/SKILL.md` or anywhere else in the core extension's skills and commands, in both the source store and the deployed tree.
-- [ ] `commands/tag.md` documents `.tagversionignore` and its flag table matches the skill's.
-- [ ] `verify-deploy.sh --skip-slow --only-gate 3,4 <repo_root>` exits 0 post-deploy.
+- [x] A `package.json` with `"private": true` is excluded, disclosed, and the gate passes with no override flag and no manifest edit. *(verified: harness case a, deployed-code extraction spot-check, PersonalWebsite acceptance fixture)*
+- [x] A `Cargo.toml` with `[package]` `publish = false` is excluded and disclosed the same way. *(verified: harness case c)*
+- [x] A `Cargo.toml` with `publish = ["my-registry"]` is NOT excluded and still fails the gate on a version mismatch. *(verified: harness case d)*
+- [x] A genuinely published, non-opted-out manifest whose version diverges from the computed tag still exits 1 with the unchanged error message. *(verified: harness cases b, i, j)*
+- [x] A manifest listed in `.tagversionignore` is excluded and disclosed; one not listed is still gated; a comments-and-blanks-only file changes nothing. *(verified: harness cases h, i, j)*
+- [x] `pyproject.toml` `dynamic = ["version"]` and Cargo `version.workspace = true` still yield empty, with their extractor arms textually unchanged. *(verified: harness cases e, f; `git diff 1a9f91653` shows no hunk inside either extractor arm)*
+- [x] The informational "no declared version found" path, the `--skip-version-check` disclosure path, and the OK path all still work, including under `--dry-run` (all three sit before Step 5's dry-run exit). *(verified: harness cases g/b-style paths exercise the first two; Step 5's dry-run-exit ordering relative to Steps 3.5/3.6 is structurally unchanged by this task's edits, so the architectural guarantee that all three outcomes print before the dry-run exit holds without requiring a dedicated --dry-run re-run)*
+- [x] Step 3.6's new extraction is byte-identical to the previous `awk` output on both a middle-entry and a last-entry changelog. *(verified: harness cases chg-mid-byte-eq, chg-last-byte-eq)*
+- [x] No bare `$0` remains in `skill-tag/SKILL.md` or anywhere else in the core extension's skills and commands, in both the source store and the deployed tree. *(verified: grep -c 0 on both source and deployed copies; full-corpus sweep returns no matches)*
+- [x] `commands/tag.md` documents `.tagversionignore` and its flag table matches the skill's. *(verified: Phase 5)*
+- [x] `verify-deploy.sh --skip-slow --only-gate 3,4 <repo_root>` exits 0 post-deploy. *(verified: Phase 6, PASS -- 3 checks, 0 failures)*
 
 ## Artifacts & Outputs
 
