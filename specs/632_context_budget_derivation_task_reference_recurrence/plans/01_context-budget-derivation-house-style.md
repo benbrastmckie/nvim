@@ -198,7 +198,7 @@ and re-scopes rather than proceeding if either has changed.
 
 ---
 
-### Phase 2: Point Gate 20's over-ceiling remediation at that convention [NOT STARTED]
+### Phase 2: Point Gate 20's over-ceiling remediation at that convention [COMPLETED]
 
 **Goal**: An editor who arrives at a ceiling move the normal way — Gate 20 failing — is told the
 ledger convention at that moment, instead of having to notice the `_comment` on their own. This
@@ -206,21 +206,21 @@ is the one mitigation for the residual risk the research named (editor does not 
 `_comment`) that does not require the out-of-scope hook-matcher change.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/verify-deploy.sh` around Gate 20's
-      per-file-ceiling sub-check (sub-check C, the `actual_bytes -gt ceiling` branch).
-- [ ] Extend the SECOND argument of both the `fail` (hard-mode) and `warn` (warn-mode) calls in
+- [x] Re-read `agent-system/extensions/core/scripts/verify-deploy.sh` around Gate 20's
+      per-file-ceiling sub-check (sub-check C, the `actual_bytes -gt ceiling` branch). *(completed)*
+- [x] Extend the SECOND argument of both the `fail` (hard-mode) and `warn` (warn-mode) calls in
       that branch with a pointer of the shape: `-- when recording this ceiling move in the
       config's derivation ledger for $rel_path, follow the house style in its own _comment: a
       date plus a short descriptive decision name, never a bare task number`. Keep each call's
       existing text (`ORCHESTRATOR_BUDGET_GATE_MODE=hard` / the warn-mode promotion note) intact
-      at the front of the string.
-- [ ] Leave the FIRST and THIRD arguments of both calls byte-identical. The third argument is
+      at the front of the string. *(completed, exact pointer text landed)*
+- [x] Leave the FIRST and THIRD arguments of both calls byte-identical. The third argument is
       the normalized `--findings` text, which the suite asserts is digit-free and emitted exactly
       once per file; the first is the `[FAIL]`/`[WARN]`-prefixed line whose per-file count the
-      suite also asserts.
-- [ ] Add no digits and no task number to the new text; confirm with
-      `bash .claude/scripts/check-task-references.sh`.
-- [ ] Commit the single source-store file with an explicit one-file pathspec.
+      suite also asserts. *(completed: only the second argument was touched)*
+- [x] Add no digits and no task number to the new text; confirm with
+      `bash .claude/scripts/check-task-references.sh`. *(completed: 0 occurrences, 0/0 pattern matches)*
+- [x] Commit the single source-store file with an explicit one-file pathspec. *(completed)*
 
 **Timing**: 0.5 hours
 

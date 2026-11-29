@@ -1,0 +1,15 @@
+{
+  "phase": 2,
+  "phase_name": "Point Gate 20's over-ceiling remediation at that convention",
+  "started_at": "2026-11-29T17:40:00Z",
+  "last_updated": "2026-11-29T18:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read verify-deploy.sh around Gate 20 sub-check C (over-ceiling fail/warn calls)", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Extend the second argument of both fail/warn calls with the house-style pointer, leaving first/third arguments byte-identical", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/verify-deploy.sh"]},
+    {"id": 3, "description": "Verify: no digits/task numbers added, check-task-references.sh 0, --only-gate 20 passes, test-verify-deploy-context-budget.sh (15 passed/0 failed, improved over Phase 1's baseline since sibling 629 redeployed), verify-touched.sh (3 failures: 1 rostered EXPECTED + 2 NEW, both cross-checked and attributed to pre-existing deployed-vs-source discovery mismatch + sibling concurrency, not this edit), shellcheck clean", "status": "done", "files_touched": []},
+    {"id": 4, "description": "Commit the single source-store file with explicit one-file pathspec", "status": "in_progress", "files_touched": []}
+  ],
+  "current_objective": 4,
+  "approaches_tried": [],
+  "handoff_count": 0
+}

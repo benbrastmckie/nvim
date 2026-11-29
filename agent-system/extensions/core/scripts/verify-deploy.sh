@@ -2533,11 +2533,11 @@ else
     if [ "$actual_bytes" -gt "$ceiling" ]; then
       if [ "$ORCHESTRATOR_BUDGET_GATE_MODE" = "hard" ]; then
         fail "$rel_path ($actual_bytes B) exceeds its configured ceiling ($ceiling B)" \
-             "ORCHESTRATOR_BUDGET_GATE_MODE=hard" \
+             "ORCHESTRATOR_BUDGET_GATE_MODE=hard -- when recording this ceiling move in the config's derivation ledger for $rel_path, follow the house style in its own _comment: a date plus a short descriptive decision name, never a bare task number" \
              "orchestrator context budget: $rel_path over ceiling"
       else
         warn "$rel_path ($actual_bytes B) exceeds its configured ceiling ($ceiling B)" \
-             "ORCHESTRATOR_BUDGET_GATE_MODE=warn (default) -- promote to hard once trimmed" \
+             "ORCHESTRATOR_BUDGET_GATE_MODE=warn (default) -- promote to hard once trimmed -- when recording this ceiling move in the config's derivation ledger for $rel_path, follow the house style in its own _comment: a date plus a short descriptive decision name, never a bare task number" \
              "orchestrator context budget: $rel_path over ceiling"
       fi
     else
