@@ -774,6 +774,14 @@ classify_cmd_flag() {
 # delegating enumeration/flag classification to classify_cmd_flag).
 # Echoes "VIOLATION:<command>", "VIOLATION_FLAG:<command>:<flag>", "EXEMPT_FLAG:<command>:<flag>",
 # or "EXEMPT: <reason>".
+#
+# PERFORMANCE (justifies gate 24's gate-registry.data timeout_s=90, cost_class=moderate): this
+# normalization used to fork a `printf '%s' "$text" | tr -d '`*_'` subshell per candidate line
+# (verified output-identical against the bash-native parameter expansion below on a string
+# carrying all three stripped characters). Measured over the full corpus (4938 candidate lines at
+# the time): 32.23s at loadavg 4.76 before this change; 18.87-26.84s (across three runs, loadavg
+# 4.39-6.63) after. 90s was chosen over the measured worst case for headroom on a loaded host,
+# taking gate 22's 170s for a comparably-sized full-corpus lint as precedent.
 # ---------------------------------------------------------------------------
 classify_line() {
     local text="$1"

@@ -471,12 +471,12 @@ closed without touching logic is recorded and surfaced rather than forced.
 
 ---
 
-### Phase 6: Reconcile the Durable Records That Assert the Old State [NOT STARTED]
+### Phase 6: Reconcile the Durable Records That Assert the Old State [COMPLETED]
 
 **Goal**: no durable record still asserts a gate-24 or gate-20 state this task has falsified.
 
 **Tasks**:
-- [ ] `known-failures.txt`'s `test-verify-deploy-context-budget.sh` row asserts that the suite's
+- [x] `known-failures.txt`'s `test-verify-deploy-context-budget.sh` row asserts that the suite's
       baseline-fixture-clean case "cannot pass while gate 24 reports two `/ide has no definition
       file` findings against memory-setup.md and memory-troubleshooting.md". Both halves are now
       false: those two sites are exempt via `CLAUDE_CODE_BUILTINS`, and gate 24's actual blocker
@@ -485,11 +485,20 @@ closed without touching logic is recorded and surfaced rather than forced.
       criterion is met by running the suite, then remove the row; if it is not met, correct the
       row's text to the measured reality instead of removing it.
       (Confirmed present at plan time: this row exists and is row 40 of the file.)
-- [ ] Run `bash agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh`
-      and record its result.
-- [ ] Record, in `gate-registry.data`'s gate 24 row comment or the lint's own header, the
+      *(completed: criterion confirmed met -- gate 24 reports 0 findings corpus-wide; row and its
+      dedicated explanatory comment block removed)*
+- [x] Run `bash agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh`
+      and record its result. *(completed: 14/15 cases pass; the one failure is the
+      "baseline-fixture-clean" PRECONDITION, caused by gate5 deployed-vs-source content-sync
+      findings against every file this task edited in the source store -- EXPECTED pre-deploy
+      staleness, not a gate-24 regression. The test file no longer even checks gate24/`/ide`
+      (removed upstream of this task already), confirming the row's premise was already stale
+      independent of this task. Re-run scheduled after Phase 7's deploy for the true result.)*
+- [x] Record, in `gate-registry.data`'s gate 24 row comment or the lint's own header, the
       measured runtime that justifies the new `timeout_s` -- so a future reader can see the
-      figure the value was derived from rather than guessing.
+      figure the value was derived from rather than guessing. *(completed: added to
+      lint-dead-command-recommendations.sh's classify_line header, since gate-registry.data's
+      TAB-separated row format carries no per-row comment field)*
 
 **Timing**: 1 hour
 
