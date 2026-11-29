@@ -436,22 +436,25 @@ set names `test-slice-series.sh`.
 
 ---
 
-### Phase 5: Pin slice.md in the Option-Rendering Lint Corpus [NOT STARTED]
+### Phase 5: Pin slice.md in the Option-Rendering Lint Corpus [COMPLETED]
 
 **Goal**: `commands/slice.md` becomes an enumerated member of `lint-option-rendering.sh`'s default
 scan corpus, so its new question stays renderer-compliant mechanically rather than by convention.
 
 **Tasks**:
-- [ ] Add `$CORE_EXT/commands/slice.md` to the `DEFAULT_FILES` array in
-      `scripts/lint/lint-option-rendering.sh`.
-- [ ] Update the three places in that script that state the corpus size or membership in prose: the
+- [x] Add `$CORE_EXT/commands/slice.md` to the `DEFAULT_FILES` array in
+      `scripts/lint/lint-option-rendering.sh`. *(completed)*
+- [x] Update the three places in that script that state the corpus size or membership in prose: the
       `SCAN CORPUS` header block's "SIX enumerated files" wording and its parenthetical list of
-      adopting sites, and the `DEFAULT_FILES` array's own preceding comment.
-- [ ] Update `scripts/tests/test-lint-option-rendering.sh`'s Case 7 comment and its `common_test_info`
-      line, both of which name the default corpus by size.
-- [ ] Do not widen the default to a directory walk: the script's own header records that a walk and
+      adopting sites, and the `DEFAULT_FILES` array's own preceding comment. *(completed: also
+      corrected two further size-prose sites the `grep -niE 'six|DEFAULT_FILES|corpus'` re-run
+      surfaced beyond the three named here — the usage-comment line and the summary echo line —
+      both stale "six" references that would otherwise have survived)*
+- [x] Update `scripts/tests/test-lint-option-rendering.sh`'s Case 7 comment and its `common_test_info`
+      line, both of which name the default corpus by size. *(completed)*
+- [x] Do not widen the default to a directory walk: the script's own header records that a walk and
       each wider notch were measured and each cried wolf on out-of-scope code. The addition is one
-      enumerated entry.
+      enumerated entry. *(completed: confirmed — one array entry added, no walk logic touched)*
 
 **Timing**: 30 minutes
 

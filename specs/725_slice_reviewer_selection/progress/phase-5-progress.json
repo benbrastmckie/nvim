@@ -1,0 +1,17 @@
+{
+  "phase": 5,
+  "phase_name": "Pin slice.md in the Option-Rendering Lint Corpus",
+  "started_at": "2026-11-29T15:02:00Z",
+  "last_updated": "2026-11-29T15:08:00Z",
+  "objectives": [
+    {"id": 1, "description": "Add slice.md to DEFAULT_FILES array", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lint/lint-option-rendering.sh"]},
+    {"id": 2, "description": "Update the three named corpus-size prose sites in lint script", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lint/lint-option-rendering.sh"]},
+    {"id": 3, "description": "Update test-lint-option-rendering.sh's Case 7 comment and common_test_info line", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-lint-option-rendering.sh"]},
+    {"id": 4, "description": "Confirm no widening to a directory walk", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 4,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [],
+  "notes": "grep -niE 'six|DEFAULT_FILES|corpus' re-run at implementation time surfaced two additional stale-'six' prose sites beyond the three named in the plan's task list (the usage-comment line under 'Usage:' and the 'Scan roots: (default: ...)' summary echo); corrected both as well, consistent with the task's own instruction to re-run the grep and correct every hit. Direct invocation 'bash lint-option-rendering.sh' (no args, source-store path, not deploy-tree-first-resolved) -> 7 files checked, 0 violations, confirming the new corpus directly. grep -niE '\\bsix\\b' over both files now returns nothing. verify-touched.sh -> test-lint-option-rendering.sh PASS 1/1, 0 failed (note: this suite's own LINT_SCRIPT/SUT resolution uses the same documented deploy-tree-first preference as test-slice-series.sh's CMD, so its own Case-7 live-corpus assertion exercises the pre-redeploy deployed copy until Phase 6; the direct invocation above is the source-store-accurate confirmation)."
+}

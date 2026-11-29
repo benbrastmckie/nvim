@@ -57,10 +57,11 @@
 #
 # SCAN CORPUS
 # -----------
-# Default: the SIX enumerated files this convention actually governs -- the module
+# Default: the SEVEN enumerated files this convention actually governs -- the module
 # (scripts/lib/option-render.jq), the standard (context/standards/interactive-selection.md), and
-# the four adopting sites (scripts/tier-selection.sh, skills/skill-fix-it/SKILL.md,
-# context/workflows/meta-interview.md, skills/skill-spawn/SKILL.md) -- never a directory walk.
+# the five adopting sites (scripts/tier-selection.sh, skills/skill-fix-it/SKILL.md,
+# context/workflows/meta-interview.md, skills/skill-spawn/SKILL.md, commands/slice.md) -- never a
+# directory walk.
 # Measured directly: even scoped to the `core` extension alone, a directory-walk default still
 # cried wolf on unrelated same-extension code (a task-order renderer's own 65-char description
 # budget, a cache-entry truncation test, an issue record's $severity field), and widened one
@@ -75,7 +76,7 @@
 #
 # Usage: lint-option-rendering.sh [--verbose] [--quiet] [path...]
 #
-#   path...    Optional. Files or directories to scan. Defaults to the six enumerated files
+#   path...    Optional. Files or directories to scan. Defaults to the seven enumerated files
 #              above under the source store.
 #   --verbose  Report every exempted file too, tagged with its allowlist reason.
 #   --quiet    Suppress the progress header and the all-clear summary. Violations are still
@@ -145,7 +146,7 @@ resolve_project_root() {
 PROJECT_ROOT="$(resolve_project_root)"
 CORE_EXT="$PROJECT_ROOT/agent-system/extensions/core"
 
-# The six enumerated files this convention governs -- see "SCAN CORPUS" above for why this is a
+# The seven enumerated files this convention governs -- see "SCAN CORPUS" above for why this is a
 # fixed list, never a directory walk, for the no-argument default case.
 DEFAULT_FILES=(
     "$CORE_EXT/scripts/lib/option-render.jq"
@@ -154,6 +155,7 @@ DEFAULT_FILES=(
     "$CORE_EXT/skills/skill-fix-it/SKILL.md"
     "$CORE_EXT/context/workflows/meta-interview.md"
     "$CORE_EXT/skills/skill-spawn/SKILL.md"
+    "$CORE_EXT/commands/slice.md"
 )
 
 USING_DEFAULT=false
@@ -341,7 +343,7 @@ EXEMPTED=0
 $QUIET || {
     echo "Checking option-rendering convention compliance..."
     if $USING_DEFAULT; then
-        echo "Scan roots: (default: the six enumerated option-rendering files)"
+        echo "Scan roots: (default: the seven enumerated option-rendering files)"
     else
         echo "Scan roots: ${SCAN_PATHS[*]}"
     fi

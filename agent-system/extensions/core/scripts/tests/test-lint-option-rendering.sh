@@ -213,10 +213,10 @@ $case6_out"
 fi
 
 # =====================================================================
-# Case 7 (live-corpus case): run the lint with no positional argument -- the default six-file
+# Case 7 (live-corpus case): run the lint with no positional argument -- the default seven-file
 # scan against the real source store. The standing assertion that the gate is not red.
 # =====================================================================
-common_test_info "=== Live-corpus case: default (six-file) corpus against the real source store ==="
+common_test_info "=== Live-corpus case: default (seven-file) corpus against the real source store ==="
 
 case7_out="$(bash "$LINT_SCRIPT" 2>&1)"
 case7_rc=$?
