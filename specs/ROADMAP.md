@@ -11,7 +11,7 @@
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
 | [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 14/14 | prepared |
 | [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 5/5 | prepared |
-| [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 1/3 | none |
+| [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 2/3 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 2/8 | none |
 | [M15: A cycle that cannot start, or is paid for and returns nothing](#milestone-m15) | planned | 0/7 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | planned | 0/10 | none |
@@ -78,18 +78,13 @@ Close what the first real slice series had to do by hand: a correct base and dri
 
 Move /slice, /please and /tag out of the core extension on a boundary research determines surface by surface, so core keeps only the git machinery every task's own postflight commit depends on.
 
-- **Progress**: planned -- 1/3 batches, 1/3 tasks done -- 456 and 732 land in surfaces the extraction moves; 727 is ready now that all five of its predecessors have closed.
+- **Progress**: planned -- 2/3 batches, 2/3 tasks done -- 456 and 732 land in surfaces the extraction moves; 727 is ready now that all five of its predecessors have closed.
 - **Review**: none
 - **Gate**: Every candidate and every core-side git surface carries a move-or-stay verdict with its reason; no core file imports, sources or hard-paths an extension file; the push prohibition still applies with the extension unloaded; and deploy plus a full phase-transition commit are clean both with the extension loaded and without it.
 
 **Batch 1** (done) -- Set upstream tracking on a granted push, in the wrapper this extraction then moves
 
-**Batch 2** -- Make /tag's version gate passable for a private manifest, in a surface this extraction moves
-
-```
-/orchestrate 456
-456 ready           Exempt private npm/Cargo manifests from /tag's version gate
-```
+**Batch 2** (done) -- Make /tag's version gate passable for a private manifest, in a surface this extraction moves
 
 **Batch 3** -- Extract the git surfaces on a researched boundary, with the unload test as the acceptance bar
 
