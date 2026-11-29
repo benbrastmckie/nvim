@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Wrote a 7-phase implementation plan for the corroboration-gated backlog prompt. The plan is scoped to re-derived reality rather than the dispatch text: commands/errors.md does not exist and is dropped, four of the six named call sites already pass file_scope (only commands/task.md and commands/review.md are starved), and Outcome 3's consolidation target widens by three sibling files carrying the same label-only prose rule. Four planning decisions are recorded: the bar is computed in a NEW consumer-side filter script so the task stays entirely off the sibling predicate record's matcher and test suite; a serializing dependency edge orders that sibling behind this task; a Pass-2-only verdict is summarized as a count by default and promoted to a prompt only above a higher semantic bar; and the fold action is one added option per gate, branching after selection. Gates 3 and 4 measured green at starting commit 4c94f476e, so absolute pass criteria are used throughout. Plan validates clean with validate-artifact.sh (0 warnings).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/492_corroboration_gated_backlog_prompt/plans/01_corroboration-gated-backlog-prompt.md",
+      "summary": "7-phase plan: edge + calibration, pattern-doc bar and fold procedure, shared filter script with tests, command-layer wiring plus 5.6.4 retirement, three-site repoint, standard reconcile, deploy and close."
+    }
+  ],
+  "dispatch_seq": 5
+}

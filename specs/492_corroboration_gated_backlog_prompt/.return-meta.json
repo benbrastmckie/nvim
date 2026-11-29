@@ -1,42 +1,29 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795944774_c76c93_492",
-  "dispatch_seq": 4,
-  "findings_count": 9,
-  "next_steps": "Run /orchestrate 492 to create implementation plan",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/492_corroboration_gated_backlog_prompt/reports/01_corroboration-gated-backlog-prompt.md",
-      "summary": "Re-measures the dispatch's precondition against the fixed scorer, finds the semantic-only flood is gone but Outcome 1's file_scope wiring opens a new mechanical-pass noise channel (directory-prefix/whole-sweep false 'corroboration'); finds commands/errors.md was deleted by task 591 and three of the six named call sites already pass file_scope; and surfaces an undeclared territory collision with task 559 editing the identical three files."
+      "type": "plan",
+      "path": "specs/492_corroboration_gated_backlog_prompt/plans/01_corroboration-gated-backlog-prompt.md",
+      "summary": "7-phase plan defining the Corroboration Bar once in backlog-reconciliation.md, implementing it as one shared filter script with tests, wiring --file-scope at the two starved command-layer sites, repointing all five consumers, adding a non-automatic fold-into-existing remediation, reconciling the multi-task-creation standard, and retiring review.md's project_name substring duplicate check."
     }
   ],
-  "user_decision": {
-    "question": "Task 559 (backlog_audit_duplicate_predicate_component7, not_started) claims the identical three edit targets as this task's Outcomes 1/2/6 (audit-task-proposals.sh, backlog-reconciliation.md, multi-task-creation-standard.md) and asks its own research phase to settle essentially the same mechanical-corroboration-vs-label bar, with no dependency edge recorded between the two tasks today. How should the collision be resolved before planning authors specific diffs to those files?",
-    "options": [
-      "Add a dependency edge with 559 depending on 492 (492's Outcome 2 settles the bar first; 559's remaining scope narrows to its Item 2 Component 7 pre-authorization clause plus any residual specificity-weighting refinement)",
-      "Fold task 559's Item 1 evidence (the README.md/zero-mechanical-overlap duplicate-of-open mislabeling and its candidate-(b) specificity-weighting option) directly into 492's plan phase as a worked example, then mark 559 covered-by-closed against 492's eventual summary"
-    ],
-    "recommended": "Add a dependency edge with 559 depending on 492 (492's Outcome 2 settles the bar first; 559's remaining scope narrows to its Item 2 Component 7 pre-authorization clause plus any residual specificity-weighting refinement)",
-    "blocking": false,
-    "obligation": "Avoid two independently-planned tasks authoring conflicting or duplicated edits to the same sections of audit-task-proposals.sh and backlog-reconciliation.md -- the bar Outcome 2 defines must be the single definition both tasks' consumers end up referencing."
+  "metadata": {
+    "session_id": "sess_1795944774_c76c93_492",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 7,
+    "estimated_hours": 10,
+    "dependency_waves": [[1], [2], [3], [4, 5], [6], [7]]
   },
   "memory_candidates": [
     {
-      "content": "audit-task-proposals.sh's mechanical Pass 1 (directory-prefix file-footprint overlap) produces a reproducible false-positive volume once a proposal's file_scope is actually supplied: any corpus record whose own declared file_scope includes a broad directory-prefix entry (e.g. 'scripts/tests/') or a large whole-sweep array (50+ files) will register as mechanically 'corroborated' (overlap/subset mechanical_class) against almost any unrelated proposal that happens to touch one shared path. Measured live: 13 and 28 such spurious matches across two unrelated synthetic test proposals against this repo's real backlog corpus. A prompt-worthiness bar defined only as 'mechanical_class != none' will not solve prompt-volume problems once file_scope wiring is fixed -- it relocates the noise from the semantic channel to the mechanical one. A specificity/breadth-weighted bar (down-weight catch-all paths and directory-prefix scopes; weight by shared-path count relative to each side's total file_scope size) is a more promising direction, not yet implemented anywhere.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/492_corroboration_gated_backlog_prompt/reports/01_corroboration-gated-backlog-prompt.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["backlog-reconciliation", "audit-task-proposals", "mechanical-corroboration", "file-scope-overlap", "false-positive"]
-    },
-    {
-      "content": "Before scoping a task that edits agent-system/extensions/core/context/patterns/backlog-reconciliation.md, scripts/audit-task-proposals.sh, or docs/reference/standards/multi-task-creation-standard.md, check specs/state.json for other not_started/planned tasks declaring the same three files -- at least one prior collision (task 559, backlog_audit_duplicate_predicate_component7) existed with no dependency edge recorded in either direction, migrated in from another repository after the colliding task's own description was written, so it was invisible at filing time and only surfaced on a later side-by-side read of state.json.",
+      "content": "When two task records declare overlapping file territory and one of the overlapping files belongs to the other record's core subject, a cheaper resolution than merging or blocking is to relocate the computation: if the needed derived quantity can be looked up by the CONSUMER from durable state (specs/state.json) instead of being emitted by the shared producer script, a new consumer-side script computes it and the overlap reduces to the doc files alone. Applied to the backlog-audit corroboration bar: rather than widening audit-task-proposals.sh to emit scope-size fields (its own sibling record's territory), the bar's filter looks the matched record's file_scope length up itself, cutting a four-file collision to two. Pair this with the guardrails-mandated serializing dependency edge rather than treating relocation as a substitute for the edge.",
       "category": "PATTERN",
-      "source_artifact": "specs/492_corroboration_gated_backlog_prompt/reports/01_corroboration-gated-backlog-prompt.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["territory-collision", "dependency-edge", "backlog-reconciliation", "state.json", "batching"]
+      "source_artifact": "specs/492_corroboration_gated_backlog_prompt/plans/01_corroboration-gated-backlog-prompt.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["territory-collision", "file-scope-overlap", "dependency-edge", "plan-decomposition", "consumer-side-computation"]
     }
-  ]
+  ],
+  "dispatch_seq": 5
 }

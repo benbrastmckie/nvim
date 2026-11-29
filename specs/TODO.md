@@ -36,7 +36,7 @@ next_project_number: 745
 456 [NOT STARTED] — Exempt private npm/Cargo manifests from /tag's version gate
 475 [NOT STARTED] — Close the audit-evidence gate internal --argjson hole: a...
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
-492 [RESEARCHED] — Make backlog-audit corroboration computable and gate the...
+492 [PLANNED] — Make backlog-audit corroboration computable and gate the...
   └─ 581 [NOT STARTED] — Extract one shared AskUserQuestion option renderer and adopt...
     └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request
       └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
@@ -8806,11 +8806,12 @@ Whichever is chosen, preserve: the exact-key (not fuzzy) dedup semantics for the
 
 ### 492. Make backlog-audit corroboration computable and gate the confirm prompt on it
 - **Effort**: small
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 479, Task 491
 - **Research**: [492_corroboration_gated_backlog_prompt/reports/01_corroboration-gated-backlog-prompt.md]
+- **Plan**: [492_corroboration_gated_backlog_prompt/plans/01_corroboration-gated-backlog-prompt.md]
 
 **Description**: Key the backlog-audit confirmation prompt to corroboration rather than to the verdict label, and define that bar once instead of re-deriving it at each consumer.
 
