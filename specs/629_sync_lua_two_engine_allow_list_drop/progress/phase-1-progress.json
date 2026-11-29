@@ -1,0 +1,18 @@
+{
+  "phase": 1,
+  "phase_name": "Correct the stale expected-red framing in test-deploy-propagation.sh",
+  "started_at": "2026-11-29T00:00:00Z",
+  "last_updated": "2026-11-29T00:30:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Phase 1 - file changes",
+      "status": "completed",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh"
+      ]
+    }
+  ],
+  "current_objective": 1,
+  "handoff_count": 0
+}

@@ -2,7 +2,9 @@
 # test-deploy-propagation.sh - Scratch-tree regression harness for the deploy-engine
 # consolidation. Runs the REAL headless deploy (deploy-headless.sh, unmodified) against a
 # throwaway scratch git repo and asserts the deployed tree actually matches what the core
-# manifest declares -- the exact surface the two-engine defect class breaks.
+# manifest declares -- the exact surface the two-engine defect class broke before the second
+# engine (`load_all_globally`) was retired and the deploy path was consolidated onto
+# `manager.load` / `manager.resync_all`.
 #
 # Structural model: scripts/tests/test-phase-heading-patterns.sh (pass()/fail()/info() helpers,
 # PASSED/FAILED integer counters, a trap-based scratch WORKDIR, exit 0 on all-pass / exit 1 on
@@ -23,10 +25,12 @@
 #
 # Canary file: `scripts/lib/phase-heading-patterns.sh` is used as Assertions A/B/D's concrete
 # example. It is a real, pre-existing `provides.scripts` entry naming a subdirectory path
-# ("lib/phase-heading-patterns.sh") -- exactly the shape the allow-list top-path-segment bug
-# (picker/operations/sync.lua's `load_all_globally` -> `scan_all_artifacts`'s `sync_scan` allow-
-# list post-filter) drops. No manifest mutation is needed to reproduce the defect; the bug
-# already fires on this real entry today.
+# ("lib/phase-heading-patterns.sh") -- exactly the shape the retired `load_all_globally` ->
+# `scan_all_artifacts` -> `sync_scan` allow-list post-filter (picker/operations/sync.lua) used to
+# drop via its top-path-segment match. No manifest mutation is needed to reproduce that shape; the
+# live deploy path (`manager.load` / `manager.resync_all` -> `loader.copy_category`) carries no
+# allow-list post-filter and joins a declared entry name verbatim onto the category directory, so
+# the canary deploys correctly today.
 #
 # Exit codes: 0 -- all assertions PASS; 1 -- at least one assertion FAILED; 2 -- environment
 # error (deploy-headless.sh or nvim not found).
@@ -121,7 +125,9 @@ run_deploy() {
 
 # =====================================================================
 # Assertion A (fresh deploy): a manifest-declared scripts/lib/*.sh entry exists in the deployed
-# tree after a from-scratch deploy. Expected RED at authorship time (this is the defect).
+# tree after a from-scratch deploy. This passes on the live path (`manager.load` ->
+# `loader.copy_category`, which carries no allow-list post-filter); a RED here now indicates a
+# real regression in `loader.copy_category`'s flat-copy branch, not an expected pre-fix state.
 # =====================================================================
 common_test_info "Assertion A: fresh deploy against scratch tree $TARGET"
 if run_deploy "fresh deploy"; then
@@ -203,8 +209,9 @@ fi
 
 # =====================================================================
 # Assertion B (resync): the same assertion holds after a second deploy against the
-# already-deployed tree. Expected RED at authorship time (manager.load's already-loaded abort /
-# load_all_globally's same allow-list bug on the resync path).
+# already-deployed tree. The live resync path is `manager.resync_all` -> `loader.copy_category`,
+# which carries no allow-list post-filter either, so B passes for the same reason A does; a RED
+# here now indicates a real regression, not an expected pre-fix state.
 # =====================================================================
 common_test_info "Assertion B: resync deploy against already-deployed tree"
 if run_deploy "resync deploy"; then
@@ -302,15 +309,17 @@ fi
 # Assertion D (content equality): a deliberately-staled deployed file is detected as differing
 # from source. No verifier hashes content yet (that lands in Phase 7); this assertion establishes
 # the invariant directly via `diff` so the harness has real content even before Phase 7 gives
-# verify.lua the same teeth. If the canary was never deployed (Assertion A/B RED), the file is
-# staled anyway to exercise the diff mechanics, but is noted as synthetic in that case.
+# verify.lua the same teeth. The synthetic-seed fallback below is dormant but retained: it only
+# fires if the canary was not deployed (Assertion A/B RED), which no longer happens on the live
+# path, but the fallback stays in place as a defensive guard against that no-longer-occurring
+# case.
 # =====================================================================
 common_test_info "Assertion D: deliberately-staled deployed file is detected as differing from source"
 CANARY_DEPLOYED="$TARGET/.claude/$CANARY_REL"
 if [[ ! -f "$CANARY_DEPLOYED" ]]; then
   mkdir -p "$(dirname "$CANARY_DEPLOYED")"
   cp "$CANARY_SOURCE" "$CANARY_DEPLOYED"
-  common_test_info "Assertion D: canary was absent (Assertion A/B red) -- seeded a synthetic copy to exercise diff mechanics"
+  common_test_info "Assertion D: canary was absent (dormant fallback branch; Assertion A/B normally pass on the live path) -- seeded a synthetic copy to exercise diff mechanics"
 fi
 echo "# deliberately staled by test-deploy-propagation.sh $(date -u +%FT%TZ)" >> "$CANARY_DEPLOYED"
 if diff -q "$CANARY_SOURCE" "$CANARY_DEPLOYED" >/dev/null 2>&1; then
@@ -438,10 +447,10 @@ fi
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 echo ""
-echo "Expected-red baseline at harness authorship: Assertions A and B are RED (the two-engine"
-echo "defect: load_all_globally's allow-list top-path-segment bug drops every subdirectory-"
-echo "declared scripts entry on both fresh and resync deploys). A green A/B at this point in the"
-echo "plan means the diagnosis is wrong -- stop and re-investigate rather than proceeding."
+echo "Assertions A and B assert canary presence on the real deploy-headless.sh path (manager.load"
+echo "/ manager.resync_all -> loader.copy_category), which carries no allow-list post-filter and"
+echo "joins a declared entry name verbatim onto the category directory. A RED A or B is a genuine"
+echo "regression in that path -- investigate it rather than treating it as expected."
 
 if [[ "$FAILED" -gt 0 ]]; then
   exit 1

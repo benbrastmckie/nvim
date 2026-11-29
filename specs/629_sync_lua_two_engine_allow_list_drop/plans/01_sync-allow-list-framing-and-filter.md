@@ -1,7 +1,7 @@
 # Implementation Plan: Task #629
 
 - **Task**: 629 - sync_lua_two_engine_allow_list_drop
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/629_sync_lua_two_engine_allow_list_drop/reports/01_sync-allow-list-stale-red-framing.md
@@ -133,23 +133,23 @@ Phases within the same wave can execute in parallel. Phases 1 and 2 touch disjoi
 
 ---
 
-### Phase 1: Correct the stale expected-red framing in test-deploy-propagation.sh [NOT STARTED]
+### Phase 1: Correct the stale expected-red framing in test-deploy-propagation.sh [COMPLETED]
 
 **Goal**: Every claim in the suite that Assertions A/B are expected to be RED, or that a green
 A/B means the diagnosis is wrong, is replaced by an accurate statement of why they are green —
 with no change to any assertion's logic.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh` immediately
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh` immediately
       before editing (a sibling task is live in this tree this cycle), and confirm the six edit
       sites are still at approximately lines 5, 24-29, 123-124, 204-208, 303-313, and 441-444.
-- [ ] Run `bash agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh` once
+- [x] Run `bash agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh` once
       before editing and record the exact pass/fail counts as this phase's own pre-change
       baseline (plan-time measurement at `97126623a`: `11 passed, 0 failed`, exit 0).
-- [ ] Edit site (a), the file header's defect-class line (~line 5): keep the sentence's subject
+- [x] Edit site (a), the file header's defect-class line (~line 5): keep the sentence's subject
       but make the tense honest — this suite guards the surface the two-engine defect class
       *broke before the second engine was retired*, not a surface it currently breaks.
-- [ ] Edit site (b), the canary-file comment block (~lines 24-29): keep the factual part (the
+- [x] Edit site (b), the canary-file comment block (~lines 24-29): keep the factual part (the
       canary is a real `provides.scripts` entry naming a subdirectory path,
       `lib/phase-heading-patterns.sh`, and no manifest mutation is needed) and replace "exactly
       the shape the allow-list top-path-segment bug ... drops" / "the bug already fires on this
@@ -158,32 +158,32 @@ with no change to any assertion's logic.
       (`manager.load` / `manager.resync_all` -> `loader.copy_category`) carries no allow-list
       post-filter and joins a declared entry name verbatim onto the category directory, so the
       canary deploys correctly and A/B pass.
-- [ ] Edit site (c), the Assertion A block comment (~lines 123-124): delete "Expected RED at
+- [x] Edit site (c), the Assertion A block comment (~lines 123-124): delete "Expected RED at
       authorship time (this is the defect)" and state instead that this assertion passes on the
       live path, and that a RED here now indicates a real regression in `loader.copy_category`'s
       flat-copy branch rather than an expected pre-fix state.
-- [ ] Edit site (d), the Assertion B block comment (~lines 204-208): same treatment; drop
+- [x] Edit site (d), the Assertion B block comment (~lines 204-208): same treatment; drop
       "Expected RED at authorship time (manager.load's already-loaded abort / load_all_globally's
       same allow-list bug on the resync path)" and state that the resync path is
       `manager.resync_all`, which carries no allow-list post-filter either, so B passes for the
       same reason A does.
-- [ ] Edit site (e), Assertion D's synthetic-seed fallback (~lines 303-313): leave the fallback
+- [x] Edit site (e), Assertion D's synthetic-seed fallback (~lines 303-313): leave the fallback
       CODE in place as defensive, and amend only its comment and its `common_test_info` string so
       they describe the branch as dormant-but-retained (it fires only if the canary was not
       deployed, which no longer happens) rather than as the expected case.
-- [ ] Edit site (f), the closing summary `echo` block (~lines 441-444): replace the four
+- [x] Edit site (f), the closing summary `echo` block (~lines 441-444): replace the four
       "Expected-red baseline ... stop and re-investigate rather than proceeding" lines with a
       standing statement of the inverse: A and B assert canary presence on the real
       `deploy-headless.sh` path, that path has no allow-list post-filter, and a RED A or B is a
       genuine regression to investigate.
-- [ ] Verify the new text cites no task number and no plan-phase number anywhere (this file is
+- [x] Verify the new text cites no task number and no plan-phase number anywhere (this file is
       outside `specs/**`); use only durable anchors — `load_all_globally`, `scan_all_artifacts`,
       `sync_scan`, `manager.load`, `manager.resync_all`, `loader.copy_category`.
-- [ ] Leave the two pre-existing out-of-scope plan-phase references (`merge_spec.lua`'s
+- [x] Leave the two pre-existing out-of-scope plan-phase references (`merge_spec.lua`'s
       "(Phase 4)" near line 200 and "that lands in Phase 7" near line 303) exactly as they are.
-- [ ] Re-run the source-store suite and confirm `11 passed, 0 failed`, exit 0, and that the new
+- [x] Re-run the source-store suite and confirm `11 passed, 0 failed`, exit 0, and that the new
       closing block prints the corrected text.
-- [ ] Read `git diff --staged` for this file and confirm every changed line is a comment line or
+- [x] Read `git diff --staged` for this file and confirm every changed line is a comment line or
       an `echo` string — no changed `if`, `[[`, `common_test_pass`, or `common_test_fail` line.
 
 **Timing**: 0.75 hours

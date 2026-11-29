@@ -1,24 +1,15 @@
 {
-  "status": "planned",
-  "started_at": "2026-11-29T15:56:00Z",
-  "completed_at": "2026-11-29T16:14:00Z",
-  "dispatch_seq": 5,
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/629_sync_lua_two_engine_allow_list_drop/plans/01_sync-allow-list-framing-and-filter.md",
-      "summary": "3-phase, 2-wave plan (~2h): correct six stale expected-red framing sites in test-deploy-propagation.sh, generalize sync.lua's production-dead sync_scan allow-list match with one new sync_spec.lua regression case, then redeploy the .claude/ mirror."
-    }
-  ],
-  "next_steps": "Run /orchestrate 629 to execute the plan",
-  "memory_candidates": [],
+  "status": "in_progress",
+  "started_at": "2026-11-29T00:00:00Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Agent started, beginning work on plan phases 1-3"
+  },
   "metadata": {
-    "session_id": "sess_1795966564_ccb8cc_629",
-    "agent_type": "planner-agent",
+    "session_id": "sess_1795966564_ccb8cc",
+    "agent_type": "neovim-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 2,
-    "dependency_waves": 2
+    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"]
   }
 }
