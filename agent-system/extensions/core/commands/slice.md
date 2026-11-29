@@ -103,8 +103,19 @@ written to or read from, and it is used by both the `--plan` path and the no-fla
   candidate; nothing is ready to propose.` — and **STOP**.
 - **Maturity half**: otherwise, run `milestone_maturity_evaluate "$state_file" "$archive_file"
   "$candidate"`.
-  - On `refuse`: print `$MILESTONE_MATURITY_MESSAGE` as a single line and **STOP** — never a
-    partial proposal, never a continuation to STEP 2.
+  - On `refuse`: print `$MILESTONE_MATURITY_MESSAGE` as the headline line (unchanged text), then
+    the per-member report from `milestone_maturity_member_report "$state_file" "$archive_file"
+    "$candidate"`, printing each returned line verbatim, then exactly one route line selected by
+    `$MILESTONE_MATURITY_CLAUSE`:
+    - `member_partial_or_blocked` — `route: decompose the obstructing member with /spawn before
+      retrying.`
+    - `member_not_done` — `route: continue that member's own lifecycle (research, plan, or
+      implement) before retrying.`
+    - `milestone_not_dispatched` or `no_declared_members` — `route: use /roadmap to dispatch or
+      populate this milestone before retrying.`
+    - `milestone_not_found` — `route: this names a data error in the state layer; resolve the
+      milestone id before retrying.`
+    Still **STOP** — no partial proposal, no continuation to STEP 2.
   - On `ready`: print one resolution line — `milestone   <candidate> is ready to cut` — and
     **IMMEDIATELY CONTINUE** into the rest of this step below.
 

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #733
 
 - **Task**: 733 - Slice submission ergonomics and branch readiness
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.75 hours
 - **Dependencies**: Task 723 (completed), Task 724 (completed)
 - **Research Inputs**: specs/733_slice_submission_ergonomics_and_branch_readiness/reports/01_slice-submission-ergonomics-branch-readiness.md
@@ -210,44 +210,44 @@ does.
 
 ---
 
-### Phase 1: Maturity report and route onward, beside the predicate [NOT STARTED]
+### Phase 1: Maturity report and route onward, beside the predicate [COMPLETED]
 
 **Goal**: A refused maturity evaluation produces a per-member report and a per-clause route onward
 instead of one line, with `milestone_maturity_evaluate` byte-identical.
 
 **Tasks**:
-- [ ] Read `scripts/lib/milestone-maturity-lib.sh` in full, in particular the header contract
+- [x] Read `scripts/lib/milestone-maturity-lib.sh` in full, in particular the header contract
       block and `milestone_maturity_member_file_scope` (the reporting-only sibling precedent this
-      task follows).
-- [ ] Add `milestone_maturity_member_report <state_file> <archive_file> <milestone_id>` as a new
+      task follows). *(completed)*
+- [x] Add `milestone_maturity_member_report <state_file> <archive_file> <milestone_id>` as a new
       sibling function placed immediately after `milestone_maturity_member_file_scope`. It emits
       one line per declared member (`project_number`, status, and title where resolvable) read
       from `active_projects` and the archive, reusing `MILESTONE_MATURITY_JQ_DEFS` and the same
       guard shape (`[ -f ... ] || return 0`, `jq -e 'type == "object"'`, `arch_arg="/dev/null"`
       fallback, `return 0` on every degrade path). Pure read; writes nothing; exports no new
-      variable.
-- [ ] Add nothing to, and change no line of, `milestone_maturity_evaluate`,
+      variable. *(completed)*
+- [x] Add nothing to, and change no line of, `milestone_maturity_evaluate`,
       `milestone_maturity_candidate`, `MILESTONE_MATURITY_JQ_DEFS`'s existing definitions, or any
-      of the five clause messages.
-- [ ] Extend the header comment block with the new function's contract, stating explicitly that it
-      makes no verdict and is not consulted by the predicate.
-- [ ] In `commands/slice.md` STEP 1, replace the `On refuse:` branch's single-line-and-STOP body
+      of the five clause messages. *(completed)*
+- [x] Extend the header comment block with the new function's contract, stating explicitly that it
+      makes no verdict and is not consulted by the predicate. *(completed)*
+- [x] In `commands/slice.md` STEP 1, replace the `On refuse:` branch's single-line-and-STOP body
       with: `$MILESTONE_MATURITY_MESSAGE` as the headline line (unchanged text), then the member
       report from the new function, then exactly one route line selected by
       `$MILESTONE_MATURITY_CLAUSE` per the Decisions table above. Still **STOP** — no partial
-      proposal, no continuation to STEP 2.
-- [ ] Keep the route lines free of task-number references and of record-versioning language
+      proposal, no continuation to STEP 2. *(completed)*
+- [x] Keep the route lines free of task-number references and of record-versioning language
       (`rules/no-task-references-in-deliverables.md`,
       `rules/no-record-versioning-in-deliverables.md`): name commands and durable anchors, never
-      "task N".
-- [ ] Extend `scripts/tests/test-milestone-maturity-lib.sh` with: one case per emitted report shape
+      "task N". *(completed)*
+- [x] Extend `scripts/tests/test-milestone-maturity-lib.sh` with: one case per emitted report shape
       (members resolvable from `active_projects`; members resolvable from the archive; a degrade
       path with no state file, asserting exit 0 and empty output), and a regression case that
       asserts `MILESTONE_MATURITY_VERDICT`, `MILESTONE_MATURITY_CLAUSE`, and
       `MILESTONE_MATURITY_MESSAGE` for each of the five refusal clauses and for `ready` are exactly
-      what they are today.
-- [ ] Run the selector-returned suite set via the source-store `run-all.sh --only` (never the
-      deployed mirror) and confirm clean.
+      what they are today. *(completed)*
+- [x] Run the selector-returned suite set via the source-store `run-all.sh --only` (never the
+      deployed mirror) and confirm clean. *(completed)*
 
 **Timing**: 1.5 hours
 

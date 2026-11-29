@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/733_slice_submission_ergonomics_and_branch_readiness/plans/01_slice-submission-ergonomics-readiness.md",
-      "summary": "Four-phase plan settling all six WHAT TO SETTLE items: batch only the forge-calling open step (one-at-a-time unamended), discharge the maturity report mechanically via a new reporting-only sibling function beside the predicate, close the judgment-bearing branch review out of scope, keep the two revise verbs mechanically distinct with a new static assertion guarding the body path, and represent deferral as additive sibling fields written by a new defer subcommand."
-    }
-  ],
-  "phase_count": 4,
-  "estimated_hours": 5.75,
-  "dependency_waves": 3,
-  "memory_candidates": [
-    {
-      "content": "scripts/validate-artifact.sh's plan check includes a Tier Justification under-verification scan that resolves suite_selection_select against scripts/lib/suite-selection-lib.sh for every path in a phase's 'Files to modify' block and names the suites the justification omitted. Running it at plan-authoring time (not only at acceptance) turns a guessed covering-check claim into a measured one: in practice it surfaced that editing milestone-maturity-lib.sh selects three roadmap suites, and editing context/standards/orchestrator-runtime-files.md selects six runtime-file/deploy suites, neither of which is obvious from the file's own subject matter.",
-      "category": "PATTERN",
-      "source_artifact": "specs/733_slice_submission_ergonomics_and_branch_readiness/plans/01_slice-submission-ergonomics-readiness.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["validate-artifact", "tier justification", "suite selection", "plan authoring", "covering check"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 733 to execute the plan",
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1795909746_e7e975_733",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1795909746_e7e975",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 2
+  "dispatch_seq": 3
 }

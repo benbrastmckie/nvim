@@ -385,6 +385,104 @@ else
   fail "member_file_scope: expected empty output and exit 0 for a missing state file, got '$out9f' (rc=$rc9f)"
 fi
 
+# ─── Case group 10: milestone_maturity_member_report -- the reporting-only sibling ────────────
+info "=== Case group 10: milestone_maturity_member_report ==="
+
+# Members resolvable from active_projects, in declared order, with their titles.
+STATE_10A='{
+  "active_projects": [
+    {"project_number": 70, "status": "completed", "title": "Member Seventy"},
+    {"project_number": 71, "status": "partial", "title": "Member Seventy-One"}
+  ],
+  "roadmap_milestones": [
+    {"id": "M10A", "progress": {"status": "active"}, "batches": [{"task_ids": [70, 71]}]}
+  ]
+}'
+read -r S10A A10A < <(write_fixture case10a "$STATE_10A")
+rep10a="$(milestone_maturity_member_report "$S10A" "$A10A" "M10A")"
+expected_10a="$(printf '70 status=completed title=Member Seventy\n71 status=partial title=Member Seventy-One')"
+if [ "$rep10a" = "$expected_10a" ]; then
+  pass "member_report: members resolvable from active_projects report status and title in declared order"
+else
+  fail "member_report: expected '$expected_10a', got '$rep10a'"
+fi
+
+# Members resolvable only from the archive: status reports "archived", title still resolves.
+STATE_10B='{
+  "active_projects": [],
+  "roadmap_milestones": [
+    {"id": "M10B", "progress": {"status": "active"}, "batches": [{"task_ids": [72]}]}
+  ]
+}'
+ARCHIVE_10B='{"completed_projects": [{"project_number": 72, "title": "Archived Member"}], "archived_projects": [], "abandoned_projects": []}'
+read -r S10B A10B < <(write_fixture case10b "$STATE_10B" "$ARCHIVE_10B")
+rep10b="$(milestone_maturity_member_report "$S10B" "$A10B" "M10B")"
+if [ "$rep10b" = "72 status=archived title=Archived Member" ]; then
+  pass "member_report: a member absent from active_projects but present in the archive reports status=archived"
+else
+  fail "member_report: expected '72 status=archived title=Archived Member', got '$rep10b'"
+fi
+
+# Degrade path: no state file at all -- exit 0, empty output.
+out10c="$(milestone_maturity_member_report "$TOP_WORKDIR/does-not-exist.json" "$A10B" "M10B")"
+rc10c=$?
+if [ -z "$out10c" ] && [ "$rc10c" -eq 0 ]; then
+  pass "member_report: a missing state file yields empty output and exit 0"
+else
+  fail "member_report: expected empty output and exit 0 for a missing state file, got '$out10c' (rc=$rc10c)"
+fi
+
+# ─── Case group 11: predicate-unchanged regression -- evaluate's verdict/clause/message are ──
+# ─── exactly what they are today, for all five refusal clauses plus ready ─────────────────────
+info "=== Case group 11: predicate-unchanged regression (evaluate untouched by this report sibling) ==="
+
+milestone_maturity_evaluate "$S1" "$A1" "Mnone"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "milestone_not_found" ] \
+   && [ "$MILESTONE_MATURITY_MESSAGE" = "Refused: no roadmap_milestones entry has id 'Mnone'." ]; then
+  pass "regression: milestone_not_found message is byte-identical to today's text"
+else
+  fail "regression: milestone_not_found message changed -- got '$MILESTONE_MATURITY_MESSAGE'"
+fi
+
+milestone_maturity_evaluate "$S3" "$A3" "M_EMPTY"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "no_declared_members" ] \
+   && [ "$MILESTONE_MATURITY_MESSAGE" = "Refused: milestone 'M_EMPTY' has no declared members (its batches' task_ids union is empty)." ]; then
+  pass "regression: no_declared_members message is byte-identical to today's text"
+else
+  fail "regression: no_declared_members message changed -- got '$MILESTONE_MATURITY_MESSAGE'"
+fi
+
+milestone_maturity_evaluate "$S4" "$A4" "M4"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "member_partial_or_blocked" ] \
+   && [ "$MILESTONE_MATURITY_MESSAGE" = "Refused: milestone 'M4' member 20 is partial; finish or unblock it before this milestone is ready to cut." ]; then
+  pass "regression: member_partial_or_blocked message is byte-identical to today's text"
+else
+  fail "regression: member_partial_or_blocked message changed -- got '$MILESTONE_MATURITY_MESSAGE'"
+fi
+
+milestone_maturity_evaluate "$S5" "$A5" "M5"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "member_not_done" ] \
+   && [ "$MILESTONE_MATURITY_MESSAGE" = "Refused: milestone 'M5' member 30 is not done; finish it before this milestone is ready to cut." ]; then
+  pass "regression: member_not_done message is byte-identical to today's text"
+else
+  fail "regression: member_not_done message changed -- got '$MILESTONE_MATURITY_MESSAGE'"
+fi
+
+milestone_maturity_evaluate "$S6" "$A6" "M6"
+if [ "$MILESTONE_MATURITY_VERDICT" = "refuse" ] && [ "$MILESTONE_MATURITY_CLAUSE" = "milestone_not_dispatched" ] \
+   && [ "$MILESTONE_MATURITY_MESSAGE" = "Refused: milestone 'M6' has not been dispatched (progress.status is 'planned'); dispatch it before it can be ready to cut." ]; then
+  pass "regression: milestone_not_dispatched message is byte-identical to today's text"
+else
+  fail "regression: milestone_not_dispatched message changed -- got '$MILESTONE_MATURITY_MESSAGE'"
+fi
+
+milestone_maturity_evaluate "$S7" "$A7" "M7"
+if [ "$MILESTONE_MATURITY_VERDICT" = "ready" ] && [ -z "$MILESTONE_MATURITY_CLAUSE" ] && [ -z "$MILESTONE_MATURITY_MESSAGE" ]; then
+  pass "regression: ready still carries empty clause and message"
+else
+  fail "regression: ready verdict/clause/message changed -- got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE: $MILESTONE_MATURITY_MESSAGE"
+fi
+
 echo
 echo "========================================"
 echo "test-milestone-maturity-lib.sh Summary"

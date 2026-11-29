@@ -89,6 +89,24 @@
 #       an abort of the calling shell -- on: a missing/unparseable state file, a missing/
 #       unparseable archive file, an id matching no milestone, a milestone with no declared
 #       members, and a member carrying no (or empty) `file_scope`.
+#
+#   milestone_maturity_member_report <state_file> <archive_file> <milestone_id>
+#       Prints one line per declared member of the named milestone, in the milestone's own
+#       declared `batches[].task_ids` order (deduplicated, never re-sorted) --
+#       `<id> status=<status> title=<title>`. Looks each member up in `active_projects` first,
+#       then the flattened archive (reusing `milestone_maturity_done_open`'s own archive
+#       flattening, like `milestone_maturity_member_file_scope` above), reporting status
+#       `archived` for an archived member (`active_projects` carries no status for it) and
+#       `unknown` for a member resolving to neither source; `title` is the empty string when it
+#       cannot be resolved. This is a REPORTING-ONLY sibling, mirroring
+#       `milestone_maturity_member_file_scope`'s own precedent: it makes no verdict, sets no
+#       `MILESTONE_MATURITY_*` variable, and is not consulted by `milestone_maturity_evaluate` or
+#       `milestone_maturity_candidate` above -- a caller showing it beside a refusal is reporting,
+#       never re-deciding.
+#       Degrades to empty output with a zero return -- never a non-zero function return and never
+#       an abort of the calling shell -- on: a missing/unparseable state file, a missing/
+#       unparseable archive file, and an id matching no milestone (a milestone with no declared
+#       members simply prints nothing, matching an empty `$mids` list).
 # shellcheck disable=SC2016  # $-prefixed names below are jq variables, not shell expansions
 MILESTONE_MATURITY_JQ_DEFS='
 def milestone_maturity_done_open($archive_obj; $active; $terminal):
@@ -257,6 +275,42 @@ milestone_maturity_member_file_scope() {
               | ( ($ap[] | select(.project_number == $mid) | (.file_scope // [])[]),
                   ($archived[] | select(.project_number == $mid) | (.file_scope // [])[]) )
             ] | unique | sort | .[] )
+      end
+  ' "$state_file" 2>/dev/null
+  return 0
+}
+
+# milestone_maturity_member_report <state_file> <archive_file> <milestone_id>
+milestone_maturity_member_report() {
+  local state_file="${1:-}" archive_file="${2:-}" milestone_id="${3:-}"
+  local arch_arg
+
+  [ -n "$state_file" ] && [ -f "$state_file" ] || return 0
+  jq -e 'type == "object"' "$state_file" >/dev/null 2>&1 || return 0
+
+  arch_arg="/dev/null"
+  if [ -n "$archive_file" ] && [ -f "$archive_file" ] && \
+     jq -e 'type == "object"' "$archive_file" >/dev/null 2>&1; then
+    arch_arg="$archive_file"
+  fi
+
+  jq -r --arg id "$milestone_id" --slurpfile arch "$arch_arg" \
+    "${MILESTONE_MATURITY_JQ_DEFS}"'
+    ($arch[0] // {}) as $a
+    | (.active_projects // []) as $ap
+    | milestone_maturity_done_open($a; $ap; '"$_mml_terminal"') as $mm
+    | ( (.roadmap_milestones // []) | map(select((.id | tostring) == $id)) | .[0] ) as $m
+    | if $m == null then empty else
+        ( reduce (($m.batches // [])[] | (.task_ids // [])[]) as $mid
+            ([]; if any(.[]; . == $mid) then . else . + [$mid] end) ) as $mids
+        | $mm.archived as $archived
+        | (reduce $ap[] as $t ({}; .[($t.project_number | tostring)] =
+            {status: ($t.status // "unknown"), title: ($t.title // "")})) as $amap
+        | (reduce $archived[] as $t ({}; .[($t.project_number | tostring)] =
+            {status: "archived", title: ($t.title // "")})) as $xmap
+        | $mids[] as $mid
+        | ($amap[($mid | tostring)] // $xmap[($mid | tostring)] // {status: "unknown", title: ""}) as $row
+        | "\($mid) status=\($row.status) title=\($row.title)"
       end
   ' "$state_file" 2>/dev/null
   return 0

@@ -55,7 +55,7 @@ next_project_number: 745
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
   └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-733 [PLANNED] — SOURCE STORE IS THE EDIT TARGET:...
+733 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request (see above)
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 479 [NOT STARTED] — Require every task to name a landing target: a creation-time...
@@ -551,7 +551,7 @@ ACCEPTANCE. The rule file exists under the extension's `rules/` directory with `
 ---
 
 ### 733. Slice submission ergonomics and branch readiness
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 723, Task 724
