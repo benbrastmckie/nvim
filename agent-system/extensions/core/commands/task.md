@@ -173,34 +173,77 @@ When $ARGUMENTS contains a description (no flags).
    genuinely non-interactive when invoked from a surface that has its own non-interactive design
    requirement; a standalone `/task <description>` invocation never pre-sets this variable and
    always runs the check below itself.
+
+   **Derive an audit-only `file_scope` by EXTRACTION, never by heuristic.** Create Task Mode does
+   not declare a `file_scope` for the task it creates (Step 6 is unchanged), but the mechanical
+   pass can still run over the audit call alone: pull path-shaped tokens (backticked or bare,
+   containing a `/`) out of `$improved_desc` and keep only the ones that exist on disk. An empty
+   result is expected and correct for a description naming no concrete path — it keeps the
+   existing semantic-only disclosure, which the Corroboration Bar's Uncorroborated rung already
+   covers (`context/patterns/backlog-reconciliation.md`'s "## The Corroboration Bar" section).
    ```bash
    if [[ -z "${backlog_audit:-}" ]]; then
+     derived_file_scope="[]"
+     candidate_tokens=$(printf '%s' "$improved_desc" \
+       | grep -oE '`[^`]*/[^`]*`|[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+' | tr -d '`' | sort -u)
+     existing_paths=()
+     while IFS= read -r cand; do
+       [[ -n "$cand" ]] && [[ -e "$cand" ]] && existing_paths+=("$cand")
+     done <<< "$candidate_tokens"
+     if [[ ${#existing_paths[@]} -gt 0 ]]; then
+       derived_file_scope=$(printf '%s\n' "${existing_paths[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')
+     fi
+
      backlog_audit=$(bash .claude/scripts/audit-task-proposals.sh \
-       --title "$improved_desc" --description "$improved_desc" --id "$slug" 2>/dev/null \
+       --title "$improved_desc" --description "$improved_desc" --id "$slug" \
+       --file-scope "$derived_file_scope" 2>/dev/null \
        || echo '{"verdicts":[{"verdict":"genuinely-new"}]}')
-     backlog_verdicts=$(echo "$backlog_audit" | jq -c '[.verdicts[] | select(.verdict != "genuinely-new" and .verdict != "scope-blind")]')
+     # Augment with the SAME derived scope before filtering -- backlog-prompt-filter.sh's
+     # specificity/dilution test fails CLOSED (treats every mechanical match as Corroborated)
+     # without it; an empty derived_file_scope degrades gracefully to that same fail-closed
+     # posture rather than a silent narrowing.
+     backlog_filtered=$(printf '%s' "$backlog_audit" \
+       | jq -c --argjson fs "$derived_file_scope" '.proposal.file_scope = $fs' \
+       | bash .claude/scripts/backlog-prompt-filter.sh 2>/dev/null \
+       || printf '%s' "$backlog_audit" | jq -c '{prompt_worthy_verdicts: [.verdicts[] | .verdict as $vd | select($vd != "genuinely-new" and $vd != "scope-blind")], counts: {corroborated: 0, weakly_corroborated: 0, uncorroborated: 0}}')
+     backlog_verdicts=$(printf '%s' "$backlog_filtered" | jq -c '.prompt_worthy_verdicts')
+     backlog_counts=$(printf '%s' "$backlog_filtered" | jq -c '.counts // {}')
    else
      backlog_verdicts="[]"   # already resolved upstream; never re-prompt
+     backlog_counts="{}"
    fi
    ```
-   (Create Task Mode never sets `file_scope` for the task it creates, so the mechanical pass is
-   necessarily blind here — this call relies on the semantic pass; `scope-blind` findings are
-   therefore expected and excluded from the count above rather than treated as noteworthy.)
+   A filter failure (non-zero exit, caught by the `||` fallback above) treats every
+   non-`genuinely-new`, non-`scope-blind` verdict as prompt-worthy — the SAME fail-closed posture
+   `backlog-prompt-filter.sh` documents for its own internal errors, never silently narrowed.
 
-   **If `$backlog_verdicts` is non-empty** (a genuine mechanical or semantic match — duplicate,
-   subset, superset, overlap, or a closed-record cover — was found), confirm via AskUserQuestion
-   before proceeding, naming the target record and, for `covered-by-closed`, the discharging
-   artifact's path (never a bare archived number):
+   **Render the weakly-corroborated and uncorroborated counts even when no prompt fires** (the
+   Non-Silence Obligation, narrowed to the prompt trigger only — see the pattern doc's
+   Corroboration Bar section): report `$backlog_counts` in the command's own summary output
+   regardless of which branch below is taken.
+
+   **If `$backlog_verdicts` is non-empty** (a Corroborated verdict — per the Corroboration Bar,
+   above the dilution/specificity bar, or an Uncorroborated verdict promoted above
+   `PROMPT_SEMANTIC_THRESHOLD` — was found), confirm via AskUserQuestion before proceeding, naming
+   the target record and, for `covered-by-closed`, the discharging artifact's path (never a bare
+   archived number):
    ```json
    {
      "question": "The backlog audit found: {rendered verdict(s)}. Create this task anyway?",
      "header": "Backlog Check",
      "options": [
        {"label": "Create anyway", "description": "Proceed with creating this task"},
+       {"label": "Fold into existing", "description": "Attach this finding to the matched record instead of creating a new task"},
        {"label": "Cancel", "description": "Do not create this task"}
      ]
    }
    ```
+   **"Fold into existing"**: branch on the matched verdict's class per
+   `context/patterns/backlog-reconciliation.md`'s "## Fold Into Existing" section (cited by
+   section name, not restated here). When more than one verdict is prompt-worthy, fold into the
+   first one named in `$backlog_verdicts`. After folding, STOP here (skip Steps 6-8) and report
+   the fold's own artifact or `/revise` invocation.
+
    If the user selects "Cancel", STOP here (skip Steps 6-8) and report that the task was not
    created, naming the backlog match. **If `$backlog_verdicts` is empty, skip this
    AskUserQuestion entirely and proceed directly to Step 5.6** — this check must never add

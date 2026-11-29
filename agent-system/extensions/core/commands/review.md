@@ -537,18 +537,43 @@ and capture the result in `topic`.
 
 **3.5. Backlog Reconciliation Check (Component 4b)**, before this task is written. Full
 contract: `.claude/context/patterns/backlog-reconciliation.md` — referenced by path, never
-restated here. This is independent of, and fuller than, 5.6.4's existing duplicate-prevention
-substring check below: that check matches on `project_name` substring alone, while this one
-runs both the mechanical file-footprint pass and the semantic pass against the full open+closed
-corpus.
+restated here. This is the single duplicate-detection surface in this file: a weaker
+`project_name`-substring-only check would be strictly subsumed by this full-corpus,
+mechanical-plus-semantic audit, so no second, narrower check exists alongside it.
+
+**Pass `--file-scope` from the candidate's own finding paths**: `$file_path` is already in scope
+at this point (Step 3's topic inference above uses it, for the individual-task shape of 5.6.2);
+for the grouped-task shape of 5.6.1, use the group's own collected file list instead (the same
+set rendered into that task's description as "Related files: {file_list}").
 ```bash
+if [[ -n "${group_file_scope:-}" ]]; then
+  task_file_scope_json="$group_file_scope"   # 5.6.1 grouped shape: a JSON array built from the group's files
+elif [[ -n "${file_path:-}" ]]; then
+  task_file_scope_json=$(jq -cn --arg fp "$file_path" '[$fp]')   # 5.6.2 individual shape
+else
+  task_file_scope_json="[]"
+fi
+
 backlog_audit=$(bash .claude/scripts/audit-task-proposals.sh \
-  --title "$title" --description "$description" --id "$slug" 2>/dev/null \
+  --title "$title" --description "$description" --id "$slug" \
+  --file-scope "$task_file_scope_json" 2>/dev/null \
   || echo '{"verdicts":[{"verdict":"genuinely-new"}]}')
-backlog_verdicts=$(echo "$backlog_audit" | jq -c '[.verdicts[] | select(.verdict != "genuinely-new" and .verdict != "scope-blind")]')
+# Augment with the SAME scope before filtering -- backlog-prompt-filter.sh's specificity/dilution
+# test fails CLOSED (treats every mechanical match as Corroborated) without it.
+backlog_filtered=$(printf '%s' "$backlog_audit" \
+  | jq -c --argjson fs "$task_file_scope_json" '.proposal.file_scope = $fs' \
+  | bash .claude/scripts/backlog-prompt-filter.sh 2>/dev/null \
+  || printf '%s' "$backlog_audit" | jq -c '{prompt_worthy_verdicts: [.verdicts[] | .verdict as $vd | select($vd != "genuinely-new" and $vd != "scope-blind")], counts: {corroborated: 0, weakly_corroborated: 0, uncorroborated: 0}}')
+backlog_verdicts=$(printf '%s' "$backlog_filtered" | jq -c '.prompt_worthy_verdicts')
+backlog_counts=$(printf '%s' "$backlog_filtered" | jq -c '.counts // {}')
 ```
-**If `$backlog_verdicts` is non-empty**, confirm via AskUserQuestion before proceeding to Step
-4, naming the target record and, for `covered-by-closed`, the discharging artifact's path
+**Render `$backlog_counts` in this task's own creation summary even when no prompt fires** — the
+Non-Silence Obligation, narrowed to the prompt trigger only (see the pattern doc's Corroboration
+Bar section).
+
+**If `$backlog_verdicts` is non-empty** (a Corroborated verdict, or an Uncorroborated verdict
+promoted above `PROMPT_SEMANTIC_THRESHOLD`), confirm via AskUserQuestion before proceeding to
+Step 4, naming the target record and, for `covered-by-closed`, the discharging artifact's path
 (never a bare archived number):
 ```json
 {
@@ -556,10 +581,18 @@ backlog_verdicts=$(echo "$backlog_audit" | jq -c '[.verdicts[] | select(.verdict
   "header": "Backlog Check",
   "options": [
     {"label": "Create anyway", "description": "Proceed with creating this task"},
+    {"label": "Fold into existing", "description": "Attach this finding to the matched record instead of creating a new task"},
     {"label": "Skip this task", "description": "Do not create this one task; continue with the rest of the batch"}
   ]
 }
 ```
+**"Fold into existing"**: branch on the matched verdict's class per
+`context/patterns/backlog-reconciliation.md`'s "## Fold Into Existing" section (cited by section
+name, not restated here). When more than one verdict is prompt-worthy, fold into the first one
+named in `$backlog_verdicts`. After folding, skip Steps 4-4b for this task only (same as "Skip
+this task") and continue the loop with the next selected item/group, reporting the fold's own
+artifact or `/revise` invocation instead of a created task.
+
 If the user selects "Skip this task", skip Steps 4-4b for this task only and continue the loop
 with the next selected item/group. **If `$backlog_verdicts` is empty, skip this
 AskUserQuestion entirely** — this check must never add friction to the common genuinely-new
@@ -618,19 +651,6 @@ bash .claude/scripts/state-write.sh \
    --session-id "$session_id" \
    --state-file specs/reviews/state.json \
    --argjson count "${task_count}"
-```
-
-#### 5.6.4. Duplicate Prevention
-
-Before creating each task, check for existing similar tasks:
-
-```bash
-# Check state.json for tasks with similar names or file paths
-existing=$(jq -r '.active_projects[] | select(.project_name | contains("'"$slug"'"))' specs/state.json)
-if [ -n "$existing" ]; then
-  # Skip creation, log as duplicate
-  echo "Skipping duplicate: $title (similar to existing task)"
-fi
 ```
 
 ### 6. Update Registries (if applicable)

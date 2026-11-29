@@ -405,39 +405,39 @@ than accepting the escalation, and correct this phase's Tier Justification in pl
 
 ---
 
-### Phase 4: Wire and repoint the two command-layer sites, and retire the weaker duplicate check [NOT STARTED]
+### Phase 4: Wire and repoint the two command-layer sites, and retire the weaker duplicate check [COMPLETED]
 
 **Goal**: Make the mechanical pass computable at `commands/task.md` and `commands/review.md`, point
 both at the shared filter, add the fold option to both gates, and delete the `project_name`
 substring check that sits beside the full audit.
 
 **Tasks**:
-- [ ] `commands/review.md` Section 3.5: pass `--file-scope` built from the candidate's own
+- [x] `commands/review.md` Section 3.5: pass `--file-scope` built from the candidate's own
       finding paths. `$file_path` is already in scope at this point (Step 3's topic inference uses
       it); for the grouped-task shape, use the group's own file list. Research reported this file as
       having "no per-candidate-task scope to pass" — re-derived at plan time, the variable IS
       available, and this is the correction.
-- [ ] `commands/task.md` Step 5.5: derive an audit-only scope by EXTRACTION, not heuristic — take
+- [x] `commands/task.md` Step 5.5: derive an audit-only scope by EXTRACTION, not heuristic — take
       path-shaped tokens from `$improved_desc` (backticked or bare) that exist on disk, and pass
       them as `--file-scope` when the set is non-empty. When empty, keep the existing explicit
       semantic-only disclosure and point it at the bar's Uncorroborated rung. This changes only the
       audit call; it does not change what Step 6 declares as the created task's `file_scope`.
-- [ ] Replace both sites' inline
+- [x] Replace both sites' inline
       `select(.verdict != "genuinely-new" and .verdict != "scope-blind")` predicate with one
       `backlog-prompt-filter.sh` call, and have each cite
       `context/patterns/backlog-reconciliation.md`'s `## The Corroboration Bar` by section name
       rather than restating the rule.
-- [ ] Preserve both gates' existing escape-hatch instruction verbatim (empty prompt set -> skip the
+- [x] Preserve both gates' existing escape-hatch instruction verbatim (empty prompt set -> skip the
       AskUserQuestion entirely), and preserve `commands/task.md`'s non-interactive caller escape
       valve unchanged.
-- [ ] Render the weakly-corroborated and uncorroborated COUNTS in each gate's output even when no
+- [x] Render the weakly-corroborated and uncorroborated COUNTS in each gate's output even when no
       prompt fires, so the Non-Silence Obligation still holds with a narrower prompt trigger.
-- [ ] Add the one fold option to each gate (`commands/task.md` 2 -> 3 options,
+- [x] Add the one fold option to each gate (`commands/task.md` 2 -> 3 options,
       `commands/review.md` 2 -> 3), branching on verdict class after selection per Phase 2's
       `## Fold Into Existing` procedure. Preserve `covered-by-closed` naming the discharging
       artifact's path and never a bare archived number.
-- [ ] Delete `commands/review.md` Section 5.6.4 "Duplicate Prevention" outright.
-- [ ] Edit the Section 3.5 prose that cross-references 5.6.4 ("independent of, and fuller than,
+- [x] Delete `commands/review.md` Section 5.6.4 "Duplicate Prevention" outright.
+- [x] Edit the Section 3.5 prose that cross-references 5.6.4 ("independent of, and fuller than,
       5.6.4's existing duplicate-prevention substring check below"), in this same phase, so no
       dangling reference survives the deletion.
 
