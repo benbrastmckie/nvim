@@ -203,8 +203,53 @@ When $ARGUMENTS contains a description (no flags).
    ```
    If the user selects "Cancel", STOP here (skip Steps 6-8) and report that the task was not
    created, naming the backlog match. **If `$backlog_verdicts` is empty, skip this
-   AskUserQuestion entirely and proceed directly to Step 6** — this check must never add friction
-   to the common genuinely-new case.
+   AskUserQuestion entirely and proceed directly to Step 5.6** — this check must never add
+   friction to the common genuinely-new case.
+
+5.6. **Landing Target Declaration** (`context/standards/task-creation-standard.md`'s Creation-Time
+   Gate — read that section for the definition, the four admissible kinds, and the refusal
+   shape; none of it is restated here). Judge `$improved_desc` against the gate: does it already
+   name a landing target, or is its only declared deliverable a report, a verdict, an
+   investigation, or a recommendation with no landing target named?
+
+   **Non-interactive caller escape valve**, the same shape Step 5.5 already carries: if
+   `$declared_abandon` or `$landing_target_stated` is already set (non-empty) when this step
+   begins, a caller invoking `/task` programmatically has already resolved this declaration in
+   its own non-interactive flow — skip the judgment and the AskUserQuestion below entirely and
+   use the pre-set value(s) as-is for Step 6.
+   ```bash
+   if [[ -z "${declared_abandon:-}" && -z "${landing_target_stated:-}" ]]; then
+     landing_target_stated="true"   # default: the description already names a landing target
+     # Judge $improved_desc against the four admissible kinds in
+     # context/standards/task-creation-standard.md. If its only declared deliverable is a
+     # report, a verdict, an investigation, or a recommendation with no landing target named,
+     # set landing_target_stated="false" and continue below.
+   fi
+   ```
+
+   **If the description already names a landing target** (`landing_target_stated="true"`), skip
+   the AskUserQuestion below and proceed to Step 6 with no prompt — this check must never add
+   friction to the common already-declared case.
+
+   **If no landing target is named**, infer a concrete candidate from the description's own file
+   scope or subject matter and present exactly the three admissible resolutions — never a
+   fourth, silent, accept-any-non-empty-string path:
+   ```json
+   {
+     "question": "This description's only declared deliverable looks like a report/verdict with no landing target. Propose: {inferred candidate target}.",
+     "header": "Landing Target",
+     "options": [
+       {"label": "Accept proposed target", "description": "Use the inferred target: {inferred candidate target}"},
+       {"label": "Name a different target", "description": "State a different landing target in one of the four admissible kinds"},
+       {"label": "Mark for declared abandonment", "description": "This task will be abandoned on completion; record why"}
+     ]
+   }
+   ```
+   - **Accept proposed target** or **Name a different target**: fold the confirmed or stated
+     target into `$improved_desc` so the persisted description carries the declaration, then
+     proceed to Step 6.
+   - **Mark for declared abandonment**: capture the stated reason into `$declared_abandon_reason`
+     and set `declared_abandon="true"`; proceed to Step 6, which writes both escape-hatch fields.
 
 6. **Update state.json** (via `state-write.sh`). Create Task mode has no `session_id` of its
    own (no `command-gate-in.sh` call — the task does not exist yet), so generate one once,
@@ -233,16 +278,26 @@ When $ARGUMENTS contains a description (no flags).
         "task_type": "detected",
         "description": $desc,
         "topic": (if ($topic == "" | not) then $topic else null end),
+        "declared_abandon_on_completion": (if ($declared_abandon == "true") then true else null end),
+        "declared_abandon_reason": (if ($declared_abandon == "true") then $abandon_reason else null end),
         "created": $ts,
         "last_updated": $ts
-      } | if .topic == null then del(.topic) else . end] + .active_projects' \
+      } | if .topic == null then del(.topic) else . end
+        | if .declared_abandon_on_completion == null then del(.declared_abandon_on_completion) else . end
+        | if .declared_abandon_reason == null then del(.declared_abandon_reason) else . end] + .active_projects' \
      --session-id "$session_id" \
      --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
      --arg topic "$topic" \
      --arg desc "$improved_desc" \
+     --arg declared_abandon "${declared_abandon:-false}" \
+     --arg abandon_reason "${declared_abandon_reason:-}" \
      --audit-verdict <(echo "$backlog_audit") \
      --regen-todo
     ```
+    Step 5.6's escape hatch is the only path that sets `declared_abandon="true"`; a task that
+    did not take it carries neither `declared_abandon_on_completion` nor
+    `declared_abandon_reason`, following the same set-then-`del`-when-absent pattern `topic`
+    already establishes above.
 
    **Forward-looking note**: this write carries no `dependencies` field — single-task creation
    has no dependency-declaration step today, and this mode does not add one. If a future

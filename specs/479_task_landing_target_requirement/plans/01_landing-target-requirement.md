@@ -283,40 +283,41 @@ something to point at.
 
 ---
 
-### Phase 2: Wire the creation-time gate into both creation surfaces [NOT STARTED]
+### Phase 2: Wire the creation-time gate into both creation surfaces [COMPLETED]
 
 **Goal**: Both task-creation surfaces run the gate before anything is written, from one shared
 definition, with the result visible to the operator.
 
 **Tasks**:
 
-- [ ] In `commands/task.md`, add a new numbered step **5.6 (Landing Target Declaration)** between
+- [x] In `commands/task.md`, add a new numbered step **5.6 (Landing Target Declaration)** between
       Step 5.5 (Backlog Reconciliation Check, Component 4b) and Step 6 (the `state-write.sh`
       call) — the last point before anything is persisted. Reference
       `.claude/context/standards/task-creation-standard.md` by path and section name for the
-      definition, the four kinds and the refusal shape; restate none of it.
-- [ ] Give Step 5.6 the same non-interactive escape valve shape Step 5.5 already carries, so a
+      definition, the four kinds and the refusal shape; restate none of it. *(completed)*
+- [x] Give Step 5.6 the same non-interactive escape valve shape Step 5.5 already carries, so a
       programmatic caller (`/fix-it`) that has resolved the declaration upstream is not
-      re-prompted.
-- [ ] Extend Step 6's `state-write.sh` jq filter so the declared-abandonment path writes
+      re-prompted. *(completed)*
+- [x] Extend Step 6's `state-write.sh` jq filter so the declared-abandonment path writes
       `declared_abandon_on_completion` and `declared_abandon_reason`, following that filter's
       existing `topic` pattern (set, then `del` when absent) so a task that did not take the
-      escape hatch carries neither key.
-- [ ] In `context/workflows/meta-interview.md`, add **Interview Stage 4.7: LandingTargetDeclaration**
+      escape hatch carries neither key. *(completed)*
+- [x] In `context/workflows/meta-interview.md`, add **Interview Stage 4.7: LandingTargetDeclaration**
       between Stage 4.6 (`BacklogReconciliation`) and Stage 5 (`ReviewAndConfirm`), mirroring how
       4.6 itself was inserted: run over the finalized `task_list[]`, capture a per-task rendered
-      cell, and add no second interactive gate of its own.
-- [ ] Add a **Landing Target** column to Stage 5's confirmation table and its legend, so the
+      cell, and add no second interactive gate of its own. *(completed)*
+- [x] Add a **Landing Target** column to Stage 5's confirmation table and its legend, so the
       declaration (or the declared-abandonment mark) is in the summary the user actually
       confirms. Carry Stage 4.6's never-silent posture: a declaration the interview inferred
-      rather than the user stated is rendered as inferred.
-- [ ] In `docs/reference/standards/multi-task-creation-standard.md`, add the gate's per-surface
+      rather than the user stated is rendered as inferred. *(completed)*
+- [x] In `docs/reference/standards/multi-task-creation-standard.md`, add the gate's per-surface
       status to the `## Current Compliance Status` table and its trailing notes, recording
       `/meta` and `/task` Create Task Mode as wired and `/review`, `/fix-it`, `/task --review`
       and `/spawn` as not yet wired. Point at the standard for the rule; do not restate the four
-      kinds here.
-- [ ] Reconcile `line_count` for `meta-interview.md`:
+      kinds here. *(completed)*
+- [x] Reconcile `line_count` for `meta-interview.md`:
       `bash .claude/scripts/generate-context-line-counts.sh --write`, then `--check`.
+      *(completed: 613/613 exact, 0 mismatch)*
 
 **Timing**: 1.5 hours
 

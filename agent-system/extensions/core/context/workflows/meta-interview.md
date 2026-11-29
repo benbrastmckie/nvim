@@ -568,6 +568,32 @@ cell per task, for Stage 5's table).
 
 ---
 
+### Interview Stage 4.7: LandingTargetDeclaration
+
+**Purpose**: Run `.claude/context/standards/task-creation-standard.md`'s Creation-Time Gate over
+the now-finalized `task_list[]` — see that file's "Creation-Time Gate" section for the
+definition, the four admissible kinds, and the refusal shape; none of it is restated here.
+
+For each task in `task_list[]`, judge its finalized description against the gate: does it
+already name a landing target, or is its only declared deliverable a report, a verdict, an
+investigation, or a recommendation with no landing target named?
+
+- **Already named**: capture a rendered **Landing Target** cell of `{kind}: {target}` for
+  Stage 5's table. No further action.
+- **Not named**: infer a concrete candidate target from the task's own `file_scope` or subject
+  matter and capture the cell as `inferred: {candidate target}` — carrying Stage 4.6's
+  never-silent posture: an inferred declaration is rendered as inferred, never folded silently
+  into the description as if the user had stated it.
+
+**This runs automatically (no separate AskUserQuestion gate of its own)**, exactly as Stage 4.6
+does not invent a second interactive gate: the rendered Landing Target cell is what Stage 5's
+existing confirmation question covers. The user accepts an inferred target as written, corrects
+it, or marks the task for declared abandonment via "Revise" before any task is created.
+
+**Capture**: `landing_target_cells[]` (one rendered cell per task, for Stage 5's table).
+
+---
+
 ### Interview Stage 5: ReviewAndConfirm (CRITICAL)
 
 **MANDATORY**: User MUST confirm before any task creation.
@@ -582,10 +608,10 @@ cell per task, for Stage 5's table).
 
 **Tasks to Create** ({N} total):
 
-| # | Title | Language | Topic | Effort | Dependencies | Backlog Check |
-|---|-------|----------|-------|--------|--------------|---------------|
-| {N} | {title} | {lang} | {topic} | {hrs} | None | genuinely-new |
-| {N} | {title} | {lang} | {topic} | {hrs} | Task {M}, #{ext_task} | duplicate-of-open #{X} — fold into existing record |
+| # | Title | Language | Topic | Effort | Dependencies | Backlog Check | Landing Target |
+|---|-------|----------|-------|--------|--------------|---------------|----------------|
+| {N} | {title} | {lang} | {topic} | {hrs} | None | genuinely-new | {kind}: {target} |
+| {N} | {title} | {lang} | {topic} | {hrs} | Task {M}, #{ext_task} | duplicate-of-open #{X} — fold into existing record | inferred: {candidate target} |
 
 **Dependencies Legend**:
 - "Task {M}" = internal dependency on another new task in this batch
@@ -601,6 +627,14 @@ annotation. Every other verdict (`duplicate-of-open #N`, `subset-of-open #N`,
 `superset-of-open #N`, `narrow-open #N`, `covered-by-closed (project_name, artifact path)`) names
 its target and is never auto-applied — the user decides, via "Revise" or "Cancel", before any
 task is created. See `.claude/context/patterns/backlog-reconciliation.md` for the full vocabulary.
+
+**Landing Target column** (Stage 4.7 `landing_target_cells[]`, one per task): `{kind}: {target}`
+means the task's own description already names a landing target in one of the four admissible
+kinds. `inferred: {candidate target}` means Stage 4.7 proposed a target the description did not
+state; accept it as written, correct it, or mark the task for declared abandonment via
+"Revise" before confirming. See
+`.claude/context/standards/task-creation-standard.md`'s Creation-Time Gate and Escape Hatch
+sections for the three admissible resolutions and the full definition.
 
 **Total Estimated Effort**: {sum} hours
 ```
