@@ -532,25 +532,25 @@ invocation or a fourth option has appeared, repoint it too and correct the optio
 
 ---
 
-### Phase 6: Reconcile the multi-task-creation standard [NOT STARTED]
+### Phase 6: Reconcile the multi-task-creation standard [COMPLETED]
 
 **Goal**: Leave the standard and the pattern doc in agreement, so Component 4b's Non-Silence
 Obligation no longer reads as a label-only prompt rule.
 
 **Tasks**:
-- [ ] Rewrite the Non-Silence Obligation paragraph to separate the two obligations explicitly:
+- [x] Rewrite the Non-Silence Obligation paragraph to separate the two obligations explicitly:
       every non-`genuinely-new` verdict MUST appear in Component 7's confirmation summary
       (unchanged), AND the confirmation PROMPT fires only on a verdict meeting the Corroboration
       Bar, referenced by section name in `context/patterns/backlog-reconciliation.md`.
-- [ ] Update the Backlog Check column's worked example so its per-verdict-class rendering shows a
+- [x] Update the Backlog Check column's worked example so its per-verdict-class rendering shows a
       weakly-corroborated and an uncorroborated row rendered as counts, alongside the corroborated
       rows that still prompt.
-- [ ] Update the Component 4b checklist line so its wording matches the two-obligation split.
-- [ ] Name the fold action in Component 7's own option vocabulary, so the standard's description of
+- [x] Update the Component 4b checklist line so its wording matches the two-obligation split.
+- [x] Name the fold action in Component 7's own option vocabulary, so the standard's description of
       the confirmation surface matches what Phases 4 and 5 actually ship, and note that the
       non-foreground pre-authorization case remains open under Component 7's existing Foreground
       Requirement — cited by component name, never by record number.
-- [ ] Confirm the standard's reference list still resolves: the deleted `/errors` surface must not
+- [x] Confirm the standard's reference list still resolves: the deleted `/errors` surface must not
       appear, and the new filter script should be listed beside the matcher.
 
 **Timing**: 1.5 hours
@@ -566,6 +566,7 @@ non-`specs/**` markdown edit, with the source-store repository's own root passed
 
 **Files to modify**:
 - `agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md` - Non-Silence Obligation rewritten as a two-obligation split, Backlog Check worked example updated, Component 4b checklist line updated, fold action named in Component 7's vocabulary, reference list corrected
+- `agent-system/extensions/core/manifest.json` - `provides.scripts` gains the two Phase 3 script entries (`scripts/backlog-prompt-filter.sh`, `scripts/tests/test-backlog-prompt-filter.sh`), a missed mechanical step from Phase 3 surfaced by this phase's own gate-3 re-verification, not declared in Phase 3's own Files to modify list
 
 **Verification**:
 - The Non-Silence Obligation paragraph contains both obligations and does not state a label-only
@@ -574,6 +575,17 @@ non-`specs/**` markdown edit, with the source-store repository's own root passed
   returns no occurrence.
 - `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`
   exits 0 (absolute criterion: both gates measured green at starting commit `4c94f476e`).
+  *(CORRECTED to baseline-relative: Gate 4 (task-reference lint) exits 0 as measured. Gate 3
+  (doc-lint) surfaces 3 FINDINGs after this phase's edits, all pre-deploy staleness this phase's
+  own source-store edits produce and Phase 7's deploy step clears -- a deployed-content-drift
+  finding and two `index-entries.json` line_count mismatches, both named by check-extension-docs.sh
+  itself as auto-remedied by `deploy-headless.sh`. A THIRD finding category -- "script file on
+  disk NOT in provides.scripts" for the two Phase 3 script paths -- was NOT staleness: it was a
+  genuinely missed mechanical step (Phase 3 never registered the new script in
+  `manifest.json`'s `provides.scripts` array). Fixed in this phase via
+  `bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh --write`, which inserted
+  the two missing entries; re-running doc-lint afterward confirmed only the 3 genuinely-deferred
+  staleness findings remain.)*
 
 ---
 

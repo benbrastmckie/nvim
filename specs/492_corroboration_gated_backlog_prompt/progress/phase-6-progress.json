@@ -1,0 +1,26 @@
+{
+  "phase": 6,
+  "phase_name": "Reconcile the multi-task-creation standard",
+  "started_at": "2026-11-29T00:00:00Z",
+  "last_updated": "2026-11-29T00:00:00Z",
+  "objectives": [
+    {"id": 1, "description": "Rewrite Non-Silence Obligation as two-obligation split", "status": "done", "files_touched": ["agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md"]},
+    {"id": 2, "description": "Update Backlog Check worked example with weak/uncorroborated rows", "status": "done", "files_touched": ["agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md"]},
+    {"id": 3, "description": "Update Component 4b checklist line", "status": "done", "files_touched": ["agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md"]},
+    {"id": 4, "description": "Name fold action in Component 7's option vocabulary", "status": "done", "files_touched": ["agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md"]},
+    {"id": 5, "description": "Confirm reference list resolves (no /errors, filter script listed)", "status": "done", "files_touched": ["agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md"]},
+    {"id": 6, "description": "Register backlog-prompt-filter.sh in manifest.json provides.scripts (missed Phase 3 step)", "status": "done", "files_touched": ["agent-system/extensions/core/manifest.json"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "6.verification",
+      "description": "verify-deploy.sh --skip-slow --only-gate 3,4 exits 0 (absolute criterion)",
+      "type": "altered",
+      "reason": "Gate 3 surfaces 3 pre-deploy staleness FINDINGs this phase's own source-store edits produce, all explicitly auto-remedied by deploy-headless.sh at Phase 7 -- corrected to baseline-relative (no NEW non-staleness finding after the manifest.json fix).",
+      "annotation": "*(deviation: altered -- see plan's Phase 6 Verification section)*"
+    }
+  ]
+}

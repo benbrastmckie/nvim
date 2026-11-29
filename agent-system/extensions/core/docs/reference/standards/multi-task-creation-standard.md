@@ -373,15 +373,29 @@ additionally refuses, at the one place every creation write is actually observed
 verdict or explicit override — so this component cannot be silently skipped by a surface that
 forgets to call it.
 
-**The Non-Silence Obligation (concrete)**: every verdict other than `genuinely-new`, and an
-`overlaps-open` edge handled exactly like 4a's own auto-added edges, MUST appear in Component 7's
-confirmation summary (see the **Backlog Check** column added to that component's Summary Table
-Format below) — no surface may suppress one. A closed-record match (`covered-by-closed`) is
-RENDERED, never auto-dropped: the proposal may still be genuinely new relative to what the
+**The Non-Silence Obligation is TWO separate obligations**, not one label-only prompt rule:
+
+1. **Every verdict other than `genuinely-new` MUST appear in Component 7's confirmation summary**
+   (see the **Backlog Check** column added to that component's Summary Table Format below) — no
+   surface may suppress one. This obligation is UNCHANGED and governs visibility, not the prompt
+   trigger: a weakly-corroborated or uncorroborated verdict still appears, collapsed to a compact
+   count rather than a full row (see the worked example below).
+2. **The confirmation PROMPT — the full-row treatment that drives an operator action — fires only
+   for a verdict meeting the Corroboration Bar**
+   (`.claude/context/patterns/backlog-reconciliation.md`'s "## The Corroboration Bar" section,
+   referenced by section name, never restated here): a Corroborated verdict, or an Uncorroborated
+   verdict promoted above `PROMPT_SEMANTIC_THRESHOLD`. An `overlaps-open` edge is still handled
+   exactly like 4a's own auto-added edges, annotated inline rather than driving a row of its own.
+
+A closed-record match (`covered-by-closed`) that meets the Corroboration Bar is RENDERED as a
+full row, never auto-dropped: the proposal may still be genuinely new relative to what the
 discharging artifact actually landed, and only a human can make that call. A closed match is
 cited by the record's `project_name` plus the discharging artifact's path — never a bare archived
 number, which vault operations renumber out from under any later reader (the same rule
-`.claude/rules/no-task-references-in-deliverables.md` states for deliverables generally).
+`.claude/rules/no-task-references-in-deliverables.md` states for deliverables generally). Every
+creation surface calls `scripts/backlog-prompt-filter.sh` (the Corroboration Bar's single shared
+implementation) over the matcher's own output to classify each verdict before rendering, rather
+than re-deriving this split inline.
 
 **Scope note**: this component governs CREATION time. It has no opinion on the admission-time
 scan scope `.claude/context/patterns/batch-orchestration-guardrails.md` already covers (a
@@ -471,25 +485,32 @@ Always show task summary and require explicit confirmation before creating tasks
 | 40 | Fix widget race | general | 1h | None | duplicate-of-open #272 — fold into existing record |
 | 41 | Narrow report parser | meta | 1h | None | subset-of-open #302 — narrow #302, order behind |
 | 42 | Add retry backoff | general | 1h | None | covered-by-closed (retry_backoff_race, specs/.../summaries/01-summary.md) — review before creating |
+| 43 | Reword a help string | meta | 0.5h | None | weakly corroborated: 1 (see audit output) |
+| 44 | Tune a log level | meta | 0.5h | None | uncorroborated: 3 (see audit output) |
 
-**Total Estimated Effort**: 6 hours
+**Total Estimated Effort**: 6.5 hours
 ```
 
 **Backlog Check column — worked example per verdict class** (per Component 4b; full vocabulary
 in `.claude/context/patterns/backlog-reconciliation.md`): `genuinely-new` needs no further
 annotation. `overlaps-open #N` is rendered exactly like a Component 4a auto-added edge, with the
 same `(auto: edge added)` suffix — the two mechanisms share one annotation convention since both
-add the same kind of edge for the same reason. Every OTHER verdict —
-`duplicate-of-open`/`subset-of-open`/`superset-of-open`/`narrow-open`/`covered-by-closed`/
-`scope-blind` — is rendered with its target record and the operator action from
+add the same kind of edge for the same reason. A FULL-ROW verdict —
+`duplicate-of-open`/`subset-of-open`/`superset-of-open`/`narrow-open`/`covered-by-closed` that
+meets the Corroboration Bar — is rendered with its target record and the operator action from
 `backlog-reconciliation.md`'s vocabulary table, and is NEVER auto-applied: the row is shown, and
-the user decides (via the existing Custom/Revise path) whether to proceed, fold, narrow, or drop
-the proposal. A `covered-by-closed` row names the discharging artifact's path, never a bare
-archived number (per Component 4b's Non-Silence Obligation). `scope-blind` rows may be rendered
-compactly (a count, e.g. "12 records: no file_scope declared — see audit output") rather than
-expanded one-per-row, since `scope-blind` is emitted unconditionally for every scope-absent
-corpus record and can otherwise dominate the table — collapsing its DISPLAY is a presentation
-choice, never a suppression of the underlying verdict data.
+the user decides (via the existing Custom/Revise path, or the new Fold option — see the
+Confirmation Pattern below) whether to proceed, fold, narrow, or drop the proposal. A
+`covered-by-closed` row names the discharging artifact's path, never a bare archived number (per
+Component 4b's Non-Silence Obligation).
+
+A verdict the Corroboration Bar classifies **weakly corroborated or uncorroborated** — a broader
+set than `scope-blind` alone, since `scope-blind` is only one of several ways a verdict can land
+below the prompt bar — is rendered COMPACTLY as a per-proposal count (e.g.
+"weakly corroborated: 1 (see audit output)", "uncorroborated: 3 (see audit output)") rather than
+expanded one-per-row (rows 43-44 above), since these verdicts can otherwise dominate the table —
+collapsing the DISPLAY is a presentation choice, never a suppression of the underlying verdict
+data, which is still fully present in the matcher's own raw output.
 
 **Auto-Derived Dependency Annotation**: Any dependency edge added automatically by Component 4a
 (file footprint overlap) MUST be annotated inline in the Dependencies cell with
@@ -512,11 +533,18 @@ full vocabulary this persists.
   "header": "Confirm",
   "options": [
     {"label": "Yes, create tasks", "description": "Create {N} tasks"},
+    {"label": "Fold into existing", "description": "Attach a Backlog Check finding to its matched record instead of creating that one task"},
     {"label": "Revise", "description": "Go back and adjust"},
     {"label": "Cancel", "description": "Exit without creating"}
   ]
 }
 ```
+Four options, at the option-count ceiling (`.claude/context/standards/interactive-selection.md`),
+not over it. "Fold into existing" is reachable only when at least one task carries a full-row
+Backlog Check finding; selecting it branches on that verdict's class per
+`.claude/context/patterns/backlog-reconciliation.md`'s "## Fold Into Existing" section (cited by
+section name, not restated here), for the task(s) carrying such a finding, while every other
+task in the batch proceeds to creation as planned.
 
 **Mandatory**: User MUST explicitly select "Yes, create tasks" before any tasks are created.
 
@@ -526,6 +554,14 @@ full vocabulary this persists.
 3. Agent creates tasks without any interactive prompts
 
 Reference implementation: `skill-meta` Stage 2.5 (Pre-Confirmation) + `meta-builder-agent` Stage 3D (Confirmed Task Creation).
+
+**Open question, not settled here**: the Fold option above requires a foreground operator to
+select it, same as every other Component 7 option — the Foreground Requirement governs it
+identically. What this standard does NOT settle is what Component 7 means inside a dispatch with
+no foreground operator present at all (an `/orchestrate` dispatch whose own description
+pre-authorizes task filing). That collision, and whatever resolution it settles on, belongs to
+the backlog-audit duplicate-predicate record that owns Component 7's non-foreground case — this
+standard is consistent with whatever it decides rather than pre-empting it here.
 
 ### Requesting a Proposal Packet, Not Filing, From an Autonomous Dispatch
 
@@ -610,8 +646,10 @@ For any command/skill/agent that creates multiple tasks:
 - [ ] **Discovery**: Clear criteria for identifying potential tasks
 - [ ] **Selection UI**: AskUserQuestion with multiSelect
 - [ ] **Backlog Reconciliation (4b)**: Run `scripts/audit-task-proposals.sh` over the proposed
-      set before confirmation; render every non-`genuinely-new` verdict in the Backlog Check
-      column; never suppress a `covered-by-closed` match
+      set before confirmation; route the result through `scripts/backlog-prompt-filter.sh` (the
+      Corroboration Bar's shared implementation); render every non-`genuinely-new` verdict in the
+      Backlog Check column (full row for a Corroborated/promoted-Uncorroborated verdict, a
+      compact count otherwise); never suppress a `covered-by-closed` match
 - [ ] **Confirmation**: Summary table (including the Backlog Check column) + explicit "Yes,
       create tasks" selection
 - [ ] **State Updates**: Update both state.json and TODO.md atomically
@@ -708,5 +746,8 @@ posture rather than being judged individually.
 - `.claude/scripts/audit-task-proposals.sh` - Component 4b's shared matcher, callable at
   creation time (single proposal) or proposal-render time (a set, no allocated task number
   required)
+- `.claude/scripts/backlog-prompt-filter.sh` - the Corroboration Bar's shared implementation;
+  classifies the matcher's output into Corroborated/weakly corroborated/uncorroborated before
+  any creation surface renders it
 - `.claude/rules/no-task-references-in-deliverables.md` - the durable-anchor citation rule
   Component 4b's `covered-by-closed` verdict follows (never a bare archived number)
