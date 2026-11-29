@@ -1,10 +1,111 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 12,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/725_slice_reviewer_selection/summaries/01_slice-reviewer-selection-summary.md",
+      "summary": "Implementation summary: reviewer selection added to /slice end-to-end, sourced live from the forge, recorded in the series document, degrading safely on any forge-CLI failure."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented all 6 phases adding reviewer selection to /slice: a new single-pick selection shape in interactive-selection.md, an optional reviewer field in slice-series.sh's schema, the STEP 6 candidate-assembly question and STEP 7 attach sub-step in slice.md, slice.md pinned in the option-rendering lint corpus, and a redeploy reconciling the coupled index. Phase 6 closed [COMPLETED WITH EXCLUSIONS] for the batch-wide, pre-existing gate-24 contention timeout; every other check is green."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/interactive-selection.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/slice-series.sh",
+    "agent-system/extensions/core/commands/slice.md",
+    "agent-system/extensions/core/scripts/lint/lint-option-rendering.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-option-rendering.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "GitLab's commits REST endpoint (projects/:id/repository/commits) carries only author_name/author_email, never a username/login field -- unlike GitHub's commits endpoint (repos/{owner}/{repo}/commits), which has author.login directly. A forge-agnostic feature that needs a commit author's forge login (e.g. to pass to a reviewer-attach call) must resolve the GitLab case by cross-matching author_email against a separately-fetched members/collaborators list's own public_email field, dropping any commit author whose email matches no member rather than guessing a username from a name.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/725_slice_reviewer_selection/summaries/01_slice-reviewer-selection-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["gitlab", "github", "commits-endpoint", "forge-agnostic", "api-asymmetry", "reviewer"]
+    },
+    {
+      "content": "glab api (unlike gh api) has no --jq flag -- pipe its JSON output through jq instead. It does support placeholder substitution from the current directory's git repo context (:id, :fullpath, :group, :namespace, :repo, :user, :username, :branch), mirroring gh api's literal {owner}/{repo} substitution. Separately, glab mr update --reviewer <login> REPLACES a merge request's existing reviewers unless the login is prefixed with '+' (e.g. --reviewer \"+<login>\") to add additively -- a footgun for any 'add a reviewer' feature that assumes GitHub's --add-reviewer semantics carry over.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/725_slice_reviewer_selection/summaries/01_slice-reviewer-selection-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["glab", "gh-api", "jq", "placeholders", "reviewer", "gitlab-cli"]
+    },
+    {
+      "content": "This repo's shell test suites resolve a tested script/command via common_test_resolve_subject's 'deploy-tree-first' mode, which deliberately prefers the deployed .claude/ copy over the agent-system/extensions source-store edit when both exist -- documented in .claude/scripts/lib/common.sh's own STALENESS GUARD comment as supporting the Inter-Cycle Redeploy Checkpoint. A green test run against a file whose source-store edit has not yet been redeployed does not confirm the test exercised the new content; it may be exercising the stale deployed copy. Confirm a source-store edit's correctness directly (lint/script invoked on the source-store path, or a grep for the new content in the deployed tree post-redeploy) rather than relying solely on a suite run before redeploy.",
+      "category": "PATTERN",
+      "source_artifact": "specs/725_slice_reviewer_selection/summaries/01_slice-reviewer-selection-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["deploy-tree-first", "common_test_resolve_subject", "staleness-guard", "source-store", "redeploy"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "GitLab commits REST endpoint",
+      "predicate": "carries",
+      "value": "only author_name/author_email fields, never a username/login -- unlike GitHub's commits endpoint which has author.login directly. Resolving a GitLab commit to a forge login requires a separate email cross-match against a members/collaborators list.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/commands/slice.md STEP 6 candidate-pool assembly"
+    },
+    {
+      "subject": "glab api CLI",
+      "predicate": "finding is",
+      "value": "has no --jq flag (pipe its JSON output through jq instead); supports :id/:fullpath/:group/:namespace/:repo/:user/:username/:branch placeholder substitution from the current git repo context, mirroring gh api's literal {owner}/{repo} substitution.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/commands/slice.md STEP 6 candidate-pool assembly"
+    },
+    {
+      "subject": "glab mr update --reviewer flag",
+      "predicate": "finding is",
+      "value": "a bare login replaces a merge request's existing reviewers rather than adding to them; prefixing the login with '+' (--reviewer \"+<login>\") makes the update additive, matching GitHub's --add-reviewer semantics.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/commands/slice.md STEP 7 reviewer-attach sub-step"
+    },
+    {
+      "subject": "gh api repos/{owner}/{repo}/collaborators",
+      "predicate": "finding is",
+      "value": "returns HTTP 403 when the invoking user lacks push access to the repository -- this is an authorization-scoped empty result, not a credential/auth failure, and a candidate-assembly pipeline should treat it as an empty source rather than a hard error.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/commands/slice.md STEP 6 candidate-pool assembly"
+    },
+    {
+      "subject": "This repo's common_test_resolve_subject deploy-tree-first mode",
+      "predicate": "decision is",
+      "value": "intentionally resolves the stale deployed .claude/ copy of a tested script/command over a not-yet-redeployed agent-system/extensions source-store edit -- documented in .claude/scripts/lib/common.sh's own STALENESS GUARD comment as deliberately supporting the Inter-Cycle Redeploy Checkpoint, not a defect. A green suite run pre-redeploy does not by itself confirm a source-store edit's correctness.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/lib/common.sh common_test_resolve_subject"
+    },
+    {
+      "subject": "agent-system/extensions/core/scripts/slice-series.sh's REPO_ROOT environment variable",
+      "predicate": "finding is",
+      "value": "overrides the script's default PROJECT_ROOT derivation (resolved two directory levels up from the script's own deployed location), enabling isolated empirical testing of check/build/defer/defer --clear subcommands against a throwaway fixture git repository without touching the real deployed repository.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/slice-series.sh PROJECT_ROOT resolution"
+    },
+    {
+      "subject": "AskUserQuestion tool schema",
+      "predicate": "constraint is",
+      "value": "already supplies its own free-entry 'Other' option automatically on every question; an authored option list must never add a redundant free-entry option of its own. This caps a single-pick-from-an-open-ended-candidate-set question at 3 ranked candidates plus 1 decline option within the real 4-option-per-question ceiling.",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/standards/interactive-selection.md Single-Pick From an Open-Ended Candidate Set"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795944774_c76c93",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }

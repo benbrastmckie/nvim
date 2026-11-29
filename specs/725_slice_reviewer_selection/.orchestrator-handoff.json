@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "dispatch_seq": 11,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 12,
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a 6-phase, ~5-hour plan for /slice reviewer selection, all edits in agent-system/extensions/core. Phase 1 documents a new single-pick-from-an-open-ended-set shape in interactive-selection.md (resolving the research report's flagged triage-gate mismatch); Phase 2 adds an optional reviewer field to slice-series.sh's schema header with no code change (its build/defer writes were confirmed to be per-field jq merges); Phases 3-4 build the candidate-union question at STEP 6's named extension point and the attach sub-step in STEP 7; Phase 5 pins slice.md in the option-rendering lint corpus; Phase 6 redeploys and reconciles the coupled index-entries line_count. Suite selection was run per phase for honest Tier Justifications and verification baselines were measured at starting commit 753f0ff4c; the plan passes validate-artifact.sh in both default and --strict mode with 0 warnings.",
+  "summary": "Implemented all 6 phases of the /slice reviewer-selection plan: a new single-pick-from-an-open-ended-set shape in interactive-selection.md; an optional reviewer field in slice-series.sh's schema header (comment-only); the once-per-invocation candidate-pool assembly and reviewer question at STEP 6's named extension point in slice.md; the reviewer-attach sub-step in STEP 7 with success/failure handling; slice.md pinned in lint-option-rendering.sh's default corpus; and a redeploy reconciling index-entries.json's line_count. All source-store edits landed before the final deploy-headless.sh run. Phase 6 closed [COMPLETED WITH EXCLUSIONS]: deploy-headless.sh's fast-gate check hit the batch-wide, pre-existing gate-24 (lint-dead-command-recommendations.sh) load-contention timeout named in advance by this cycle's cross-task note, confirmed unrelated to this task's 6 touched files. Scoped verify-touched.sh over all touched paths reported only the recorded baseline failure (test-issue-record.sh); test-slice-series.sh and test-lint-option-rendering.sh both green against the deployed content. Empirically verified the reviewer field survives check/build/defer/defer --clear in a throwaway fixture repo.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/725_slice_reviewer_selection/plans/01_slice-reviewer-selection.md",
-      "summary": "Six-phase plan for forge-sourced reviewer selection in /slice: a single-pick selection standard, a reviewer schema field, the STEP 6 question and STEP 7 attach, lint-corpus pinning, and redeploy."
+      "summary": "Six-phase plan for forge-sourced reviewer selection in /slice: a single-pick selection standard, a reviewer schema field, the STEP 6 question and STEP 7 attach, lint-corpus pinning, and redeploy. All 6 phases closed (5 COMPLETED, 1 COMPLETED WITH EXCLUSIONS)."
+    },
+    {
+      "type": "summary",
+      "path": "specs/725_slice_reviewer_selection/summaries/01_slice-reviewer-selection-summary.md",
+      "summary": "Implementation summary: reviewer selection added to /slice end-to-end, sourced live from the forge, recorded in the series document, degrading safely on any forge-CLI failure."
     }
   ]
 }
