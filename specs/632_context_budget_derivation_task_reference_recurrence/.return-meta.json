@@ -21,21 +21,39 @@
       "category": "PATTERN",
       "source_artifact": "specs/632_context_budget_derivation_task_reference_recurrence/summaries/01_context-budget-derivation-house-style-summary.md",
       "confidence": 0.75,
-      "suggested_keywords": ["house-style", "task-reference-lint", "derivation-ledger", "remediation-text", "durable-anchor"]
+      "suggested_keywords": [
+        "house-style",
+        "task-reference-lint",
+        "derivation-ledger",
+        "remediation-text",
+        "durable-anchor"
+      ]
     },
     {
       "content": "A test suite that computes an 'extensions root' by walking a fixed number of directory levels up from its own SCRIPT_DIR can pass cleanly when invoked from the source store (agent-system/extensions/core/scripts/tests/) but fail with a 'discovered total 0' symptom when the identical script is invoked from its deployed mirror (.claude/scripts/tests/), because the deployed tree's directory depth from scripts/tests/ to a plausible 'extensions root' does not match the source store's. This is a structural layout mismatch, not a suite-code regression tied to any particular edit -- confirm by re-running the identical suite from both locations before attributing the failure to recent changes.",
       "category": "INSIGHT",
       "source_artifact": "specs/632_context_budget_derivation_task_reference_recurrence/summaries/01_context-budget-derivation-house-style-summary.md",
       "confidence": 0.7,
-      "suggested_keywords": ["verify-touched", "deployed-vs-source", "test-discovery", "extensions-root", "run-all.sh"]
+      "suggested_keywords": [
+        "verify-touched",
+        "deployed-vs-source",
+        "test-discovery",
+        "extensions-root",
+        "run-all.sh"
+      ]
     },
     {
       "content": "verify-touched.sh invocations that map a single touched file to a large selector set (e.g. a 37-suite set for a one-script edit) routinely exceed the harness Bash tool's auto-background threshold (observed around 180s) even when an explicit larger `timeout` tool parameter is passed; piping such a long-running command through `tail` also loses all output if the process is later killed by an inner `timeout`, since `tail` buffers until EOF. Prefer `nohup cmd > logfile 2>&1 &` (no pipe) plus a `kill -0 \"$pid\"` polling loop across successive Bash calls, reading the logfile directly, rather than relying on a single foreground call with a pipe to capture a long-running local suite's output.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/632_context_budget_derivation_task_reference_recurrence/summaries/01_context-budget-derivation-house-style-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["bounded-build-waiter", "nohup", "kill-0", "verify-touched", "tail-buffering"]
+      "suggested_keywords": [
+        "bounded-build-waiter",
+        "nohup",
+        "kill-0",
+        "verify-touched",
+        "tail-buffering"
+      ]
     }
   ],
   "sapience_notes": [
@@ -84,7 +102,11 @@
     "session_id": "sess_1795966564_ccb8cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 3
   }

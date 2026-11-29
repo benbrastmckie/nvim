@@ -13,7 +13,7 @@ next_project_number: 745
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,630,631,632,640,663,665,671,679,686,689,706,717,718,727,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,630,631,640,663,665,671,679,686,689,706,717,718,727,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,590,594,605,609,664,719,728,731,742,743 | 383,390,399,410,431,453,509,511,530,539,542,556,563,570,577,586,593,706,718,730,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,595,674,720,729 | 439,472,533,539,552,594,664,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,577,595,720 | core-agent-system, neovim, orchestrator, ... |
@@ -140,7 +140,6 @@ next_project_number: 745
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
 630 [NOT STARTED] — Give test-deploy-propagation.sh and...
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
-632 [IMPLEMENTING] — Stop orchestrator-context-budget.json's derivation log from...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
 739 [NOT STARTED] — Stop a stale authored roadmap batch from pre-empting the...
 740 [NOT STARTED] — Give file\_scope widening a path with no status transition,...
@@ -3060,12 +3059,13 @@ TERRITORY CONTENTION: none. No open record in this repository declares
 
 ### 632. Stop orchestrator-context-budget.json's derivation log from re-breaking the task-reference lint on every ceiling move
 - **Effort**: small
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [632_context_budget_derivation_task_reference_recurrence/reports/01_context-budget-derivation-decision.md]
 - **Plan**: [632_context_budget_derivation_task_reference_recurrence/plans/01_context-budget-derivation-house-style.md]
+- **Summary**: [632_context_budget_derivation_task_reference_recurrence/summaries/01_context-budget-derivation-house-style-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh.
 
