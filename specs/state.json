@@ -24383,7 +24383,11 @@
           "description": "One open prompt, designed once: a visible body, a chosen subset, and a reviewer offered",
           "rationale": "733's ordering section names 724 and 725 as one territory on commands/slice.md and requires sequencing rather than concurrency; the measured unordered overlap is closed by the edges 733<-724 and 725<-733, so 733 establishes the combined prompt shape and 725 adopts it. 725 additionally waits on the shared option renderer."
         }
-      ]
+      ],
+      "review": {
+        "state": "prepared",
+        "updated": "2026-11-29"
+      }
     },
     {
       "id": "M11",
