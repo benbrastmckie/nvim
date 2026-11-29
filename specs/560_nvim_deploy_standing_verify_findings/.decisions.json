@@ -1,0 +1,10 @@
+[
+  {
+    "question": "Gate 24's standing red is not the three small fixes the task record described: it is a 30s timeout kill plus 98 violations across 29 files, 14 of them inside the lint's own file which the lint's own header deliberately records as an accepted permanent residual. Clear it fully, or formally accept it as a standing failure and restate the acceptance bar?",
+    "answer": "Clear it fully -- raise gate 24's timeout, speed up the lint, close the structural false-positive classes (including a self-scan exclusion the lint's header previously declined), and retire all 98 violations to zero, reaching RESULT=landed_verify_clean as the record demands.",
+    "cycle": 1,
+    "timestamp": "2026-11-29T15:55:40Z",
+    "description_fingerprint": "8e79bcda5f8e7742ef291a6fa390a172026ed1a250d14ac874533fd97fd81922",
+    "obligation": "deploy-headless.sh reaches RESULT=landed_verify_clean from /home/benjamin/.config/nvim with gate 24 completing inside its declared timeout and reporting zero violations -- not skipped, not excluded by cost-class filtering, and not absorbed into known-failures.txt."
+  }
+]

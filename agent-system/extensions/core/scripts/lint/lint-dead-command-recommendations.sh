@@ -736,7 +736,7 @@ classify_cmd_flag() {
 classify_line() {
     local text="$1"
     local norm
-    norm="$(printf '%s' "$text" | tr -d '`*_')"
+    norm="${text//[\`\*_]/}"
 
     local cmd="" flag=""
     if [[ "$norm" =~ Next:[[:space:]]*(Run[[:space:]]+)?/([A-Za-z][A-Za-z0-9_-]*)([[:space:]]+(--[A-Za-z][A-Za-z0-9-]*))? ]]; then

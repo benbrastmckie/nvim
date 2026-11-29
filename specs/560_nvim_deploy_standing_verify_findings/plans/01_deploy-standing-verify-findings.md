@@ -1,7 +1,7 @@
 # Implementation Plan: Clear the Standing verify-deploy Findings
 
 - **Task**: 560 - nvim deploy standing verify findings
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 10.5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research phase ran; premise re-derived live at plan time -- see Overview)
@@ -169,33 +169,33 @@ remains measurable afterward.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Make Gate 24 Finish Inside Its Declared Timeout [NOT STARTED]
+### Phase 1: Make Gate 24 Finish Inside Its Declared Timeout [COMPLETED]
 
 **Goal**: gate 24 reports a violation count instead of being killed, with the verdict provably
 unchanged by the performance work.
 
 **Tasks**:
-- [ ] Re-measure the lint's wall clock at the current HEAD and record `loadavg` alongside it:
+- [x] Re-measure the lint's wall clock at the current HEAD and record `loadavg` alongside it:
       `/usr/bin/env time -f 'ELAPSED_S=%e' bash -c "REPO_ROOT=\$PWD bash agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh --quiet"`.
       Confirm the plan-time figure (35.37 s at load 4.11) still holds in direction; if the runtime
       is now comfortably under 30 s, record that and skip the optimization, going straight to the
-      `timeout_s` raise.
-- [ ] Replace `classify_line`'s normalization command substitution with the bash-native
+      `timeout_s` raise. *(completed: 32.23s at loadavg 4.76 -- direction confirmed, still over 30s)*
+- [x] Replace `classify_line`'s normalization command substitution with the bash-native
       parameter expansion named in D2. Do not touch either regex, either layer's shape, or any
-      exclusion.
-- [ ] Re-measure. Record the before/after runtime pair and the `loadavg` for each in the task's
-      own `issues.jsonl` as a `win` (or an `issue` if the saving is negligible).
-- [ ] If the post-change runtime still exceeds 30 s, look for the next fork-per-line in the same
+      exclusion. *(completed)*
+- [x] Re-measure. Record the before/after runtime pair and the `loadavg` for each in the task's
+      own `issues.jsonl` as a `win` (or an `issue` if the saving is negligible). *(completed: win recorded -- 32.23s@4.76 -> 18.87-26.84s@4.39-6.63, 98/29 violations unchanged)*
+- [x] If the post-change runtime still exceeds 30 s, look for the next fork-per-line in the same
       scan loop (`classify_widened_spans` and `classify_line` are each invoked through `$(...)`
       at `lint-dead-command-recommendations.sh:866` and `:874`) and record what was tried. Do NOT
-      proceed to the `cost_class` reclassification rejected in D1.
-- [ ] Raise gate 24's `timeout_s` in `gate-registry.data` from `30` to a value with genuine
+      proceed to the `cost_class` reclassification rejected in D1. *(completed: not needed -- post-change runtime stayed under 30s in all three measurements)*
+- [x] Raise gate 24's `timeout_s` in `gate-registry.data` from `30` to a value with genuine
       headroom over the measured runtime on a LOADED host, taking gate 22's `170` for a
       comparable full-corpus lint as the precedent. Leave `cost_class` at `free` unless the
       measured runtime makes `moderate` the truthful label, in which case set `moderate`; never
-      `slow` (D1).
-- [ ] Verify the registry row is still well-formed:
-      `bash agent-system/extensions/core/scripts/lint/lint-gate-registry.sh`.
+      `slow` (D1). *(completed: timeout_s 30->90, cost_class free->moderate per D1 -- 18.87-26.84s average is honestly >2000ms)*
+- [x] Verify the registry row is still well-formed:
+      `bash agent-system/extensions/core/scripts/lint/lint-gate-registry.sh`. *(completed: 7 passed, 0 failed)*
 
 **Timing**: 1.5 hours
 
