@@ -33,7 +33,7 @@ next_project_number: 746
   └─ 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
     └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
   └─ 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
-456 [RESEARCHED] — Exempt private npm/Cargo manifests from /tag's version gate
+456 [PLANNED] — Exempt private npm/Cargo manifests from /tag's version gate
 475 [NOT STARTED] — Close the audit-evidence gate internal --argjson hole: a...
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
@@ -6850,11 +6850,12 @@ specs/reviews/review-2026-11-02.md in ~/Projects/BimodalLogic, High Priority Iss
 ---
 
 ### 456. Exempt private npm/Cargo manifests from /tag's version gate
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [456_tag_version_gate_unpassable_for_private_manifest/reports/01_version_gate_private_manifest.md]
+- **Plan**: [456_tag_version_gate_unpassable_for_private_manifest/plans/01_version_gate_private_manifest.md]
 
 **Description**: /tag's version-consistency gate is unpassable when a manifest version intentionally does not track release tags
 

@@ -1,33 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1795991349_8bc7f2_456",
-  "task_number": 456,
-  "dispatch_seq": 1,
-  "findings_count": 6,
-  "next_steps": "Run /orchestrate 456 to create implementation plan",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/456_tag_version_gate_unpassable_for_private_manifest/reports/01_version_gate_private_manifest.md",
-      "summary": "Confirms the private/publish=false manifest gap by direct reproduction, verifies the pyproject dynamic-version and Cargo workspace-version branches are already correct, audits all 14 core-extension SKILL.md files for the bare-$0 hazard (found only at skill-tag/SKILL.md:345), and supplies a verified grep+sed replacement plus a .tagversionignore opt-out recommendation."
+      "type": "plan",
+      "path": "specs/456_tag_version_gate_unpassable_for_private_manifest/plans/01_version_gate_private_manifest.md",
+      "summary": "6-phase sequential plan closing /tag's unpassable version-consistency gate (private/publish=false exclusion plus a .tagversionignore opt-out) and the Step 3.6 bare-$0 changelog-extraction hazard."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1795991349_8bc7f2_456",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 4.5,
+    "dependency_waves": [[1], [2], [3], [4], [5], [6]]
+  },
   "memory_candidates": [
     {
-      "content": "A skill-embedded bash snippet whose own markdown-level invocation-argument convention uses bare $*/$1 tokens (e.g. skill-tag/SKILL.md's \"$*\" == *\"--minor\"* idiom) can collide with an embedded sub-language's identically-shaped token, such as awk's $0 (whole input record). When the skill body is loaded/interpreted with real invocation arguments, a bare $0 occurring for any unrelated reason gets corrupted the same way a real argument placeholder would. An awk `{line=$0}` rewrite does NOT fix this -- it still contains the literal $0 substring. The safe fix is to eliminate the token entirely, e.g. replace an awk range-extraction idiom with grep -n (for line numbers) + sed -n '<start>,<end>p' (for extraction), which can be made byte-identical to the original awk output including the no-trailing-heading edge case.",
+      "content": "validate-artifact.sh's Tier Justification measurement check treats the literal token __FULL_SWEEP__ appearing anywhere in a phase's **Tier Justification**: line as a SENTINEL CLAIM, not as prose. Writing a negative mention ('resolves to 28 real suites with no __FULL_SWEEP__ sentinel') therefore triggers an 'unmeasured/false sentinel claim' warning, because the checker compares the claim against whether the selector's entire output IS the sentinel. The fix is to state the suite-list claim positively and never name the token in a justification line unless the selector's whole output actually is the sentinel. A negative or explanatory mention elsewhere in the plan (Decisions, prose) does not trip the check -- only the per-phase justification line is scanned.",
       "category": "PATTERN",
-      "source_artifact": "specs/456_tag_version_gate_unpassable_for_private_manifest/reports/01_version_gate_private_manifest.md",
+      "source_artifact": "specs/456_tag_version_gate_unpassable_for_private_manifest/plans/01_version_gate_private_manifest.md",
       "confidence": 0.85,
-      "suggested_keywords": ["skill-embedded-bash", "bare-dollar-zero", "awk-interpolation-hazard", "argument-substitution", "skill-authoring"]
-    },
-    {
-      "content": "npm's `private: true` and Cargo's `publish = false` are the two idioms that mark a manifest's declared version field as inert (never consumed by a publish step). A version-consistency gate comparing a manifest's declared version against a release tag must special-case these (treat as \"no declared version\", same signal as PEP 621 `dynamic = [\"version\"]` or Cargo `version.workspace = true` already yield) -- otherwise the gate can never pass in any repo using deploy-marker tags (e.g. Cloudflare Pages/Astro sites) rather than publish-tracking tags. Cargo's `publish` key can also be an array (restricted-registry publish, still published) -- only the literal boolean `false` means unpublishable; an array must NOT be treated the same way.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/456_tag_version_gate_unpassable_for_private_manifest/reports/01_version_gate_private_manifest.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["npm-private", "cargo-publish-false", "version-consistency-gate", "semantic-versioning", "manifest-exclusion"]
+      "suggested_keywords": ["validate-artifact", "tier-justification", "full-sweep", "sentinel-claim", "plan-authoring", "suite-selection"]
     }
-  ]
+  ],
+  "next_steps": "Run /orchestrate 456 to execute the plan",
+  "dispatch_seq": 2
 }
