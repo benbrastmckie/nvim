@@ -38,21 +38,38 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/491_fix_backlog_audit_semantic_scorer/summaries/01_fix-pass2-semantic-scorer-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["jq-testing", "threshold-forcing", "suppressed-output", "verdict-emission", "probe-technique"]
+      "suggested_keywords": [
+        "jq-testing",
+        "threshold-forcing",
+        "suppressed-output",
+        "verdict-emission",
+        "probe-technique"
+      ]
     },
     {
       "content": "A plan's own Risks & Mitigations decision note explicitly requiring a 'red proof' demonstration (running fixed test inputs through a pre-fix code blob materialized via git show) to stay a ONE-TIME, out-of-band step -- never wired into the permanent hermetic test suite, which must not depend on git history -- is easy to violate by accident during implementation (embedding the git-show materialization directly into the test file as a permanent per-run assertion). Re-read the plan's Risks & Mitigations section specifically before closing any phase that adds a 'prove it was broken' style test, and remove any git-dependent setup from the permanent suite if found.",
       "category": "PATTERN",
       "source_artifact": "specs/491_fix_backlog_audit_semantic_scorer/summaries/01_fix-pass2-semantic-scorer-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["red-proof", "hermetic-suite", "git-history-dependency", "plan-constraint", "test-isolation"]
+      "suggested_keywords": [
+        "red-proof",
+        "hermetic-suite",
+        "git-history-dependency",
+        "plan-constraint",
+        "test-isolation"
+      ]
     },
     {
       "content": "A script that must run from an agent-system source-store tree (rather than the deployed .claude/scripts/ mirror) typically needs an explicit REPO_ROOT=$(pwd) override on invocation, because its own relative path resolution (e.g. deploy-root-guard.sh, or a hardcoded '../..' repo-root derivation) assumes the deployed-tree layout by default and resolves to a bogus root otherwise. generate-context-line-counts.sh and audit-task-proposals.sh both use this same REPO_ROOT-bypass convention (also used by check-extension-docs.sh).",
       "category": "CONFIG",
       "source_artifact": "specs/491_fix_backlog_audit_semantic_scorer/summaries/01_fix-pass2-semantic-scorer-summary.md",
       "confidence": 0.75,
-      "suggested_keywords": ["repo-root-override", "source-store-invocation", "deploy-root-guard", "script-invocation-mode"]
+      "suggested_keywords": [
+        "repo-root-override",
+        "source-store-invocation",
+        "deploy-root-guard",
+        "script-invocation-mode"
+      ]
     }
   ],
   "sapience_notes": [
@@ -109,7 +126,11 @@
     "session_id": "sess_1795944774_c76c93",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   },

@@ -13,8 +13,8 @@ next_project_number: 745
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,479,491,498,502,506,508,509,510,511,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,480,481,492,513,523,533,540,544,546,552,583,588,590,594,605,609,630,664,719,728,731,742,743 | 383,390,399,410,431,453,479,491,509,511,530,539,542,556,563,570,577,586,593,629,706,718,730,741 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,479,498,502,506,508,509,510,511,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,580,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,472,474,480,481,492,513,523,533,540,544,546,552,583,588,590,594,605,609,630,664,719,728,731,742,743 | 383,390,399,410,431,453,479,509,511,530,539,542,556,563,570,577,586,593,629,706,718,730,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,581,595,674,720,729 | 439,472,492,533,539,552,580,594,664,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,725,735 | 454,501,518,561,577,581,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722,727 | 524,641,721,725 | core-agent-system, neovim, agent-system |
@@ -41,8 +41,6 @@ next_project_number: 745
     └─ 581 [NOT STARTED] — Extract one shared AskUserQuestion option renderer and adopt...
       └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request
         └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
-491 [IMPLEMENTING] — Fix the Pass-2 semantic scorer whose normalization inflates...
-  └─ 492 [NOT STARTED] — Make backlog-audit corroboration computable and gate the... (see above)
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
@@ -8931,12 +8929,13 @@ the two are serialized rather than run concurrently.
 
 ### 491. Fix the Pass-2 semantic scorer whose normalization inflates against verbose corpus records
 - **Effort**: small
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 328
 - **Research**: [491_fix_backlog_audit_semantic_scorer/reports/01_fix-pass2-semantic-scorer.md]
 - **Plan**: [491_fix_backlog_audit_semantic_scorer/plans/01_fix-pass2-semantic-scorer.md]
+- **Summary**: [491_fix_backlog_audit_semantic_scorer/summaries/01_fix-pass2-semantic-scorer-summary.md]
 
 **Description**: Fix the Pass-2 semantic scorer in audit-task-proposals.sh, whose normalization inflates scores against verbose corpus records and so fires duplicate-of-open on proposals that share only house boilerplate.
 

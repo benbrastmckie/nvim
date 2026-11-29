@@ -8362,7 +8362,7 @@
     {
       "project_number": 491,
       "project_name": "fix_backlog_audit_semantic_scorer",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Fix the Pass-2 semantic scorer whose normalization inflates against verbose corpus records",
       "description": "Fix the Pass-2 semantic scorer in audit-task-proposals.sh, whose normalization inflates scores against verbose corpus records and so fires duplicate-of-open on proposals that share only house boilerplate.\n\nTHE DEFECT, VERIFIED (2026-11-05, measured with the script's own tokenizer):\n`token_overlap_score($ta; $tb)` (scripts/audit-task-proposals.sh, in JQ_PROGRAM_BODY) computes `$inter / ([$la, $lb] | min)` -- the overlap coefficient normalized by the SMALLER token set. Because corpus records in this repo carry long, structured descriptions, the smaller side is almost always the incoming proposal, so the score becomes \"what fraction of MY tokens appear anywhere in that record\". A verbose record therefore matches nearly every proposal.\n\nMeasured on one real pair (proposal \"make generate-task-order.sh read active_goal\" vs record 390 migrate_mis_sited_agent_system_tasks):\n  proposal unique tokens: 195\n  record unique tokens:   933\n  shared tokens:          110\n  score as implemented (/ min):  0.564  -- clears SEMANTIC_THRESHOLD 0.4, emits duplicate-of-open\n  Jaccard (/ union):             0.108  -- far below 0.4\nThe 110 shared tokens are house style, not subject matter: agent-system, extensions, core, scripts, state, json, specs, write, and similar. The two tasks have no subject overlap and no shared file_scope.\n\nOBSERVED BLAST RADIUS: that proposal drew 56 non-genuinely-new, non-scope-blind verdicts, every one with `shared_paths: null` and `mechanical_class: \"none\"` (i.e. zero mechanical corroboration). Top semantic matches included consent_gated_git_push (0.63) and guard_latex_builds_against_vimtex_watcher (0.574), neither related to a Goal-line reader. The proposal was in fact genuinely new.\n\nCONSTRAINT FROM THE EXISTING DESIGN: the SEMANTIC_THRESHOLD comment block states the constant is deliberately lenient per the False-Negative Posture in context/patterns/backlog-reconciliation.md, and that it must be tuned \"ONLY after re-measuring both error costs, never to quiet down a noisy run\". This task must therefore change the METRIC and re-measure, not merely lower the constant. The recall-biased posture itself is sound and should be preserved: a missed near-duplicate is the expensive error.\n\n--- REQUIRED OUTCOMES ---\n\n1. Replace or correct the normalization so score no longer depends on corpus-record verbosity. Evaluate at least Jaccard (intersection over union) and proposal-side normalization, and state why the chosen metric is right. The asymmetry, not the constant, is the defect.\n\n2. Reduce boilerplate inflation. The current stopword list covers English function words but none of this repo's structural vocabulary. Consider document-frequency weighting across the corpus, or stripping structural scaffolding (section banners such as the REQUIRED OUTCOMES header, path fragments, fenced blocks) before tokenizing. Do not hand-extend the stopword list with repo nouns as the whole fix -- that does not generalize to other deploys.\n\n3. Re-measure SEMANTIC_THRESHOLD against the new metric and record both error costs, per the existing comment block's own instruction. Update the comment block and the False-Negative Posture section of context/patterns/backlog-reconciliation.md (section at :104) so the stated rationale matches the implemented metric.\n\n4. Regression coverage in scripts/tests/test-audit-task-proposals.sh: a proposal paired with a long, unrelated corpus record that shares only structural vocabulary must NOT clear the threshold. Build the fixture from the measured pair above so the test fails against the current scorer.\n\n5. Preserve the mechanically-corroborated path exactly. Verdicts backed by a real file-footprint class (exact/subset/superset/overlap) must keep firing regardless of semantic score; only Pass-2-only verdicts are in scope for this change.\n\nOUT OF SCOPE (deliberately, decided at creation):\n\n1. The consumer-side confirm contract -- the label-only verdict filter in commands/task.md, commands/review.md and commands/errors.md, which prompts on any non-genuinely-new verdict regardless of corroboration. Now filed as its own task (492), which depends on THIS task and carries a precondition to re-measure against the corrected scorer before implementing. If the scorer fix here drops verdict volume enough that the prompt stops misfiring, that task shrinks to a documentation change.\n\n2. The size of the audit_verdict blob persisted into state.json -- one task entry added roughly 970 lines / 97 verdict rows under the current scorer. Still unfiled on purpose: it is downstream of this fix, so measure the post-fix blob before deciding what is worth persisting, and file it then if it still warrants a task.\n\nSOURCE STORE: all edits land in agent-system/extensions/core/ in this repo, never in a deployed .claude/** tree -- see rules/source-store-deploy-boundary.md.",
@@ -8372,6 +8372,7 @@
         328
       ],
       "file_scope": [
+        ".claude-extensions.json",
         "__WHOLE_TREE__",
         "agent-system/extensions/core/context/patterns/backlog-reconciliation.md",
         "agent-system/extensions/core/index-entries.json",
@@ -8379,7 +8380,7 @@
         "agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh"
       ],
       "created": "2026-11-05T19:27:06Z",
-      "last_updated": "2026-11-29T09:55:15Z",
+      "last_updated": "2026-11-29T10:30:37Z",
       "artifacts": [
         {
           "path": "specs/491_fix_backlog_audit_semantic_scorer/reports/01_fix-pass2-semantic-scorer.md",
@@ -8390,6 +8391,11 @@
           "path": "specs/491_fix_backlog_audit_semantic_scorer/plans/01_fix-pass2-semantic-scorer.md",
           "type": "plan",
           "summary": "Four-phase plan: IDF-weighted Jaccard metric replacement, two regression fixtures, both rationale surfaces corrected, deploy."
+        },
+        {
+          "path": "specs/491_fix_backlog_audit_semantic_scorer/summaries/01_fix-pass2-semantic-scorer-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all four phases: metric fix, regression fixtures, rationale updates, and redeploy."
         }
       ],
       "audit_verdict": {
@@ -8468,7 +8474,8 @@
         "degradations_count": 41
       },
       "session_id": "sess_1795944774_c76c93",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Fixed the Pass-2 semantic scorer's normalization asymmetry by replacing it with corpus-derived IDF-weighted Jaccard, added Fixtures F and G to lock the regression, updated both rationale surfaces, and redeployed the source store -- all four phases complete with the scoped suite green (24 passed, 0 failed) against both the source and the freshly redeployed tree."
     },
     {
       "project_number": 492,

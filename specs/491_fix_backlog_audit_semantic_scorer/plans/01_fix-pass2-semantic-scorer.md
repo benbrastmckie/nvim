@@ -1,7 +1,7 @@
 # Implementation Plan: Task #491
 
 - **Task**: 491 - Fix the Pass-2 semantic scorer in audit-task-proposals.sh
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.5 hours
 - **Dependencies**: None (task 492 depends on this task; out of scope here)
 - **Research Inputs**: specs/491_fix_backlog_audit_semantic_scorer/reports/01_fix-pass2-semantic-scorer.md
