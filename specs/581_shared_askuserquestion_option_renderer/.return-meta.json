@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "dispatch_seq": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/581_shared_askuserquestion_option_renderer/reports/01_shared-option-renderer-research.md",
+      "summary": "Confirms the threshold-model precondition (task 580) is complete, re-verifies all five render-format defects, settles severity/location/truncation/description canonical shapes, recommends a jq-module helper plus a documented-convention/lint pairing for the three markdown-only sites, and shows both dispatch non-goals (tasks 492 and 484) are already completed and non-blocking."
+    }
+  ],
+  "next_steps": "Run /orchestrate 581 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1795944774_c76c93_581",
+    "agent_type": "general-research-agent",
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "memory_candidates": [
+    {
+      "content": "The installed jq (1.8.2 in this environment) supports import/include/-L module loading for a locally-authored .jq file (verified: `jq -n -L <dir> 'import \"name\" as alias; ... alias::fn'` and the `include` form both work). This repository's existing shared-logic precedent (common.sh, task-classification-lib.sh, etc.) is exclusively sourced bash function libraries -- no prior .jq module exists -- so a jq module is a viable but previously-undocumented pattern for sharing jq-filter logic across multiple bash+jq scripts without reimplementing it in each script's own inline jq pipeline.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/581_shared_askuserquestion_option_renderer/reports/01_shared-option-renderer-research.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["jq", "module", "import", "include", "-L", "shared-library"]
+    },
+    {
+      "content": "A dispatch's non-goal naming an 'open record' as the reason to defer/sequence a change should be re-derived against live specs/state.json before trusting it, even when the dispatch text is only 2-3 weeks old: two non-goals in this task's dispatch both referenced records that had since completed (one, task 492, had already landed on the exact files in question, resolving the overlap; the other, task 484, turned out on inspection to never have touched the file the dispatch claimed it edited at all -- a same-wording-different-concept confusion between two unrelated uses of the term 'scope excursion' in this codebase). Task-number cross-references in prose are also vulnerable to vault-operation renumbering, so a stale reference may not even resolve to the same task going forward.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/581_shared_askuserquestion_option_renderer/reports/01_shared-option-renderer-research.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["dispatch-premise", "non-goal", "re-derivation", "scope-excursion", "stale-reference"]
+    }
+  ],
+  "landing_target": {
+    "resolved": true,
+    "kind": "source-store-paths",
+    "target": "agent-system/extensions/core/scripts/lib/ (new option-render.jq), agent-system/extensions/core/context/standards/interactive-selection.md (appended convention section), agent-system/extensions/core/scripts/tier-selection.sh, agent-system/extensions/core/skills/skill-fix-it/SKILL.md, agent-system/extensions/core/context/workflows/meta-interview.md, agent-system/extensions/core/skills/skill-spawn/SKILL.md",
+    "obstruction": null
+  }
+}

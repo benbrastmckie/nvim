@@ -16281,7 +16281,7 @@
     {
       "project_number": 581,
       "project_name": "shared_askuserquestion_option_renderer",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "topic": "core-agent-system",
       "priority": "high",
@@ -16432,7 +16432,17 @@
           "semantic": true
         },
         "degradations_count": 41
-      }
+      },
+      "last_updated": "2026-11-29T12:34:41Z",
+      "session_id": "sess_1795944774_c76c93",
+      "artifacts": [
+        {
+          "path": "specs/581_shared_askuserquestion_option_renderer/reports/01_shared-option-renderer-research.md",
+          "type": "report",
+          "summary": "Confirms the threshold-model precondition (task 580) is complete, re-verifies all five render-format defects, settles severity/location/truncation/description canonical shapes, recommends a jq-module helper plus a documented-convention/lint pairing for the three markdown-only sites, and shows both dispatch non-goals (tasks 492 and 484) are already completed and non-blocking."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 583,
