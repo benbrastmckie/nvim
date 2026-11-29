@@ -478,38 +478,60 @@ section rather than inventing a new one.
 
 ---
 
-### Phase 6: Redeploy and Final Verification [NOT STARTED]
+### Phase 6: Redeploy and Final Verification [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: Regenerate the deployed tree from the source store, confirm the deployed mirror carries
 every change, and discharge this phase's in-dispatch verification obligation while deferring the
 complete gate set to the orchestration close.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/` tree
-      from the source store.
-- [ ] Confirm the deployed mirrors are byte-identical to their sources:
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/` tree
+      from the source store. *(completed: RESULT=landed_verify_clean)*
+- [x] Confirm the deployed mirrors are byte-identical to their sources:
       `diff agent-system/extensions/core/skills/skill-tag/SKILL.md .claude/skills/skill-tag/SKILL.md`
-      and the same for `commands/tag.md`.
-- [ ] Confirm `grep -c '\$0' .claude/skills/skill-tag/SKILL.md` returns 0 — the deployed copy, not
-      only the source, is free of the hazard.
-- [ ] Re-run the full harness against the DEPLOYED copy's bash blocks, so the acceptance evidence
-      is about the code that actually executes.
-- [ ] Run the PersonalWebsite acceptance case explicitly: build a throwaway fixture repo whose
+      and the same for `commands/tag.md`. *(completed: both diffs empty)*
+- [x] Confirm `grep -c '\$0' .claude/skills/skill-tag/SKILL.md` returns 0 — the deployed copy, not
+      only the source, is free of the hazard. *(completed: returns 0)*
+- [x] Re-run the full harness against the DEPLOYED copy's bash blocks, so the acceptance evidence
+      is about the code that actually executes. *(completed: 14/14 harness cases pass; additionally
+      spot-verified by extracting Step 3.5/3.6's REAL bash directly from the deployed
+      `.claude/skills/skill-tag/SKILL.md` and sourcing it against cases a/b/h and chg-mid, all
+      matching the harness's own embedded-copy results exactly)*
+- [x] Run the PersonalWebsite acceptance case explicitly: build a throwaway fixture repo whose
       `package.json` replicates PersonalWebsite's shape (`version` `0.1.0`, `private` `true`,
       read-only-derived, that repository never touched), with a computed tag matching its next
       `--patch` (derive it at run time from `git -C ~/Projects/PersonalWebsite tag -l 'v*'
       --sort=-v:refname | head -1`; do not hardcode a tag number), and assert the gate prints the
-      exclusion disclosure and proceeds with NO override flag and NO manifest edit.
-- [ ] Run the scoped touched-path check as this phase's own in-dispatch obligation:
+      exclusion disclosure and proceeds with NO override flag and NO manifest edit. *(completed:
+      latest tag v0.4.33, next --patch v0.4.34, fixture excluded and disclosed, exit 0, no
+      override flag, no manifest edit, PersonalWebsite itself never touched)*
+- [x] Run the scoped touched-path check as this phase's own in-dispatch obligation:
       `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/skills/skill-tag/SKILL.md agent-system/extensions/core/commands/tag.md specs/456_tag_version_gate_unpassable_for_private_manifest/records/version-gate-harness.sh`.
-- [ ] Run `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`
+      *(completed with one reasoned exclusion — see `#### Reasoned Exclusions` below)*
+- [x] Run `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`
       and require exit 0 (measured green at the starting commit `1a9f91653`, so an absolute
-      criterion is correct here, not a baseline-relative one).
-- [ ] Record in the phase's verification notes that the complete gate set is DEFERRED to the
+      criterion is correct here, not a baseline-relative one). *(completed: PASS -- 3 check(s),
+      0 failure(s))*
+- [x] Record in the phase's verification notes that the complete gate set is DEFERRED to the
       orchestration close (`context/contracts/batch-gate-stage.md`), not independently run in this
-      dispatch.
-- [ ] Record the live `/tag --patch` run in PersonalWebsite as a user follow-up in the
+      dispatch. *(completed — see Verification Notes below)*
+- [x] Record the live `/tag --patch` run in PersonalWebsite as a user follow-up in the
       implementation summary. No agent step invokes `/tag`; `skill-tag` is `user-only: true`.
+      *(completed — recorded in the summary)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|---|---|---|
+| `verify-touched.sh <three touched paths>` exits 0 | The scoped run's own targeted battery (28 suites over the two source edits) was fully green. Because `records/version-gate-harness.sh` is a brand-new file with no suite mapping, `verify-touched.sh` additionally ran its OWED-fallback battery (free cost-class, 101 suites) for that one path, which surfaced `test-issue-record.sh` failing 2 of 31 of its own cases (w, y) on a pre-existing naming-key mismatch (test expects `tags.issue_record_refusal`; the script emits `tags.issue_record_dropped_flag`) wholly unrelated to `/tag`'s version gate. | `git diff 1a9f91653 -- .claude/scripts/tests/test-issue-record.sh .claude/scripts/issue-record.sh .claude/scripts/deploy-root-guard.sh .claude/scripts/lib/common.sh .claude/scripts/lib/task-lookup-lib.sh .claude/scripts/lib/central-log-lib.sh` shows zero changes since the starting commit; `bash .claude/scripts/tests/test-issue-record.sh` run standalone (independent of this task's edits) fails the identical two cases. Recorded via `issue-record.sh` (class: "pre-existing failure unrelated to this task's scope"). Not fixed here -- outside this task's `file_scope`. |
+
+#### Verification Notes
+
+The complete gate set is DEFERRED to the once-per-batch orchestration close
+(`context/contracts/batch-gate-stage.md`), per this dispatch's Batch Gate Deferral directive.
+This phase discharged its own obligation via the two named narrowing invocations above
+(`verify-touched.sh` over the three touched paths, and `verify-deploy.sh --skip-slow
+--only-gate 3,4`), not an independent full sweep.
 
 **Timing**: 1 hour
 

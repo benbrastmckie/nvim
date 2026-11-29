@@ -279,6 +279,81 @@ scripts/orchestrate-suggest-next-batch.sh, scripts/orchestrate-conclusion-roadma
 
 Global task 665 (previous_work_section_in_generated_roadmap) touches the generated roadmap's output but concerns displacing a Previous-work record.
 
+=== SECOND MEASURED DEFECT, 2026-11-29: THE AUTHORING HALF RENDERS UNRUNNABLE COMMANDS ===
+
+Observed live in the sapience-app repository. `/orchestrate 125` was run exactly as that store's
+generated specs/ROADMAP.md directed it, in its C1 batch 2 block, and could never have been
+admitted: task 125's dependencies[] names 154, which is not_started and sits in a DIFFERENT
+milestone (O1). scripts/orchestrate-cycle-plan.sh's eligibility pass (around line 1724)
+classifies an unfinished OUT-OF-BATCH predecessor as one that can never become eligible during
+that run, so the rendered invocation is structurally guaranteed to be refused. The user then
+added further dependency edges, which cannot help -- more edges never make a task eligible.
+
+SCOPE, counted the same day in that store: `orchestrate-suggest-next-batch.sh --next-batch`
+reported "Authored roadmap batch N: skipped (every member not ready)" for ELEVEN consecutive
+authored batches before reaching one it could render, and that one rendered a single task.
+`lint/lint-roadmap-batch-proposals.sh` reported 487 findings across 49 batches in the same store
+-- the ~230-across-40 figure recorded above has roughly doubled, so the advisory lint is tracking
+a worsening condition nobody reads.
+
+THREE CAUSES, EACH DISTINCT FROM THE CONCLUSION-STAGE SHORT-CIRCUIT ALREADY RECORDED ABOVE:
+
+(1) agents/roadmap-agent.md's "Deciding Batches" section states no readiness rule, no
+dependency-closure rule, and no MAX_TASKS awareness. Its one piece of composition guidance --
+group by "a shared theme, a shared blocking relationship, a shared extension -- not an arbitrary
+bucket of the next N ready tasks" -- actively pushes toward small thematic batches, and nothing
+anywhere tells the agent that a batch holding no ready member renders a command that cannot run.
+
+(2) A batch is confined by schema to exactly one milestone ("every batch sits under exactly one
+milestone"), but dependency closure is a property of the whole open graph. A batch whose
+predecessors live in another milestone is therefore UNREPRESENTABLE as a runnable batch.
+Measured instances: 125 (milestone C1) behind 154 (O1); 136 and 134 (both P2) behind 154 (O1);
+and on the ready side, 135 (R1) and 137 (O1) were the only two ready tasks in the whole
+repository and could not be placed in one batch at all.
+
+(3) scripts/roadmap-integration.sh already computes a per-member readiness token (its precedence
+chain HOLD > IN FLIGHT > BLOCKED > PARTIAL > EXT-BLOCKED > blocked:N > ready, around line 170)
+and then emits `/orchestrate <open ids>` unconditionally (around line 255), with no path that
+suppresses or restates the command for a batch holding no ready member.
+
+=== WHAT THIS ADDS TO THE DECISIONS ABOVE ===
+
+Decision 2 (ownership of the roadmap-authoring half) must now settle three concrete questions,
+not only the ownership line:
+
+(a) Which batch-composition properties roadmap-agent must satisfy, and whether each is authored
+and checked or mechanically derived: dependency-closed (every member's predecessors terminal or
+in-batch), at least one ready member, and at most MAX_TASKS members.
+
+(b) How a cross-milestone dispatch order is expressed, given cause (2). Decide between two
+shapes rather than assuming one: EITHER a new generated section in the roadmap file carrying one
+ordered dispatch queue computed over the whole open graph (milestones stay reviewable units and
+the queue states the real run order), OR a schema relaxation letting a batch draw members from
+more than one milestone. The first leaves the milestone/batch schema untouched and is the
+cheaper hypothesis; it is not thereby the correct one.
+
+(c) What the renderer does with a batch that has no dispatchable invocation: suppress the
+`/orchestrate` line, or render it beside an explicit statement of the out-of-batch predecessor
+blocking it. Silence and an unrunnable command are both defects; this picks the replacement.
+
+=== A SEPARATE SMALL DEFECT, FIX HERE OR SPLIT OUT DELIBERATELY ===
+
+scripts/orchestrate-batch-admit.sh reads only DIRECT dependencies[] edges when deciding whether
+a file_scope collision is already ordered, so two transitively-ordered tasks still defer on a
+shared path. Two measured instances in that store, both cleared by hand with a redundant direct
+edge: 139 (deps [138], and 138 deps [137]) collided with 137 at `tools/checks/chk_prose.py`; 150
+(deps [149], and 149 deps [148]) collided with 148 at `Dockerfile`. Each pair admitted
+immediately once the direct edge was added. Decide whether the predicate should close over the
+dependency graph, or whether the redundant direct edge is the intended authoring burden.
+
+=== ADDITIONAL SURFACES ===
+
+scripts/roadmap-integration.sh (the renderer's unconditional command emission),
+agents/roadmap-agent.md's "Deciding Batches" section, context/formats/roadmap-entry-template.md
+(the batch entry shape, should a closure or readiness field be introduced),
+lint/lint-roadmap-batch-proposals.sh (its disposition under Decision 3 above, now at 487
+findings), and scripts/orchestrate-batch-admit.sh (the transitive-edge question).
+
 ---
 
 ### 735. Distinguish a transient blocker from a permanent one instead of length-counting both
