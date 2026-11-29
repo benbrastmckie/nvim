@@ -285,8 +285,7 @@ this Stage-N skeleton.
 ## Parallel Invocation
 
 `/orchestrate` invokes multiple agents in a single message for multi-task dispatch (its
-Stage MT loop; the former per-command `/research`/`/plan`/`/implement` multi-task dispatch has
-been retired along with those commands):
+Stage MT loop; the former, now-retired per-command `/research`/`/plan`/`/implement` multi-task dispatch has been removed along with those commands):
 
 ```
 /orchestrate 7, 22, 24 --research

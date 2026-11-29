@@ -28,16 +28,17 @@ This pattern enables:
 ## Command File Anatomy
 
 **Note on the worked example below:** it illustrates the general command-file-with-workflow
-pattern using `/plan` as a stand-in. `/plan`, `/research` and `/implement` are not themselves
-runnable commands today — those lifecycle phases are dispatched internally by `/orchestrate` —
-but the commands that remain standalone (`/revise`, `/review`, `/task`, `/todo`, and others)
-follow this same anatomy.
+pattern using `/example` as a generic stand-in command name -- a plan-shaped file-anatomy
+illustration, never a specific command recommendation. The lifecycle phases this worked example's
+shape was originally modeled on are dispatched internally by `/orchestrate` today, not through a
+standalone command; the commands that remain standalone (`/revise`, `/review`, `/task`, `/todo`,
+and others) follow this same anatomy.
 
 ### Complete Structure
 
 ```markdown
 ---
-command: plan
+command: example
 description: Create implementation plan for a task
 version: 1.0
 arguments:
@@ -53,7 +54,7 @@ delegation_depth: 1
 max_delegation_depth: 3
 ---
 
-# Command: /plan
+# Command: /example
 
 **Purpose**: Create implementation plan for a task  
 **Layer**: 2 (Command File - Argument Parsing Agent)  
@@ -84,7 +85,7 @@ max_delegation_depth: 3
   <step_4>
     Validate task is ready for planning:
     - Status should typically be "researched" (per the permissive transition model in
-      state-management.md, any non-terminal status may in fact run /plan; "researched" is the
+      state-management.md, any non-terminal status may in fact run /example; "researched" is the
       normal case this validation targets). See context/schemas/state-schema.json's
       definitions.taskStatus / scripts/lib/status-vocabulary.sh for the closed enum -- this
       section previously cited two placeholder values that are not members of any of this
@@ -165,7 +166,7 @@ max_delegation_depth: 3
 
 <error_handling>
   <argument_errors>
-    - Missing task_number → "Usage: /plan <task_number> [research_report]"
+    - Missing task_number → "Usage: /example <task_number> [research_report]"
     - Invalid task_number → "Task number must be a positive integer"
     - Task not found → "Task {task_number} not found in state.json"
     - Task not ready → "Task {task_number} status is {status}, expected researched"

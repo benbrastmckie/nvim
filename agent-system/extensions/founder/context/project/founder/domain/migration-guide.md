@@ -20,9 +20,9 @@
 
 | v2.0 Pattern | v3.0 Equivalent |
 |--------------|-----------------|
-| `/market "fintech"` -> task created -> /research asks questions | `/market "fintech"` -> questions asked -> task created with data |
+| `/market "fintech"` -> task created -> /research (retired) asks questions | `/market "fintech"` -> questions asked -> task created with data |
 | No task_type field | task_type: "market", "analyze", "strategy", "legal", or "project" |
-| `/research` uses language routing | the research phase uses task_type routing when available |
+| `/research` (retired) uses language routing | the research phase uses task_type routing when available |
 | forcing_data gathered during research | forcing_data gathered at command invocation (STAGE 0) |
 
 ## Migration from v1.0

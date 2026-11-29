@@ -214,7 +214,9 @@ Users can override the model at invocation time using model flags (`--haiku`, `-
 
 ### Runtime Override Flags
 
-Users can override the agent's default model at invocation time using flags on `/research`, `/plan`, and `/implement` commands. There are two independent flag dimensions:
+Users can override the agent's default model at invocation time using flags on `/orchestrate`
+(the sole lifecycle driver today -- the retired, standalone per-phase commands these flags
+originally targeted no longer exist). There are two independent flag dimensions:
 
 **Effort flags** (how deeply the model reasons):
 
@@ -238,13 +240,13 @@ If multiple flags of the same dimension are provided, the last one wins. These f
 
 **Examples**:
 ```
-/research 42 --opus        # Force Opus (same as default for research/plan/implement commands)
-/research 42 --sonnet      # Use Sonnet on research sub-agent (overrides default Sonnet for general-research-agent)
-/research 42 --haiku       # Use Haiku for speed
-/research 42 --fable       # Use Fable model (claude-fable-5)
-/implement 42 --hard       # Deep reasoning at high effort (model per command frontmatter; --opus to force Opus)
-/implement 42 --fast       # Light reasoning with default model
-/plan 42 --fast --sonnet   # Light reasoning with Sonnet (overrides Opus command, uses Sonnet for planner sub-agent)
+/orchestrate 42 --opus         # Force Opus for every phase this cycle dispatches
+/orchestrate 42 --sonnet       # Use Sonnet on the research sub-agent (overrides default Sonnet for general-research-agent)
+/orchestrate 42 --haiku        # Use Haiku for speed
+/orchestrate 42 --fable        # Use Fable model (claude-fable-5)
+/orchestrate 42 --implement --hard   # Deep reasoning at high effort for the implement phase (model per command frontmatter; --opus to force Opus)
+/orchestrate 42 --implement --fast   # Light reasoning with default model for the implement phase
+/orchestrate 42 --plan --fast --sonnet   # Light reasoning with Sonnet for the plan phase (overrides Opus command, uses Sonnet for planner sub-agent)
 ```
 
 ### Examples

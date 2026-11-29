@@ -347,25 +347,25 @@ the lint and records it; the residue figure, not this estimate, is what Phase 4 
 
 ---
 
-### Phase 4: Retire the Retired-Lifecycle Residue by Prose Edit [NOT STARTED]
+### Phase 4: Retire the Retired-Lifecycle Residue by Prose Edit [COMPLETED]
 
 **Goal**: zero remaining violations in the nine files that carry class (b).
 
 **Tasks**:
-- [ ] Re-run the lint and take the current violation set for these nine files as this phase's
-      working list -- NOT the plan-time figure of 58, which Phase 3 has already reduced.
-- [ ] For each remaining site, apply the Phase 2 ledger's verdict: repoint onto `/orchestrate`
+- [x] Re-run the lint and take the current violation set for these nine files as this phase's
+      working list -- NOT the plan-time figure of 58, which Phase 3 has already reduced. *(completed: 54 remaining, not 58)*
+- [x] For each remaining site, apply the Phase 2 ledger's verdict: repoint onto `/orchestrate`
       where a live lifecycle driver is what the sentence means, or rewrite the sentence so the
-      retired name is named as history rather than recommended as an action.
-- [ ] Where a line documents a flag on a retired command
+      retired name is named as history rather than recommended as an action. *(completed: all nine files, see Files to modify notes below)*
+- [x] Where a line documents a flag on a retired command
       (`agent-frontmatter-standard.md:241-247`'s `/research 42 --opus` block is the measured
       instance), rewrite the example onto the command that actually accepts the flag. Never invent
       a flag on `/orchestrate` to make an example parse -- the lint's own fix guidance is explicit
       that a command existing but rejecting a named flag is fixed by naming the command that
-      accepts it.
-- [ ] Re-read each file immediately before editing it: two sibling tasks are dispatched this same
+      accepts it. *(completed: rewritten onto /orchestrate 42 [--phase-flag] --model-flag, which CLAUDE.md confirms accepts exactly these flags)*
+- [x] Re-read each file immediately before editing it: two sibling tasks are dispatched this same
       cycle on this shared working tree (per the dispatch's territory block), and neither declares
-      a path in this phase's set.
+      a path in this phase's set. *(completed: no collision observed)*
 
 **Timing**: 1.5 hours
 
@@ -387,7 +387,7 @@ and the exclusion is added here rather than deferred -- Phase 3 is already close
 - `agent-system/extensions/core/docs/architecture/handoff-schema.md` - retire the `"research"`/`"plan"`/`"implement"` skill-name glosses and the standalone-invocation mentions
 - `agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md` - retire the bare `/implement` invocation mentions
 - `agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md` - rewrite the flag-override example block onto a command that accepts the flags
-- `agent-system/extensions/core/scripts/validate-context-budgets.sh` - retire the `/research`/`/plan`/`/implement` route labels in comments and degraded-route strings
+- `agent-system/extensions/core/scripts/validate-context-budgets.sh` - retire the `/research`/`/plan`/`/implement` route labels in comments and degraded-route strings *(completed: renamed the three never-matching route-table STRING LITERALS to research-phase/plan-phase/implement-phase -- confirmed via direct jq query that 0 live index.json entries ever reference the old keys, so no control-flow changed; test-double-loading-check.sh 16/16 pass unchanged)*
 - `agent-system/extensions/founder/context/project/founder/domain/migration-guide.md` - retire the `/research` mentions in the migration comparison table
 
 **Verification**:

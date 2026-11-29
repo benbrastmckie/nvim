@@ -349,7 +349,8 @@ commands in their `load_when.commands` arrays. These files should only be discov
 their domain-specific agents, task types, and domain-specific commands.
 
 **Generic commands (must NOT appear in project/* entries)**:
-`/plan`, `/implement`, `/research`, `/task`, `/revise`, `/review`, `/todo`, `/spawn`
+`/orchestrate`, `/task`, `/revise`, `/review`, `/todo`, `/spawn` -- `/orchestrate` is the sole
+multi-task-capable, generic lifecycle driver today, superseding the retired `/plan`/`/research`/`/implement` per-command route this check originally guarded against.
 
 **Domain-specific commands (OK in project/* entries)**:
 `/market`, `/analyze`, `/strategy`, `/legal`, `/project`, `/sheet`, `/convert`, `/table`,
@@ -360,17 +361,17 @@ their domain-specific agents, task types, and domain-specific commands.
 jq '[.entries[] | select(
   (.path | test("^project/")) and
   any(.load_when.commands[]?;
-    . == "/plan" or . == "/implement" or . == "/research" or
+    . == "/orchestrate" or
     . == "/task" or . == "/revise" or . == "/review" or
-    . == "/errors" or . == "/todo" or . == "/spawn")
+    . == "/todo" or . == "/spawn")
 )] | length' .claude/context/index.json
 # Should return 0
 ```
 
-**Rationale**: Generic commands like `/plan` and `/implement` match ALL tasks regardless of
-language. If domain files include these commands, they get loaded for every planning or
-implementation operation across all domains, wasting context budget and polluting unrelated
-workflows.
+**Rationale**: a generic, multi-task-capable command like `/orchestrate` matches ALL tasks
+regardless of language. If domain files include it (or the other non-domain-specific commands
+above) in `load_when.commands`, they get loaded for every orchestration cycle across all
+domains, wasting context budget and polluting unrelated workflows.
 
 ### Check for Orphaned Entries
 

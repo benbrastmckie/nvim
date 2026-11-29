@@ -275,9 +275,13 @@ echo ""
 # re-derived from deployed artifacts on every run -- never an allowlist file and never a frozen
 # count in a comment.
 #
-# Six commands route to exactly one agent apiece and are derivable live from deployed artifacts
-# (never a hardcoded literal agent name):
-#   /research, /plan, /implement  <- manifest.json's routing_agents.{research,plan,implement}
+# Six route labels resolve to exactly one agent apiece and are derivable live from deployed
+# artifacts (never a hardcoded literal agent name). The research/plan/implement phase labels
+# below are retained as internal table keys even though the three standalone commands they once
+# matched are retired and no live `load_when.commands` entry can reference them any more (the
+# phases themselves still route through manifest.json's routing_agents.{research,plan,implement}
+# key, and `/orchestrate` dispatches each one internally):
+#   research-phase, plan-phase, implement-phase  <- manifest.json's routing_agents.{research,plan,implement}
 #   /meta, /spawn, /revise        <- the sole `subagent_type:` line in skill-meta's,
 #                                     skill-spawn's, and skill-reviser's SKILL.md
 # `/orchestrate` can never make an entry redundant: its reach is the union of the research,
@@ -327,9 +331,9 @@ dlc_spawn_route="$(_dlc_subagent_type "$SPAWN_SKILL_FILE")"
 dlc_revise_route="$(_dlc_subagent_type "$REVISE_SKILL_FILE")"
 
 dlc_degraded=()
-[[ -z "$dlc_research_route" ]] && dlc_degraded+=("/research")
-[[ -z "$dlc_plan_route" ]] && dlc_degraded+=("/plan")
-[[ -z "$dlc_implement_route" ]] && dlc_degraded+=("/implement")
+[[ -z "$dlc_research_route" ]] && dlc_degraded+=("research-phase")
+[[ -z "$dlc_plan_route" ]] && dlc_degraded+=("plan-phase")
+[[ -z "$dlc_implement_route" ]] && dlc_degraded+=("implement-phase")
 [[ -z "$dlc_meta_route" ]] && dlc_degraded+=("/meta")
 [[ -z "$dlc_spawn_route" ]] && dlc_degraded+=("/spawn")
 [[ -z "$dlc_revise_route" ]] && dlc_degraded+=("/revise")
@@ -350,9 +354,9 @@ dlc_route_table=$(jq -n \
   --arg meta "$dlc_meta_route" --arg spawn "$dlc_spawn_route" --arg revise "$dlc_revise_route" \
   '
   {}
-  + (if $research == "" then {} else {"/research": ($research | split("\n"))} end)
-  + (if $plan == "" then {} else {"/plan": ($plan | split("\n"))} end)
-  + (if $implement == "" then {} else {"/implement": ($implement | split("\n"))} end)
+  + (if $research == "" then {} else {"research-phase": ($research | split("\n"))} end)
+  + (if $plan == "" then {} else {"plan-phase": ($plan | split("\n"))} end)
+  + (if $implement == "" then {} else {"implement-phase": ($implement | split("\n"))} end)
   + (if $meta == "" then {} else {"/meta": [$meta]} end)
   + (if $spawn == "" then {} else {"/spawn": [$spawn]} end)
   + (if $revise == "" then {} else {"/revise": [$revise]} end)

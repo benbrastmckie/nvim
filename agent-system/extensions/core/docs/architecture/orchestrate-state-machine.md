@@ -1121,8 +1121,8 @@ One commit per task per phase transition, issued inside `orchestrate-cycle-postf
 (step 5.5) — never a combined end-of-batch commit. MT mode used to fire exactly one commit at the
 very end of a combined batch step, folding every task's diff and index rows into a single,
 unrevertable commit; that batch commit is retired, and each task's own change is committed
-the moment its own phase transition lands, at the same granularity a solo `/implement` run
-produces. All commits route through the shared `git-commit-scoped.sh` helper, preserving
+the moment its own phase transition lands, at the same granularity a single implement-phase
+dispatch produces. All commits route through the shared `git-commit-scoped.sh` helper, preserving
 path-scoped staging, the `specs/.commit-lock/` commit mutex, and automatic ephemeral-runtime-file
 exclusion — see `context/standards/git-staging-scope.md`'s "Multi-Task Application" subsection for
 the full per-task scope contract. This section is the source of truth for MT commit granularity.
@@ -1628,7 +1628,7 @@ implement-phase dispatch of the batch, but only the one dispatch whose phase is 
 `full`-tiered phase actually narrows its in-dispatch obligation to a scoped tier, deferring the
 complete gate set's discharge to this stage.
 
-**Single-task and bare-`/implement` invariance, stated once here for the authoritative Move 4/5
+**Single-task and bare-`--implement`-flag invariance, stated once here for the authoritative Move 4/5
 boundary reference**: Mechanism A's gate (`.task_numbers | length > 1`) means a single-task
 `/orchestrate N` invocation never emits the deferral directive, so that task's own final phase
 keeps running the complete gate set inline, byte-for-byte unchanged from before this design

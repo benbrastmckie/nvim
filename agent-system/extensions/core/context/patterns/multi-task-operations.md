@@ -283,8 +283,7 @@ subsection for the full comparison against `/orchestrate`'s narrowing.
 
 ## 6. Parallel Skill Dispatch
 
-**Superseded note**: this section describes the original per-command (`/research`/`/plan`/
-`/implement`) dispatch shape from when this pattern was authored. Those commands, and the
+**Superseded note**: this section describes the original per-command (`/research`/`/plan`/`/implement`) dispatch shape from when this pattern was authored. Those commands, and the
 research/plan/implement skill layer they dispatched to, have since been deleted; `/orchestrate`
 is now the sole multi-task-capable entry point, and its own Stage MT loop dispatches agents
 directly via the Agent tool (resolved through `command-route-agent.sh`), not via Skill tool
@@ -556,11 +555,11 @@ Each workflow command is updated to apply this pattern. This section summarizes 
 deleted; `/orchestrate` is the sole surviving multi-task-capable entry point. Table retained for
 the pattern's original per-command design intent.
 
-| Command | Status Validation | Skill Invoked | Action Verb |
+| Command (retired) | Status Validation | Skill Invoked | Action Verb |
 |---------|------------------|---------------|-------------|
-| `/research` | not_started, researched | general-research-agent (or extension research skill) | "complete research" |
-| `/plan` | researched | planner-agent (or extension plan skill) | "create implementation plan" |
-| `/implement` | planned, implementing | general-implementation-agent (or extension implement skill) | "complete implementation" |
+| `/research` (retired) | not_started, researched | general-research-agent (or extension research skill) | "complete research" |
+| `/plan` (retired) | researched | planner-agent (or extension plan skill) | "create implementation plan" |
+| `/implement` (retired) | planned, implementing | general-implementation-agent (or extension implement skill) | "complete implementation" |
 
 ### Batch Dispatch Architecture
 

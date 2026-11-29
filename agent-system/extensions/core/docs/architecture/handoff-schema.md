@@ -183,10 +183,12 @@ Completion-Claim Verification Gate section for why this matters.
 
 ### `phase` (optional, informational)
 Which lifecycle phase just completed. Not required by the schema — informational only.
-- `"research"`: `/research` skill completed
-- `"plan"`: `/plan` skill completed
-- `"implement"`: `/implement` skill completed (full or partial)
-- `"revise"`: `/revise` skill completed
+- `"research"`: the research phase completed (dispatched via `/orchestrate`; the standalone
+  `/research` command was retired)
+- `"plan"`: the plan phase completed (dispatched via `/orchestrate`; the standalone `/plan` command was retired)
+- `"implement"`: the implement phase completed, full or partial (dispatched via `/orchestrate`;
+  the standalone `/implement` command was retired)
+- `"revise"`: `/revise` skill completed (still a live, standalone command)
 
 **Not an identity mechanism.** This four-value lifecycle enum cannot discriminate one plan
 phase's dispatch from another's — it names which *kind* of skill ran, not which cycle. Do not
@@ -605,8 +607,8 @@ postflight contract — this part is unconditional. `.orchestrator-handoff.json`
 by plan and implement whenever the delegation context carries `orchestrator_mode: true` (i.e. the
 dispatch came from `/orchestrate`, in any effort mode); research never writes it, in any mode or
 dispatch source. So: research always has exactly one channel; plan and implement have one channel
-under a standalone `/plan`/`/implement` invocation (no `orchestrator_mode`) and two channels under
-`/orchestrate` (both files).
+under a standalone, non-`orchestrator_mode` dispatch (no `/orchestrate` involved) and two
+channels under `/orchestrate` (both files).
 
 **Divergence note (correcting an earlier, false "one channel per mode" framing of this same
 decision)**: an earlier version of this section stated that hard-mode implement writes only
@@ -740,9 +742,10 @@ if [ "$orchestrator_mode" = "true" ]; then
 fi
 ```
 
-When NOT in orchestrator mode (normal `/research`, `/plan`, `/implement` invocation), no skill
-writes this file — only `.return-meta.json`. The file's presence signals an `/orchestrate`
-dispatch to plan or implement specifically (any effort mode), not a hard-mode-only signal.
+When NOT in orchestrator mode (a standalone, non-`orchestrator_mode` research/plan/implement
+dispatch with no `/orchestrate` involved), no skill writes this file — only `.return-meta.json`.
+The file's presence signals an `/orchestrate` dispatch to plan or implement specifically (any
+effort mode), not a hard-mode-only signal.
 
 ### File Path
 
