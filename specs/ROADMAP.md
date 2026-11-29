@@ -4,22 +4,30 @@
 - Two things come first: the cut -- making `/slice` partition a mature work branch into reviewable, milestone-shaped requests -- and work that deletes a surface the system no longer needs. A net deletion counts as progress.
 - `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
 - Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
+- Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one.
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
 | [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | active | 14/14 | prepared |
 | [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 5/5 | prepared |
-| [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 1/2 | none |
-| [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 3/10 | none |
+| [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 1/3 | none |
+| [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 2/8 | none |
+| [M15: A cycle that cannot start, or is paid for and returns nothing](#milestone-m15) | planned | 0/7 | none |
+| [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | planned | 0/10 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 7/15 | none |
-| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 12/23 | none |
+| [M16: A gate or validator that refuses conforming work](#milestone-m16) | planned | 0/6 | none |
+| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 12/25 | none |
 | [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 2/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 7/22 | none |
-| [M14: Repo-specific Lean standards tooling moves into the shared extensions](#milestone-m14) | planned | 1/3 | none |
+| [M14: Repo-specific Lean standards tooling moves into the shared extensions](#milestone-m14) | planned | 1/4 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 5/8 | none |
-| [M1: Current work](#milestone-m1) | active | 22/60 | none |
+| [M18: What the system says about its own backlog is true](#milestone-m18) | planned | 0/6 | none |
+| [M19: The extension loader trusts its project root](#milestone-m19) | planned | 0/3 | none |
+| [M20: Literature retrieval reports what actually happened](#milestone-m20) | planned | 0/3 | none |
+| [M21: The books extension gets a reconciliation surface](#milestone-m21) | planned | 0/2 | none |
+| [M22: The standards documents conform to the rules they state](#milestone-m22) | planned | 0/3 | none |
 | [M3: Batch worktree isolation off a per-batch branch](#milestone-m3) | planned | - | none |
 
 See also: [Rules, conventions and repo context](#roadmap-context)
@@ -70,13 +78,20 @@ Close what the first real slice series had to do by hand: a correct base and dri
 
 Move /slice, /please and /tag out of the core extension on a boundary research determines surface by surface, so core keeps only the git machinery every task's own postflight commit depends on.
 
-- **Progress**: planned -- 1/2 batches, 1/2 tasks done -- The granted-push tracking fix lands first in a file this extraction moves; the extraction is research-first behind the /slice records.
+- **Progress**: planned -- 1/3 batches, 1/3 tasks done -- 456 and 732 land in surfaces the extraction moves; 727 is ready now that all five of its predecessors have closed.
 - **Review**: none
 - **Gate**: Every candidate and every core-side git surface carries a move-or-stay verdict with its reason; no core file imports, sources or hard-paths an extension file; the push prohibition still applies with the extension unloaded; and deploy plus a full phase-transition commit are clean both with the extension loaded and without it.
 
 **Batch 1** (done) -- Set upstream tracking on a granted push, in the wrapper this extraction then moves
 
-**Batch 2** -- Extract the git surfaces on a researched boundary, with the unload test as the acceptance bar
+**Batch 2** -- Make /tag's version gate passable for a private manifest, in a surface this extraction moves
+
+```
+/orchestrate 456
+456 ready           Exempt private npm/Cargo manifests from /tag's version gate
+```
+
+**Batch 3** -- Extract the git surfaces on a researched boundary, with the unload test as the acceptance bar
 
 ```
 /orchestrate 727
@@ -88,7 +103,7 @@ Move /slice, /please and /tag out of the core extension on a boundary research d
 
 Remove the surfaces the operator has ruled out and the residue the system leaves behind: the memory extension and its command, references to commands that do not exist, untracked litter, and content sitting in the wrong store.
 
-- **Progress**: active -- 0/4 batches, 3/10 tasks done -- Nothing dispatched yet; two members already carry artifacts, and the sweep that finds the references is the ready head.
+- **Progress**: active -- 0/3 batches, 2/8 tasks done -- The sweep that finds the references is the ready head; the dead-command lint landed and its subsumed claimant was abandoned.
 - **Review**: none
 - **Gate**: The memory extension and /distill are gone with every surviving citation repointed; no source-store file names a command or sub-mode that does not exist, and a lint refuses the class; every residue class has a disposition /refresh can sweep; and no repo-specific content remains in the shared store.
 
@@ -104,26 +119,89 @@ Remove the surfaces the operator has ruled out and the residue the system leaves
 
 ```
 /orchestrate 338, 664
-664 blocked:586     Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test...
 338 ready           Classify every task-support file as tracked or ignored   <- re-read the ignored-specs scaffolding result before re-sweeping this enumeration; no edge
+664 ready           Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test...   <- 586 is whole-tree and shares claude-refresh.sh; serialize, never co-admit -- the operator declined the edge
 618 done            Determine what leaves files in the working tree and give every residue class ...
 ```
 
-**Batch 3** -- The dead-command-recommendation lint, both claimants: builtin exemption and the /ide reds (1/2 done)
-
-```
-/orchestrate 590
-590 blocked:706     Resolve the /ide dead-command-recommendation findings
-512 done            Exempt built-in commands from the dead-command-recommendation lint
-```
-
-**Batch 4** -- Get what does not belong out of the shared store: leaked domain files, then the mis-sited records
+**Batch 3** -- Get what does not belong out of the shared store: leaked domain files, then the mis-sited records
 
 ```
 /orchestrate 390, 481, 457
 481 blocked:390     Rule on and migrate the 32-record mis-sited agent-system task delta accumulat...
 390 ready           Migrate seven mis-sited agent-system tasks out of BimodalLogic and retire one...
 457 ready           Repo-specific content has leaked into the shared agent-system source store
+```
+
+<a id="milestone-m15"></a>
+## M15: A cycle that cannot start, or is paid for and returns nothing
+
+Close the measured ways an /orchestrate cycle spends budget and records no work: a task that cannot be created at all, a completion refused as stale, an under-decomposed plan admitted, and a dispatch hung or stranded with its siblings blocked behind it.
+
+- **Progress**: planned -- 0/4 batches, 0/7 tasks done -- 475 and 741 are the ready heads; 742 and 743 sit behind 741, and 740 lands the widening path alongside it.
+- **Review**: none
+- **Gate**: A verdict of any size writes through the single state writer; a dispatch's own redeploy no longer invalidates its completion; an under-decomposed plan is flagged before dispatch; a hung or lead-stopped dispatch is classified and stops blocking its siblings through file scope; file_scope widens with no status transition; and the watchdog reports at its outer bound instead of exiting silently.
+
+**Batch 1** -- Task creation dies on a large audit verdict: spill it like every other caller value
+
+```
+/orchestrate 475
+475 ready           Close the audit-evidence gate internal --argjson hole: a large verdict dies w...
+```
+
+**Batch 2** -- Two cycles paid for nothing: a completion refused as stale, and an oversized plan admitted
+
+```
+/orchestrate 688, 689
+688 blocked:501     dispatch_redeploy_clears_staleness_verdict
+689 ready           oversized_plan_phase_count_advisory
+```
+
+**Batch 3** -- A live batch's own stalls: the in-flight overlap, and widening scope with no transition
+
+```
+/orchestrate 741, 740
+740 ready           Give file_scope widening a path with no status transition, and refuse an impl...
+741 ready           Classify a lead-stopped hung dispatch, stop a failed task from blocking its s...
+```
+
+**Batch 4** -- What 741's classification makes actionable: the watchdog's silent exit, four small defects
+
+```
+/orchestrate 742, 743
+742 blocked:741     Act on a dispatched agent's idle notice that carries a stale dispatch_seq, an...
+743 blocked:740,741 Fix four small defects a consumer-repo batch surfaced: octal sequence parse, ...
+```
+
+<a id="milestone-m17"></a>
+## M17: The bounded wait: no stranded dispatch, no self-refusing contract
+
+Make a bounded wait survive: stop the hook refusing a write that documents the anti-pattern it enforces, extend the lint past Rule 2 to the shape that stranded two dispatches, and propagate the amended contract to every agent that carries it.
+
+- **Progress**: planned -- 0/2 batches, 0/10 tasks done -- 506 leads and is already planned; the six-record chain behind 431 cannot be pulled forward.
+- **Review**: none
+- **Gate**: The bounded-waiter hook admits its own contract's prose; the lint covers the backgrounded-and-blocked shape as well as Rule 2; the detach form's launch-side PID-fidelity condition, the load-sized bound and the diagnostic-preserving capture are recorded; and the duplication-exclusion class is ruled so the amended bullets reach every carrying agent contract with the lint checks reconciled.
+
+**Batch 1** -- Bounded-waiter: unstrand the dispatches a blocked wait killed, and stop the hook self-refusing
+
+```
+/orchestrate 506, 542, 552, 561
+552 blocked:506,542 Extend the bounded-waiter lint beyond Rule 2 to the backgrounded-and-blocked ...
+561 blocked:552     Record the load-sized bound and the diagnostic-preserving output capture on t...
+506 ready           Stop the bounded-waiter hook refusing a write whose prose documents the anti-...
+542 ready           Record the launch-side PID-fidelity condition on the bounded-waiter detach form
+```
+
+**Batch 2** -- Settle the duplication-exclusion record, then propagate the bounded-wait contract it gates
+
+```
+/orchestrate 431, 474, 439, 454, 641, 642
+439 blocked:431     Rule on the propagation model for the bounded-wait agent contract
+454 blocked:439     State the result-needed-this-turn criterion for choosing the foreground form,...
+474 blocked:431     Repair the broken relative links in agent-frontmatter-standard.md
+641 blocked:454,561 Re-ground the documented foreground-wait cap and make the bounded-waiter idio...
+642 blocked:641     Re-propagate the amended bounded-wait contract bullets to the carrying agent ...
+431 ready           Record the gate-enforced verbatim-duplication exclusion class as durable agen...
 ```
 
 <a id="milestone-m13"></a>
@@ -201,12 +279,39 @@ Make a green battery informative: clear the standing verify-deploy reds, retire 
 
 **Batch 4** (done) -- Populate the narrowing declarations the built selection mechanism has nothing to resolve against
 
+<a id="milestone-m16"></a>
+## M16: A gate or validator that refuses conforming work
+
+Stop the checks that fail work which already conforms: two false validator failures, the authoring-side record of a path-set rule already in service, and a redeploy phase that cannot be declared without polluting its own file scope.
+
+- **Progress**: planned -- 0/2 batches, 0/6 tasks done -- All six are ready: the baseline-relative criterion the second batch was gated behind has landed.
+- **Review**: none
+- **Gate**: A reversed validate-artifact.sh call reports an argument-order fault; the cross-phase ceiling check reads N-of-M prose without false-positiving; the selector's full-path-set aggregation rule is authorable at plan time; the cycle check's --deep requirement is stated at every call site; and a redeploy phase is declarable without a file_scope excursion or a drift gate it cannot satisfy.
+
+**Batch 1** -- Two false validator failures, plus the plan-time record of the path-set rule behind one fix
+
+```
+/orchestrate 545, 579, 575
+545 ready           Report a reversed validate-artifact.sh invocation as an argument-order fault,...
+575 ready           Stop the cross-phase ceiling check reading a stop-word as a unit and false-po...
+579 ready           Record the selector's full-path-set aggregation rule in the Tier Justificatio...
+```
+
+**Batch 2** -- The cycle-check call sites and the two redeploy rules the landed criterion gates
+
+```
+/orchestrate 566, 509, 588
+588 blocked:509     Bar a pre-redeploy plan step from naming a deploy-tree-resolved subject unles...
+509 ready           Make a redeploy phase declarable without polluting file_scope, and bar a pre-...
+566 ready           Document that the validate-state.sh cycle check requires --deep at every call...
+```
+
 <a id="milestone-m4"></a>
 ## M4: Close the commit-layer and detector chain the slice size bar waits on
 
 Settle which paths a phase commit may drop and from which root, and land the phase-commit boundary detector, so the generated-path declaration that the slice size bar counts through has no open predecessor left.
 
-- **Progress**: active -- 3/8 batches, 12/23 tasks done -- The generated-path declaration now waits on three open predecessors: the git-management ruling, 553 and 513.
+- **Progress**: active -- 3/8 batches, 12/25 tasks done -- 717 is ready now; the generated-path declaration still waits on it plus 553 and 513.
 - **Review**: none
 - **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; the phase-commit boundary detector takes an expected-ref parameter; the git-management surfaces carry one consolidated contract with a ruling on the records that claim them; and the generated-path declaration behind the slice size bar has no open dependency left.
 
@@ -216,25 +321,27 @@ Settle which paths a phase commit may drop and from which root, and land the pha
 
 **Batch 3** (done) -- Settle which paths a phase commit may drop, and how one drop event is recorded
 
-**Batch 4** -- Make every containment and commit site agree on which paths a commit may drop (1/7 done)
+**Batch 4** -- Make every containment and commit site agree on which paths a commit may drop (1/8 done)
 
 ```
-/orchestrate 556, 570, 472, 501, 524, 536
+/orchestrate 556, 570, 472, 501, 508, 524, 536
 472 blocked:556,570 Stop validate-handoff.sh aborting on a string-shaped blockers array, and stop...
 501 blocked:472,570 Give the cycle-postflight containment site predicate parity and a guarded rec...   <- the ignored-specs postflight narrowing it must not co-admit with has closed, so that bar can no longer bind
 524 blocked:501     Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and...
 536 blocked:524     Source-store-aware commit path and plan-time registration-description review
+508 ready           Rule on where shared extension metadata belongs in the containment allowlist,...
 556 ready           Fix validate-handoff.sh crash-as-false-negative and settle the canonical bloc...
 570 ready           Stop the stall signal firing on commits it cannot attribute to the dispatch u...
 519 done            Infra exempt transport error dispatch deaths
 ```
 
-**Batch 5** -- Finish the containment block last, once the sites that reshape it have settled
+**Batch 5** -- Finish the containment block last: the refusal diagnostic and the coupled-pair remedy
 
 ```
-/orchestrate 548, 553
+/orchestrate 548, 553, 598
 548 blocked:536     Harvest a plan's declared contingency files into file_scope, and stop the con...
 553 blocked:536,548 Name the typst-sync gate as the cause when git-commit-scoped.sh reports a ref...
+598 blocked:548     Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
 ```
 
 **Batch 6** -- Make a phase closing without its commit detectable, on a landing target it can name (2/3 done)
@@ -257,7 +364,7 @@ Settle which paths a phase commit may drop and from which root, and land the pha
 
 ```
 /orchestrate 655
-655 blocked:513,553,717  Declare generated paths so they collapse in review   <- all three blockers are themselves blocked (479; 548 <- 536 <- 524; 704 <- 716), so nothing in this chain is ready
+655 blocked:513,553,717  Declare generated paths so they collapse in review   <- waits on 513, 553 and 717; 717 is ready now, so this chain is no longer blocked end to end
 ```
 
 <a id="milestone-m6"></a>
@@ -362,11 +469,17 @@ Make a Lean plan's pinned Challenge block authorable and checkable at plan time,
 
 Move the conventions and gates proved out in cslib up into the lean extension and core, so every repository those extensions deploy into gets them without a per-repo copy.
 
-- **Progress**: planned -- 1/2 batches, 1/3 tasks done -- The authorship rule shares the lean manifest with the promotion, so it lands first; the /vet generalization closes the milestone.
+- **Progress**: planned -- 0/2 batches, 1/4 tasks done -- Both prerequisites of the promotion are ready; the /vet generalization closes the milestone.
 - **Review**: none
 - **Gate**: The copyright-header authorship rule ships in the lean extension's shared rules and reaches a deploy; the Mathlib lint/CI toolchain cluster is promoted out of cslib with no duplicate copy left behind; and /vet is a repo-agnostic core gate driven by repo-level declarations.
 
-**Batch 1** (done) -- Land the authorship rule in the lean extension's shared rules, ahead of the promotion
+**Batch 1** -- Land the authorship rule and the three surveyed context extensions, ahead of the promotion (1/2 done)
+
+```
+/orchestrate 530
+530 ready           Land the three agent-system context extensions recorded by the cslib omega-au...
+734 done            Add a generic copyright-header authorship rule to the lean extension's shared...
+```
 
 **Batch 2** -- Promote the cslib lint/CI cluster into the lean extension, then make /vet repo-agnostic
 
@@ -406,118 +519,55 @@ Make a repository bindable to a shared Sapience project and workable by a second
 730 ready           Make the Sapience capture/activation coupling seed once instead of asserting ...
 ```
 
-<a id="milestone-m1"></a>
-## M1: Current work
+<a id="milestone-m18"></a>
+## M18: What the system says about its own backlog is true
 
-Work already scheduled when this store adopted milestones. Divide it into real milestones on a later /roadmap run.
+Make the backlog's self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and generated roadmap and selection surfaces nobody has to re-derive by hand.
 
-- **Progress**: active -- 3/20 batches, 22/60 tasks done -- The undivided bucket. The verification-battery, email and Lean-standards clusters have been lifted out; what remains is still mixed.
+- **Progress**: planned -- 0/4 batches, 0/6 tasks done -- 745 leads: two topics carry 68 of 107 active records and no file states what divides them.
 - **Review**: none
+- **Gate**: The agent-system / core-agent-system boundary carries a documented rule or is folded, with every affected record classified; a low-specificity shared path stops producing duplicate-of-open; research stranded with no landing target is flagged; a research report enumerates the doc-sync surfaces it stales; and the conclusion stage renders a real next batch plus one displaced previous-work record.
 
-**Batch 1** (done) -- Support a gitignored specs tree: price the durability exposure, then the predicate and demotion fix
-
-**Batch 2** (done) -- Decide before building: the commit-layer order, the milestone schema, then the topology ruling
-
-**Batch 3** -- Hard stops: task creation dies on a big verdict, a lock never reaps, a run never converges (3/4 done)
+**Batch 1** -- Rule the topic boundary that classifies two thirds of the backlog, or fold the split
 
 ```
-/orchestrate 475
-475 ready           Close the audit-evidence gate internal --argjson hole: a large verdict dies w...
-514 done            Convergence guard blind to zero-dispatch cycles
-574 done            Correct the cycle-budget contract to state shared-pool semantics wherever rem...
-613 done            Make session liveness distinguish a dead same-process session so an orphaned ...
+/orchestrate 745
+745 ready           Rule on the agent-system / core-agent-system topic boundary and document it o...
 ```
 
-**Batch 4** -- Orchestration cycles spent on nothing: the double redeploy, the oversized plan, the batch gate (1/3 done)
+**Batch 2** -- Two false readings of the backlog's own rows: a duplicate verdict, and research nothing flags
 
 ```
-/orchestrate 688, 689
-688 blocked:501     dispatch_redeploy_clears_staleness_verdict
-689 ready           oversized_plan_phase_count_advisory
-696 done            narrow_batch_gate_stage_verify_deploy_invocation
+/orchestrate 559, 480
+480 ready           Advisory detector for research tasks stranded at RESEARCHED with artifacts bu...
+559 ready           Stop one low-specificity shared path from producing duplicate-of-open, and se...
 ```
 
-**Batch 5** -- Two false validator failures, plus the plan-time record of the path-set rule behind one fix
-
-```
-/orchestrate 545, 579, 575
-545 ready           Report a reversed validate-artifact.sh invocation as an argument-order fault,...
-575 ready           Stop the cross-phase ceiling check reading a stop-word as a unit and false-po...
-579 ready           Record the selector's full-path-set aggregation rule in the Tier Justificatio...
-```
-
-**Batch 6** -- Two residues of the containment work: lost issue entries, and where shared metadata belongs (1/2 done)
-
-```
-/orchestrate 508
-508 ready           Rule on where shared extension metadata belongs in the containment allowlist,...
-639 done            Make issue-record.sh failures visible instead of silently losing the evidence...
-```
-
-**Batch 7** -- The sanctioned in-dispatch remedy for a coupled pair path the containment guard drops
-
-```
-/orchestrate 598
-598 blocked:548     Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
-```
-
-**Batch 8** (done) -- Dispatch composition: a re-verified starting position, deploy ordering, archived prior-art paths
-
-**Batch 9** -- Bounded-waiter: unstrand the dispatches a blocked wait killed, and stop the hook self-refusing
-
-```
-/orchestrate 506, 542, 552, 561
-552 blocked:542     Extend the bounded-waiter lint beyond Rule 2 to the backgrounded-and-blocked ...
-561 blocked:552     Record the load-sized bound and the diagnostic-preserving output capture on t...
-506 ready           Stop the bounded-waiter hook refusing a write whose prose documents the anti-...
-542 ready           Record the launch-side PID-fidelity condition on the bounded-waiter detach form
-```
-
-**Batch 10** -- Settle the duplication-exclusion record, then propagate the bounded-wait contract it gates
-
-```
-/orchestrate 431, 474, 439, 454, 641, 642
-439 blocked:431     Rule on the propagation model for the bounded-wait agent contract
-454 blocked:439     State the result-needed-this-turn criterion for choosing the foreground form,...
-474 blocked:431     Repair the broken relative links in agent-frontmatter-standard.md
-641 blocked:454,561 Re-ground the documented foreground-wait cap and make the bounded-waiter idio...
-642 blocked:641     Re-propagate the amended bounded-wait contract bullets to the carrying agent ...
-431 ready           Record the gate-enforced verbatim-duplication exclusion class as durable agen...
-```
-
-**Batch 11** -- Require a research report to name the generated doc-sync surfaces it stales
+**Batch 3** -- Require a research report to name the generated doc-sync surfaces it stales
 
 ```
 /orchestrate 502
 502 ready           Require research reports to enumerate generated doc-sync surfaces
 ```
 
-**Batch 12** -- The backlog and selection surfaces: corroboration, duplicate rows, one question renderer (4/5 done)
+**Batch 4** -- The conclusion stage's roadmap surfaces: stop the stale pre-empt, then displace one record
 
 ```
-/orchestrate 559
-559 ready           Stop one low-specificity shared path from producing duplicate-of-open, and se...
-491 done            Fix the Pass-2 semantic scorer whose normalization inflates against verbose c...
-492 done            Make backlog-audit corroboration computable and gate the confirm prompt on it
-580 done            Correct the interactive-selection threshold model to AskUserQuestion's real f...
-581 done            Extract one shared AskUserQuestion option renderer and adopt it across all fo...
+/orchestrate 739, 665
+665 blocked:739     Record the last dispatching orchestration batch in a displaced Previous work ...
+739 ready           Stop a stale authored roadmap batch from pre-empting the next-batch selection...
 ```
 
-**Batch 13** -- Displace one record of the last dispatching batch into the generated roadmap
+<a id="milestone-m19"></a>
+## M19: The extension loader trusts its project root
 
-```
-/orchestrate 665
-665 ready           Record the last dispatching orchestration batch in a displaced Previous work ...
-```
+Settle what counts as a legitimate project root at load time, so no load writes a ledger outside the tree it deploys into, and make the repo registry usable as a deploy enumeration source with a defaults surface in the picker.
 
-**Batch 14** -- The advisory detector for research stranded with no landing target named
+- **Progress**: planned -- 0/1 batches, 0/3 tasks done -- One file's three open claimants; no edge between them by ruling, so array order serializes them.
+- **Review**: none
+- **Gate**: No load, unload, reload or resync writes .claude-extensions.json to a directory that is not the root of the tree being deployed into; the repo registry rules between refusing a test-fixture registration and pruning on read; and the loader picker carries a settings-defaults surface.
 
-```
-/orchestrate 480
-480 ready           Advisory detector for research tasks stranded at RESEARCHED with artifacts bu...
-```
-
-**Batch 15** -- Three init.lua claimants: make a load trust its project root, then the registry and defaults
+**Batch 1** -- Three init.lua claimants: make a load trust its project root, then the registry and defaults
 
 ```
 /orchestrate 663, 563, 583
@@ -526,17 +576,16 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 663 ready           Resolve the extension loader's project_dir to the git toplevel and refuse a l...
 ```
 
-**Batch 16** -- The baseline-relative gate criterion, then the cycle-check call sites and the redeploy rules (1/4 done)
+<a id="milestone-m20"></a>
+## M20: Literature retrieval reports what actually happened
 
-```
-/orchestrate 566, 509, 588
-588 blocked:509     Bar a pre-redeploy plan step from naming a deploy-tree-resolved subject unles...
-509 ready           Make a redeploy phase declarable without polluting file_scope, and bar a pre-...
-566 ready           Document that the validate-state.sh cycle check requires --deep at every call...
-452 done            Require a verification criterion over a repo-wide gate with standing pre-exis...
-```
+Stop a degraded retrieval reading as a clean zero result, settle the degraded-signal contract the briefing must carry, and repair the Zotero export path that loses CSL fields.
 
-**Batch 17** -- Literature: the degraded-retrieval contract, the zero-result case, and the Zotero export
+- **Progress**: planned -- 0/1 batches, 0/3 tasks done -- Bounded to --lit dispatches, which is why it ranks below the core lifecycle work.
+- **Review**: none
+- **Gate**: The zero-result case carries the degraded-retrieval signal through to the briefing, the contract behind it is settled against a diagnosed live failure, and the Zotero sqlite-reconstruction export keeps its CSL fields behind a shrink guard calibrated on a corrupt baseline.
+
+**Batch 1** -- Literature: the degraded-retrieval contract, the zero-result case, and the Zotero export
 
 ```
 /orchestrate 453, 546, 437
@@ -545,7 +594,16 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 453 ready           Carry the degraded-retrieval signal into the zero-result case, where the brie...
 ```
 
-**Batch 18** -- The books extension reconciliation surface: the /reconcile command, then the lifecycle-hook ruling
+<a id="milestone-m21"></a>
+## M21: The books extension gets a reconciliation surface
+
+Give the books extension one command that aggregates its two drift probes into a single report with follow-up task proposals, and rule on whether a reconciliation postflight lifecycle hook is warranted.
+
+- **Progress**: planned -- 0/1 batches, 0/2 tasks done -- The held corpus refactor waits on an external version pin and is sited in no batch until the hold lifts.
+- **Review**: none
+- **Gate**: /reconcile aggregates docs-stage.sh and book-health.sh --json drift into one report that proposes follow-up tasks, and the reconciliation postflight lifecycle hook carries a ruling, implemented only if the ruling is yes.
+
+**Batch 1** -- The books extension reconciliation surface: the /reconcile command, then the lifecycle-hook ruling
 
 ```
 /orchestrate 383, 384
@@ -553,22 +611,22 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 383 ready           Add a /reconcile command to the books extension: aggregate docs-stage.sh and ...
 ```
 
-**Batch 19** -- Two standalone rulings: /tag version gate and the cslib context extensions
+<a id="milestone-m22"></a>
+## M22: The standards documents conform to the rules they state
 
-```
-/orchestrate 456, 530
-456 ready           Exempt private npm/Cargo manifests from /tag's version gate
-530 ready           Land the three agent-system context extensions recorded by the cslib omega-au...
-```
+Bring three standards surfaces into conformance with their own rules: the boundary-owned architecture docs, the report and summary heading skeletons every agent writes, and the census methodology standard's bug classes.
 
-**Batch 20** -- Documentation and standards conformance: boundary docs, skeletons, census method, one note (1/4 done)
+- **Progress**: planned -- 0/1 batches, 0/3 tasks done -- Explicitly the tail: every member improves a document and none changes what a dispatch does.
+- **Review**: none
+- **Gate**: No boundary-owned architecture doc carries record-versioning language; every agent's report and summary skeleton matches the declared heading format; and the census methodology standard names the derived-percentage bug class.
+
+**Batch 1** -- Documentation and standards conformance: the boundary docs, the skeletons, the census method
 
 ```
 /orchestrate 473, 522, 640
 473 blocked:472     Strip record-versioning language from the boundary-owned architecture docs
 522 ready           Fix report/summary heading-skeleton conformance across agents
 640 ready           Add a derived-percentage bug class to the census methodology standard
-557 done            Record the half-line test as a lean4 context pattern note
 ```
 
 <a id="milestone-m3"></a>
@@ -629,9 +687,4 @@ Run each batch in its own worktree off its own batch branch so concurrent dispat
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
-742 blocked:741     Act on a dispatched agent's idle notice that carries a stale dispatch_seq, an...
-743 blocked:741     Fix four small defects a consumer-repo batch surfaced: octal sequence parse, ...
-739 ready           Stop a stale authored roadmap batch from pre-empting the next-batch selection...
-740 ready           Give file_scope widening a path with no status transition, and refuse an impl...
-741 ready           Classify a lead-stopped hung dispatch, stop a failed task from blocking its s...
 ```
