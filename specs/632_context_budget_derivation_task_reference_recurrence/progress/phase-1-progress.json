@@ -1,0 +1,15 @@
+{
+  "phase": 1,
+  "phase_name": "Record the derivation house style in the config's own _comment",
+  "started_at": "2026-11-29T00:00:00Z",
+  "last_updated": "2026-11-29T00:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-confirm no-scrub premise: check-task-references.sh exits 0, and TASK_PATTERN/PHASE_PATTERN grep 0 against the three ledger fields", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Re-read config file, append house-style sentence to top-level _comment via Edit tool at the unique anchor", "status": "done", "files_touched": ["agent-system/extensions/core/context/config/orchestrator-context-budget.json"]},
+    {"id": 3, "description": "Verify edit: printf sentence through both patterns (0/0), jq -e validity, wc -l still 23, check-task-references.sh still 0, verify-touched.sh baseline-relative pass (14 passed/1 failed, matching rostered known failure)", "status": "done", "files_touched": []},
+    {"id": 4, "description": "Commit the single source-store file with explicit one-file pathspec", "status": "in_progress", "files_touched": []}
+  ],
+  "current_objective": 4,
+  "approaches_tried": [],
+  "handoff_count": 0
+}

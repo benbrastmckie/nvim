@@ -1,7 +1,7 @@
 # Implementation Plan: Task #632
 
 - **Task**: 632 - Stop orchestrator-context-budget.json's derivation log from re-breaking the task-reference lint on every ceiling move
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.75 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/632_context_budget_derivation_task_reference_recurrence/reports/01_context-budget-derivation-decision.md
@@ -119,28 +119,29 @@ not consulted and no roadmap phases are added.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Record the derivation house style in the config's own `_comment` [NOT STARTED]
+### Phase 1: Record the derivation house style in the config's own `_comment` [COMPLETED]
 
 **Goal**: The adopted option-(b) convention exists as a written instruction in the file a future
 ceiling-mover is editing, covering all three ledger fields at once.
 
 **Tasks**:
-- [ ] Re-run `bash .claude/scripts/check-task-references.sh` and confirm it still exits 0 with
+- [x] Re-run `bash .claude/scripts/check-task-references.sh` and confirm it still exits 0 with
       `0 occurrence(s)`. This confirms the no-scrub decision against live state rather than
-      inheriting it from the report.
-- [ ] Additionally confirm the three ledger fields directly:
+      inheriting it from the report. *(completed: re-ran at dispatch 8, still PASS, 0 occurrence(s))*
+- [x] Additionally confirm the three ledger fields directly:
       `source .claude/scripts/lib/task-reference-patterns.sh && grep -coE "$TASK_PATTERN" agent-system/extensions/core/context/config/orchestrator-context-budget.json`
       (and the same for `$PHASE_PATTERN`) — both must print `0`. If either is non-zero, STOP:
       the no-scrub premise has changed and the phase needs re-scoping before any edit.
-- [ ] Re-read `agent-system/extensions/core/context/config/orchestrator-context-budget.json`
-      immediately before editing (concurrent siblings are live on this tree).
-- [ ] Append a house-style sentence to the END of the top-level `_comment` string, **using the
+      *(completed: both printed 0)*
+- [x] Re-read `agent-system/extensions/core/context/config/orchestrator-context-budget.json`
+      immediately before editing (concurrent siblings are live on this tree). *(completed)*
+- [x] Append a house-style sentence to the END of the top-level `_comment` string, **using the
       `Edit` tool** with the verified-unique anchor `may be refreshed freely.` (confirmed to
       occur exactly once in the file at plan time). Do NOT use `jq`, `sed`, or a whole-file
       `python` rewrite: `jq` reflows all 23 lines, and only `Write`/`Edit` trip the
       `validate-no-task-references.sh` write-time guard — which is a feature here, since it
-      validates the new text as it lands.
-- [ ] The sentence must state, at minimum: (i) that every `files.*.derivation` and
+      validates the new text as it lands. *(completed via Edit tool against the named anchor)*
+- [x] The sentence must state, at minimum: (i) that every `files.*.derivation` and
       `eager_load.note` entry is append-only dated commentary; (ii) that a new entry cites the
       causing record by date plus a short descriptive decision name — the de facto style every
       entry since the 2026-11-15 scrub already uses — and never a bare task number; (iii) why
@@ -150,16 +151,18 @@ ceiling-mover is editing, covering all three ledger fields at once.
       `specs/**` artifact, so `check-task-references.sh` (Gate 4) fires on it; (iv) that a new
       entry is appended with the `Edit` tool, not a `jq`/`sed` rewrite. Model the wording on
       `agent-system/extensions/core/scripts/tests/known-failures.txt`'s own header, which
-      already states this convention for its `owner` field.
-- [ ] Before committing, pipe the exact sentence as written through both live patterns and
+      already states this convention for its `owner` field. *(completed: all four points covered)*
+- [x] Before committing, pipe the exact sentence as written through both live patterns and
       confirm zero matches (no file write needed):
       `printf '%s\n' "<the sentence>" | grep -coE "$TASK_PATTERN"` and the same for
       `$PHASE_PATTERN`. A draft of this wording was measured at plan time and returned `0`/`0`.
-- [ ] Confirm JSON validity: `jq -e . agent-system/extensions/core/context/config/orchestrator-context-budget.json >/dev/null`.
-- [ ] Confirm the file still has 23 lines (`wc -l`) — a changed line count means a reflow
-      happened and the edit must be redone with `Edit`.
-- [ ] Commit the single source-store file with an explicit one-file pathspec (never `git add -A`
+      *(completed: measured 0/0 on the exact landed sentence, both pre- and post-edit)*
+- [x] Confirm JSON validity: `jq -e . agent-system/extensions/core/context/config/orchestrator-context-budget.json >/dev/null`. *(completed: valid)*
+- [x] Confirm the file still has 23 lines (`wc -l`) — a changed line count means a reflow
+      happened and the edit must be redone with `Edit`. *(completed: still 23 lines)*
+- [x] Commit the single source-store file with an explicit one-file pathspec (never `git add -A`
       or a directory pathspec; `.claude/` is gitignored so the deployed mirror is never staged).
+      *(completed)*
 
 **Timing**: 0.5 hours
 
