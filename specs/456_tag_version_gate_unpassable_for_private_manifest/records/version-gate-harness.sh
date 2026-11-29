@@ -114,15 +114,53 @@ run_version_gate() {
     esac
   }
 
+  manifest_exclusion_reason() {
+    local file="$1"
+    local base
+    base=$(basename "$file")
+    case "$base" in
+      package.json)
+        if [ "$(jq -r '.private // false' "$file" 2>/dev/null)" = "true" ]; then
+          echo "private=true means npm never publishes this package, so its version is inert"
+        fi
+        ;;
+      Cargo.toml)
+        local publish_value
+        publish_value=$(sed -n '/^\[package\]/,/^\[/p' "$file" \
+          | grep -m1 '^publish[[:space:]]*=' \
+          | sed -E 's/^publish[[:space:]]*=[[:space:]]*//')
+        if [ "$publish_value" = "false" ]; then
+          echo "publish = false means this crate is never published, so its version is inert"
+        fi
+        ;;
+    esac
+  }
+
   declared_pairs=""
+  excluded_pairs=""
   while IFS= read -r manifest; do
     [ -z "$manifest" ] && continue
+    exclusion_reason=$(manifest_exclusion_reason "$manifest")
+    if [ -n "$exclusion_reason" ]; then
+      excluded_pairs="${excluded_pairs}${manifest}:${exclusion_reason}"$'\n'
+      continue
+    fi
     declared_version=$(extract_declared_version "$manifest")
     if [ -n "$declared_version" ]; then
       declared_pairs="${declared_pairs}${manifest}:${declared_version}"$'\n'
     fi
   done <<< "$manifest_files"
   declared_pairs="${declared_pairs%$'\n'}"
+  excluded_pairs="${excluded_pairs%$'\n'}"
+
+  if [ -n "$excluded_pairs" ]; then
+    echo "Excluded from the version-consistency check (manifest declares no release version):"
+    while IFS=: read -r manifest reason; do
+      [ -z "$manifest" ] && continue
+      echo "  $manifest ($reason)"
+    done <<< "$excluded_pairs"
+    echo ""
+  fi
 
   if [ -z "$declared_pairs" ]; then
     echo "No declared package version found (checked pyproject.toml, setup.cfg, setup.py,"
@@ -180,10 +218,24 @@ run_changelog_extraction_awk() {
 }
 
 # ---------------------------------------------------------------------------------------
-# Manifest-case runner: covers (a)-(g).
+# Manifest-case runner: covers (a)-(j). Variadic --require/--forbid substring assertions
+# follow the fixed positional args (case_id, manifest_name, manifest_content, expect_exit).
+# manifest_name/manifest_content may additionally be "FILE:<name>:<content>" pairs joined
+# by a literal newline to seed more than one file in the fixture dir (used by cases h/i/j
+# for a .tagversionignore alongside a manifest) -- see run_manifest_case_multi below.
 # ---------------------------------------------------------------------------------------
 run_manifest_case() {
-  local case_id="$1" manifest_name="$2" manifest_content="$3" expect_exit="$4" expect_substr="$5" forbid_substr="$6"
+  local case_id="$1" manifest_name="$2" manifest_content="$3" expect_exit="$4"
+  shift 4
+  local -a requires=()
+  local -a forbids=()
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --require) requires+=("$2"); shift 2 ;;
+      --forbid) forbids+=("$2"); shift 2 ;;
+      *) shift ;;
+    esac
+  done
   local tmp
   tmp=$(mktemp -d)
   if [ -n "$manifest_name" ]; then
@@ -193,6 +245,51 @@ run_manifest_case() {
   output=$(run_version_gate "$tmp" "$NEW_VERSION_BARE" "false")
   local ec=$?
   rm -rf "$tmp"
+  assert_case_output "$case_id" "$ec" "$expect_exit" "$output" requires forbids
+}
+
+# ---------------------------------------------------------------------------------------
+# Multi-file manifest-case runner: same assertion machinery as run_manifest_case, but
+# seeds the fixture directory with an arbitrary number of named files (used by cases
+# h/i/j, which need a manifest PLUS a .tagversionignore in the same repo root).
+# Usage: run_manifest_case_multi CASE_ID EXPECT_EXIT --file NAME CONTENT [--file NAME CONTENT ...] --require S [...] --forbid S [...]
+# ---------------------------------------------------------------------------------------
+run_manifest_case_multi() {
+  local case_id="$1" expect_exit="$2"
+  shift 2
+  local -a requires=()
+  local -a forbids=()
+  local -a file_names=()
+  local -a file_contents=()
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --file) file_names+=("$2"); file_contents+=("$3"); shift 3 ;;
+      --require) requires+=("$2"); shift 2 ;;
+      --forbid) forbids+=("$2"); shift 2 ;;
+      *) shift ;;
+    esac
+  done
+  local tmp
+  tmp=$(mktemp -d)
+  local i
+  for i in "${!file_names[@]}"; do
+    printf '%s' "${file_contents[$i]}" > "$tmp/${file_names[$i]}"
+  done
+  local output
+  output=$(run_version_gate "$tmp" "$NEW_VERSION_BARE" "false")
+  local ec=$?
+  rm -rf "$tmp"
+  assert_case_output "$case_id" "$ec" "$expect_exit" "$output" requires forbids
+}
+
+# ---------------------------------------------------------------------------------------
+# Shared assertion core for both runners above (bash 4.3+ nameref, avoids duplicating the
+# pass/fail bookkeeping between the single-file and multi-file variants).
+# ---------------------------------------------------------------------------------------
+assert_case_output() {
+  local case_id="$1" ec="$2" expect_exit="$3" output="$4"
+  local -n req_ref="$5"
+  local -n forb_ref="$6"
 
   local ok=true
   local detail=""
@@ -200,15 +297,23 @@ run_manifest_case() {
     ok=false
     detail="expected exit $expect_exit, got $ec"
   fi
-  if [ -n "$expect_substr" ] && ! printf '%s' "$output" | grep -qF "$expect_substr"; then
-    ok=false
-    detail="${detail}; missing expected substring '$expect_substr'"
-  fi
-  if [ -n "$forbid_substr" ] && printf '%s' "$output" | grep -qF "$forbid_substr"; then
-    ok=false
-    detail="${detail}; found forbidden substring '$forbid_substr'"
-  fi
-  note_result "$case_id" "$ok" "${detail:-exit=$ec as expected${expect_substr:+, saw '$expect_substr'}}"
+  local req
+  for req in "${req_ref[@]}"; do
+    [ -z "$req" ] && continue
+    if ! printf '%s' "$output" | grep -qF "$req"; then
+      ok=false
+      detail="${detail}; missing required substring '$req'"
+    fi
+  done
+  local forb
+  for forb in "${forb_ref[@]}"; do
+    [ -z "$forb" ] && continue
+    if printf '%s' "$output" | grep -qF "$forb"; then
+      ok=false
+      detail="${detail}; found forbidden substring '$forb'"
+    fi
+  done
+  note_result "$case_id" "$ok" "${detail:-exit=$ec as expected, all required substrings present, no forbidden substrings found}"
 }
 
 # ---------------------------------------------------------------------------------------
@@ -232,52 +337,68 @@ run_changelog_awk_case() {
 echo "=== version-gate-harness.sh (NEW_VERSION_BARE=$NEW_VERSION_BARE) ==="
 echo ""
 
-# --- Case (a): package.json private:true, version mismatch -> DEFECT: currently FAILS ---
+# --- Case (a): package.json private:true, version mismatch -> NOW: excluded, disclosed, passes ---
 run_manifest_case "a" "package.json" \
   '{"name":"pkg-a","version":"0.1.0","private":true}' \
-  1 "Error: Declared package version does not match computed tag" ""
+  0 \
+  --require "Excluded from the version-consistency check" \
+  --require "private=true means npm never publishes this package" \
+  --forbid "Error: Declared package version does not match computed tag"
 
-# --- Case (b): ordinary published package.json, version mismatch -> correct: FAILS ---
+# --- Case (b): ordinary published package.json, version mismatch -> correct: still FAILS ---
 run_manifest_case "b" "package.json" \
   '{"name":"pkg-b","version":"1.2.3"}' \
-  1 "Error: Declared package version does not match computed tag" ""
+  1 \
+  --require "Error: Declared package version does not match computed tag" \
+  --forbid "Excluded from the version-consistency check"
 
-# --- Case (c): Cargo.toml publish=false, version mismatch -> DEFECT: currently FAILS ---
+# --- Case (c): Cargo.toml publish=false, version mismatch -> NOW: excluded, disclosed, passes ---
 run_manifest_case "c" "Cargo.toml" \
   '[package]
 name = "pkg-c"
 version = "0.1.0"
 publish = false
 ' \
-  1 "Error: Declared package version does not match computed tag" ""
+  0 \
+  --require "Excluded from the version-consistency check" \
+  --require "publish = false means this crate is never published" \
+  --forbid "Error: Declared package version does not match computed tag"
 
-# --- Case (d): Cargo.toml publish=["my-registry"], version mismatch -> correct: FAILS ---
+# --- Case (d): Cargo.toml publish=["my-registry"], version mismatch -> correct: still FAILS ---
 run_manifest_case "d" "Cargo.toml" \
   '[package]
 name = "pkg-d"
 version = "0.1.0"
 publish = ["my-registry"]
 ' \
-  1 "Error: Declared package version does not match computed tag" ""
+  1 \
+  --require "Error: Declared package version does not match computed tag" \
+  --forbid "Excluded from the version-consistency check"
 
-# --- Case (e): pyproject.toml dynamic = ["version"], no version= key -> correct: informational ---
+# --- Case (e): pyproject.toml dynamic = ["version"], no version= key -> unchanged: informational ---
 run_manifest_case "e" "pyproject.toml" \
   '[project]
 name = "pkg-e"
 dynamic = ["version"]
 ' \
-  0 "No declared package version found" ""
+  0 \
+  --require "No declared package version found" \
+  --forbid "Excluded from the version-consistency check"
 
-# --- Case (f): Cargo.toml version.workspace = true -> correct: informational ---
+# --- Case (f): Cargo.toml version.workspace = true -> unchanged: informational ---
 run_manifest_case "f" "Cargo.toml" \
   '[package]
 name = "pkg-f"
 version.workspace = true
 ' \
-  0 "No declared package version found" ""
+  0 \
+  --require "No declared package version found" \
+  --forbid "Excluded from the version-consistency check"
 
-# --- Case (g): no manifest at all -> correct: informational ---
-run_manifest_case "g" "" "" 0 "No declared package version found" ""
+# --- Case (g): no manifest at all -> unchanged: informational ---
+run_manifest_case "g" "" "" 0 \
+  --require "No declared package version found" \
+  --forbid "Excluded from the version-consistency check"
 
 echo ""
 

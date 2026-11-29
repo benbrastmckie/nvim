@@ -242,18 +242,68 @@ extract_declared_version() {
   esac
 }
 
+# A manifest can declare a version field that is not a release version at all: npm's own
+# "private": true means the package is never published, and Cargo's own `publish = false`
+# means the crate is never published. Echoes a short human-readable reason when the manifest
+# declares no release version; nothing when it does (including every other value of these
+# same fields -- an array publish target or publish = true still means "published somewhere",
+# so that version stays gated).
+manifest_exclusion_reason() {
+  local file="$1"
+  local base
+  base=$(basename "$file")
+  case "$base" in
+    package.json)
+      if [ "$(jq -r '.private // false' "$file" 2>/dev/null)" = "true" ]; then
+        echo "private=true means npm never publishes this package, so its version is inert"
+      fi
+      ;;
+    Cargo.toml)
+      local publish_value
+      # Same [package]-table slice extract_declared_version() uses, so a `publish` key in
+      # another table never false-matches.
+      publish_value=$(sed -n '/^\[package\]/,/^\[/p' "$file" \
+        | grep -m1 '^publish[[:space:]]*=' \
+        | sed -E 's/^publish[[:space:]]*=[[:space:]]*//')
+      if [ "$publish_value" = "false" ]; then
+        echo "publish = false means this crate is never published, so its version is inert"
+      fi
+      ;;
+  esac
+}
+
 # Collect path:version pairs for every manifest yielding a non-empty declared version.
-# PEP 621 `dynamic = ["version"]` and Cargo `version.workspace = true` correctly yield
-# empty here -- honest "not declared here" answers, not bugs.
+# Four honest "not declared here" answers reach this point: PEP 621 `dynamic = ["version"]`
+# and Cargo `version.workspace = true` fall through extract_declared_version() to empty
+# directly (handled by the existing empty-declared_pairs branch below); npm `package.json`
+# `private: true` and Cargo `publish = false` are recognized explicitly by
+# manifest_exclusion_reason() above, because unlike the first two they would otherwise still
+# extract a (meaningless) declared version from the manifest.
 declared_pairs=""
+excluded_pairs=""
 while IFS= read -r manifest; do
   [ -z "$manifest" ] && continue
+  exclusion_reason=$(manifest_exclusion_reason "$manifest")
+  if [ -n "$exclusion_reason" ]; then
+    excluded_pairs="${excluded_pairs}${manifest}:${exclusion_reason}"$'\n'
+    continue
+  fi
   declared_version=$(extract_declared_version "$manifest")
   if [ -n "$declared_version" ]; then
     declared_pairs="${declared_pairs}${manifest}:${declared_version}"$'\n'
   fi
 done <<< "$manifest_files"
 declared_pairs="${declared_pairs%$'\n'}"
+excluded_pairs="${excluded_pairs%$'\n'}"
+
+if [ -n "$excluded_pairs" ]; then
+  echo "Excluded from the version-consistency check (manifest declares no release version):"
+  while IFS=: read -r manifest reason; do
+    [ -z "$manifest" ] && continue
+    echo "  $manifest ($reason)"
+  done <<< "$excluded_pairs"
+  echo ""
+fi
 
 if [ -z "$declared_pairs" ]; then
   echo "No declared package version found (checked pyproject.toml, setup.cfg, setup.py,"

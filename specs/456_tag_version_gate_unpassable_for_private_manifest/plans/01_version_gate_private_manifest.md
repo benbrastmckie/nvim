@@ -239,38 +239,39 @@ check is `bash -n` on the harness plus the harness's own self-asserting fixture 
 
 ---
 
-### Phase 2: Unpublishable-Manifest Exclusion in Step 3.5 [NOT STARTED]
+### Phase 2: Unpublishable-Manifest Exclusion in Step 3.5 [COMPLETED]
 
 **Goal**: Teach the gate that `package.json` `"private": true` and `Cargo.toml` `publish = false`
 declare no release version, excluding those manifests from `declared_pairs` with a disclosed
 reason, while leaving every other extractor arm byte-unchanged.
 
 **Tasks**:
-- [ ] In `SKILL.md` Step 3.5, add a `manifest_exclusion_reason()` function beside
+- [x] In `SKILL.md` Step 3.5, add a `manifest_exclusion_reason()` function beside
       `extract_declared_version()`. It takes a manifest path and echoes a short human-readable
       reason when the manifest declares no release version, or nothing when it does. Initial arms:
       `package.json` when `jq -r '.private // false' "$file"` is exactly `true`; `Cargo.toml` when
-      the `[package]`-table slice's `publish` key is the literal boolean `false`.
-- [ ] Scope the Cargo `publish` read to the `[package]` table with the same
+      the `[package]`-table slice's `publish` key is the literal boolean `false`. *(completed)*
+- [x] Scope the Cargo `publish` read to the `[package]` table with the same
       `sed -n '/^\[package\]/,/^\[/p'` slice the existing `Cargo.toml` arm uses, so a `publish`
-      key in another table never false-matches.
-- [ ] Match ONLY the literal boolean `false`. An array value, `true`, or any other value falls
+      key in another table never false-matches. *(completed)*
+- [x] Match ONLY the literal boolean `false`. An array value, `true`, or any other value falls
       through to the ordinary extractor — the crate publishes somewhere, so its version stays
-      gated.
-- [ ] Rewrite the `declared_pairs` collection loop to call `manifest_exclusion_reason()` first:
+      gated. *(completed: case (d)'s `publish = ["my-registry"]` still gates)*
+- [x] Rewrite the `declared_pairs` collection loop to call `manifest_exclusion_reason()` first:
       on a non-empty reason, append the manifest and reason to a new `excluded_pairs` accumulator
-      and `continue`; otherwise call `extract_declared_version()` exactly as today.
-- [ ] After the loop and BEFORE the `if [ -z "$declared_pairs" ]` branch, print the disclosure
+      and `continue`; otherwise call `extract_declared_version()` exactly as today. *(completed)*
+- [x] After the loop and BEFORE the `if [ -z "$declared_pairs" ]` branch, print the disclosure
       block when `excluded_pairs` is non-empty: a header line and one indented
-      `<manifest> (<reason>)` line per exclusion. No exclusion may be silent.
-- [ ] Update the comment above the collection loop so it names all four honest "not declared here"
+      `<manifest> (<reason>)` line per exclusion. No exclusion may be silent. *(completed)*
+- [x] Update the comment above the collection loop so it names all four honest "not declared here"
       answers (PEP 621 `dynamic`, Cargo `version.workspace`, npm `private`, Cargo
       `publish = false`) instead of only the first two. Write the rationale inline; mint no new
-      `DR-N` label.
-- [ ] Extend the harness: flip case (a) and case (c) expectations to "excluded, disclosed, gate
+      `DR-N` label. *(completed)*
+- [x] Extend the harness: flip case (a) and case (c) expectations to "excluded, disclosed, gate
       passes with no override"; assert case (d)'s and case (b)'s expectations are unchanged;
       assert cases (e), (f), (g) are unchanged; add an assertion that the disclosure text appears
-      in the output for (a) and (c) and does NOT appear for (b), (d), (e), (f), (g).
+      in the output for (a) and (c) and does NOT appear for (b), (d), (e), (f), (g). *(completed:
+      9/9 cases pass)*
 
 **Timing**: 1 hour
 
