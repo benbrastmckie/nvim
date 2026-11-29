@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "dispatch_seq": 6,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a five-phase linear implementation plan for the landing-target requirement. Phase 1 authors the single definition site (context/standards/task-creation-standard.md, a new file) plus its index-entries.json row; Phase 2 wires the creation-time gate into commands/task.md Step 5.6 and meta-interview.md Stage 4.7; Phase 3 wires the research-close contract into report-format.md and a new landing_target field in return-metadata-file.md; Phase 4 adds the declared-abandonment mark to state-schema.json/validate-state.sh and its non-blocking archival behaviour to commands/todo.md; Phase 5 redeploys and defers the complete gate set to the orchestration close. Scope widened with cause into return-metadata-file.md, state-schema.json, validate-state.sh, task-abandon-mode.md, commands/todo.md, multi-task-creation-standard.md and index-entries.json; three commit-blocking coupled surfaces are declared in the phases that move their inputs.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/479_task_landing_target_requirement/plans/01_landing-target-requirement.md",
+      "summary": "Five-phase linear plan: define landing target once, wire both creation surfaces, wire both research-close halves, add the declared-abandonment mark and its archival behaviour, redeploy and close."
+    }
+  ]
+}

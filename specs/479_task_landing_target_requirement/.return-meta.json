@@ -1,53 +1,77 @@
 {
-  "status": "researched",
-  "dispatch_seq": 5,
+  "status": "planned",
+  "dispatch_seq": 6,
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/479_task_landing_target_requirement/reports/01_landing-target-requirement.md",
-      "summary": "Two-halves design research: task-creation-standard.md must be authored new (does not exist); phase-closure.md has no return-metadata schema (recommend widening scope to return-metadata-file.md); cross_task_traceability_and_changelog_verdict (459) is already completed and landed a document/manual-section outcome, not stranded; the 'specs/archive is gitignored' premise is false for this repo."
+      "type": "plan",
+      "path": "specs/479_task_landing_target_requirement/plans/01_landing-target-requirement.md",
+      "summary": "Five-phase linear plan defining 'landing target' once in a new source-store standard, wiring the creation-time gate into /task and /meta, wiring the research-close report and return-metadata halves, adding the declared-abandonment mark plus its non-blocking archival behaviour, then redeploying and deferring the complete gate set to the orchestration close."
     }
   ],
-  "landing_target": {
-    "resolved": true,
-    "kind": "document_or_manual_section",
-    "target": "agent-system/extensions/core/context/standards/task-creation-standard.md (new file) plus pointer edits in commands/task.md, context/workflows/meta-interview.md, context/formats/report-format.md, context/contracts/phase-closure.md, and (recommended scope widening) context/formats/return-metadata-file.md, context/schemas/state-schema.json, context/patterns/task-abandon-mode.md, commands/todo.md"
-  },
-  "proposed_file_scope": [
-    "agent-system/extensions/core/context/formats/return-metadata-file.md",
-    "agent-system/extensions/core/context/schemas/state-schema.json",
-    "agent-system/extensions/core/context/patterns/task-abandon-mode.md",
-    "agent-system/extensions/core/commands/todo.md"
-  ],
-  "next_steps": "Run /orchestrate 479 --plan to create the implementation plan, incorporating the scope-widening recommendation (return-metadata-file.md, state-schema.json, task-abandon-mode.md, commands/todo.md) and the explicit ruling on task 459.",
+  "next_steps": "Run /orchestrate 479 to execute the plan",
   "metadata": {
     "session_id": "sess_1795939032_afed7d_479",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 7
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 6.5,
+    "dependency_waves": [[1], [2], [3], [4], [5]]
   },
+  "proposed_file_scope": [
+    "agent-system/extensions/core/context/standards/task-creation-standard.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/commands/task.md",
+    "agent-system/extensions/core/context/workflows/meta-interview.md",
+    "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md",
+    "agent-system/extensions/core/context/formats/report-format.md",
+    "agent-system/extensions/core/context/formats/return-metadata-file.md",
+    "agent-system/extensions/core/context/contracts/phase-closure.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/context/patterns/task-abandon-mode.md",
+    "agent-system/extensions/core/commands/todo.md",
+    "__WHOLE_TREE__"
+  ],
+  "claim_invalidations": [
+    {
+      "claim": "The originating repo's .claude/ currently reports STALE against its source store (task description, dispatch 6 preamble).",
+      "status": "overturned",
+      "evidence": "bash .claude/scripts/check-deploy-freshness.sh exits 0 at starting commit c1bcb358a783e7cf75e646d3f327b1471bf44f9a.",
+      "effect": "Ground overturned, not outcome: the re-derive-from-source-store discipline is kept anyway, since plan-time freshness does not survive this task's own edits."
+    },
+    {
+      "claim": "/todo archives into specs/archive/, which is gitignored, so an archived task's artifacts leave version control entirely.",
+      "status": "overturned",
+      "evidence": ".gitignore carries no rule excluding specs/archive/; git check-ignore -v specs/archive/state.json reports not-ignored; git ls-files specs/archive/ | wc -l reports 7372 tracked files.",
+      "effect": "The archival-loss risk is repository-conditional, not a framework universal. The plan carries this correction into the new standard's prose and into the identically-worded sentence already in context/patterns/task-abandon-mode.md."
+    },
+    {
+      "claim": "A research-only task cannot reach [COMPLETED].",
+      "status": "overstated",
+      "evidence": "rules/state-management.md's permissive model admits any non-terminal status -> any command; cross_task_traceability_and_changelog_verdict reached completed (archived 2026-11-18T17:37:22Z) from a verdict-first description via its own plan/implement phases.",
+      "effect": "The problem's force survives (no DECLARED destination), the absolute does not. The standard must not assert the 'cannot'."
+    },
+    {
+      "claim": "specs/evidence/ is tracked and CI-guarded, unlike specs/archive/ (task description's fourth admissible kind).",
+      "status": "overturned",
+      "evidence": "specs/evidence/ does not exist in this repository and no script or CI guard references it; specs/archive/ is tracked here (previous entry).",
+      "effect": "The kind survives as admissible-by-construction in a consumer repository that gitignores its archive, but the contrast is stated repository-conditionally."
+    },
+    {
+      "claim": "state-schema.json's definitions.projectEntry.properties enumerates 29 fields (research report, Findings).",
+      "status": "superseded",
+      "evidence": "jq -r '.definitions.projectEntry.properties | length' reports 32 at the starting commit.",
+      "effect": "Phase 4's Scope Hypothesis records 32 -> 34 and instructs the implementer to re-confirm both sides of the schema/KNOWN_ENTRY_FIELDS drift pin before adding to either."
+    }
+  ],
   "memory_candidates": [
     {
-      "content": "When a task description cites another backlog task as 'motivating evidence' for a still-open pattern, re-check that task's CURRENT state.json/archive status before treating the citation as live -- it may have completed and archived between description-authoring and research-dispatch time, and its actual completion_summary/artifacts can directly answer the research question (e.g. whether a verdict-first record ever landed a durable artifact).",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/479_task_landing_target_requirement/reports/01_landing-target-requirement.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["carried-figure", "backlog-reconciliation", "motivating-evidence", "task-state-recheck"]
-    },
-    {
-      "content": "A claim like 'specs/archive/ is gitignored' in a source-store doc (task-abandon-mode.md) or task description should be verified per-repository, not assumed universal: this repo's specs/archive/ is tracked and staged by commands/todo.md itself. The risk such claims describe is real only in consumer repos whose own .gitignore excludes the path.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/479_task_landing_target_requirement/reports/01_landing-target-requirement.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["gitignore", "specs-archive", "repo-conditional", "archival-risk"]
-    },
-    {
-      "content": "multi-task-creation-standard.md's numbered-Component pattern (0, 4a, 4b: defined once, referenced by name/path from both /task's Create Mode and /meta's interview) is the established precedent in this codebase for a rule shared across two creation surfaces that must not drift. Reuse this shape rather than inventing a new one when adding any future creation-time check needed by both commands.",
+      "content": "In the agent-system source store, adding or editing any file under agent-system/extensions/<ext>/context/** carries two commit-blocking bookkeeping obligations in the SAME phase: a new file needs an index-entries.json row (check-extension-docs.sh Rule S, hard under the default INDEX_TRUTH_GATE_MODE) with a non-empty load_when to be index-reachable, and any edit drifts that row's line_count (Rule R, same gate) -- reconcile with generate-context-line-counts.sh --write then --check, which must be run from the DEPLOYED .claude/scripts/ copy (the source-store copy refuses with a deploy-root guard). Entry schema requires path/domain/summary/line_count and is additionalProperties:false over eleven allowed keys. A plan that defers either obligation to a later reconciliation phase lands the gate red at the phase that moved the input.",
       "category": "PATTERN",
-      "source_artifact": "specs/479_task_landing_target_requirement/reports/01_landing-target-requirement.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["multi-task-creation-standard", "shared-component", "task.md", "meta-interview"]
+      "source_artifact": "specs/479_task_landing_target_requirement/plans/01_landing-target-requirement.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["index-entries", "line_count", "check-extension-docs", "coupled-generated-surface", "source-store", "context-index"]
     }
   ]
 }
