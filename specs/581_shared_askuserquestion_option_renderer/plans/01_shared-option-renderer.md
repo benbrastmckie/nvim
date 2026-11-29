@@ -344,35 +344,35 @@ derived `line_count` row the same phase regenerates, with no executable surface.
 
 ---
 
-### Phase 3: Adopt the module at tier-selection.sh [NOT STARTED]
+### Phase 3: Adopt the module at tier-selection.sh [COMPLETED]
 
 **Goal**: Both `tier-selection.sh` call sites render options through the one module, the Python
 heredocs are gone, and the group label is stated once in the question text rather than repeated
 per option.
 
 **Tasks**:
-- [ ] Resolve the module search directory from the script's own location, following the existing
+- [x] Resolve the module search directory from the script's own location, following the existing *(completed)*
       convention (`SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"`, as
       `scripts/backlog-prompt-filter.sh` already does), and pass `-L "$SCRIPT_DIR/lib"` so the
       module resolves identically in the deployed tree and in the source store.
-- [ ] Add a loud load check: if the module cannot be imported, exit non-zero with a named error
+- [x] Add a loud load check: if the module cannot be imported, exit non-zero with a named error *(completed)*
       naming the expected path, never emit partial or malformed option JSON.
-- [ ] Repoint the tier-1 `OPTIONS=` jq pipeline at the module: `severity_label` for each
+- [x] Repoint the tier-1 `OPTIONS=` jq pipeline at the module: `severity_label` for each *(completed)*
       breakdown entry, `group_file_list` for the file summary, and the module's description
       assembly instead of the inline string concatenation, so the label keeps its count and the
       description carries only the additive severity breakdown plus the group-level file list.
-- [ ] Convert the tier-3 Python heredoc to jq against the same module, passing the selected
+- [x] Convert the tier-3 Python heredoc to jq against the same module, passing the selected *(completed)*
       indices via `--argjson`: flatten `items[]` across selected group indices, build each
       option's label through `truncate_label` (replacing the bare `description[:60]` slice) and
       each description through the module's assembly. Preserve BOTH `desc_str` branches — the
       `source == "roadmap"` `Phase {N}` shape and the ordinary severity/location shape — and
       preserve the `_source_item` passthrough that feeds the emitted `_source_items` array.
-- [ ] Convert the tier-2 Python heredoc (the selected-group issue-count sum) to jq in the same
+- [x] Convert the tier-2 Python heredoc (the selected-group issue-count sum) to jq in the same *(completed)*
       pass, removing the script's last `python3` dependency.
-- [ ] Drop the per-option `From: {group_label}` clause when exactly one group is selected and
+- [x] Drop the per-option `From: {group_label}` clause when exactly one group is selected and *(completed)*
       name that group in the tier-3 `question` text instead; retain a compacted per-item group
       tag only when the selection spans more than one group, per the Decisions section.
-- [ ] Verify the emitted JSON is unchanged in shape (same keys, same `_tier`/`_total_available`/
+- [x] Verify the emitted JSON is unchanged in shape (same keys, same `_tier`/`_total_available`/ *(completed)*
       `_source_items` metadata) against representative fixtures before considering the conversion
       done, running tier-1, tier-2, and tier-3 modes plus `--summarize`.
 

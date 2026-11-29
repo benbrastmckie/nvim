@@ -32,8 +32,29 @@
 #   2. Run --mode tier2 with selected indices -> display prompt -> capture granularity choice
 #   3. If granularity = "manual": run --mode tier3 -> display prompt -> capture issue selections
 #   4. Use final selection to create tasks
+#
+# OPTION RENDERING: every option this script builds (tier-1's group descriptions, tier-3's
+# per-issue labels/descriptions) is rendered through scripts/lib/option-render.jq -- the single
+# executable definition of severity casing, location formatting, and word-boundary truncation.
+# See context/standards/interactive-selection.md's "## Option Rendering Helper" section for the
+# textual convention this module implements. No Python dependency remains in this script.
 
 set -euo pipefail
+
+# ─── Resolve the option-render module, following the deployed-tree/source-store-identical
+# SCRIPT_DIR convention (scripts/backlog-prompt-filter.sh already establishes this) ─────────────
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OPT_LIB_DIR="$SCRIPT_DIR/lib"
+
+if ! jq -n -L "$OPT_LIB_DIR" 'import "option-render" as opt; "probe-ok"' >/dev/null 2>&1; then
+  echo "ERROR: tier-selection.sh: could not load the option-render jq module from -L \"$OPT_LIB_DIR\" (expected \"$OPT_LIB_DIR/option-render.jq\"). Refusing to emit option JSON rather than risk a malformed or unrendered result." >&2
+  exit 1
+fi
+
+# jq invocation helper: always resolves the module from this script's own lib/ directory.
+optjq() {
+  jq -L "$OPT_LIB_DIR" "$@"
+}
 
 # ─── Parse arguments ──────────────────────────────────────────────────────────
 
@@ -122,41 +143,41 @@ if [[ "$MODE" == "tier1" ]]; then
     exit 0
   fi
 
-  # Build options: one per group + individual issues that didn't cluster
-  OPTIONS=$(echo "$GROUPED_ISSUES" | jq '
+  # Build options: one per group + individual issues that didn't cluster.
+  # Label keeps its own count (the module's render_option is item-level, not group-level, so
+  # tier-1's group-level label/description assembly stays here, calling the module's
+  # severity_label and group_file_list functions directly rather than inlining casing/truncation
+  # logic). The description carries ONLY the additive severity breakdown plus the group-level
+  # file list -- no restatement of the count the label already states.
+  OPTIONS=$(optjq '
+    import "option-render" as opt;
     map(
       . as $group |
       {
         "label": ("[Group] " + $group.label + " (" + ($group.item_count | tostring) + " " +
                   (if $group.item_count == 1 then "issue" else "issues" end) + ")"),
         "description": (
-          # Severity breakdown
           (
             [
               (if ($group.severity_breakdown.critical // 0) > 0
-               then "Critical: \($group.severity_breakdown.critical)"
+               then (("critical" | opt::severity_label) + ": \($group.severity_breakdown.critical)")
                else empty end),
               (if ($group.severity_breakdown.high // 0) > 0
-               then "High: \($group.severity_breakdown.high)"
+               then (("high" | opt::severity_label) + ": \($group.severity_breakdown.high)")
                else empty end),
               (if ($group.severity_breakdown.medium // 0) > 0
-               then "Medium: \($group.severity_breakdown.medium)"
+               then (("medium" | opt::severity_label) + ": \($group.severity_breakdown.medium)")
                else empty end),
               (if ($group.severity_breakdown.low // 0) > 0
-               then "Low: \($group.severity_breakdown.low)"
+               then (("low" | opt::severity_label) + ": \($group.severity_breakdown.low)")
                else empty end)
             ] | join(", ")
           ) +
-          # File list (truncated)
-          (if ($group.file_list | length) > 0
-           then " | Files: " + ($group.file_list[0:3] | join(", ")) +
-                (if ($group.file_list | length) > 3 then "..." else "" end)
-           else ""
-           end)
+          (opt::group_file_list($group.file_list // []) as $fl | if ($fl | length) > 0 then " | " + $fl else "" end)
         )
       }
     )
-  ')
+  ' <<< "$GROUPED_ISSUES")
 
   jq -n \
     --argjson options "$OPTIONS" \
@@ -185,18 +206,11 @@ if [[ "$MODE" == "tier2" ]]; then
   # Count selected groups and total issues within them
   SELECTED_GROUP_COUNT=${#SELECTED_INDICES[@]}
 
-  TOTAL_ISSUES=$(python3 - "$GROUPED_ISSUES" "$SELECTED_GROUPS" << 'PYEOF'
-import sys
-import json
-
-groups = json.loads(sys.argv[1])
-selected_str = sys.argv[2]
-selected_indices = [int(i.strip()) for i in selected_str.split(",") if i.strip()]
-
-total = sum(groups[i]["item_count"] for i in selected_indices if i < len(groups))
-print(total)
-PYEOF
-)
+  TOTAL_ISSUES=$(jq --arg sel "$SELECTED_GROUPS" '
+    ($sel | split(",") | map(select(length > 0) | tonumber)) as $indices
+    | . as $groups
+    | ([$indices[] | select(. < ($groups | length)) | $groups[.].item_count] | add) // 0
+  ' <<< "$GROUPED_ISSUES")
 
   jq -n \
     --argjson group_count "$SELECTED_GROUP_COUNT" \
@@ -238,55 +252,47 @@ if [[ "$MODE" == "tier3" ]]; then
     exit 1
   fi
 
-  # Build options: one per individual issue in selected groups
-  OPTIONS=$(python3 - "$GROUPED_ISSUES" "$SELECTED_GROUPS" << 'PYEOF'
-import sys
-import json
+  IFS=',' read -ra SELECTED_INDICES <<< "$SELECTED_GROUPS"
+  SELECTED_INDICES_JSON=$(printf '%s\n' "${SELECTED_INDICES[@]}" | jq -R 'select(length > 0) | tonumber' | jq -s '.')
+  MULTI_GROUP=$([[ "${#SELECTED_INDICES[@]}" -gt 1 ]] && echo true || echo false)
 
-groups = json.loads(sys.argv[1])
-selected_str = sys.argv[2]
-selected_indices = [int(i.strip()) for i in selected_str.split(",") if i.strip()]
+  # Single-group case: name the group once in the question text and drop the per-option "From:"
+  # clause entirely (Decisions #3). Multi-group case: keep a compacted per-item group tag, since
+  # it is the only way to tell which group a flattened item came from.
+  QUESTION_TEXT="Select individual issues to create as tasks:"
+  if [[ "$MULTI_GROUP" == "false" ]]; then
+    SOLE_GROUP_LABEL=$(jq --argjson idx "$SELECTED_INDICES_JSON" '
+      ($idx[0]) as $i | if $i < length then (.[$i].label // "Group \($i)") else "Group \($i)" end
+    ' <<< "$GROUPED_ISSUES" | jq -r .)
+    QUESTION_TEXT="Select individual issues from ${SOLE_GROUP_LABEL} to create as tasks:"
+  fi
 
-options = []
-for idx in selected_indices:
-    if idx >= len(groups):
-        continue
-    group = groups[idx]
-    group_label = group.get("label", f"Group {idx}")
-
-    for item in group.get("items", []):
-        description = item.get("description", "")
-        # Truncate to 60 chars for label
-        label = description[:60] + ("..." if len(description) > 60 else "")
-
-        severity = item.get("severity", "low")
-        file_path = item.get("file_path", "")
-        line = item.get("line", "")
-        source = item.get("source", "review")
-
-        if source == "roadmap":
-            desc_str = f"roadmap | Phase {item.get('phase', '?')} | From: {group_label}"
-        else:
-            loc = f"{file_path}:{line}" if file_path and line else (file_path or "")
-            desc_str = f"{severity} | {loc} | From: {group_label}".strip(" |")
-
-        options.append({
-            "label": label,
-            "description": desc_str,
-            "_source_item": item
-        })
-
-print(json.dumps(options))
-PYEOF
-)
+  OPTIONS=$(optjq \
+    --argjson indices "$SELECTED_INDICES_JSON" \
+    --argjson multi_group "$MULTI_GROUP" \
+    '
+    import "option-render" as opt;
+    . as $groups
+    | [
+        $indices[]
+        | select(. < ($groups | length)) as $i
+        | $groups[$i] as $group
+        | ($group.label // "Group \($i)") as $group_label
+        | $group.items[]?
+        | . + {group_label: $group_label} as $item
+        | opt::render_option($item; {include_group_label: $multi_group}) as $rendered
+        | $rendered + {_source_item: $item}
+      ]
+  ' <<< "$GROUPED_ISSUES")
 
   ISSUE_COUNT=$(echo "$OPTIONS" | jq 'length')
 
   jq -n \
     --argjson options "$OPTIONS" \
     --argjson issue_count "$ISSUE_COUNT" \
+    --arg question "$QUESTION_TEXT" \
     '{
-      "question": "Select individual issues to create as tasks:",
+      "question": $question,
       "header": "Issue Selection",
       "multiSelect": true,
       "options": ($options | map({
@@ -295,7 +301,7 @@ PYEOF
       })),
       "_tier": 3,
       "_total_available": $issue_count,
-      "_source_items": ($options | map(._source_item))
+      "_source_items": ($options | map(._source_item | del(.group_label)))
     }'
   exit 0
 fi
