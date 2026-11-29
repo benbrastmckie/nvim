@@ -154,6 +154,7 @@ real defect, caught by the schema-to-validator drift test in
 | `created` | string | Yes | ISO8601 creation timestamp |
 | `last_updated` | string | Yes | ISO8601 last update timestamp |
 | `dependencies` | array | No | Array of task numbers this depends on |
+| `dependency_rationale` | object | No | Documented-optional, audit-facing only. Per-predecessor `{kind, consumes}` discriminator for a `dependencies[]` edge's rationale; absent means unlabelled, never `semantic`. See [Dependency Rationale Field](#dependency-rationale-field) |
 | `file_scope` | array of strings | No | Anticipated repo-relative paths/prefixes this task expects to touch (default: `[]`) |
 | `research_questions` | array of strings | No | Planner-issued focused question list, present only after a `needs_research` verdict; overwrite-on-write, see [Research Questions Field](#research-questions-field) |
 | `hold_reason` | string | No | Documented-optional; present only while status is `hold`. Why the task is paused. See [Hold Fields](#hold-fields) |
@@ -368,6 +369,45 @@ sub-modes query — see `context/formats/events-format.md`'s producer-status not
 | `[]` | `None` |
 | `[{N}]` | `Task #{N}` |
 | `[{N}, {M}]` | `Task #{N}, Task #{M}` |
+
+**This field's own entries carry no rationale.** Whether an edge is semantic or a serialization
+constraint is recorded separately, in the sibling `dependency_rationale` field below — see
+`context/patterns/dependency-edge-rationale.md` for the two-rationale vocabulary.
+
+### Dependency Rationale Field
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|--------------|
+| `dependency_rationale` | object | No | absent | Per-predecessor audit-facing discriminator for a `dependencies[]` edge's rationale |
+
+**Audit-facing only.** Like `parent_task`, this field must never affect dispatch eligibility or
+the Kahn-algorithm dependency waves; wave assignment stays rationale-blind by design (see
+`context/patterns/multi-task-operations.md`'s "File Footprint Overlap as a Serialization Edge"
+section). For the semantic/serialization vocabulary itself, the filing-time checkability
+requirement, and the `[HOLD]`-transitivity cost that justifies the check, see
+`context/patterns/dependency-edge-rationale.md` — not restated here.
+
+**Shape.** Each key is the stringified task number of a predecessor appearing in this same
+entry's own `dependencies[]`. Each value is an object: `kind` (required, enum `semantic` |
+`serialization`) and `consumes` (a string naming the consumed declaration, file, or source
+section — required when `kind` is `semantic`, absent otherwise).
+
+**Absence means `unlabelled`, never `semantic`.** Convention is omit-the-key when absent, never
+write `dependency_rationale: null` or an empty-string `consumes` (mirrors `parent_task`'s
+omit-the-key convention). An entry with no recorded rationale for a given predecessor is simply
+undiagnosed, not an error.
+
+**Renumber survival.** `commands/todo.md`'s Step 5.7.7 vault-renumbering checklist rewrites this
+field's KEYS alongside `dependencies` and `parent_task`: any key whose integer value exceeds
+1000 has 1000 subtracted, exactly as `dependencies[]`'s own integer members are rewritten; a key
+pointing at a task NOT being renumbered is left untouched. This is its own checklist item
+because the keys are object keys, not array members — the same reason `parent_task` carries its
+own item rather than being folded into the `dependencies[]` item.
+
+**Validated advisory-first.** `scripts/validate-state.sh` WARNs (never FAILs) on an orphaned
+key (not a member of the same entry's `dependencies[]`), an off-enum `kind`, or a `kind:
+"semantic"` entry with an absent or empty `consumes`. See `scripts/validate-state.sh`'s own
+PROMOTION CRITERION comment for the bar that would move this to hard-FAIL.
 
 ### Parent Task Field
 

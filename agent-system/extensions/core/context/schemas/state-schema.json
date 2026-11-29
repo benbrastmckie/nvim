@@ -409,6 +409,25 @@
             "type": "integer"
           }
         },
+        "dependency_rationale": {
+          "type": "object",
+          "description": "Documented-optional. Audit-facing discriminator for a dependencies[] edge's rationale -- semantic (this task consumes a declaration, result, or source the predecessor produces) vs. serialization (an unordered file_scope overlap only). Must never affect dispatch eligibility or the Kahn-algorithm dependency waves; wave assignment stays rationale-blind by design. Keyed by the stringified task number of a predecessor appearing in this entry's own dependencies[]. Convention is omit-the-key when absent, never null -- an absent entry means unlabelled, never semantic. See context/patterns/dependency-edge-rationale.md for the full vocabulary and the disambiguation procedure for an unlabelled edge.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["semantic", "serialization"]
+              },
+              "consumes": {
+                "type": "string",
+                "description": "Required when kind is semantic: names the specific declaration, file, or source section consumed from the predecessor. Absent when kind is serialization."
+              }
+            },
+            "required": ["kind"],
+            "additionalProperties": false
+          }
+        },
         "parent_task": {
           "type": "integer",
           "description": "Documented-optional. The task number this one was spawned from or created as a follow-up to -- a lineage pointer, NOT a dependency edge. Must never affect dispatch eligibility or the Kahn-algorithm dependency waves; a parent may reach a terminal status before any or all of its children do. Convention is omit-the-key when absent, never null. Validated advisory-first by validate-state.sh --deep: orphaned (points at neither active_projects nor the archive's terminal arrays), self-referential, and cyclic parentage each emit a WARN, not a FAIL."

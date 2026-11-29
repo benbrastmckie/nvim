@@ -278,7 +278,7 @@ file and one index entry, with no existing symbol, signature, or executable surf
 
 ---
 
-### Phase 2: Plumb the `dependency_rationale` Field — Schema, Validator Field Set, Schema Doc, Renumber Path [NOT STARTED]
+### Phase 2: Plumb the `dependency_rationale` Field — Schema, Validator Field Set, Schema Doc, Renumber Path [COMPLETED]
 
 **Goal**: Make the field VALIDATE and SURVIVE. Without the schema definition, every write is
 rejected by `additionalProperties: false`; without the `KNOWN_ENTRY_FIELDS` entry, every
@@ -287,7 +287,7 @@ operation orphans every entry.
 
 **Tasks**:
 
-- [ ] Add a `dependency_rationale` property to
+- [x] Add a `dependency_rationale` property to
       `agent-system/extensions/core/context/schemas/state-schema.json`'s
       `definitions.projectEntry.properties`, placed immediately after `dependencies` and before
       `parent_task` so the three dependency-adjacent fields read as one group. Model the
@@ -295,12 +295,12 @@ operation orphans every entry.
       never affect dispatch eligibility or the Kahn-algorithm waves; omit-the-key when absent,
       never `null`; validated advisory-first. Type it as an object with
       `additionalProperties` constrained to `{kind, consumes}` with `kind` required and enumerated
-      `semantic` | `serialization`.
-- [ ] Add `dependency_rationale` to `agent-system/extensions/core/scripts/validate-state.sh`'s
+      `semantic` | `serialization`. *(completed)*
+- [x] Add `dependency_rationale` to `agent-system/extensions/core/scripts/validate-state.sh`'s
       `KNOWN_ENTRY_FIELDS` array (lines 891-898). This is REQUIRED, not optional: the
       schema-to-validator drift test in `scripts/tests/test-validate-state.sh` asserts the two
-      sets are byte-equal as sorted sets in BOTH directions.
-- [ ] Add a `dependency_rationale` row to
+      sets are byte-equal as sorted sets in BOTH directions. *(completed; drift test passes)*
+- [x] Add a `dependency_rationale` row to
       `agent-system/extensions/core/context/reference/state-management-schema.md`'s "Project
       Entry Fields" table (the table starting at line 155), and a new
       `### Dependency Rationale Field` section placed immediately AFTER "Dependencies Field"
@@ -308,18 +308,21 @@ operation orphans every entry.
       immediately after `dependencies` today. The section carries the field table, the
       absence-means-unlabelled rule, the renumber-survival note, and a pointer to
       `context/patterns/dependency-edge-rationale.md` for the vocabulary. Do NOT restate the
-      semantic/serialization definitions here.
-- [ ] Add a one-line pointer to the canonical file in the EXISTING "Dependencies Field" section,
+      semantic/serialization definitions here. *(completed)*
+- [x] Add a one-line pointer to the canonical file in the EXISTING "Dependencies Field" section,
       so a reader who lands on `dependencies` finds the distinction without reading further.
-- [ ] Add a new numbered item to `agent-system/extensions/core/commands/todo.md`'s Step 5.7.7
+      *(completed)*
+- [x] Add a new numbered item to `agent-system/extensions/core/commands/todo.md`'s Step 5.7.7
       renumber checklist (lines 661-676), after the existing `parent_task` item 4: rewrite
       `dependency_rationale`'s KEYS, subtracting 1000 from any key whose integer value exceeds
       1000, leaving a key pointing at a task not being renumbered untouched. State why it is its
       own item rather than folded into item 3 (the keys are object keys, not array members),
-      exactly as item 4 states its own reason.
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`
+      exactly as item 4 states its own reason. *(completed: added as item 5, renumbered the two
+      trailing items to 6 and 7; no stale item-number references found elsewhere in the file)*
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`
       (`context/reference/state-management-schema.md` is a registered index entry whose
-      `line_count` is 814 before this phase and will change).
+      `line_count` is 814 before this phase and will change). *(completed: 814 -> 854;
+      state-schema.json also changed 718 -> 737; --check clean)*
 
 **Timing**: 1.5 hours
 

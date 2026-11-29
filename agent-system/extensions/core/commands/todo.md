@@ -672,11 +672,18 @@ For each task with project_number > 1000:
    `context/reference/state-management-schema.md`'s `### Parent Task Field` section) -- it is
    renumbered here as its own item, not interleaved into item 3's dependencies-array logic,
    because the two fields are a different shape (array vs. scalar) and a different relation.
-5. Rename task directories -- for each rename, add both the old and new directory paths to the
+5. Update `dependency_rationale` KEYS: subtract 1000 from any key whose integer value exceeds
+   1000, leaving a key pointing at a task not being renumbered untouched (the same transform
+   this step already applies to `project_number`, `dependencies`, and `parent_task`). This is
+   its own item, not folded into item 3's dependencies-array logic, because the keys are object
+   keys, not array members -- the same reason item 4 (`parent_task`) carries its own item rather
+   than being folded in. See `context/reference/state-management-schema.md`'s
+   `### Dependency Rationale Field` section.
+6. Rename task directories -- for each rename, add both the old and new directory paths to the
    Step 6 commit's pathspec accumulator (`stage_paths+=("$old_dir" "$new_dir")`), mirroring
    Step 5.7.4's rename-pair staging above, so the directory move is recorded rather than left as
    an unstaged deletion.
-6. Update TODO.md entries
+7. Update TODO.md entries
 
 **Step 5.7.8: Reset state**:
 ```bash

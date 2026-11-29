@@ -1472,7 +1472,7 @@
       "domain": "core",
       "subdomain": "reference",
       "summary": "Schema for state.json and TODO.md",
-      "line_count": 814,
+      "line_count": 854,
       "keywords": [
         "reference",
         "state",
@@ -1603,7 +1603,7 @@
       "domain": "core",
       "subdomain": "schemas",
       "summary": "Draft-07 JSON Schema for specs/state.json, and the single machine-readable anchor for the closed 13-value task-status enum",
-      "line_count": 718,
+      "line_count": 737,
       "keywords": [
         "state",
         "schema",
