@@ -8,19 +8,49 @@ Commands that require user input for selection use AskUserQuestion for consisten
 
 ## AskUserQuestion Schema
 
+The tool's real call shape has two capacity axes, both measured directly against the installed
+`@anthropic-ai/claude-code` package's `AskUserQuestionInput` type (see "Re-deriving These Limits"
+below): a call carries 1-4 **questions**, and each question carries 2-4 **options**. Every
+threshold rule in this document is built on these two numbers together, not on the option count
+alone.
+
 ```json
 {
-  "question": "string (required)",
-  "header": "string (1-3 words, Title Case)",
-  "multiSelect": "boolean (default: false)",
-  "options": [
+  "questions": [
     {
-      "label": "string (action phrase or descriptive noun)",
-      "description": "string (consequence, details, or count)"
+      "question": "string (required, ends with '?')",
+      "header": "string (max 12 chars, displayed as a chip/tag)",
+      "multiSelect": "boolean (default: false, set per question)",
+      "options": [
+        {
+          "label": "string (action phrase or descriptive noun)",
+          "description": "string (consequence, details, or count)",
+          "preview": "string (optional, single-select only — see ## Preview Field)"
+        }
+      ]
     }
   ]
 }
 ```
+
+- `questions`: 1-4 entries per call (`@minItems 1 / @maxItems 4`).
+- Each question's `options`: 2-4 entries (`@minItems 2 / @maxItems 4`). The tool supplies its own
+  "Other" option automatically — an authored option list MUST NOT add one.
+- `header`: hard-capped at 12 characters by the schema itself (see `## Header Format
+  Guidelines` — the document previously stated this as a word count, which is not what the
+  schema enforces).
+
+### Re-deriving These Limits
+
+These caps are measured, not invented, and can shift on a client version bump. Re-verify them
+against the installed package rather than trusting this document:
+
+1. Locate the installed `@anthropic-ai/claude-code` package's `sdk-tools.d.ts` (a global npm
+   install, or an npx cache directory such as
+   `~/.npm/_npx/<hash>/node_modules/@anthropic-ai/claude-code/sdk-tools.d.ts`).
+2. Run: `grep -n -A 45 "AskUserQuestionInput" <path-to-package>/sdk-tools.d.ts`
+3. Confirm `questions` still carries `@minItems 1 / @maxItems 4`, each question's `options` still
+   carries `@minItems 2 / @maxItems 4`, and `header` is still documented as a 12-character cap.
 
 ## Question Format Guidelines
 
@@ -112,29 +142,89 @@ Descriptions provide context for each option.
 
 ## Threshold Guidelines
 
-Number of items affects selection UI behavior.
+Selection UI behavior is keyed to the two capacity axes in `## AskUserQuestion Schema`: 4 options
+per question, and 1-4 questions per call — a single call's real ceiling is 4 questions x 4
+options, not one question x 4 options.
 
-| Item Count | Behavior | Rationale |
-|------------|----------|-----------|
-| 1-10 | Direct selection, no grouping | Small enough to review individually |
-| 11-20 | Consider topic grouping | Moderate size, grouping helps |
-| 21-50 | Add "Select all" option | Too many to select individually |
-| 51-100 | Require narrowing first | Must filter before selection |
-| >100 | Hard limit, require filter | Beyond practical selection |
+| Item Count (N) | Behavior |
+|---|---|
+| N <= 4 | Direct selection: one question, no batching, no grouping |
+| 5 <= N <= 16 | Single-call packing: partition into up to 4 chunks of up to 4 items and issue ONE call carrying up to 4 independent `multiSelect` questions, each `header` naming its chunk within the 12-character cap |
+| N > 16, a natural grouping axis exists | Triage-gate narrowing first, then recurse into the packing tier above on the narrowed set |
+| N > 16, no grouping axis | Batched successive calls, each itself using the packing tier, carrying an explicit "N of M" progress statement in the question text |
+
+This model is stated once, here. It must not be re-derived or restated at a consumer — see
+`specs/580_interactive_selection_option_ceiling/records/consumer-handoff.md` for every consumer
+this model obliges to change.
+
+### The >4 Verdict
+
+For any `N > 4`, the first call issued is always a single-select triage gate of at most 4
+options: **"Select all N items"**, **"Narrow by {axis}"** (included only where a grouping axis
+genuinely exists), **"Choose specific items"**, and **"Cancel"**. The triage gate's answer then
+routes per the table above:
+
+- **"Select all N items"** — no further question is asked; treat the entire set as selected.
+- **"Narrow by {axis}"** — narrow the set by the chosen axis, then re-apply this same decision
+  (the table above) to the narrowed set, recursing through another triage gate if the narrowed
+  set is still `> 4`.
+- **"Choose specific items"** — the full, unnarrowed set of size `N` proceeds through the
+  packing tier (`5 <= N <= 16`) or the batched-calls tier (`N > 16`), whichever the table's
+  `Item Count` column selects.
+- **"Cancel"** — see "Abandonment Rule" below.
+
+This settles the strategy for every `N > 4` on one mechanism (triage gate, then route), rather
+than forcing a choice between narrowing-first and batching: the tool's own runtime validator
+documents the remedy for "more than 4" as *group or split if you have more* — both halves are
+used, in sequence, not one or the other.
+
+### Accumulation Rule
+
+Each call's `multiSelect` answers are unioned into one running selection set keyed by a **stable
+item identifier** — carried in the option's `description`, or an out-of-band index map — never by
+array position. Position is not stable: it shifts between a group list and a per-item list
+rebuilt from a filtered subset, so a position-keyed union silently selects the wrong items after
+narrowing.
+
+### Answer-Map Constraint
+
+The call's `answers` output is a map keyed by **question text** (`question text -> answer
+string`). Two questions packed into the same call therefore MUST carry distinct question text —
+identical question text collides in that map and silently drops one question's answer.
+
+### Abandonment Rule
+
+When the operator skips a question, dismisses the card, or replies in chat instead of answering,
+stop issuing further calls, **keep every selection already accumulated**, and report the partial
+result explicitly (e.g. "selected 11 of 34 before stopping"). Detect this from the text actually
+delivered in `answers`/`response` — the output's `unanswered` field is explicitly documented as
+not visible to the model ("The model does not see this field; put the text it should read in
+`answers`"), so an agent structurally cannot branch on it. The `afkTimeoutMs` field is a distinct
+outcome (the dialog auto-resolved after operator idle time) and is not itself an abandonment
+signal — see `## Error Handling`.
 
 ### Threshold Implementation
 
 ```
-if items.length <= 10:
-    show_direct_selection(items)
-elif items.length <= 20:
-    offer_grouping_option(items)
-elif items.length <= 50:
-    add_select_all_option(items)
-elif items.length <= 100:
-    require_narrowing_filter(items)
+if items.length <= 4:
+    ask_single_question(items)
 else:
-    error("Too many items. Please narrow scope first.")
+    choice = ask_triage_gate(items)   # <=4 options; see "The >4 Verdict" above
+    if choice == "Cancel":
+        abandon()                     # see "Abandonment Rule" above; keep accumulated selections
+    elif choice == "Select all N items":
+        select_all(items)
+    elif choice == "Narrow by {axis}":
+        narrowed = narrow_by(items, axis)
+        apply_threshold(narrowed)     # recurse through this same decision
+    elif choice == "Choose specific items":
+        if items.length <= 16:
+            chunks = partition(items, max_chunks=4, max_per_chunk=4)
+            ask_packed_call(chunks)           # one call, up to 4 multiSelect questions
+        else:
+            for i, batch in enumerate(batched(items, size=16)):
+                chunks = partition(batch, max_chunks=4, max_per_chunk=4)
+                ask_packed_call(chunks, progress=f"{i+1} of {total_batches}")
 ```
 
 ## Selection Patterns

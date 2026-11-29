@@ -1,0 +1,13 @@
+{
+  "phase": 1,
+  "phase_name": "Replace the Capability Model and Settle the >4 Strategy",
+  "started_at": "2026-11-29T07:59:06Z",
+  "last_updated": "2026-11-29T08:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read target file; rewrite AskUserQuestion Schema block, Threshold Guidelines table, Threshold Implementation pseudocode", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/interactive-selection.md"]},
+    {"id": 2, "description": ">4 verdict, accumulation rule, answer-map constraint, abandonment rule, re-derivation recipe", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/interactive-selection.md"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0
+}

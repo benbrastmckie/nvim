@@ -1,7 +1,7 @@
 # Implementation Plan: Interactive Selection Option Ceiling
 
 - **Task**: 580 - Interactive selection option ceiling
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/580_interactive_selection_option_ceiling/reports/01_interactive-selection-ceiling.md
@@ -168,45 +168,45 @@ matching `wc -l` of the file at the starting commit.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Replace the Capability Model and Settle the >4 Strategy [NOT STARTED]
+### Phase 1: Replace the Capability Model and Settle the >4 Strategy [COMPLETED]
 
 **Goal**: The document's schema block, Threshold Guidelines table, and Threshold Implementation
 pseudocode state the measured 4-options-per-question / 1-4-questions-per-call model, and the `>4`
 strategy is settled in prose with its accumulation and abandonment rules.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/context/standards/interactive-selection.md`
+- [x] Re-read `agent-system/extensions/core/context/standards/interactive-selection.md`
       immediately before editing (a sibling task is dispatched this same cycle on this tree).
-- [ ] Rewrite the `## AskUserQuestion Schema` block so it shows the real call shape: a
+- [x] Rewrite the `## AskUserQuestion Schema` block so it shows the real call shape: a
       `questions` array (1-4 entries), each entry carrying `question`, `header` (max 12 chars),
       `multiSelect` (per question), and `options` (2-4 entries, each `{label, description,
       preview?}`). State that the tool supplies its own "Other" option, so an authored option
       list must not add one.
-- [ ] Replace the five-bracket `## Threshold Guidelines` table with the capacity-keyed model:
+- [x] Replace the five-bracket `## Threshold Guidelines` table with the capacity-keyed model:
       `N <= 4` (one question, no batching, no grouping); `5 <= N <= 16` (single-call packing —
       partition into up to 4 chunks of up to 4 and issue ONE call carrying up to 4 independent
       `multiSelect` questions, each `header` naming its chunk within the 12-character cap);
       `N > 16` with a natural grouping axis (triage-gate narrowing, then recurse into the packing
       tier); `N > 16` with no grouping axis (batched successive calls, each itself using the
       packing tier, carrying an explicit "N of M" progress statement in the question text).
-- [ ] Replace the `### Threshold Implementation` pseudocode with pseudocode over the same four
+- [x] Replace the `### Threshold Implementation` pseudocode with pseudocode over the same four
       rows. Remove the `error("Too many items...")` terminal branch — it encodes the retired
       100-item ceiling.
-- [ ] State the settled `>4` verdict: for any `N > 4`, first ask a single-select triage gate of
+- [x] State the settled `>4` verdict: for any `N > 4`, first ask a single-select triage gate of
       at most 4 options — "Select all N items", "Narrow by {axis}" (only where an axis exists),
       "Choose specific items", "Cancel" — then route per the table above.
-- [ ] State the accumulation rule: each call's `multiSelect` answers are unioned into one running
+- [x] State the accumulation rule: each call's `multiSelect` answers are unioned into one running
       selection set keyed by a stable item identifier carried in the option's `description` or an
       out-of-band index map, never by array position (positions shift between a group list and a
       per-item list rebuilt from a filtered subset).
-- [ ] State the answer-map constraint: `answers` is keyed by question text, so two questions
+- [x] State the answer-map constraint: `answers` is keyed by question text, so two questions
       packed into the same call MUST carry distinct question text or their answers collide.
-- [ ] State the abandonment rule: when the operator skips, dismisses, or replies in chat instead
+- [x] State the abandonment rule: when the operator skips, dismisses, or replies in chat instead
       of answering, stop issuing further calls, KEEP every selection already accumulated, and
       report the partial result explicitly ("selected 11 of 34 before stopping"). State that this
       is detected from the text delivered in `answers`/`response` — the output's `unanswered`
       field is explicitly not visible to the model and must not be branched on.
-- [ ] Add the re-derivation recipe: name the installed package path and the exact
+- [x] Add the re-derivation recipe: name the installed package path and the exact
       `grep -n -A 45 "AskUserQuestionInput" .../sdk-tools.d.ts` invocation as the way to
       re-verify these caps after a client version bump, so the numbers are checkable rather than
       trusted.

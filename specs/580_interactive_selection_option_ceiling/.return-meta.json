@@ -1,29 +1,12 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/580_interactive_selection_option_ceiling/plans/01_interactive-selection-ceiling.md",
-      "summary": "Four-phase plan rewriting interactive-selection.md's capability model against the measured 4-options-per-question / 1-4-questions-per-call AskUserQuestion schema, settling the >4 strategy as a triage-gate-plus-packing hybrid, and recording the obligated-consumer handoff list as a task-scoped record."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 4,
   "metadata": {
-    "session_id": "sess_1795928662_d17c34_580",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 3.25,
-    "dependency_waves": [[1], [2, 3], [4]]
-  },
-  "memory_candidates": [
-    {
-      "content": "When a task description's VERIFICATION section states an absolute, repo-wide bar (\"a grep finds no surviving X anywhere\") while the same description's scope section forbids editing the files that carry X (\"this record owns the standard only\"), the two are in direct tension and the plan must resolve it explicitly rather than silently picking one. The resolution is plan-format.md's baseline-relative criteria rule: measure the gate at plan time against the named starting commit, record the count in the plan, phrase the criterion as baseline-unchanged-at-N, and retain an absolute criterion only for the one file the task actually owns. Record the standing occurrences as the successor record's handoff enumeration so they are not lost. Pair this with a provenance-based independence check (git diff --name-only <start>..HEAD over the edit tree) rather than a second content grep, which satisfies the verification-sweep-independence rule by using no pattern family at all.",
-      "category": "PATTERN",
-      "source_artifact": "specs/580_interactive_selection_option_ceiling/plans/01_interactive-selection-ceiling.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["baseline-relative-criteria", "verification-scope-tension", "plan-authoring", "consumer-handoff", "sweep-independence"]
-    }
-  ],
-  "dispatch_seq": 3
+    "session_id": "sess_1795939032_afed7d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 4
+  }
 }
