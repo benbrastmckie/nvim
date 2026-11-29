@@ -1,0 +1,111 @@
+{
+  "status": "implemented",
+  "dispatch_seq": 5,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/708_ci_absolute_source_dir_breaks_deploy/summaries/01_ci-deploy-global-dir-fix-summary.md",
+      "summary": "Threaded --minimal-init DIR into the extension manager's global_dir at four ext_config.claude() call sites in deploy-headless.sh and verify-deploy.sh, closing the CI deploy bootstrap failure; added regression coverage, documented the contract, and demonstrated a clean foreign-path deploy end-to-end."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Threaded the existing --minimal-init DIR flag through to the extension manager's global_dir at all four ext_config.claude() call sites across deploy-headless.sh and verify-deploy.sh (previously threaded only to the nvim runtime path), fixing the CI deploy bootstrap failure. Added a foreign-$HOME regression assertion to test-deploy-propagation.sh, documented the --minimal-init/global_dir contract, and demonstrated a clean end-to-end foreign-path deploy (RESULT=landed_verify_clean, 41/41 checks) from a fresh worktree under an overridden $HOME, with no regression to the authoring machine's own local redeploy."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/deploy-headless.sh",
+    "agent-system/extensions/core/scripts/verify-deploy.sh",
+    "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh",
+    "agent-system/extensions/core/context/patterns/ci-deploy-tree-bootstrap.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A deploy/test harness that resolves its subject-under-test deploy-tree-first (preferring the DEPLOYED copy over the source-store copy) cannot show a source-store fix as green until an actual redeploy lands it -- editing only the source store is insufficient for that harness's own exit code. Concretely, test-deploy-propagation.sh's DEPLOY_SCRIPT resolves via common_test_resolve_subject(..., \"deploy-tree-first\", ...), so a new regression assertion added alongside a source-store fix stays red until deploy-headless.sh is actually re-run against the repo. Related: deploy-headless.sh's own pre-deploy line_count auto-repair (generate-context-line-counts.sh --write) reads the DEPLOYED copy of the regenerator, which does not exist yet on a tree's FIRST-EVER deploy -- so a brand-new git worktree's first deploy cannot self-heal a stale context-file line_count row in one pass; either commit the reconciliation before cutting the worktree, or deploy into it twice.",
+      "category": "PATTERN",
+      "source_artifact": "specs/708_ci_absolute_source_dir_breaks_deploy/summaries/01_ci-deploy-global-dir-fix-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "deploy-tree-first",
+        "test-deploy-propagation",
+        "line_count-auto-repair",
+        "first-deploy-self-heal",
+        "worktree-sequencing"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's no-args touched-path derivation unions the working tree's uncommitted diff with the committed diff against a base ref -- on a shared working tree with concurrent sibling tasks' own uncommitted changes, this can inflate a single-file scoped check from a handful of suites to 100+, because every sibling's dirty file gets swept in too (a documented, repeat-observed limitation). Passing the touched path(s) explicitly as PATH... arguments overrides the default derivation entirely and stays correctly scoped to just that path's mapped suites -- prefer the explicit-path form on any shared/concurrent working tree.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/708_ci_absolute_source_dir_breaks_deploy/summaries/01_ci-deploy-global-dir-fix-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "verify-touched",
+        "scoped-verification",
+        "shared-working-tree",
+        "explicit-path-override",
+        "sibling-dirty-noise"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "deploy-headless.sh / verify-deploy.sh --minimal-init DIR",
+      "value": "DIR threads to the extension manager's ext_config.claude(global_dir) (setting config.global_extensions_dir = global_dir .. \"/agent-system/extensions\") in addition to the nvim runtime path (rtp). Absent the flag, global_dir falls back to vim.fn.expand(\"~/.config/nvim\"), which coincides with the real checkout only on the authoring machine, masking the gap; on any other $HOME it names a nonexistent directory and extension discovery reports every extension as not found, starting with core.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": ".claude-extensions.json source_dir field",
+      "value": "Write-only telemetry for human/agent reference only -- manifest.lua's extension discovery rescans config.global_extensions_dir from disk on every call and never reads this field back to resolve where to copy from. An absolute, machine-specific source_dir value is therefore never itself the cause of a deploy failure; it is a separate (real but non-gating) portability concern for the fail-soft freshness/attribution helpers that do read it.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": ".claude-extensions.json"
+    },
+    {
+      "subject": "Reported root cause for the CI deploy bootstrap failure (task 708's own dispatch description)",
+      "value": "The dispatch's asserted root cause -- .claude-extensions.json's absolute source_dir fields -- was falsified by direct reproduction: the failure reproduces in full, and is fixed, with that file completely untouched (still absolute) in both directions, by overriding $HOME alone. The real mechanism is deploy-headless.sh/verify-deploy.sh's own --minimal-init DIR not being threaded to ext_config.claude(global_dir).",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/708_ci_absolute_source_dir_breaks_deploy/reports/01_ci-deploy-source-dir-resolution.md"
+    },
+    {
+      "subject": "test-deploy-propagation.sh's DEPLOY_SCRIPT subject resolution",
+      "value": "Resolves deploy-tree-first (prefers the deployed .claude/scripts/deploy-headless.sh over the source-store copy). A regression assertion added alongside a source-store-only fix stays red until an actual redeploy lands the fix into .claude/ -- editing the source store alone is not sufficient to turn such an assertion green.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh"
+    },
+    {
+      "subject": "deploy-headless.sh's pre-deploy line_count auto-repair",
+      "value": "Reads and writes against the DEPLOYED copy of generate-context-line-counts.sh ($TARGET/.claude/scripts/...), guarded on that file existing. On a tree's FIRST-EVER deploy that deployed copy does not exist yet, so the auto-repair is a silent no-op; a stale context-file line_count row in a brand-new git worktree therefore cannot self-heal in one deploy pass -- it needs either a prior commit carrying the correct value, or a second (resync) deploy into the same worktree.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "verify-touched.sh touched-path scoping on a shared, concurrently-dispatched working tree",
+      "value": "The default (no-args) derivation unions the working tree's full uncommitted diff with the committed diff against a base ref, so on a shared tree with concurrent sibling tasks' own uncommitted edits, a single-file scoped check can inflate from a handful of suites to 100+. Passing the touched path(s) explicitly as PATH... arguments overrides the default derivation entirely and stays correctly scoped -- confirmed directly: the same file resolved to 23 suites via explicit path vs. 122 via no-args on this same working tree at the same moment.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1795653152_2bccf4",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
+  }
+}

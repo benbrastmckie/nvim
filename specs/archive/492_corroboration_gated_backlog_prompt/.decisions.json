@@ -1,0 +1,10 @@
+[
+  {
+    "question": "Task 559 claims the identical three edit targets as this task's Outcomes 1/2/6 with no dependency edge recorded. How should the collision be resolved before planning authors specific diffs?",
+    "answer": "Add a dependency edge with 559 depending on 492 (non-blocking decision: proceeded on the research agent's own recommendation per the orchestrate contract; no user prompt was raised)",
+    "cycle": 4,
+    "timestamp": "2026-11-29T14:46:52Z",
+    "description_fingerprint": "a9775459a3dee7eab3d439d1ce15bdd628f1f19ab3d106f4c4b450dce5964127",
+    "obligation": "Avoid two independently-planned tasks authoring conflicting or duplicated edits to the same sections of audit-task-proposals.sh and backlog-reconciliation.md -- the bar Outcome 2 defines must be the single definition both tasks' consumers end up referencing."
+  }
+]

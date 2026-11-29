@@ -1,0 +1,109 @@
+{
+  "status": "implemented",
+  "dispatch_seq": 10,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/summaries/01_narrow-batch-gate-verify-deploy-summary.md",
+      "summary": "All 4 plan phases complete: deploy-tree-scoped narrowed gate tier, internal wall-clock bound, contract amendment, redeploy and baseline-relative close verification."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Narrowed orchestrate-batch-gate.sh's shared verify-deploy invocation to a single corpus-matched gate (--only-gate 10) on a batch that does not touch the deploy tree, added an internal BATCH_GATE_BATTERY_TIMEOUT_SEC wall-clock bound on each Capture/Confirm snapshot, amended context/contracts/batch-gate-stage.md to agree with the landed code and record the three rejected alternatives, and redeployed with a clean baseline-relative close (test-gate-lock.sh 27/27 green, test-lint-unit-integration-boundary.sh unchanged at 14 passed/1 failed/4 pre-existing violations)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh",
+    "agent-system/extensions/core/context/contracts/batch-gate-stage.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To bound a bash function's wall clock with `timeout` without re-sourcing any library in the child shell (and risking a library's own top-level `read -d ''` heredoc aborting under `set -e`), export the target function with `export -f fn` and call it directly: `timeout N bash -c 'fn \"$@\"' _ args...`. This only works when the target function has no dependency on any OTHER sourced library function (confirmed by inspection, then by direct test) -- it is not a general substitute for sourcing, only for a self-contained function.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/summaries/01_narrow-batch-gate-verify-deploy-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "timeout",
+        "export -f",
+        "bash-function-bound",
+        "read-d-heredoc",
+        "set-e"
+      ]
+    },
+    {
+      "content": "When a findings-pipeline intersects two snapshots by exact line match to distinguish a real (reproducing) finding from a flaky one (e.g. deploy_baseline_confirm_new_findings's comm -12), any SYNTHESIZED finding line (a timeout, a sentinel, an unusable-command marker) must be label-independent across the two calls that might each produce it -- a label-varying line (e.g. naming 'Capture' vs 'Confirm') will never match itself and gets silently dropped as flaky instead of staying blocking. Keep call-specific detail in a stderr notice, never in the FINDING line's own text.",
+      "category": "PATTERN",
+      "source_artifact": "specs/696_narrow_batch_gate_stage_verify_deploy_invocation/summaries/01_narrow-batch-gate-verify-deploy-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "findings-pipeline",
+        "flaky-confirmation",
+        "exact-line-match",
+        "synthesized-finding",
+        "label-independence"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-batch-gate.sh wall-clock bound implementation",
+      "predicate": "decision is",
+      "value": "Bound each Capture/Confirm snapshot with `export -f <target_fn>; timeout N bash -c '\"$fn\" \"$@\"'` rather than the originally-planned child-shell re-sourcing of lib/common.sh and lib/deploy-baseline-lib.sh, because both target functions (deploy_findings_snapshot, _bg_closing_gate_snapshot) are self-contained with no dependency on any other sourced library function -- export -f sidesteps the read-d-heredoc-under-set-e hazard entirely instead of routing around it.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"
+    },
+    {
+      "subject": "verify-deploy.sh --only-gate vs. a declared verification_scope.closing_gate command",
+      "predicate": "finding is",
+      "value": "A repository-declared closing_gate command has its own arbitrary CLI with no notion of --only-gate at all; a gate-selection narrowing tier built for verify-deploy.sh's own flag set must force scope back to full whenever a closing_gate command is declared, rather than attempting to pass a verify-deploy.sh-specific flag to an unrelated command.",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/contracts/batch-gate-stage.md"
+    },
+    {
+      "subject": "Confirm-step exact-line-match reproduction hazard for synthesized findings",
+      "predicate": "finding is",
+      "value": "deploy_baseline_confirm_new_findings intersects the Capture and Confirm snapshots by exact line text (comm -12); a synthesized timeout/sentinel finding whose text varies by which call produced it will never reproduce itself across the two calls and gets silently dropped as flaky rather than staying blocking. Any such line's text must be identical regardless of call site.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"
+    },
+    {
+      "subject": "gate-registry.data gate 10 input_corpus, re-confirmed 2026-11-26",
+      "predicate": "finding is",
+      "value": "Gate 10's declared input_corpus in gate-registry.data is exactly specs/state.json,specs/TODO.md, and it remains the only row whose declared input_corpus matches a non-deploy-tree (specs-only) path, and the only lifecycle-reachable validate-state.sh --deep caller. This is the measured basis for BATCH_GATE_NARROWED_ONLY_GATES defaulting to 10.",
+      "ko_type": "measurement",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/gate-registry.data:149"
+    },
+    {
+      "subject": "test-orchestrate-close-status-bind.sh is non-executable in the source store",
+      "predicate": "finding is",
+      "value": "agent-system/extensions/core/scripts/tests/test-orchestrate-close-status-bind.sh carries mode -rw-r--r-- (no execute bit) in the source store as of this measurement (file dated 2026-11-19, last touched by an unrelated task), causing run-all.sh to [SKIP] it with 'not executable (exec-bit regression?)' whenever it is selected by a touched-path run. Pre-existing, unrelated to this task's own changes; confirmed unchanged across two separate verify-touched.sh runs in this dispatch.",
+      "ko_type": "measurement",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-close-status-bind.sh"
+    },
+    {
+      "subject": "test-orchestrate-batch-gate.sh sandbox fixture gap for scopes_overlap()",
+      "predicate": "finding is",
+      "value": "setup_sandbox in test-orchestrate-batch-gate.sh copied common.sh, deploy-baseline-lib.sh, batch-gate-marker-lib.sh, verification-scope-lib.sh, task-lock.sh, and task-lookup-lib.sh into the sandbox, but not lib/file-scope-overlap.sh -- any new case exercising a scope predicate built on scopes_overlap() silently fell back to its own safe-default (inconclusive-passes-through) behavior until this gap was found and the library was added to the fixture copy list.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1795699824_fb6ce0",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
+}

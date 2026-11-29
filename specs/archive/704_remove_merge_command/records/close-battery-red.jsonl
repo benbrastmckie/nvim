@@ -1,0 +1,1 @@
+{"recorded_ts":"2026-11-27T16:59:59Z","discharged_ts":null,"session_id":"sess_1795724032_e67c80","gate_exit_code":1,"findings":["FINDING gate24 /home/benjamin/.config/nvim/agent-system/extensions/core/context/formats/command-structure.md:87: /plan has no definition file | state-management.md, any non-terminal status may in fact run /plan; \"researched\" is the"]}

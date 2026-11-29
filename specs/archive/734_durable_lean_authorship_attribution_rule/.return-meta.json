@@ -1,0 +1,101 @@
+{
+  "status": "implemented",
+  "dispatch_seq": 8,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/734_durable_lean_authorship_attribution_rule/summaries/01_authorship-attribution-rule-summary.md",
+      "summary": "Three-phase implementation: authored and registered the authorship-attribution.md rule, corrected EXTENSION.md's Rules summary line, and mechanically confirmed the name-leak and scratch-repo deploy acceptance criteria."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added agent-system/extensions/lean/rules/authorship-attribution.md (new **/*.lean rule stating the copyright-header Authors: maintenance convention with an inline earns/does-not-earn threshold, placeholder-only), registered it in manifest.json's provides.rules, and corrected EXTENSION.md's stale two-rule Rules summary line. Name-leak grep returned nothing and a real scratch-repo deploy landed the file byte-for-byte after explicitly loading the lean extension (Scope Hypothesis fallback, since a fresh target's default deploy activates only core)."
+  },
+  "modified_files": [
+    "agent-system/extensions/lean/EXTENSION.md",
+    "agent-system/extensions/lean/manifest.json",
+    "agent-system/extensions/lean/rules/authorship-attribution.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A fresh git-init '--minimal-init'-threaded deploy-headless.sh run into a throwaway scratch target activates only the 'core' extension by default (manager.resync_all only resyncs already-active extensions; it force-loads core but loads nothing else new). To exercise a non-core extension's deploy in a scratch-repo acceptance check, explicitly load it via the identical Lua call deploy-headless.sh itself uses to bootstrap core: nvim --headless --clean --cmd \"set rtp+=<source-repo>\" -c \"lua ... manager.load('<ext>', {confirm=false, force=true, project_dir='<scratch-target>'}) ...\" -c 'qa!'. Confirmed working on the lean extension; this generalizes to any extension's rules/skills/agents/context deploy verification in a fresh scratch target.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/734_durable_lean_authorship_attribution_rule/summaries/01_authorship-attribution-rule-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "deploy-headless",
+        "scratch-repo",
+        "manager.load",
+        "extension-activation",
+        "minimal-init"
+      ]
+    },
+    {
+      "content": "test-gate-cache-equivalence.sh is a known slow suite that exceeds run-all.sh's 600s per-suite timeout bound even standalone (confirmed by two independent re-runs, one capped at 480s wait + still alive, one capped at 650s + still alive at kill). run-all.sh's own accounting marks this as '1 expected, 0 NEW' when it appears in a --only-narrowed battery's failure count, i.e. the harness itself already tracks it as a known, non-regression failure -- a narrowed verify-touched.sh run that includes it in its suite selection should not be treated as blocked by it.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/734_durable_lean_authorship_attribution_rule/summaries/01_authorship-attribution-rule-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "test-gate-cache-equivalence",
+        "run-all.sh",
+        "expected-failure",
+        "timeout",
+        "verify-touched"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "deploy-headless.sh default/minimal-init mode and non-core extension activation",
+      "value": "Default and --minimal-init deploy-headless.sh runs force-load 'core' and then manager.resync_all() only already-active extensions; a brand-new scratch target (fresh git init, no prior .claude-extensions.json) therefore receives only core's rules/skills/context, never a non-core extension like lean, even though the deploy itself 'lands' (exit RESULT=landed, possibly landed_verify_red) rather than erroring.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": ".claude/scripts/deploy-headless.sh (manager.load('core', {force=true}) + manager.resync_all() call site)"
+    },
+    {
+      "subject": "Explicit extension activation for scratch-repo acceptance checks",
+      "value": "A non-core extension can be force-loaded into any target (including a throwaway scratch repo) by directly invoking the same Lua manager.load call deploy-headless.sh uses internally: nvim --headless --clean --cmd \"set rtp+=<source-repo>\" -c \"lua local ext_config=require('neotex.plugins.ai.shared.extensions.config'); local ext_init=require('neotex.plugins.ai.shared.extensions.init'); local manager=ext_init.create(ext_config.claude('<source-repo>')); manager.load('<ext-name>', {confirm=false, force=true, project_dir='<target>'})\" -c 'qa!'. This landed the lean extension's rules byte-for-byte on the first attempt.",
+      "predicate": "decision is",
+      "ko_type": "technique",
+      "confidence": 0.85,
+      "source_loc": "specs/734_durable_lean_authorship_attribution_rule/plans/01_authorship-attribution-rule.md Phase 3 Scope Hypothesis"
+    },
+    {
+      "subject": "check-runtime-file-tracking.sh on a fresh --minimal-init scratch target",
+      "value": "A brand-new git-init scratch target deployed via deploy-headless.sh --minimal-init fails check-runtime-file-tracking.sh's Check A (specs/.gitignore managed block absent) regardless of which extensions are loaded, because init-specs.sh has never run there. This is a pre-existing gap in the scratch-target bootstrap flow, not caused by any particular extension's files.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.8,
+      "source_loc": "specs/734_durable_lean_authorship_attribution_rule/handoffs/phase-3-handoff-20261126T013000Z.md"
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh suite runtime",
+      "value": "test-gate-cache-equivalence.sh reliably exceeds run-all.sh's 600s per-suite timeout bound even when run standalone with no concurrent load (confirmed twice independently), and run-all.sh's own summary line already classifies it as '1 expected, 0 NEW' rather than a fresh regression when it fails inside a narrowed --only battery.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "specs/734_durable_lean_authorship_attribution_rule/issues.jsonl"
+    },
+    {
+      "subject": "Lean extension rules/EXTENSION.md Rules-count wording",
+      "value": "agent-system/extensions/lean/EXTENSION.md's Rules summary line previously hardcoded the word 'both', asserting exactly two **/*.lean rules existed; adding a third rule required correcting this line to 'all' rather than leaving a now-false count claim in a deliverable file, even though the task's SCOPE BOUNDARY otherwise forbade adding new mechanisms.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/lean/EXTENSION.md"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1795676325_ca0835",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
+}
