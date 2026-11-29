@@ -13,8 +13,8 @@ next_project_number: 745
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,727,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,590,594,605,609,630,664,719,728,731,742,743 | 383,390,399,410,431,453,509,511,530,539,542,556,563,570,577,586,593,629,706,718,730,741 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,630,631,632,640,663,665,671,679,686,689,706,717,718,727,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,590,594,605,609,664,719,728,731,742,743 | 383,390,399,410,431,453,509,511,530,539,542,556,563,570,577,586,593,706,718,730,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,595,674,720,729 | 439,472,533,539,552,594,664,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,577,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
@@ -138,8 +138,7 @@ next_project_number: 745
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
-629 [IMPLEMENTING] — Fix the two-engine defect: scan\_all\_artifacts' sync\_scan...
-  └─ 630 [NOT STARTED] — Give test-deploy-propagation.sh and...
+630 [NOT STARTED] — Give test-deploy-propagation.sh and...
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 632 [IMPLEMENTING] — Stop orchestrator-context-budget.json's derivation log from...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
@@ -3126,12 +3125,13 @@ ACCEPTANCE: both suites carry dated, attributed rows; a Gate 8 run annotates bot
 
 ### 629. Fix the two-engine defect: scan_all_artifacts' sync_scan allow-list post-filter drops manifest-declared entries
 - **Effort**: medium
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: neovim
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [629_sync_lua_two_engine_allow_list_drop/reports/01_sync-allow-list-stale-red-framing.md]
 - **Plan**: [629_sync_lua_two_engine_allow_list_drop/plans/01_sync-allow-list-framing-and-filter.md]
+- **Summary**: [agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh]
 
 **Description**: lua/neotex/plugins/ai/claude/commands/picker/operations/sync.lua's load_all_globally reaches scan_all_artifacts, whose sync_scan allow-list POST-FILTER drops entries the extension manifest declares. manager.load's counterpart does NOT drop them -- that divergence is the 'two-engine defect' class: two code paths that are supposed to resolve the same declared artifact set, and do not.
 

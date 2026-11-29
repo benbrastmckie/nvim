@@ -5272,14 +5272,14 @@
       "project_number": 629,
       "project_name": "sync_lua_two_engine_allow_list_drop",
       "title": "Fix the two-engine defect: scan_all_artifacts' sync_scan allow-list post-filter drops manifest-declared entries",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "neovim",
       "description": "lua/neotex/plugins/ai/claude/commands/picker/operations/sync.lua's load_all_globally reaches scan_all_artifacts, whose sync_scan allow-list POST-FILTER drops entries the extension manifest declares. manager.load's counterpart does NOT drop them -- that divergence is the 'two-engine defect' class: two code paths that are supposed to resolve the same declared artifact set, and do not.\n\nEVIDENCE ALREADY IN THE TREE, DO NOT RE-DERIVE: agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh is a purpose-built regression suite for exactly this surface. Its own header comment documents assertions A/B as EXPECTED-RED BY DESIGN against the current tree, and states verbatim that 'A green A/B at this point in the plan means the diagnosis is wrong'. The suite is hermetic (deploys declared entries into a scratch TARGET and checks them there) and needs no manifest mutation to reproduce the defect. Start from that suite, not from a fresh investigation.\n\nACCEPTANCE: assertions A and B in test-deploy-propagation.sh go green against the real code path, and the header comment's expected-red framing is updated to match. If the decision is instead that the allow-list post-filter is correct and manager.load is the wrong one, say so explicitly and invert the suite -- but do not leave the two engines divergent and the suite permanently red.\n\nPROVENANCE: surfaced as a Reasoned Exclusion in the /todo consolidation record's Phase 2 gate accounting; the suite itself predates that work (authored under an earlier record, committed e79e1b94a). No open record named sync.lua, load_all_globally, or scan_all_artifacts at creation time.",
       "effort": "medium",
       "topic": "agent-system",
       "dependencies": [],
       "created": "2026-11-14T09:49:33Z",
-      "last_updated": "2026-11-29T17:34:47Z",
+      "last_updated": "2026-11-29T18:23:24Z",
       "artifacts": [
         {
           "path": "specs/629_sync_lua_two_engine_allow_list_drop/reports/01_sync-allow-list-stale-red-framing.md",
@@ -5290,6 +5290,11 @@
           "path": "specs/629_sync_lua_two_engine_allow_list_drop/plans/01_sync-allow-list-framing-and-filter.md",
           "type": "plan",
           "summary": "3-phase, 2-wave plan: correct the suite's stale expected-red framing, generalize sync_scan's dead allow-list match with one new regression case, redeploy the mirror."
+        },
+        {
+          "path": "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh",
+          "type": "implementation",
+          "summary": "Six comment/echo sites reframed from 'expected RED' to an accurate account of why A/B pass on the live deploy path; no assertion logic changed."
         }
       ],
       "file_scope": [
@@ -5518,7 +5523,8 @@
         "degradations_count": 44
       },
       "session_id": "sess_1795966564_ccb8cc",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Corrected the stale expected-red framing in test-deploy-propagation.sh and generalized sync.lua's dead allow-list filter with a new regression case; redeployed the .claude/ mirror. All verification criteria green."
     },
     {
       "project_number": 630,

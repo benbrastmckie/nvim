@@ -1,7 +1,7 @@
 # Implementation Plan: Task #629
 
 - **Task**: 629 - sync_lua_two_engine_allow_list_drop
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/629_sync_lua_two_engine_allow_list_drop/reports/01_sync-allow-list-stale-red-framing.md
