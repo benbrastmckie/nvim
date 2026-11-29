@@ -1,0 +1,28 @@
+{
+  "phase": 2,
+  "phase_name": "Define the Corroboration Bar and the Fold procedure in the pattern doc",
+  "started_at": "2026-11-29T00:00:00Z",
+  "last_updated": "2026-11-29T00:00:00Z",
+  "objectives": [
+    {"id": 1, "description": "Add ## The Corroboration Bar section", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/backlog-reconciliation.md"]},
+    {"id": 2, "description": "State the bar's relationship to the matcher's own threshold", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/backlog-reconciliation.md"]},
+    {"id": 3, "description": "State the Non-Silence separation", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/backlog-reconciliation.md"]},
+    {"id": 4, "description": "Add ## Fold Into Existing section", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/backlog-reconciliation.md"]},
+    {"id": 5, "description": "Record append-form rationale for the fold", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/backlog-reconciliation.md"]},
+    {"id": 6, "description": "State binding constraints (never automatic, foreground-only)", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/backlog-reconciliation.md"]},
+    {"id": 7, "description": "Add Pass 1 Disclosed Residual note", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/backlog-reconciliation.md"]},
+    {"id": 8, "description": "Update Consumers list", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/backlog-reconciliation.md"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "2.1",
+      "description": "exact/subset/superset unconditionally Corroborated",
+      "type": "altered",
+      "reason": "Measured evidence from Phase 1 showed subset-class matches against large diffuse record scopes are equally diluted/unrelated as overlap-class matches; applying the specificity+dilution test uniformly is the measured correction.",
+      "annotation": "*(deviation: altered — see bar-calibration.md's Design refinement subsection)*"
+    }
+  ]
+}

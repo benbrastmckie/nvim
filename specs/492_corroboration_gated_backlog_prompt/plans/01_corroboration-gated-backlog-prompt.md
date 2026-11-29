@@ -253,13 +253,13 @@ calibration uses the NEW numbers and the plan's Research Integration summary is 
 
 ---
 
-### Phase 2: Define the Corroboration Bar and the Fold procedure in the pattern doc [NOT STARTED]
+### Phase 2: Define the Corroboration Bar and the Fold procedure in the pattern doc [COMPLETED]
 
 **Goal**: Make `context/patterns/backlog-reconciliation.md` the single normative home of both the
 prompt-worthiness bar and the fold-into-existing remediation, so every consumer references one rule.
 
 **Tasks**:
-- [ ] Add a `## The Corroboration Bar` section defining three named strengths, computed from the
+- [x] Add a `## The Corroboration Bar` section defining three named strengths, computed from the
       fields the matcher already emits (`mechanical_class`, `shared_paths`, `semantic_score`) plus
       the matched record's own declared scope size:
       - **Corroborated** — `mechanical_class` is `exact`, `subset` or `superset` (a containment
@@ -270,12 +270,16 @@ prompt-worthiness bar and the fold-into-existing remediation, so every consumer 
         **Reported as a count; never prompts.**
       - **Uncorroborated (Pass-2-only)** — `mechanical_class` is `none` or `scope-blind`.
         **Reported as a count; prompts only at `PROMPT_SEMANTIC_THRESHOLD` or above.**
-- [ ] State the bar's relationship to the matcher's own threshold explicitly: the bar is strictly a
+      *(deviation: altered — the specificity/dilution test is applied uniformly across
+      exact/subset/superset/overlap rather than treating a containment relation as
+      unconditionally Corroborated; Phase 1's bar-calibration.md measured 8 of 9 subset-class
+      verdicts in Probe 2 as false positives under the literal unconditional wording)*
+- [x] State the bar's relationship to the matcher's own threshold explicitly: the bar is strictly a
       function of the matcher's OUTPUT and never alters what the matcher detects; `SEMANTIC_THRESHOLD`
       is untouched and belongs to the scorer record, cited by file path and constant name.
-- [ ] State the Non-Silence separation in one sentence a consumer can quote: every verdict still
+- [x] State the Non-Silence separation in one sentence a consumer can quote: every verdict still
       appears in the rendered summary; the bar governs only whether a confirmation prompt fires.
-- [ ] Add a `## Fold Into Existing` section defining the non-automatic remediation and its three
+- [x] Add a `## Fold Into Existing` section defining the non-automatic remediation and its three
       per-class branches: (a) `duplicate-of-open` / `subset-of-open` / `narrow-open` -> write a
       numbered report artifact into the matched open record's `reports/` directory per
       `context/formats/report-format.md` and the unified numbering in `rules/artifact-formats.md`,
@@ -284,19 +288,19 @@ prompt-worthiness bar and the fold-into-existing remediation, so every consumer 
       exact `/revise` invocation naming the matched record, for a scope WIDENING; (c)
       `covered-by-closed` -> record the finding against the discharging artifact path the verdict
       already carries, and never transition a terminal record.
-- [ ] Record, inside that section, WHY the append form is used rather than the same-type artifact
+- [x] Record, inside that section, WHY the append form is used rather than the same-type artifact
       helper: the helper performs same-type 1-for-1 supersession, so linking a report would unlink
       the matched record's existing report. Cite `rules/state-management.md`'s "Artifacts Are
       Append-Only (With Same-Type Supersession)" section, which sanctions the `+=` form explicitly.
-- [ ] State the two binding constraints: the fold never fires automatically (the existing
+- [x] State the two binding constraints: the fold never fires automatically (the existing
       "never auto-applied" posture is preserved), and it is reachable only on a foreground
       interactive surface. Defer the non-foreground case to the Component 7 pre-authorization
       question, citing it by component name and by
       `docs/reference/standards/multi-task-creation-standard.md`, never by record number.
-- [ ] Add a Pass 1 **Disclosed Residual** note, structurally mirroring the existing Pass 2
+- [x] Add a Pass 1 **Disclosed Residual** note, structurally mirroring the existing Pass 2
       verbosity-asymmetry note, describing the directory-prefix / whole-sweep shared-path shape
       Phase 1 measured, so a future reader does not re-derive it.
-- [ ] Update the `## Consumers` list: drop the deleted `/errors` surface if present, and name the
+- [x] Update the `## Consumers` list: drop the deleted `/errors` surface if present, and name the
       new filter script as the bar's implementation.
 
 **Timing**: 2 hours

@@ -69,6 +69,21 @@ case is never silently treated as "no overlap"; it is reported explicitly as `sc
 Verdict Vocabulary). This is the loud-degradation behavior the dependency on the file_scope
 absence posture exists to enable.
 
+**Disclosed residual (Pass 1)**: this predicate is deliberately scope-agnostic about WHICH shared
+path produced a hit, and a single shared path inside a historical whole-directory or whole-sweep
+`file_scope` declaration is far weaker evidence than the identical classification against a
+narrow, task-specific scope — the classification above does not distinguish the two. Measured
+against the live corpus (`specs/492_corroboration_gated_backlog_prompt/records/bar-calibration.md`):
+a proposal sharing only a directory-level entry (e.g. a record whose entire declared scope is
+`"agent-system/extensions/core/scripts/tests/"`) or a corpus-wide catch-all path (an
+auto-regenerated metadata file like `index-entries.json`/`manifest.json`, declared by over 10% of
+all scope-declaring records) produces an `overlap`/`subset` classification identical in shape to
+a genuine narrow match. This is the mechanical-pass analogue of Pass 2's own verbosity-asymmetry
+residual below — a structurally identical kind of disclosed noise, not a defect this document's
+classification is asked to repair. The Corroboration Bar (below) is the caller-side mitigation:
+it narrows which of these classifications is PROMPT-worthy without changing what this pass
+DETECTS or how it classifies.
+
 ### Pass 2 — Semantic (recall-biased token-overlap shortlist)
 
 Pass 1 alone is insufficient: two records can be near-total duplicates in intent while sharing
@@ -160,6 +175,123 @@ only at "archived task N" rots into pointing at unrelated work the moment a vaul
 This is the identical constraint `rules/no-task-references-in-deliverables.md` imposes on
 deliverables generally, applied here to one specific field.
 
+## The Corroboration Bar
+
+This section defines WHETHER a verdict is worth a confirmation PROMPT — a question strictly
+downstream of, and never a revision to, the Two Passes or the Verdict Vocabulary above. Every
+verdict those sections produce still appears in the rendered summary (see Non-Silence separation
+below); this section narrows only which of them triggers an interactive confirmation gate. It is
+implemented once, mechanically, by `scripts/backlog-prompt-filter.sh`, which every consumer calls
+rather than re-deriving the predicate inline (see Consumers).
+
+**Relationship to the matcher's own threshold**: this bar is strictly a function of the
+matcher's OUTPUT (`mechanical_class`, `shared_paths`, `semantic_score`, plus the matched
+record's own declared scope size, looked up by the filter from `specs/state.json` /
+`specs/archive/state.json`) and never alters what the matcher detects. `SEMANTIC_THRESHOLD`
+(0.4, in `scripts/audit-task-proposals.sh`) is untouched by this bar and belongs to that script
+and its own test suite.
+
+**Non-Silence separation, quotable verbatim by a consumer**: every verdict still appears in the
+rendered confirmation summary; the bar governs only whether a confirmation PROMPT fires.
+
+Three named strengths, each computed from the matcher's own emitted fields:
+
+- **Corroborated** — the matched record declares a `file_scope` (`mechanical_class` is not
+  `none` or `scope-blind`) AND at least one shared path is **specific** (not a directory-level
+  entry, and not a corpus-measured catch-all path — see below) AND the match is not diluted below
+  `DILUTION_MIN_RATIO`. This test applies UNIFORMLY across all four non-trivial mechanical
+  classes (`exact`, `subset`, `superset`, `overlap`) — a containment relation (`exact`/`subset`/
+  `superset`) is NOT exempted from the specificity-and-dilution test, because the live corpus
+  measurement in `records/bar-calibration.md` found that exemption lets through false positives
+  at the same rate as a bare `overlap`: 8 of 9 `subset`-class verdicts in that record's Probe 2
+  were unrelated historical tasks whose only connection was a shared core-infrastructure file
+  diluted across a large, generic declared scope. **Prompts.**
+- **Weakly corroborated** — a mechanical match (`mechanical_class` not `none`/`scope-blind`)
+  failing the specificity or dilution test above. **Reported as a count in the confirmation
+  summary; never prompts.**
+- **Uncorroborated (Pass-2-only)** — `mechanical_class` is `none` or `scope-blind` (no
+  corroboration can exist; see the Pass 1 Disclosed Residual note above for the `scope-blind`
+  majority case). **Reported as a count; prompts only when `semantic_score` is at or above
+  `PROMPT_SEMANTIC_THRESHOLD`** — a materially higher bar than the matcher's own
+  `SEMANTIC_THRESHOLD`, so a pure count does not lose a genuine high-scoring semantic duplicate
+  while an ordinary Pass-2 shortlist hit does not, by itself, cost the caller a prompt.
+
+**The three measured constants** (full derivation, corpus measurement, and the predicted
+prompt/no-prompt split against three live probes:
+`specs/492_corroboration_gated_backlog_prompt/records/bar-calibration.md`):
+
+| Constant | Value | Role |
+|---|---|---|
+| `DILUTION_MIN_RATIO` | `0.15` | minimum `shared_count / matched_record_scope_size` a match must clear, uniformly across all four non-trivial mechanical classes |
+| `CATCHALL_PATH_FREQ_THRESHOLD` | `0.10` | a shared path whose EXACT normalized form is declared by at least this fraction of all scope-declaring corpus records is treated as weak regardless of dilution ratio, alongside any directory-level entry (unconditionally weak) |
+| `PROMPT_SEMANTIC_THRESHOLD` | `0.6` | the bar an Uncorroborated verdict's `semantic_score` must clear to prompt rather than count |
+
+Each constant is overridable by environment variable at the filter script, mirroring the
+matcher's own `SEMANTIC_THRESHOLD` convention — a future re-tuning does not require a code
+change.
+
+**Why exact-path frequency, not bare basename, for the catch-all test**: the real overlap
+predicate (`scopes_overlap_first`, `scripts/lib/file-scope-overlap.sh`) matches on exact
+normalized paths or directory-prefix containment, never on a bare filename. A basename-level
+frequency count would wrongly flag every individual skill's own `SKILL.md` as a catch-all (152
+corpus records declare SOME path ending `SKILL.md`, at 152 different, non-overlapping
+directories) even though two records sharing only that basename at different paths never
+actually overlap under the real predicate. Exact-path frequency avoids this false demotion while
+still correctly catching the genuine corpus-wide hubs (`index-entries.json`, `manifest.json`, the
+central `skill-orchestrate/SKILL.md`), each of which exists at only one canonical path, so
+basename and exact-path frequency coincide for them specifically.
+
+**Residual, disclosed rather than solved**: no ratio or frequency threshold can perfectly
+separate a genuine mechanical match from an unrelated one sharing only a commonly-touched,
+non-catch-all infrastructure file against a small absolute record scope (`bar-calibration.md`'s
+measured example: several unrelated records scored a HIGHER dilution ratio than the one true
+positive in Probe 2, because their own declared scope happened to be small). This is an
+irreducible limit of file-scope-size-based reasoning without content understanding, not a defect
+this bar is asked to remove — reworking Pass 1's overlap predicate is a Non-Goal (below). A
+corroborated-but-wrong prompt costs a human exactly one line's dismissal, the same cost the
+False-Negative Posture above already accepts for Pass 2; the matcher never decides duplication,
+and neither does this bar.
+
+## Fold Into Existing
+
+A redundancy verdict (`duplicate-of-open`, `subset-of-open`, `narrow-open`, `superset-of-open`,
+`covered-by-closed`) names its target but, before this section, had no operator action beyond
+"create the duplicate anyway" or "discard the finding entirely." This section defines a
+non-automatic remediation: an operator-selected action that folds the new finding into the
+record the verdict already names, available ALONGSIDE (never in place of) the existing options
+at a confirmation gate.
+
+**Per-verdict-class branching**, selected AFTER the operator picks the fold option (never as
+separate top-level menu options — see the interactive-selection threshold-model record for the
+option-count ceiling this keeps every gate under):
+
+- **`duplicate-of-open` / `subset-of-open` / `narrow-open`** — append the new findings as a
+  numbered report artifact under the MATCHED open record's own `reports/` directory, following
+  `context/formats/report-format.md` and the unified artifact numbering in
+  `rules/artifact-formats.md` (using that record's own `next_artifact_number`), and link it via
+  `scripts/state-write.sh` with a `.artifacts += [...]` append — never the same-type artifact
+  helper (`skill_link_artifacts`/`link_artifact`), which performs same-type 1-for-1 supersession
+  and would UNLINK the matched record's existing report. See
+  `rules/state-management.md`'s "Artifacts Are Append-Only (With Same-Type Supersession)" section,
+  which sanctions the `+=` form explicitly for exactly this reason.
+- **`superset-of-open`** — do not create a parallel record. Emit the exact `/revise` invocation
+  naming the matched open record, for a scope WIDENING (the proposal's footprint is broader than
+  what that record currently declares).
+- **`covered-by-closed`** — record the finding against the discharging artifact path the verdict
+  already carries (never a bare archived task number — see the Closed-record citation rule
+  above). NEVER reopen or transition a terminal record; `rules/state-management.md` forbids a
+  transition out of `completed`/`abandoned`/`expanded`.
+
+**Binding constraints**:
+- **Never automatic.** The existing "a redundancy verdict is never auto-applied" posture is
+  preserved exactly; this section adds an option the operator can CHOOSE, never a default or a
+  silent action.
+- **Foreground-only today.** This procedure is reachable only from an interactive confirmation
+  surface with a human operator present. The non-foreground case (an `/orchestrate` dispatch with
+  no operator to select a fold) is deferred to the Component 7 pre-authorization question in
+  `docs/reference/standards/multi-task-creation-standard.md` (cited by component name, never by
+  a task number) — this document does not pre-empt what that clause settles.
+
 ## Non-Goals
 
 - **No suppression.** A `covered-by-closed` verdict is rendered alongside its discharging
@@ -192,6 +324,11 @@ deliverables generally, applied here to one specific field.
   this vocabulary. Serves two call shapes: creation-time single-attempt (one proposal, flags) and
   proposal-time set (`--proposals-file`/stdin, proposals carrying no `project_number` and no task
   directory), callable with no enforcement hook anywhere in the path.
+- **`scripts/backlog-prompt-filter.sh`** — the single shared implementation of the Corroboration
+  Bar above. Reads a verdict document (the matcher's own NDJSON output) and classifies each
+  verdict into Corroborated / Weakly corroborated / Uncorroborated, emitting the prompt-worthy
+  subset plus per-strength counts. Every consumer below calls this filter rather than re-deriving
+  the bar's predicate inline.
 - **Multi-Task Creation Standard, Component 4b** (`docs/reference/standards/multi-task-creation-standard.md`)
   — the REQUIRED component specifying that every creation surface calls the matcher before
   confirmation and renders every non-`genuinely-new` verdict into the confirmation summary.
@@ -201,9 +338,10 @@ deliverables generally, applied here to one specific field.
   the one place that can observe every creation write regardless of which surface originated it.
 - **Each wiring site** (`agents/meta-builder-agent.md`, `skills/skill-meta/SKILL.md`,
   `commands/task.md`, `skills/skill-fix-it/SKILL.md`, `skills/skill-spawn/SKILL.md`,
-  `commands/review.md`) — calls the matcher at the skill/command layer
-  (where a human-facing confirmation surface is reachable) and forwards the resulting verdict
-  document to the write.
+  `commands/review.md`, `context/workflows/meta-interview.md`) — calls the matcher at the
+  skill/command layer (where a human-facing confirmation surface is reachable), passes the
+  resulting verdict document through `scripts/backlog-prompt-filter.sh`, and forwards the
+  prompt-worthy subset plus the per-strength counts to the confirmation gate.
 
 ## Naming Note (D1)
 
