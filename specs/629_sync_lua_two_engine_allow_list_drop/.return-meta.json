@@ -1,15 +1,75 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-11-29T00:00:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, beginning work on plan phases 1-3"
+  "status": "implemented",
+  "summary": "Corrected six stale 'expected RED' / 'diagnosis is wrong' sites in test-deploy-propagation.sh to an accurate account of why Assertions A/B are green (engine retirement, not a filter fix), generalized sync.lua's production-dead sync_scan allow-list match to admit a flat category's subdirectory-nested provides entry with one new sync_spec.lua regression case, and redeployed the .claude/ mirror so the deployed copy matches source and prints the corrected text. All three plan phases closed [COMPLETED] with no deviations beyond a minor line-length fix.",
+  "artifacts": [
+    {
+      "type": "implementation",
+      "path": "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh",
+      "summary": "Six comment/echo sites reframed from 'expected RED' to an accurate account of why Assertions A/B pass on the live manager.load/manager.resync_all -> loader.copy_category path; no assertion logic changed."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/claude/commands/picker/operations/sync.lua",
+      "summary": "New full-relative-path arm ordered ahead of the top_dir arm in sync_scan's allow-list post-filter, admitting a flat category's subdirectory-nested provides entry."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/claude/commands/picker/operations/sync_spec.lua",
+      "summary": "One new regression case covering a flat category's subdirectory-nested provides entry (positive and negative halves); all 5 pre-existing cases remain green."
+    },
+    {
+      "type": "summary",
+      "path": "specs/629_sync_lua_two_engine_allow_list_drop/summaries/01_sync-allow-list-framing-and-filter-summary.md",
+      "summary": "Implementation summary with per-phase verification evidence."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Corrected the stale expected-red framing in test-deploy-propagation.sh and generalized sync.lua's dead allow-list filter with a new regression case; redeployed the .claude/ mirror. All verification criteria green."
   },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh",
+    "lua/neotex/plugins/ai/claude/commands/picker/operations/sync.lua",
+    "lua/neotex/plugins/ai/claude/commands/picker/operations/sync_spec.lua"
+  ],
   "metadata": {
     "session_id": "sess_1795966564_ccb8cc",
     "agent_type": "neovim-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"]
-  }
+    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
+  },
+  "sapience_notes": [
+    {
+      "subject": "test-deploy-propagation.sh expected-RED prose",
+      "predicate": "finding is",
+      "value": "A regression suite's own header/assertion comments asserted 'expected RED at harness authorship' for a defect that was fixed three commits later by an unrelated engine-retirement refactor (deleting load_all_globally), not by the filter fix the suite's prose anticipated -- the suite had been passing for a long time while its own comments still claimed the opposite."
+    },
+    {
+      "subject": "manifest.build_allow_list key shape",
+      "predicate": "finding is",
+      "value": "manifest.build_allow_list keys the allow-list by the exact provides entry string verbatim (e.g. 'lib/alpha.sh'), not by basename or top-level directory alone -- so admitting a flat category's subdirectory-nested provides entry requires a full-relative-path match arm checked before the top-dir arm, not a change to the top-dir arm itself."
+    },
+    {
+      "subject": "sync.lua scan_all_artifacts production usage",
+      "predicate": "finding is",
+      "value": "sync.lua's M.scan_all_artifacts (and its sync_scan allow-list post-filter) has zero production call sites in this repository; its only caller is its own sync_spec.lua test file. The live deploy path is manager.load/manager.resync_all -> loader.copy_category, which carries no allow-list post-filter at all."
+    },
+    {
+      "subject": "deploy-headless.sh internal verification",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh runs its own internal verify-deploy.sh pass as a necessary side effect of the deploy action itself (confirming deployment succeeded), distinct from an independently-invoked full gate sweep -- this ran automatically when redeploying for this task and should not be budgeted as an extra full-sweep invocation."
+    },
+    {
+      "subject": "verify-touched.sh cost-class-free fallback breadth",
+      "predicate": "finding is",
+      "value": "verify-touched.sh's cost-class-free fallback, triggered for a touched file with no suite-selection-map row, ran a 101-suite battery -- far broader than the 1-5 suites a mapped file typically triggers. A file lacking a map row should be expected to pull in this much wider fallback set when budgeting a 'narrow' scoped-tier discharge."
+    },
+    {
+      "subject": "test-stall-reprompt-wiring.sh batch-vs-standalone result divergence",
+      "predicate": "finding is",
+      "value": "test-stall-reprompt-wiring.sh failed one case (19/1) when run inside run-all.sh's batch/parallel harness but passed cleanly (20/0) immediately afterward when run standalone -- consistent with load/parallel-sensitivity under the batch harness rather than a real code defect, and worth re-checking standalone before treating a batch-context failure in this suite as a regression."
+    }
+  ],
+  "next_steps": "Postflight will transition task status from [IMPLEMENTING]; the full gate battery runs once at the orchestration close (Move 4) covering this task's modified_files along with any sibling dispatches in the same batch."
 }

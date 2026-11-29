@@ -1,17 +1,34 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "dispatch_seq": 5,
-  "summary": "Wrote a 3-phase plan (2 waves, ~2h) resolving the acceptance criterion by correcting test-deploy-propagation.sh's stale 'expected RED' prose rather than any assertion logic: re-measurement at starting commit 97126623a reproduced the research baseline exactly (11 passed, 0 failed; A and B both green). Phase 1 reframes six comment/echo sites in the source-store suite. Phase 2 takes the scope decision research left open and generalizes sync.lua's production-dead sync_scan allow-list match (full-relative-path arm ahead of the top_dir arm) plus one new sync_spec.lua case covering the shape nothing covers today; it is sequenced independently so Phase 1 alone can close the task if Phase 2's zero-caller premise fails. Phase 3 redeploys the disposable .claude/ mirror (declares __WHOLE_TREE__) and defers the complete gate battery to the orchestration close.",
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 7,
+  "summary": "Corrected six stale 'expected RED' sites in test-deploy-propagation.sh to an accurate account of why Assertions A/B are green (engine retirement, not a filter fix), generalized sync.lua's production-dead sync_scan allow-list match to admit a flat category's subdirectory-nested provides entry with one new sync_spec.lua regression case, and redeployed the .claude/ mirror. All three plan phases closed [COMPLETED] and all verification criteria are green.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/629_sync_lua_two_engine_allow_list_drop/plans/01_sync-allow-list-framing-and-filter.md",
-      "summary": "3-phase, 2-wave plan: correct the suite's stale expected-red framing, generalize sync_scan's dead allow-list match with one new regression case, redeploy the mirror."
+      "type": "implementation",
+      "path": "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh",
+      "summary": "Six comment/echo sites reframed from 'expected RED' to an accurate account of why A/B pass on the live deploy path; no assertion logic changed."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/claude/commands/picker/operations/sync.lua",
+      "summary": "New full-relative-path arm ordered ahead of the top_dir arm in sync_scan's allow-list post-filter."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/claude/commands/picker/operations/sync_spec.lua",
+      "summary": "One new regression case covering a flat category's subdirectory-nested provides entry."
+    },
+    {
+      "type": "summary",
+      "path": "specs/629_sync_lua_two_engine_allow_list_drop/summaries/01_sync-allow-list-framing-and-filter-summary.md",
+      "summary": "Implementation summary with per-phase verification evidence."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 3,
   "phases_total": 3,
   "blockers": [],
-  "next_action_hint": "Dispatch implement for task 629; Phases 1 and 2 are independent (wave 1) and Phase 3 declares __WHOLE_TREE__, so it must not run concurrently with sibling task 560's whole-tree regeneration."
+  "plan_markers_verified": true,
+  "continuation_path": null,
+  "next_action_hint": "Task is ready for postflight status transition; full gate battery deferred to the once-per-batch orchestration close (Move 4)."
 }
