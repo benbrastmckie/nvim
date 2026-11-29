@@ -1,35 +1,30 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/438_dependency_edge_rationale_semantic_check/reports/01_dependency-edge-rationale.md",
-      "summary": "Verifies the BimodalLogic source incident, maps every current authoring site for dependencies[] edges, and rules on the open design question: add an additive dependency_rationale sibling field rather than reshaping dependencies[] or relying on prose alone."
+      "type": "plan",
+      "path": "specs/438_dependency_edge_rationale_semantic_check/plans/01_dependency-edge-rationale.md",
+      "summary": "Six-phase plan: one canonical dependency-edge-rationale context file, an additive optional dependency_rationale state.json field with full schema/validator/doc/renumber plumbing, a self-labelling --depends-on-add, one advisory key-consistency check, pointers from seven authoring sites, and a redeploy."
     }
   ],
-  "next_steps": "Run /orchestrate 438 to create implementation plan",
+  "next_steps": "Run /orchestrate 438 to execute the plan",
   "metadata": {
     "session_id": "sess_1795928662_d17c34_438",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 7
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 9,
+    "dependency_waves": [[1], [2], [3, 4], [5], [6]]
   },
-  "dispatch_seq": 2,
+  "dispatch_seq": 4,
   "memory_candidates": [
     {
-      "content": "In this agent-system schema, dependencies[] is read with shape-sensitive jq (map(tostring), index($n), += $dep | unique, self-reference index($e.project_number)) across 11 production scripts (generate-task-order.sh, generate-todo.sh, update-task-status.sh, orchestrate-batch-admit.sh, orchestrate-cycle-plan.sh, orchestrate-predispatch-review.sh, orchestrate-suggest-next-batch.sh, orchestrate-triage-classify.sh, roadmap-integration.sh, validate-state.sh, lib/file-scope-overlap.sh). Any future proposal to reshape dependencies[] itself (e.g. to carry per-edge metadata) should be checked against this consumer list first; an additive sibling field (the parent_task precedent) is the near-zero-cost alternative when only new per-edge metadata is needed, not a changed ordering semantic.",
+      "content": "In this agent-system schema, adding a new optional per-task field to specs/state.json has FOUR mandatory declaration/survival sites, not two: (1) context/schemas/state-schema.json's definitions.projectEntry.properties (additionalProperties:false rejects an unlisted field outright); (2) scripts/validate-state.sh's KNOWN_ENTRY_FIELDS array -- scripts/tests/test-validate-state.sh asserts the two sets are byte-equal as sorted sets in BOTH directions, so either edit alone fails; (3) context/reference/state-management-schema.md's Project Entry Fields table plus its own section; and (4) commands/todo.md Step 5.7.7's vault renumber checklist, but ONLY when the field's values or KEYS carry task numbers -- parent_task is the worked precedent for exactly this, added there as its own checklist item rather than folded into the dependencies-array item. Missing (4) orphans every value silently at the next vault operation.",
       "category": "PATTERN",
-      "source_artifact": "specs/438_dependency_edge_rationale_semantic_check/reports/01_dependency-edge-rationale.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["dependencies", "state.json", "schema-change-cost", "parent_task", "jq-shape"]
-    },
-    {
-      "content": "agents/spawn-agent.md already contains an unreferenced, independently-worded dependency-rationale requirement ('state WHY task B depends on task A... about implementation details... NOT just A must be done first', line ~84) that predates and partially duplicates the semantic/serialization distinction this task formalizes. Any future canonical dependency-rationale doc should absorb this site by reference rather than leaving it as a third free-standing restatement.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/438_dependency_edge_rationale_semantic_check/reports/01_dependency-edge-rationale.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["spawn-agent", "dependency-reasoning", "authoring-site", "duplication"]
+      "source_artifact": "specs/438_dependency_edge_rationale_semantic_check/plans/01_dependency-edge-rationale.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["state.json", "schema-field-addition", "KNOWN_ENTRY_FIELDS", "vault-renumber", "parent_task", "drift-test"]
     }
   ]
 }
