@@ -3889,7 +3889,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Per-task issues.jsonl schema: entry field table, 18-class seed taxonomy, severity scale, CAPTURE-ONLY boundary, and the six relation verdicts against existing issue-bearing surfaces",
-      "line_count": 376,
+      "line_count": 391,
       "keywords": [
         "issues",
         "jsonl",
@@ -4048,7 +4048,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Two-pass (mechanical file-footprint + semantic token-overlap) backlog comparison and verdict vocabulary for task-creation reconciliation against open and closed records",
-      "line_count": 199,
+      "line_count": 217,
       "keywords": [
         "backlog",
         "reconciliation",

@@ -278,45 +278,45 @@ behavior the suite already pinned, and it must be investigated rather than edite
 
 ---
 
-### Phase 3: Update both rationale surfaces to match the implemented metric [NOT STARTED]
+### Phase 3: Update both rationale surfaces to match the implemented metric [COMPLETED]
 
 **Goal**: Every place that describes the metric names IDF-weighted Jaccard and the measured error
 costs, the rejected alternatives are recorded with their reasons, and the disclosed residual is
 stated where a future reader encountering it will look.
 
 **Tasks**:
-- [ ] Rewrite the `SEMANTIC_THRESHOLD` comment block (`scripts/audit-task-proposals.sh:263-270`)
+- [x] Rewrite the `SEMANTIC_THRESHOLD` comment block (`scripts/audit-task-proposals.sh:263-270`)
       to: name IDF-weighted Jaccard over `title + description` with corpus-derived document
       frequency; give the measured scores on both sides from Phase 1 and Phase 2 (true-positive
       and false-positive); state that the ASYMMETRY, not the constant, was the defect corrected;
       record that proposal-side normalization was rejected as mathematically identical to the old
       metric when the proposal is the smaller side, and that plain Jaccard was rejected as
       insufficient against boilerplate-only sharing at comparable length; and retain the standing
-      instruction to re-measure both error costs before any future retune.
-- [ ] Update `context/patterns/backlog-reconciliation.md:81` — the Pass 2 bullet currently reads
+      instruction to re-measure both error costs before any future retune. *(completed, comment-only edit confirmed via git diff grep)*
+- [x] Update `context/patterns/backlog-reconciliation.md:81` — the Pass 2 bullet currently reads
       "shared-token count over the smaller token set's size", which becomes false the moment
-      Phase 1 lands. This line is in addition to the posture section the dispatch names.
-- [ ] Update the **False-Negative Posture** section (`backlog-reconciliation.md:104`) to (a) name
+      Phase 1 lands. This line is in addition to the posture section the dispatch names. *(completed)*
+- [x] Update the **False-Negative Posture** section (`backlog-reconciliation.md:104`) to (a) name
       the corrected metric, (b) retain the recall-biased framing unchanged — a false positive
       still costs one line's dismissal, a false negative is still the expensive error, and (c)
       explicitly disclose the extreme-length-asymmetry residual: a terse genuine duplicate
       against a very long record can score below threshold (measured 0.012 on a 21-token
       restatement of a 933-token record), that this is intrinsic to any union-normalized measure
       under large length asymmetry, and that the old metric caught that shape only as a side
-      effect of the asymmetry producing its false positives.
-- [ ] Check the entry for `patterns/backlog-reconciliation.md` in
+      effect of the asymmetry producing its false positives. *(completed)*
+- [x] Check the entry for `patterns/backlog-reconciliation.md` in
       `agent-system/extensions/core/index-entries.json` (currently `line_count: 199`, summary
       naming "semantic token-overlap"): run
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` to
-      recompute `line_count`, and update the summary only if the edits made it inaccurate.
-- [ ] Confirm no other surface carries a normalization claim. Plan-time grep over the source
+      recompute `line_count`, and update the summary only if the edits made it inaccurate. *(completed: line_count 199->217 via `REPO_ROOT=$(pwd) bash ... --write`; summary left unchanged, still accurate; --check now clean 613/613)*
+- [x] Confirm no other surface carries a normalization claim. Plan-time grep over the source
       store found exactly two:  `scripts/audit-task-proposals.sh:267` and
       `context/patterns/backlog-reconciliation.md:81`.
       `docs/reference/standards/multi-task-creation-standard.md:359` says only "a recall-biased
       token-overlap shortlist", which stays accurate and needs no edit — re-run the grep to
-      confirm nothing new appeared.
-- [ ] Add no new `context/patterns/` file. The DF/IDF technique is documented where it is used
-      (see Non-Goals).
+      confirm nothing new appeared. *(completed: fresh grep confirms no hit describing the live metric)*
+- [x] Add no new `context/patterns/` file. The DF/IDF technique is documented where it is used
+      (see Non-Goals). *(completed)*
 
 **Timing**: 0.75 hours
 

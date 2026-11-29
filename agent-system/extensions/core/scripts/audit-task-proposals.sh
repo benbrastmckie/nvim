@@ -264,10 +264,56 @@ fi
 # SEMANTIC_THRESHOLD (D5): a single named constant, tuned toward OVER-inclusion per the
 # False-Negative Posture in context/patterns/backlog-reconciliation.md. A false positive here
 # costs a human one line's dismissal; a false negative silently reproduces the near-duplicate-
-# with-almost-no-shared-paths failure this script exists to catch. 0.4 (token-overlap ratio over
-# the SMALLER side's token count) is deliberately lenient: two titles/descriptions sharing two of
-# five significant tokens already clears it. Tune this constant ONLY after re-measuring both
-# error costs, never to "quiet down" a noisy run.
+# with-almost-no-shared-paths failure this script exists to catch.
+#
+# METRIC: IDF-weighted Jaccard over `title + description` -- (sum of idf(t) : t in the
+# intersection) / (sum of idf(t) : t in the union), where idf is derived from a document-
+# frequency table built once per invocation over the full corpus (document_frequency/idf defs
+# above). The UNION denominator (not the smaller side's token count) is what was corrected: the
+# prior metric was `$inter / min($la, $lb)`, which scores "what fraction of the SMALLER side's
+# tokens are also in the larger side" -- against this repo's long, structured corpus records,
+# the smaller side is almost always the incoming proposal, so a verbose unrelated record could
+# inflate a short proposal's score arbitrarily close to 1.0 regardless of subject-matter overlap.
+# The asymmetry, not the constant, was the defect; re-tuning 0.4 alone would not have fixed it.
+# The corpus-derived IDF weighting is a second, independent correction: plain (unweighted)
+# Jaccard fixes the verbosity asymmetry but still scores two short records sharing only this
+# repo's house boilerplate, at comparable length, above threshold -- IDF suppresses a token in
+# proportion to how many corpus documents share it, which pushes down exactly this repo's own
+# structural vocabulary without naming a single repo noun in code (and so generalizes to a
+# different deploy's own house style without a code change).
+#
+# REJECTED ALTERNATIVES (measured, not assumed): proposal-side normalization (`$inter / $la`) is
+# mathematically IDENTICAL to the prior defective metric whenever the proposal is the smaller
+# side, which is the dominant case -- adopting it would have shipped the same defect renamed.
+# Plain (unweighted) Jaccard alone was rejected as insufficient: it fixes the measured verbosity
+# defect but still clears 0.4 on a boilerplate-only-sharing pair at comparable length (Fixture G's
+# shape) because it treats every shared token as equally informative regardless of whether it is
+# scaffolding or subject matter.
+#
+# MEASURED SCORES at this implementation (both DF regimes; see
+# specs/491_fix_backlog_audit_semantic_scorer/.phase-notes/ for the full record):
+#   - Must-catch true positive (a genuine near-duplicate sharing almost no file paths):
+#     0.4447 under a 2-document hermetic corpus, 0.4410 under this repo's live corpus DF table
+#     (~758 documents at measurement time) -- both clear 0.4 with a ~10-11% margin.
+#   - Verbosity-asymmetry false positive (Fixture F: a short proposal vs. a long, unrelated
+#     record sharing only structural vocabulary): 0.0377 (single-document hermetic corpus) --
+#     far below 0.4, where the prior metric scored this shape 0.5455 and incorrectly cleared it.
+#   - Boilerplate-only-sharing false positive (Fixture G: two records of comparable length
+#     sharing only this repo's house boilerplate paragraph, 7-document hermetic corpus): 0.2394
+#     -- below 0.4, where the prior metric scored this shape 0.6290 and incorrectly cleared it.
+# 0.4 was kept unchanged: the measured true-positive margins above are comparable to the
+# plan-time estimates, so no narrowing demonstrated a need to lower it, and the dispatch
+# prohibits raising it to quiet output. Tune this constant ONLY after re-measuring both error
+# costs on an implementation change, never to "quiet down" a noisy run.
+#
+# DISCLOSED RESIDUAL (not solved, not a regression introduced here): a terse genuine duplicate
+# compared against a very long record can score below threshold under ANY union-normalized
+# measure once one side is roughly 40x longer than the other -- the union is dominated by the
+# long side's vocabulary regardless of weighting. The prior (defective) metric "caught" that
+# shape only as a side effect of the same smaller-side normalization that produced its false
+# positives; no Jaccard-shaped candidate measured during this task's research reproduces that
+# behavior without also reproducing the false-positive defect. See the False-Negative Posture
+# section of context/patterns/backlog-reconciliation.md for the full disclosure.
 read -r -d '' JQ_PROGRAM_BODY <<'JQPROG' || true
 def is_terminal_status: ascii_downcase as $s | ($s == "completed" or $s == "abandoned" or $s == "expanded");
 def is_closed_status: ascii_downcase as $s | ($s == "completed");

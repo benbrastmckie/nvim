@@ -78,8 +78,13 @@ semantic verdict:
 
 - Lowercase and stopword-strip the proposal's `title + description` and each corpus record's
   `title + description`. No stemming, no embeddings, no external model call.
-- Compute token-overlap (shared-token count over the smaller token set's size) between the
-  proposal and every corpus record.
+- Compute IDF-weighted Jaccard overlap between the proposal and every corpus record: the sum of
+  each shared token's corpus-derived inverse-document-frequency weight, divided by the same sum
+  over the full union of both sides' tokens. The union denominator (not either side's own token
+  count alone) keeps the score independent of which side's text happens to be longer; the
+  corpus-derived weighting suppresses tokens that recur across many corpus records (this repo's
+  own structural vocabulary and house boilerplate paragraphs chief among them) without naming
+  any of them by hand.
 - Any record at or above a single named threshold constant is added to the shortlist as a
   semantic candidate, independent of whether Pass 1 found anything for that same record.
 
@@ -103,7 +108,10 @@ both signals visible rather than collapsing them into whichever ran first.
 
 ## False-Negative Posture (stated explicitly, per D5)
 
-Pass 2's threshold is tuned toward **over-inclusion**. The two error costs are asymmetric:
+Pass 2's threshold is tuned toward **over-inclusion**, computed via IDF-weighted Jaccard (the
+shared-token-weight / union-weight ratio above) so that a record's sheer length and a repo's own
+recurring house vocabulary do not drive the score on their own. The two error costs are
+asymmetric:
 
 - A **false positive** (a shortlisted record that turns out unrelated) costs a human exactly one
   line's dismissal in the confirmation table.
@@ -114,6 +122,16 @@ Pass 2's threshold is tuned toward **over-inclusion**. The two error costs are a
 Given that asymmetry, this mechanism accepts a noisier shortlist on short or generic titles rather
 than risk silently missing a real duplicate. This is a tuning posture, not a defect to be
 "fixed" by tightening the threshold later without first re-measuring the cost on the other side.
+
+**Disclosed residual**: any union-normalized measure in this family (plain Jaccard and its
+IDF-weighted variant alike) under-scores a pair where one side's vocabulary is roughly 40x larger
+than the other's — the union is then dominated by the longer side's tokens regardless of
+weighting, and a terse genuine duplicate compared against a much longer record can fall below
+threshold even when nearly all of the terse side's tokens are present in the longer one. This is
+an intrinsic property of union-normalization, not a defect specific to IDF weighting, and no
+Jaccard-shaped candidate measured for this threshold closes it without reopening either the
+verbosity-asymmetry or the boilerplate-inflation false-positive shape this threshold otherwise
+guards against.
 
 ## Verdict Vocabulary
 
