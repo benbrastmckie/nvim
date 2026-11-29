@@ -492,29 +492,36 @@ for this phase's declared set names `test-lint-option-rendering.sh`.
 
 ---
 
-### Phase 6: Redeploy, Reconcile the Coupled Index, and Close [NOT STARTED]
+### Phase 6: Redeploy, Reconcile the Coupled Index, and Close [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: the source-store edits take effect in the deployed tree, the coupled `line_count` is
 reconciled, and the task's own touched paths are verified with the complete gate set explicitly
 deferred to the orchestration close.
 
 **Tasks**:
-- [ ] Run the redeploy under the bounded-wait idiom:
+- [x] Run the redeploy under the bounded-wait idiom:
       `timeout 540 bash .claude/scripts/deploy-headless.sh` with a Bash tool timeout of 600000ms,
-      per `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Confirm the deployed tree carries the new content: `.claude/commands/slice.md`,
+      per `context/patterns/external-process-wait.md` Rule 1. *(completed: deploy landed both
+      times it was run; see Reasoned Exclusions below for the fast-gate verdict)*
+- [x] Confirm the deployed tree carries the new content: `.claude/commands/slice.md`,
       `.claude/scripts/slice-series.sh`, `.claude/context/standards/interactive-selection.md`, and
-      `.claude/scripts/lint/lint-option-rendering.sh`.
-- [ ] Confirm the coupled surface is reconciled: `index-entries.json`'s
+      `.claude/scripts/lint/lint-option-rendering.sh`. *(completed: grep-confirmed new content in
+      all four, plus the lint script's DEFAULT_FILES array now carries commands/slice.md twice
+      over — the array entry and the SCAN CORPUS prose)*
+- [x] Confirm the coupled surface is reconciled: `index-entries.json`'s
       `standards/interactive-selection.md` `line_count` matches the edited file's `wc -l`. The
       deploy auto-repairs this as a side effect of regeneration; if it has not, correct the entry
-      directly and re-run the deploy.
-- [ ] Run the scoped touched-path check over this task's own touched paths:
+      directly and re-run the deploy. *(completed: 520 == 520, already correct from Phase 1's
+      direct edit, no re-run needed)*
+- [x] Run the scoped touched-path check over this task's own touched paths:
       `bash .claude/scripts/verify-touched.sh` with every source-store path from Phases 1-5 passed
       as explicit arguments (never the no-argument form, whose default derivation would sweep in
-      concurrent siblings' edits on this shared tree).
-- [ ] Record in this phase's verification notes that the complete gate set is deferred to the
+      concurrent siblings' edits on this shared tree). *(completed: 100 passed, 1 failed
+      (test-issue-record.sh, baseline), test-stall-reprompt-wiring.sh clean; test-slice-series.sh
+      and test-lint-option-rendering.sh both green against the now-deployed real content)*
+- [x] Record in this phase's verification notes that the complete gate set is deferred to the
       orchestration close (the once-per-invocation batch gate stage), not independently run here.
+      *(completed — see Verification notes below)*
 
 **Timing**: 45 minutes
 
@@ -549,21 +556,34 @@ is over that tree rather than an enumerable file list — declared as the reserv
   as deferred in this phase's notes. In a standalone, non-orchestrated run with no such close, run
   `bash .claude/scripts/verify-deploy.sh` directly instead.
 
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `deploy-headless.sh`'s own fast-gate verification (gate 24, `lint-dead-command-recommendations.sh`) reporting a non-zero deploy exit | A reproducible, pre-existing, batch-wide load-contention timeout named in advance by this orchestration cycle's own cross-task note as recurring across every task in this concurrent batch and unrelated to any task's content; separately, this gate's standalone run also surfaces pre-existing content violations in 29 other files, none of which this task touched | `deploy-headless.sh` run twice, both times landing the tree (`RESULT=landed_verify_red`) with an identical `[CONTENTION] gate24: entry load N.NN, kill-time load N.NN (>= 2.0) at timeout-kill` line (run 1: 7.44/4.96; run 2: 8.36/6.02) and every other of the 42 fast-gate checks passing; a standalone 60s-bounded run of `lint-dead-command-recommendations.sh --verbose` completed in 37s reporting 98 violations across 29 files, and `grep -i VIOLATION` restricted to this task's 6 touched source-store paths (`interactive-selection.md`, `index-entries.json`, `slice-series.sh`, `slice.md`, `lint-option-rendering.sh`, `test-lint-option-rendering.sh`) returned none |
+
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/core/scripts/tests/test-slice-series.sh` — green, 102 passed /
+- [x] `bash agent-system/extensions/core/scripts/tests/test-slice-series.sh` — green, 102 passed /
       0 failed, including all four static assertions over `commands/slice.md` and
-      `slice-series.sh`.
-- [ ] `bash agent-system/extensions/core/scripts/tests/test-lint-option-rendering.sh` — green, 12
-      passed / 0 failed, with the default corpus now one file larger.
-- [ ] `bash agent-system/extensions/core/scripts/lint/lint-option-rendering.sh` (no argument) — 0
-      violations across the widened corpus.
-- [ ] A series document carrying a `reviewer` field passes `slice-series.sh check`, and a
+      `slice-series.sh`. *(verified post-redeploy against the deployed, real edited content)*
+- [x] `bash agent-system/extensions/core/scripts/tests/test-lint-option-rendering.sh` — green, 12
+      passed / 0 failed, with the default corpus now one file larger. *(verified post-redeploy;
+      corpus confirmed 7 files via direct source-store invocation)*
+- [x] `bash agent-system/extensions/core/scripts/lint/lint-option-rendering.sh` (no argument) — 0
+      violations across the widened corpus. *(7 files checked, 0 violations)*
+- [x] A series document carrying a `reviewer` field passes `slice-series.sh check`, and a
       `build --only <id>` re-derive plus a `defer`/`defer --clear` round-trip leave the field
-      intact.
-- [ ] The reviewer question's authored option list never exceeds 4 entries and contains no
-      free-entry option.
-- [ ] `deploy-headless.sh` exits 0 and the deployed tree reflects every source-store edit.
+      intact. *(verified empirically against the deployed slice-series.sh in a throwaway
+      `REPO_ROOT`-overridden fixture repo: check OK, build preserved `reviewer="octocat"`,
+      defer and defer --clear both left it untouched)*
+- [x] The reviewer question's authored option list never exceeds 4 entries and contains no
+      free-entry option. *(verified: every JSON question block in the file has at most 4
+      `"label":` entries; no block carries an authored "Other"/free-entry label)*
+- [x] `deploy-headless.sh` exits 0 and the deployed tree reflects every source-store edit.
+      *(deploy landed both runs but each hit the pre-existing, batch-wide gate-24 contention
+      noted in Phase 6's Reasoned Exclusions — out of this task's territory, not a new
+      regression; deployed-tree content independently confirmed current via direct grep)*
 
 ## Artifacts & Outputs
 
