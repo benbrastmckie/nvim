@@ -159,6 +159,7 @@ test-milestone-maturity-lib.sh	unit	-
 test-milestone-review-handoff.sh	unit	-
 test-mint-dispatch-seq.sh	unit	-
 test-notification-matcher-parity.sh	unit	-
+test-option-render.sh	unit	-
 test-orchestrate-batch-admit.sh	unit	-
 test-orchestrate-batch-gate.sh	integration	invokes:verify-deploy.sh
 test-orchestrate-build-aux-dispatch.sh	unit	-

@@ -1,7 +1,7 @@
 # Implementation Plan: Shared AskUserQuestion Option Renderer
 
 - **Task**: 581 - Extract one shared AskUserQuestion option renderer and adopt it across all four selection surfaces
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9.5 hours
 - **Dependencies**: None open. The interactive-selection threshold-model precondition is COMPLETED (re-confirmed below).
 - **Research Inputs**: specs/581_shared_askuserquestion_option_renderer/reports/01_shared-option-renderer-research.md
@@ -217,14 +217,14 @@ Five choices the research explicitly left to this phase, settled here with groun
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Author the option-render jq module and its suite [NOT STARTED]
+### Phase 1: Author the option-render jq module and its suite [COMPLETED]
 
 **Goal**: One loadable `.jq` module is the executable definition of severity rendering, location
 formatting, and label truncation, with a test suite pinning each rule and both tier-3 `desc_str`
 branches, registered everywhere a new script and a new suite must be registered.
 
 **Tasks**:
-- [ ] Author `agent-system/extensions/core/scripts/lib/option-render.jq` defining, at minimum:
+- [x] Author `agent-system/extensions/core/scripts/lib/option-render.jq` defining, at minimum: *(completed)*
       `severity_label` (lowercase upstream token -> Title Case `Critical`/`High`/`Medium`/`Low`,
       with a named, non-silent fallback for an unrecognized token), `item_location`
       (`{file}:{line}`, collapsing to bare `{file}` when `line` is absent and to empty when both
@@ -234,14 +234,14 @@ branches, registered everywhere a new script and a new suite must be registered.
       whitespace at or before the limit, falling back to a hard break only for a single token
       longer than the width), and `render_option` assembling `{label, description}` from an item
       plus an options object naming which optional clauses to include.
-- [ ] Define the width as one named constant inside the module (`def label_width: 60;`) so the
+- [x] Define the width as one named constant inside the module (`def label_width: 60;`) so the *(completed)*
       number exists exactly once in executable form, and the lint in Phase 6 has one authoritative
       value to compare against.
-- [ ] Give the module a header comment stating its load contract (`-L <dir>` plus
+- [x] Give the module a header comment stating its load contract (`-L <dir>` plus *(completed)*
       `import "option-render" as opt;`), its minimum jq version, and that it is the single
       definition of these rules — with a pointer to the convention section Phase 2 adds for the
       markdown sites.
-- [ ] Author `agent-system/extensions/core/scripts/tests/test-option-render.sh` covering:
+- [x] Author `agent-system/extensions/core/scripts/tests/test-option-render.sh` covering: *(completed)*
       each severity token's casing; the unrecognized-token fallback; `item_location`'s three
       cases; `group_file_list`'s under-/over-three-file cases; `truncate_label`'s
       shorter-than-width, exactly-at-width, breaks-at-word-boundary, and
@@ -249,10 +249,10 @@ branches, registered everywhere a new script and a new suite must be registered.
       representative corpus. Include fixtures for BOTH tier-3 `desc_str` branches (the
       `source == "roadmap"` `Phase {N}` shape and the ordinary severity/location shape) so
       Phase 3's conversion has a durable oracle rather than a one-time eyeball.
-- [ ] Add a module-load probe to the suite that fails loudly with a named error if
+- [x] Add a module-load probe to the suite that fails loudly with a named error if *(completed)*
       `import`/`-L` does not work in the running `jq`, rather than letting a load failure surface
       as malformed option JSON downstream.
-- [ ] Register the new files: add `lib/option-render.jq` and `tests/test-option-render.sh` to
+- [x] Register the new files: add `lib/option-render.jq` and `tests/test-option-render.sh` to *(completed)*
       `manifest.json`'s `provides.scripts`; add a `test-option-render.sh` row to
       `scripts/tests/suite-classification.data` (class `unit` — it spawns no
       `deploy-headless.sh`, `verify-deploy.sh`, or nested `run-all.sh`); and add
@@ -260,7 +260,7 @@ branches, registered everywhere a new script and a new suite must be registered.
       `agent-system/extensions/core/scripts/lib/option-render.jq` and
       `agent-system/extensions/core/scripts/tier-selection.sh` to `test-option-render.sh`, so the
       selector stops returning a bare sentinel for either path.
-- [ ] Run the new suite directly and confirm it passes.
+- [x] Run the new suite directly and confirm it passes. *(completed)*
 
 **Timing**: 1.5 hours
 

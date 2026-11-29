@@ -1,30 +1,12 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/581_shared_askuserquestion_option_renderer/plans/01_shared-option-renderer.md",
-      "summary": "Seven-phase plan building one option-render.jq module plus an appended interactive-selection.md convention section and a new verify-deploy gate-32 drift lint, then adopting the helper at tier-selection.sh (both tiers, Python retired), skill-fix-it Step 7, meta-interview Stage 3.5.6, and skill-spawn (plus a new proposal-review selection step)."
-    }
-  ],
-  "next_steps": "Run /orchestrate 581 to execute the plan",
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1795944774_c76c93_581",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 7,
-    "estimated_hours": 9.5,
-    "dependency_waves": [[1], [2, 3], [4, 5], [6], [7]]
+    "session_id": "sess_1795944774_c76c93",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 7
   },
-  "memory_candidates": [
-    {
-      "content": "validate-artifact.sh's Tier Justification measurement check is measured against the CURRENT corpus, not the plan's own end state. A plan phase whose Tier Justification names a test suite that an EARLIER phase of the same plan creates (and maps via scripts/tests/suite-selection-map.data) is flagged as a fabricated suite claim, because suite_selection_select still returns __FULL_SWEEP__ for that path at plan-authoring time. The repair is to phrase the justification against the measurement as it stands now -- name verify-touched.sh plus whatever gate subset actually covers the file class today (e.g. --only-gate 22 for a shell script), and state the sentinel honestly -- rather than forward-referencing a mapping the plan has not yet created.",
-      "category": "PATTERN",
-      "source_artifact": "specs/581_shared_askuserquestion_option_renderer/plans/01_shared-option-renderer.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["tier-justification", "suite-selection", "validate-artifact", "plan-authoring", "full-sweep-sentinel", "forward-reference"]
-    }
-  ],
-  "dispatch_seq": 8
+  "dispatch_seq": 9
 }
