@@ -1,7 +1,7 @@
 # Implementation Plan: Task #491
 
 - **Task**: 491 - Fix the Pass-2 semantic scorer in audit-task-proposals.sh
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.5 hours
 - **Dependencies**: None (task 492 depends on this task; out of scope here)
 - **Research Inputs**: specs/491_fix_backlog_audit_semantic_scorer/reports/01_fix-pass2-semantic-scorer.md
@@ -151,42 +151,43 @@ Phases 1 and 2 have run, and Phase 4 deploys the finished source-store state.
 
 ---
 
-### Phase 1: Replace the metric with IDF-weighted Jaccard [NOT STARTED]
+### Phase 1: Replace the metric with IDF-weighted Jaccard [COMPLETED]
 
 **Goal**: Pass 2's score depends on neither corpus-record verbosity nor house boilerplate, with
 the mechanical pass provably untouched and the threshold re-measured under both DF regimes.
 
 **Tasks**:
-- [ ] Record the pre-edit HEAD sha (`git rev-parse HEAD`) in the phase notes — Phase 2's red
-      proof reads the scorer blob from it.
-- [ ] Add a `document_frequency($corpus)` def to `JQ_PROGRAM_BODY` that builds the DF table with
+- [x] Record the pre-edit HEAD sha (`git rev-parse HEAD`) in the phase notes — Phase 2's red
+      proof reads the scorer blob from it. *(completed: 9c26c7c981ef0b6313ca0d842c4940f96cae4300, see .phase-notes/phase-1.md)*
+- [x] Add a `document_frequency($corpus)` def to `JQ_PROGRAM_BODY` that builds the DF table with
       `reduce ($corpus[] | ((.title // "") + " " + (.description // "")) | tokenize | .[]) as $w
       ({}; .[$w] += 1)`. Never a per-word `index()` scan over the corpus — the research measured
-      that form as not completing in 120s at 759 documents.
-- [ ] Add an `idf($w; $df; $N)` def using `ln((N+1)/(df+1)) + 1` (positive and finite at
+      that form as not completing in 120s at 759 documents. *(completed)*
+- [x] Add an `idf($w; $df; $N)` def using `ln((N+1)/(df+1)) + 1` (positive and finite at
       `df == 0` and at `N == 0`/`N == 1`, which the hermetic fixtures' small synthetic corpora
-      exercise).
-- [ ] Replace `token_overlap_score($ta; $tb)` (lines 290-296) with a weighted form taking the DF
+      exercise). *(completed)*
+- [x] Replace `token_overlap_score($ta; $tb)` (lines 290-296) with a weighted form taking the DF
       table and corpus size: numerator `Σ idf(t)` over the intersection, denominator `Σ idf(t)`
       over the union. Keep the existing `($la == 0 or $lb == 0) then 0` guard, and guard a
-      zero-weight union the same way.
-- [ ] Thread the DF table and `$N` from the top-level `full_corpus($live_doc; $archive_doc)`
+      zero-weight union the same way. *(completed)*
+- [x] Thread the DF table and `$N` from the top-level `full_corpus($live_doc; $archive_doc)`
       binding through `proposal_result` into `record_verdict` as added parameters. Compute the DF
       table ONCE at top level, before the `$proposals[] as $p` loop — never once per proposal.
-- [ ] Leave `tokenize` and `stopwords` byte-for-byte unchanged. Outcome 2 is discharged by
+      *(completed)*
+- [x] Leave `tokenize` and `stopwords` byte-for-byte unchanged. Outcome 2 is discharged by
       corpus-derived weighting, and the dispatch explicitly prohibits hand-extending the stopword
-      list with repo nouns.
-- [ ] Leave every `mech_class`/`covered`/`all_covered`/`any_overlap`/`shared_paths` definition and
-      every mechanical branch of `record_verdict` unchanged (Outcome 5).
-- [ ] Measure the implementation's own scores and record them in the phase notes, in BOTH DF
+      list with repo nouns. *(completed: confirmed via targeted git diff grep)*
+- [x] Leave every `mech_class`/`covered`/`all_covered`/`any_overlap`/`shared_paths` definition and
+      every mechanical branch of `record_verdict` unchanged (Outcome 5). *(completed: confirmed via targeted git diff grep)*
+- [x] Measure the implementation's own scores and record them in the phase notes, in BOTH DF
       regimes: (a) the hermetic Fixture A corpus (N=2) for `310-analog`/`272`,
       `309-analog`/`302`, `311-analog`/`302`; (b) the live corpus (759 documents at research time)
       for the `active_goal`-shaped proposal vs. record 390. Plan-time expectations to compare
-      against: 0.4447 and 0.428 respectively for the must-catch pair.
-- [ ] Decide the threshold: keep `--argjson threshold 0.4` (line 427) if the measured
+      against: 0.4447 and 0.428 respectively for the must-catch pair. *(completed: measured 0.4447 hermetic, 0.4410 live-DF; see .phase-notes/phase-1.md)*
+- [x] Decide the threshold: keep `--argjson threshold 0.4` (line 427) if the measured
       true-positive margin is comparable to plan-time measurement; lower it only if the
       implementation's own measurement shows a narrower margin, and record the measured numbers
-      either way. Do not raise it to quiet output.
+      either way. Do not raise it to quiet output. *(completed: kept 0.4, margins comparable to plan-time estimate)*
 
 **Timing**: 1.25 hours
 

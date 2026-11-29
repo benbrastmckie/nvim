@@ -287,12 +287,42 @@ def tokenize:
   | map(select(. as $w | (stopwords | index($w)) == null))
   | unique;
 
-def token_overlap_score($ta; $tb):
+# document_frequency($corpus): per-token document count across the full corpus -- how many
+# corpus records' tokenize(title+description) contain each token. Computed ONCE per invocation,
+# before the proposals loop, never per proposal. The counting reduce form below is required -- a
+# per-word index() scan over the corpus was measured as not completing in 120s at 759 documents.
+def document_frequency($corpus):
+  reduce ($corpus[] | ((.title // "") + " " + (.description // "")) | tokenize | .[]) as $w
+    ({}; .[$w] += 1);
+
+# idf($w; $df; $N): inverse document frequency for token $w, given the document_frequency table
+# $df and corpus size $N. Smoothed to stay positive and finite at a $df lookup of 0 (a token
+# absent from the corpus) and at $N == 0/1 (a tiny hermetic test corpus).
+def idf($w; $df; $N):
+  ($df[$w] // 0) as $wdf |
+  ((($N + 1) / ($wdf + 1)) | log) + 1;
+
+# token_overlap_score: IDF-weighted Jaccard -- (sum of idf(t) over the intersection) / (sum of
+# idf(t) over the union). The union denominator (not min($la,$lb)) removes the dependence on
+# which side is smaller, which is what let a verbose corpus record inflate its score against any
+# proposal regardless of subject-matter overlap. The DF-derived IDF weighting is the second,
+# independent correction: plain (unweighted) Jaccard alone still scores two short records sharing
+# only this repo's house boilerplate, at comparable length, above threshold -- IDF suppresses
+# that shared boilerplate because it is common across the corpus, without naming a single repo
+# noun in code. See SEMANTIC_THRESHOLD below for the measured scores and the rejected
+# alternatives (proposal-side normalization, plain Jaccard).
+def token_overlap_score($ta; $tb; $df; $N):
   ($ta | length) as $la | ($tb | length) as $lb |
   if ($la == 0 or $lb == 0) then 0
   else
-    ([$ta[] | select(. as $w | ($tb | index($w)) != null)] | length) as $inter |
-    ($inter / ([$la, $lb] | min))
+    ($ta + $tb | unique) as $union |
+    ([$ta[] | select(. as $w | ($tb | index($w)) != null)]) as $inter |
+    (reduce $union[] as $w (0; . + idf($w; $df; $N))) as $union_wt |
+    if $union_wt == 0 then 0
+    else
+      (reduce $inter[] as $w (0; . + idf($w; $df; $N))) as $inter_wt |
+      ($inter_wt / $union_wt)
+    end
   end;
 
 # covered(p; scope): the one-directional Containment predicate (file-footprint-overlap.md) --
@@ -355,12 +385,12 @@ def archive_corpus($archive):
 def full_corpus($live; $archive):
   open_corpus($live) + closed_live_corpus($live) + archive_corpus($archive);
 
-def record_verdict($p; $r; $threshold):
+def record_verdict($p; $r; $threshold; $df; $N):
   ($p.file_scope) as $pscope | ($r.file_scope) as $rscope |
   (mech_class($pscope; $rscope)) as $mc |
   ( ($p.title // "") + " " + ($p.description // "") | tokenize ) as $ptok |
   ( ($r.title // "") + " " + ($r.description // "") | tokenize ) as $rtok |
-  (token_overlap_score($ptok; $rtok)) as $sem_score |
+  (token_overlap_score($ptok; $rtok; $df; $N)) as $sem_score |
   ((($rscope // []) | length) == 0) as $is_scope_blind |
   if $r.side == "closed" then
     if ($mc == "exact" or $mc == "subset" or $mc == "superset" or $mc == "overlap" or $sem_score >= $threshold) then
@@ -401,10 +431,10 @@ def record_verdict($p; $r; $threshold):
     end
   end;
 
-def proposal_result($p; $corpus; $threshold):
+def proposal_result($p; $corpus; $threshold; $df; $N):
   ($p.project_number) as $self_num |
   ([$corpus[] | select($self_num == null or .project_number != $self_num)]) as $others |
-  ([$others[] | record_verdict($p; .; $threshold)]) as $vs |
+  ([$others[] | record_verdict($p; .; $threshold; $df; $N)]) as $vs |
   ( [$vs[] | select(.verdict == "scope-blind") | "scope-blind: project \(.project_number) (\(.project_name)) declares no file_scope -- judged on the semantic shortlist alone"] ) as $degr |
   {
     proposal: {id: ($p.id // null), project_number: $self_num, title: $p.title},
@@ -416,8 +446,10 @@ def proposal_result($p; $corpus; $threshold):
 ($live_arr[0]) as $live_doc |
 ($archive_arr[0]) as $archive_doc |
 full_corpus($live_doc; $archive_doc) as $corpus |
+document_frequency($corpus) as $df |
+($corpus | length) as $N |
 $proposals[] as $p |
-proposal_result($p; $corpus; $threshold)
+proposal_result($p; $corpus; $threshold; $df; $N)
 JQPROG
 
 RESULT="$(jq -c -n \
