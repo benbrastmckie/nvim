@@ -1,0 +1,18 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Wrote a four-phase plan correcting agent-system/extensions/core/context/standards/interactive-selection.md against the AskUserQuestion tool's real schema, re-derived at plan time from the installed sdk-tools.d.ts rather than carried from the research report. The >4-item strategy is settled as a triage-gate-plus-packing hybrid keyed to the measured 4-questions-x-4-options single-call capacity. Three plan-time corrections to the research were recorded: the abandonment rule cannot key on the output's 'unanswered' field (the schema states the model does not see it), packed questions must carry distinct question text because 'answers' is keyed by question text, and context/workflows/meta-interview.md plus skills/skill-project-overview/SKILL.md are obligated consumers the research did not flag. No consumer file is edited; the handoff enumeration lands in the task's own records/ directory.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/580_interactive_selection_option_ceiling/plans/01_interactive-selection-ceiling.md",
+      "summary": "Four-phase plan: capability-model rewrite, dependent-section reconciliation, consumer handoff record, coupled-index reconciliation plus redeploy."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 4,
+  "blockers": [],
+  "next_action_hint": "Dispatch the implement phase; Phase 1 and Phase 2 both edit only interactive-selection.md and both declare index-entries.json as a coupled generated surface reconciled in Phase 4.",
+  "plan_markers_verified": true,
+  "dispatch_seq": 3
+}
