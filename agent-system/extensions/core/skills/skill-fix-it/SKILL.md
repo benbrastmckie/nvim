@@ -318,9 +318,14 @@ written). Do not precompute a numeric value here.
   "description": "Address {N} items from embedded tags:\n\n{list of items with file:line references}\n\n**Important**: When making changes, remove the FIX: and NOTE: tags from the source files. Leave TODO: tags untouched (they create separate tasks).",
   "task_type": "{predominant task_type from source files}",
   "effort": "2-4 hours",
-  "dependencies": [learn_it_task_num]
+  "dependencies": [learn_it_task_num],
+  "dependency_rationale": {"{learn_it_task_num}": {"kind": "semantic", "consumes": "the learn-it task's investigation findings"}}
 }
 ```
+(this edge is semantic, not a file-footprint coincidence — see
+`.claude/context/patterns/dependency-edge-rationale.md`; `dependency_rationale` is resolved to
+real task numbers and actually written in Step 9.1 below, not here — this block is a drafting
+illustration of the shape, same as `learn_it_task_num`'s own symbolic-placeholder status)
 
 **When has_note_dependency is FALSE**:
 ```json
@@ -578,6 +583,15 @@ precomputed placeholder:
   paragraph) — not the Stage 8 symbolic placeholder.
 - **All other tasks**: `deps_json='[]'`.
 
+**Resolve `deps_rationale_json` alongside it** — this edge is SEMANTIC, never a file-footprint
+coincidence (see `.claude/context/patterns/dependency-edge-rationale.md`, not restated here):
+the fix-it task genuinely consumes the learn-it task's investigation findings before it can
+safely remove the NOTE: tags that triggered the investigation.
+- **Fix-it task when `has_note_dependency` is TRUE**:
+  `deps_rationale_json="{\"$learn_it_task_num\": {\"kind\": \"semantic\", \"consumes\": \"the learn-it task's investigation findings for the NOTE: tags this fix-it task resolves\"}}"`.
+- **All other tasks** (including the learn-it task itself, which has no dependencies of its
+  own): `deps_rationale_json='{}'`.
+
 **Write the entry**:
 ```bash
 bash .claude/scripts/state-write.sh \
@@ -585,10 +599,10 @@ bash .claude/scripts/state-write.sh \
      project_number: $new_num, project_name: $ARGS.named.slug, status: "not_started",
      task_type: $ARGS.named.ttype, title: $ARGS.named.title, description: $ARGS.named.desc,
      topic: $ARGS.named.topic, dependencies: $deps, artifacts: []
-   }]' \
+   } + (if ($rationale | length) > 0 then {dependency_rationale: $rationale} else {} end)]' \
   --allocate-into new_num \
   --arg slug "$slug" --arg ttype "$task_type" --arg title "$title" --arg desc "$description" \
-  --arg topic "$topic" --argjson deps "$deps_json" \
+  --arg topic "$topic" --argjson deps "$deps_json" --argjson rationale "$deps_rationale_json" \
   --audit-verdict "$WORKDIR/backlog-audit-${SESSION_ID}.json" \
   --session-id "$SESSION_ID"
 
@@ -614,9 +628,13 @@ a second, separate write):
   "title": "{title}",
   "description": "{description}",
   "topic": "{auto-inferred topic}",
-  "dependencies": [{learn_it_task_num or empty}]
+  "dependencies": [{learn_it_task_num or empty}],
+  "dependency_rationale": {"{learn_it_task_num}": {"kind": "semantic", "consumes": "..."}}
 }
 ```
+(`dependency_rationale` present only when `dependencies` is non-empty — i.e. only on the fix-it
+task when `has_note_dependency` is TRUE; omitted entirely otherwise, per the field's own
+omit-the-key convention.)
 
 Note: The `"topic"` field is always populated (topic assignment is mandatory — the
 Mode A universal fallback runs whenever the path heuristic cannot infer a topic).

@@ -611,13 +611,20 @@ Example: /orchestrate 42, 43, 44, 45
 
 ### File Footprint Overlap as a Serialization Edge
 
-Wave assignment (above) treats any `dependencies[]` edge as a serialization constraint. Since
-task creation (Multi-Task Creation Standard Component 4a, see
+Wave assignment (above) treats any `dependencies[]` edge as a serialization constraint — wave
+assignment itself stays rationale-blind BY DESIGN, reading `dependencies[]` alone and never the
+`kind` a `dependency_rationale` entry may record (see
+`.claude/context/patterns/dependency-edge-rationale.md` for the full semantic/serialization
+vocabulary this consumer deliberately does not consult). Since task creation (Multi-Task
+Creation Standard Component 4a, see
 `.claude/docs/reference/standards/multi-task-creation-standard.md`) now auto-adds a serializing
 `dependencies[]` edge whenever two tasks' `file_scope` arrays overlap (per the shared algorithm
 in `.claude/context/patterns/file-footprint-overlap.md`), **file footprint overlap is itself a
 serialization edge** by the time `/orchestrate` reads `dependencies[]` — no separate
 footprint-aware wave-computation logic is needed for tasks created together in the same batch.
+The edge-ADDING call itself (Component 4a's auto-add, or `update-task-status.sh
+--depends-on-add`) records `kind: serialization` for the edge it adds, even though the consumer
+described here never reads that record back.
 
 **Same-batch vs cross-batch coverage**:
 - **Same-batch** (tasks created together, e.g. via one `/meta` or `/fix-it` run): fully covered

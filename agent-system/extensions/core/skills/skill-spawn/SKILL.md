@@ -300,7 +300,8 @@ done
 
 Before finalizing any `dependencies` merges (Stage 11), run the shared overlap check across
 `new_tasks[]`'s `file_scope` entries so two spawned tasks that touch the same files are never
-left without a serializing edge:
+left without a serializing edge. Every edge auto-added here is a SERIALIZATION edge (see
+`.claude/context/patterns/dependency-edge-rationale.md`, not restated here):
 
 ```bash
 # Pairwise check across all new_tasks using file-footprint-overlap.md's directory-prefix rule
@@ -309,9 +310,10 @@ left without a serializing edge:
 # them (checking .new_tasks[i].dependencies and .new_tasks[j].dependencies), if their
 # file_scope arrays overlap, auto-add an edge from the later index to the earlier one:
 #   .new_tasks[later_idx].dependencies += [earlier_idx]
+#   .new_tasks[later_idx].dependency_rationale[(earlier_idx|tostring)] = {"kind": "serialization"}
 # This mutates the in-memory dependency data used by Stage 9's task_num_map and Stage 11's
-# internal_deps resolution, so the auto-added edge flows through Kahn's ordering and into
-# state.json like any agent-declared dependency.
+# internal_deps resolution, so the auto-added edge (and its serialization rationale) flows
+# through Kahn's ordering and into state.json like any agent-declared dependency.
 ```
 
 **Never silent**: any edge added by this check must be included in the Stage 17 return summary
@@ -389,12 +391,21 @@ for idx in $(echo "$dependency_order" | jq -r '.[]'); do
     task_effort=$(jq -r --argjson i "$idx" '.new_tasks[$i].effort' "$spawn_file")
     task_lang=$(jq -r --argjson i "$idx" '.new_tasks[$i].task_type' "$spawn_file")
     internal_deps=$(jq -r --argjson i "$idx" '.new_tasks[$i].dependencies' "$spawn_file")
+    internal_rationale=$(jq -c --argjson i "$idx" '.new_tasks[$i].dependency_rationale // {}' "$spawn_file")
 
-    # Convert internal deps to task numbers
+    # Convert internal deps (index-keyed) to task numbers, and dependency_rationale's KEYS
+    # (also index-keyed, from spawn-agent's per-index rationale table and Stage 9.5's auto-add)
+    # to the same resolved task numbers, stringified -- the state.json field is keyed by
+    # stringified predecessor task number, never by the internal index.
     resolved_deps="[]"
+    resolved_rationale="{}"
     for dep_idx in $(echo "$internal_deps" | jq -r '.[]'); do
         dep_num=${task_num_map[$dep_idx]}
         resolved_deps=$(echo "$resolved_deps" | jq --argjson n "$dep_num" '. + [$n]')
+        dep_entry=$(echo "$internal_rationale" | jq -c --arg k "$dep_idx" '.[$k] // empty')
+        if [[ -n "$dep_entry" ]]; then
+            resolved_rationale=$(echo "$resolved_rationale" | jq -c --arg k "$dep_num" --argjson v "$dep_entry" '. + {($k): $v}')
+        fi
     done
 
     # Create task slug
@@ -415,7 +426,8 @@ for idx in $(echo "$dependency_order" | jq -r '.[]'); do
         "created": $ts,
         "last_updated": $ts,
         "artifacts": [{"type": "research", "path": $report, "summary": "Spawn analysis from parent task"}]
-      } | if .topic == null then del(.topic) else . end]' \
+      } + (if ($rationale | length) > 0 then {"dependency_rationale": $rationale} else {} end)
+        | if .topic == null then del(.topic) else . end]' \
       --session-id "$session_id" \
       --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
       --argjson num "$new_task_num" \
@@ -424,6 +436,7 @@ for idx in $(echo "$dependency_order" | jq -r '.[]'); do
       --arg effort "$task_effort" \
       --arg lang "$task_lang" \
       --argjson deps "$resolved_deps" \
+      --argjson rationale "$resolved_rationale" \
       --argjson parent "$task_number" \
       --arg topic "$parent_topic" \
       --arg report "$report_path" \
@@ -447,21 +460,36 @@ The state.json updates in Stage 11 already write all task data. TODO.md will be 
 
 ### Stage 13: Update Parent Task Dependencies
 
-Add new task numbers to parent task's dependencies in state.json:
+Add new task numbers to parent task's dependencies in state.json. Every edge added here is
+SEMANTIC (see `.claude/context/patterns/dependency-edge-rationale.md`, not restated here): the
+parent task genuinely consumes each spawned child's resolution of the blocker that caused the
+spawn in the first place — this is not a file-footprint coincidence.
 
 ```bash
-# Build array of new task numbers
+# Build array of new task numbers, and a matching dependency_rationale object (every entry
+# kind: semantic -- the parent consumes each child's resolution of the blocker that caused it
+# to be spawned).
 new_task_nums="[]"
+new_rationale="{}"
 for idx in $(echo "$dependency_order" | jq -r '.[]'); do
-    new_task_nums=$(echo "$new_task_nums" | jq --argjson n "${task_num_map[$idx]}" '. + [$n]')
+    child_num="${task_num_map[$idx]}"
+    new_task_nums=$(echo "$new_task_nums" | jq --argjson n "$child_num" '. + [$n]')
+    new_rationale=$(echo "$new_rationale" | jq --arg k "$child_num" \
+      '. + {($k): {"kind": "semantic", "consumes": "resolution of the blocker this task spawned the child task to address"}}')
 done
 
-# Update parent task dependencies (use "| not" pattern for Issue #1132)
+# Update parent task dependencies (use "| not" pattern for Issue #1132). dependency_rationale
+# merges via `(. // {}) + $new_rationale` -- object `+` lets the right side win on a key
+# collision, but $new_rationale recomputes the SAME {"kind":"semantic","consumes":...} value
+# deterministically for a given child every time, so a repeated Stage 13 call (e.g. on retry)
+# still converges to a byte-identical result.
 bash .claude/scripts/state-write.sh \
-  '(.active_projects[] | select(.project_number == $num) | .dependencies) =
-   ((.active_projects[] | select(.project_number == $num) | .dependencies) // [] + $new_deps)' \
+  '(.active_projects[] | select(.project_number == $num)) |= (
+     .dependencies = ((.dependencies // []) + $new_deps)
+     | .dependency_rationale = ((.dependency_rationale // {}) + $new_rationale)
+   )' \
   --session-id "$session_id" \
-  --argjson new_deps "$new_task_nums" --argjson num "$task_number"
+  --argjson new_deps "$new_task_nums" --argjson new_rationale "$new_rationale" --argjson num "$task_number"
 ```
 
 ---

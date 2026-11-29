@@ -1185,7 +1185,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Multi-task command syntax and parallel processing patterns",
-      "line_count": 691,
+      "line_count": 698,
       "keywords": [
         "patterns",
         "multi-task",
@@ -2334,7 +2334,7 @@
       "domain": "core",
       "subdomain": "workflows",
       "summary": "The /meta interactive-interview and prompt-mode clarification/confirmation workflow, relocated verbatim from meta-builder-agent.md so it runs in skill-meta's own execution, where AskUserQuestion actually works",
-      "line_count": 678,
+      "line_count": 698,
       "keywords": [
         "workflows",
         "meta",

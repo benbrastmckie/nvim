@@ -160,20 +160,29 @@ keyword and the produced file_scope are deliberately different strings serving d
 **Question 5 follow-up** (if "Custom" selected):
 ```json
 {
-  "question": "For each dependent task, list what it depends on:",
+  "question": "For each dependent task, list what it depends on and what each dependency is consumed for:",
   "header": "Specify Dependencies",
-  "format": "Task {N}: depends on Task {M}, Task {P}",
+  "format": "Task {N}: depends on Task {M} (consumes: {what M's output N needs}), Task {P} (consumes: {...})",
   "examples": [
-    "Task {M}: depends on Task {N}",
-    "Task {P}: depends on Task {N}, Task {M}"
+    "Task {M}: depends on Task {N} (consumes: the schema Task {N} lands)",
+    "Task {P}: depends on Task {N} (consumes: the migration Task {N} runs), Task {M} (consumes: `lib/foo.sh`'s new helper)"
   ]
 }
 ```
 
-**Capture**: dependency_map{task_idx: [dep_idx, ...]}
-- "No dependencies": dependency_map = {}
-- "Linear chain": dependency_map = {2: [1], 3: [2], 4: [3], ...}
-- "Custom": dependency_map from user input (1-based indices matching task_list order)
+**Capture**: dependency_map{task_idx: [dep_idx, ...]} and, in parallel,
+dependency_rationale{task_idx: {dep_idx: {"kind": "semantic", "consumes": "..."}}} — every edge
+captured here is semantic (see `.claude/context/patterns/dependency-edge-rationale.md`, not
+restated here: topical/lexical proximity is never sufficient, the user's own "consumes" answer
+is what is recorded).
+- "No dependencies": dependency_map = {}, dependency_rationale = {}
+- "Linear chain": dependency_map = {2: [1], 3: [2], 4: [3], ...}; dependency_rationale records
+  each as `{"kind": "semantic", "consumes": "the prior task in this linear chain"}` — a weaker
+  naming than Custom's user-supplied text, but still a stated reason rather than silence, since
+  "linear chain" is itself an explicit ordering choice the user made.
+- "Custom": dependency_map from user input (1-based indices matching task_list order);
+  dependency_rationale from the same answer's "(consumes: ...)" clauses, one per listed
+  dependency.
 
 **Dependency Validation** (immediate, before proceeding):
 
@@ -230,17 +239,19 @@ keyword and the produced file_scope are deliberately different strings serving d
 **Question 5b follow-up** (if "Yes" selected):
 ```json
 {
-  "question": "For each task needing external dependencies, list existing task numbers:",
+  "question": "For each task needing external dependencies, list existing task numbers and what each is consumed for:",
   "header": "Specify External Dependencies",
-  "format": "Task {N}: depends on #35, #36",
+  "format": "Task {N}: depends on #35 (consumes: {...}), #36 (consumes: {...})",
   "examples": [
-    "Task {N}: depends on #{X}",
-    "Task {P}: depends on #{X}, #{Y}"
+    "Task {N}: depends on #{X} (consumes: the decision #{X}'s report records)",
+    "Task {P}: depends on #{X} (consumes: ...), #{Y} (consumes: ...)"
   ]
 }
 ```
 
-**Capture**: external_dependencies{task_idx: [existing_task_num, ...]}
+**Capture**: external_dependencies{task_idx: [existing_task_num, ...]} and, in parallel,
+dependency_rationale{task_idx: {existing_task_num: {"kind": "semantic", "consumes": "..."}}} —
+every external edge declared here is semantic, same rule as Question 5 above.
 
 **External Dependency Validation**:
 ```
@@ -262,6 +273,11 @@ for task_idx, ext_deps in external_dependencies:
 - `task_list[]`: Array of task titles/descriptions
 - `dependency_map{}`: Map of task index -> [dependency indices] (internal)
 - `external_dependencies{}`: Map of task index -> [existing task numbers] (external)
+- `dependency_rationale{}`: Map of task index -> {dep_idx or existing_task_num:
+  {kind, consumes}} — built in parallel with the two maps above and with Component 4a's
+  auto-add below; carried forward unresolved (index-keyed, not yet real task numbers) through
+  Stage 3.5's consolidation to Interview Stage 6 (`CreateTasks`), which resolves it the same way
+  it already resolves `dependency_map`/`external_dependencies` themselves.
 
 **File Footprint Capture and Overlap Detection (Component 4a)**: Before finalizing
 `dependency_map`, capture and apply footprint overlap:
@@ -285,7 +301,11 @@ for task_idx, ext_deps in external_dependencies:
    entries.
 3. **Auto-add a serializing dependency** into `dependency_map` for every overlapping pair with no
    existing edge (from the Question 5/5b interview above or a prior 4a pass): the
-   later/lower-priority task index depends on the other.
+   later/lower-priority task index depends on the other. This edge carries no semantic content
+   (see `.claude/context/patterns/dependency-edge-rationale.md`): record it in
+   `dependency_rationale[later_idx][earlier_idx] = {"kind": "serialization"}`, never
+   `"semantic"`, and never overwrite an existing `dependency_rationale` entry for the same pair
+   (a prior 4a pass or the Question 5/5b interview may have already recorded one).
 4. **Never silent**: every edge added by this step must be visibly annotated
    "(auto: file overlap)" in the Stage 5 (ReviewAndConfirm) task summary table so the user can
    override it by selecting "Revise".

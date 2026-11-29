@@ -1,0 +1,31 @@
+{
+  "phase": 5,
+  "phase_name": "Point Every Authoring Site at the Canonical File",
+  "started_at": "2026-11-29T07:10:00Z",
+  "last_updated": "2026-11-29T08:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "multi-task-creation-standard.md Component 4/4a/annotation-rule", "status": "done", "files_touched": ["agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md"]},
+    {"id": 2, "description": "multi-task-operations.md serialization-edge pointer", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/multi-task-operations.md"]},
+    {"id": 3, "description": "spawn-agent.md pointer + field table", "status": "done", "files_touched": ["agent-system/extensions/core/agents/spawn-agent.md"]},
+    {"id": 4, "description": "task.md forward-looking note", "status": "done", "files_touched": ["agent-system/extensions/core/commands/task.md"]},
+    {"id": 5, "description": "skill-spawn/SKILL.md rationale writes (Stages 9.5, 11, 13)", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-spawn/SKILL.md"]},
+    {"id": 6, "description": "skill-fix-it/SKILL.md rationale writes", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-fix-it/SKILL.md"]},
+    {"id": 7, "description": "skill-meta/SKILL.md delegation-context field", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-meta/SKILL.md"]},
+    {"id": 8, "description": "DEVIATION: meta-builder-agent.md actual write site + meta-interview.md capture", "status": "done", "files_touched": ["agent-system/extensions/core/agents/meta-builder-agent.md", "agent-system/extensions/core/context/workflows/meta-interview.md"]},
+    {"id": 9, "description": "DEVIATION: roadmap-agent.md pointer + known-limitation note", "status": "done", "files_touched": ["agent-system/extensions/core/agents/roadmap-agent.md"]},
+    {"id": 10, "description": "Regenerate context line counts", "status": "done", "files_touched": ["agent-system/extensions/core/index-entries.json"]},
+    {"id": 11, "description": "Confirm no site restates the distinction", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 11,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "5.scope",
+      "description": "Scope Hypothesis's 7-site writer list",
+      "type": "altered",
+      "reason": "Re-running the writer grep (as the Scope Hypothesis itself instructs) found two additional genuine authoring sites: agents/meta-builder-agent.md (the real write site skill-meta/SKILL.md only forwards data into) and agents/roadmap-agent.md (edge-adding via edge_only). Both added to scope rather than deferred.",
+      "annotation": "*(deviation: altered -- two eighth/ninth writers found and added, see Phase 5's own DEVIATION note in the plan body)*"
+    }
+  ]
+}

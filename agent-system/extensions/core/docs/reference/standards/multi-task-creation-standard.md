@@ -222,6 +222,13 @@ Examples:
 
 Ask users about dependencies between tasks when creating multiple tasks.
 
+**Every edge declared through this component is a SEMANTIC edge** (see
+`.claude/context/patterns/dependency-edge-rationale.md` for the full semantic/serialization
+vocabulary — not restated here): it must name the specific declaration, file, or source section
+the dependent task consumes from its predecessor, and must be recorded as `kind: semantic` with
+that naming in `consumes`. Topical or lexical proximity is never sufficient grounds for an edge
+declared here.
+
 **Interview Pattern** (from /meta):
 ```json
 {
@@ -235,22 +242,22 @@ Ask users about dependencies between tasks when creating multiple tasks.
 }
 ```
 
-**Custom Dependency Input**:
+**Custom Dependency Input** (extended to capture the semantic naming above):
 ```json
 {
-  "question": "For each dependent task, list dependencies:",
+  "question": "For each dependent task, list dependencies and what each consumes:",
   "header": "Specify Dependencies",
-  "format": "Task {N}: depends on Task {M}, Task {P}",
-  "examples": ["Task {N}: depends on Task {M}", "Task {P}: depends on Task {N}, Task {M}"]
+  "format": "Task {N}: depends on Task {M} (consumes: {declaration/file/section}), Task {P} (consumes: {declaration/file/section})",
+  "examples": ["Task {N}: depends on Task {M} (consumes: the schema change Task {M} lands)", "Task {P}: depends on Task {N} (consumes: `lib/foo.sh`'s new helper), Task {M} (consumes: the migration this task runs)"]
 }
 ```
 
-**External Dependencies** (to existing tasks):
+**External Dependencies** (to existing tasks; same extension):
 ```json
 {
-  "question": "Should any tasks depend on existing tasks?",
+  "question": "Should any tasks depend on existing tasks? If so, what does each consume?",
   "header": "External Dependencies",
-  "format": "Task {N}: depends on #35, #36"
+  "format": "Task {N}: depends on #35 (consumes: {declaration/file/section}), #36 (consumes: {declaration/file/section})"
 }
 ```
 
@@ -259,6 +266,10 @@ Ask users about dependencies between tasks when creating multiple tasks.
 2. **Valid index check**: All referenced tasks must exist
 3. **Circular dependency check**: No cycles allowed (detect via DFS)
 4. **External validation**: Verify external task numbers exist in state.json
+5. **Consumes-naming check**: every edge declared through this component must carry a non-empty
+   `consumes` value (see above) — a declared edge with nothing named is a candidate for the
+   generalizable trap `context/patterns/dependency-edge-rationale.md` describes, not a
+   checkable semantic edge.
 
 ### 4a. File Footprint Capture and Overlap Detection (Automatic)
 
@@ -267,6 +278,10 @@ dependencies in Component 4 — mirroring `/meta` Stage 3.5's proactive-before-a
 This sub-step never depends on user input; it derives an initial set of serializing dependency
 edges from file footprint alone, which Component 4's interview can then extend or the user can
 override.
+
+**Every edge auto-added by this component is a SERIALIZATION edge** (see
+`.claude/context/patterns/dependency-edge-rationale.md` — not restated here): it carries no
+semantic content, and must be recorded as `kind: serialization` with no `consumes` value.
 
 **Steps**:
 1. **Populate `file_scope` per proposed task**: Using whatever structured signal the calling
@@ -483,6 +498,12 @@ annotation is never omitted — an auto-added edge is always visible in the conf
 so the user can override it via the Custom/Revise path before tasks are created. Component 4b's
 own `overlaps-open` auto-added edge is annotated the same way, in the Backlog Check column
 (above), not duplicated into the Dependencies column.
+
+**This annotation is now ALSO persisted**, not confined to this one confirmation-summary turn:
+the writer that records the edge into `specs/state.json` sets `dependency_rationale[pred] =
+{"kind": "serialization"}` for the same edge, so an audit after this turn ends can still tell
+the two rationales apart. See `.claude/context/patterns/dependency-edge-rationale.md` for the
+full vocabulary this persists.
 
 **Confirmation Pattern**:
 ```json

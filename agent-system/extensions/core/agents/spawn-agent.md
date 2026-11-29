@@ -79,9 +79,15 @@ Apply the **Task Minimization Principle**:
 | `effort` | Time estimate (e.g., "1-2 hours") |
 | `task_type` | Inherit from parent task unless clearly different |
 | `dependencies` | Array of indices of other new tasks this depends on |
+| `dependency_rationale` | Per-index `{kind, consumes}` rationale for each entry in `dependencies` above — populated at the same point `dependencies` itself is, so `skill-spawn/SKILL.md`'s eventual state.json write has the rationale already in hand rather than reconstructing it |
 | `file_scope` | Array of repo-relative paths/prefixes this task expects to touch, populated from the blocker/codebase research performed in this stage (default `[]`) |
 
-**Dependency reasoning**: For each dependency, explicitly state WHY task B depends on task A. The reason must be about implementation details (what choices/decisions from A affect how B is done), not just "A must be done first".
+**Dependency reasoning**: every dependency declared here is a SEMANTIC edge — see
+`.claude/context/patterns/dependency-edge-rationale.md` for the full semantic/serialization
+vocabulary (not restated here). For each dependency, explicitly state WHY task B depends on task
+A: the reason must name the specific implementation choice or decision from A that B consumes
+(what choices/decisions from A affect how B is done), not just "A must be done first" — this
+naming is what `dependency_rationale`'s `consumes` field above records.
 
 **File Footprint Overlap Check (Component 4a)**: After populating `file_scope` for every proposed
 task, run the shared overlap algorithm
@@ -89,7 +95,9 @@ task, run the shared overlap algorithm
 rule) pairwise across `new_tasks[]`. For every overlapping pair with no existing `dependencies`
 edge, auto-add a serializing dependency (the later-index task depends on the other) and note it
 in the Dependency Reasoning section of the report (Stage 4) as "(auto: file overlap)" — never
-silent, always visible to the user reviewing the report.
+silent, always visible to the user reviewing the report. Unlike the semantic edges above, an
+edge auto-added here carries NO semantic content: record it as `kind: serialization` in
+`dependency_rationale`, with no `consumes` value.
 
 **Task count guidance**:
 - Prefer 2-3 tasks (rarely need more)

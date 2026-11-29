@@ -244,6 +244,13 @@ When $ARGUMENTS contains a description (no flags).
      --regen-todo
     ```
 
+   **Forward-looking note**: this write carries no `dependencies` field — single-task creation
+   has no dependency-declaration step today, and this mode does not add one. If a future
+   revision adds one, it must reference
+   `.claude/context/patterns/dependency-edge-rationale.md` by path for the semantic/
+   serialization vocabulary rather than restating it, exactly as the multi-task creation path
+   (`docs/reference/standards/multi-task-creation-standard.md` Components 4/4a) already does.
+
    **Register the topic in active_topics** (must run after the write above — `manage-topics.sh
    set` exits 4 if the task does not yet exist in `active_projects`, which is exactly the bug
    this reordering fixes). Unlike Expand/Review/Recover's non-fatal `|| echo ... non-fatal`

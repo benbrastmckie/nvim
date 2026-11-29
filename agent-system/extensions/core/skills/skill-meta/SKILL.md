@@ -138,6 +138,7 @@ Prepare delegation context:
     "task_list": "[] — populated for interactive/prompt modes by Section 2; empty/omitted for analyze",
     "dependency_map": "{} — internal task index -> [dependency indices], from Section 2",
     "external_dependencies": "{} — internal task index -> [existing task numbers], from Section 2",
+    "dependency_rationale": "{} — internal task index -> {dep_idx or existing_task_num: {kind, consumes}}, from Section 2's meta-interview.md Stage 2/3 capture and Component 4a's auto-add (see context/patterns/dependency-edge-rationale.md, not restated here). Consumed by meta-builder-agent's Interview Stage 6 (CreateTasks), which resolves it to real task numbers the same way it already resolves dependency_map/external_dependencies, and writes it into each task's own dependency_rationale field alongside dependencies.",
     "file_scope_per_task": "{} — Component 4a footprint capture, from Section 2",
     "backlog_audit_result": "NDJSON — Component 4b (Backlog Reconciliation), `scripts/audit-task-proposals.sh` output from meta-interview.md's Stage 4.6 (interactive) / Step 4.5 (prompt); forwarded verbatim to `meta-builder-agent`'s per-task `state-write.sh --audit-verdict` calls (Interview Stage 6). Empty/omitted for analyze mode.",
     "confirmed": "true — Section 2 only reaches delegation after the user confirmed at ReviewAndConfirm (interactive) or Step 5 (prompt); analyze mode omits this field entirely"

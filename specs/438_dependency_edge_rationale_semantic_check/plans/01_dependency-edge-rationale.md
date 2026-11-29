@@ -491,7 +491,7 @@ signature.
 
 ---
 
-### Phase 5: Point Every Authoring Site at the Canonical File [NOT STARTED]
+### Phase 5: Point Every Authoring Site at the Canonical File [COMPLETED]
 
 **Goal**: Dispatch Acceptance 1's second half — every site that declares or adds a
 `dependencies[]` edge references the canonical file BY PATH and populates
@@ -499,7 +499,7 @@ signature.
 
 **Tasks**:
 
-- [ ] `docs/reference/standards/multi-task-creation-standard.md`:
+- [x] `docs/reference/standards/multi-task-creation-standard.md`:
   - Component 4 (line 221, the SEMANTIC path): add a one-line pointer to
     `context/patterns/dependency-edge-rationale.md` plus the requirement that a declared edge name
     what is consumed and be recorded as `kind: semantic` with a `consumes` value. Extend the
@@ -512,36 +512,64 @@ signature.
     overlap)` annotation is now ALSO persisted, as `kind: serialization` in
     `dependency_rationale`, rather than living only in the confirmation summary. Keep the
     confirmation-summary annotation exactly as it is.
-- [ ] `context/patterns/multi-task-operations.md`, "File Footprint Overlap as a Serialization
+  *(completed, including the External Dependencies question's matching extension)*
+- [x] `context/patterns/multi-task-operations.md`, "File Footprint Overlap as a Serialization
       Edge" (line 612): add a pointer noting that the CONSUMER (wave assignment) stays
       rationale-blind by design — this is the one site where that fact is already stated and
       should stay — but that the edge-ADDING call records `kind: serialization`. One line; do not
-      restate the vocabulary.
-- [ ] `agents/spawn-agent.md`: replace the independently-worded "Dependency reasoning" paragraph
+      restate the vocabulary. *(completed)*
+- [x] `agents/spawn-agent.md`: replace the independently-worded "Dependency reasoning" paragraph
       (line 84) with a pointer to the canonical file PLUS one retained inline checkable sentence
       (the pointer alone is not eagerly loaded — the file's Context References use `@`-imports
       while `patterns/file-footprint-overlap.md` is referenced by plain path). Connect the
       adjacent Component 4a file-overlap auto-add paragraph (lines 86-93) to the `serialization`
       kind explicitly, so the semantic and serialization halves are no longer stated back-to-back
       with no label. Add `dependency_rationale` to the per-proposed-task field table (lines
-      75-83) so a spawned task carries it from creation.
-- [ ] `commands/task.md`: add the forward-looking note the research recommended — single-task
+      75-83) so a spawned task carries it from creation. *(completed)*
+- [x] `commands/task.md`: add the forward-looking note the research recommended — single-task
       creation has no dependency-declaration step today, and if a future revision adds one it must
-      point at the canonical file. Do not add the interview.
-- [ ] `skills/skill-spawn/SKILL.md`: the state.json writes at lines ~391, ~414, and ~461-462
+      point at the canonical file. Do not add the interview. *(completed)*
+- [x] `skills/skill-spawn/SKILL.md`: the state.json writes at lines ~391, ~414, and ~461-462
       populate `dependency_rationale` alongside `dependencies` — `kind: serialization` for a
       Component-4a overlap edge (the auto-add at lines ~309-311), `kind: semantic` with the
-      consumed artifact for an edge the blocker analysis derived.
-- [ ] `skills/skill-fix-it/SKILL.md`: the `dependencies` writes at lines ~321 and ~617 record the
-      matching rationale entry.
-- [ ] `skills/skill-meta/SKILL.md`: the `external_dependencies` mapping at line ~140 records the
-      matching rationale entry.
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`
+      consumed artifact for an edge the blocker analysis derived. *(completed: Stage 9.5's
+      auto-add now also sets dependency_rationale[later][earlier]={"kind":"serialization"};
+      Stage 11's write resolves it index->task-number alongside dependencies; Stage 13's
+      parent-dependencies write records kind:semantic for every spawned child, since the parent
+      genuinely consumes each child's resolution of its own blocker)*
+- [x] `skills/skill-fix-it/SKILL.md`: the `dependencies` writes at lines ~321 and ~617 record the
+      matching rationale entry. *(completed: both the Stage 8.2b draft illustration and the
+      actual Step 9.1 write now carry dependency_rationale, kind:semantic, naming the learn-it
+      task's investigation findings as what is consumed)*
+- [x] `skills/skill-meta/SKILL.md`: the `external_dependencies` mapping at line ~140 records the
+      matching rationale entry. *(completed; see DEVIATION note below — the actual write this
+      forwards to lives in agents/meta-builder-agent.md, added to this phase's scope)*
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`
       (`context/patterns/multi-task-operations.md` is a registered index entry whose `line_count`
-      is 691 before this phase and will change).
-- [ ] Confirm no site restates the distinction: each edit is a pointer plus at most one inline
+      is 691 before this phase and will change). *(completed: multi-task-operations.md and
+      workflows/meta-interview.md both changed; --check clean)*
+- [x] Confirm no site restates the distinction: each edit is a pointer plus at most one inline
       checkable sentence. A site that grew a second copy of the vocabulary violates dispatch
-      Acceptance 1 and must be cut back.
+      Acceptance 1 and must be cut back. *(confirmed: every edit above points at the canonical
+      file and states at most the asymmetric half relevant to that site, never the full
+      vocabulary)*
+
+**DEVIATION (recorded, not deferred — per this phase's own Scope Hypothesis instruction to add
+rather than defer an eighth writer found at implement time)**: re-running the writer grep found
+TWO sites beyond the seven above:
+- `agents/meta-builder-agent.md` is the ACTUAL write site `skill-meta/SKILL.md`'s
+  `external_dependencies` line only forwards data into — added to scope: its "Merge
+  dependencies" pseudocode and `state-write.sh` call now resolve and write
+  `dependency_rationale` alongside `dependencies`, fed by a new parallel
+  `dependency_rationale{}` capture threaded through `context/workflows/meta-interview.md`'s
+  Stage 2 (Question 5/5b, extended to ask what each edge consumes) and Component 4a's auto-add
+  (now `kind: serialization`).
+- `agents/roadmap-agent.md` adds edges exclusively via `update-task-status.sh
+  --depends-on-add`/`edge_only` — given a pointer plus an explicit documented limitation: its
+  sole write path records `kind: serialization` unconditionally even when its own "Deciding
+  Edges" judgment is genuinely semantic, since `edge_only` carries no path to name a consumed
+  artifact. Accepted as a known constraint (consistent with Decisions' rejection of a new
+  `--depends-on-add` flag surface), not fixed by inventing a second write path.
 
 **Timing**: 2 hours
 
@@ -581,18 +609,35 @@ so the exclusion and the task list are consistent.
 - `agent-system/extensions/core/skills/skill-meta/SKILL.md` - rationale written alongside
   `external_dependencies`.
 - `agent-system/extensions/core/index-entries.json` - coupled generated surface: `line_count` for
-  `patterns/multi-task-operations.md`.
+  `patterns/multi-task-operations.md` and `workflows/meta-interview.md`.
+- `agent-system/extensions/core/agents/meta-builder-agent.md` - DEVIATION addition: the actual
+  `dependency_rationale` write site for /meta-created tasks (resolves and writes it alongside
+  `dependencies` in Interview Stage 6).
+- `agent-system/extensions/core/context/workflows/meta-interview.md` - DEVIATION addition:
+  Stage 2 Question 5/5b extended to capture `consumes`; Component 4a's auto-add now also records
+  `kind: serialization`; new `dependency_rationale{}` in the Stage 3 Capture Summary.
+- `agent-system/extensions/core/agents/roadmap-agent.md` - DEVIATION addition: pointer plus a
+  documented known-limitation note on its `edge_only`-only write path.
 
 **Verification**:
 
 - `grep -rn 'dependency-edge-rationale.md' agent-system/extensions/core/` returns a hit in each of
-  the seven authoring sites plus `reference/state-management-schema.md` (from Phase 2) and
-  `scripts/update-task-status.sh` (from Phase 3).
+  the seven authoring sites plus `reference/state-management-schema.md` (from Phase 2),
+  `scripts/update-task-status.sh` (from Phase 3), and the two DEVIATION sites
+  (`agents/meta-builder-agent.md`, `agents/roadmap-agent.md`). CONFIRMED: 15 files matched.
 - No site contains a second definition of the semantic/serialization distinction: read each
-  changed hunk and confirm it is a pointer plus at most one inline checkable sentence.
+  changed hunk and confirm it is a pointer plus at most one inline checkable sentence. CONFIRMED.
 - `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --check` exits 0.
-- `bash agent-system/extensions/core/scripts/verify-touched.sh <the eight paths above>` is green.
+  CONFIRMED.
+- `bash agent-system/extensions/core/scripts/verify-touched.sh <the eight paths above plus the
+  three DEVIATION paths>` is green except one expected, self-resolving finding: gate3
+  (`check-extension-docs.sh`, inside `test-verify-deploy-context-budget.sh`'s own baseline
+  fixture) reports deployed/source drift on `scripts/validate-state.sh` — Phase 4's edit,
+  undeployed until Phase 6 per this plan's own Deploy Ordering section; recorded as a
+  non-blocking issue, not a regression in this phase's own edits (101 of 101 OTHER suites in
+  that run passed; no other Phase 1-4-edited script was flagged).
 - `bash agent-system/extensions/core/scripts/check-task-references.sh` reports no new finding.
+  CONFIRMED: 0 occurrences.
 
 ---
 
