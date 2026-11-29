@@ -76,7 +76,8 @@ Answer these questions to determine what to create:
 You need a new user-invocable operation that does not exist yet.
 
 **Good candidates**:
-- New workflow operations (like `/analyze` or `/migrate`)
+- New workflow operations (like the `/analyze` command, or a not-yet-built migration-style
+  operation named when it is actually created)
 - Operations that span multiple tasks
 - User-facing utilities
 
@@ -305,7 +306,7 @@ Creates: Agent only (manifest's `routing_agents.implement.{type}` entry routes t
 
 ### Example 2: Adding Code Review Command
 
-**Goal**: New `/review-pr` command for PR reviews
+**Goal**: a hypothetical `/review-pr` command for PR reviews -- illustrative only, never built
 
 **Components needed**:
 1. `review-pr.md` command - User entry point
@@ -329,7 +330,7 @@ Creates: Agent only (manifest's `routing_agents.implement.{type}` entry routes t
 
 **Wrong**: Command file >300 lines with embedded logic
 ```markdown
-# /mega-command
+# SLASHmega-command
 ## This command does everything
 [500 lines of logic]
 ```
@@ -341,7 +342,7 @@ agent: orchestrator
 routing:
   default: skill-mega
 ---
-# /mega-command
+# SLASHmega-command
 Brief description and usage only.
 ```
 

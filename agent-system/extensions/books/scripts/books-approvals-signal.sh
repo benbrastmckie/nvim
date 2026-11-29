@@ -94,7 +94,8 @@ if [ ! -f "$gate_output" ] || [ ! -r "$gate_output" ]; then
   exit 2
 fi
 
-# ─── Resolve the repository root (for the /approve-surface probe only) ────────────────────────
+# ─── Resolve the repository root (for the approve-surface probe only, this script's own internal
+# check, never a slash command) ────────────────────────────────────────────────────────────────
 if [ -n "$root_arg" ]; then
   repo_root="$(cd "$root_arg" 2>/dev/null && pwd)" || repo_root="$root_arg"
 elif repo_root=$(git rev-parse --show-toplevel 2>/dev/null); then

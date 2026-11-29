@@ -248,8 +248,8 @@ fi
 # skill_postflight_update -- folding the advance into skill_postflight_update itself would have
 # double-incremented that skill's own round. This matches the convention
 # context/patterns/skill-postflight-flow.md already documents ("An importing skill that needs
-# this increment keeps that one state-write.sh call inline"). This script is /orchestrate-only,
-# so it is the correct, single site for /orchestrate's own advance.
+# this increment keeps that one state-write.sh call inline"). This script is exclusive to `/orchestrate`,
+# so it is the correct, single site for `/orchestrate`'s own advance.
 #
 # WHY NOT scripts/orchestrator-postflight.sh: that script's Stage 7a already performs the
 # identical increment, but it has ZERO call sites in skill-orchestrate/SKILL.md and is now fully

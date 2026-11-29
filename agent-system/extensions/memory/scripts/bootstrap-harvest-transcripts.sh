@@ -6,8 +6,8 @@
 # (default ~/.claude/projects/). It never writes, deletes, moves, or truncates anything there.
 # All output is JSONL on stdout; diagnostics (skip/decode-failure counts) go to stderr. The
 # corpus this script mines is scarce and irreplaceable (a 30-day rolling retention window with
-# no backup), so every read verb used below is one of jq/find/stat/wc/cat -- never rm/mv/>/>>
-# /truncate against the projects root.
+# no backup), so every read verb used below is one of jq/find/stat/wc/cat -- never rm, mv, >, >>,
+# or truncate against the projects root.
 #
 # OUTCOME SIGNAL (binding): `is_error` is the ONLY failure signal this script counts. The string
 # `FAILED` is deliberately NEVER used as an outcome predicate -- it is overwhelmingly *content*

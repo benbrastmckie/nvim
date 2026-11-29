@@ -507,8 +507,8 @@ resolvable_predownload_checks() {
 # resolve). Deliberately does NOT call POST /web with pdf_url -- pdf_url is a PDF, not a landing
 # page, and the discovery record carries no landing-URL field (confirmed by re-reading
 # literature-discover.sh's tier3_search() record construction: title/authors/year/doc_id/
-# status/tier/doi/arxiv_id/pdf_url only). /web therefore has no caller path today and has never
-# been exercised by anyone.
+# status/tier/doi/arxiv_id/pdf_url only). The `web` endpoint therefore has no caller path today
+# and has never been exercised by anyone.
 #
 # RESOLUTION_PATH vocabulary (always set to exactly one of these four, never left empty):
 #   translation-server  /search resolved full Zotero JSON for the record.

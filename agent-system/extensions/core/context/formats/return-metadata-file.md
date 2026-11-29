@@ -976,7 +976,7 @@ rm -f "specs/${padded_num}_${task_slug}/.return-meta.json"
     "src/config/server-setup.ext",
     "src/config/keybindings.ext"
   ],
-  "next_steps": "Review implementation and verify with /test",
+  "next_steps": "Review implementation and verify with the project's own test suite",
   "metadata": {
     "session_id": "sess_1736700000_def456",
     "agent_type": "general-implementation-agent",

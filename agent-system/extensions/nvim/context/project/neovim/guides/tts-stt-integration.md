@@ -282,7 +282,7 @@ require('neotex.plugins.tools.stt').setup({
 | `:STTStop` | Stop recording and transcribe |
 | `:STTToggle` | Toggle recording |
 | `:STTHealth` | Check dependencies |
-| `:STTClaudeVoice` | Toggle Claude Code voice mode via `/voice` |
+| `:STTClaudeVoice` | Toggle Claude Code's own voice mode (push-to-talk, bound to `<C-'>`) |
 
 ### Claude Code Voice Mode
 

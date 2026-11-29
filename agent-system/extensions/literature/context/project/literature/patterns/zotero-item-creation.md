@@ -278,8 +278,8 @@ work that stood up the service — its response shape is treated as VERIFIED on 
 `POST /web` has **never been exercised by anyone** and has no caller path from this bridge today
 (the discovery record carries a `pdf_url`, which is a PDF, not a landing page, and no
 landing-URL field at all — confirmed by re-reading `literature-discover.sh`'s `tier3_search()`
-record construction). `/web` is recorded here as UNVERIFIED and deliberately unwired, not an
-oversight.
+record construction). The `web` endpoint is recorded here as UNVERIFIED and deliberately
+unwired, not an oversight.
 
 **Quota-aware auto-attach policy**: an attach attempt is gated by `ZOTERO_AUTO_ATTACH`
 (`always` | `under-quota` default | `never`) against a reactive cache in

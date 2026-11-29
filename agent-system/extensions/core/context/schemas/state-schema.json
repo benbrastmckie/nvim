@@ -60,7 +60,7 @@
         },
         "todo_count": {
           "type": "integer",
-          "description": "Documented-optional sub-field, confirmed live. Count of TODO: tags found by the last /fix-it-style scan."
+          "description": "Documented-optional sub-field, confirmed live. Count of TODO: tags found by the last /fix-it scan."
         },
         "fixme_count": {
           "type": "integer",

@@ -66,7 +66,7 @@ fi
 Check that the repository is in a valid state for tagging:
 
 <!-- INVARIANT: this clean-tree check relies on hooks/please-grant.sh's /tag mint path never
-     dirtying the tree ahead of this step. A /tag-shaped prompt mints a push_tag grant via a
+     dirtying the tree ahead of this step. A `/tag`-shaped prompt mints a push_tag grant via a
      UserPromptSubmit hook that fires BEFORE this skill's own body runs; that hook buffers its
      audit record (see scripts/lib/push-grant-lib.sh's header "Audit:" paragraph for the full
      buffer-then-flush design) rather than appending to specs/events.jsonl synchronously,

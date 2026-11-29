@@ -720,7 +720,7 @@ Interactive system builder for `.claude/` changes.
 | Mode | Syntax | Description |
 |------|--------|-------------|
 | Interactive | `/meta` | 7-stage interview process |
-| Prompt | `/meta "Add a /debug command"` | Abbreviated flow for direct requests |
+| Prompt | `/meta "Add a debug command"` | Abbreviated flow for direct requests |
 | Analyze | `/meta --analyze` | Read-only system analysis |
 
 **Important**: `/meta` creates TASKS for system changes; it never implements directly. After running `/meta`, drive the created task(s) through `/orchestrate` to make the changes.
@@ -732,7 +732,7 @@ Interactive system builder for `.claude/` changes.
 
 Creates tasks like:
 - Task {N}: Create typst-implementation-agent
-- Task {N}: Add /typst command
+- Task {N}: Add a typst command
 - Task {N}: Update language routing
 
 ---

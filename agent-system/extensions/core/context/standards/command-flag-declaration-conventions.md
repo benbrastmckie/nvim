@@ -77,7 +77,7 @@ that move or removal. Grepping the file for the flag's literal text is therefore
 `test-lint-dead-command-recommendations.sh`'s Case 6) pins the discrimination:
 
 ```markdown
-# Command: /fakecmd-434
+# Command: /fakecmd-434 <!-- builtin-cmd-ok: this is the literal fixture content Case 6 pins verbatim, reproduced here for documentation, not a real command recommendation -->
 
 **Purpose**: Does fake things for this fixture only. `--retired` moved to `/othercmd-434`.
 
@@ -93,7 +93,7 @@ that move or removal. Grepping the file for the flag's literal text is therefore
 positional conventions — so it is never harvested as accepted even before Rule 1's keyword veto
 is consulted. `--live` appears in the Sub-Mode Dispatch list (convention 2) and carries no
 negative-context signal, so it IS harvested. A recommendation naming `/fakecmd-434 --retired` is
-therefore flagged; one naming `/fakecmd-434 --live` is not.
+therefore flagged; one naming `/fakecmd-434 --live` is not. <!-- builtin-cmd-ok: fixture command names reproduced for illustration, not a real recommendation -->
 
 ## Duplicate Basenames (Q2)
 

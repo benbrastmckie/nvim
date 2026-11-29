@@ -34,7 +34,7 @@
 #                    only. Never bypasses an `in_batch` collision — see D1 in the originating
 #                    plan; the unqualified flag name deliberately does not cover `in_batch`)
 #   FORCE_PHASES_FLAG — comma-separated subset of "research,plan,implement", or "" (default;
-#                    /orchestrate-only). Composable: any combination of --research/--plan/
+#                    exclusive to `/orchestrate`). Composable: any combination of --research/--plan/
 #                    --implement may be passed together. Canonicalized to lifecycle order
 #                    (research, plan, implement) regardless of the order the flags were typed
 #                    on the command line -- "--plan --research" and "--research --plan" both

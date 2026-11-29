@@ -241,7 +241,7 @@ export LEAN_IDENT_PATTERN="[^\W\d][\w']*"
 #     theorem/lemma/def/instance AND which carries a name contributes that name to the
 #     cross-validated declared-identifier set. An `abbrev` contributes no name; an anonymous
 #     `instance` has none to contribute. This is UNCHANGED in breadth from before this file
-#     recognized `abbrev`/anonymous-`instance` as boundaries at all, which is what keeps a plan
+#     recognized `abbrev` or an anonymous `instance` as boundaries at all, which is what keeps a plan
 #     that passed before this widening still passing today.
 #   - BODY-FORCING role: the SAME predicate as name-harvest (keyword in LEAN_DECL_NAME_KW and a
 #     name present) decides which declaration's body is forced to `:= sorry`. A newly-recognized

@@ -401,27 +401,32 @@ and the exclusion is added here rather than deferred -- Phase 3 is already close
 
 ---
 
-### Phase 5: Retire the Assorted Residue by Prose Edit [NOT STARTED]
+### Phase 5: Retire the Assorted Residue by Prose Edit [COMPLETED]
 
 **Goal**: zero remaining violations in the nineteen files that carry classes (c) and (d).
 
 **Tasks**:
-- [ ] Re-run the lint and take the current violation set for these nineteen files as the working
-      list, not the plan-time figure of 26.
-- [ ] Apply each ledger verdict. The genuinely dead recommendations measured at plan time are
+- [x] Re-run the lint and take the current violation set for these nineteen files as the working
+      list, not the plan-time figure of 26. *(completed: 22 remaining across 17 files, not 26/19 --
+      `/errors` was already retired as part of Phase 4's context-discovery.md edit, and
+      `/zotero`/`/distill --meta`/`/totally-fake-cmd-434` were self-file occurrences already
+      closed by Phase 3's self-scan exclusion)*
+- [x] Apply each ledger verdict. The genuinely dead recommendations measured at plan time are
       `/reconcile` (books, a planned-but-unbuilt command), `/approve-surface`, `/test`, `/errors`,
       `/debug`, `/typst`, `/migrate`, `/review-pr`, `/voice`, `/web`, `/zotero` and
-      `/distill --meta`.
-- [ ] For a reference to a command that is genuinely planned but does not exist (`/reconcile` in
+      `/distill --meta`. *(completed for every site still live in the current violation set; see
+      Files to modify notes below)*
+- [x] For a reference to a command that is genuinely planned but does not exist (`/reconcile` in
       `book.md` and `known-gap-register.md`), rewrite the sentence so it names the planned work
-      without rendering an invocable-looking recommendation. Do not create the definition file.
-- [ ] For a fixture or placeholder name the ledger marked `structural-exclusion` but Phase 3 could
+      without rendering an invocable-looking recommendation. Do not create the definition file. *(completed)*
+- [x] For a fixture or placeholder name the ledger marked `structural-exclusion` but Phase 3 could
       not close soundly (`/fakecmd-434`, `/mega-command`, `/example-command`,
       `/totally-fake-cmd-434`), de-slash or re-quote the occurrence in place, following the
       precedent the lint's own header already sets for its first header line
       (`--arg command "SLASHtest $session_id"` is the existing de-slashing convention in this
-      corpus).
-- [ ] Re-read each file immediately before editing it, per the territory contract.
+      corpus). *(completed: fakecmd-434 marked builtin-cmd-ok inline per Case 6's own "used
+      verbatim" fidelity constraint; mega-command and example-command literally de-slashed)*
+- [x] Re-read each file immediately before editing it, per the territory contract. *(completed: no collision observed)*
 
 **Timing**: 2 hours
 

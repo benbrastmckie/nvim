@@ -95,7 +95,7 @@ agent: <agent-name>
 agent: research-agent
 ---
 
-# /example-command Command
+# /example Command
 ...
 ```
 

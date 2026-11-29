@@ -252,7 +252,7 @@ their own and are omitted.
 | `specs/180_rule_on_tier_split_for_book_bearing_packages/` | not started | the Mathlib-free-tier promise is unmeasured for the framed_channel family; the pilot GO's first condition |
 | `specs/168_complete_the_distsys_book_gate/` | planning | three older distsys books still carry warnings |
 | `specs/157_add_deferred_book_certifier_passes/` | not started | the four `reserved_passes` (B10) |
-| `specs/164_add_reconcile_command_to_agent_system/` | not started | the `/reconcile` command is planned agent-system-side; it would consume `standards/reconciliation-contract.md` |
+| `specs/164_add_reconcile_command_to_agent_system/` | not started | a reconciliation command is planned agent-system-side (no definition file exists yet); it would consume `standards/reconciliation-contract.md` |
 | `specs/144_document_books_in_three_tiers/` | hold | held until the books it documents carry certificates |
 | `specs/173_convert_distsys_book_md_to_certificate_backed_book_typ/` | hold | held until the certifier's docs stage exists |
 | `specs/176_measure_framed_channel_book_family_cost/` | not started | the family's cost is not yet measured a second time (see the measured-once caveat) |

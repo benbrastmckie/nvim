@@ -11,9 +11,10 @@ module scope, run the `book.toml` validator, then the module-grain environment-w
 against the built library directory.
 
 **Out of scope**: full documentation reconciliation (checking a book's rendered docs against its
-current certificate) is NOT performed by this command. It is owned by the already-scoped
-reconciliation work (a `/reconcile` command, a lifecycle postflight hook, and a write guard —
-recorded as a move-vs-stay decision for the `books` extension, not built here). If this
+current certificate) is NOT performed by this command. It is owned by the already-scoped,
+not-yet-built reconciliation work for the `books` extension (a planned command, a lifecycle
+postflight hook, and a write guard — recorded as a move-vs-stay decision, not built here; no
+definition file exists for it and none should be created to satisfy this mention). If this
 command's output surfaces a drifted-docs signal, it is reported, never silently skipped or
 "fixed" inline.
 
