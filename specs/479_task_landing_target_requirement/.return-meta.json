@@ -1,43 +1,53 @@
 {
-  "status": "tasks_created",
-  "summary": "Created 2 tasks giving research-only tasks a lifecycle terminus: a landing-target requirement (479) and an advisory stranded-research detector (480).",
+  "status": "researched",
+  "dispatch_seq": 5,
   "artifacts": [
     {
-      "type": "task",
-      "path": "/home/benjamin/.config/nvim/specs/479_task_landing_target_requirement/",
-      "summary": "Creation-time landing-target gate plus research-phase completion contract"
-    },
-    {
-      "type": "task",
-      "path": "/home/benjamin/.config/nvim/specs/480_stranded_research_task_detector/",
-      "summary": "Advisory detector for tasks stranded at RESEARCHED with no landing target"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
-      "summary": "Tasks 479 and 480 added, Task Order regenerated"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/state.json",
-      "summary": "Two active_projects entries with file_scope, topic core-agent-system, and recorded audit_verdict"
+      "type": "report",
+      "path": "specs/479_task_landing_target_requirement/reports/01_landing-target-requirement.md",
+      "summary": "Two-halves design research: task-creation-standard.md must be authored new (does not exist); phase-closure.md has no return-metadata schema (recommend widening scope to return-metadata-file.md); cross_task_traceability_and_changelog_verdict (459) is already completed and landed a document/manual-section outcome, not stranded; the 'specs/archive is gitignored' premise is false for this repo."
     }
   ],
-  "next_steps": "Run /orchestrate 479 to begin the foundational task; 480 follows after 479 lands",
-  "metadata": {
-    "session_id": "sess_1793827858_5fe829",
-    "agent_type": "meta-builder-agent",
-    "duration_seconds": 600,
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 2,
-    "task_numbers": [479, 480]
+  "landing_target": {
+    "resolved": true,
+    "kind": "document_or_manual_section",
+    "target": "agent-system/extensions/core/context/standards/task-creation-standard.md (new file) plus pointer edits in commands/task.md, context/workflows/meta-interview.md, context/formats/report-format.md, context/contracts/phase-closure.md, and (recommended scope widening) context/formats/return-metadata-file.md, context/schemas/state-schema.json, context/patterns/task-abandon-mode.md, commands/todo.md"
   },
-  "modified_files": [
-    "/home/benjamin/.config/nvim/specs/TODO.md",
-    "/home/benjamin/.config/nvim/specs/state.json"
+  "proposed_file_scope": [
+    "agent-system/extensions/core/context/formats/return-metadata-file.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/context/patterns/task-abandon-mode.md",
+    "agent-system/extensions/core/commands/todo.md"
+  ],
+  "next_steps": "Run /orchestrate 479 --plan to create the implementation plan, incorporating the scope-widening recommendation (return-metadata-file.md, state-schema.json, task-abandon-mode.md, commands/todo.md) and the explicit ruling on task 459.",
+  "metadata": {
+    "session_id": "sess_1795939032_afed7d_479",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 7
+  },
+  "memory_candidates": [
+    {
+      "content": "When a task description cites another backlog task as 'motivating evidence' for a still-open pattern, re-check that task's CURRENT state.json/archive status before treating the citation as live -- it may have completed and archived between description-authoring and research-dispatch time, and its actual completion_summary/artifacts can directly answer the research question (e.g. whether a verdict-first record ever landed a durable artifact).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/479_task_landing_target_requirement/reports/01_landing-target-requirement.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["carried-figure", "backlog-reconciliation", "motivating-evidence", "task-state-recheck"]
+    },
+    {
+      "content": "A claim like 'specs/archive/ is gitignored' in a source-store doc (task-abandon-mode.md) or task description should be verified per-repository, not assumed universal: this repo's specs/archive/ is tracked and staged by commands/todo.md itself. The risk such claims describe is real only in consumer repos whose own .gitignore excludes the path.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/479_task_landing_target_requirement/reports/01_landing-target-requirement.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["gitignore", "specs-archive", "repo-conditional", "archival-risk"]
+    },
+    {
+      "content": "multi-task-creation-standard.md's numbered-Component pattern (0, 4a, 4b: defined once, referenced by name/path from both /task's Create Mode and /meta's interview) is the established precedent in this codebase for a rule shared across two creation surfaces that must not drift. Reuse this shape rather than inventing a new one when adding any future creation-time check needed by both commands.",
+      "category": "PATTERN",
+      "source_artifact": "specs/479_task_landing_target_requirement/reports/01_landing-target-requirement.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["multi-task-creation-standard", "shared-component", "task.md", "meta-interview"]
+    }
   ]
 }
