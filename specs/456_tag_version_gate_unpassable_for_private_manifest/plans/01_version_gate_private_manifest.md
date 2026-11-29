@@ -1,7 +1,7 @@
 # Implementation Plan: Task #456
 
 - **Task**: 456 - /tag's version-consistency gate is unpassable when a manifest version intentionally does not track release tags
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/456_tag_version_gate_unpassable_for_private_manifest/reports/01_version_gate_private_manifest.md
@@ -174,38 +174,41 @@ Phases within the same wave can execute in parallel. This plan is fully sequenti
 construction: Phases 2-5 all edit overlapping regions of the single file
 `agent-system/extensions/core/skills/skill-tag/SKILL.md`, so no two of them may run concurrently.
 
-### Phase 1: Extracted-Block Harness and Pre-Change Baseline [NOT STARTED]
+### Phase 1: Extracted-Block Harness and Pre-Change Baseline [COMPLETED]
 
 **Goal**: Stand up a rerunnable harness that executes Step 3.5's and Step 3.6's bash verbatim
 against synthetic manifest/changelog fixtures, and record the pre-change baseline it produces, so
 every later phase has an executable pass/fail instrument that does not require invoking `/tag`.
 
 **Tasks**:
-- [ ] Create `specs/456_tag_version_gate_unpassable_for_private_manifest/records/version-gate-harness.sh`.
+- [x] Create `specs/456_tag_version_gate_unpassable_for_private_manifest/records/version-gate-harness.sh`.
       It creates its own fixtures under `mktemp -d` at runtime (no committed fixture tree), runs
       the extractor and gate logic copied verbatim from `SKILL.md` Step 3.5, prints one line per
       case, and exits non-zero if any case's observed outcome differs from its expected outcome.
-- [ ] Parameterize the computed tag (`new_version`) as a harness argument defaulting to a literal
+      *(completed)*
+- [x] Parameterize the computed tag (`new_version`) as a harness argument defaulting to a literal
       used only inside the harness — never a hardcoded real tag from any repository.
-- [ ] Seed the fixture matrix with the seven cases: (a) `package.json` `{"version":"0.1.0","private":true}`
+      *(completed: `NEW_VERSION_BARE="${1:-9.9.9}"`)*
+- [x] Seed the fixture matrix with the seven cases: (a) `package.json` `{"version":"0.1.0","private":true}`
       — a faithful replica of PersonalWebsite's shape, built from the fields read read-only, never
       by copying or editing that repository; (b) ordinary published `package.json` with a
       mismatched version; (c) `Cargo.toml` `[package]` with `version = "0.1.0"` and
       `publish = false`; (d) `Cargo.toml` `[package]` with `version = "0.1.0"` and
       `publish = ["my-registry"]`; (e) `pyproject.toml` with `dynamic = ["version"]` and no
       `version =` key; (f) `Cargo.toml` with `version.workspace = true`; (g) a repo root with no
-      manifest at all.
-- [ ] Record the pre-change baseline each case produces TODAY, in the harness's own header comment:
+      manifest at all. *(completed)*
+- [x] Record the pre-change baseline each case produces TODAY, in the harness's own header comment:
       (a) and (c) currently emit a declared version and FAIL the gate (the defect); (d) emits a
       declared version and fails on mismatch (correct, must stay); (b) fails (correct, must stay);
       (e), (f), (g) yield empty and reach the informational "no declared version found" path
-      (correct, must stay).
-- [ ] Add a Step 3.6 case pair: a two-entry `CHANGELOG.md` (target heading followed by another
+      (correct, must stay). *(completed)*
+- [x] Add a Step 3.6 case pair: a two-entry `CHANGELOG.md` (target heading followed by another
       `## [...]` heading) and a single-entry `CHANGELOG.md` (target heading is last, no trailing
       heading), each run through the CURRENT `awk` program, with the extracted section captured as
-      the byte-equality reference Phase 4 must reproduce.
-- [ ] Confirm the harness is green against the baseline it just recorded (it asserts today's
+      the byte-equality reference Phase 4 must reproduce. *(completed)*
+- [x] Confirm the harness is green against the baseline it just recorded (it asserts today's
       behavior, including the two defective cases, so Phase 2 flips exactly two expectations).
+      *(completed: 9 passed, 0 failed)*
 
 **Timing**: 1 hour
 
