@@ -380,29 +380,32 @@ set names `test-slice-series.sh`.
 
 ---
 
-### Phase 4: Attach the Reviewer in STEP 7 and Record It [NOT STARTED]
+### Phase 4: Attach the Reviewer in STEP 7 and Record It [COMPLETED]
 
 **Goal**: STEP 7's Open action attaches the chosen reviewer after the create call succeeds, records
 `reviewer` on attach success, and degrades without endangering the open on any failure.
 
 **Tasks**:
-- [ ] Add a reviewer-attach sub-step to STEP 7's Open action, after the existing success handling
+- [x] Add a reviewer-attach sub-step to STEP 7's Open action, after the existing success handling
       that records `request_url` and sets `state` to `open`, and only when a reviewer was chosen:
       `gh pr edit <request_url> --add-reviewer <login>` on GitHub,
       `glab mr update <request_url> --reviewer <login>` on GitLab — using the same
       already-recorded `request_url` the Retarget action addresses the request by, and the same
-      platform detection point 1 already performs.
-- [ ] On success: record the login as that slice's `reviewer` in the series document, and print one
-      line naming who was requested.
-- [ ] On failure — any non-zero exit, including an unavailable or unauthenticated CLI: print the
+      platform detection point 1 already performs. *(completed: GitLab form written as
+      `--reviewer "+<login>"` — a bare login replaces existing reviewers rather than adding,
+      confirmed in Phase 3)*
+- [x] On success: record the login as that slice's `reviewer` in the series document, and print one
+      line naming who was requested. *(completed)*
+- [x] On failure — any non-zero exit, including an unavailable or unauthenticated CLI: print the
       CLI's error verbatim, print the exact typed attach line for the operator to run by hand,
       leave `reviewer` unset for that slice, and state explicitly that the request stays open and
-      the open is not reported as failed or rolled back.
-- [ ] Update STEP 7's closing invariant sentence so it stays accurate: it currently states the step
+      the open is not reported as failed or rolled back. *(completed)*
+- [x] Update STEP 7's closing invariant sentence so it stays accurate: it currently states the step
       covers both of its forge actions, open and retarget; the reviewer attach is a third forge
-      call, inside the open action.
-- [ ] Verify no added line introduces a `--body`/`--description` literal or a new
+      call, inside the open action. *(completed)*
+- [x] Verify no added line introduces a `--body`/`--description` literal or a new
       `gh pr create`/`glab mr create` line, both of which the suite asserts over this file.
+      *(completed)*
 
 **Timing**: 1 hour
 

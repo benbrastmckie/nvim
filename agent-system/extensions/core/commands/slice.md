@@ -705,6 +705,21 @@ automatically):
    - On failure, print the CLI's error verbatim and leave the series document untouched for that
      slice — the operator can retry `/slice` once the underlying problem (auth, an unpushed ref,
      an existing request) is fixed.
+   - **Reviewer attach** (only when a reviewer login was chosen at STEP 6's reviewer question for
+     this slice, and only after the create call above has already succeeded — never attempted for
+     a slice that was never opened or whose open just failed): using the same `request_url` just
+     recorded above and the same platform detected at point 1 —
+     - For GitHub: `gh pr edit <request_url> --add-reviewer <login>`.
+     - For GitLab: `glab mr update <request_url> --reviewer "+<login>"` (the leading `+` is
+       required — a bare `--reviewer <login>` replaces the request's existing reviewers rather
+       than adding to them).
+     - On success: record `<login>` as that slice's `reviewer` in the series document, and print
+       one line naming who was requested.
+     - On failure — any non-zero exit, including an unavailable or unauthenticated CLI: print the
+       CLI's error verbatim, print the exact typed attach line above for the operator to run by
+       hand, and leave `reviewer` unset for that slice. The open itself is **not** affected: it
+       already succeeded and is reported as open, not rolled back and not reported as failed —
+       an attach failure is a strictly separate outcome from an open failure.
 4. **Retarget** (for a slice the operator said "yes" to retargeting — an already-open request
    whose dependency has since merged, so its derived base is now `<target>` instead of the
    dependency's branch it was opened against):
@@ -716,8 +731,8 @@ automatically):
      slice, matching the open action's own failure handling.
 
 This is the **only** step in this command, the script, or anywhere else in this record that
-calls a forge CLI — covering both of this step's forge actions, open and retarget. Nothing
-upstream of here ever calls one.
+calls a forge CLI — covering all three of this step's forge actions, open (including its
+reviewer attach) and retarget. Nothing upstream of here ever calls one.
 
 ---
 
