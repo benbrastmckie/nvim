@@ -1,0 +1,71 @@
+{
+  "phase": 2,
+  "phase_name": "Deferred-slice representation in the series document",
+  "started_at": "2026-11-29T00:20:00Z",
+  "last_updated": "2026-11-29T00:24:16Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "Read slice-series.sh schema comment block, USAGE block, ss_usage, ss_cmd_status, ss_main",
+      "status": "done",
+      "files_touched": []
+    },
+    {
+      "id": 2,
+      "description": "Add open_deferred/open_deferred_at to slices[] schema comment block",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/slice-series.sh"
+      ]
+    },
+    {
+      "id": 3,
+      "description": "Add ss_cmd_defer <doc> <id> [--clear]",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/slice-series.sh"
+      ]
+    },
+    {
+      "id": 4,
+      "description": "Wire defer into ss_main, ss_usage, USAGE block, refusal messages",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/slice-series.sh"
+      ]
+    },
+    {
+      "id": 5,
+      "description": "Add open_deferred=/open_deferred_at= to ss_cmd_status's STATUS line",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/slice-series.sh"
+      ]
+    },
+    {
+      "id": 6,
+      "description": "Update orchestrator-runtime-files.md series-document row",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"
+      ]
+    },
+    {
+      "id": 7,
+      "description": "Extend test-slice-series.sh with defer/clear/status/state-unchanged/unknown-id cases plus re-asserted static check",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/scripts/tests/test-slice-series.sh"
+      ]
+    },
+    {
+      "id": 8,
+      "description": "Run selector suite set via source-store run-all.sh --only and confirm clean",
+      "status": "done",
+      "files_touched": []
+    }
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0
+}

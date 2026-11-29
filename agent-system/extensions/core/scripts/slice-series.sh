@@ -6,7 +6,7 @@
 # replay, gh, or glab. Grepping this file for any of those strings (outside this header)
 # returns nothing; the test suite asserts it over the script's non-comment lines.
 #
-# SUBCOMMANDS (exactly five; any other argument, including none, is a named refusal)
+# SUBCOMMANDS (exactly six; any other argument, including none, is a named refusal)
 # -------------------------------------------------------------------------------------
 #   check <document-path|->    Validates a series document without writing anything:
 #                               (a) the target is an ancestor of the work ref; (b) every path
@@ -46,6 +46,17 @@
 #                               operator's job, never this script's. Does not accept `-` (32):
 #                               there is no durable path to delete for a document that only ever
 #                               existed on stdin.
+#   defer <document-path> <id> [--clear]   A jq read-modify-write over the named slice only:
+#                               sets `open_deferred` (true) and `open_deferred_at` (an ISO-8601
+#                               timestamp), or removes both under `--clear`. This is an
+#                               orthogonal operator-intent axis, not a `state` transition -- it
+#                               reads and writes no field but these two, touches no other slice,
+#                               and performs no git ref operation. An id not declared in the
+#                               document is a named refusal (35) that writes nothing. Does not
+#                               accept `-` (34): the whole point of `defer` is a mutation the
+#                               next invocation can see, which a document that only ever existed
+#                               on stdin cannot provide -- the same rationale `abandon` already
+#                               applies to itself.
 #
 # Every subcommand takes a CANDIDATE-DOCUMENT input: a positional path, or `-` to read the
 # series document from stdin. This is deliberately NOT the durable series path
@@ -109,6 +120,15 @@
 #     base_slice         string, the id of the slice whose commit this slice's tree was
 #                         overlaid onto, empty when that was the target.
 #     request_url        string, the pull request URL once opened.
+#     open_deferred      boolean, optional (default absent/false), written only by the `defer`
+#                         subcommand. An operator-intent axis orthogonal to `state`: a slice can
+#                         be `built` (or `pushed`) and still carry `open_deferred=true`,
+#                         distinguishing "built and deliberately held back" from "built and not
+#                         yet considered" (the latter is the absence of this field, not a
+#                         distinct value). Never read or written by `check`/`build`/`status`/
+#                         `next`/`abandon`.
+#     open_deferred_at   string, optional, an ISO-8601 timestamp set alongside `open_deferred`
+#                         and cleared alongside it by `defer --clear`.
 #
 # The pull-request body for slice <id> of series <series id> lives beside the series document
 # at specs/.orchestration/slices/<series id>/<id>.md -- this script never writes outside that
@@ -121,6 +141,7 @@
 #   slice-series.sh build [--only <id>] <document-path|->
 #   slice-series.sh status <document-path|->
 #   slice-series.sh next <document-path|->
+#   slice-series.sh defer <document-path> <id> [--clear]
 #   slice-series.sh abandon <document-path>
 #
 # EXIT CODES
@@ -157,6 +178,9 @@
 #  32   abandon_stdin_unsupported  abandon was given `-`; stdin has nothing on disk to delete
 #  33   abandon_open_request       a slice has a remote ref in the local ref database or a
 #                                   recorded request_url; abandon refuses and deletes nothing
+#  34   defer_stdin_unsupported    defer was given `-`; stdin has nothing on disk to update
+#  35   defer_slice_unknown        `defer <id>` named an id not declared in the given document;
+#                                   writes nothing
 #
 # REFUSAL CONVENTION (decision: one named reason, one exit code, per class above)
 # -----------------------------------------------------------------------------------
@@ -194,6 +218,7 @@ cd "$PROJECT_ROOT" || exit 1
 ss_usage() {
   echo "Usage: $0 {check|status|next} <document-path|->" >&2
   echo "       $0 build [--only <id>] <document-path|->" >&2
+  echo "       $0 defer <document-path> <id> [--clear]" >&2
   echo "       $0 abandon <document-path>" >&2
   exit 2
 }
@@ -961,12 +986,14 @@ ss_cmd_status() {
   local id
   for id in "${ids[@]}"; do
     [ -n "$id" ] || continue
-    local state ref rec_commit rec_base
+    local state ref rec_commit rec_base open_deferred open_deferred_at
     state="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .state // ""')"
     ref="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .ref // ""')"
     [ -n "$ref" ] || ref="refs/heads/slice/${series_id}/${id}"
     rec_commit="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .commit // ""')"
     rec_base="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .base_commit // ""')"
+    open_deferred="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | (.open_deferred // false)')"
+    open_deferred_at="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | (.open_deferred_at // "")')"
 
     local local_ref_state="absent" local_commit="" local_match="n/a"
     local_commit="$(git rev-parse -q --verify "$ref" 2>/dev/null || true)"
@@ -1058,7 +1085,7 @@ ss_cmd_status() {
       fi
     fi
 
-    echo "STATUS ${id} state=${state} local_ref=${local_ref_state} local_commit=${local_commit:--} local_matches_recorded=${local_match} remote_ref=${remote_ref_state} remote_commit=${remote_commit:--} remote_matches_recorded=${remote_match} merged=${merged} rebuild_due=${rebuild_due} own_path_drift=${own_path_drift} base_slice=${base_slice} base_state=${base_state}"
+    echo "STATUS ${id} state=${state} local_ref=${local_ref_state} local_commit=${local_commit:--} local_matches_recorded=${local_match} remote_ref=${remote_ref_state} remote_commit=${remote_commit:--} remote_matches_recorded=${remote_match} merged=${merged} rebuild_due=${rebuild_due} own_path_drift=${own_path_drift} base_slice=${base_slice} base_state=${base_state} open_deferred=${open_deferred} open_deferred_at=${open_deferred_at:--}"
   done
 }
 
@@ -1158,6 +1185,38 @@ ss_cmd_abandon() {
   echo "ABANDON document removed path=${input_path}"
 }
 
+# ss_cmd_defer <document-path> <id> [--clear] -- a jq read-modify-write over the named slice
+# only, setting (or, under --clear, removing) open_deferred/open_deferred_at. Reads and writes
+# no field but these two, touches no other slice, reads and writes no other document (never
+# specs/state.json), and performs no git ref operation -- unlike every other subcommand in this
+# script, it resolves no commit and runs no ancestry check. Does not accept `-` (34): the whole
+# point of `defer` is a mutation a later invocation reads back, which a document that only ever
+# existed on stdin cannot provide -- the same rationale ss_cmd_abandon already applies to itself.
+ss_cmd_defer() {
+  local input_path="$1" id="$2" clear_flag="${3:-}"
+  [ "$input_path" != "-" ] || ss_refuse 34 defer_stdin_unsupported "defer requires a document path on disk, not stdin"
+
+  ss_load_document "$input_path"
+
+  if ! printf '%s' "$SS_DOC" | jq -e --arg id "$id" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
+    ss_refuse 35 defer_slice_unknown "'${id}' is not declared in the given document"
+  fi
+
+  if [ "$clear_flag" = "--clear" ]; then
+    SS_OUT_DOC="$(printf '%s' "$SS_DOC" | jq --arg id "$id" '
+      .slices |= map(if .id == $id then del(.open_deferred, .open_deferred_at) else . end)')"
+    printf '%s\n' "$SS_OUT_DOC" >"$input_path"
+    echo "DEFER ${id} cleared"
+  else
+    local now
+    now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    SS_OUT_DOC="$(printf '%s' "$SS_DOC" | jq --arg id "$id" --arg at "$now" '
+      .slices |= map(if .id == $id then .open_deferred = true | .open_deferred_at = $at else . end)')"
+    printf '%s\n' "$SS_OUT_DOC" >"$input_path"
+    echo "DEFER ${id} open_deferred=true open_deferred_at=${now}"
+  fi
+}
+
 ss_main() {
   local sub="${1:-}"
   case "$sub" in
@@ -1188,16 +1247,28 @@ ss_main() {
       [ "$#" -ge 1 ] || ss_usage
       ss_cmd_next "$1"
       ;;
+    defer)
+      shift
+      [ "$#" -ge 2 ] || ss_usage
+      local defer_doc="$1" defer_id="$2"
+      shift 2
+      local defer_clear=""
+      if [ "${1:-}" = "--clear" ]; then
+        defer_clear="--clear"
+        shift
+      fi
+      ss_cmd_defer "$defer_doc" "$defer_id" "$defer_clear"
+      ;;
     abandon)
       shift
       [ "$#" -ge 1 ] || ss_usage
       ss_cmd_abandon "$1"
       ;;
     "")
-      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next, abandon"
+      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next, defer, abandon"
       ;;
     *)
-      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next, abandon"
+      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next, defer, abandon"
       ;;
   esac
 }

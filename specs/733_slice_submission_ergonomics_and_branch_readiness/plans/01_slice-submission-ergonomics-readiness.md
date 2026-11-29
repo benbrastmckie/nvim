@@ -290,34 +290,34 @@ edited library, including the predicate-unchanged regression case this phase add
 
 ---
 
-### Phase 2: Deferred-slice representation in the series document [NOT STARTED]
+### Phase 2: Deferred-slice representation in the series document [COMPLETED]
 
 **Goal**: The series document can record "built and deliberately held back" distinctly from "built
 and not yet considered", written by a subcommand and surfaced by `status`, with `state` untouched.
 
 **Tasks**:
-- [ ] Read `scripts/slice-series.sh`'s schema comment block, `USAGE` block, `ss_usage`,
-      `ss_cmd_status`, and `ss_main`.
-- [ ] Add `open_deferred` (boolean, default absent/false) and `open_deferred_at` (ISO-8601 string)
+- [x] Read `scripts/slice-series.sh`'s schema comment block, `USAGE` block, `ss_usage`,
+      `ss_cmd_status`, and `ss_main`. *(completed)*
+- [x] Add `open_deferred` (boolean, default absent/false) and `open_deferred_at` (ISO-8601 string)
       to the `slices[]` schema comment block, documented as an operator-intent axis orthogonal to
-      `state`.
-- [ ] Add `ss_cmd_defer <document-path> <id> [--clear]`: a jq read-modify-write over the named
+      `state`. *(completed)*
+- [x] Add `ss_cmd_defer <document-path> <id> [--clear]`: a jq read-modify-write over the named
       slice only, setting both fields (or removing them under `--clear`), refusing with the
       existing `ss_refuse` idiom for an unknown id or a missing document. It must not read or write
-      `state`, must not touch any other slice, and must perform no git ref operation.
-- [ ] Wire `defer` into `ss_main`'s `case`, into `ss_usage`, into the `USAGE` comment block, and
+      `state`, must not touch any other slice, and must perform no git ref operation. *(completed)*
+- [x] Wire `defer` into `ss_main`'s `case`, into `ss_usage`, into the `USAGE` comment block, and
       into both the empty-subcommand and unknown-subcommand refusal messages' "expected one of"
-      lists.
-- [ ] Add `open_deferred=` and `open_deferred_at=` to `ss_cmd_status`'s per-slice `STATUS` line,
-      appended after the existing fields so no existing field position moves.
-- [ ] Update `context/standards/orchestrator-runtime-files.md`'s series-document row: the
-      subcommand list gains `defer`, and the written-fields description gains the two new fields.
-- [ ] Extend `scripts/tests/test-slice-series.sh` with cases for: `defer` setting both fields;
+      lists. *(completed)*
+- [x] Add `open_deferred=` and `open_deferred_at=` to `ss_cmd_status`'s per-slice `STATUS` line,
+      appended after the existing fields so no existing field position moves. *(completed)*
+- [x] Update `context/standards/orchestrator-runtime-files.md`'s series-document row: the
+      subcommand list gains `defer`, and the written-fields description gains the two new fields. *(completed)*
+- [x] Extend `scripts/tests/test-slice-series.sh` with cases for: `defer` setting both fields;
       `status` surfacing them; `defer --clear` removing them; `state` unchanged across a
       defer/clear round trip; `defer` on an unknown id refusing with the documented exit code and
       writing nothing; and the existing static no-push/no-checkout/no-switch/no-merge/no-rebase/
-      no-replay/no-forge assertion still passing over the extended script.
-- [ ] Run the selector-returned suite set via the source-store `run-all.sh --only` (never the deployed mirror) and confirm clean.
+      no-replay/no-forge assertion still passing over the extended script. *(completed)*
+- [x] Run the selector-returned suite set via the source-store `run-all.sh --only` (never the deployed mirror) and confirm clean. *(completed)*
 
 **Timing**: 1.5 hours
 

@@ -1619,6 +1619,92 @@ else
 fi
 rm -rf "$repo"
 
+# =====================================================================
+# defer subcommand -- an operator-intent axis orthogonal to state (Decision: a sibling field,
+# not a sixth state value)
+# =====================================================================
+
+# defer sets both open_deferred and open_deferred_at on exactly the named slice.
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" defer candidate.json sliceA
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^DEFER sliceA open_deferred=true open_deferred_at=' \
+  && [ "$(doc_field "$repo/candidate.json" sliceA open_deferred)" = "true" ] \
+  && [ -n "$(doc_field "$repo/candidate.json" sliceA open_deferred_at)" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceB open_deferred)" = "" ]; then
+  common_test_pass "defer: sets open_deferred/open_deferred_at on exactly the named slice, touching no other slice"
+else
+  common_test_fail "defer: set both fields on exactly the named slice" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+# state is untouched by defer (still "proposed" from base_doc).
+if [ "$(doc_field "$repo/candidate.json" sliceA state)" = "proposed" ]; then
+  common_test_pass "defer: state is untouched (deferral is an orthogonal axis, not a state transition)"
+else
+  common_test_fail "defer: state should stay 'proposed'" "got '$(doc_field "$repo/candidate.json" sliceA state)'"
+fi
+
+# status surfaces both fields, appended after the existing fields.
+run_ss "$repo" status candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(status_field "$LAST_OUT" sliceA open_deferred)" = "true" ] \
+  && [ -n "$(status_field "$LAST_OUT" sliceA open_deferred_at)" ] \
+  && [ "$(status_field "$LAST_OUT" sliceB open_deferred)" = "false" ]; then
+  common_test_pass "status: surfaces open_deferred/open_deferred_at per slice"
+else
+  common_test_fail "status: expected open_deferred=true on sliceA and false on sliceB" "out=${LAST_OUT}"
+fi
+
+# defer --clear removes both fields, and the round trip leaves state byte-identical.
+state_before_clear="$(doc_field "$repo/candidate.json" sliceA state)"
+run_ss "$repo" defer candidate.json sliceA --clear
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^DEFER sliceA cleared' \
+  && [ "$(doc_field "$repo/candidate.json" sliceA open_deferred)" = "" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA open_deferred_at)" = "" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "$state_before_clear" ]; then
+  common_test_pass "defer --clear: removes both fields and leaves state byte-identical across the defer/clear round trip"
+else
+  common_test_fail "defer --clear: expected both fields removed, state unchanged" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# defer on an unknown id refuses with the documented exit code, writing nothing.
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+before_defer_unknown="$(cat "$repo/candidate.json")"
+run_ss "$repo" defer candidate.json no-such-slice
+assert_refusal "defer: an unknown id refuses defer_slice_unknown, exit 35" 35 defer_slice_unknown
+after_defer_unknown="$(cat "$repo/candidate.json")"
+if [ "$before_defer_unknown" = "$after_defer_unknown" ]; then
+  common_test_pass "defer: an unknown id writes nothing to the document"
+else
+  common_test_fail "defer: an unknown id should write nothing" "before=[${before_defer_unknown}] after=[${after_defer_unknown}]"
+fi
+rm -rf "$repo"
+
+# defer refuses stdin (34), the same rationale abandon already applies to itself. The refusal
+# fires before the document is ever loaded, so no stdin content needs to be piped at all.
+repo="$(make_repo)"
+run_ss "$repo" defer - sliceA
+assert_refusal "defer: stdin ('-') refuses defer_stdin_unsupported, exit 34" 34 defer_stdin_unsupported
+rm -rf "$repo"
+
+# =====================================================================
+# Static assertion, RE-ASSERTED over the extended script: no push/checkout/switch/merge/
+# rebase/replay/gh/glab invocation still holds after the defer subcommand and the open-prompt
+# selection/revise edits landed.
+# =====================================================================
+forbidden_hits_final="$(grep -nE '\bgit[[:space:]]+(push|checkout|switch|rebase)\b|\bgit[[:space:]]+merge([[:space:]]|$)|git-replay|\bgh[[:space:]]+(pr|api)\b|\bglab[[:space:]]+mr\b' "$SS" | grep -v '^[0-9]*:#' | grep -v "NEVER CALLS" || true)"
+if [ -z "$forbidden_hits_final" ]; then
+  common_test_pass "static check (re-asserted): slice-series.sh still contains no push/checkout/switch/merge/rebase/replay/gh/glab invocation"
+else
+  common_test_fail "static check (re-asserted): found forbidden invocation(s)" "$forbidden_hits_final"
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 
