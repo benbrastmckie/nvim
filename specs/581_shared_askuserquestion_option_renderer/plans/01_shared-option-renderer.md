@@ -469,29 +469,29 @@ plan enumerated.
 
 ---
 
-### Phase 5: Give skill-spawn a selection step and fix its topic picker [NOT STARTED]
+### Phase 5: Give skill-spawn a selection step and fix its topic picker [COMPLETED]
 
 **Goal**: All three task-proposal surfaces share one review affordance — spawn's `new_tasks[]`
 proposals are presented for review before anything is written to state, with declined proposals
 pruned consistently — and the topic picker's drifted bare-string options are repaired.
 
 **Tasks**:
-- [ ] Replace the topic picker's bare-string `"options": ["<existing-topic-1>", ...]` with a
+- [x] Replace the topic picker's bare-string `"options": ["<existing-topic-1>", ...]` with a *(completed)*
       direct reference to `context/patterns/topic-assignment-pattern.md`'s own Step 2 (which
       already defines the correct `{label, description}` object shape and states that it replaces
       inline implementations), matching how the rest of that document's Mode A is already invoked
       by reference a few lines above.
-- [ ] Insert a new selection stage between Stage 9.6 (corroboration verdict computed) and
+- [x] Insert a new selection stage between Stage 9.6 (corroboration verdict computed) and *(completed)*
       Stage 10 (directories created): a single `multiSelect` AskUserQuestion over `new_tasks[]`,
       with each option's label and description built by the `## Option Rendering Helper`
       convention from the proposal's `title` plus a truncated summary of its `description`,
       folding in the Stage 9.6 corroboration verdict for any proposal the filter marks
       `prompt: true`.
-- [ ] State in the new stage that above 4 proposals it falls back to
+- [x] State in the new stage that above 4 proposals it falls back to *(completed)*
       `interactive-selection.md`'s generic `## Threshold Guidelines` machinery (triage gate,
       narrowing axis, packed calls) rather than a bespoke tiered flow, citing that section by
       name and adding no new ceiling logic of its own.
-- [ ] Specify the declined-proposal pruning contract as a correctness requirement of the new
+- [x] Specify the declined-proposal pruning contract as a correctness requirement of the new *(completed)*
       stage, not an implementation detail: a declined proposal's internal index is removed from
       `dependency_order` and never enters `task_num_map`; any surviving proposal whose
       `dependencies` array names a declined index has that edge dropped, and the matching
@@ -499,12 +499,12 @@ pruned consistently — and the topic picker's drifted bare-string options are r
       creates any directory or Stage 11 writes any state. Name the alternative outcome
       explicitly — a surviving proposal whose remaining dependencies cannot be satisfied is
       excluded rather than created with a dangling edge.
-- [ ] Update Stage 9.6's "Never silent" paragraph, which currently states plainly that spawn has
+- [x] Update Stage 9.6's "Never silent" paragraph, which currently states plainly that spawn has *(completed)*
       no interactive confirmation gate and that the check "does NOT invent one". That statement
       becomes false once this stage exists: rewrite it to route `prompt: true` verdicts into the
       new selection step's option descriptions, while keeping the Stage 17 return-summary
       itemization it already requires.
-- [ ] Update Stage 9.5's auto-edge annotation requirement and the Stage 17 return summary so an
+- [x] Update Stage 9.5's auto-edge annotation requirement and the Stage 17 return summary so an *(completed)*
       operator-declined proposal is reported alongside the auto-added-edge annotations, keeping
       the "never silent" property for declines as well as for auto-edges.
 

@@ -67,18 +67,13 @@ if [[ -z "$parent_topic" ]]; then
 fi
 ```
 
-AskUserQuestion:
-```json
-{
-  "question": "Assign a topic to this task (will be inherited by spawned tasks)?",
-  "header": "Topic",
-  "multiSelect": false,
-  "options": ["<existing-topic-1>", "<existing-topic-2>", "New topic..."]
-}
-```
+Present the picker per `@.claude/context/patterns/topic-assignment-pattern.md`'s Mode A Step 2
+(which defines the correct object-shaped `options: [{label, description}]` AskUserQuestion and
+states that it replaces an inline bare-string implementation) — never a bare-string `options`
+array of topic names.
 
 - If user selects an existing topic → `parent_topic="$selected"`
-- If user selects "New topic..." → show free-text follow-up and capture as `parent_topic`
+- If user selects "New topic..." → show free-text follow-up (Step 3) and capture as `parent_topic`
 
 ---
 
@@ -318,7 +313,10 @@ left without a serializing edge. Every edge auto-added here is a SERIALIZATION e
 
 **Never silent**: any edge added by this check must be included in the Stage 17 return summary
 annotated "(auto: file overlap)", distinguishing it from dependencies the `spawn-agent` already
-declared with explicit reasoning.
+declared with explicit reasoning. An edge added here may later be dropped by Stage 9.7's
+declined-proposal pruning contract if it names a declined index — that drop, and any resulting
+cascade exclusion, is itself reported in the Stage 17 summary's own Decline line(s), keeping the
+"never silent" property for a decline exactly as it already holds for an auto-add.
 
 ---
 
@@ -358,19 +356,82 @@ backlog_filtered=$(jq -c --argjson props "$proposals_json" '
 ' "$WORKDIR/backlog-audit-${session_id}.json" | bash .claude/scripts/backlog-prompt-filter.sh)
 ```
 
-**Never silent**: `skill-spawn`'s postflight has no interactive confirmation gate of its own (it
-creates the `spawn-agent`-proposed follow-up tasks directly) — so this check does NOT invent one.
-Instead, every verdict `backlog_filtered` marks `prompt: true` for (a Corroborated verdict, or an
-Uncorroborated verdict promoted above `PROMPT_SEMANTIC_THRESHOLD`) MUST be included in the
-Stage 17 return summary (same place the Stage 9.5 auto-edge annotation already surfaces), naming
-its target record and, for `covered-by-closed`, the discharging artifact's path — never
-auto-dropping a proposal on the strength of a closed match. Render the weakly-corroborated and
-uncorroborated counts (summed across `backlog_filtered`'s per-proposal `counts` objects)
-alongside the itemized findings, even when nothing crosses the prompt bar — every verdict still
-exists in `backlog_audit_result`; this step narrows only what is ITEMIZED. The human invoking
-`/spawn` sees this in the command's own returned output and can act on it after the fact (narrow
-the new task's scope, fold it into the existing record per the pattern doc's "## Fold Into
-Existing" section, etc.) even though no AskUserQuestion blocks creation here.
+**Never silent**: every verdict `backlog_filtered` marks `prompt: true` for (a Corroborated
+verdict, or an Uncorroborated verdict promoted above `PROMPT_SEMANTIC_THRESHOLD`) is routed into
+Stage 9.7's new proposal-review selection step below, folded into the corresponding option's
+`description` so the operator sees the corroboration verdict at decision time rather than only
+after the fact. It is ALSO still included in the Stage 17 return summary (same place the
+Stage 9.5 auto-edge annotation already surfaces), naming its target record and, for
+`covered-by-closed`, the discharging artifact's path — never auto-dropping a proposal on the
+strength of a closed match. Render the weakly-corroborated and uncorroborated counts (summed
+across `backlog_filtered`'s per-proposal `counts` objects) alongside the itemized findings, even
+when nothing crosses the prompt bar — every verdict still exists in `backlog_audit_result`; this
+step narrows only what is ITEMIZED.
+
+---
+
+### Stage 9.7: Proposal Review Selection (Component 4c)
+
+Before Stage 10 creates any directory or Stage 11 writes any state, present `new_tasks[]` for
+review — the selection step the other two task-proposal surfaces (`/review`'s `tier-selection.sh`
+and `/fix-it`'s Step 7) already have and this one lacked. Declining a proposal here is a real
+branch, not a formality: a declined proposal is pruned from the dependency graph below before
+anything downstream runs.
+
+**Build options** via the `## Option Rendering Helper` convention
+(`context/standards/interactive-selection.md`): for each `new_tasks[]` entry at its (possibly
+topologically reordered) index, `label` is the proposal's own `title` (word-boundary truncated at
+the convention's named width, never a bare slice); `description` is a single-clause summary of
+the proposal's `description`, with the Stage 9.6 corroboration verdict folded in when that
+proposal's `backlog_filtered` entry marks `prompt: true` (e.g. `"Corroborated: overlaps-open
+{record}"` or `"Weakly corroborated"`, per the Corroboration Bar's own verdict vocabulary) —
+never a second rendering of the title itself.
+
+```json
+{
+  "question": "Which of these proposed follow-up tasks should be created?",
+  "header": "Review Proposals",
+  "multiSelect": true,
+  "options": [
+    {"label": "{proposal_title, truncated}", "description": "{proposal_summary}[; {corroboration verdict}]"},
+    ...
+  ]
+}
+```
+
+**Capacity routing**: `new_tasks[]` is a handful of follow-ups per blocker analysis, not dozens of
+review findings, so this is a single `multiSelect` confirm at `N <= 4`, never the tiered
+group/granularity/manual flow `tier-selection.sh` uses for review findings (Decisions #4 in the
+authoring record for this stage: spawn already carries a per-proposal corroboration verdict a
+group/granularity split has no analogue for, and the topological-ordering machinery below assumes
+the full set is known before Stage 10 runs). Above 4 proposals, fall back to
+`context/standards/interactive-selection.md`'s `## Threshold Guidelines` machinery (the triage
+gate, then narrowing axis or packed calls) — reused by citation, never re-implemented as a
+bespoke parallel of `tier-selection.sh`'s issue-specific tiers.
+
+**Declined-proposal pruning contract** (a correctness requirement, not an implementation detail —
+MUST run to completion before Stage 10 or Stage 11):
+
+1. For each declined index `d`, remove `d` from `dependency_order` and never enter it into
+   `task_num_map` (Stage 9's mapping) — a declined proposal gets no task number and no directory.
+2. For each surviving proposal whose `dependencies` array names a declined index `d`: drop that
+   edge from `dependencies`, and remove the matching `dependency_rationale[(d|tostring)]` key with
+   it. This is the same shape Stage 9.5's auto-add uses, run in reverse.
+3. **Cascading exclusion**: if dropping an edge under step 2 removes a dependency whose
+   `dependency_rationale` kind is a genuine logical requirement (not Stage 9.5's own
+   `"serialization"` auto-add, which only serializes file-overlapping work and implies no logical
+   need), and the surviving proposal has no other surviving dependency satisfying that same need,
+   exclude that surviving proposal too — treat it as declined and re-apply steps 1-2 for its own
+   index. Repeat until no further exclusion is triggered (fixed point). This is the named
+   alternative outcome: a surviving proposal whose remaining dependencies cannot be satisfied is
+   excluded rather than created with a dangling or silently-dropped requirement.
+4. Re-run Stage 9's `task_num_map` assignment over the pruned `dependency_order` so surviving
+   indices still get contiguous task numbers starting at `next_num`.
+
+**Never silent**: every declined (including cascade-excluded) proposal MUST be named in the
+Stage 17 return summary, alongside the Stage 9.5 auto-edge annotations and the Stage 9.6
+corroboration itemization — the "never silent" property that already covers auto-edges and
+backlog findings extends to declines.
 
 ---
 
@@ -598,11 +659,18 @@ Spawned {M} tasks to unblock task {N}:
 - Task #{X}: {title} (no dependencies)
 - Task #{Y}: {title} (depends on #{X})
 - Task #{Z}: {title} (depends on #{X} (auto: file overlap))
+- Declined: "{declined_proposal_title}" (not created)
 - Parent task #{N} now depends on: #{X}, #{Y}, #{Z}
 - Status: Parent [BLOCKED], spawned tasks [RESEARCHED]
 - Backlog Check: Task #{Y} — covered-by-closed (retry_backoff_race, specs/.../summaries/01-summary.md) — review before proceeding
 - Next: /orchestrate {first_spawned_task_num}
 ```
+
+**Decline line(s)**: every proposal Stage 9.7 declined or cascade-excluded MUST be named here —
+"Declined: {title} (not created)" for an operator-declined proposal, and "Declined: {title}
+(not created — depended on declined proposal {other_title})" for a cascade exclusion — the same
+Non-Silence Obligation Stage 9.5's auto-edges and Stage 9.6's backlog findings already carry,
+extended to declines.
 
 Any dependency edge added by Stage 9.5's file-footprint overlap check MUST be annotated
 "(auto: file overlap)" in this summary, distinguishing it from `spawn-agent`-declared
