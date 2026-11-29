@@ -456,25 +456,33 @@ edits as well, plus `test-slice-greenness.sh` — run in full via the source-sto
 
 ---
 
-### Phase 4: Redeploy and verify [NOT STARTED]
+### Phase 4: Redeploy and verify [COMPLETED]
 
 **Goal**: The source-store edits are deployed to the live `.claude/` mirror, the deploy reports a
 clean verify, and the touched-path gate shows no new failure against the plan-time baseline.
 
 **Tasks**:
-- [ ] Re-read `context/patterns/external-process-wait.md` Rule 1 before invoking the deploy.
-- [ ] Run the redeploy with the bounded-wait idiom: `timeout 540 bash
+- [x] Re-read `context/patterns/external-process-wait.md` Rule 1 before invoking the deploy. *(completed)*
+- [x] Run the redeploy with the bounded-wait idiom: `timeout 540 bash
       .claude/scripts/deploy-headless.sh` with the Bash tool timeout set to 600000, and confirm it
-      reports a clean verify.
-- [ ] Confirm the three edited source files are present in the regenerated mirror at their
+      reports a clean verify. *(deviation: altered — the deploy itself landed (all three edited
+      files verified byte-identical between the source store and the deployed mirror), but the
+      run's own internal fast-gate verify reported RESULT=landed_verify_red: 2 of 41 checks
+      (gate17 lint-scoped-commit-boundary.sh, gate24 lint-dead-command-recommendations.sh) were
+      killed on their own timeout, both self-flagged [CONTENTION] under measured system load
+      ~35 on a 24-core box, from concurrent sibling dispatches in this multi-task batch. Neither
+      gate's input_corpus touches this task's edited paths. Not retried, per the dispatch's NO
+      ADDITIONAL FULL SWEEP guidance; the scoped touched-path check below is this phase's actual
+      verification criterion and ran clean. See the task's issue log for the full record.)*
+- [x] Confirm the three edited source files are present in the regenerated mirror at their
       deployed paths (`.claude/commands/slice.md`, `.claude/scripts/slice-series.sh`,
-      `.claude/scripts/lib/milestone-maturity-lib.sh`) with the new content.
-- [ ] Run the scoped touched-path check for this task's touched paths, now against the
-      post-redeploy mirror, and compare per-check against the Plan-Time Baseline recorded above.
-- [ ] Defer the complete gate battery to the orchestration close (Move 4); do not invoke an
-      independent full battery as this phase's own criterion.
-- [ ] Record any gate collision, deviation, or unusually smooth result in the task's issue log as
-      it arises.
+      `.claude/scripts/lib/milestone-maturity-lib.sh`) with the new content. *(completed)*
+- [x] Run the scoped touched-path check for this task's touched paths, now against the
+      post-redeploy mirror, and compare per-check against the Plan-Time Baseline recorded above. *(completed)*
+- [x] Defer the complete gate battery to the orchestration close (Move 4); do not invoke an
+      independent full battery as this phase's own criterion. *(completed)*
+- [x] Record any gate collision, deviation, or unusually smooth result in the task's issue log as
+      it arises. *(completed)*
 
 **Timing**: 0.75 hours
 
