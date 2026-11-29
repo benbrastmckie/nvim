@@ -467,30 +467,30 @@ real covering suites are `test-lint-postflight-boundary.sh`,
 
 ---
 
-### Phase 5: Repoint the three already-wired sites at the same rule [NOT STARTED]
+### Phase 5: Repoint the three already-wired sites at the same rule [COMPLETED]
 
 **Goal**: Stop the three prose restatements of the label-only rule from going out of sync with the
 new bar, and add the fold option at the surface the dispatch's Outcome 7 actually measured.
 
 **Tasks**:
-- [ ] `skills/skill-fix-it/SKILL.md` Step 8.2d: replace the inline prose rule ("a verdict other
+- [x] `skills/skill-fix-it/SKILL.md` Step 8.2d: replace the inline prose rule ("a verdict other
       than `genuinely-new` or an auto-applied `overlaps-open` edge") with a reference to
       `context/patterns/backlog-reconciliation.md`'s `## The Corroboration Bar`, and route the
       verdict document through `backlog-prompt-filter.sh`. Leave the existing `file_scope` plumbing
       untouched — it is already correct.
-- [ ] `skills/skill-spawn/SKILL.md` Stage 9.6 and its Backlog Check reporting line: same repoint,
+- [x] `skills/skill-spawn/SKILL.md` Stage 9.6 and its Backlog Check reporting line: same repoint,
       same filter call, `file_scope` plumbing untouched.
-- [ ] `context/workflows/meta-interview.md` Stage 4.6 and Step 4.5 (both invocations): same repoint
+- [x] `context/workflows/meta-interview.md` Stage 4.6 and Step 4.5 (both invocations): same repoint
       and filter call at each; `file_scope` plumbing untouched at both.
-- [ ] `context/workflows/meta-interview.md` Stage 5: add the one fold option to the confirmation
+- [x] `context/workflows/meta-interview.md` Stage 5: add the one fold option to the confirmation
       gate, taking it from 3 options to 4 — at the ceiling, not over it. Keep "Yes, create tasks",
       "Revise" and "Cancel" as-is and their descriptions unchanged; the new option branches on
       verdict class after selection per Phase 2's `## Fold Into Existing` procedure.
-- [ ] Update Stage 5's Backlog Check column prose so it distinguishes "appears in the summary"
+- [x] Update Stage 5's Backlog Check column prose so it distinguishes "appears in the summary"
       (every verdict) from "fires a prompt" (corroborated only), and so the "never auto-applied"
       sentence now names the fold as the available operator action instead of implying Revise and
       Cancel are the only two.
-- [ ] Preserve at all three sites: the `scope-blind` compact-count convention, the
+- [x] Preserve at all three sites: the `scope-blind` compact-count convention, the
       `overlaps-open` auto-edge annotation, and `covered-by-closed` naming the discharging
       artifact's path.
 
@@ -524,6 +524,11 @@ invocation or a fourth option has appeared, repoint it too and correct the optio
 - `meta-interview.md`'s Stage 5 `options` array has exactly 4 entries.
 - Every one of the four audit invocations across these three files still passes `file_scope`.
 - `bash agent-system/extensions/core/scripts/verify-touched.sh` over the three markdown paths passes.
+  *(confirmed: 25 passed, 1 failed (pre-existing EXPECTED failure,
+  test-verify-deploy-context-budget.sh, 0 NEW). The run's gate3/gate5 FINDINGs
+  (`index-entries.json` line_count mismatch, "Content differs from source") are expected
+  pre-deploy staleness from editing the source store without having deployed yet -- Phase 7's
+  deploy-and-reconcile step clears them, per `plan-format.md`'s Batch-aware deferral)*
 
 ---
 

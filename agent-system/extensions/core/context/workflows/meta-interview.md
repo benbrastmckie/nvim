@@ -539,23 +539,38 @@ echo "$proposals_json" | bash .claude/scripts/audit-task-proposals.sh --proposal
   > "$WORKDIR/backlog-audit-${SESSION_ID}.json"
 ```
 Capture the resulting NDJSON as `backlog_audit_result` (one line per proposed task) — this is the
-`--audit-verdict FILE` Stage 6 passes to each task's own `state-write.sh` call later.
+`--audit-verdict FILE` Stage 6 passes to each task's own `state-write.sh` call later, and is
+UNCHANGED by the filtering step below (it is what gets recorded, never the filtered summary).
 
-**Render into the Stage 5 confirmation table**: for each proposed task, take its
-`backlog_audit_result` line's `verdicts[]` array and derive a **Backlog Check** cell per
-Component 7's worked-example convention (`genuinely-new`; `overlaps-N (auto: edge added)` for an
-auto-applied `overlaps-open` edge, annotated identically to Component 4a's own auto-edge
-annotation; every OTHER verdict — `duplicate-of-open`/`subset-of-open`/`superset-of-open`/
-`narrow-open`/`covered-by-closed` — rendered with its target and operator action, NEVER
-auto-applied). `scope-blind` entries may collapse to a compact count per proposal rather than one
-row each (Component 7's display allowance) — the underlying verdict data is still fully present
-in `backlog_audit_result`, never dropped.
+**Route through the shared filter** before rendering, so the Backlog Check column reflects the
+Corroboration Bar (`context/patterns/backlog-reconciliation.md`'s "## The Corroboration Bar"
+section — cited by section name, never restated here) rather than a bare label check:
+```bash
+backlog_filtered=$(jq -c --argjson props "$proposals_json" '
+  . as $line |
+  ($props[] | select(.id == $line.proposal.id) | .file_scope // []) as $fs |
+  ($line | .proposal.file_scope = $fs)
+' "$WORKDIR/backlog-audit-${SESSION_ID}.json" | bash .claude/scripts/backlog-prompt-filter.sh)
+```
 
-**Never silent**: every non-`genuinely-new`, non-auto-`overlaps-open` verdict MUST appear in the
-Stage 5 table the user actually sees. A `covered-by-closed` verdict is RENDERED, never
-auto-dropped — the proposal may still be genuinely new relative to what the cited discharging
-artifact actually landed, and only the user can make that call via the existing Revise/Cancel
-path.
+**Render into the Stage 5 confirmation table**: for each proposed task, take its `backlog_filtered`
+line and derive a **Backlog Check** cell per Component 7's worked-example convention
+(`genuinely-new`; `overlaps-N (auto: edge added)` for an auto-applied `overlaps-open` edge,
+annotated identically to Component 4a's own auto-edge annotation; every OTHER verdict in
+`prompt_worthy_verdicts` — `duplicate-of-open`/`subset-of-open`/`superset-of-open`/`narrow-open`/
+`covered-by-closed` — rendered with its target and operator action, NEVER auto-applied). This
+GENERALIZES the existing `scope-blind`-collapses-to-a-count allowance: every verdict the filter
+classifies weakly-corroborated or uncorroborated (not only `scope-blind`) collapses to a compact
+count per proposal rather than one row each — the underlying verdict data is still fully present
+in `backlog_audit_result`, never dropped, only the TABLE ROW is narrowed to the prompt-worthy set.
+
+**Two-part Non-Silence Obligation**: every verdict still exists in `backlog_audit_result` and the
+weakly-corroborated/uncorroborated counts are always rendered (even as a bare count when zero
+cross the prompt bar); only the FULL-ROW treatment is narrowed to `prompt_worthy_verdicts`. A
+`covered-by-closed` verdict that IS corroborated is RENDERED as a full row, never auto-dropped —
+the proposal may still be genuinely new relative to what the cited discharging artifact actually
+landed, and only the user can make that call via the existing Revise/Cancel path (or the new
+Fold option — see Stage 5 below).
 
 **This runs automatically (no separate AskUserQuestion gate of its own)** — the rendered table is
 what Stage 5's EXISTING confirmation question covers; Backlog Reconciliation does not invent a
@@ -563,8 +578,8 @@ second interactive gate (Multi-Task Creation Standard's Foreground Requirement, 
 than duplicated).
 
 **Capture**: `backlog_audit_result` (the full NDJSON, one line per task — carried forward to
-Stage 6 for the `--audit-verdict` flag) and the derived `backlog_check_cells[]` (one rendered
-cell per task, for Stage 5's table).
+Stage 6 for the `--audit-verdict` flag), `backlog_filtered` (the per-task classification), and
+the derived `backlog_check_cells[]` (one rendered cell per task, for Stage 5's table).
 
 ---
 
@@ -623,10 +638,17 @@ it, or marks the task for declared abandonment via "Revise" before any task is c
 
 **Backlog Check column** (Stage 4.6 `backlog_check_cells[]`, one per task): `genuinely-new` needs
 no further action. `overlaps-N (auto: edge added)` mirrors Component 4a's own auto-edge
-annotation. Every other verdict (`duplicate-of-open #N`, `subset-of-open #N`,
-`superset-of-open #N`, `narrow-open #N`, `covered-by-closed (project_name, artifact path)`) names
-its target and is never auto-applied — the user decides, via "Revise" or "Cancel", before any
-task is created. See `.claude/context/patterns/backlog-reconciliation.md` for the full vocabulary.
+annotation. Every other FULL-ROW verdict (`duplicate-of-open #N`, `subset-of-open #N`,
+`superset-of-open #N`, `narrow-open #N`, `covered-by-closed (project_name, artifact path)`) is a
+Corroborated finding — or an Uncorroborated one promoted above `PROMPT_SEMANTIC_THRESHOLD` — per
+`context/patterns/backlog-reconciliation.md`'s "## The Corroboration Bar" section; it names its
+target and is never auto-applied. A weakly-corroborated or uncorroborated finding does not get a
+full row — it collapses into a compact count cell instead (generalizing the existing
+`scope-blind`-collapses-to-a-count convention), distinguishing **"appears in the summary"**
+(every verdict, via either a full row or the count cell) from **"drives an operator action"**
+(the full-row set only). The user decides a full-row finding via "Revise", "Fold into existing", or "Cancel", before any
+task is created. See the pattern doc for the full vocabulary and the "## Fold Into Existing"
+procedure.
 
 **Landing Target column** (Stage 4.7 `landing_target_cells[]`, one per task): `{kind}: {target}`
 means the task's own description already names a landing target in one of the four admissible
@@ -646,14 +668,23 @@ sections for the three admissible resolutions and the full definition.
   "header": "Confirm",
   "options": [
     {"label": "Yes, create tasks", "description": "Create {N} tasks in TODO.md and state.json"},
+    {"label": "Fold into existing", "description": "Attach a Backlog Check finding to its matched record instead of creating that one task"},
     {"label": "Revise", "description": "Go back and adjust the task breakdown"},
     {"label": "Cancel", "description": "Exit without creating any tasks"}
   ]
 }
 ```
+Four options, at the option-count ceiling (`context/standards/interactive-selection.md`), not
+over it.
 
 **If user selects "Cancel"**: Return completed status with cancelled flag.
 **If user selects "Revise"**: Go back to Stage 3.
+**If user selects "Fold into existing"**: for the task(s) carrying a full-row Backlog Check
+finding, branch on the matched verdict's class per
+`context/patterns/backlog-reconciliation.md`'s "## Fold Into Existing" section (cited by section
+name, not restated here); when a task carries more than one full-row finding, fold into the
+first one named in its cell. For every OTHER task in the batch with no full-row finding,
+proceed to Stage 6 (CreateTasks) as planned.
 **If user selects "Yes"**: Proceed to Stage 6 (CreateTasks).
 
 
@@ -717,11 +748,17 @@ proposals_json=$(jq -nc --argjson tasks "$task_list_json" \
   '[$tasks[] | {id: .project_name_candidate, title: .title, description: .description, file_scope: .file_scope}]')
 echo "$proposals_json" | bash .claude/scripts/audit-task-proposals.sh --proposals-file - \
   > "$WORKDIR/backlog-audit-${SESSION_ID}.json"
+backlog_filtered=$(jq -c --argjson props "$proposals_json" '
+  . as $line |
+  ($props[] | select(.id == $line.proposal.id) | .file_scope // []) as $fs |
+  ($line | .proposal.file_scope = $fs)
+' "$WORKDIR/backlog-audit-${SESSION_ID}.json" | bash .claude/scripts/backlog-prompt-filter.sh)
 ```
-Capture as `backlog_audit_result` and render into Step 5's summary the same way Interactive
-Mode's Stage 5 table does (see that stage's "Backlog Check column" note) — Step 2's cheap
-keyword-substring probe above is a fast, early-shaping heuristic; this step is the full,
-non-silent mechanical-plus-semantic audit against the entire backlog corpus, and its result is
+Capture as `backlog_audit_result` and `backlog_filtered`, and render into Step 5's summary the
+same way Interactive Mode's Stage 5 table does (see that stage's "Backlog Check column" note,
+and its Two-part Non-Silence Obligation) — Step 2's cheap keyword-substring probe above is a
+fast, early-shaping heuristic; this step is the full, non-silent mechanical-plus-semantic audit
+against the entire backlog corpus, filtered through the Corroboration Bar, and its result is
 what actually reaches the confirmation the user sees.
 
 ### Step 5: Confirm

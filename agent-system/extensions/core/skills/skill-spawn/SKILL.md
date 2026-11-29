@@ -330,6 +330,8 @@ full OPEN+CLOSED backlog corpus already in the repository. Full contract:
 `.claude/context/patterns/backlog-reconciliation.md` and the Multi-Task Creation Standard's
 Component 4b — referenced by path, never restated here.
 
+`file_scope` plumbing below is UNCHANGED — this call already builds a populated `file_scope` per
+proposal.
 ```bash
 proposals_json=$(jq -c '[.new_tasks[] | {
   id: (.title | ascii_downcase | gsub(" "; "_") | gsub("[^a-z0-9_]"; "")),
@@ -341,16 +343,34 @@ echo "$proposals_json" | bash .claude/scripts/audit-task-proposals.sh --proposal
 Capture as `backlog_audit_result` — this is the `--audit-verdict FILE` Stage 11 passes to each
 task's own `state-write.sh` call. The `id` derivation above MUST produce the identical slug
 Stage 11 computes for `task_slug` below, or `--audit-verdict` will not find a covering entry.
+This raw matcher output is what gets recorded; the filtering step below only decides what the
+Stage 17 summary itemizes, never what is persisted.
+
+**The itemization rule is the Corroboration Bar**
+(`context/patterns/backlog-reconciliation.md`'s "## The Corroboration Bar" section — cited by
+section name, never restated here), never a bare non-`genuinely-new`/non-auto-`overlaps-open`
+label check:
+```bash
+backlog_filtered=$(jq -c --argjson props "$proposals_json" '
+  . as $line |
+  ($props[] | select(.id == $line.proposal.id) | .file_scope // []) as $fs |
+  ($line | .proposal.file_scope = $fs)
+' "$WORKDIR/backlog-audit-${session_id}.json" | bash .claude/scripts/backlog-prompt-filter.sh)
+```
 
 **Never silent**: `skill-spawn`'s postflight has no interactive confirmation gate of its own (it
 creates the `spawn-agent`-proposed follow-up tasks directly) — so this check does NOT invent one.
-Instead, every non-`genuinely-new`, non-auto-`overlaps-open` verdict MUST be included in the
+Instead, every verdict `backlog_filtered` marks `prompt: true` for (a Corroborated verdict, or an
+Uncorroborated verdict promoted above `PROMPT_SEMANTIC_THRESHOLD`) MUST be included in the
 Stage 17 return summary (same place the Stage 9.5 auto-edge annotation already surfaces), naming
 its target record and, for `covered-by-closed`, the discharging artifact's path — never
-auto-dropping a proposal on the strength of a closed match. The human invoking `/spawn` sees
-this in the command's own returned output and can act on it after the fact (narrow the new
-task's scope, fold it into the existing record, etc.) even though no AskUserQuestion blocks
-creation here.
+auto-dropping a proposal on the strength of a closed match. Render the weakly-corroborated and
+uncorroborated counts (summed across `backlog_filtered`'s per-proposal `counts` objects)
+alongside the itemized findings, even when nothing crosses the prompt bar — every verdict still
+exists in `backlog_audit_result`; this step narrows only what is ITEMIZED. The human invoking
+`/spawn` sees this in the command's own returned output and can act on it after the fact (narrow
+the new task's scope, fold it into the existing record per the pattern doc's "## Fold Into
+Existing" section, etc.) even though no AskUserQuestion blocks creation here.
 
 ---
 
@@ -588,11 +608,17 @@ Any dependency edge added by Stage 9.5's file-footprint overlap check MUST be an
 "(auto: file overlap)" in this summary, distinguishing it from `spawn-agent`-declared
 dependencies.
 
-**Backlog Check line(s)**: Stage 9.6's `backlog_audit_result`, for every spawned task carrying a
-verdict other than `genuinely-new` or an auto-applied `overlaps-open` edge, is rendered here —
-one line per such finding, naming the target record and (for `covered-by-closed`) the
-discharging artifact's path, never a bare archived number. Omit this section entirely when every
-spawned task is `genuinely-new` — never show an empty "Backlog Check:" header.
+**Backlog Check line(s)**: Stage 9.6's `backlog_filtered`, for every spawned task whose result
+carries `prompt: true` (a Corroborated verdict, or an Uncorroborated verdict promoted above
+`PROMPT_SEMANTIC_THRESHOLD` — per `context/patterns/backlog-reconciliation.md`'s "## The
+Corroboration Bar" section), is rendered here — one line per such finding, naming the target
+record and (for `covered-by-closed`) the discharging artifact's path, never a bare archived
+number. When the summed weakly-corroborated/uncorroborated counts from `backlog_filtered` are non-zero
+but no finding crosses the prompt bar, render one additional count-only line instead of the
+itemized findings — the Non-Silence Obligation is narrowed to which findings are ITEMIZED, not
+to whether a non-zero count is disclosed. Omit this section entirely only when every spawned
+task's result has zero findings of every strength (the common genuinely-new case) — never show
+an empty "Backlog Check:" header.
 
 ---
 

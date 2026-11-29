@@ -372,6 +372,8 @@ other; 4b compares each one against the full OPEN+CLOSED backlog corpus already 
 repository. Full contract: `.claude/context/patterns/backlog-reconciliation.md` and the
 Multi-Task Creation Standard's Component 4b — referenced by path, never restated here.
 
+`file_scope` plumbing below is UNCHANGED — this call already builds a populated `file_scope` per
+proposal, which is what makes the mechanical pass computable here at all.
 ```bash
 proposals_json=$(jq -nc --argjson tasks "$pending_task_drafts_json" \
   '[$tasks[] | {id: .slug, title: .title, description: .description, file_scope: .file_scope}]')
@@ -379,28 +381,49 @@ echo "$proposals_json" | bash .claude/scripts/audit-task-proposals.sh --proposal
   > "$WORKDIR/backlog-audit-${SESSION_ID}.json"
 ```
 Capture as `backlog_audit_result` — this is the `--audit-verdict FILE` Step 9.1 passes to each
-task's own `state-write.sh` call.
+task's own `state-write.sh` call. This raw matcher output is UNCHANGED by the filtering step
+below; it is what gets recorded, never the filtered summary.
 
-**Never silent**: if ANY proposed task's verdict set contains a verdict other than
-`genuinely-new` or an auto-applied `overlaps-open` edge, surface it via one AskUserQuestion
-BEFORE Step 9 creates anything in this batch (this skill executes directly, with no dispatched
-agent in the creation path, so `AskUserQuestion` is always reachable here — unlike `/meta`'s
-Foreground Requirement workaround, no rehoming is needed):
+**The prompt-worthiness decision is the Corroboration Bar**
+(`context/patterns/backlog-reconciliation.md`'s "## The Corroboration Bar" section — cited by
+section name, never restated here), never a bare non-`genuinely-new` label check. Augment each
+proposal's verdict document with its own `file_scope` (the matcher's own output omits it — see
+`backlog-prompt-filter.sh`'s own header for why) and route through the shared filter:
+```bash
+backlog_filtered=$(jq -c --argjson props "$proposals_json" '
+  . as $line |
+  ($props[] | select(.id == $line.proposal.id) | .file_scope // []) as $fs |
+  ($line | .proposal.file_scope = $fs)
+' "$WORKDIR/backlog-audit-${SESSION_ID}.json" | bash .claude/scripts/backlog-prompt-filter.sh)
+prompt_worthy_count=$(printf '%s' "$backlog_filtered" | jq -s '[.[] | select(.prompt)] | length')
+```
+
+**Never silent**: if ANY proposed task's filtered result has `prompt: true` (a Corroborated
+verdict, or an Uncorroborated verdict promoted above `PROMPT_SEMANTIC_THRESHOLD`), surface it via
+one AskUserQuestion BEFORE Step 9 creates anything in this batch (this skill executes directly,
+with no dispatched agent in the creation path, so `AskUserQuestion` is always reachable here —
+unlike `/meta`'s Foreground Requirement workaround, no rehoming is needed):
 ```json
 {
   "question": "The backlog audit found {N} finding(s) against the open/closed backlog. Proceed?",
   "header": "Backlog Check",
   "options": [
     {"label": "Proceed", "description": "Create all selected tasks as planned"},
+    {"label": "Fold into existing", "description": "Attach a finding to its matched record instead of creating that one task"},
     {"label": "Cancel this batch", "description": "Stop without creating any tasks from this run"}
   ]
 }
 ```
-Render each finding's verdict, target record, and (for `covered-by-closed`) the discharging
-artifact's path in the question body — never a bare archived number. A `scope-blind` finding may
-be collapsed to a count rather than expanded one-per-record (Component 7's display allowance).
-If the user selects "Cancel this batch", stop here and skip Step 9 entirely for this run. If no
-non-`genuinely-new`/non-auto-`overlaps-open` verdict exists for any task, skip this
+Render each prompt-worthy finding's verdict, target record, and (for `covered-by-closed`) the
+discharging artifact's path in the question body — never a bare archived number. Render the
+weakly-corroborated and uncorroborated counts (summed across `backlog_filtered`'s per-proposal
+`counts` objects) alongside them even when nothing crosses the prompt bar, per the Non-Silence
+Obligation narrowed to the prompt trigger only — every verdict still exists in
+`backlog_audit_result`, this step only narrows which one triggers the prompt.
+**"Fold into existing"**: branch on the matched verdict's class per the pattern doc's "## Fold
+Into Existing" section for the specific task(s) whose result carried `prompt: true`; for every
+OTHER pending task in the batch, continue to Step 9 as planned. If the user selects "Cancel this
+batch", stop here and skip Step 9 entirely for this run. If `prompt_worthy_count` is 0, skip this
 AskUserQuestion and proceed directly — this check must never add friction when there is nothing
 to report.
 
