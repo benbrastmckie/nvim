@@ -4628,6 +4628,7 @@ hard-code the same wrong assumption into one more place, this time a shared one.
 - **Dependencies**: None
 - **Research**: [580_interactive_selection_option_ceiling/reports/01_interactive-selection-ceiling.md]
 - **Plan**: [580_interactive_selection_option_ceiling/plans/01_interactive-selection-ceiling.md]
+- **Summary**: [580_interactive_selection_option_ceiling/summaries/01_interactive-selection-ceiling-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json with `jq -r '.extensions.core.source_dir' .claude-extensions.json` (it lives PER-EXTENSION, not as a top-level key) and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
 

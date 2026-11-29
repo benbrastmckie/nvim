@@ -1,12 +1,110 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 4,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/580_interactive_selection_option_ceiling/summaries/01_interactive-selection-ceiling-summary.md",
+      "summary": "Four-phase implementation of the corrected AskUserQuestion capability model in interactive-selection.md (questions x options two-axis ceiling, >4 triage-gate + packing/batching verdict, accumulation/answer-map/abandonment rules), dependent-section reconciliation and new Preview Field section, the obligated-consumer handoff record, and the coupled index-entries.json reconciliation plus redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Rewrote agent-system/extensions/core/context/standards/interactive-selection.md's capability model against the measured 4-options-per-question / 1-4-questions-per-call AskUserQuestion schema, settling the >4 strategy as a triage-gate-plus-packing hybrid, reconciling every dependent section (labels, header/description guidance, a new Preview Field section), recording the obligated-consumer handoff list at specs/580_interactive_selection_option_ceiling/records/consumer-handoff.md, and reconciling+redeploying the coupled index-entries.json. No consumer file was edited."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/interactive-selection.md",
+    "agent-system/extensions/core/index-entries.json",
+    "specs/580_interactive_selection_option_ceiling/records/consumer-handoff.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Under a concurrent multi-task /orchestrate batch, `git diff --name-only <base>..HEAD -- <scope>` is NOT a reliable way to prove 'only this task's own commits touched <scope>', because sibling tasks' own commits land on the identical shared branch tip interleaved with this task's commits -- the diff against the moving tip lists every concurrent sibling's files too, not just this task's. When a plan's verification criterion needs 'no other file was touched by this task', discharge it instead via per-commit provenance: `git show --name-only <sha>` over just this task's own recorded commit SHAs (plus any pending uncommitted hunk), unioned. This preserves the intended provenance-not-pattern independence property while being correct under concurrency; the plan-time author cannot always anticipate how many siblings will land in the same batch window, so an implementer hitting this mismatch should re-derive via provenance rather than treating the widened diff as a scope violation.",
+      "category": "PATTERN",
+      "source_artifact": "specs/580_interactive_selection_option_ceiling/summaries/01_interactive-selection-ceiling-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "git-diff-provenance",
+        "concurrent-batch-dispatch",
+        "verification-bullet",
+        "per-commit-scope",
+        "orchestrate-batch"
+      ]
+    },
+    {
+      "content": "To count elements of a literal JSON array embedded inside a markdown/shell file (e.g. counting \"label\": entries per \"options\": [ ... ] block to find AskUserQuestion option-count violations), a line-based or regex-only count over-counts across adjacent blocks and under-counts nested structure. Use depth-tracked bracket matching instead: find each `\"options\":\\s*\\[` anchor, then scan forward incrementing/decrementing a depth counter on `[`/`]` until depth returns to 0, and count `\"label\":` occurrences only within that bounded span. This correctly isolates each literal options array even when the file mixes markdown prose with multiple JSON example blocks.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/580_interactive_selection_option_ceiling/summaries/01_interactive-selection-ceiling-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "bracket-matching-scan",
+        "structural-scan",
+        "json-in-markdown",
+        "option-count-audit"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "AskUserQuestion tool schema (AskUserQuestionInput)",
+      "value": "Measured directly from the installed @anthropic-ai/claude-code package's sdk-tools.d.ts: a call's `questions` array accepts 1-4 entries (@minItems 1 / @maxItems 4); each question's `options` array accepts 2-4 entries (@minItems 2 / @maxItems 4); `header` is hard-capped at 12 characters (a schema cap, not a word count); the tool automatically supplies its own 'Other' option, so an authored option list must never add one.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/context/standards/interactive-selection.md"
+    },
+    {
+      "subject": "AskUserQuestion output field `unanswered`",
+      "value": "The schema's own docstring states the model does not see this field ('put the text it should read in answers'), so any abandonment/skip-detection logic in an agent must key on the text actually delivered in `answers`/`response`, never on `unanswered`.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/context/standards/interactive-selection.md"
+    },
+    {
+      "subject": "AskUserQuestion output field `answers`",
+      "value": "`answers` is a map keyed by question TEXT (not position or index): 'question text -> answer string; multi-select answers are comma-separated'. Two questions packed into one call with identical question text collide in that map and silently drop one question's answer.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/context/standards/interactive-selection.md"
+    },
+    {
+      "subject": "AskUserQuestion option field `preview`",
+      "value": "`preview` is single-select only -- explicitly unavailable for any multiSelect question per the tool's own prose ('previews are only supported for single-select questions (not multiSelect)'). Its rendered content format (markdown in a monospace box, vs. a self-contained HTML fragment) varies by client build.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/standards/interactive-selection.md"
+    },
+    {
+      "subject": "deploy-headless.sh gate 24 (lint-dead-command-recommendations.sh)",
+      "value": "A redeploy that touches an unrelated file can still exit 3 (landed_verify_red) due to gate 24 reporting pre-existing dead-command recommendations elsewhere in the repo (99 findings across 30 files at one measurement). This repo already tracks the remediation separately (specs/TODO.md tasks 590 and 512, both about the same class of findings -- commands like /ide recommended in docs with no local definition file). A task touching an unrelated file should verify its own edit didn't add new violations (--verbose shows [EXEMPT] vs [VIOLATION] per hit) rather than assume exit 3 means its own edit broke something.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "specs/580_interactive_selection_option_ceiling/handoffs/phase-4-handoff-20261129T090500Z.md"
+    },
+    {
+      "subject": "git diff --name-only provenance check under concurrent /orchestrate batches",
+      "value": "A plan-authored verification bullet of the form `git diff --name-only <base>..HEAD -- <scope>` to prove 'this task touched only these files' becomes unreliable once concurrent sibling tasks in the same batch also commit to <scope> between this task's own commits -- the diff against the moving branch tip lists every sibling's files too. The robust discharge is per-commit provenance: `git show --name-only` over only this task's own recorded commit SHAs.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/580_interactive_selection_option_ceiling/plans/01_interactive-selection-ceiling.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795939032_afed7d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
     "phases_total": 4
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }
