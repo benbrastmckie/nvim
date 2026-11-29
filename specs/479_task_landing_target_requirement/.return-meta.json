@@ -1,23 +1,96 @@
 {
-  "status": "planned",
-  "dispatch_seq": 6,
+  "status": "implemented",
+  "dispatch_seq": 7,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/479_task_landing_target_requirement/plans/01_landing-target-requirement.md",
-      "summary": "Five-phase linear plan defining 'landing target' once in a new source-store standard, wiring the creation-time gate into /task and /meta, wiring the research-close report and return-metadata halves, adding the declared-abandonment mark plus its non-blocking archival behaviour, then redeploying and deferring the complete gate set to the orchestration close."
+      "type": "summary",
+      "path": "specs/479_task_landing_target_requirement/summaries/01_landing-target-requirement-summary.md",
+      "summary": "All five plan phases completed: a new task-creation-standard.md defines landing target once; commands/task.md and meta-interview.md wire the creation-time gate; report-format.md and return-metadata-file.md wire the research-close completion contract; state-schema.json/validate-state.sh/task-abandon-mode.md/commands/todo.md add and apply the declared-abandonment escape hatch; the tree redeployed and is fresh."
     }
   ],
-  "next_steps": "Run /orchestrate 479 to execute the plan",
-  "metadata": {
-    "session_id": "sess_1795939032_afed7d_479",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 6.5,
-    "dependency_waves": [[1], [2], [3], [4], [5]]
+  "completion_data": {
+    "completion_summary": "Defined 'landing target' once in a new source-store standard and wired it into both creation surfaces (/task Step 5.6, /meta Stage 4.7), the research-phase completion contract (report-format.md, return-metadata-file.md), and the declared-abandonment escape hatch with its non-blocking /todo archival warning. Ruled in writing that cross_task_traceability_and_changelog_verdict is admissible under the new gate with no retrofit owed."
   },
+  "modified_files": [
+    "agent-system/extensions/core/commands/task.md",
+    "agent-system/extensions/core/commands/todo.md",
+    "agent-system/extensions/core/context/contracts/phase-closure.md",
+    "agent-system/extensions/core/context/formats/report-format.md",
+    "agent-system/extensions/core/context/formats/return-metadata-file.md",
+    "agent-system/extensions/core/context/patterns/task-abandon-mode.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/context/standards/task-creation-standard.md",
+    "agent-system/extensions/core/context/workflows/meta-interview.md",
+    "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/validate-state.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A per-field documentation convention (as in return-metadata-file.md's 'Type/Include if/field table/Consumer' shape) can silently violate a single-definition discipline when a sub-property's enum values are named inline inside the field table 'for clarity' instead of pointed-at. The single-definition check is a literal whole-tree grep for each enum member's phrase, which a seemingly-harmless field-table restatement will fail even though it never restates the full concept. Fix: name the owning file/section only; never inline the enum members, even in a schema-shaped table.",
+      "category": "PATTERN",
+      "source_artifact": "specs/479_task_landing_target_requirement/summaries/01_landing-target-requirement-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["single-definition-discipline", "return-metadata-file", "enum-restatement", "grep-verification", "pointer-not-restate"]
+    },
+    {
+      "content": "A scoped verify-touched.sh run under a multi-task /orchestrate batch can intermittently report one failing suite that passes cleanly when re-run in isolation (run-all.sh --only) or in a fresh full scoped re-run. Observed twice in one dispatch, each a DIFFERENT suite, both touching shared concurrency-sensitive surfaces (specs/state.json, lock files) that sibling dispatches in the same session were actively writing. Before treating a verify-touched.sh failure as a real regression, re-run the exact same scoped command once and the single failing suite in isolation; a transient flake resolves on either, a real regression does not.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/479_task_landing_target_requirement/summaries/01_landing-target-requirement-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["verify-touched", "flaky-test", "multi-task-batch", "concurrency", "run-all-only"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "agent-system/extensions/core/commands/task.md Command Integration section",
+      "value": "finding is: commands/task.md has no 'Command Integration' section at all (confirmed via grep of its ## headings). SORRY_REGISTRY.md and TACTIC_REGISTRY.md are actually named in context/standards/task-management.md's own Command Integration section, at line 92. A plan or description citing 'commands/task.md's Command Integration section' is citing a section that does not exist there.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/standards/task-management.md:92"
+    },
+    {
+      "subject": "docs/reference/standards/multi-task-creation-standard.md index membership",
+      "value": "finding is: this file is NOT indexed in index-entries.json (it lives under docs/, not context/, so it falls outside the context-index's path convention). An edit to it never requires a generate-context-line-counts.sh reconciliation pass, unlike an edit to any file under context/**.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md"
+    },
+    {
+      "subject": "context/schemas/state-schema.json definitions.projectEntry.properties count",
+      "value": "finding is: measured at 32 properties immediately before this task's Phase 4 edit (not the 29 a prior research report carried), and scripts/validate-state.sh's KNOWN_ENTRY_FIELDS array must move in the exact same commit as any schema property addition/removal, since test-validate-state.sh pins the two as a sorted-set equality (a drift test, not independently maintained).",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/schemas/state-schema.json"
+    },
+    {
+      "subject": "deploy-headless.sh gate 24 (lint-dead-command-recommendations.sh) repo-wide state",
+      "value": "finding is: as of this measurement (2026-11-29) this gate reports 99 findings across 30 files repo-wide, none in the task's own touched set, and git blame on one sampled finding (return-metadata-file.md:979) confirmed it predates this task by months (a Feb 2026 commit). A deploy reporting RESULT=landed_verify_red on this gate is not necessarily attributable to the dispatch that triggered the deploy; check git blame on a sampled finding before assuming causation.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "cross_task_traceability_and_changelog_verdict ruling against the landing-target gate",
+      "value": "decision rationale is: ruled admissible under kind 3 (a document or manual section) because its work landed the Cross-Record Decision Citation convention as prose in report-format.md (project_name's report 01, Decision 5), verified terminal and never stranded. No retrofit (landing target or declared-abandonment mark) is owed on that record.",
+      "predicate": "decision rationale is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/standards/task-creation-standard.md"
+    },
+    {
+      "subject": "/todo archival landing-target signal, deliberate narrowness",
+      "value": "decision rationale is: the mechanical signal commands/todo.md uses at archival time is intentionally thin -- a task whose artifacts[] contains ANY non-report-type entry (plan/implementation/summary) is treated as having landed; only an all-report (or artifact-less) task with no declared-abandonment mark draws the warning. The full backlog-wide periodic scan is explicitly deferred to a separate, not-yet-built record (stranded_research_task_detector) rather than built here.",
+      "predicate": "decision rationale is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/commands/todo.md"
+    }
+  ],
   "proposed_file_scope": [
     "agent-system/extensions/core/context/standards/task-creation-standard.md",
     "agent-system/extensions/core/index-entries.json",
@@ -33,45 +106,12 @@
     "agent-system/extensions/core/commands/todo.md",
     "__WHOLE_TREE__"
   ],
-  "claim_invalidations": [
-    {
-      "claim": "The originating repo's .claude/ currently reports STALE against its source store (task description, dispatch 6 preamble).",
-      "status": "overturned",
-      "evidence": "bash .claude/scripts/check-deploy-freshness.sh exits 0 at starting commit c1bcb358a783e7cf75e646d3f327b1471bf44f9a.",
-      "effect": "Ground overturned, not outcome: the re-derive-from-source-store discipline is kept anyway, since plan-time freshness does not survive this task's own edits."
-    },
-    {
-      "claim": "/todo archives into specs/archive/, which is gitignored, so an archived task's artifacts leave version control entirely.",
-      "status": "overturned",
-      "evidence": ".gitignore carries no rule excluding specs/archive/; git check-ignore -v specs/archive/state.json reports not-ignored; git ls-files specs/archive/ | wc -l reports 7372 tracked files.",
-      "effect": "The archival-loss risk is repository-conditional, not a framework universal. The plan carries this correction into the new standard's prose and into the identically-worded sentence already in context/patterns/task-abandon-mode.md."
-    },
-    {
-      "claim": "A research-only task cannot reach [COMPLETED].",
-      "status": "overstated",
-      "evidence": "rules/state-management.md's permissive model admits any non-terminal status -> any command; cross_task_traceability_and_changelog_verdict reached completed (archived 2026-11-18T17:37:22Z) from a verdict-first description via its own plan/implement phases.",
-      "effect": "The problem's force survives (no DECLARED destination), the absolute does not. The standard must not assert the 'cannot'."
-    },
-    {
-      "claim": "specs/evidence/ is tracked and CI-guarded, unlike specs/archive/ (task description's fourth admissible kind).",
-      "status": "overturned",
-      "evidence": "specs/evidence/ does not exist in this repository and no script or CI guard references it; specs/archive/ is tracked here (previous entry).",
-      "effect": "The kind survives as admissible-by-construction in a consumer repository that gitignores its archive, but the contrast is stated repository-conditionally."
-    },
-    {
-      "claim": "state-schema.json's definitions.projectEntry.properties enumerates 29 fields (research report, Findings).",
-      "status": "superseded",
-      "evidence": "jq -r '.definitions.projectEntry.properties | length' reports 32 at the starting commit.",
-      "effect": "Phase 4's Scope Hypothesis records 32 -> 34 and instructs the implementer to re-confirm both sides of the schema/KNOWN_ENTRY_FIELDS drift pin before adding to either."
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "In the agent-system source store, adding or editing any file under agent-system/extensions/<ext>/context/** carries two commit-blocking bookkeeping obligations in the SAME phase: a new file needs an index-entries.json row (check-extension-docs.sh Rule S, hard under the default INDEX_TRUTH_GATE_MODE) with a non-empty load_when to be index-reachable, and any edit drifts that row's line_count (Rule R, same gate) -- reconcile with generate-context-line-counts.sh --write then --check, which must be run from the DEPLOYED .claude/scripts/ copy (the source-store copy refuses with a deploy-root guard). Entry schema requires path/domain/summary/line_count and is additionalProperties:false over eleven allowed keys. A plan that defers either obligation to a later reconciliation phase lands the gate red at the phase that moved the input.",
-      "category": "PATTERN",
-      "source_artifact": "specs/479_task_landing_target_requirement/plans/01_landing-target-requirement.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["index-entries", "line_count", "check-extension-docs", "coupled-generated-surface", "source-store", "context-index"]
-    }
-  ]
+  "metadata": {
+    "session_id": "sess_1795939032_afed7d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
+  }
 }

@@ -1,0 +1,27 @@
+{
+  "phase": 5,
+  "phase_name": "Redeploy and close",
+  "started_at": "2026-11-29T09:21:00Z",
+  "last_updated": "2026-11-29T09:40:00Z",
+  "objectives": [
+    {"id": 1, "description": "Confirm acceptance criteria against files as written (grep four kinds, escape hatch, landing target in report/return-meta, located obstruction, D3 ruling)", "status": "done", "files_touched": ["agent-system/extensions/core/context/formats/return-metadata-file.md"]},
+    {"id": 2, "description": "Run check-task-references.sh --quiet over touched corpus", "status": "done", "files_touched": []},
+    {"id": 3, "description": "Run check-record-versioning.sh --quiet per touched path vs. baselines", "status": "done", "files_touched": []},
+    {"id": 4, "description": "Redeploy under bounded-wait idiom", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Confirm check-deploy-freshness.sh exits 0", "status": "done", "files_touched": []},
+    {"id": 6, "description": "Run verify-touched.sh over every touched path", "status": "done", "files_touched": []},
+    {"id": 7, "description": "Record complete gate set deferred to orchestration close", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 7,
+  "approaches_tried": [],
+  "deviations": [
+    {
+      "task_id": "5.1",
+      "description": "Acceptance-criterion grep found a residual literal enumeration of the four admissible kinds in return-metadata-file.md's landing_target kind field-table row (added during Phase 3, before this standard's single-definition discipline was being checked mechanically)",
+      "type": "altered",
+      "reason": "Fixed in place during Phase 5 rather than reopening Phase 3's already-closed commit: replaced the inline enumeration with a bare pointer to task-creation-standard.md's Definition section. Re-verified clean (only task-creation-standard.md enumerates the four kinds), line_count and record-versioning baselines unaffected.",
+      "annotation": "*(deviation: altered — fixed a residual single-definition violation found by this phase's own acceptance grep, in return-metadata-file.md, which was touched in Phase 3)*"
+    }
+  ],
+  "handoff_count": 0
+}

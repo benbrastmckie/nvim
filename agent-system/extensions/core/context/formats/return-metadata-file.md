@@ -751,7 +751,7 @@ every other `status` value.
 | Field | Type | Description |
 |-------|------|-------------|
 | `resolved` | boolean | `true` when a landing target was named; `false` for a located obstruction. |
-| `kind` | string or `null` | One of the four admissible kinds `context/standards/task-creation-standard.md`'s Definition section names (a library module, a theorem-index-or-ledger-row, a document-or-manual-section, or a tracked probe under `specs/evidence/`), or `null` when `resolved` is `false`. |
+| `kind` | string or `null` | One of the four admissible kinds `context/standards/task-creation-standard.md`'s Definition section names, or `null` when `resolved` is `false`. |
 | `target` | string or `null` | The target's path or description, or `null` when `resolved` is `false`. |
 | `obstruction` | object or `null` | Required (non-`null`) when `resolved` is `false`; carries the located obstruction's content per that same standard's Located Obstruction subsection — what was sought, which candidate destinations were examined and why each was rejected, what would resolve the obstruction, and who or what would resolve it. `null` when `resolved` is `true`. |
 

@@ -510,7 +510,7 @@ says what it is discarding when neither the mark nor a landing target was ever r
 
 ---
 
-### Phase 5: Redeploy and close [NOT STARTED]
+### Phase 5: Redeploy and close [COMPLETED]
 
 **Goal**: The source-store edits reach the deployed tree, the repo's own lints are clean over
 everything this task touched, and the complete gate set is discharged once at the orchestration
@@ -518,27 +518,47 @@ close.
 
 **Tasks**:
 
-- [ ] Confirm every acceptance criterion against the files as written: the definition appears
+- [x] Confirm every acceptance criterion against the files as written: the definition appears
       once and nowhere else (grep the four admissible kinds across
       `agent-system/extensions/core/**`; only `task-creation-standard.md` may enumerate them);
       the refusal names a suggested target rather than opening a free-text box; the escape hatch
       and its archival behaviour are both recorded; report and return metadata both carry the
       landing target; the located-obstruction outcome is specified as complete; the D3 ruling is
-      present in writing.
-- [ ] Run the task-reference lint over the touched corpus:
+      present in writing. *(completed: a residual literal enumeration of the four kinds found in
+      `return-metadata-file.md`'s `kind` field-table row during this phase's own grep check —
+      fixed in place to a bare pointer; re-grepped clean, only `task-creation-standard.md`
+      enumerates the four kinds)*
+- [x] Run the task-reference lint over the touched corpus:
       `bash .claude/scripts/check-task-references.sh --quiet` (baseline at the starting commit:
       no findings, measured green via `verify-deploy.sh --skip-slow --only-gate 3,4`).
-- [ ] Run `bash .claude/scripts/check-record-versioning.sh --quiet <path>` once per touched path
-      and compare against the per-path baselines recorded in Phases 1-4.
-- [ ] Redeploy, under the bounded-wait idiom:
+      *(completed: 0 occurrences, repo-wide)*
+- [x] Run `bash .claude/scripts/check-record-versioning.sh --quiet <path>` once per touched path
+      and compare against the per-path baselines recorded in Phases 1-4. *(completed: all 12
+      touched paths at or below their recorded baseline, 0 BLOCKING throughout)*
+- [x] Redeploy, under the bounded-wait idiom:
       `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool `timeout`
-      parameter raised to 600000.
-- [ ] Confirm the deploy is not stale: `bash .claude/scripts/check-deploy-freshness.sh` exits 0.
-- [ ] Run the scoped touched-path check over every path this task touched:
-      `bash .claude/scripts/verify-touched.sh <all touched paths>`.
-- [ ] Record, in this phase's verification notes, that the complete gate set is **deferred to the
+      parameter raised to 600000. *(completed: deploy landed; the internal fast-gate pass
+      reported RESULT=landed_verify_red on gate 24 (`lint-dead-command-recommendations.sh`),
+      99 pre-existing findings across 30 files none of which this task touched -- git-blame
+      confirmed the one finding checked predates this task by months; recorded via
+      issue-record.sh and deferred to the orchestration close per the Batch Gate Deferral
+      directive)*
+- [x] Confirm the deploy is not stale: `bash .claude/scripts/check-deploy-freshness.sh` exits 0.
+      *(completed)*
+- [x] Run the scoped touched-path check over every path this task touched:
+      `bash .claude/scripts/verify-touched.sh <all touched paths>`. *(completed: 101 passed, 0
+      failed, across all 12 touched paths and 26 selected suites)*
+- [x] Record, in this phase's verification notes, that the complete gate set is **deferred to the
       orchestration close** (`context/contracts/batch-gate-stage.md`'s once-per-invocation batch
-      gate stage) rather than independently run here.
+      gate stage) rather than independently run here. *(completed: see note immediately below)*
+
+**Verification notes**: this dispatch ran under `orchestrator_mode: true` with a `## Batch Gate
+Deferral` directive in its own dispatch file naming this phase's `**Verification Tier**: full`
+declaration as the one to discharge against the scoped `verify-touched.sh` narrowing rather than
+an independent `verify-deploy.sh` full sweep. The complete gate set -- including gate 24's
+pre-existing, cross-repo-wide red state noted above -- is deferred to the once-per-invocation
+batch-level close at the end of this `/orchestrate` cycle, attributed back to this task by its
+own `modified_files`, never forgiven.
 
 **Timing**: 0.75 hours
 
