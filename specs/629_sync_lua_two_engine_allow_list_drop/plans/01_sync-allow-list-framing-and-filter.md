@@ -306,28 +306,28 @@ than proceeding.
 
 ---
 
-### Phase 3: Redeploy the mirror and close out [NOT STARTED]
+### Phase 3: Redeploy the mirror and close out [COMPLETED]
 
 **Goal**: The deployed `.claude/` copy of the suite prints the corrected prose, the deployed tree
 matches the source store, and the task's touched paths pass their scoped check with the complete
 gate set explicitly deferred to the orchestration close.
 
 **Tasks**:
-- [ ] Re-read `git status --short` and `git log --oneline -5`. If a foreign commit, a foreign
+- [x] Re-read `git status --short` and `git log --oneline -5`. If a foreign commit, a foreign
       uncommitted modification, or a running build this dispatch did not start is present, STOP
       and report rather than proceeding — sibling task 560's implement dispatch also claims
       `__WHOLE_TREE__` on this same working tree this cycle.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` (the sanctioned deploy process — the only
+- [x] Run `bash .claude/scripts/deploy-headless.sh` (the sanctioned deploy process — the only
       permitted writer of `.claude/**`; never a hand `cp` into the deployed tree).
-- [ ] Confirm the mirror converged:
+- [x] Confirm the mirror converged:
       `diff -q agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh .claude/scripts/tests/test-deploy-propagation.sh`
       reports the files identical.
-- [ ] Run the DEPLOYED copy, `bash .claude/scripts/tests/test-deploy-propagation.sh`, and confirm
+- [x] Run the DEPLOYED copy, `bash .claude/scripts/tests/test-deploy-propagation.sh`, and confirm
       it prints `11 passed, 0 failed` AND the corrected closing block.
-- [ ] Run the scoped touched-path check over this task's own paths and record the result.
-- [ ] Record in the handoff that the complete gate battery is deferred to the orchestration close
+- [x] Run the scoped touched-path check over this task's own paths and record the result.
+- [x] Record in the handoff that the complete gate battery is deferred to the orchestration close
       (Move 4) rather than invoked independently here.
-- [ ] Stage only this task's own files by explicit path — never a directory or glob add — and
+- [x] Stage only this task's own files by explicit path — never a directory or glob add — and
       review `git status --short` and `git diff --staged` before committing.
 
 **Timing**: 0.5 hours
@@ -357,19 +357,19 @@ gate set explicitly deferred to the orchestration close.
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh` -> 11 passed,
+- [x] `bash agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh` -> 11 passed,
       0 failed, exit 0, with Assertions A and B green (unchanged from the `97126623a` baseline).
-- [ ] No occurrence of `Expected-red`, `Expected RED`, `are RED`, or `diagnosis is wrong` survives
+- [x] No occurrence of `Expected-red`, `Expected RED`, `are RED`, or `diagnosis is wrong` survives
       anywhere in `test-deploy-propagation.sh`.
-- [ ] `nvim --headless -c "PlenaryBustedFile .../sync_spec.lua" -c qa` -> 6 successes, 0 failures,
+- [x] `nvim --headless -c "PlenaryBustedFile .../sync_spec.lua" -c qa` -> 6 successes, 0 failures,
       0 errors, with all five pre-existing cases still listed as `Success`.
-- [ ] Read-only live-manifest reproduction: the canary
+- [x] Read-only live-manifest reproduction: the canary
       `scripts/lib/phase-heading-patterns.sh` is present in `scan_all_artifacts("scripts")`'s
       result and the surviving count exceeds the recorded 116.
-- [ ] `bash .claude/scripts/tests/run-all.sh --only test-consumer-freshness.sh,test-deploy-freshness.sh,test-deploy-orphans.sh,test-deploy-propagation.sh,test-run-all-shared-fixture.sh`
+- [x] `bash .claude/scripts/tests/run-all.sh --only test-consumer-freshness.sh,test-deploy-freshness.sh,test-deploy-orphans.sh,test-deploy-propagation.sh,test-run-all-shared-fixture.sh`
       exits 0.
-- [ ] Deployed and source-store copies of the suite are byte-identical after Phase 3's redeploy.
-- [ ] No new task number or plan-phase number appears in any file outside `specs/**`.
+- [x] Deployed and source-store copies of the suite are byte-identical after Phase 3's redeploy.
+- [x] No new task number or plan-phase number appears in any file outside `specs/**`.
 
 ## Artifacts & Outputs
 
