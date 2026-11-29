@@ -1,39 +1,30 @@
 {
-  "status": "researched",
-  "dispatch_seq": 7,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/581_shared_askuserquestion_option_renderer/reports/01_shared-option-renderer-research.md",
-      "summary": "Confirms the threshold-model precondition (task 580) is complete, re-verifies all five render-format defects, settles severity/location/truncation/description canonical shapes, recommends a jq-module helper plus a documented-convention/lint pairing for the three markdown-only sites, and shows both dispatch non-goals (tasks 492 and 484) are already completed and non-blocking."
+      "type": "plan",
+      "path": "specs/581_shared_askuserquestion_option_renderer/plans/01_shared-option-renderer.md",
+      "summary": "Seven-phase plan building one option-render.jq module plus an appended interactive-selection.md convention section and a new verify-deploy gate-32 drift lint, then adopting the helper at tier-selection.sh (both tiers, Python retired), skill-fix-it Step 7, meta-interview Stage 3.5.6, and skill-spawn (plus a new proposal-review selection step)."
     }
   ],
-  "next_steps": "Run /orchestrate 581 to create implementation plan",
+  "next_steps": "Run /orchestrate 581 to execute the plan",
   "metadata": {
     "session_id": "sess_1795944774_c76c93_581",
-    "agent_type": "general-research-agent",
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 7,
+    "estimated_hours": 9.5,
+    "dependency_waves": [[1], [2, 3], [4, 5], [6], [7]]
   },
   "memory_candidates": [
     {
-      "content": "The installed jq (1.8.2 in this environment) supports import/include/-L module loading for a locally-authored .jq file (verified: `jq -n -L <dir> 'import \"name\" as alias; ... alias::fn'` and the `include` form both work). This repository's existing shared-logic precedent (common.sh, task-classification-lib.sh, etc.) is exclusively sourced bash function libraries -- no prior .jq module exists -- so a jq module is a viable but previously-undocumented pattern for sharing jq-filter logic across multiple bash+jq scripts without reimplementing it in each script's own inline jq pipeline.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/581_shared_askuserquestion_option_renderer/reports/01_shared-option-renderer-research.md",
+      "content": "validate-artifact.sh's Tier Justification measurement check is measured against the CURRENT corpus, not the plan's own end state. A plan phase whose Tier Justification names a test suite that an EARLIER phase of the same plan creates (and maps via scripts/tests/suite-selection-map.data) is flagged as a fabricated suite claim, because suite_selection_select still returns __FULL_SWEEP__ for that path at plan-authoring time. The repair is to phrase the justification against the measurement as it stands now -- name verify-touched.sh plus whatever gate subset actually covers the file class today (e.g. --only-gate 22 for a shell script), and state the sentinel honestly -- rather than forward-referencing a mapping the plan has not yet created.",
+      "category": "PATTERN",
+      "source_artifact": "specs/581_shared_askuserquestion_option_renderer/plans/01_shared-option-renderer.md",
       "confidence": 0.85,
-      "suggested_keywords": ["jq", "module", "import", "include", "-L", "shared-library"]
-    },
-    {
-      "content": "A dispatch's non-goal naming an 'open record' as the reason to defer/sequence a change should be re-derived against live specs/state.json before trusting it, even when the dispatch text is only 2-3 weeks old: two non-goals in this task's dispatch both referenced records that had since completed (one, task 492, had already landed on the exact files in question, resolving the overlap; the other, task 484, turned out on inspection to never have touched the file the dispatch claimed it edited at all -- a same-wording-different-concept confusion between two unrelated uses of the term 'scope excursion' in this codebase). Task-number cross-references in prose are also vulnerable to vault-operation renumbering, so a stale reference may not even resolve to the same task going forward.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/581_shared_askuserquestion_option_renderer/reports/01_shared-option-renderer-research.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["dispatch-premise", "non-goal", "re-derivation", "scope-excursion", "stale-reference"]
+      "suggested_keywords": ["tier-justification", "suite-selection", "validate-artifact", "plan-authoring", "full-sweep-sentinel", "forward-reference"]
     }
   ],
-  "landing_target": {
-    "resolved": true,
-    "kind": "source-store-paths",
-    "target": "agent-system/extensions/core/scripts/lib/ (new option-render.jq), agent-system/extensions/core/context/standards/interactive-selection.md (appended convention section), agent-system/extensions/core/scripts/tier-selection.sh, agent-system/extensions/core/skills/skill-fix-it/SKILL.md, agent-system/extensions/core/context/workflows/meta-interview.md, agent-system/extensions/core/skills/skill-spawn/SKILL.md",
-    "obstruction": null
-  }
+  "dispatch_seq": 8
 }

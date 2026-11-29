@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Authored a seven-phase implementation plan for the shared AskUserQuestion option renderer. The plan builds both halves of the helper the dispatch asked for -- a real jq module (scripts/lib/option-render.jq) as the executable source of truth for the two code call sites, and an appended '## Option Rendering Helper' section in context/standards/interactive-selection.md as the textual source of truth the three agent-read markdown sites cite -- paired with a new scripts/lint/lint-option-rendering.sh wired as verify-deploy gate 32 so the convention cannot drift again. Adoption phases cover tier-selection.sh (tier-1 jq repoint, tier-2 and tier-3 Python heredocs converted to jq, single-group 'From:' clause dropped), skill-fix-it Step 7's two 50-char branches, meta-interview's two 'Item N' placeholders, and skill-spawn (topic-picker drift repair plus a new multiSelect proposal-review stage with an explicit declined-index pruning contract). Every dispatch-flagged claim was re-derived against live source-store state and gates 3/4/22 were measured green at starting commit dc325031d, so absolute phase criteria are used throughout.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/581_shared_askuserquestion_option_renderer/plans/01_shared-option-renderer.md",
+      "summary": "Seven-phase plan: jq module + convention section + gate-32 drift lint, adopted at all five named selection sites, with a new skill-spawn proposal-review step."
+    }
+  ],
+  "dispatch_seq": 8
+}

@@ -43,7 +43,7 @@ next_project_number: 745
 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 575 [NOT STARTED] — Stop the cross-phase ceiling check reading a stop-word as a...
 579 [NOT STARTED] — Record the selector's full-path-set aggregation rule in the...
-581 [RESEARCHED] — Extract one shared AskUserQuestion option renderer and adopt...
+581 [PLANNED] — Extract one shared AskUserQuestion option renderer and adopt...
   └─ 725 [NOT STARTED] — Offer reviewers when /slice opens a request
     └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
@@ -4508,11 +4508,12 @@ this record, or narrow it to the one piece still outstanding -- rather than runn
 ---
 
 ### 581. Extract one shared AskUserQuestion option renderer and adopt it across all four selection surfaces
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 580, Task 438, Task 479, Task 492
 - **Research**: [581_shared_askuserquestion_option_renderer/reports/01_shared-option-renderer-research.md]
+- **Plan**: [581_shared_askuserquestion_option_renderer/plans/01_shared-option-renderer.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json with `jq -r '.extensions.core.source_dir' .claude-extensions.json` (it lives PER-EXTENSION, not as a top-level key) and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
 

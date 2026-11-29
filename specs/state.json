@@ -16281,18 +16281,30 @@
     {
       "project_number": 581,
       "project_name": "shared_askuserquestion_option_renderer",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "topic": "core-agent-system",
       "priority": "high",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json with `jq -r '.extensions.core.source_dir' .claude-extensions.json` (it lives PER-EXTENSION, not as a top-level key) and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.\n\n=== THE DEFECT: FOUR INCOMPATIBLE RENDERINGS OF ONE DECISION, NO SHARED HELPER ===\n\nMEASURED in the source store. The same operator decision -- \"pick which of these items become\ntasks\" -- is rendered four different ways, with no shared code or convention:\n\n  1. scripts/tier-selection.sh, tier-1 jq builder (around lines 130-156): label is\n     `\"[Group] \" + label + \" (N issues)\"`; description concatenates a severity comma-list\n     (\"Critical: 2, High: 1\") with a pipe-joined, ellipsis-truncated file dump\n     (\" | Files: a.lua, b.lua, c.lua...\"). The magnitude already stated in the label is\n     re-expressed in the description, so both fields compete to say the same thing. The\n     document's own guidance (\"Avoid redundancy with label\", standards/interactive-selection.md)\n     is violated by its own reference implementation.\n\n  2. scripts/tier-selection.sh, tier-3 Python builder (around line 260):\n     `label = description[:60] + (\"...\" if len(description) > 60 else \"\")` -- a hard character\n     slice with NO word-boundary check, so labels routinely break mid-word.\n\n  3. scripts/tier-selection.sh, tier-3 description (around lines 266-271):\n     `f\"{severity} | {loc} | From: {group_label}\"` -- a lowercase severity, a pipe-delimited\n     file:line, and the group label repeated on EVERY option even though the tier-1 selection\n     that produced the list already established it. A constant consumes width that the\n     per-item distinguishing detail then loses to truncation.\n\n  4. skills/skill-fix-it/SKILL.md, Step 7 (around lines 164-169): label is\n     `\"{content truncated to 50 chars}\"` -- a DIFFERENT truncation width than tier-3's 60 for the\n     same conceptual preview -- and description is a bare `\"{file}:{line}\"` carrying no severity\n     or tag-type at all.\n\n  5. context/workflows/meta-interview.md (around lines 443-444): custom-grouping option\n     descriptions are the literal placeholders `\"Item 1\"`, `\"Item 2\"` -- zero information beyond\n     a position index -- while the label duplicates the task title verbatim.\n\nNet effect: severity is present, lowercase, or absent depending on which command is running;\nlocations appear bare, pipe-wrapped, or not at all; and the same item previews at two widths.\nNothing transfers between flows, so the operator relearns the format at each surface.\n\nASYMMETRIC INTERACTIVITY, the same class of defect by omission: skills/skill-spawn/SKILL.md\n(around lines 404-419) writes every new_tasks[] entry straight to state via state-write.sh. The\nonly AskUserQuestion in the whole spawn flow is topic assignment (around lines 70-73). Of the\nthree task-proposal surfaces, one presents no list at all, so spawned follow-ups cannot be\nreviewed or declined before they land.\n\n=== PRECONDITION: SEQUENCED BEHIND THE THRESHOLD-MODEL RECORD ===\n\nDo NOT begin before the interactive-selection threshold-model record lands. AskUserQuestion\naccepts a maximum of 4 options per question, and the standard currently prescribes brackets up\nto 100; the helper specified here must be written against the CORRECTED model (batching or\nnarrowing, whichever that record settles) and against its ruling on whether per-item detail\nbelongs in `description` or in the tool's `preview` field. Building the helper first would\nhard-code the same wrong assumption into one more place, this time a shared one.\n\n=== REQUIRED OUTCOMES ===\n\n1. ONE option-rendering helper, in a single location, used by every consumer below. Research/plan\n   owns the form -- a shell/jq library under scripts/lib/, a documented convention in\n   standards/interactive-selection.md that each site follows, or both -- and must justify the\n   choice against how the consumers differ (two are shell scripts, three are skill/workflow\n   markdown that an agent renders). A convention that cannot be mechanically enforced should be\n   paired with a lint, or rejected in favor of code.\n\n2. The helper defines, once: one severity vocabulary with consistent casing; one location format;\n   word-boundary truncation at ONE width; a short imperative label; and a single-clause\n   description that does not restate the label.\n\n3. Adopt it at every site: scripts/tier-selection.sh (tier-1 and tier-3),\n   skills/skill-fix-it/SKILL.md (Step 7), context/workflows/meta-interview.md (replacing the\n   \"Item N\" placeholders with real content), and skills/skill-spawn/SKILL.md.\n\n4. Give skill-spawn a selection step, so all three task-proposal surfaces share one review\n   affordance. Decide whether spawn's proposals route through the same tiered flow or a simpler\n   confirm, and state why.\n\n5. Drop the per-option repetition of the group label; state the group once in the question text.\n\n=== NON-GOALS ===\n\n- The option-count ceiling and the >4 batching/narrowing strategy: owned by the predecessor\n  record. This record consumes that model, it does not re-decide it.\n- The backlog-audit prompt's firing condition and its fold-into-existing remediation: owned by\n  the open corroboration-gated-backlog-prompt record, whose declared file_scope ALREADY includes\n  commands/review.md, context/workflows/meta-interview.md, skills/skill-fix-it/SKILL.md and\n  skills/skill-spawn/SKILL.md. THE OVERLAP WITH THIS RECORD IS REAL on four paths. That record\n  changes WHEN the audit prompt fires and WHAT ACTIONS it offers; this one changes HOW each\n  option is rendered. Serialize the two rather than running them concurrently, and add the\n  dependency edge in whichever direction research settles.\n- Collapsing per-path scope-excursion issue rows (which also edits scripts/issue-grouping.sh,\n  the upstream producer of the fields tier-selection.sh consumes): owned by its own open record.\n  Confirm whether its record-shape change alters the fields this helper reads before editing\n  tier-selection.sh's consumption of them.\n\n=== VERIFICATION ===\n\n- A repo-wide grep finds no second definition of severity rendering, location formatting, or\n  label truncation outside the helper.\n- No label is produced by a bare character slice.\n- Every AskUserQuestion-bearing selection site named above resolves its options through the\n  helper, demonstrated by inspection at each site.",
       "title": "Extract one shared AskUserQuestion option renderer and adopt it across all four selection surfaces",
       "file_scope": [
-        "agent-system/extensions/core/scripts/tier-selection.sh",
-        "agent-system/extensions/core/skills/skill-fix-it/SKILL.md",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/standards/interactive-selection.md",
         "agent-system/extensions/core/context/workflows/meta-interview.md",
-        "agent-system/extensions/core/skills/skill-spawn/SKILL.md",
-        "agent-system/extensions/core/context/standards/interactive-selection.md"
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/gate-registry.data",
+        "agent-system/extensions/core/scripts/lib/option-render-patterns.sh",
+        "agent-system/extensions/core/scripts/lib/option-render.jq",
+        "agent-system/extensions/core/scripts/lint/lint-option-rendering.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
+        "agent-system/extensions/core/scripts/tests/test-lint-option-rendering.sh",
+        "agent-system/extensions/core/scripts/tests/test-option-render.sh",
+        "agent-system/extensions/core/scripts/tier-selection.sh",
+        "agent-system/extensions/core/scripts/verify-deploy.sh",
+        "agent-system/extensions/core/skills/skill-fix-it/SKILL.md",
+        "agent-system/extensions/core/skills/skill-spawn/SKILL.md"
       ],
       "dependencies": [
         580,
@@ -16433,13 +16445,18 @@
         },
         "degradations_count": 41
       },
-      "last_updated": "2026-11-29T12:34:41Z",
+      "last_updated": "2026-11-29T12:45:39Z",
       "session_id": "sess_1795944774_c76c93",
       "artifacts": [
         {
           "path": "specs/581_shared_askuserquestion_option_renderer/reports/01_shared-option-renderer-research.md",
           "type": "report",
           "summary": "Confirms the threshold-model precondition (task 580) is complete, re-verifies all five render-format defects, settles severity/location/truncation/description canonical shapes, recommends a jq-module helper plus a documented-convention/lint pairing for the three markdown-only sites, and shows both dispatch non-goals (tasks 492 and 484) are already completed and non-blocking."
+        },
+        {
+          "path": "specs/581_shared_askuserquestion_option_renderer/plans/01_shared-option-renderer.md",
+          "type": "plan",
+          "summary": "Seven-phase plan: jq module + convention section + gate-32 drift lint, adopted at all five named selection sites, with a new skill-spawn proposal-review step."
         }
       ],
       "next_artifact_number": 2
