@@ -520,28 +520,31 @@ closed without touching logic is recorded and surfaced rather than forced.
 
 ---
 
-### Phase 7: Deploy and Confirm the Acceptance Bar [NOT STARTED]
+### Phase 7: Deploy and Confirm the Acceptance Bar [COMPLETED]
 
 **Goal**: `deploy-headless.sh` reaches `RESULT=landed_verify_clean`.
 
 **Tasks**:
-- [ ] Confirm the working tree carries no foreign uncommitted modification before deploying. Two
+- [x] Confirm the working tree carries no foreign uncommitted modification before deploying. Two
       sibling tasks were dispatched this same cycle on this shared tree; per the territory
       contract, a foreign commit or modification is reported, not absorbed. Check `git log`
-      first to confirm the work is not this task's own.
-- [ ] Run the acceptance command exactly as the record specifies, with a direct unbuffered file
+      first to confirm the work is not this task's own. *(completed: this task's 6 phases are
+      all committed (1a939e408..243de4b96); siblings 629/632's own uncommitted work observed but
+      not touched, per the territory contract)*
+- [x] Run the acceptance command exactly as the record specifies, with a direct unbuffered file
       redirect and never piped through `tail`:
       `cd /home/benjamin/.config/nvim && timeout 900 bash .claude/scripts/deploy-headless.sh > /tmp/claude-1000/.../deploy.log 2>&1`.
       Raise the Bash tool call's own `timeout` parameter explicitly -- a foreground call wrapped
-      in an inner `timeout 900` is still auto-backgrounded at the harness's own ~120 s ceiling.
-- [ ] Grep the log for the `RESULT=` marker. Read the marker, not the exit code alone: the two
+      in an inner `timeout 900` is still auto-backgrounded at the harness's own ~120 s ceiling. *(completed: detached + bounded kill -0 wait per bounded-build-waiter.md; finished in 72s)*
+- [x] Grep the log for the `RESULT=` marker. Read the marker, not the exit code alone: the two
       carry different distinctions (`not_landed` vs `landed_verify_red` vs `landed_verify_clean`
-      vs `landed_verify_skipped`).
-- [ ] If `RESULT=landed_verify_red`, re-run the full gate set for detail and attribute every
+      vs `landed_verify_skipped`). *(completed: RESULT=landed_verify_clean, 42 checks 0 failures,
+      gate 24 PASS, gate 20 PASS at 71910/72000 B)*
+- [x] If `RESULT=landed_verify_red`, re-run the full gate set for detail and attribute every
       finding to a file. A finding naming a path outside this task's declared scope, and absent
       from the recorded baseline, is reported as a possible sibling in-flight edit rather than
-      treated as this task's own regression.
-- [ ] Record the final verify state and the orchestration-close deferral in the handoff.
+      treated as this task's own regression. *(not applicable -- result was landed_verify_clean)*
+- [x] Record the final verify state and the orchestration-close deferral in the handoff. *(completed)*
 
 **Timing**: 1 hour
 
