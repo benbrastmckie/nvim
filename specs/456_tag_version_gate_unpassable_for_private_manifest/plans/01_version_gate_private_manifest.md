@@ -1,7 +1,7 @@
 # Implementation Plan: Task #456
 
 - **Task**: 456 - /tag's version-consistency gate is unpassable when a manifest version intentionally does not track release tags
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/456_tag_version_gate_unpassable_for_private_manifest/reports/01_version_gate_private_manifest.md

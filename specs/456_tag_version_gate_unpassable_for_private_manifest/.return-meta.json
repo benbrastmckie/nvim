@@ -23,21 +23,38 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/456_tag_version_gate_unpassable_for_private_manifest/summaries/01_version_gate_private_manifest-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["harness", "skill-embedded-bash", "verification", "mktemp-fixture", "deployed-code-spot-check"]
+      "suggested_keywords": [
+        "harness",
+        "skill-embedded-bash",
+        "verification",
+        "mktemp-fixture",
+        "deployed-code-spot-check"
+      ]
     },
     {
       "content": "A verification criterion phrased as a flat textual grep (e.g. `grep -c '\\$0'` over a whole markdown file) cannot distinguish code from a comment or prose. When writing an inline comment that explains WHY a hazardous token must be avoided, the comment itself must not reproduce the literal token, or it will trip the very check it documents. Describe the hazard by naming what the token IS (e.g. \"awk's own whole-record variable\") rather than typing the token.",
       "category": "INSIGHT",
       "source_artifact": "specs/456_tag_version_gate_unpassable_for_private_manifest/summaries/01_version_gate_private_manifest-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["self-referential-check", "grep-literal-sweep", "hazard-documentation", "verification-criterion"]
+      "suggested_keywords": [
+        "self-referential-check",
+        "grep-literal-sweep",
+        "hazard-documentation",
+        "verification-criterion"
+      ]
     },
     {
       "content": "verify-touched.sh's OWED-NOT-PAID fallback (triggered when a touched path, e.g. a brand-new script, has no suite mapping) runs a broad free-cost-class battery that can surface failures in suites wholly unrelated to the phase's own edits. Before treating such a failure as a regression, check `git diff <starting_commit> -- <failing suite's subject files>` for zero changes, and reproduce the failure by running the failing suite standalone/in isolation -- if both confirm independence, it is a pre-existing defect to record and defer, not a blocker for this phase.",
       "category": "PATTERN",
       "source_artifact": "specs/456_tag_version_gate_unpassable_for_private_manifest/summaries/01_version_gate_private_manifest-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["verify-touched", "OWED-fallback", "pre-existing-failure", "reasoned-exclusion", "regression-triage"]
+      "suggested_keywords": [
+        "verify-touched",
+        "OWED-fallback",
+        "pre-existing-failure",
+        "reasoned-exclusion",
+        "regression-triage"
+      ]
     }
   ],
   "sapience_notes": [
@@ -94,7 +111,11 @@
     "session_id": "sess_1795991349_8bc7f2",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   },

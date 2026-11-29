@@ -13,7 +13,7 @@ next_project_number: 746
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,631,640,663,664,671,679,686,689,706,717,718,727,730,739,740,741,745 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,631,640,663,664,671,679,686,689,706,717,718,727,730,739,740,741,745 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,609,665,674,719,728,731,742,743 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,570,577,586,593,664,718,730,739,740,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,595,720,729 | 439,472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,577,595,720 | core-agent-system, neovim, orchestrator, ... |
@@ -33,7 +33,6 @@ next_project_number: 746
   └─ 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
     └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
   └─ 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
-456 [IMPLEMENTING] — Exempt private npm/Cargo manifests from /tag's version gate
 475 [NOT STARTED] — Close the audit-evidence gate internal --argjson hole: a...
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
@@ -353,6 +352,36 @@ agents/roadmap-agent.md's "Deciding Batches" section, context/formats/roadmap-en
 (the batch entry shape, should a closure or readiness field be introduced),
 lint/lint-roadmap-batch-proposals.sh (its disposition under Decision 3 above, now at 487
 findings), and scripts/orchestrate-batch-admit.sh (the transitive-edge question).
+
+=== A FOURTH CAUSE, MEASURED THE SAME DAY: ORDER AND PLACEMENT, NOT ONLY COMPOSITION ===
+
+After the batches above were re-authored to be dependency-closed, the regenerated
+specs/ROADMAP.md STILL led the reader to the refused command: the first `/orchestrate` line in
+the file, at line 92, was `/orchestrate 125`, while the two runnable invocations appeared at
+lines 108 and 137. Two independent reasons, both separate from the three causes above:
+
+(4a) `roadmap_milestones` array position is milestone order, and nothing ties that order to the
+dependency graph. C1 sat at position 4 and O1 at position 7, even though O1's close-out (154) is
+a predecessor of 125, 134, 136, 46, 80, 81 and 33, and transitively of the whole refactor chain.
+A reader following the file top-down therefore met the one structurally-unrunnable command
+first. Decide whether milestone order should be constrained by, or merely checked against, the
+dependency graph -- a milestone every other open milestone waits behind should not render below
+them.
+
+(4b) `roadmap_context` renders in the file's LAST section, after every milestone's batch blocks.
+The cross-milestone dispatch order recorded there -- the only place the real run order can live,
+given the one-milestone-per-batch schema -- is thus the last thing a reader reaches, below every
+per-milestone `/orchestrate` line it is meant to override. Decision (b) above must therefore
+settle PLACEMENT as well as existence: an ordered dispatch queue rendered after the thing it
+corrects is not a fix. The generated intro (goals, status table, one link) is the candidate
+site.
+
+Evidence that the prose-only remedy is insufficient: roadmap-agent was asked to make the
+non-dispatchable batches say so, and did -- C1 batch 2's description became "No command until
+154 lands" and its member annotation opens "not dispatchable" -- and `/orchestrate 125` was still
+emitted verbatim directly beneath both, because the renderer's emission is unconditional and the
+agent's write contract forbids it touching scripts. The authoring half cannot repair this
+without the renderer change.
 
 ---
 
@@ -6925,7 +6954,7 @@ specs/reviews/review-2026-11-02.md in ~/Projects/BimodalLogic, High Priority Iss
 ---
 
 ### 456. Exempt private npm/Cargo manifests from /tag's version gate
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
