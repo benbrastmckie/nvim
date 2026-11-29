@@ -1,0 +1,34 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/580_interactive_selection_option_ceiling/reports/01_interactive-selection-ceiling.md",
+      "summary": "Measures the real ask_user_question tool schema (4-option/4-question hard caps, per-question multiSelect, single-select-only preview, 12-char header cap) against interactive-selection.md's claims, confirms concrete option-ceiling defects in tier-selection.sh and skill-fix-it, and settles a triage-gate-plus-packing hybrid model for the >4-item strategy."
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1795928662_d17c34_580",
+    "agent_type": "general-research-agent",
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 8
+  },
+  "memory_candidates": [
+    {
+      "content": "The Claude Code ask_user_question tool's real JSON schema (confirmed via the installed @anthropic-ai/claude-code package's sdk-tools.d.ts plus the compiled CLI bundle's embedded Zod validators) caps not only options-per-question at 2-4, but also questions-per-call at 1-4, with each question carrying its own independent multiSelect flag. A single tool call can therefore legitimately present up to 16 items (4 questions x 4 options each) answered by the user in one round, not 4 -- a capability no consumer in this codebase currently exploits. The vendor's own validator docstring frames the remedy for exceeding the per-question option cap as 'group or split if you have more', i.e. narrow/bucket first OR batch across successive calls -- these are complementary tool-endorsed strategies, not mutually exclusive alternatives.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/580_interactive_selection_option_ceiling/reports/01_interactive-selection-ceiling.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["AskUserQuestion", "ask_user_question", "tool-schema", "option-ceiling", "multiSelect", "preview-field"]
+    },
+    {
+      "content": "To measure a Claude Code built-in tool's real JSON schema (option/field limits, optional fields like preview, per-item constraints) rather than relying on secondary documentation or memory, locate the installed @anthropic-ai/claude-code package (e.g. under an npx cache path) and read its sdk-tools.d.ts type declarations for the *Input/*Output interfaces; for prose tool-description text and runtime validator logic not present in the .d.ts, run `strings` against the compiled CLI binary in the sibling @anthropic-ai/claude-code-linux-x64 (or platform-equivalent) package and grep for distinctive phrases from the field's JSDoc comment.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/580_interactive_selection_option_ceiling/reports/01_interactive-selection-ceiling.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["sdk-tools.d.ts", "tool-schema-measurement", "strings", "claude-code-package", "schema-verification"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 580 to create implementation plan"
+}
