@@ -1,0 +1,22 @@
+{
+  "phase": 1,
+  "phase_name": "Document the Single-Pick Selection Shape",
+  "started_at": "2026-11-29T14:13:51Z",
+  "last_updated": "2026-11-29T14:20:00Z",
+  "objectives": [
+    {"id": 1, "description": "Add new subsection under Threshold Guidelines", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/interactive-selection.md"]},
+    {"id": 2, "description": "State why the >4 verdict does not apply", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/interactive-selection.md"]},
+    {"id": 3, "description": "Define the shape (3 ranked + 1 decline)", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/interactive-selection.md"]},
+    {"id": 4, "description": "State free entry is not authored", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/interactive-selection.md"]},
+    {"id": 5, "description": "State overflow reported as text, not option", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/interactive-selection.md"]},
+    {"id": 6, "description": "Define ranking rule (corroboration, recency tiebreak)", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/interactive-selection.md"]},
+    {"id": 7, "description": "Define zero-candidate case", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/interactive-selection.md"]},
+    {"id": 8, "description": "State rendering follows Option Rendering Helper by citation", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/interactive-selection.md"]},
+    {"id": 9, "description": "Declare index-entries.json line_count moved (updated to 520)", "status": "done", "files_touched": ["agent-system/extensions/core/index-entries.json"]}
+  ],
+  "current_objective": 9,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [],
+  "notes": "Subsection added at 47 lines (473->520), slightly over the 30-45 estimate; plan explicitly permits this. Full verification (verify-touched.sh over both touched paths) deferred to end of phase per Tier Justification -- escalates to whole-battery sweep per plan note; will compare against baseline (test-issue-record.sh, test-stall-reprompt-wiring.sh)."
+}

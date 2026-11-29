@@ -301,6 +301,53 @@ else:
                 ask_packed_call(chunks, progress=f"{i+1} of {total_batches}")
 ```
 
+### Single-Pick From an Open-Ended Candidate Set
+
+`### The >4 Verdict` above is an **inclusion-selection** mechanism: it answers "which subset of
+N items." It does not apply when the question is "which ONE of N candidates" — its "Select all
+N items" arm is meaningless when exactly one item is ever chosen, and bending the triage gate to
+fit would produce a nonsensical option on every call. A consumer picking exactly one item from
+an open-ended, externally-sourced candidate set (more candidates may exist than any one call can
+show, and the set size is not known in advance) uses the shape below instead, stated once here
+rather than re-derived at each call site.
+
+**The shape.** One single-select question, filling the four-option ceiling exactly:
+
+- Up to 3 authored candidate options, ranked (see "Ranking rule" below).
+- Exactly 1 authored decline option (e.g. "Skip" / "None").
+
+No other option is authored for this question. With fewer than 3 candidates, the question
+carries only as many candidate options as exist, plus the one decline option — it is never
+padded to a fixed count.
+
+**Free entry is not authored.** `## AskUserQuestion Schema` already states the tool supplies its
+own "Other" option automatically and that an authored list MUST NOT add one. A requirement that
+free entry always be reachable is satisfied by the tool itself, not by a fifth authored option —
+authoring one would violate the schema. The question text names free entry as the route for a
+candidate not among the options shown (e.g. "not listed? type a login").
+
+**Overflow is stated, never selectable.** When the full candidate set is larger than the 3 shown,
+the omitted count is reported as text, not as an option — a "more..." option would consume one of
+the four slots while answering nothing. State it in the question or description text in the
+shape `"{shown} of {total} shown, most-corroborated first"` (e.g. "3 of 9 shown, most-corroborated
+first"). Print the whole candidate set in full before the question is asked, so the operator can
+see every candidate the four slots cannot show, even though only 3 are offered as options.
+
+**Ranking rule.** Rank by corroboration first: a candidate attested by more than one source
+outranks a candidate attested by only one. Recency is the tie-break among candidates with equal
+corroboration. This is the mechanical form of preferring an actually-active candidate over one
+that merely appears on a single, possibly stale, source.
+
+**Zero-candidate case.** When no source yields any candidate at all, the schema's own two-option
+minimum still applies, so the question carries exactly two authored options — a decline option
+and a "stop, attach by hand later" option — relying on the tool's own free entry for anyone who
+wants to type a value directly rather than decline or stop.
+
+**Rendering.** Every option in this shape follows `## Option Rendering Helper` by citation: the
+per-candidate source tag belongs in the `description` field, word-boundary truncation stays at
+that section's one named width, and no width or vocabulary literal is restated inline at the call
+site.
+
 ## Selection Patterns
 
 ### Confirmation Pattern

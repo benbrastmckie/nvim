@@ -49,7 +49,7 @@ next_project_number: 745
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
   └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-725 [PLANNED] — Offer reviewers when /slice opens a request
+725 [IMPLEMENTING] — Offer reviewers when /slice opens a request
   └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
@@ -915,7 +915,7 @@ VERIFICATION. State the acceptance criterion against this repository's standing 
 ---
 
 ### 725. Offer reviewers when /slice opens a request
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 581, Task 711, Task 723, Task 724, Task 733

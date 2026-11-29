@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/725_slice_reviewer_selection/plans/01_slice-reviewer-selection.md",
-      "summary": "Six-phase plan for forge-sourced reviewer selection in /slice: a single-pick selection standard, a reviewer schema field, the STEP 6 question and STEP 7 attach, lint-corpus pinning, and redeploy."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 12,
   "metadata": {
-    "session_id": "sess_1795944774_c76c93_725",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 5,
-    "dependency_waves": [[1, 2], [3], [4], [5], [6]]
-  },
-  "memory_candidates": [
-    {
-      "content": "AskUserQuestion's own schema (context/standards/interactive-selection.md, '## AskUserQuestion Schema') states the tool supplies its own 'Other' option automatically and an authored option list MUST NOT add one. Any requirement phrased as 'always offer free entry as the last option' is therefore already satisfied by the tool, and authoring a free-entry option to meet it literally violates the schema. The four authored slots are spent entirely on real choices; free entry is named in the question text instead. This also means a pick-exactly-one question over an open-ended candidate set fits at most 3 ranked candidates plus one decline option.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/725_slice_reviewer_selection/plans/01_slice-reviewer-selection.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["AskUserQuestion", "free-entry", "option-ceiling", "single-select", "interactive-selection"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 725 to execute the plan",
-  "dispatch_seq": 11
+    "session_id": "sess_1795944774_c76c93",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

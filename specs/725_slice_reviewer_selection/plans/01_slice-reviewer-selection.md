@@ -1,7 +1,7 @@
 # Implementation Plan: Reviewer Selection for /slice
 
 - **Task**: 725 - Reviewer selection sourced from the forge, recorded in the series document
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/725_slice_reviewer_selection/reports/01_slice-reviewer-selection.md
@@ -169,34 +169,39 @@ escalates to a whole-battery sweep, use baseline-relative criteria against the t
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Document the Single-Pick Selection Shape [NOT STARTED]
+### Phase 1: Document the Single-Pick Selection Shape [COMPLETED]
 
 **Goal**: `context/standards/interactive-selection.md` defines, once, how a pick-exactly-one
 question over an open-ended externally-sourced candidate set is shaped within the real four-option
 ceiling, so the reviewer question in Phase 3 cites it instead of inventing a shape inline.
 
 **Tasks**:
-- [ ] Add `### Single-Pick From an Open-Ended Candidate Set` under `## Threshold Guidelines`,
-      placed after `### Threshold Implementation` and before `## Selection Patterns`.
-- [ ] State why the `### The >4 Verdict` triage gate does not apply: it is an inclusion-selection
+- [x] Add `### Single-Pick From an Open-Ended Candidate Set` under `## Threshold Guidelines`,
+      placed after `### Threshold Implementation` and before `## Selection Patterns`. *(completed)*
+- [x] State why the `### The >4 Verdict` triage gate does not apply: it is an inclusion-selection
       mechanism, and its "Select all N items" arm is meaningless when exactly one item is chosen.
-- [ ] Define the shape: ONE single-select question; at most 3 authored candidate options, ranked;
+      *(completed)*
+- [x] Define the shape: ONE single-select question; at most 3 authored candidate options, ranked;
       plus exactly one authored decline option — filling the four-option ceiling exactly.
-- [ ] State that free entry is NOT authored, cross-referencing `## AskUserQuestion Schema`'s
+      *(completed)*
+- [x] State that free entry is NOT authored, cross-referencing `## AskUserQuestion Schema`'s
       existing rule that the tool supplies its own "Other" option and an authored list must not add
       one; the question text names free entry as the route for a candidate not listed.
-- [ ] State that overflow is reported as a count in the question or description text, never as a
-      selectable option, and give the count's wording shape.
-- [ ] Define the ranking rule: most-corroborated first (attested by more than one source outranks
-      a single-source candidate), recency as tie-break.
-- [ ] Define the zero-candidate case: with no candidate at all, the question still needs the
+      *(completed)*
+- [x] State that overflow is reported as a count in the question or description text, never as a
+      selectable option, and give the count's wording shape. *(completed)*
+- [x] Define the ranking rule: most-corroborated first (attested by more than one source outranks
+      a single-source candidate), recency as tie-break. *(completed)*
+- [x] Define the zero-candidate case: with no candidate at all, the question still needs the
       schema's two-option minimum, so it carries exactly two authored options (decline, and stop
       for a by-hand attach) and relies on the tool's own free entry for a typed value.
-- [ ] State that rendering follows `## Option Rendering Helper` by citation — a short source tag in
+      *(completed)*
+- [x] State that rendering follows `## Option Rendering Helper` by citation — a short source tag in
       each description, word-boundary truncation at that section's named width — and restate no
-      width or vocabulary literal inline.
-- [ ] Declare `index-entries.json`'s coupled `line_count` for this file as moved by this edit; its
-      regeneration is scheduled in Phase 6.
+      width or vocabulary literal inline. *(completed)*
+- [x] Declare `index-entries.json`'s coupled `line_count` for this file as moved by this edit; its
+      regeneration is scheduled in Phase 6. *(completed: updated 473 -> 520 directly since the
+      new subsection's size was already known)*
 
 **Timing**: 45 minutes
 
