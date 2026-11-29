@@ -187,6 +187,13 @@ Ensure any declared package version agrees with the computed tag before proceedi
 runs for every invocation path — default, `--force`, and `--dry-run` alike — because it sits
 strictly before Step 5's `--dry-run` `exit 0`:
 
+A project-root `.tagversionignore` file (one repo-root-relative manifest path per line, `#`
+comments and blank lines ignored — the same shape as the `.syncprotect` precedent) lists a
+manifest that intentionally does not track release tags. For example, a line reading
+`legacy/package.json` excludes exactly that manifest. This is for a manifest that deliberately
+diverges from the release-tag convention, not a way to mute a real version drift — a mismatch in
+any manifest NOT listed here still fails the gate.
+
 ```bash
 echo ""
 echo "=== Validating Version Consistency ==="
@@ -252,6 +259,26 @@ manifest_exclusion_reason() {
   local file="$1"
   local base
   base=$(basename "$file")
+
+  # .tagversionignore arm: checked before the per-basename arms below, since it can apply
+  # to any manifest type listed exactly, not only package.json/Cargo.toml. Missing file is a
+  # silent no-op -- a repo with no .tagversionignore behaves exactly as without this arm.
+  if [ -f "$repo_root/.tagversionignore" ]; then
+    local rel_path listed_line stripped
+    rel_path="${file#"$repo_root"/}"
+    while IFS= read -r listed_line; do
+      # Strip everything from the first # on, then trim leading/trailing whitespace.
+      stripped="${listed_line%%#*}"
+      stripped="${stripped#"${stripped%%[![:space:]]*}"}"
+      stripped="${stripped%"${stripped##*[![:space:]]}"}"
+      [ -z "$stripped" ] && continue
+      if [ "$stripped" = "$rel_path" ]; then
+        echo "listed in .tagversionignore"
+        return
+      fi
+    done < "$repo_root/.tagversionignore"
+  fi
+
   case "$base" in
     package.json)
       if [ "$(jq -r '.private // false' "$file" 2>/dev/null)" = "true" ]; then

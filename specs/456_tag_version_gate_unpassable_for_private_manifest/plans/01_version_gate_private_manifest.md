@@ -296,32 +296,34 @@ is confined to one inline bash block in one file and changes no symbol any other
 
 ---
 
-### Phase 3: `.tagversionignore` Per-Repo Opt-Out [NOT STARTED]
+### Phase 3: `.tagversionignore` Per-Repo Opt-Out [COMPLETED]
 
 **Goal**: Add a project-root `.tagversionignore` list, `.syncprotect`-shaped, as a third exclusion
 reason for a non-private manifest that intentionally does not track tags.
 
 **Tasks**:
-- [ ] Add a third arm to `manifest_exclusion_reason()`, checked before the per-basename arms: if
+- [x] Add a third arm to `manifest_exclusion_reason()`, checked before the per-basename arms: if
       `$repo_root/.tagversionignore` exists and the manifest's repo-root-relative path matches a
-      listed entry exactly, echo `listed in .tagversionignore`.
-- [ ] Write the reader inline in the same bash block: strip everything from the first `#` on,
+      listed entry exactly, echo `listed in .tagversionignore`. *(completed)*
+- [x] Write the reader inline in the same bash block: strip everything from the first `#` on,
       trim leading and trailing whitespace, skip blank lines, compare the remainder as an exact
       repo-root-relative path. No globbing, no prefix matching — exact paths only, matching
-      `.syncprotect`'s own one-relative-path-per-line convention.
-- [ ] Derive the manifest's repo-root-relative form from `$repo_root` (which Step 3.5 already
-      computes) rather than assuming the invocation's working directory.
-- [ ] Make the missing-file case a silent no-op: a repo with no `.tagversionignore` behaves
-      exactly as it does after Phase 2.
-- [ ] Document the file inline in Step 3.5's prose immediately above the bash block: location,
+      `.syncprotect`'s own one-relative-path-per-line convention. *(completed)*
+- [x] Derive the manifest's repo-root-relative form from `$repo_root` (which Step 3.5 already
+      computes) rather than assuming the invocation's working directory. *(completed)*
+- [x] Make the missing-file case a silent no-op: a repo with no `.tagversionignore` behaves
+      exactly as it does after Phase 2. *(completed: cases a-g, none of which have a
+      .tagversionignore file, all still pass unchanged)*
+- [x] Document the file inline in Step 3.5's prose immediately above the bash block: location,
       format, one worked line, and the explicit statement that it is for a manifest that
-      deliberately does not track release tags, not a way to mute a real drift.
-- [ ] Extend the harness with three cases: (h) a non-private published `package.json` with a
+      deliberately does not track release tags, not a way to mute a real drift. *(completed)*
+- [x] Extend the harness with three cases: (h) a non-private published `package.json` with a
       mismatched version PLUS a `.tagversionignore` listing it — expect excluded, disclosed as
       `listed in .tagversionignore`, gate passes; (i) the same manifest with a
       `.tagversionignore` that lists a DIFFERENT path — expect still gated, still exit 1; (j) a
       `.tagversionignore` containing only comments and blank lines — expect no exclusions and
-      behavior identical to Phase 2's baseline.
+      behavior identical to Phase 2's baseline. *(completed: 12/12 cases pass; added
+      run_manifest_case_multi() to seed a manifest plus a .tagversionignore in one fixture dir)*
 
 **Timing**: 1 hour
 

@@ -1,0 +1,18 @@
+{
+  "phase": 3,
+  "phase_name": "`.tagversionignore` Per-Repo Opt-Out",
+  "started_at": "2026-11-29T23:07:00Z",
+  "last_updated": "2026-11-29T23:14:00Z",
+  "objectives": [
+    {"id": 1, "description": "Add .tagversionignore third arm to manifest_exclusion_reason(), checked before per-basename arms", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-tag/SKILL.md"]},
+    {"id": 2, "description": "Write inline reader: strip comments, trim whitespace, skip blank lines, exact path match", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-tag/SKILL.md"]},
+    {"id": 3, "description": "Derive manifest's repo-root-relative form from $repo_root", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-tag/SKILL.md"]},
+    {"id": 4, "description": "Missing-file case is a silent no-op", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Document .tagversionignore inline in Step 3.5 prose above the bash block", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-tag/SKILL.md"]},
+    {"id": 6, "description": "Extend harness with cases (h), (i), (j)", "status": "done", "files_touched": ["specs/456_tag_version_gate_unpassable_for_private_manifest/records/version-gate-harness.sh"]}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

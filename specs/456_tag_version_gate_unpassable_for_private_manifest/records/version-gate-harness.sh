@@ -118,6 +118,22 @@ run_version_gate() {
     local file="$1"
     local base
     base=$(basename "$file")
+
+    if [ -f "$repo_root/.tagversionignore" ]; then
+      local rel_path listed_line stripped
+      rel_path="${file#"$repo_root"/}"
+      while IFS= read -r listed_line; do
+        stripped="${listed_line%%#*}"
+        stripped="${stripped#"${stripped%%[![:space:]]*}"}"
+        stripped="${stripped%"${stripped##*[![:space:]]}"}"
+        [ -z "$stripped" ] && continue
+        if [ "$stripped" = "$rel_path" ]; then
+          echo "listed in .tagversionignore"
+          return
+        fi
+      done < "$repo_root/.tagversionignore"
+    fi
+
     case "$base" in
       package.json)
         if [ "$(jq -r '.private // false' "$file" 2>/dev/null)" = "true" ]; then
@@ -398,6 +414,35 @@ version.workspace = true
 # --- Case (g): no manifest at all -> unchanged: informational ---
 run_manifest_case "g" "" "" 0 \
   --require "No declared package version found" \
+  --forbid "Excluded from the version-consistency check"
+
+# --- Case (h): non-private, mismatched package.json listed in .tagversionignore -> excluded, disclosed, passes ---
+run_manifest_case_multi "h" 0 \
+  --file "package.json" '{"name":"pkg-h","version":"0.1.0"}' \
+  --file ".tagversionignore" 'package.json
+' \
+  --require "Excluded from the version-consistency check" \
+  --require "listed in .tagversionignore" \
+  --forbid "Error: Declared package version does not match computed tag"
+
+# --- Case (i): same manifest, .tagversionignore lists a DIFFERENT path -> still gated ---
+run_manifest_case_multi "i" 1 \
+  --file "package.json" '{"name":"pkg-i","version":"0.1.0"}' \
+  --file ".tagversionignore" 'other/package.json
+' \
+  --require "Error: Declared package version does not match computed tag" \
+  --forbid "listed in .tagversionignore" \
+  --forbid "Excluded from the version-consistency check"
+
+# --- Case (j): .tagversionignore has only comments/blank lines -> no exclusions, Phase 2 baseline ---
+run_manifest_case_multi "j" 1 \
+  --file "package.json" '{"name":"pkg-j","version":"0.1.0"}' \
+  --file ".tagversionignore" '# just comments
+
+
+' \
+  --require "Error: Declared package version does not match computed tag" \
+  --forbid "listed in .tagversionignore" \
   --forbid "Excluded from the version-consistency check"
 
 echo ""
