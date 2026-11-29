@@ -156,6 +156,14 @@ No task types selected. No tasks created.
 
 If "TODO tasks" was selected AND there are TODO: tags:
 
+Render every option through `context/standards/interactive-selection.md`'s
+`## Option Rendering Helper` convention: the label is the tag content, word-boundary truncated
+at that section's named width (never a bare character slice); the description names the tag
+type alongside the item's `{file}:{line}` location, so a TODO item's description stays
+distinguishable from a QUESTION item's if the two lists are ever read side by side. (TODO:/
+QUESTION: tags carry no severity field, so the severity clause the convention's code call sites
+render does not apply here -- tag type is this surface's one distinguishing clause.)
+
 #### Standard Case (<=20 TODOs)
 
 ```json
@@ -165,8 +173,8 @@ If "TODO tasks" was selected AND there are TODO: tags:
   "multiSelect": true,
   "options": [
     {
-      "label": "{content truncated to 50 chars}",
-      "description": "{file}:{line}"
+      "label": "{content, word-boundary truncated per the Option Rendering Helper convention}",
+      "description": "TODO | {file}:{line}"
     },
     ...
   ]
@@ -188,8 +196,8 @@ Add a "Select all" option at the top:
       "description": "Create a task for every TODO tag"
     },
     {
-      "label": "{content truncated to 50 chars}",
-      "description": "{file}:{line}"
+      "label": "{content, word-boundary truncated per the Option Rendering Helper convention}",
+      "description": "TODO | {file}:{line}"
     },
     ...
   ]

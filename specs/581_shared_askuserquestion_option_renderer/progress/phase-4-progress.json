@@ -1,0 +1,23 @@
+{
+  "phase": 4,
+  "phase_name": "Adopt the convention at skill-fix-it and meta-interview",
+  "started_at": "2026-11-29T13:05:00Z",
+  "last_updated": "2026-11-29T13:08:00Z",
+  "objectives": [
+    {"id": 1, "description": "skill-fix-it Step 7 both branches updated", "status": "done", "files_touched": ["agent-system/extensions/core/skills/skill-fix-it/SKILL.md"]},
+    {"id": 2, "description": "meta-interview Stage 3.5.6 Item N placeholders replaced", "status": "done", "files_touched": ["agent-system/extensions/core/context/workflows/meta-interview.md"]},
+    {"id": 3, "description": "line_count reconciliation for meta-interview.md", "status": "done", "files_touched": ["agent-system/extensions/core/index-entries.json"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "4.1",
+      "description": "Add severity and tag-type to skill-fix-it Step 7's option descriptions",
+      "type": "altered",
+      "reason": "TODO:/QUESTION: tags carry no severity field in this skill's data model (unlike review-sourced items); only tag-type is available and was added. Noted inline in the SKILL.md edit itself.",
+      "annotation": "*(deviation: altered -- no severity field exists for fix-it tags; tag-type is the sole distinguishing clause added)*"
+    }
+  ]
+}

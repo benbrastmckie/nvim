@@ -408,34 +408,34 @@ Python implementation.
 
 ---
 
-### Phase 4: Adopt the convention at skill-fix-it and meta-interview [NOT STARTED]
+### Phase 4: Adopt the convention at skill-fix-it and meta-interview [COMPLETED]
 
 **Goal**: The two markdown proposal surfaces that already gate their lists render options by the
 one convention: fix-it at width 60 with severity and tag-type in the description, and
 meta-interview with real per-item content instead of a position index.
 
 **Tasks**:
-- [ ] Update `skills/skill-fix-it/SKILL.md` Step 7's **Standard Case** option template: replace
+- [x] Update `skills/skill-fix-it/SKILL.md` Step 7's **Standard Case** option template: replace *(completed)*
       `"{content truncated to 50 chars}"` with the convention's word-boundary truncation at 60,
       and replace the bare `"{file}:{line}"` description with one that carries the tag type and
       severity alongside the location, so a mixed FIX:/NOTE:/TODO:/QUESTION: list is
       distinguishable from the description alone.
-- [ ] Apply the identical change to Step 7's **Large Number of TODOs** branch, leaving its
+- [x] Apply the identical change to Step 7's **Large Number of TODOs** branch, leaving its *(completed)*
       "Select all" triage option untouched (that option belongs to the ceiling model, a non-goal
       here).
-- [ ] Confirm Step 7.6's "Same pattern as Step 7" cross-reference now inherits the corrected
+- [x] Confirm Step 7.6's "Same pattern as Step 7" cross-reference now inherits the corrected *(completed)*
       shape without needing its own restatement; if it restates any value inline, replace that
       with a citation.
-- [ ] Replace restated values with a citation of
+- [x] Replace restated values with a citation of *(completed)*
       `context/standards/interactive-selection.md`'s `## Option Rendering Helper` section by
       name, so the width and vocabulary live in exactly one place.
-- [ ] Replace `context/workflows/meta-interview.md`'s two `"description": "Item N"` placeholders
+- [x] Replace `context/workflows/meta-interview.md`'s two `"description": "Item N"` placeholders *(completed)*
       in the Stage 3.5.6 custom-grouping picker with a truncated, single-clause summary of each
       item's own description, produced by the convention's truncation rule, and cite the standard
       section rather than restating the width.
-- [ ] Check the surrounding Stage 3.5.5 consolidation picker's own option descriptions against the
+- [x] Check the surrounding Stage 3.5.5 consolidation picker's own option descriptions against the *(completed)*
       anti-redundancy rule while in the file, correcting any that restate their label.
-- [ ] Reconcile `index-entries.json`'s `line_count` for `workflows/meta-interview.md` by running
+- [x] Reconcile `index-entries.json`'s `line_count` for `workflows/meta-interview.md` by running *(completed)*
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`.
 
 **Timing**: 1.25 hours

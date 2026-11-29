@@ -453,15 +453,18 @@ If no groups have 2+ items (all tasks are independent):
 - Proceed with original task_list unchanged
 
 **If "Customize groupings"**:
-- Present Tier 2 multiSelect picker:
+- Present Tier 2 multiSelect picker. Each option's `description` is a single-clause summary of
+  that item's own task description, word-boundary truncated per
+  `context/standards/interactive-selection.md`'s `## Option Rendering Helper` convention (cite
+  the section rather than restating its width) -- never a bare position placeholder:
 ```json
 {
   "question": "Select items to combine into a single task:",
   "header": "Custom Grouping",
   "multiSelect": true,
   "options": [
-    {"label": "{task_1_title}", "description": "Item 1"},
-    {"label": "{task_2_title}", "description": "Item 2"},
+    {"label": "{task_1_title}", "description": "{task_1_description, word-boundary truncated}"},
+    {"label": "{task_2_title}", "description": "{task_2_description, word-boundary truncated}"},
     ...
   ]
 }
