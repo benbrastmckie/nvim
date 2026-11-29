@@ -3,7 +3,7 @@
 - **Task**: 479 - Require every task to name a landing target: a creation-time gate on
   report-only task descriptions, and a research-phase completion contract naming where findings
   land
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6.5 hours
 - **Dependencies**: 360 (`validate_carried_unverified_names_a_source`) and 438
   (`dependency_edge_rationale_semantic_check`) — both confirmed terminal (`completed`); neither
