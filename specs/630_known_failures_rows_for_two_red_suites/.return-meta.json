@@ -1,35 +1,30 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/630_known_failures_rows_for_two_red_suites/reports/01_premise-restale-check.md",
-      "summary": "Re-derives the dispatch's stale (15-day-old) premise: both named suites (test-deploy-propagation.sh, test-gate-registry-resolution.sh) are now fully green, confirmed via direct execution (source-store and deployed copies) and via run-all.sh --only (0 failed, 0 expected, 0 NEW). Each was independently fixed after the task was filed -- task 629 for suite 1, commit a4e32ff9e for suite 2's gate-29 cascade. Recommends no known-failures.txt rows be added; recommends closing/re-scoping the task as resolved-by-external-fix."
+      "type": "plan",
+      "path": "specs/630_known_failures_rows_for_two_red_suites/plans/01_premise-superseded-no-roster-rows.md",
+      "summary": "Three-phase decision-gate plan: re-measure both named suites live (both green at 3be7838f5), then record a dated deliberate-exclusion note in known-failures.txt instead of the dishonest rows the stale description asked for, then redeploy and confirm the roster's EXPECTED/NEW signal is unchanged."
     }
   ],
-  "next_steps": "Run /orchestrate 630 to create implementation plan (expected to recommend closing the task without a code change, per the report's Decisions/Recommendations)",
+  "next_steps": "Run /orchestrate 630 to execute the plan",
   "metadata": {
     "session_id": "sess_1795966564_ccb8cc_630",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 1.5,
+    "dependency_waves": [[1], [2], [3]]
   },
-  "dispatch_seq": 9,
-  "findings_count": 2,
+  "dispatch_seq": 10,
   "memory_candidates": [
     {
-      "content": "A dispatched task's description can go stale from UNRELATED, uncredited work: test-deploy-propagation.sh's assertions A/B and test-gate-registry-resolution.sh's gate-29 cascade (agent-system/extensions/core/scripts/tests/) were both independently fixed after task 630 was filed -- one by a declared dependency task (629) that happened to also correct the stale framing, the other by an ad hoc commit ('core: clear batch-gate findings') that fixed test-typescript-verify.sh's REPO_ROOT walk without closing the task that named it (631, still NOT STARTED) or this task. Always re-run the named suites directly before trusting a dispatch description's claim about current suite redness, especially when the description is more than a few days old or names a dependency task that has since completed.",
+      "content": "known-failures.txt (agent-system/extensions/core/scripts/tests/) has an established in-file convention for recording a DELIBERATE NON-ROSTERING: a '#'-prefixed note block in the file body stating which suite was evaluated, why it was not given a row, the evidence, and the re-add condition -- the existing test-typst-element-lint.sh note is the model ('deliberately excluded because its redness traced to an uncommitted, concurrently in-flight working-tree change ... re-add it here if it is still red against a clean, fully-committed tree'). This is the correct deliverable when a roster task's premise goes stale and the suite is now green: a row for a passing suite has no failure to annotate and would pre-annotate a genuine future regression as EXPECTED, while a comment note is parser-inert (the header declares '#' lines ignored), stays inside a known-failures.txt-only file_scope, and leaves a durable in-tree answer so the same task is not re-filed from the stale description. Owner/attribution in this file must use durable anchors (suite basenames, commit shas, the suites' own headers) and never a bare task number -- the file lives under agent-system/extensions/**, outside the specs/** task-reference exemption.",
       "category": "PATTERN",
-      "source_artifact": "specs/630_known_failures_rows_for_two_red_suites/reports/01_premise-restale-check.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["known-failures.txt", "stale-premise", "gate8", "run-all.sh", "re-derivation"]
-    },
-    {
-      "content": "run-all.sh's --only SUITE[,SUITE,...] flag is the authoritative, fast way to check whether a specific small set of shell suites is currently red under the real Gate 8 mechanism, without running the full ~1500s battery. It reports the real EXPECTED/NEW tally (e.g. '2 passed, 0 failed (0 expected, 0 NEW), 0 skipped, 2 total') and specs/.gate-lock is deliberately not touched for a narrowed run.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/630_known_failures_rows_for_two_red_suites/reports/01_premise-restale-check.md",
+      "source_artifact": "specs/630_known_failures_rows_for_two_red_suites/plans/01_premise-superseded-no-roster-rows.md",
       "confidence": 0.85,
-      "suggested_keywords": ["run-all.sh", "--only", "gate8", "known-failures", "fast-check"]
+      "suggested_keywords": ["known-failures.txt", "deliberate-exclusion-note", "gate8", "stale-premise", "roster", "EXPECTED-vs-NEW"]
     }
   ]
 }

@@ -138,7 +138,7 @@ next_project_number: 745
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
-630 [RESEARCHED] — Give test-deploy-propagation.sh and...
+630 [PLANNED] — Give test-deploy-propagation.sh and...
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
 739 [NOT STARTED] — Stop a stale authored roadmap batch from pre-empting the...
@@ -3104,11 +3104,12 @@ ACCEPTANCE: lint-test-root-resolution.sh reports 0 violations; test-typescript-v
 
 ### 630. Give test-deploy-propagation.sh and test-gate-registry-resolution.sh declared known-failures rows
 - **Effort**: small
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 629
 - **Research**: [630_known_failures_rows_for_two_red_suites/reports/01_premise-restale-check.md]
+- **Plan**: [630_known_failures_rows_for_two_red_suites/plans/01_premise-superseded-no-roster-rows.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh.
 
