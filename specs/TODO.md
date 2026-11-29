@@ -5509,6 +5509,7 @@ surface, and that rationale does not survive into this repository.
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Plan**: [560_nvim_deploy_standing_verify_findings/plans/01_deploy-standing-verify-findings.md]
+- **Summary**: [560_nvim_deploy_standing_verify_findings/summaries/01_deploy-standing-verify-findings-summary.md]
 
 **Description**: Clear the three standing verify-deploy findings in the nvim config repo so deploy-headless.sh can reach RESULT=landed_verify_clean again. All three are committed (not merely uncommitted) and were confirmed foreign to the gate-collision guidance work that observed them.
 

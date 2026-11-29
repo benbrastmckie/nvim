@@ -1,10 +1,149 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 4,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/560_nvim_deploy_standing_verify_findings/summaries/01_deploy-standing-verify-findings-summary.md",
+      "summary": "All 7 plan phases completed: gate 24's timeout fixed and made structurally false-positive-resistant, all 98 measured lint violations retired to zero, durable records reconciled, and deploy-headless.sh confirmed reaching RESULT=landed_verify_clean."
+    },
+    {
+      "type": "report",
+      "path": "specs/560_nvim_deploy_standing_verify_findings/gate24-triage-ledger.md",
+      "summary": "98-row per-site violation ledger with four remedy verdicts, composition reconciliation, and exclusion-mechanism naming."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Cleared the real blocker to deploy-headless.sh's RESULT=landed_verify_clean: gate 24's 30s timeout kill (fixed via fork-elimination plus a raised, justified timeout_s) and its 98 dead-command-recommendation violations across 29 files (closed via five structural lint fixes plus per-site prose edits across 26 files). Confirmed via a full deploy run: RESULT=landed_verify_clean, 42 checks, 0 failures, gate 24 and gate 20 both PASS."
+  },
+  "modified_files": [
+    "agent-system/extensions/books/commands/book.md",
+    "agent-system/extensions/books/context/project/books/domain/known-gap-register.md",
+    "agent-system/extensions/books/scripts/books-approvals-signal.sh",
+    "agent-system/extensions/core/context/formats/command-structure.md",
+    "agent-system/extensions/core/context/formats/return-metadata-file.md",
+    "agent-system/extensions/core/context/patterns/context-discovery.md",
+    "agent-system/extensions/core/context/patterns/multi-task-operations.md",
+    "agent-system/extensions/core/context/patterns/skill-lifecycle.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/context/standards/command-flag-declaration-conventions.md",
+    "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/docs/guides/component-selection.md",
+    "agent-system/extensions/core/docs/guides/user-guide.md",
+    "agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md",
+    "agent-system/extensions/core/docs/templates/README.md",
+    "agent-system/extensions/core/scripts/gate-registry.data",
+    "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh",
+    "agent-system/extensions/core/scripts/orchestrate-stage5-postflight.sh",
+    "agent-system/extensions/core/scripts/parse-command-args.sh",
+    "agent-system/extensions/core/scripts/tests/known-failures.txt",
+    "agent-system/extensions/core/scripts/tests/test-lint-dead-command-recommendations.sh",
+    "agent-system/extensions/core/scripts/validate-context-budgets.sh",
+    "agent-system/extensions/core/skills/skill-tag/SKILL.md",
+    "agent-system/extensions/founder/context/project/founder/domain/migration-guide.md",
+    "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh",
+    "agent-system/extensions/literature/context/project/literature/patterns/zotero-item-creation.md",
+    "agent-system/extensions/literature/scripts/literature-ingest-online.sh",
+    "agent-system/extensions/memory/scripts/bootstrap-harvest-transcripts.sh",
+    "agent-system/extensions/nvim/context/project/neovim/guides/tts-stt-integration.md",
+    "specs/560_nvim_deploy_standing_verify_findings/gate24-triage-ledger.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A content lint's Layer 2a (a NARROW, originally-grandfathered candidate shape like 'Next:/Run') that bypasses the SAME false-positive exclusions a wider Layer 2b consults is a latent gap: once any upstream normalization step starts stripping markdown emphasis (backticks/asterisks/underscores), prose that merely CROSS-REFERENCES the narrow shape in words (e.g. the literal idiom \"`Next:`/`Run`\" meaning 'the Next:-or-Run shape') can collapse into exactly that shape and get misclassified as a live recommendation. The fix that actually worked: give the narrow layer access to the categorical, cmd-name-only exclusion sets (exact-match built-in/placeholder/path-prefix/known-endpoint tables), but NOT the full exclusion function if that function also runs line-content heuristics (e.g. a 'historical/retired/moved' keyword regex) -- doing the latter can introduce a NEW false-exemption when the keyword coincidentally appears inside the candidate's OWN flag/argument text (e.g. a flag literally named --retired), which a dedicated regression fixture caught immediately. Always re-run the full existing test suite (not just the new violation count) after widening a lint layer's exclusion access.",
+      "category": "PATTERN",
+      "source_artifact": "specs/560_nvim_deploy_standing_verify_findings/summaries/01_deploy-standing-verify-findings-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lint-layering",
+        "false-positive-exclusion",
+        "markdown-normalization",
+        "regression-fixture",
+        "exclusion-scope"
+      ]
+    },
+    {
+      "content": "A shape-exclusion rule keyed on a matched span's own leading/trailing boundary characters (e.g. 'this candidate is exempt if both the char before and after are the SAME delimiter, like a colon') can silently fail on a CHAIN of 3+ delimited items (e.g. 'label1:/label2:/label3:') if the scan loop advances past each match by consuming its FULL matched text including the trailing boundary character -- the boundary character doubles as the NEXT item's leading character, and consuming it removes that context before the next iteration runs. Fix: advance past the match text MINUS its own trailing boundary character, leaving that character in the remaining buffer so the next iteration can see it as ITS leading character. Verified by testing a 3-item chain explicitly, not just a 2-item one (a 2-item chain's first item can mask this bug since it has no colliding predecessor).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/560_nvim_deploy_standing_verify_findings/summaries/01_deploy-standing-verify-findings-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "scan-loop",
+        "boundary-character",
+        "non-overlapping-match",
+        "delimiter-chain",
+        "off-by-one"
+      ]
+    },
+    {
+      "content": "When a gate times out under measured host load, raising timeout_s alone without also measuring the ACTUAL fix's effect under load (not just an idle host) risks re-tripping under normal concurrent-sibling load. Measuring the same operation 3 times at different observed loadavg values (here: 18.87-26.84s at loadavg 4.39-6.63, versus a single idle-host figure) revealed meaningful variance (>40%) that a single measurement would have hidden, and justified a timeout with real headroom (90s against a ~27s worst case) rather than a tight one. A gate's cost_class should be set from the HONEST measured average against that class's own documented ms thresholds, not left at a stale value -- moving it one class up (free->moderate) when warranted does not need to break a --max-cost moderate selection assertion, only moving it past that ceiling (to slow) would.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/560_nvim_deploy_standing_verify_findings/summaries/01_deploy-standing-verify-findings-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "gate-timeout",
+        "cost-class",
+        "load-sensitive-measurement",
+        "headroom",
+        "concurrent-dispatch"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lint-dead-command-recommendations.sh Layer 2a exclusion scope",
+      "value": "Giving a lint's narrow candidate-shape layer (Layer 2a, the 'Next:/Run' shape) access to the SAME full false-positive exclusion function a wider layer (Layer 2b) uses is unsafe if that function also runs a line-content keyword regex (e.g. historical/retired/moved detection): the keyword can coincidentally match inside the candidate's own flag/argument text and falsely exempt a genuine violation. The safe fix is narrowing Layer 2a's access to only the categorical, cmd-name-exact-match exclusion sets, never the line-content heuristics.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh:778-800 (classify_line)"
+    },
+    {
+      "subject": "Non-overlapping regex-match scan loops and chained delimiters",
+      "value": "A scan loop that advances past each regex match by consuming the full matched text (including a shared boundary/delimiter character) breaks on chains of 3+ delimited items, because the trailing boundary of item N is also the leading boundary item N+1 needs to be recognized as exempt. Fix: advance past the match minus its own trailing boundary character, leaving it in the buffer for the next iteration.",
+      "predicate": "finding is",
+      "ko_type": "technique",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh:806-831 (classify_widened_spans)"
+    },
+    {
+      "subject": "verify-touched.sh suite invocation against a stale pre-deploy .claude/ tree",
+      "value": "Running verify-touched.sh (or any run-all.sh --only invocation) from a repo root where .claude/ is a deployed mirror resolves 'deploy-tree-first' by default, which tests the STALE deployed copy rather than in-flight source-store edits, for every source-store-touched path until deploy-headless.sh next runs. CORE_TEST_SUBJECT_MODE=source-store forces testing the edited source directly. This is expected, documented pre-deploy behavior, not a bug -- but it means a mid-implementation verify-touched.sh green result does not by itself prove the source-store edit is correct; the source-store-mode invocation (or the eventual deploy) is the real confirmation.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "test-gate-slow-bucket-split.sh deployed-mode path-depth defect",
+      "value": "test-gate-slow-bucket-split.sh's case(a) (real-discovered-suite-total via a direct extensions-root filesystem walk) computes EXT_ROOT as SRC_DIR/../.. where SRC_DIR is the test's own sibling scripts dir. From the source-store depth (agent-system/extensions/core/scripts) this correctly resolves to agent-system/extensions; from the deployed depth (.claude/scripts) it resolves one level too shallow, to the repo root, where the single-level glob never reaches the real extensions/*/scripts/tests two levels down -- so it always finds 0 suites when run via the deployed copy, regardless of deploy freshness. This failure never affects deploy-headless.sh's own RESULT= verdict because that script's default --skip-slow defers gate 8 (the suite that would run this test) entirely. Confirmed via direct re-invocation both pre- and post-deploy: identical failure each time, and 9/9 pass from the source-store copy both times.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "/home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-slow-bucket-split.sh"
+    },
+    {
+      "subject": "measure-gate-costs.sh cost_class thresholds",
+      "value": "cost_class boundaries (from measure-gate-costs.sh): free <= 2000ms avg, moderate 2000-30000ms avg, slow > 30000ms avg. A gate whose measured average sits inside the moderate band but is declared 'free' in gate-registry.data is understating its own cost; moving it to 'moderate' does not remove it from a --max-cost moderate selection (only moving past 30000ms into 'slow' would).",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/measure-gate-costs.sh:50-52"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795966564_ccb8cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 7,
+    "phases_total": 7
   },
-  "dispatch_seq": 4
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

@@ -13695,6 +13695,11 @@
           "path": "specs/560_nvim_deploy_standing_verify_findings/plans/01_deploy-standing-verify-findings.md",
           "type": "plan",
           "summary": "7-phase plan clearing gate 24's timeout kill and its 98 dead-command-recommendation violations to reach RESULT=landed_verify_clean."
+        },
+        {
+          "path": "specs/560_nvim_deploy_standing_verify_findings/summaries/01_deploy-standing-verify-findings-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all 7 phases, verification results, decisions, deviations, and follow-ups."
         }
       ],
       "migrated_from": {
@@ -13708,7 +13713,8 @@
         "migrated": "2026-11-08"
       },
       "audit_override": "cross-repo relocation of 34 already-created, already-audited meta records out of BimodalLogic, under the user ruling that all meta records live in this repository; these are not new proposals. audit-task-proposals.sh cannot run over this corpus: jq argv overflow at 24 and at 3-per-chunk, the defect closed task 858 did not fix.",
-      "session_id": "sess_1795966564_ccb8cc"
+      "session_id": "sess_1795966564_ccb8cc",
+      "completion_summary": "Cleared the real blocker to deploy-headless.sh's RESULT=landed_verify_clean: gate 24's 30s timeout kill (fixed via fork-elimination plus a raised, justified timeout_s) and its 98 dead-command-recommendation violations across 29 files (closed via five structural lint fixes plus per-site prose edits across 26 files). Confirmed via a full deploy run: RESULT=landed_verify_clean, 42 checks, 0 failures, gate 24 and gate 20 both PASS."
     },
     {
       "project_number": 561,

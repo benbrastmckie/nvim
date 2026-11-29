@@ -1,25 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 4,
+  "phases_completed": 7,
   "phases_total": 7,
-  "summary": "Re-derived all three recorded findings live against starting commit 75047173798b20550ba4af10312aeef99eb2ec18 and found every one already closed: gate 22 shellcheck is clean over 543 files, gate 24's two /ide sites are now EXEMPT via the lint's CLAUDE_CODE_BUILTINS exclusion, and gate 20 passes at 71910 B against an already-moved 72000 B baseline. The acceptance bar nevertheless still fails for a reason the record never names: verify-deploy reports FAIL 1 of 42, with gate 24 killed at its declared 30s timeout (the lint measures 35.37 s at loadavg 4.11), and the lint independently reports 98 violations across 29 files. The 7-phase plan addresses both halves -- make the gate able to finish, then retire its content findings via structural lint fixes plus per-site prose edits -- and records every measured baseline figure in the plan itself.",
+  "summary": "All 7 plan phases completed. Gate 24's 30s timeout was fixed (fork-elimination plus a raised, measured timeout_s=90/cost_class=moderate) and its 98 dead-command-recommendation violations across 29 files were retired to zero via five structural lint fixes (self-scan exclusion, colon-chain consumption-bug fix, a new rate-expression shape rule, a narrowed categorical-only Layer 2a exclusion widening, and a case-insensitive Q4 historical/superseded keyword extension) plus per-site prose edits across 26 files. durable records (known-failures.txt) were reconciled. deploy-headless.sh was run and confirmed RESULT=landed_verify_clean with 42 checks and 0 failures; gate 24 and gate 20 both PASS.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/560_nvim_deploy_standing_verify_findings/plans/01_deploy-standing-verify-findings.md",
-      "summary": "7-phase plan clearing gate 24's timeout kill and its 98 dead-command-recommendation violations to reach RESULT=landed_verify_clean."
+      "type": "summary",
+      "path": "specs/560_nvim_deploy_standing_verify_findings/summaries/01_deploy-standing-verify-findings-summary.md",
+      "summary": "Full implementation summary covering all 7 phases, verification results, decisions, deviations, and follow-ups."
+    },
+    {
+      "type": "report",
+      "path": "specs/560_nvim_deploy_standing_verify_findings/gate24-triage-ledger.md",
+      "summary": "98-row per-site violation ledger with four remedy verdicts."
     }
-  ],
-  "user_decision": {
-    "question": "Gate 24's standing red is not the three small fixes the task record described: it is a 30s timeout kill plus 98 violations across 29 files, 14 of them inside the lint's own file which the lint's own header deliberately records as an accepted permanent residual. Clear it fully, or formally accept it as a standing failure and restate the acceptance bar?",
-    "options": [
-      "Clear it fully -- raise gate 24's timeout, speed up the lint, close the structural false-positive classes (including a self-scan exclusion the lint's header previously declined), and retire all 98 violations to zero, reaching RESULT=landed_verify_clean as the record demands.",
-      "Accept gate 24 as a recorded standing failure -- add a known-failures row and restate this task's acceptance bar as baseline-relative (no new gate-24 findings traceable to this task's own files) rather than absolute."
-    ],
-    "recommended": "Clear it fully -- raise gate 24's timeout, speed up the lint, close the structural false-positive classes (including a self-scan exclusion the lint's header previously declined), and retire all 98 violations to zero, reaching RESULT=landed_verify_clean as the record demands.",
-    "blocking": false,
-    "obligation": "deploy-headless.sh reaches RESULT=landed_verify_clean from /home/benjamin/.config/nvim with gate 24 completing inside its declared timeout and reporting zero violations -- not skipped, not excluded by cost-class filtering, and not absorbed into known-failures.txt."
-  },
-  "dispatch_seq": 1
+  ]
 }
