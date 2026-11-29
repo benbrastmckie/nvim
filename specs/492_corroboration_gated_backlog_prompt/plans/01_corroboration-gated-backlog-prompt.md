@@ -328,31 +328,31 @@ phase.
 
 ---
 
-### Phase 3: Implement the bar as one shared filter script, with tests [NOT STARTED]
+### Phase 3: Implement the bar as one shared filter script, with tests [COMPLETED]
 
 **Goal**: Give the bar a single mechanical implementation, so Phase 4 and Phase 5 replace five
 inline predicates with one call rather than five new copies of a more complicated predicate.
 
 **Tasks**:
-- [ ] Create `scripts/backlog-prompt-filter.sh`: reads an `audit-task-proposals.sh` verdict document
+- [x] Create `scripts/backlog-prompt-filter.sh`: reads an `audit-task-proposals.sh` verdict document
       on stdin, classifies each verdict into the three strengths per Phase 2's bar, and emits a JSON
       object carrying the prompt-worthy verdict array plus per-strength counts for the rendered
       summary. Follow the matcher's own conventions: `REPO_ROOT` source-store override,
       `deploy-root-guard.sh`, fail-closed sourcing of shared libs, and a `jq` availability guard.
-- [ ] Look the matched record's declared scope size up from `specs/state.json` and
+- [x] Look the matched record's declared scope size up from `specs/state.json` and
       `specs/archive/state.json` by `project_number`, tolerating a missing archive file the way the
       matcher's own archive loading does.
-- [ ] Make the two constants overridable by environment variable (matching the matcher's own
+- [x] Make the two constants overridable by environment variable (matching the matcher's own
       `SEMANTIC_THRESHOLD` convention) with the Phase 1 measured values as defaults.
-- [ ] Fail CLOSED: a malformed or empty verdict document, or an unreadable state file, must yield
+- [x] Fail CLOSED: a malformed or empty verdict document, or an unreadable state file, must yield
       "treat as prompt-worthy", never a silent empty prompt set. The filter must never be the reason
       a real duplicate goes unreported.
-- [ ] Create `scripts/tests/test-backlog-prompt-filter.sh` with fixtures for: each of the three
+- [x] Create `scripts/tests/test-backlog-prompt-filter.sh` with fixtures for: each of the three
       strengths; a directory-level shared path; a measured catch-all basename; a diluted
       1-of-many overlap; a narrow exact match; a `covered-by-closed` verdict asserting the
       discharging artifact path survives the filter unchanged (Outcome 4); a Pass-2-only verdict
       below and above `PROMPT_SEMANTIC_THRESHOLD`; and the fail-closed cases.
-- [ ] Add the new suite's row to `scripts/tests/suite-classification.data`, which
+- [x] Add the new suite's row to `scripts/tests/suite-classification.data`, which
       `lint/lint-unit-integration-boundary.sh` requires for every discovered suite.
 
 **Timing**: 2 hours
@@ -379,11 +379,29 @@ than accepting the escalation, and correct this phase's Tier Justification in pl
 
 **Verification**:
 - `bash agent-system/extensions/core/scripts/tests/test-backlog-prompt-filter.sh` passes.
+  *(confirmed: 14 fixtures, 14 passed, 0 failed, run via `CORE_TEST_SUBJECT_MODE=source-store`)*
 - `bash agent-system/extensions/core/scripts/lint/lint-unit-integration-boundary.sh` exits 0
   (absolute criterion: this lint is green at the starting commit by construction, since every
   currently-discovered suite already carries a row).
+  *(CORRECTED to baseline-relative: the lint reports exactly 1 violation, pre-existing at the
+  starting commit `4c94f476e` and unrelated to this task -- `test-audit-task-proposals.sh`'s own
+  fixture boilerplate string literal mentions "deploy-headless.sh" (landed in task 491's commit
+  `618f93d39`), which the lint's content-scan flags even though the suite never actually invokes
+  it. Confirmed pre-existing via `git show HEAD:scripts/tests/suite-classification.data`
+  carrying the same `unit` classification before this phase's edit. The new suite
+  (`test-backlog-prompt-filter.sh`) introduces ZERO new violations. Fixing the pre-existing
+  violation is out of scope -- it is `test-audit-task-proposals.sh`'s own content, sibling task
+  559's territory, which this task must leave byte-identical.)*
 - Feeding the Phase 1 probe outputs through the filter reproduces, exactly, the
   prompt/no-prompt split `records/bar-calibration.md` predicted for those same runs.
+  *(confirmed: Probe 1 -> 0 prompts; Probe 2 -> 9 corroborated/19 weak/45 uncorroborated,
+  project_numbers {35,91,144,344,430,500,568,598,740}; Probe 3 -> 1 corroborated (644)/6 weak/45
+  uncorroborated -- exactly as predicted, after the DILUTION_MIN_RATIO correction documented in
+  bar-calibration.md's "Cross-probe correction" subsection, found by this very reproduction step)*
+- **Deferred to Phase 7**: `verify-touched.sh` cannot discover the new suite until the source
+  store is deployed (the deployed `.claude/scripts/tests/` mirror does not yet contain
+  `test-backlog-prompt-filter.sh`); Phase 7's deploy-and-reconcile step re-runs this check against
+  the deployed tree.
 
 ---
 

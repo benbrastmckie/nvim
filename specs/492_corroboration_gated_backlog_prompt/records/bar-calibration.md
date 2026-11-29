@@ -83,14 +83,26 @@ because their matched records happen to declare a small absolute scope, which me
 inflates the ratio for any single shared file regardless of semantic relevance. This is an
 irreducible limit of file-scope-size-based reasoning alone (no content understanding), not a
 defect this task's calibration can remove without reworking Pass 1's overlap predicate — a
-Non-Goal. **`DILUTION_MIN_RATIO = 0.15`** is chosen as the threshold that cleanly excludes the
+Non-Goal. **`DILUTION_MIN_RATIO = 0.13`** is chosen as the threshold that cleanly excludes the
 worst (large-scope, heavily-diluted) false positives — 438, 673, 555, 446, 83, 392, 377, 435, and
-293 (9 of 18, scope_size 12-285) — while preserving the true positive (500) and accepting the
-residual (740, 598, 568, 430, 144, 344, 91, 35 — 8 of 18, all against small absolute scopes of
-3-6 files) as a disclosed, known-imprecise case. This is the same posture the matcher's own
-header already takes for Pass 2 ("THE SCRIPT NEVER DECIDES DUPLICATION" — a human renders the
-final ruling); a corroborated-but-wrong prompt costs one line's dismissal, same as an
+293 (9 of 18, scope_size 12-285) — while preserving the true positive (500, ratio 0.200) and
+accepting the residual (740, 598, 568, 430, 144, 344, 91, 35 — 8 of 18, all against small
+absolute scopes of 3-6 files) as a disclosed, known-imprecise case. This is the same posture the
+matcher's own header already takes for Pass 2 ("THE SCRIPT NEVER DECIDES DUPLICATION" — a human
+renders the final ruling); a corroborated-but-wrong prompt costs one line's dismissal, same as an
 uncorroborated one, which is the pre-existing False-Negative Posture's own cost model.
+
+**Cross-probe correction, caught by implementation-time testing**: an initial pass at this
+constant picked `0.15` from Probe 2's table alone, without checking it against Probe 3's own
+true positive. Probe 3's true positive (644) has `shared_count=2`, `matched_record_scope_size=15`,
+ratio **0.133** — BELOW `0.15`, which would have wrongly demoted the one true positive in Probe 3
+to weakly-corroborated (verified by running `scripts/backlog-prompt-filter.sh` against Probe 3's
+real verdict document during Phase 3 and observing `counts.corroborated: 0`). `0.13` is the
+corrected value: it clears 644's ratio with a small margin, and — checked against every ratio in
+Probe 2's table above — admits no additional false positive between 0.13 and 0.15 (none of
+Probe 2's measured ratios fall in that gap), so the Probe 2 split is unaffected by the
+correction. This is recorded here as a concrete instance of why Phase 3's fixture suite must
+assert the exact predicted split from a REAL probe run, not merely trust a hand-picked constant.
 
 **Design refinement, recorded explicitly**: the plan's Phase 2 task list words `exact`/`subset`/
 `superset` as unconditionally "a containment relation" (always Corroborated, no dilution test).
@@ -178,7 +190,7 @@ be re-tuned without a code change once a live near-duplicate example is observed
 
 | Constant | Value | Applies to |
 |---|---|---|
-| `DILUTION_MIN_RATIO` | `0.15` | `shared_count / matched_record_scope_size`, uniformly across `exact`/`subset`/`superset`/`overlap` |
+| `DILUTION_MIN_RATIO` | `0.13` | `shared_count / matched_record_scope_size`, uniformly across `exact`/`subset`/`superset`/`overlap` |
 | `CATCHALL_PATH_FREQ_THRESHOLD` | `0.10` | exact-path corpus-wide frequency (computed fresh per invocation), used by the specificity test alongside the unconditional directory-level-entry rule |
 | `PROMPT_SEMANTIC_THRESHOLD` | `0.6` | the bar a Pass-2-only (`mechanical_class` `none`/`scope-blind`) verdict's `semantic_score` must clear to prompt rather than count |
 
