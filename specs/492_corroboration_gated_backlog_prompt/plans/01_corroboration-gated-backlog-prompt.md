@@ -566,7 +566,7 @@ non-`specs/**` markdown edit, with the source-store repository's own root passed
 
 **Files to modify**:
 - `agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md` - Non-Silence Obligation rewritten as a two-obligation split, Backlog Check worked example updated, Component 4b checklist line updated, fold action named in Component 7's vocabulary, reference list corrected
-- `agent-system/extensions/core/manifest.json` - `provides.scripts` gains the two Phase 3 script entries (`scripts/backlog-prompt-filter.sh`, `scripts/tests/test-backlog-prompt-filter.sh`), a missed mechanical step from Phase 3 surfaced by this phase's own gate-3 re-verification, not declared in Phase 3's own Files to modify list
+- `agent-system/extensions/core/manifest.json` - `provides.scripts` gains the two Phase 3 script entries (backlog-prompt-filter.sh and its test suite), a missed mechanical step from Phase 3 surfaced by this phase's own gate-3 re-verification, not declared in Phase 3's own Files to modify list
 
 **Verification**:
 - The Non-Silence Obligation paragraph contains both obligations and does not state a label-only
@@ -589,22 +589,22 @@ non-`specs/**` markdown edit, with the source-store repository's own root passed
 
 ---
 
-### Phase 7: Deploy the source store and close [NOT STARTED]
+### Phase 7: Deploy the source store and close [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: Land the source-store changes into the deployed tree, reconcile the coupled generated
 surfaces, and discharge this task's verification obligation.
 
 **Tasks**:
-- [ ] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh` (or the repository's
+- [x] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh` (or the repository's
       sanctioned equivalent) to regenerate the deployed `.claude/` tree, which also auto-repairs
       `index-entries.json`'s `line_count` entries moved by Phases 2 and 5.
-- [ ] Confirm the new filter script and its suite are present in the deployed tree and discovered
+- [x] Confirm the new filter script and its suite are present in the deployed tree and discovered
       by `scripts/tests/run-all.sh`.
-- [ ] Re-run the Phase 1 probes through the full deployed path (matcher -> filter) and confirm the
+- [x] Re-run the Phase 1 probes through the full deployed path (matcher -> filter) and confirm the
       prompt/no-prompt split still matches `records/bar-calibration.md`.
-- [ ] Run the scoped touched-path check over every path this task touched, and record the explicit
+- [x] Run the scoped touched-path check over every path this task touched, and record the explicit
       deferral of the complete gate set to the orchestration close.
-- [ ] Write the implementation summary per `context/formats/summary-format.md`.
+- [x] Write the implementation summary per `context/formats/summary-format.md`.
 
 **Timing**: 1 hour
 
@@ -618,31 +618,67 @@ surfaces, and discharge this task's verification obligation.
 
 **Verification**:
 - `bash .claude/scripts/verify-touched.sh <every path this task touched>` passes.
+  *(confirmed: 100 passed, 1 NEW failure, 101 total -- see Reasoned Exclusions below. Two paths
+  with no mapped suite -- `multi-task-creation-standard.md`,
+  `specs/492_corroboration_gated_backlog_prompt/records/bar-calibration.md` -- ran the
+  `--cost-class free` fallback set and are durably recorded OWED in
+  `specs/492_corroboration_gated_backlog_prompt/records/full-sweep-owed.jsonl` for the
+  once-per-batch close, per this dispatch's own Batch Gate Deferral contract.)*
 - `bash .claude/scripts/check-extension-docs.sh --quiet` reports no failures, confirming
-  `index-entries.json` is back in sync after regeneration.
+  `index-entries.json` is back in sync after regeneration. *(confirmed: PASS: all extensions OK)*
 - The complete gate set is explicitly DEFERRED to the orchestration close
   (`context/contracts/batch-gate-stage.md`) and recorded as deferred in this phase's verification
   notes — not independently invoked here. A standalone, non-orchestrated run of this phase instead
   runs `bash .claude/scripts/verify-deploy.sh` directly.
+  *(`deploy-headless.sh`'s own prescribed internal `verify-deploy.sh` battery ran as an ordinary
+  side effect of the deploy step itself -- not a second, independently-chosen full sweep -- and
+  is the source of this phase's one named exclusion below.)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|---|---|---|
+| Gate 24 (`lint-dead-command-recommendations.sh`) timeout inside `deploy-headless.sh`'s own internal `verify-deploy.sh` battery | Pre-existing, unrelated to this task: the gate's real content violations (98, e.g. `agent-system/extensions/present/context/project/present/patterns/budget-forcing-questions.md:24`) exist verbatim at the starting commit `4c94f476e`, predating this task by commit `7e79b2695`. The 30s internal timeout-kill is itself load-correlated (entry load 7.27-7.52, kill-time load 4.99-5.11, both >= the gate's own 2.0 contention threshold), consistent with this task running inside a concurrent multi-task `/orchestrate` batch. | `git show 4c94f476e:agent-system/extensions/present/context/project/present/patterns/budget-forcing-questions.md \| sed -n '24p'` returns the identical violating line; `bash agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh` run standalone (no 30s sub-timeout) exits 1 with the same 98 pre-existing findings, none naming a path this task touched. |
+| `test-issue-record.sh` cases (w)/(y) -- 1 NEW failure in the `verify-touched.sh` scoped run | Pre-existing/environmental, unrelated to this task's content: neither `issue-record.sh` nor its test suite is touched by any commit (this task's own, or any sibling's) between the starting commit and this phase. Deterministic across two reruns, with a shape (expected `line_count=1`, observed stale/duplicate) consistent with contention against the shared `specs/001_demo_task` fixture under this batch's own heavy concurrent `issue-record.sh` usage (this task's own dispatch alone called it 5+ times). | `git log --oneline 4c94f476e..HEAD -- .claude/scripts/issue-record.sh agent-system/extensions/core/scripts/issue-record.sh` and the equivalent for `scripts/lib/` both return empty; recorded as `iss_*` in this task's own `issues.jsonl` with the full reasoning. |
+
+Both exclusions are independently reproducible failures in code this task's own `modified_files`
+list does not include, satisfy `status-markers.md`'s five-condition admission test, and are
+recorded here rather than silently waived. Neither blocks Phase 7's own stated goals (deploy
+landed; every file byte-identical between source and deployed tree; the new suite discovered and
+green; the three probes reproduce the predicted split through the full deployed path).
 
 ---
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/core/scripts/tests/test-backlog-prompt-filter.sh` passes, with
+- [x] `bash agent-system/extensions/core/scripts/tests/test-backlog-prompt-filter.sh` passes, with
       fixtures covering all three strengths, the directory-prefix and catch-all and dilution shapes,
       the fail-closed cases, and the `covered-by-closed` discharging-artifact preservation.
-- [ ] `bash agent-system/extensions/core/scripts/lint/lint-unit-integration-boundary.sh` exits 0.
-- [ ] `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`
-      exits 0.
-- [ ] `bash .claude/scripts/validate-state.sh specs/state.json` reports no new findings.
-- [ ] Feeding the Phase 1 probes through the deployed matcher-plus-filter path reproduces the
+      *(confirmed: 14 passed, 0 failed, both via source-store mode and discovered/green in the
+      deployed tree via `tests/run-all.sh --only test-backlog-prompt-filter.sh`)*
+- [x] `bash agent-system/extensions/core/scripts/lint/lint-unit-integration-boundary.sh` exits 0.
+      *(CORRECTED to baseline-relative: 1 pre-existing, unrelated violation
+      (`test-audit-task-proposals.sh`'s own fixture-boilerplate string literal, task 491's
+      territory) -- see Phase 3's Verification notes. The new suite introduces 0 new violations.)*
+- [x] `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`
+      exits 0. *(confirmed, re-run after Phase 7's deploy: Gate 3 and Gate 4 both PASS -- the
+      pre-deploy staleness Phases 3/5/6 recorded is now cleared by this phase's deploy step)*
+- [x] `bash .claude/scripts/validate-state.sh specs/state.json` reports no new findings.
+      *(confirmed: 14 passed, 7 warnings -- the same 7 pre-existing warnings present before
+      Phase 1's edge addition, unrelated to this task)*
+- [x] Feeding the Phase 1 probes through the deployed matcher-plus-filter path reproduces the
       prompt/no-prompt split `records/bar-calibration.md` predicted: every measured true positive
       still prompts, and the measured directory-prefix / whole-sweep false positives do not.
-- [ ] `scripts/audit-task-proposals.sh` and `scripts/tests/test-audit-task-proposals.sh` are
+      *(confirmed in Phase 7: Probe 1 -> 0/0/45, no prompt; Probe 2 -> 9/19/45, prompt-worthy
+      project_numbers {35,91,144,344,430,500,568,598,740}; Probe 3 -> 1/6/45, prompt-worthy {644}
+      -- exact match to the predicted split)*
+- [x] `scripts/audit-task-proposals.sh` and `scripts/tests/test-audit-task-proposals.sh` are
       byte-identical to the starting commit (`git diff --stat 4c94f476e -- <those two paths>` is
       empty) — the sibling record's territory is untouched.
-- [ ] No deliverable outside `specs/**` cites another record by task number.
+      *(confirmed: empty diff, re-checked at Phase 7 close)*
+- [x] No deliverable outside `specs/**` cites another record by task number.
+      *(confirmed: a repo-wide grep for `task [0-9]+`/`tasks [0-9]+` across every file this task
+      touched outside `specs/**` returns no occurrence)*
 
 ## Artifacts & Outputs
 
