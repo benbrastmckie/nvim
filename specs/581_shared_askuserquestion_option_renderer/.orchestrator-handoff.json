@@ -1,15 +1,15 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 7,
   "phases_total": 7,
-  "summary": "Authored a seven-phase implementation plan for the shared AskUserQuestion option renderer. The plan builds both halves of the helper the dispatch asked for -- a real jq module (scripts/lib/option-render.jq) as the executable source of truth for the two code call sites, and an appended '## Option Rendering Helper' section in context/standards/interactive-selection.md as the textual source of truth the three agent-read markdown sites cite -- paired with a new scripts/lint/lint-option-rendering.sh wired as verify-deploy gate 32 so the convention cannot drift again. Adoption phases cover tier-selection.sh (tier-1 jq repoint, tier-2 and tier-3 Python heredocs converted to jq, single-group 'From:' clause dropped), skill-fix-it Step 7's two 50-char branches, meta-interview's two 'Item N' placeholders, and skill-spawn (topic-picker drift repair plus a new multiSelect proposal-review stage with an explicit declined-index pruning contract). Every dispatch-flagged claim was re-derived against live source-store state and gates 3/4/22 were measured green at starting commit dc325031d, so absolute phase criteria are used throughout.",
+  "dispatch_seq": 9,
+  "summary": "Built scripts/lib/option-render.jq (severity_label, item_location, group_file_list, truncate_label, render_option) as the executable source of truth, plus an appended '## Option Rendering Helper' section in context/standards/interactive-selection.md as the textual source of truth. Adopted the helper at tier-selection.sh (tier-1 jq repoint, tier-2/tier-3 Python-to-jq conversion, single-group From-clause drop), skill-fix-it Step 7, meta-interview's Item-N placeholders, and gave skill-spawn a new Stage 9.7 proposal-review step with a declined-index pruning contract. Built scripts/lint/lint-option-rendering.sh and wired it as verify-deploy gate 32 (contiguous after 31). Redeployed the source store; gate 32 is live in the deployed tree. Phase 7 closed [COMPLETED WITH EXCLUSIONS]: deploy-headless.sh's own internal verification is 41/42 green, with gate 24 (dead-command-recommendation lint, unrelated to this task) failing on a measured, self-flagged load-correlated timeout already observed identically in Phase 2 under the same concurrent multi-task batch.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/581_shared_askuserquestion_option_renderer/plans/01_shared-option-renderer.md",
-      "summary": "Seven-phase plan: jq module + convention section + gate-32 drift lint, adopted at all five named selection sites, with a new skill-spawn proposal-review step."
+      "type": "summary",
+      "path": "specs/581_shared_askuserquestion_option_renderer/summaries/01_shared-option-renderer-summary.md",
+      "summary": "Full implementation summary: the jq module, the standard's appended section, adoption at all five named sites, the new lint/gate 32, and the deploy."
     }
-  ],
-  "dispatch_seq": 8
+  ]
 }

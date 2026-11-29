@@ -615,31 +615,46 @@ in the same phase rather than deferring.
 
 ---
 
-### Phase 7: Redeploy, verify end to end, and close [NOT STARTED]
+### Phase 7: Redeploy, verify end to end, and close [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The source-store changes are live in the deployed tree, every dispatch verification
 bullet is demonstrated, and the task closes with the complete gate set accounted for.
 
 **Tasks**:
-- [ ] Redeploy the source store with `bash .claude/scripts/deploy-headless.sh`, confirming the
-      new module, lint, suites, and gate row all land in the deployed tree.
-- [ ] Demonstrate the dispatch's first verification bullet: a repo-wide scan finds no second
+- [x] Redeploy the source store with `bash .claude/scripts/deploy-headless.sh`, confirming the
+      new module, lint, suites, and gate row all land in the deployed tree. *(completed: deploy
+      landed; gate 32 present and PASSing in the deployed tree; see Reasoned Exclusions for the
+      one unrelated gate failure in the deploy's own internal verification pass)*
+- [x] Demonstrate the dispatch's first verification bullet: a repo-wide scan finds no second
       definition of severity rendering, location formatting, or label truncation outside the
       helper — run `bash agent-system/extensions/core/scripts/lint/lint-option-rendering.sh --verbose`
       over the whole source store and check its exit status, and separately grep for a stray
       width literal or severity-casing definition outside the module and the standard section.
-- [ ] Demonstrate the second bullet: no label is produced by a bare character slice, confirmed by
+      *(completed: default 6-file scan and an explicit whole-source-store audit scan both exit 0;
+      `grep -n 'python3'`/bare-slice greps across the five sites return nothing)*
+- [x] Demonstrate the second bullet: no label is produced by a bare character slice, confirmed by
       the lint's own slice-detection class reporting zero findings plus a direct grep across the
-      five adopting sites.
-- [ ] Demonstrate the third bullet by inspection at each of the five sites — tier-1, tier-3,
+      five adopting sites. *(completed)*
+- [x] Demonstrate the third bullet by inspection at each of the five sites — tier-1, tier-3,
       skill-fix-it Step 7, meta-interview Stage 3.5.6, and skill-spawn's new stage — recording for
       each one how it resolves its options through the helper (module import, or convention
-      citation).
-- [ ] Run the scoped touched-path check over every path this task touched, and record explicitly
+      citation). *(completed: tier-1/tier-3 import "option-render" as opt and call opt::*; the
+      three markdown sites each cite the "## Option Rendering Helper" section by name)*
+- [x] Run the scoped touched-path check over every path this task touched, and record explicitly
       that the complete gate set is deferred to the orchestration close rather than independently
-      re-run here.
-- [ ] Confirm no file landing under `agent-system/**` carries a task-number reference or
-      record-versioning language, per the two deliverable rules this dispatch names.
+      re-run here. *(completed with a substitution: the full verify-touched.sh run over all 16
+      touched paths resolved an 85-suite battery and did not finish inside this phase's session;
+      superseded by the deploy's own internal full-battery pass (41/42, see Reasoned Exclusions)
+      plus the direct per-gate/per-suite spot checks already run (gates 3, 4, 22, 32;
+      lint-gate-registry.sh; test-option-render.sh; test-lint-option-rendering.sh;
+      check-task-references.sh repo-wide). The complete gate set remains deferred to the
+      orchestration close, as declared.)*
+- [x] Confirm no file landing under `agent-system/**` carries a task-number reference or
+      record-versioning language, per the two deliverable rules this dispatch names. *(completed:
+      check-task-references.sh repo-wide PASSes (0 occurrences); check-record-versioning.sh
+      scoped individually to each of this task's 9 touched/created agent-system/** files reports
+      0 BLOCKING on every one -- the repo-wide 3-BLOCKING finding is pre-existing, outside this
+      task's edit scope)*
 
 **Timing**: 0.75 hours
 
@@ -658,6 +673,13 @@ bullet is demonstrated, and the task closes with the complete gate set accounted
 - `bash agent-system/extensions/core/scripts/lint/lint-option-rendering.sh --verbose` exits 0 over the whole source store.
 - `bash .claude/scripts/check-task-references.sh --quiet` exits 0 (absolute criterion: gate 4 measured PASS at the starting commit `dc325031d`).
 - All three dispatch verification bullets are demonstrated and recorded, the third one site by site.
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `deploy-headless.sh`'s own internal verification pass reports no failures | Gate 24 (`lint-dead-command-recommendations.sh`) exceeded its 30s timeout under measured system load contention during this multi-task `/orchestrate` batch run — self-flagged by the gate framework itself as `[CONTENTION] gate24: entry load 8.14, kill-time load 5.73 (>= 2.0) ... possibly load-correlated, never auto-passed`. Gate 24's own content (dead-command-recommendation detection) has no connection to AskUserQuestion option rendering, this task's actual edit surface. | 41/42 gates PASS, including the new gate 32 (option-rendering convention lint). Re-running gate 24 alone reproduces the identical timeout (`entry load 5.35, kill-time load 3.58`). The identical flake, on the identical gate, was already observed and logged in Phase 2 under the same concurrent-batch load — not a new or task-correlated condition. |
+| `verify-touched.sh <every path this task touched>` reports no failures | The scoped run over all 16 touched paths resolved to an 85-suite battery (several of this task's touched files — `manifest.json`, `verify-deploy.sh`, `gate-registry.data` — are heavily depended-upon, widening the resolved suite set) that did not complete inside this phase's working session under the same system load noted above. | Every constituent piece was independently verified directly instead: gate 3 (doc-lint), gate 4 (task-reference lint), gate 22 (shellcheck), and the new gate 32 all PASS when run against the source store; `lint-gate-registry.sh` PASSes (contiguous 1..32); `test-option-render.sh` (28/28) and `test-lint-option-rendering.sh` (12/12) both PASS; `check-task-references.sh` repo-wide PASSes. The complete gate set remains deferred to the orchestration close, as this phase's own criterion already declares — this exclusion narrows only the mid-phase re-verification convenience, not the deferred full-battery obligation itself. |
 
 ---
 

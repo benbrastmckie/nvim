@@ -1,12 +1,112 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 9,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/581_shared_askuserquestion_option_renderer/summaries/01_shared-option-renderer-summary.md",
+      "summary": "Full implementation summary: the jq module, the standard's appended section, adoption at all five named sites, the new lint/gate 32, and the deploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Built scripts/lib/option-render.jq plus an appended interactive-selection.md convention section, adopted the helper at tier-selection.sh/skill-fix-it/meta-interview.md/skill-spawn (including a new skill-spawn proposal-review stage), built and wired scripts/lint/lint-option-rendering.sh as verify-deploy gate 32, and redeployed. Phase 7 closed COMPLETED WITH EXCLUSIONS over one unrelated, load-correlated gate-24 timeout."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/option-render.jq",
+    "agent-system/extensions/core/scripts/tests/test-option-render.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/context/standards/interactive-selection.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/tier-selection.sh",
+    "agent-system/extensions/core/skills/skill-fix-it/SKILL.md",
+    "agent-system/extensions/core/context/workflows/meta-interview.md",
+    "agent-system/extensions/core/skills/skill-spawn/SKILL.md",
+    "agent-system/extensions/core/scripts/lint/lint-option-rendering.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-option-rendering.sh",
+    "agent-system/extensions/core/scripts/verify-deploy.sh",
+    "agent-system/extensions/core/scripts/gate-registry.data"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A regex-only content lint scanning an entire codebase for a narrow convention (e.g. option-rendering truncation width/severity casing) will cry wolf broadly unless gated by positive context evidence on the same line (e.g. requiring a quoted JSON key, the tool's vocabulary, or the historical defect's own bare-identifier name). Measured concretely: an un-gated default scan of a ~1500-file source tree for 'truncat'/severity/bracket-slice tokens produced 93 false/out-of-scope positives; even narrowing to one extension still produced 15. The fix was two-layered: (1) narrow the lint's own no-argument DEFAULT corpus to the small, explicit set of files the convention actually governs (never a directory walk) while still allowing an explicit path argument for a broader audit; (2) add per-class context-gating regexes requiring the convention's own vocabulary to co-occur on the matched line.",
+      "category": "PATTERN",
+      "source_artifact": "specs/581_shared_askuserquestion_option_renderer/summaries/01_shared-option-renderer-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["lint-false-positives", "regex-lint-scoping", "context-gating", "default-scan-corpus", "option-rendering"]
+    },
+    {
+      "content": "A jq module intended to be shared between the deployed .claude/ tree and the agent-system source store should resolve its -L search directory from the CALLING SCRIPT's own location (SCRIPT_DIR=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"; jq -L \"$SCRIPT_DIR/lib\" 'import \"modname\" as m; ...'), matching the existing scripts/backlog-prompt-filter.sh convention, and should include a loud module-load probe (a trivial import-and-use call checked non-zero) at script start -- a load failure must exit non-zero with a named error, never silently emit malformed/partial option JSON downstream.",
+      "category": "PATTERN",
+      "source_artifact": "specs/581_shared_askuserquestion_option_renderer/plans/01_shared-option-renderer.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["jq-module", "script-dir-resolution", "load-probe", "deployed-source-store-parity"]
+    },
+    {
+      "content": "scripts/generate-context-line-counts.sh refuses to run from the agent-system source store directly (its own ../.. root-resolution is only correct two levels under a deployed tree) and must be invoked from the DEPLOYED .claude/scripts/ copy, even though it writes to the SOURCE STORE's own index-entries.json files (never the deployed index). Running it is therefore a legitimate, narrow reason to redeploy mid-task -- but deploy-headless.sh's own internal verify-deploy pass runs the FULL ~40-gate battery as an unavoidable side effect of ANY deploy call, which under a concurrent multi-task /orchestrate batch both costs real time (gate24's dead-command-recommendation lint is prone to load-correlated 30s-timeout flakes under concurrent load) and queues behind specs/.gate-lock for a non-narrowed suite selection. Prefer not to redeploy more than once per task if avoidable; when a mid-task line-count reconciliation is unavoidable, treat the resulting full-battery run as informational, not as a verification obligation this phase must satisfy cleanly.",
+      "category": "CONFIG",
+      "source_artifact": "specs/581_shared_askuserquestion_option_renderer/issues.jsonl",
+      "confidence": 0.85,
+      "suggested_keywords": ["generate-context-line-counts", "deploy-headless", "full-gate-battery", "gate24-flake", "mid-task-redeploy"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "verify-touched.sh dual-mode root resolution",
+      "value": "finding is: verify-touched.sh resolves run-all.sh once per declared root, trying the DEPLOYED .claude/scripts/tests/run-all.sh mirror FIRST and the source-store copy only if the deployed one is absent -- it never falls back to source-store for a root where the deployed mirror merely lacks a newly-authored suite. A brand-new source-store-only test suite (not yet redeployed) will report 'unknown suite basename' via verify-touched.sh at root '.' even though the suite runs cleanly via a direct `bash agent-system/extensions/core/scripts/tests/run-all.sh --only <suite>` invocation.",
+      "predicate": "finding is",
+      "ko_type": "measured-fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "test-manifest-scripts-sync.sh file-presence check",
+      "value": "finding is: sync-manifest-scripts.sh's provides.scripts presence check uses `git ls-files`, which returns nothing for a file that exists on disk but is untracked (git status '??'). A newly-created, not-yet-`git add`ed file registered in manifest.json's provides.scripts is reported as 'declares ... but no such file is tracked on disk' -- not a registration defect, resolved immediately by `git add`ing the file (which the normal phase-commit flow does anyway).",
+      "predicate": "finding is",
+      "ko_type": "measured-fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/sync-manifest-scripts.sh"
+    },
+    {
+      "subject": "AskUserQuestion option-rendering convention (this repository)",
+      "value": "finding is: the canonical option-rendering rules (Title-Case severity vocabulary, item-level {file}:{line} vs. group-level 'Files: a, b, c...' as two deliberately separate shapes, word-boundary truncation at width 60, single-clause non-redundant descriptions, group-label stated once not per-option) are now codified once in scripts/lib/option-render.jq (executable, for jq/shell call sites) and once in context/standards/interactive-selection.md's '## Option Rendering Helper' section (textual, cited by markdown-authored call sites with no execution engine), with scripts/lint/lint-option-rendering.sh (verify-deploy gate 32) as the mechanical drift guard.",
+      "predicate": "finding is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/standards/interactive-selection.md"
+    },
+    {
+      "subject": "skill-fix-it's TODO:/QUESTION: tag data model",
+      "value": "finding is: FIX:/NOTE:/TODO:/QUESTION: tags parsed by skill-fix-it carry no severity field at all (unlike review-sourced issues, which carry severity/file_path/line/source/phase) -- only tag type, file, and line. A convention requiring 'severity and tag-type' in an option description narrows to tag-type alone at this specific call site; there is no severity value to render Title-Case or otherwise.",
+      "predicate": "finding is",
+      "ko_type": "measured-fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/skills/skill-fix-it/SKILL.md"
+    },
+    {
+      "subject": "skill-spawn's pre-existing confirmation-gate state",
+      "value": "finding is: before this task, skill-spawn/SKILL.md's Stage 9.6 explicitly documented that spawn has NO interactive confirmation gate and that its backlog-reconciliation check 'does NOT invent one' -- every new_tasks[] proposal from spawn-agent was written straight to state via Stage 10/11 with no review step, unlike /review's tier-selection.sh and /fix-it's Step 7, which both already gated their lists.",
+      "predicate": "finding is",
+      "ko_type": "measured-fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/skills/skill-spawn/SKILL.md"
+    },
+    {
+      "subject": "gate 24 (lint-dead-command-recommendations.sh) load sensitivity",
+      "value": "finding is: gate 24 is observed to exceed its 30s timeout under concurrent multi-task /orchestrate batch load, self-flagged by the gate framework as '[CONTENTION] ... possibly load-correlated, never auto-passed' (entry load measured 5.35-8.14 across repeated runs). This is a recurring, environment-correlated flake independent of the content being deployed, observed identically across two separate phases of this task under the same concurrent session load.",
+      "predicate": "finding is",
+      "ko_type": "measured-fact",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795944774_c76c93",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
     "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "phases_completed": 7,
     "phases_total": 7
-  },
-  "dispatch_seq": 9
+  }
 }
