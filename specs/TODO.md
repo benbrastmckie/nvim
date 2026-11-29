@@ -49,7 +49,7 @@ next_project_number: 745
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
   └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-725 [NOT STARTED] — Offer reviewers when /slice opens a request
+725 [RESEARCHED] — Offer reviewers when /slice opens a request
   └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
@@ -915,10 +915,11 @@ VERIFICATION. State the acceptance criterion against this repository's standing 
 ---
 
 ### 725. Offer reviewers when /slice opens a request
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 581, Task 711, Task 723, Task 724, Task 733
+- **Research**: [725_slice_reviewer_selection/reports/01_slice-reviewer-selection.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json; it is /home/benjamin/.config/nvim/agent-system/extensions/core on this filesystem). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

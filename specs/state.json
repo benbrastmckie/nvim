@@ -644,7 +644,7 @@
       "project_number": 725,
       "project_name": "slice_reviewer_selection",
       "title": "Offer reviewers when /slice opens a request",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -662,8 +662,17 @@
       ],
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json; it is /home/benjamin/.config/nvim/agent-system/extensions/core on this filesystem). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== THE OBSERVED PROBLEM ===\n\n/slice opens a pull request with nobody assigned to review it. The command record has no reviewer\nstep anywhere: STEP 7 calls `gh pr create --base <target> --head <branch> --title <title>\n--body-file <path>` (and the glab equivalent) and never requests a review. There is no reviewer\nfield in the series document schema either, so a reviewer assigned by hand afterwards is not\nrecorded and does not survive into any later /slice invocation's status report.\n\nObserved live on 2026-11-25: the first real slice series opened PR #60 in sf1-engine with an empty\nreviewRequests list. A maintainer had to be attached by hand afterwards\n(`gh pr edit 60 --add-reviewer <login>`), outside the command entirely.\n\n=== THE INTENDED OUTCOME ===\n\n/slice offers reviewer selection when it opens a request, sourced live from the forge, and records\nthe choice in the series document beside request_url.\n\nThe candidate set must be assembled from MULTIPLE sources, because the obvious one is not\nsufficient. Measured in sf1-engine: `gh api repos/<owner>/<repo>/collaborators` returned exactly\none login (the repository owner, who is the person running the command and therefore the one\ncandidate who should NOT be offered), and `gh api orgs/<org>/members` returned empty. The actual\nactive contributor -- author of a dozen recent pull requests including every one merged into main\nin the preceding weeks -- appeared in NEITHER. They were visible only via `gh pr list` author data\nand `git log` authorship. A reviewer picker built on the collaborators endpoint alone would have\noffered nobody usable on the very first repository it ran in.\n\nSo: union the collaborators/maintainers endpoint, recent pull-request authors, and recent commit\nauthorship on the target branch; exclude the invoking user; and always offer free entry as the\nlast option, since none of the three sources is guaranteed non-empty or complete.\n\nRepo-agnostic across forges, detecting the platform the same way the open step already does:\n`gh pr edit <n> --add-reviewer <login>` on GitHub, `glab mr update <n> --reviewer <login>` on\nGitLab. A forge whose CLI is unavailable or unauthenticated must degrade to printing the typed\nline for the operator, never fail the open that already succeeded -- the request is open at that\npoint and a failed reviewer attach must not leave the series document inconsistent with the forge.\n\nCOORDINATION: this adds another AskUserQuestion selection surface. It must adopt the shared option\nrenderer rather than hand-rolling a sixth one, and must respect the real four-option ceiling --\na reviewer list will exceed four candidates immediately, so the ceiling is load-bearing here, not\ntheoretical.\n",
       "created": "2026-11-25",
-      "last_updated": "2026-11-25",
-      "roadmap_annotation": "the first real request opened with an empty reviewer list and a maintainer attached by hand afterwards"
+      "last_updated": "2026-11-29T13:58:59Z",
+      "roadmap_annotation": "the first real request opened with an empty reviewer list and a maintainer attached by hand afterwards",
+      "session_id": "sess_1795944774_c76c93",
+      "artifacts": [
+        {
+          "path": "specs/725_slice_reviewer_selection/reports/01_slice-reviewer-selection.md",
+          "type": "report",
+          "summary": "Locates the exact STEP 6 extension point and STEP 7 forge-call pattern in commands/slice.md, the series-document schema field to add (reviewer, beside request_url), the shared option-rendering convention to adopt (option-render.jq / interactive-selection.md), and flags two open risks: login resolution for commit authors, and the mismatch between the existing N>4 triage-gate model (built for inclusion-selection) and a single-reviewer pick."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 723,
