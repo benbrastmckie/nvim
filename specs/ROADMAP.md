@@ -14,12 +14,12 @@
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 3/10 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 3/15 | none |
-| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 11/23 | none |
+| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 12/23 | none |
 | [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 2/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 7/22 | none |
 | [M14: Repo-specific Lean standards tooling moves into the shared extensions](#milestone-m14) | planned | 1/3 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 5/8 | none |
-| [M1: Current work](#milestone-m1) | active | 18/60 | none |
+| [M1: Current work](#milestone-m1) | active | 19/60 | none |
 | [M3: Batch worktree isolation off a per-batch branch](#milestone-m3) | planned | - | none |
 
 See also: [Rules, conventions and repo context](#roadmap-context)
@@ -212,7 +212,7 @@ Make a green battery informative: clear the standing verify-deploy reds, retire 
 
 Settle which paths a phase commit may drop and from which root, and land the phase-commit boundary detector, so the generated-path declaration that the slice size bar counts through has no open predecessor left.
 
-- **Progress**: active -- 3/8 batches, 11/23 tasks done -- The generated-path declaration now waits on three open predecessors: the git-management ruling, 553 and 513.
+- **Progress**: active -- 3/8 batches, 12/23 tasks done -- The generated-path declaration now waits on three open predecessors: the git-management ruling, 553 and 513.
 - **Review**: none
 - **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; the phase-commit boundary detector takes an expected-ref parameter; the git-management surfaces carry one consolidated contract with a ruling on the records that claim them; and the generated-path declaration behind the slice size bar has no open dependency left.
 
@@ -243,13 +243,13 @@ Settle which paths a phase commit may drop and from which root, and land the pha
 553 blocked:536,548 Name the typst-sync gate as the cause when git-commit-scoped.sh reports a ref...
 ```
 
-**Batch 6** -- Make a phase closing without its commit detectable, on a landing target it can name (1/3 done)
+**Batch 6** -- Make a phase closing without its commit detectable, on a landing target it can name (2/3 done)
 
 ```
-/orchestrate 479, 513
-513 blocked:479     Mechanically detect a plan phase that closed without its own commit
-479 ready           Require every task to name a landing target: a creation-time gate on report-o...
+/orchestrate 513
+513 ready           Mechanically detect a plan phase that closed without its own commit
 438 done            Dependency edges conflate semantic and serialization rationale, and a semanti...
+479 done            Require every task to name a landing target: a creation-time gate on report-o...
 ```
 
 **Batch 7** -- Consolidate the git-management doc surfaces and rule on the records that claim them
@@ -417,7 +417,7 @@ Make a repository bindable to a shared Sapience project and workable by a second
 
 Work already scheduled when this store adopted milestones. Divide it into real milestones on a later /roadmap run.
 
-- **Progress**: active -- 3/20 batches, 18/60 tasks done -- The undivided bucket. The verification-battery, email and Lean-standards clusters have been lifted out; what remains is still mixed.
+- **Progress**: active -- 3/20 batches, 19/60 tasks done -- The undivided bucket. The verification-battery, email and Lean-standards clusters have been lifted out; what remains is still mixed.
 - **Review**: none
 
 **Batch 1** (done) -- Support a gitignored specs tree: price the durability exposure, then the predicate and demotion fix
@@ -498,15 +498,15 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 502 ready           Require research reports to enumerate generated doc-sync surfaces
 ```
 
-**Batch 12** -- The backlog and selection surfaces: corroboration, duplicate rows, one question renderer
+**Batch 12** -- The backlog and selection surfaces: corroboration, duplicate rows, one question renderer (1/5 done)
 
 ```
-/orchestrate 491, 492, 559, 580, 581
-492 blocked:479,491 Make backlog-audit corroboration computable and gate the confirm prompt on it
-581 blocked:479,492,580  Extract one shared AskUserQuestion option renderer and adopt it across a...
+/orchestrate 491, 492, 559, 581
+492 blocked:491     Make backlog-audit corroboration computable and gate the confirm prompt on it
+581 blocked:492     Extract one shared AskUserQuestion option renderer and adopt it across all fo...
 491 ready           Fix the Pass-2 semantic scorer whose normalization inflates against verbose c...
 559 ready           Stop one low-specificity shared path from producing duplicate-of-open, and se...
-580 ready           Correct the interactive-selection threshold model to AskUserQuestion's real f...
+580 done            Correct the interactive-selection threshold model to AskUserQuestion's real f...
 ```
 
 **Batch 13** -- Displace one record of the last dispatching batch into the generated roadmap
@@ -520,7 +520,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 
 ```
 /orchestrate 480
-480 blocked:479     Advisory detector for research tasks stranded at RESEARCHED with artifacts bu...
+480 ready           Advisory detector for research tasks stranded at RESEARCHED with artifacts bu...
 ```
 
 **Batch 15** -- Three init.lua claimants: make a load trust its project root, then the registry and defaults
