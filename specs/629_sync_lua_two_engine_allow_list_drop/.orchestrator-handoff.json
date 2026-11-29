@@ -1,0 +1,17 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "dispatch_seq": 5,
+  "summary": "Wrote a 3-phase plan (2 waves, ~2h) resolving the acceptance criterion by correcting test-deploy-propagation.sh's stale 'expected RED' prose rather than any assertion logic: re-measurement at starting commit 97126623a reproduced the research baseline exactly (11 passed, 0 failed; A and B both green). Phase 1 reframes six comment/echo sites in the source-store suite. Phase 2 takes the scope decision research left open and generalizes sync.lua's production-dead sync_scan allow-list match (full-relative-path arm ahead of the top_dir arm) plus one new sync_spec.lua case covering the shape nothing covers today; it is sequenced independently so Phase 1 alone can close the task if Phase 2's zero-caller premise fails. Phase 3 redeploys the disposable .claude/ mirror (declares __WHOLE_TREE__) and defers the complete gate battery to the orchestration close.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/629_sync_lua_two_engine_allow_list_drop/plans/01_sync-allow-list-framing-and-filter.md",
+      "summary": "3-phase, 2-wave plan: correct the suite's stale expected-red framing, generalize sync_scan's dead allow-list match with one new regression case, redeploy the mirror."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 3,
+  "blockers": [],
+  "next_action_hint": "Dispatch implement for task 629; Phases 1 and 2 are independent (wave 1) and Phase 3 declares __WHOLE_TREE__, so it must not run concurrently with sibling task 560's whole-tree regeneration."
+}

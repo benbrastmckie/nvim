@@ -139,7 +139,7 @@ next_project_number: 745
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
-629 [PLANNING] — Fix the two-engine defect: scan\_all\_artifacts' sync\_scan...
+629 [PLANNED] — Fix the two-engine defect: scan\_all\_artifacts' sync\_scan...
   └─ 630 [NOT STARTED] — Give test-deploy-propagation.sh and...
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 632 [PLANNING] — Stop orchestrator-context-budget.json's derivation log from...
@@ -3126,11 +3126,12 @@ ACCEPTANCE: both suites carry dated, attributed rows; a Gate 8 run annotates bot
 
 ### 629. Fix the two-engine defect: scan_all_artifacts' sync_scan allow-list post-filter drops manifest-declared entries
 - **Effort**: medium
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: neovim
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [629_sync_lua_two_engine_allow_list_drop/reports/01_sync-allow-list-stale-red-framing.md]
+- **Plan**: [629_sync_lua_two_engine_allow_list_drop/plans/01_sync-allow-list-framing-and-filter.md]
 
 **Description**: lua/neotex/plugins/ai/claude/commands/picker/operations/sync.lua's load_all_globally reaches scan_all_artifacts, whose sync_scan allow-list POST-FILTER drops entries the extension manifest declares. manager.load's counterpart does NOT drop them -- that divergence is the 'two-engine defect' class: two code paths that are supposed to resolve the same declared artifact set, and do not.
 
