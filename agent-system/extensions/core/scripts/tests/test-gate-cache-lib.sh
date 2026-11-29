@@ -475,6 +475,53 @@ case "$(gate_cache_store_dir "$STORE_ROOT")" in
     ;;
 esac
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# gate_cache_invoked_script_hint -- the ATTRIBUTION helper added so a verify-deploy.sh gate
+# TIMEOUT finding can carry its gate's own resolved script path (a real, basename-matchable
+# identifier for deploy-baseline-lib.sh's attribution filter) instead of only a bare shell
+# function name that matches nothing. See that function's own header in gate-cache-lib.sh and
+# test-deploy-baseline-lib.sh's Cases 11a-11c for the end-to-end attribution-filter behavior this
+# resolution backs.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+# Case 25a: gate 24 (the motivating live incident -- lint-dead-command-recommendations.sh)
+# resolves to its real underlying script, relative, with the "sh:" tag stripped.
+hint25a="$(gate_cache_invoked_script_hint 24 "$ROOT")"
+if [ "$hint25a" = "scripts/lint/lint-dead-command-recommendations.sh" ]; then
+  common_test_pass "case25a: gate_cache_invoked_script_hint resolves gate 24 to its real underlying script path"
+else
+  common_test_fail "case25a: expected scripts/lint/lint-dead-command-recommendations.sh for gate 24 (got: '$hint25a')"
+fi
+
+# Case 25b: a second real gate (14 -- check-runtime-file-tracking.sh) resolves correctly too,
+# confirming this is a general textual-discovery mechanism, not a gate-24-specific special case.
+hint25b="$(gate_cache_invoked_script_hint 14 "$ROOT")"
+if [ "$hint25b" = "scripts/check-runtime-file-tracking.sh" ]; then
+  common_test_pass "case25b: gate_cache_invoked_script_hint resolves gate 14 to its real underlying script path"
+else
+  common_test_fail "case25b: expected scripts/check-runtime-file-tracking.sh for gate 14 (got: '$hint25b')"
+fi
+
+# Case 25c: a gate whose invoke function shells out only to headless nvim via a lua `require`
+# string (gate 5 -- no "scripts/.../*.sh" fragment anywhere in its body) resolves to EMPTY, not
+# a wrong guess -- this is the "unresolvable" floor the TIMEOUT call site's fail-safe depends on:
+# a finding with no hint must still carry no identifier and therefore still stay blocking.
+hint25c="$(gate_cache_invoked_script_hint 5 "$ROOT")"
+if [ -z "$hint25c" ]; then
+  common_test_pass "case25c: a lua-only gate (5, no bash-script reference in its body) resolves to empty, not a wrong guess"
+else
+  common_test_fail "case25c: expected empty for gate 5 (got: '$hint25c')"
+fi
+
+# Case 25d: a nonexistent gate id also resolves to empty (no function body to extract), never a
+# crash or the sentinel -- this is a best-effort hint, not a cache-key component.
+hint25d="$(gate_cache_invoked_script_hint 999999 "$ROOT")"
+if [ -z "$hint25d" ]; then
+  common_test_pass "case25d: a nonexistent gate id resolves to empty, not a crash or GATE_CACHE_SENTINEL"
+else
+  common_test_fail "case25d: expected empty for a nonexistent gate id (got: '$hint25d')"
+fi
+
 # Case 26: the deployed-layout fallback (.claude/scripts/verify-deploy.sh and
 # .claude/scripts/lib) is what is actually hashed in a genuinely deployed-only tree -- no
 # agent-system/ directory anywhere -- rather than an accidental pass-through. Uses its own

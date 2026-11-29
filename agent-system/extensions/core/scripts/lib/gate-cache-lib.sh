@@ -124,6 +124,14 @@
 #     Echoes GATE_CACHE_SENTINEL if verify-deploy.sh cannot be found, the gate's function body
 #     cannot be extracted, the registry row cannot be read, or git is unavailable.
 #
+#   gate_cache_invoked_script_hint <gate_id> <root>
+#     ATTRIBUTION helper, not a cache-key component: echoes <gate_id>'s first discovered
+#     "scripts/.../*.sh"-shaped reference (relative, e.g. "scripts/lint/lint-dead-command-
+#     recommendations.sh"), reusing the same invoke-body extraction and textual script-discovery
+#     as the implementation digest's components 1-2 above. Echoes nothing (never
+#     GATE_CACHE_SENTINEL) when unresolvable -- see that function's own header for the full
+#     fail-safe discussion and its verify-deploy.sh TIMEOUT-finding call site.
+#
 #   gate_cache_composite_key <gate_id> <root> <registry_data_file>
 #     Reads <gate_id>'s input_corpus from the registry (via gate_registry_field, so
 #     lib/gate-registry-lib.sh must already be sourced by the caller) and combines
@@ -527,6 +535,42 @@ gate_cache_resolve_ref() {
       [ -f "$_p" ] && { echo "$_p"; return 0; }
       ;;
   esac
+  return 0
+}
+
+# gate_cache_invoked_script_hint <gate_id> <root> -- resolves gate <gate_id>'s own underlying
+# bash-script identifier for ATTRIBUTION purposes (verify-deploy.sh's TIMEOUT-finding composition
+# site, deploy-baseline-lib.sh's basename-matching attribution filter), reusing the SAME
+# invoke-body extraction and textual script-discovery already used for components 1-2 of the
+# implementation digest above -- never a second, independently maintained per-gate mapping. A
+# gate's timeout finding otherwise names only its shell FUNCTION (e.g. "gate24_run"), which
+# matches nothing in a modified-files list; this echoes that gate's first discovered
+# "scripts/.../*.sh"-shaped reference instead (e.g. "scripts/lint/lint-dead-command-
+# recommendations.sh") so the finding carries an identifier the basename-matching attribution
+# filter can actually compare. Deliberately relative, not resolved to an absolute path via
+# gate_cache_resolve_ref: the attribution filter matches by basename only, so the unresolved
+# relative fragment already produced by gate_cache_discover_invoked_scripts serves exactly as
+# well and skips a resolution step that can fail for no attribution-relevant reason.
+#
+# This is a BEST-EFFORT HINT, not a cache-key component, so there is no fail-safe direction to
+# preserve inside this function itself: it echoes nothing (never GATE_CACHE_SENTINEL) when
+# verify-deploy.sh cannot be resolved, the gate's invoke function body cannot be extracted, or
+# the body contains no bash-script reference (e.g. a gate that shells out only to headless nvim
+# via a lua module, or truly has none). The caller is responsible for the actual fail-safe
+# behavior: a finding this function cannot resolve must still carry no matchable identifier
+# and therefore still stay blocking -- see deploy-baseline-lib.sh's own fail-safe-toward-
+# attributable contract, unaffected by this function either way.
+gate_cache_invoked_script_hint() {
+  local _gate_id="$1" _root="$2"
+  local _vd_path _body_file _ref
+  _vd_path="$(gate_cache_resolve_verify_deploy "$_root")"
+  [ -n "$_vd_path" ] || return 0
+  _body_file="$(gate_cache_extract_invoke_body "$_gate_id" "$_vd_path")"
+  [ -n "$_body_file" ] || return 0
+  _ref="$(gate_cache_discover_invoked_scripts "$_body_file" | grep '^sh:' | head -1)"
+  rm -f "$_body_file"
+  [ -n "$_ref" ] || return 0
+  echo "${_ref#sh:}"
   return 0
 }
 

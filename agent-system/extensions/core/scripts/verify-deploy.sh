@@ -380,6 +380,11 @@ declare -F gate_cache_composite_key >/dev/null 2>&1 || { gate_cache_composite_ke
 declare -F gate_cache_entry_read >/dev/null 2>&1 || gate_cache_entry_read() { return 1; }
 declare -F gate_cache_entry_write >/dev/null 2>&1 || gate_cache_entry_write() { return 1; }
 declare -F gate_cache_entry_invalidate >/dev/null 2>&1 || gate_cache_entry_invalidate() { return 0; }
+# gate_cache_invoked_script_hint: attribution-only best-effort hint consulted at the TIMEOUT
+# FINDING composition site further below (never a cache-key component). A missing lib degrades
+# to a silent empty echo -- a timeout finding then simply carries no script-path hint, the exact
+# pre-existing behavior (names only the gate id and function name, stays blocking).
+declare -F gate_cache_invoked_script_hint >/dev/null 2>&1 || gate_cache_invoked_script_hint() { :; }
 
 QUIET=false
 FINDINGS=false
@@ -2951,8 +2956,19 @@ for _gate_id in $(gate_registry_ids); do
     CHECKS=$((CHECKS + 1))
     FAILURES=$((FAILURES + 1))
     CURRENT_GATE="gate${_gate_id}"
+    # Attribution hint (best-effort, never a hard dependency): resolves this gate's own
+    # underlying bash-script identifier so the redeploy checkpoint's baseline attribution filter
+    # (deploy_baseline_unattributable_findings) has a real, basename-matchable identifier to
+    # compare against the batch's modified files -- a bare function name like "gate24_run" never
+    # matches anything there, which is exactly why every timeout used to stay blocking
+    # regardless of cause. Unresolvable degrades to empty, in which case the finding is emitted
+    # exactly as before (no hint suffix) and correctly stays unattributable-filter-proof (still
+    # blocking) -- see gate_cache_invoked_script_hint's own header for the full fail-safe
+    # discussion.
+    _vd_gate_script_hint="$(gate_cache_invoked_script_hint "$_gate_id" "$TARGET" 2>/dev/null)"
     echo "  [FAIL] gate${_gate_id} (${_vd_gate_fn}) exceeded its ${_vd_gate_timeout}s timeout and was killed" >&2
-    FINDINGS_LIST+=("FINDING gate${_gate_id} TIMEOUT: gate${_gate_id} (${_vd_gate_fn}) exceeded its ${_vd_gate_timeout}s timeout and was killed")
+    FINDINGS_LIST+=("FINDING gate${_gate_id} TIMEOUT: gate${_gate_id} (${_vd_gate_fn}) exceeded its ${_vd_gate_timeout}s timeout and was killed${_vd_gate_script_hint:+ -- script: ${_vd_gate_script_hint}}")
+    unset _vd_gate_script_hint
     # ── Generalized contention tagging (gate-ceiling-fit Phase 6) ──────────────────────────
     # Reuses Gate 8's own GATE8_CONTENTION_LOAD_THRESHOLD verbatim (same name, same 2.0
     # default) -- see _greg_load_1min's own header comment for why this never invents a

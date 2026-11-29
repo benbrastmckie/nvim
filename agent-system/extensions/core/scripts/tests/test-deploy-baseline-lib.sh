@@ -336,6 +336,54 @@ else
   common_test_fail "governing-source map: array lengths diverge (${#DEPLOY_BASELINE_GOVERNED_GLOBS[@]} globs vs ${#DEPLOY_BASELINE_GOVERNING_SOURCES[@]} source lists)"
 fi
 
+# ─── Cases 11a-11c: gate-TIMEOUT finding attribution ───────────────────────────────────────────
+# Regression for the companion live defect to Cases 8-11: a verify-deploy.sh gate TIMEOUT finding
+# used to name only the shell FUNCTION ("gate24 (gate24_run)"), never a path or an extension-
+# suffixed token, so it carried NO identifier this filter's own grammar (`*/*|*.sh|*.md|*.lua|
+# *.json`) recognizes -- and an identifier-free line is NEVER printed by
+# deploy_baseline_unattributable_findings (fail-safe toward blocking), so EVERY gate timeout
+# stayed blocking regardless of which gate timed out or what the batch actually touched. The
+# fix (verify-deploy.sh's TIMEOUT finding composition site, backed by
+# gate_cache_invoked_script_hint in gate-cache-lib.sh) appends the gate's own resolved
+# underlying script path as a real, basename-matchable identifier -- see that function's own
+# header and test-gate-cache-lib.sh's coverage of the resolution itself. These three cases pin
+# the finding-TEXT-level attribution behavior this fix depends on, independent of resolution.
+
+# Case 11a: the NEW finding shape (script path appended) for a gate whose script the batch did
+# NOT touch -> unattributable (droppable, i.e. printed by this function, meaning "clear it").
+f11a='FINDING gate24 TIMEOUT: gate24 (gate24_run) exceeded its 30s timeout and was killed -- script: scripts/lint/lint-dead-command-recommendations.sh'
+mods11a='["agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh"]'
+out11a="$(deploy_baseline_unattributable_findings "$f11a" "$mods11a")"
+if [ "$out11a" = "$f11a" ]; then
+  common_test_pass "deploy_baseline_unattributable_findings: a gate-TIMEOUT finding naming its own script IS droppable when the batch did not touch that script"
+else
+  common_test_fail "deploy_baseline_unattributable_findings: untouched-script TIMEOUT finding not cleared (got: '$out11a')"
+fi
+
+# Case 11b: the SAME finding shape, but the batch DID modify that exact gate script -> stays
+# blocking (self-caused) -- the mirror-image direction, so this fix can never become a blanket
+# "every timeout is droppable" regression.
+f11b="$f11a"
+mods11b='["agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"]'
+out11b="$(deploy_baseline_unattributable_findings "$f11b" "$mods11b")"
+if [ -z "$out11b" ]; then
+  common_test_pass "deploy_baseline_unattributable_findings: a gate-TIMEOUT finding naming its own script stays blocking when the batch DID touch that script"
+else
+  common_test_fail "deploy_baseline_unattributable_findings: touched-script TIMEOUT finding wrongly cleared as unrelated (got: '$out11b')"
+fi
+
+# Case 11c (the original defect, standing regression pin): the OLD, identifier-free finding
+# shape (no script-path hint at all -- e.g. gate_cache_invoked_script_hint could not resolve
+# one) must NEVER be droppable, no matter what the batch touched. This is the fail-safe floor
+# the fix must preserve: an unresolvable timeout still blocks.
+f11c='FINDING gate24 TIMEOUT: gate24 (gate24_run) exceeded its 30s timeout and was killed'
+out11c="$(deploy_baseline_unattributable_findings "$f11c" "$mods11b")"
+if [ -z "$out11c" ]; then
+  common_test_pass "deploy_baseline_unattributable_findings: an identifier-free (unresolvable-hint) TIMEOUT finding still stays blocking"
+else
+  common_test_fail "deploy_baseline_unattributable_findings: identifier-free TIMEOUT finding wrongly cleared (got: '$out11c')"
+fi
+
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # deploy_baseline_self_attributable_findings -- the NARROWING counterpart added for the
 # self-attribution screen (see this file's header, "DELIBERATE FAIL-SAFE ASYMMETRY").
