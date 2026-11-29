@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Wrote a 6-phase, fully sequential implementation plan for task 456's two folded defects in skill-tag/SKILL.md. The plan rules on all three candidate root fixes: adopt private/publish=false unpublishable-manifest exclusion as primary, adopt a .syncprotect-shaped .tagversionignore as a complementary opt-out, and reject the history-inference downgrade explicitly. It also transplants the research-verified $0-free grep+sed changelog extraction and records the core-extension-wide $0 audit. Every trigger-class premise claim was re-derived at plan time; one figure moved (PersonalWebsite's latest tag is now v0.4.33, not v0.4.32), and both gates the plan's criteria name were measured green at starting commit 1a9f91653.",
+  "dispatch_seq": 3,
+  "summary": "Implemented all 6 plan phases closing /tag's unpassable version-consistency gate. skill-tag/SKILL.md's Step 3.5 now excludes a package.json with private:true or a Cargo.toml with publish=false from the gate (disclosed, never silent), plus a .syncprotect-shaped .tagversionignore per-repo opt-out; a genuinely published drifted manifest still hard-fails unchanged. Step 3.6's bare-$0 awk changelog extraction was replaced with a verified $0-free grep+sed formulation, and a core-extension-wide audit confirms zero remaining occurrences. Deployed via deploy-headless.sh and verified byte-identical; the PersonalWebsite acceptance fixture (computed tag v0.4.34, derived live from that repo's actual latest tag v0.4.33) passes with no override flag and no manifest edit. One reasoned exclusion in Phase 6: a pre-existing, unrelated test-issue-record.sh naming-key defect surfaced incidentally by an OWED-fallback battery, confirmed independent of this task and recorded for a future task.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/456_tag_version_gate_unpassable_for_private_manifest/plans/01_version_gate_private_manifest.md",
-      "summary": "6-phase sequential plan: extracted-block harness and baseline, unpublishable-manifest exclusion, .tagversionignore opt-out, $0-free changelog extraction plus audit, documentation sync, redeploy and final verification."
+      "summary": "6-phase sequential plan, all phases COMPLETED or COMPLETED WITH EXCLUSIONS."
+    },
+    {
+      "type": "summary",
+      "path": "specs/456_tag_version_gate_unpassable_for_private_manifest/summaries/01_version_gate_private_manifest-summary.md",
+      "summary": "Implementation summary: unpublishable-manifest exclusion, .tagversionignore opt-out, $0-free changelog extraction, zero-finding core-extension audit, documentation sync, redeploy and final verification."
     }
-  ],
-  "dispatch_seq": 2
+  ]
 }
