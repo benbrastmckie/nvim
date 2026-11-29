@@ -1,7 +1,7 @@
 # Implementation Plan: Shared AskUserQuestion Option Renderer
 
 - **Task**: 581 - Extract one shared AskUserQuestion option renderer and adopt it across all four selection surfaces
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9.5 hours
 - **Dependencies**: None open. The interactive-selection threshold-model precondition is COMPLETED (re-confirmed below).
 - **Research Inputs**: specs/581_shared_askuserquestion_option_renderer/reports/01_shared-option-renderer-research.md

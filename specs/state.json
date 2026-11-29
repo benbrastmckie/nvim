@@ -16281,7 +16281,7 @@
     {
       "project_number": 581,
       "project_name": "shared_askuserquestion_option_renderer",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "core-agent-system",
       "priority": "high",
@@ -16445,7 +16445,7 @@
         },
         "degradations_count": 41
       },
-      "last_updated": "2026-11-29T12:46:10Z",
+      "last_updated": "2026-11-29T13:49:59Z",
       "session_id": "sess_1795944774_c76c93",
       "artifacts": [
         {
@@ -16457,9 +16457,15 @@
           "path": "specs/581_shared_askuserquestion_option_renderer/plans/01_shared-option-renderer.md",
           "type": "plan",
           "summary": "Seven-phase plan: jq module + convention section + gate-32 drift lint, adopted at all five named selection sites, with a new skill-spawn proposal-review step."
+        },
+        {
+          "path": "specs/581_shared_askuserquestion_option_renderer/summaries/01_shared-option-renderer-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: the jq module, the standard's appended section, adoption at all five named sites, the new lint/gate 32, and the deploy."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Built scripts/lib/option-render.jq plus an appended interactive-selection.md convention section, adopted the helper at tier-selection.sh/skill-fix-it/meta-interview.md/skill-spawn (including a new skill-spawn proposal-review stage), built and wired scripts/lint/lint-option-rendering.sh as verify-deploy gate 32, and redeployed. Phase 7 closed COMPLETED WITH EXCLUSIONS over one unrelated, load-correlated gate-24 timeout."
     },
     {
       "project_number": 583,

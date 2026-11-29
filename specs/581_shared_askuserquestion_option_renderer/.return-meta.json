@@ -34,21 +34,38 @@
       "category": "PATTERN",
       "source_artifact": "specs/581_shared_askuserquestion_option_renderer/summaries/01_shared-option-renderer-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["lint-false-positives", "regex-lint-scoping", "context-gating", "default-scan-corpus", "option-rendering"]
+      "suggested_keywords": [
+        "lint-false-positives",
+        "regex-lint-scoping",
+        "context-gating",
+        "default-scan-corpus",
+        "option-rendering"
+      ]
     },
     {
       "content": "A jq module intended to be shared between the deployed .claude/ tree and the agent-system source store should resolve its -L search directory from the CALLING SCRIPT's own location (SCRIPT_DIR=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"; jq -L \"$SCRIPT_DIR/lib\" 'import \"modname\" as m; ...'), matching the existing scripts/backlog-prompt-filter.sh convention, and should include a loud module-load probe (a trivial import-and-use call checked non-zero) at script start -- a load failure must exit non-zero with a named error, never silently emit malformed/partial option JSON downstream.",
       "category": "PATTERN",
       "source_artifact": "specs/581_shared_askuserquestion_option_renderer/plans/01_shared-option-renderer.md",
       "confidence": 0.8,
-      "suggested_keywords": ["jq-module", "script-dir-resolution", "load-probe", "deployed-source-store-parity"]
+      "suggested_keywords": [
+        "jq-module",
+        "script-dir-resolution",
+        "load-probe",
+        "deployed-source-store-parity"
+      ]
     },
     {
       "content": "scripts/generate-context-line-counts.sh refuses to run from the agent-system source store directly (its own ../.. root-resolution is only correct two levels under a deployed tree) and must be invoked from the DEPLOYED .claude/scripts/ copy, even though it writes to the SOURCE STORE's own index-entries.json files (never the deployed index). Running it is therefore a legitimate, narrow reason to redeploy mid-task -- but deploy-headless.sh's own internal verify-deploy pass runs the FULL ~40-gate battery as an unavoidable side effect of ANY deploy call, which under a concurrent multi-task /orchestrate batch both costs real time (gate24's dead-command-recommendation lint is prone to load-correlated 30s-timeout flakes under concurrent load) and queues behind specs/.gate-lock for a non-narrowed suite selection. Prefer not to redeploy more than once per task if avoidable; when a mid-task line-count reconciliation is unavoidable, treat the resulting full-battery run as informational, not as a verification obligation this phase must satisfy cleanly.",
       "category": "CONFIG",
       "source_artifact": "specs/581_shared_askuserquestion_option_renderer/issues.jsonl",
       "confidence": 0.85,
-      "suggested_keywords": ["generate-context-line-counts", "deploy-headless", "full-gate-battery", "gate24-flake", "mid-task-redeploy"]
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "deploy-headless",
+        "full-gate-battery",
+        "gate24-flake",
+        "mid-task-redeploy"
+      ]
     }
   ],
   "sapience_notes": [
@@ -105,7 +122,11 @@
     "session_id": "sess_1795944774_c76c93",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 7,
     "phases_total": 7
   }
