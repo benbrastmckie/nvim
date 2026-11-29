@@ -13,8 +13,8 @@ next_project_number: 745
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,725,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,590,594,605,609,630,664,719,727,728,731,742,743 | 383,390,399,410,431,453,509,511,530,539,542,556,563,570,577,586,593,629,706,718,725,730,741 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,560,563,566,570,575,577,579,586,593,629,631,632,640,663,665,671,679,686,689,706,717,718,727,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,590,594,605,609,630,664,719,728,731,742,743 | 383,390,399,410,431,453,509,511,530,539,542,556,563,570,577,586,593,629,706,718,730,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,595,674,720,729 | 439,472,533,539,552,594,664,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,577,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
@@ -49,8 +49,7 @@ next_project_number: 745
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
   └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-725 [IMPLEMENTING] — Offer reviewers when /slice opens a request
-  └─ 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
+727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
@@ -915,7 +914,7 @@ VERIFICATION. State the acceptance criterion against this repository's standing 
 ---
 
 ### 725. Offer reviewers when /slice opens a request
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 581, Task 711, Task 723, Task 724, Task 733

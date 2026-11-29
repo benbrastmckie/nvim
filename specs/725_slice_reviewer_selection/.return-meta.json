@@ -25,21 +25,41 @@
       "category": "INSIGHT",
       "source_artifact": "specs/725_slice_reviewer_selection/summaries/01_slice-reviewer-selection-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["gitlab", "github", "commits-endpoint", "forge-agnostic", "api-asymmetry", "reviewer"]
+      "suggested_keywords": [
+        "gitlab",
+        "github",
+        "commits-endpoint",
+        "forge-agnostic",
+        "api-asymmetry",
+        "reviewer"
+      ]
     },
     {
       "content": "glab api (unlike gh api) has no --jq flag -- pipe its JSON output through jq instead. It does support placeholder substitution from the current directory's git repo context (:id, :fullpath, :group, :namespace, :repo, :user, :username, :branch), mirroring gh api's literal {owner}/{repo} substitution. Separately, glab mr update --reviewer <login> REPLACES a merge request's existing reviewers unless the login is prefixed with '+' (e.g. --reviewer \"+<login>\") to add additively -- a footgun for any 'add a reviewer' feature that assumes GitHub's --add-reviewer semantics carry over.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/725_slice_reviewer_selection/summaries/01_slice-reviewer-selection-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["glab", "gh-api", "jq", "placeholders", "reviewer", "gitlab-cli"]
+      "suggested_keywords": [
+        "glab",
+        "gh-api",
+        "jq",
+        "placeholders",
+        "reviewer",
+        "gitlab-cli"
+      ]
     },
     {
       "content": "This repo's shell test suites resolve a tested script/command via common_test_resolve_subject's 'deploy-tree-first' mode, which deliberately prefers the deployed .claude/ copy over the agent-system/extensions source-store edit when both exist -- documented in .claude/scripts/lib/common.sh's own STALENESS GUARD comment as supporting the Inter-Cycle Redeploy Checkpoint. A green test run against a file whose source-store edit has not yet been redeployed does not confirm the test exercised the new content; it may be exercising the stale deployed copy. Confirm a source-store edit's correctness directly (lint/script invoked on the source-store path, or a grep for the new content in the deployed tree post-redeploy) rather than relying solely on a suite run before redeploy.",
       "category": "PATTERN",
       "source_artifact": "specs/725_slice_reviewer_selection/summaries/01_slice-reviewer-selection-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["deploy-tree-first", "common_test_resolve_subject", "staleness-guard", "source-store", "redeploy"]
+      "suggested_keywords": [
+        "deploy-tree-first",
+        "common_test_resolve_subject",
+        "staleness-guard",
+        "source-store",
+        "redeploy"
+      ]
     }
   ],
   "sapience_notes": [
@@ -104,7 +124,11 @@
     "session_id": "sess_1795944774_c76c93",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

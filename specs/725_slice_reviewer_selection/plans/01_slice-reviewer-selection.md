@@ -1,7 +1,7 @@
 # Implementation Plan: Reviewer Selection for /slice
 
 - **Task**: 725 - Reviewer selection sourced from the forge, recorded in the series document
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/725_slice_reviewer_selection/reports/01_slice-reviewer-selection.md
