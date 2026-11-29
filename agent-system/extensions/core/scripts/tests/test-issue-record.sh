@@ -612,7 +612,7 @@ EOF
   [ -f "$doc" ] && line_count="$(wc -l < "$doc" | tr -d ' ')"
   entry="$(tail -1 "$doc" 2>/dev/null)"
   if [ "$caller_exit" -eq 0 ] && [ "$line_count" -eq 1 ] \
-    && jq -e '.tags.issue_record_refusal.flag == "--session-id"' <<<"$entry" >/dev/null 2>&1 \
+    && jq -e '.tags.issue_record_dropped_flag.flag == "--session-id"' <<<"$entry" >/dev/null 2>&1 \
     && jq -e '.what_happened | contains("case w caller prose")' <<<"$entry" >/dev/null 2>&1; then
     common_test_pass "(w) mistyped-flag-non-fatal: caller exit 0, exactly one refusal entry naming --session-id, caller prose preserved"
   else
@@ -667,7 +667,7 @@ EOF
   [ -f "$doc" ] && line_count="$(wc -l < "$doc" | tr -d ' ')"
   entry="$(tail -1 "$doc" 2>/dev/null)"
   if [ "$exit_code" -eq 2 ] && [ "$line_count" -eq 1 ] \
-    && jq -e '.tags.issue_record_refusal.flag == "--session-id"' <<<"$entry" >/dev/null 2>&1; then
+    && jq -e '.tags.issue_record_dropped_flag.flag == "--session-id"' <<<"$entry" >/dev/null 2>&1; then
     common_test_pass "(y) refusal-mode-not-derailed: malformed --tags-json/--dispatch-seq parsed before the mistyped flag does not prevent the refusal entry; exits 2"
   else
     common_test_fail "(y) refusal-mode-not-derailed: exit_code=$exit_code line_count=$line_count entry=$entry"
