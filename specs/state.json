@@ -7916,6 +7916,11 @@
           "path": "specs/479_task_landing_target_requirement/plans/01_landing-target-requirement.md",
           "type": "plan",
           "summary": "Five-phase linear plan: define landing target once, wire both creation surfaces, wire both research-close halves, add the declared-abandonment mark and its archival behaviour, redeploy and close."
+        },
+        {
+          "path": "specs/479_task_landing_target_requirement/summaries/01_landing-target-requirement-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all five phases, the Phase 1 citation deviation, the Phase 5 single-definition-discipline fix, and the deferred pre-existing gate-24 finding."
         }
       ],
       "created": "2026-11-04T22:46:50Z",
@@ -8083,7 +8088,8 @@
         "degradations_count": 41
       },
       "session_id": "sess_1795939032_afed7d",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Defined 'landing target' once in a new source-store standard and wired it into both creation surfaces (/task Step 5.6, /meta Stage 4.7), the research-phase completion contract (report-format.md, return-metadata-file.md), and the declared-abandonment escape hatch with its non-blocking /todo archival warning. Ruled in writing that cross_task_traceability_and_changelog_verdict is admissible under the new gate with no retrofit owed."
     },
     {
       "project_number": 480,

@@ -31,14 +31,26 @@
       "category": "PATTERN",
       "source_artifact": "specs/479_task_landing_target_requirement/summaries/01_landing-target-requirement-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["single-definition-discipline", "return-metadata-file", "enum-restatement", "grep-verification", "pointer-not-restate"]
+      "suggested_keywords": [
+        "single-definition-discipline",
+        "return-metadata-file",
+        "enum-restatement",
+        "grep-verification",
+        "pointer-not-restate"
+      ]
     },
     {
       "content": "A scoped verify-touched.sh run under a multi-task /orchestrate batch can intermittently report one failing suite that passes cleanly when re-run in isolation (run-all.sh --only) or in a fresh full scoped re-run. Observed twice in one dispatch, each a DIFFERENT suite, both touching shared concurrency-sensitive surfaces (specs/state.json, lock files) that sibling dispatches in the same session were actively writing. Before treating a verify-touched.sh failure as a real regression, re-run the exact same scoped command once and the single failing suite in isolation; a transient flake resolves on either, a real regression does not.",
       "category": "INSIGHT",
       "source_artifact": "specs/479_task_landing_target_requirement/summaries/01_landing-target-requirement-summary.md",
       "confidence": 0.75,
-      "suggested_keywords": ["verify-touched", "flaky-test", "multi-task-batch", "concurrency", "run-all-only"]
+      "suggested_keywords": [
+        "verify-touched",
+        "flaky-test",
+        "multi-task-batch",
+        "concurrency",
+        "run-all-only"
+      ]
     }
   ],
   "sapience_notes": [
@@ -110,8 +122,14 @@
     "session_id": "sess_1795939032_afed7d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 5,
     "phases_total": 5
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

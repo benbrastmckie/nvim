@@ -9281,6 +9281,7 @@ Note the natural adjacency to /todo: archival is the moment the loss becomes rea
 - **Dependencies**: Task 360, Task 438
 - **Research**: [479_task_landing_target_requirement/reports/01_landing-target-requirement.md]
 - **Plan**: [479_task_landing_target_requirement/plans/01_landing-target-requirement.md]
+- **Summary**: [479_task_landing_target_requirement/summaries/01_landing-target-requirement-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000). The originating repo's .claude/ currently reports STALE against its source store, so do NOT read a deployed file as authoritative -- re-derive every line number and every quoted clause from the source store before citing it. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
