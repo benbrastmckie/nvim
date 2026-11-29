@@ -5272,15 +5272,21 @@
       "project_number": 629,
       "project_name": "sync_lua_two_engine_allow_list_drop",
       "title": "Fix the two-engine defect: scan_all_artifacts' sync_scan allow-list post-filter drops manifest-declared entries",
-      "status": "researching",
+      "status": "researched",
       "task_type": "neovim",
       "description": "lua/neotex/plugins/ai/claude/commands/picker/operations/sync.lua's load_all_globally reaches scan_all_artifacts, whose sync_scan allow-list POST-FILTER drops entries the extension manifest declares. manager.load's counterpart does NOT drop them -- that divergence is the 'two-engine defect' class: two code paths that are supposed to resolve the same declared artifact set, and do not.\n\nEVIDENCE ALREADY IN THE TREE, DO NOT RE-DERIVE: agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh is a purpose-built regression suite for exactly this surface. Its own header comment documents assertions A/B as EXPECTED-RED BY DESIGN against the current tree, and states verbatim that 'A green A/B at this point in the plan means the diagnosis is wrong'. The suite is hermetic (deploys declared entries into a scratch TARGET and checks them there) and needs no manifest mutation to reproduce the defect. Start from that suite, not from a fresh investigation.\n\nACCEPTANCE: assertions A and B in test-deploy-propagation.sh go green against the real code path, and the header comment's expected-red framing is updated to match. If the decision is instead that the allow-list post-filter is correct and manager.load is the wrong one, say so explicitly and invert the suite -- but do not leave the two engines divergent and the suite permanently red.\n\nPROVENANCE: surfaced as a Reasoned Exclusion in the /todo consolidation record's Phase 2 gate accounting; the suite itself predates that work (authored under an earlier record, committed e79e1b94a). No open record named sync.lua, load_all_globally, or scan_all_artifacts at creation time.",
       "effort": "medium",
       "topic": "agent-system",
       "dependencies": [],
       "created": "2026-11-14T09:49:33Z",
-      "last_updated": "2026-11-29T15:36:43Z",
-      "artifacts": [],
+      "last_updated": "2026-11-29T15:54:42Z",
+      "artifacts": [
+        {
+          "path": "specs/629_sync_lua_two_engine_allow_list_drop/reports/01_sync-allow-list-stale-red-framing.md",
+          "type": "report",
+          "summary": "Confirms test-deploy-propagation.sh already passes 11/11 including Assertions A and B against the real deploy-headless.sh path (manager.load -> loader.copy_category, which has no allow-list post-filter). Git history (task 980 phases 1 and 6) shows A/B turned green ~3.5 months ago when load_all_globally was retired; only the suite's 'expected-red' header/assertion/summary prose was never updated to match. The originally-diagnosed top-path-segment bug is confirmed still live in sync.lua's M.scan_all_artifacts/sync_scan (live repro: 353 of 469 provides.scripts entries dropped, including the named canary) but that function has zero production callers today (only its own sync_spec.lua tests it), so there is no live two-engine divergence to fix. Recommends a comment-only edit to the suite's stale framing (required) plus an optional, separately-decidable follow-up to generalize sync.lua's dead filter and add a regression case."
+        }
+      ],
       "file_scope": [
         "lua/neotex/plugins/ai/claude/commands/picker/operations/sync.lua",
         "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh"
@@ -5504,7 +5510,8 @@
         },
         "degradations_count": 44
       },
-      "session_id": "sess_1795966564_ccb8cc_629"
+      "session_id": "sess_1795966564_ccb8cc",
+      "next_artifact_number": 2
     },
     {
       "project_number": 630,

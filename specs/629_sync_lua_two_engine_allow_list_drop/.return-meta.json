@@ -1,0 +1,22 @@
+{
+  "status": "researched",
+  "started_at": "2026-11-29T15:00:00Z",
+  "completed_at": "2026-11-29T15:46:00Z",
+  "dispatch_seq": 2,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/629_sync_lua_two_engine_allow_list_drop/reports/01_sync-allow-list-stale-red-framing.md",
+      "summary": "Confirms test-deploy-propagation.sh already passes 11/11 including Assertions A and B against the real deploy-headless.sh path (manager.load -> loader.copy_category, which has no allow-list post-filter). Git history (task 980 phases 1 and 6) shows A/B turned green ~3.5 months ago when load_all_globally was retired; only the suite's 'expected-red' header/assertion/summary prose was never updated to match. The originally-diagnosed top-path-segment bug is confirmed still live in sync.lua's M.scan_all_artifacts/sync_scan (live repro: 353 of 469 provides.scripts entries dropped, including the named canary) but that function has zero production callers today (only its own sync_spec.lua tests it), so there is no live two-engine divergence to fix. Recommends a comment-only edit to the suite's stale framing (required) plus an optional, separately-decidable follow-up to generalize sync.lua's dead filter and add a regression case."
+    }
+  ],
+  "next_steps": "Plan phase: edit agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh's header, Assertion A/B block comments, and closing summary echo to replace the stale 'expected RED' framing with the verified-green explanation (engine retired at task 980 phase 6, not filter-fixed); re-run the suite after the edit to confirm 11/11 still passes. Decide separately (not required for this task's acceptance) whether to also generalize sync.lua's dead M.scan_all_artifacts allow-list match and add a sync_spec.lua regression case per Recommendation 2.",
+  "metadata": {
+    "session_id": "sess_1795966564_ccb8cc_629",
+    "agent_type": "neovim-research-agent",
+    "duration_seconds": 2760,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "neovim-research-agent"],
+    "findings_count": 6
+  }
+}
