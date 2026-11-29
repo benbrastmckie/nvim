@@ -1,7 +1,7 @@
 # Implementation Plan: Task #492
 
 - **Task**: 492 - Key the backlog-audit confirmation prompt to corroboration rather than to the verdict label, and define that bar once instead of re-deriving it at each consumer
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 10 hours
 - **Dependencies**: 479 (completed), 491 (completed)
 - **Research Inputs**: `specs/492_corroboration_gated_backlog_prompt/reports/01_corroboration-gated-backlog-prompt.md`
