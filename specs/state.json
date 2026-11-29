@@ -1,7 +1,41 @@
 {
   "version": "1.1.0",
-  "next_project_number": 745,
+  "next_project_number": 746,
   "active_projects": [
+    {
+      "project_number": 745,
+      "project_name": "topic_boundary_ruling_and_roster_docs",
+      "status": "not_started",
+      "task_type": "meta",
+      "topic": "core-agent-system",
+      "title": "Rule on the agent-system / core-agent-system topic boundary and document it or fold the split",
+      "description": "Rule on the agent-system / core-agent-system topic boundary and document it or fold the split\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve via .claude-extensions.json). Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.\n\nTHE GAP, MEASURED 2026-11-29. Two topics carry 68 of this repository's 107 active tasks between them -- agent-system at 40 and core-agent-system at 28 -- and no file anywhere under agent-system/** or the deployed .claude/context/** states what distinguishes them. A grep for the literal string \"core-agent-system\" across agent-system/ and .claude/context/ returns ZERO hits: the topic exists only as a value in specs/state.json's active_topics array and on individual task entries. Re-run that grep before acting; a single documenting sentence added since this was measured changes the shape of the work.\n\nWHY THIS IS NOT COSMETIC. context/formats/task-order-format.md's \"Topic Taxonomy\" section states that topics are project-specific with no global hardcoded taxonomy, and that each project defines its own by adding a topic field per task plus an optional active_topics array for render order. That is the correct general rule and is NOT the defect. The defect is that this repository exercised that freedom twice for what may be one concept, and left no record of the intended distinction -- so every subsequent topic assignment is a guess, the two topics' tasks are visibly near-identical in shape (single-fix validator, gate, waiter-contract and lint items appear in both), and ROADMAP.md's own progress note already describes the undivided bucket as \"still mixed\".\n\nRULE ON ONE OF THREE DISPOSITIONS, WITH GROUNDS. Do not assume which is correct; the evidence is the 68 task records themselves.\n  (a) A REAL boundary exists and is simply undocumented -- e.g. core names what ships in the core extension while agent-system names the orchestration layer built on it, or one is source-store work and the other deploy-consumer work. If so, state the rule and classify every one of the 68 against it, reporting any record that resists classification rather than forcing it.\n  (b) The split is STALE -- it tracked a distinction that no longer holds, or one topic was introduced as a rename that never completed. If so, fold one into the other and update active_topics plus every affected task entry.\n  (c) The boundary is real but drawn in the WRONG PLACE, in which case name the correct line and the records that must move across it.\nA BULK VERDICT IS NOT ACCEPTABLE OUTPUT for the classification half of (a) or (c): the ruling is per record where a record's siting is in question, each with its grounds.\n\nLANDING TARGET. context/formats/task-order-format.md's \"Topic Taxonomy\" section, extended with this repository's own topic roster and the boundary rule chosen above -- OR, if disposition (b) is ruled, the same section recording that the roster is flat with a stated reason the split was folded. context/patterns/topic-assignment-pattern.md is the secondary target: its three assignment modes and its Mode C path heuristic table both currently route by file path alone and name neither topic, so whichever disposition is ruled, that heuristic must be made consistent with it or explicitly recorded as deliberately path-only.\n\nSCOPE BOUNDARY. This record owns the topic roster's own coherence and its documentation. It does NOT own the milestone division of the undivided roadmap bucket, which the roadmap store's own aim field already assigns to a /roadmap run, and it does NOT re-decide the general no-global-taxonomy rule in task-order-format.md, which is correct as written. If the ruling implies a change to manage-topics.sh's behaviour rather than only to prose, say so and scope that change explicitly rather than widening silently.\n\nVERIFICATION.\n- A grep for each topic name across agent-system/** resolves to a stated rule, not zero hits.\n- Every one of the 68 records either sits under a topic the documented rule places it in, or is named in the deliverable as an exception with grounds.\n- specs/state.json's active_topics array and the documented roster agree exactly, with no topic present in one and absent from the other.\n- manage-topics.sh's own suite passes, and deploy-headless.sh completes with verification clean.",
+      "file_scope": [
+        "agent-system/extensions/core/context/formats/task-order-format.md",
+        "agent-system/extensions/core/context/patterns/topic-assignment-pattern.md"
+      ],
+      "dependencies": [],
+      "created": "2026-11-29T22:06:25Z",
+      "last_updated": "2026-11-29T22:06:25Z",
+      "session_id": "sess_1795989896_757f61",
+      "audit_verdict": {
+        "proposal": {
+          "id": "topic_boundary_ruling_and_roster_docs",
+          "project_number": null,
+          "title": "Rule on the agent-system / core-agent-system topic boundary and document it or fold the split"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 12,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      }
+    },
     {
       "project_number": 706,
       "project_name": "delete_memory_extension_and_repoint_refs",
@@ -3752,7 +3786,13 @@
       "created": "2026-11-04T23:16:44Z",
       "last_updated": "2026-11-06T06:55:48Z",
       "session_id": "sess_1793830217_548036",
-      "audit_override": "Single mechanical verdict: subset-of-open #390 migrate_mis_sited_agent_system_tasks on shared paths specs/TODO.md + specs/state.json. No topical duplicate. Semantic Pass-2 verdicts deliberately excluded as unusable noise at this corpus size (110 verdicts for a single proposal; nvim #328 and #435 are broad-territory sweep records appearing in nearly every shortlist). The user ruled that this shared-territory overlap be expressed as a dependencies[] edge on #390, per the batching guardrail (shared file territory is a reason to serialize, never to exclude). Recorded via --audit-override because this verdict is a human-authored ruling in prose, not an audit-task-proposals.sh NDJSON verdict document."
+      "audit_override": "Single mechanical verdict: subset-of-open #390 migrate_mis_sited_agent_system_tasks on shared paths specs/TODO.md + specs/state.json. No topical duplicate. Semantic Pass-2 verdicts deliberately excluded as unusable noise at this corpus size (110 verdicts for a single proposal; nvim #328 and #435 are broad-territory sweep records appearing in nearly every shortlist). The user ruled that this shared-territory overlap be expressed as a dependencies[] edge on #390, per the batching guardrail (shared file territory is a reason to serialize, never to exclude). Recorded via --audit-override because this verdict is a human-authored ruling in prose, not an audit-task-proposals.sh NDJSON verdict document.",
+      "dependency_rationale": {
+        "390": {
+          "kind": "semantic",
+          "consumes": "the predecessor migration record's nine numbered migration constraints (renumbering, verbatim descriptions, cross-repo citation resolvability, terminal disposition for vacated entries, git-trackability, file_scope derivation, source-store rewriting, dangling-edge resolution, title supply)"
+        }
+      }
     },
     {
       "project_name": "replace_email_preference_tally_substrate",
@@ -10135,216 +10175,6 @@
       }
     },
     {
-      "project_number": 590,
-      "project_name": "gate24_ide_dead_command_recommendations",
-      "status": "researched",
-      "task_type": "meta",
-      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.\n\nPROBLEM: verify-deploy.sh gate 24 (lint-dead-command-recommendations.sh) FAILs with two violations, both recommending the command /ide, which has no definition file in this deploy:\n  - agent-system/extensions/memory/context/project/memory/memory-setup.md:93 -- '2. Run `/ide` in Claude Code and select the Obsidian instance'\n  - agent-system/extensions/memory/context/project/memory/memory-troubleshooting.md:34 -- '- Run `/ide` in Claude Code and select the running Obsidian instance from the list'\n\nCONFIRMED PRE-EXISTING: git log on both files shows their last touches long predate the error-logging contract work (task 587) that surfaced this, whose diff contains neither file.\n\nPRIOR SWEEPS LEFT THESE: two closed records already swept this territory -- lint_and_fix_actionable_dead_command_references (task 434) and reword_dead_lifecycle_command_prose_per_class (task 435). Both of these /ide lines survived those sweeps, so establish WHY before fixing: a class the sweeps' own predicate did not reach is a lint gap, not just two stale lines.\n\nSCOPE: resolve both violations. /ide is a built-in Claude Code CLI command, not a command this repository defines -- so the question to settle first is whether gate 24's lint should recognise built-in CLI commands as legitimately undefined-here (a lint fix, benefiting every future built-in reference and plausibly the gap the prior sweeps left) or whether these two doc lines should be reworded to not read as a slash-command recommendation (a docs fix, narrower). Decide with evidence from lint-dead-command-recommendations.sh's own predicate, then implement the chosen fix and confirm gate 24 passes.",
-      "effort": "small",
-      "parent_task": 587,
-      "topic": "core-agent-system",
-      "dependencies": [
-        512,
-        706
-      ],
-      "file_scope": [
-        "agent-system/extensions/memory/context/project/memory/memory-setup.md",
-        "agent-system/extensions/memory/context/project/memory/memory-troubleshooting.md",
-        "agent-system/extensions/core/scripts/lint-dead-command-recommendations.sh"
-      ],
-      "created": "2026-11-11T06:30:33Z",
-      "last_updated": "2026-11-11T06:30:33Z",
-      "artifacts": [],
-      "audit_verdict": {
-        "proposal": {
-          "id": "gate24_ide_dead_command_recommendations",
-          "project_number": null,
-          "title": "Resolve gate 24 dead-command-recommendation failures naming the built-in /ide command in memory docs"
-        },
-        "verdict_counts": {
-          "covered-by-closed": 46,
-          "duplicate-of-open": 21,
-          "scope-blind": 43
-        },
-        "verdicts_detail": [
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 313,
-            "project_name": "advisory_lint_for_roadmap_batch_proposals",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.5454545454545454
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 390,
-            "project_name": "migrate_mis_sited_agent_system_tasks",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.42424242424242425
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 451,
-            "project_name": "snapshot_lean_challenge_at_plan_time",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.45454545454545453
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 452,
-            "project_name": "baseline_relative_gate_criteria",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.48484848484848486
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 455,
-            "project_name": "preflag_module_wiring_invariant_failures",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.5151515151515151
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 472,
-            "project_name": "handoff_validator_crash_and_defect_record_gap",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.5151515151515151
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 476,
-            "project_name": "isolate_seven_red_gate8_shell_suites",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.42424242424242425
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 479,
-            "project_name": "task_landing_target_requirement",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.45454545454545453
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 492,
-            "project_name": "corroboration_gated_backlog_prompt",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.42424242424242425
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 509,
-            "project_name": "redeploy_phase_declaration_and_gate_criterion",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.45454545454545453
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 512,
-            "project_name": "builtin_command_exemption_for_dead_command_lint",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.6060606060606061
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 517,
-            "project_name": "stage_regenerated_derived_files_in_phase_commits",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.45454545454545453
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 525,
-            "project_name": "task_type_detect_ext_root_dir_fallback",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.5151515151515151
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 534,
-            "project_name": "postflight_detail_free_blocking_partial_issue_entry",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.45454545454545453
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 535,
-            "project_name": "phase_commit_drops_own_plan_artifact",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.45454545454545453
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 542,
-            "project_name": "bounded_waiter_detach_form_pid_fidelity",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.42424242424242425
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 544,
-            "project_name": "fixture_dependent_challenge_statement_pinning",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.42424242424242425
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 547,
-            "project_name": "orchestrate_aux_carrier_and_implement_readmission",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.48484848484848486
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 548,
-            "project_name": "plan_contingency_file_scope_and_containment_drop",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.5151515151515151
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 560,
-            "project_name": "nvim_deploy_standing_verify_findings",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.5151515151515151
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 574,
-            "project_name": "name_shared_pool_semantics_in_cycle_budget_docs",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.42424242424242425
-          }
-        ],
-        "passes": {
-          "mechanical": true,
-          "semantic": true
-        },
-        "degradations_count": 43
-      },
-      "title": "Resolve the /ide dead-command-recommendation findings"
-    },
-    {
       "project_number": 593,
       "project_name": "pinned_lean_challenge_signature_measurement",
       "title": "Require pinned Lean Challenge signatures to be measured at plan time",
@@ -12468,9 +12298,7 @@
       "created": "2026-11-20T17:15:40Z",
       "last_updated": "2026-11-20T17:15:40Z",
       "session_id": "sess_1795162800_4a7b2e",
-      "dependencies": [
-        586
-      ],
+      "dependencies": [],
       "file_scope": [
         "agent-system/extensions/core/commands/refresh.md",
         "agent-system/extensions/core/skills/skill-refresh/SKILL.md",
@@ -15418,8 +15246,7 @@
         },
         {
           "task_ids": [
-            512,
-            590
+            512
           ],
           "description": "The dead-command-recommendation lint, both claimants: builtin exemption and the /ide reds",
           "rationale": "Both claimants edit scripts/lint/lint-dead-command-recommendations.sh, and the overlap predicate does NOT see it: the /ide record declares scripts/lint-dead-command-recommendations.sh, a path that does not exist in the source store (the real file is under scripts/lint/), so a stale path declaration hides a real in-batch collision. The edge added on this pass serializes them behind the exemption, which also shrinks the finding set the /ide record then has to resolve. The /ide record additionally declares two memory-extension docs the deletion in batch 1 removes outright, so it is edged behind that too and lands last in this milestone by construction."

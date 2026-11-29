@@ -1,5 +1,5 @@
 ---
-next_project_number: 745
+next_project_number: 746
 ---
 
 # TODO
@@ -13,9 +13,9 @@ next_project_number: 745
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,631,640,663,665,671,679,686,689,706,717,718,727,730,739,740,741 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,590,594,605,609,664,719,728,731,742,743 | 383,390,399,410,431,453,509,511,530,539,542,556,563,570,577,586,593,706,718,730,741 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,473,501,518,561,576,595,674,720,729 | 439,472,533,539,552,594,664,719,728 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,456,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,631,640,663,664,665,671,679,686,689,706,717,718,727,730,739,740,741,745 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,609,674,719,728,731,742,743 | 383,390,399,410,431,453,509,511,530,539,542,556,563,570,577,586,593,664,718,730,741 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,473,501,518,561,576,595,720,729 | 439,472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,577,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
 | 6 | 548 | 536 | agent-system |
@@ -45,11 +45,11 @@ next_project_number: 745
 579 [NOT STARTED] — Record the selector's full-path-set aggregation rule in the...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
-  └─ 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
+664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
-  └─ 590 [RESEARCHED] — Resolve the /ide dead-command-recommendation findings
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
 727 [NOT STARTED] — Extract the agent system's git surfaces into a git extension
+745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
@@ -161,6 +161,38 @@ next_project_number: 745
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 745. Rule on the agent-system / core-agent-system topic boundary and document it or fold the split
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: Rule on the agent-system / core-agent-system topic boundary and document it or fold the split
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve via .claude-extensions.json). Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+
+THE GAP, MEASURED 2026-11-29. Two topics carry 68 of this repository's 107 active tasks between them -- agent-system at 40 and core-agent-system at 28 -- and no file anywhere under agent-system/** or the deployed .claude/context/** states what distinguishes them. A grep for the literal string "core-agent-system" across agent-system/ and .claude/context/ returns ZERO hits: the topic exists only as a value in specs/state.json's active_topics array and on individual task entries. Re-run that grep before acting; a single documenting sentence added since this was measured changes the shape of the work.
+
+WHY THIS IS NOT COSMETIC. context/formats/task-order-format.md's "Topic Taxonomy" section states that topics are project-specific with no global hardcoded taxonomy, and that each project defines its own by adding a topic field per task plus an optional active_topics array for render order. That is the correct general rule and is NOT the defect. The defect is that this repository exercised that freedom twice for what may be one concept, and left no record of the intended distinction -- so every subsequent topic assignment is a guess, the two topics' tasks are visibly near-identical in shape (single-fix validator, gate, waiter-contract and lint items appear in both), and ROADMAP.md's own progress note already describes the undivided bucket as "still mixed".
+
+RULE ON ONE OF THREE DISPOSITIONS, WITH GROUNDS. Do not assume which is correct; the evidence is the 68 task records themselves.
+  (a) A REAL boundary exists and is simply undocumented -- e.g. core names what ships in the core extension while agent-system names the orchestration layer built on it, or one is source-store work and the other deploy-consumer work. If so, state the rule and classify every one of the 68 against it, reporting any record that resists classification rather than forcing it.
+  (b) The split is STALE -- it tracked a distinction that no longer holds, or one topic was introduced as a rename that never completed. If so, fold one into the other and update active_topics plus every affected task entry.
+  (c) The boundary is real but drawn in the WRONG PLACE, in which case name the correct line and the records that must move across it.
+A BULK VERDICT IS NOT ACCEPTABLE OUTPUT for the classification half of (a) or (c): the ruling is per record where a record's siting is in question, each with its grounds.
+
+LANDING TARGET. context/formats/task-order-format.md's "Topic Taxonomy" section, extended with this repository's own topic roster and the boundary rule chosen above -- OR, if disposition (b) is ruled, the same section recording that the roster is flat with a stated reason the split was folded. context/patterns/topic-assignment-pattern.md is the secondary target: its three assignment modes and its Mode C path heuristic table both currently route by file path alone and name neither topic, so whichever disposition is ruled, that heuristic must be made consistent with it or explicitly recorded as deliberately path-only.
+
+SCOPE BOUNDARY. This record owns the topic roster's own coherence and its documentation. It does NOT own the milestone division of the undivided roadmap bucket, which the roadmap store's own aim field already assigns to a /roadmap run, and it does NOT re-decide the general no-global-taxonomy rule in task-order-format.md, which is correct as written. If the ruling implies a change to manage-topics.sh's behaviour rather than only to prose, say so and scope that change explicitly rather than widening silently.
+
+VERIFICATION.
+- A grep for each topic name across agent-system/** resolves to a stated rule, not zero hits.
+- Every one of the 68 records either sits under a topic the documented rule places it in, or is named in the deliverable as an exception with grounds.
+- specs/state.json's active_topics array and the documented roster agree exactly, with no topic present in one and absent from the other.
+- manage-topics.sh's own suite passes, and deploy-headless.sh completes with verification clean.
+
+---
 
 ### 743. Fix four small defects a consumer-repo batch surfaced: octal sequence parse, a wrong lookup comment, empty completion summaries, and the meta task-type anchor
 - **Status**: [NOT STARTED]
@@ -1179,7 +1211,7 @@ A dispatching /orchestrate invocation that completes a task leaves exactly one "
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 586
+- **Dependencies**: None
 
 **Description**: Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test litter
 
@@ -2267,28 +2299,6 @@ batch_gate_deferral_narrowing_for_project_sources. Match on those slugs; the num
 in this record's dependencies array belong to this repository's own space. Nothing else about the
 dropped-edge reasoning changes -- it records correctly why the source repository's numbers could
 not be carried across.
-
----
-
-### 590. Resolve the /ide dead-command-recommendation findings
-- **Effort**: small
-- **Status**: [RESEARCHED]
-- **Task Type**: meta
-- **Topic**: core-agent-system
-- **Dependencies**: Task 512, Task 706
-- **Parent**: Task 587
-
-**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
-
-PROBLEM: verify-deploy.sh gate 24 (lint-dead-command-recommendations.sh) FAILs with two violations, both recommending the command /ide, which has no definition file in this deploy:
-  - agent-system/extensions/memory/context/project/memory/memory-setup.md:93 -- '2. Run `/ide` in Claude Code and select the Obsidian instance'
-  - agent-system/extensions/memory/context/project/memory/memory-troubleshooting.md:34 -- '- Run `/ide` in Claude Code and select the running Obsidian instance from the list'
-
-CONFIRMED PRE-EXISTING: git log on both files shows their last touches long predate the error-logging contract work (task 587) that surfaced this, whose diff contains neither file.
-
-PRIOR SWEEPS LEFT THESE: two closed records already swept this territory -- lint_and_fix_actionable_dead_command_references (task 434) and reword_dead_lifecycle_command_prose_per_class (task 435). Both of these /ide lines survived those sweeps, so establish WHY before fixing: a class the sweeps' own predicate did not reach is a lint gap, not just two stale lines.
-
-SCOPE: resolve both violations. /ide is a built-in Claude Code CLI command, not a command this repository defines -- so the question to settle first is whether gate 24's lint should recognise built-in CLI commands as legitimately undefined-here (a lint fix, benefiting every future built-in reference and plausibly the gap the prior sweeps left) or whether these two doc lines should be reworded to not read as a slash-command recommendation (a docs fix, narrower). Decide with evidence from lint-dead-command-recommendations.sh's own predicate, then implement the chosen fix and confirm gate 24 passes.
 
 ---
 
