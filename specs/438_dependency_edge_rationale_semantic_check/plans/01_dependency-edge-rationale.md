@@ -429,7 +429,7 @@ suite, changing no externally visible signature and adding no caller-facing flag
 
 ---
 
-### Phase 4: Advisory Key-Consistency Check in `validate-state.sh` [NOT STARTED]
+### Phase 4: Advisory Key-Consistency Check in `validate-state.sh` [COMPLETED]
 
 **Goal**: The one mechanical thing that keeps a hand-written `dependency_rationale` honest — a key
 that names no live edge, or a `semantic` entry that names nothing consumed, is surfaced rather
@@ -437,7 +437,7 @@ than left to a future auditor.
 
 **Tasks**:
 
-- [ ] Add a new WARN-only check to `agent-system/extensions/core/scripts/validate-state.sh`,
+- [x] Add a new WARN-only check to `agent-system/extensions/core/scripts/validate-state.sh`,
       placed with the existing advisory family (Checks 8-11) rather than among the hard-FAIL
       checks. It reports, per `active_projects[]` entry:
   - a `dependency_rationale` key that is not a member of that entry's own `dependencies[]`
@@ -445,17 +445,22 @@ than left to a future auditor.
   - a `kind` value outside the two-value enum;
   - a `kind: "semantic"` entry with an absent or empty `consumes` string — the mechanical half of
     dispatch Acceptance 2.
-- [ ] Write the check's PROMOTION CRITERION comment block in the same shape Checks 3/4 already
+  *(completed, as Check 14, placed physically right after the project_number-uniqueness check,
+  at the end of the base-mode check sequence — base mode, not --deep-only, since Phase 4's own
+  verification criterion runs a plain `validate-state.sh` call)*
+- [x] Write the check's PROMOTION CRITERION comment block in the same shape Checks 3/4 already
       use: state the concrete bar that would move it to hard-FAIL (every live repository's
       `active_projects[]` carrying a complete, orphan-free `dependency_rationale` for every
-      `dependencies[]` member).
-- [ ] Do NOT report a `dependencies[]` member with no `dependency_rationale` entry. Absence means
+      `dependencies[]` member). *(completed)*
+- [x] Do NOT report a `dependencies[]` member with no `dependency_rationale` entry. Absence means
       unlabelled by design (see Decisions); flagging it would make the check fire on every
       pre-existing edge in every repository and would contradict the field's own optionality.
-- [ ] Add cases to `agent-system/extensions/core/scripts/tests/test-validate-state.sh`: a
+      *(completed; C14e regression-guards this explicitly)*
+- [x] Add cases to `agent-system/extensions/core/scripts/tests/test-validate-state.sh`: a
       well-formed object draws no finding; an orphaned key, an off-enum `kind`, and a `semantic`
       entry with empty `consumes` each draw exactly one WARN; an entry with no
       `dependency_rationale` at all draws none; `--strict` promotes each WARN to exit-blocking.
+      *(completed: C14a-e plus C14-strict; full suite 103 passed, 0 failed)*
 
 **Timing**: 1.5 hours
 

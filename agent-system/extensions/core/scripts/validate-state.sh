@@ -1364,6 +1364,64 @@ else
   done <<< "$dup_pnums"
 fi
 
+# ─── Check 14: dependency_rationale key consistency (WARN-only, base mode) ─────────────────────
+# The one mechanical thing that keeps a hand-written dependency_rationale honest. Reports, per
+# active_projects[] entry:
+#   (a) a dependency_rationale key that is not a member of that SAME entry's own dependencies[]
+#       -- an orphaned rationale, exactly what a missed vault renumber (commands/todo.md Step
+#       5.7.7 item 5) would produce;
+#   (b) a kind value outside the two-value enum (semantic | serialization);
+#   (c) a kind: "semantic" entry with an absent or empty consumes string -- the mechanical half
+#       of the filing-time checkability requirement in
+#       context/patterns/dependency-edge-rationale.md.
+# Deliberately does NOT report a dependencies[] member with no dependency_rationale entry at
+# all -- absence means unlabelled by design (see that same canonical file's "Absence Means
+# unlabelled" section); flagging it would fire on every pre-existing edge in every repository
+# and would contradict the field's own documented optionality.
+#
+# PROMOTION CRITERION (advisory-first, per plan-format.md's "Enforcement level" subsection, same
+# shape as Checks 3/4/8-11/13 above): promote to FAIL once every live repository's
+# active_projects[] carries a complete, orphan-free dependency_rationale for every
+# dependencies[] member -- i.e. once the field is populated widely enough that a violation is
+# certainly an authoring mistake rather than routine, expected sparsity. --strict promotes this
+# WARN to exit-blocking today for an opt-in caller, same as Checks 3/4/8-11/13.
+_check14_prog='
+[
+  .active_projects[] |
+  . as $entry |
+  ($entry.project_number) as $pn |
+  (($entry.dependencies // []) | map(tostring)) as $dep_strs |
+  ($entry.dependency_rationale // {}) as $dr |
+  [
+    ($dr | keys[]) as $k |
+    ($dr[$k]) as $v |
+    (
+      (if ($dep_strs | index($k)) == null then
+         ["project_number \($pn): dependency_rationale key \"\($k)\" is not a member of this entry dependencies[] (orphaned rationale)"]
+       else [] end)
+      +
+      (if (($v.kind // "") as $kind | ($kind != "semantic" and $kind != "serialization")) then
+         ["project_number \($pn): dependency_rationale[\"\($k)\"].kind is \"\($v.kind // "<absent>")\", not a member of the semantic|serialization enum"]
+       else [] end)
+      +
+      (if ($v.kind == "semantic") and (($v.consumes // "") | length) == 0 then
+         ["project_number \($pn): dependency_rationale[\"\($k)\"] has kind semantic but an absent or empty consumes"]
+       else [] end)
+    )[]
+  ][]
+]
+| .[]
+'
+check14_findings=$(jq -r "$_check14_prog" "$STATE_FILE" 2>/dev/null)
+if [[ -z "$check14_findings" ]]; then
+  log_pass "Check 14: dependency_rationale key consistency (no orphaned key, off-enum kind, or empty-consumes semantic entry)"
+else
+  while IFS= read -r _c14_msg; do
+    [[ -z "$_c14_msg" ]] && continue
+    log_warn "Check 14: $_c14_msg"
+  done <<< "$check14_findings"
+fi
+
 fi  # end of: if _base_shape_ok (Checks 4-12, plus the base-mode-promoted uniqueness check) ... fi
 
 fi  # end of: if ARCHIVE_MODE ... else (Checks 2-12) ... fi

@@ -1623,6 +1623,138 @@ JSON
 fi
 
 # =====================================================================
+# Check 14 fixtures: dependency_rationale key consistency (orphaned key, off-enum kind,
+# empty-consumes semantic entry). mode=source-store resolution (same precedent as the other
+# resolve_content_gated callers above): a candidate is trusted only after grepping for the
+# Check 14 signature comment, so a stale deployed copy cannot produce a false green.
+# =====================================================================
+resolve_content_gated C14_VALIDATOR "validate-state.sh (Check 14)" "Check 14: dependency_rationale key consistency"
+
+if [[ -z "$C14_VALIDATOR" ]]; then
+  common_test_info "SKIPPING Check 14 fixtures: no candidate validator (source-store or deployed) contains"
+  common_test_info "the 'Check 14: dependency_rationale key consistency' signature comment."
+  common_test_info "Candidates checked:"
+  common_test_info "  $VSTATE_STORE"
+  common_test_info "  $VSTATE_DEPLOYED"
+else
+  common_test_info "Check 14 fixtures running against: $C14_VALIDATOR (confirmed to contain Check 14)"
+
+  # --- C14a: well-formed dependency_rationale (semantic, with consumes) -> no Check 14 finding,
+  # no Check 4 finding (regression guard: dependency_rationale is a known entry field) ---
+  cat > "$WORKDIR/c14-wellformed-fixture.json" <<'JSON'
+{
+  "next_project_number": 999702,
+  "active_projects": [
+    {"project_number": 999700, "project_name": "c14-wellformed", "status": "not_started", "task_type": "meta", "title": "wellformed", "description": "d", "dependencies": [999701], "dependency_rationale": {"999701": {"kind": "semantic", "consumes": "the fixture declaration"}}},
+    {"project_number": 999701, "project_name": "c14-predecessor", "status": "not_started", "task_type": "meta", "title": "predecessor", "description": "d", "dependencies": []}
+  ]
+}
+JSON
+  out=$(bash "$C14_VALIDATOR" "$WORKDIR/c14-wellformed-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] \
+      && grep -q "Check 14: dependency_rationale key consistency" <<< "$out" \
+      && ! grep -q "Check 14:.*orphaned rationale" <<< "$out" \
+      && ! grep -q "Unknown entry field: dependency_rationale" <<< "$out"; then
+    common_test_pass "C14a: well-formed semantic dependency_rationale draws no Check 14 finding and no Check 4 finding"
+  else
+    common_test_fail "C14a: well-formed fixture unexpectedly produced a finding (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- C14b: orphaned key -- dependency_rationale names a predecessor absent from this same
+  # entry's own dependencies[] ---
+  cat > "$WORKDIR/c14-orphan-fixture.json" <<'JSON'
+{
+  "next_project_number": 999704,
+  "active_projects": [
+    {"project_number": 999703, "project_name": "c14-orphan", "status": "not_started", "task_type": "meta", "title": "orphan", "description": "d", "dependencies": [], "dependency_rationale": {"999799": {"kind": "serialization"}}}
+  ]
+}
+JSON
+  out=$(bash "$C14_VALIDATOR" "$WORKDIR/c14-orphan-fixture.json" 2>&1)
+  rc=$?
+  orphan_count=$(grep -c "orphaned rationale" <<< "$out")
+  if [[ "$rc" -eq 0 ]] && [[ "$orphan_count" -eq 1 ]] \
+      && grep -q 'dependency_rationale key "999799" is not a member of this entry dependencies\[\] (orphaned rationale)' <<< "$out"; then
+    common_test_pass "C14b: orphaned dependency_rationale key draws exactly one named WARN"
+  else
+    common_test_fail "C14b: orphan fixture did not produce exactly the expected WARN (rc=$rc, orphan_count=$orphan_count)"
+    common_test_info "$out"
+  fi
+
+  # --- C14c: off-enum kind ---
+  cat > "$WORKDIR/c14-offenum-fixture.json" <<'JSON'
+{
+  "next_project_number": 999707,
+  "active_projects": [
+    {"project_number": 999705, "project_name": "c14-offenum", "status": "not_started", "task_type": "meta", "title": "offenum", "description": "d", "dependencies": [999706], "dependency_rationale": {"999706": {"kind": "bogus"}}},
+    {"project_number": 999706, "project_name": "c14-offenum-pred", "status": "not_started", "task_type": "meta", "title": "pred", "description": "d", "dependencies": []}
+  ]
+}
+JSON
+  out=$(bash "$C14_VALIDATOR" "$WORKDIR/c14-offenum-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q 'dependency_rationale\["999706"\].kind is "bogus", not a member of the semantic|serialization enum' <<< "$out"; then
+    common_test_pass "C14c: off-enum kind draws exactly the expected named WARN"
+  else
+    common_test_fail "C14c: off-enum fixture did not produce the expected WARN (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- C14d: semantic kind with empty consumes ---
+  cat > "$WORKDIR/c14-emptyconsumes-fixture.json" <<'JSON'
+{
+  "next_project_number": 999709,
+  "active_projects": [
+    {"project_number": 999707, "project_name": "c14-emptyconsumes", "status": "not_started", "task_type": "meta", "title": "emptyconsumes", "description": "d", "dependencies": [999708], "dependency_rationale": {"999708": {"kind": "semantic", "consumes": ""}}},
+    {"project_number": 999708, "project_name": "c14-emptyconsumes-pred", "status": "not_started", "task_type": "meta", "title": "pred", "description": "d", "dependencies": []}
+  ]
+}
+JSON
+  out=$(bash "$C14_VALIDATOR" "$WORKDIR/c14-emptyconsumes-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q 'dependency_rationale\["999708"\] has kind semantic but an absent or empty consumes' <<< "$out"; then
+    common_test_pass "C14d: semantic kind with empty consumes draws exactly the expected named WARN"
+  else
+    common_test_fail "C14d: empty-consumes fixture did not produce the expected WARN (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- C14e: a dependencies[] member with NO dependency_rationale entry at all draws nothing --
+  # absence means unlabelled by design, never flagged ---
+  cat > "$WORKDIR/c14-norationale-fixture.json" <<'JSON'
+{
+  "next_project_number": 999711,
+  "active_projects": [
+    {"project_number": 999709, "project_name": "c14-norationale", "status": "not_started", "task_type": "meta", "title": "norationale", "description": "d", "dependencies": [999710]},
+    {"project_number": 999710, "project_name": "c14-norationale-pred", "status": "not_started", "task_type": "meta", "title": "pred", "description": "d", "dependencies": []}
+  ]
+}
+JSON
+  out=$(bash "$C14_VALIDATOR" "$WORKDIR/c14-norationale-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q "Check 14: dependency_rationale key consistency" <<< "$out"; then
+    common_test_pass "C14e: a dependencies[] member with no dependency_rationale entry draws nothing (absence means unlabelled)"
+  else
+    common_test_fail "C14e: no-rationale fixture did not pass cleanly (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- C14-strict: the orphan WARN from C14b is promoted to exit-blocking under --strict ---
+  out=$(bash "$C14_VALIDATOR" --strict "$WORKDIR/c14-orphan-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 1 ]] \
+      && grep -q "STATE VALIDATION FAILED (--strict:" <<< "$out" \
+      && grep -q "orphaned rationale" <<< "$out"; then
+    common_test_pass "C14-strict: orphaned-key WARN is promoted to exit-blocking under --strict"
+  else
+    common_test_fail "C14-strict: expected exit 1 under --strict with the orphan WARN present (rc=$rc)"
+    common_test_info "$out"
+  fi
+fi
+
+# =====================================================================
 # Check D6 fixtures: parentage integrity (self-parent, orphaned-parent, cyclic-parentage).
 # mode=source-store resolution (same precedent as D5_VALIDATOR/FS_VALIDATOR/SCOPE_VALIDATOR/
 # WIDEN_VALIDATOR above, via resolve_content_gated): a candidate is trusted only after grepping
