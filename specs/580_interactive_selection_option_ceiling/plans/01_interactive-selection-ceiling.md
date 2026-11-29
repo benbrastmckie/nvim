@@ -318,43 +318,43 @@ covers this phase's declared set, which `suite_selection_select` maps to
 
 ---
 
-### Phase 3: Record the Obligated-Consumer Handoff List [NOT STARTED]
+### Phase 3: Record the Obligated-Consumer Handoff List [COMPLETED]
 
 **Goal**: The successor renderer record has a durable, measured enumeration of every consumer the
 corrected model obliges to change, with severity, the measured evidence, and the scan recipe to
 re-derive it.
 
 **Tasks**:
-- [ ] Create `specs/580_interactive_selection_option_ceiling/records/` if absent, then write
+- [x] Create `specs/580_interactive_selection_option_ceiling/records/` if absent, then write
       `consumer-handoff.md` there.
-- [ ] Record the **confirmed broken, must change** tier: `scripts/tier-selection.sh` (Tier 1's
+- [x] Record the **confirmed broken, must change** tier: `scripts/tier-selection.sh` (Tier 1's
       uncapped `jq map()` over grouped issues; Tier 3's uncapped per-issue append loop; Tier 2 is
       unaffected, hard-coding 3 fixed options), and `skills/skill-fix-it/SKILL.md` Step 7 (both
       the `<=20` and `>20` TODO-selection branches, plus the QUESTION-tag selection that reuses
       the same pattern by reference).
-- [ ] Record the **confirmed secondary defect** tier: `skills/skill-spawn/SKILL.md`'s topic
+- [x] Record the **confirmed secondary defect** tier: `skills/skill-spawn/SKILL.md`'s topic
       picker — bare-string `options` (the schema requires `{label, description}` objects) plus an
       uncapped `existing_topics` render.
-- [ ] Record the consumers this plan ADDS beyond the dispatch's named seven, with their measured
+- [x] Record the consumers this plan ADDS beyond the dispatch's named seven, with their measured
       evidence: `context/workflows/meta-interview.md:86` (5 options — contradicting the research's
       "not broken" sampling), `skills/skill-project-overview/SKILL.md:207` (5) and `:247` (6),
       `commands/fix-it.md:163`, `docs/reference/standards/multi-task-creation-standard.md:137`,
       and `context/patterns/task-review-mode.md:193` (retired ">20 items" prescriptions in
       prose), plus `docs/examples/fix-it-flow-example.md:548` (a worked example that renders the
       retired shape).
-- [ ] Record the **at risk transitively** tier: `commands/review.md` Section 5.5 (inherits
+- [x] Record the **at risk transitively** tier: `commands/review.md` Section 5.5 (inherits
       `tier-selection.sh`'s fix) and its stated raw-issue-description fallback, whose shape is
       unspecified in the command file and must be audited before it is exercised past 4 issues.
-- [ ] Record the **re-audit against the corrected text** tier: `commands/todo.md` and
+- [x] Record the **re-audit against the corrected text** tier: `commands/todo.md` and
       `commands/task.md`, each found using 2-4 fixed options at every site inspected.
-- [ ] Record the seven over-4 blocks outside `extensions/core` (in the `cslib`, `founder`,
+- [x] Record the seven over-4 blocks outside `extensions/core` (in the `cslib`, `founder`,
       `literature`, `memory`, and `sapience` extensions) as out-of-core follow-on scope the
       successor record should triage separately, so they are not silently lost.
-- [ ] Record the structural scan recipe (count `"label":` entries per literal `"options"` array;
+- [x] Record the structural scan recipe (count `"label":` entries per literal `"options"` array;
       report blocks exceeding 4) and the measured starting-commit baselines from
       `### Measured baselines` above, so the successor record can re-derive rather than trust
       this list.
-- [ ] State explicitly that this record is enumeration only and that no consumer was edited by
+- [x] State explicitly that this record is enumeration only and that no consumer was edited by
       this task.
 
 **Timing**: 0.5 hours
