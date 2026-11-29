@@ -165,10 +165,30 @@ deferred_expanded_detail=()   # one entry per deferred parent, naming WHICH subt
                                # the blocking case statement below is unchanged, and a held
                                # subtask continues to block exactly as every other non-terminal
                                # status does)
+landing_target_warnings=()    # one entry per archivable task carrying NEITHER the
+                               # declared-abandonment mark nor any recorded landing target --
+                               # .claude/context/standards/task-creation-standard.md's Escape
+                               # Hatch / Research-Phase Completion Contract. Named, non-blocking
+                               # (D6): archival is never refused on this basis, alongside the
+                               # same deferred_expanded_detail[] collection below.
 
 for task in "${candidate_tasks[@]}"; do
   status=$(echo "$task" | jq -r '.status')
   project_num=$(echo "$task" | jq -r '.project_number')
+
+  # Landing-target disposition (D6): a declared-abandonment mark means the no-durable-output
+  # case was declared, not discovered -- archive silently. Otherwise, a task whose only
+  # artifacts are report-type (no plan/implementation/summary ever landed) has no recorded
+  # landing target; warn, naming what the archival mv will remove from version control, but
+  # never block it.
+  declared_abandon=$(echo "$task" | jq -r '.declared_abandon_on_completion // false')
+  if [ "$declared_abandon" != "true" ]; then
+    non_report_artifact_count=$(echo "$task" | jq -r '[.artifacts[]? | select(.type != "report")] | length')
+    if [ "$non_report_artifact_count" -eq 0 ]; then
+      report_paths=$(echo "$task" | jq -r '[.artifacts[]? | select(.type == "report") | .path] | join(", ")')
+      landing_target_warnings+=("$project_num: no landing target recorded and no declared-abandonment mark -- archiving will remove from version control: ${report_paths:-no artifacts recorded}")
+    fi
+  fi
 
   case "$status" in
     expanded)
@@ -275,6 +295,10 @@ Deferred (expanded, subtasks still active): {N}
     subtask specifically, e.g. "subtask 123 is held (reason: Awaiting upstream API decision)",
     rather than folding it into the generic count above)
 
+Landing target warnings (no declared-abandonment mark, no recorded landing target): {N}
+- {landing_target_warnings[] entry} (named, non-blocking -- D6: archival proceeds anyway; see
+  .claude/context/standards/task-creation-standard.md's Escape Hatch section)
+
 Orphaned directories in specs/ (will be moved to archive/): {N}
 - {N4}_{SLUG4}/
 - {N5}_{SLUG5}/
@@ -294,7 +318,10 @@ Total misplaced: {N}
 Run without --dry-run to archive.
 ```
 
-If no expanded parents were deferred (`deferred_expanded[]` is empty), omit the "Deferred" section.
+If no expanded parents were deferred (`deferred_expanded[]` is empty), omit the "Deferred"
+section. If `landing_target_warnings[]` is empty, omit the "Landing target warnings" section —
+archival is never refused on this basis either way, so an empty list means only that nothing
+needs naming this run.
 
 Exit here if dry run.
 
@@ -949,6 +976,11 @@ Directories: {D} moved
 {If any expanded parents were deferred:}
 Deferred: {F} expanded parent(s) held back (subtasks still active)
 
+{If landing_target_warnings[] is non-empty:}
+Landing target: {W} warning(s) -- no declared-abandonment mark, no recorded landing target
+(named, non-blocking; see dry-run output or this run's logged warnings for the affected task
+numbers)
+
 {If orphans or misplaced processed:}
 Cleanup: {O} orphans tracked, {P} misplaced moved
 
@@ -971,6 +1003,7 @@ Next Steps:
 | Tasks | Always (with counts) |
 | Directories | directories_moved > 0 |
 | Deferred | deferred_expanded[] is non-empty |
+| Landing target | landing_target_warnings[] is non-empty |
 | Cleanup | orphans_tracked > 0 OR misplaced_moved > 0 |
 | Roadmap | Always (reflects `roadmap_regenerated`) |
 

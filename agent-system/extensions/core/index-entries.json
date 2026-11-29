@@ -1603,7 +1603,7 @@
       "domain": "core",
       "subdomain": "schemas",
       "summary": "Draft-07 JSON Schema for specs/state.json, and the single machine-readable anchor for the closed 13-value task-status enum",
-      "line_count": 737,
+      "line_count": 745,
       "keywords": [
         "state",
         "schema",
@@ -3842,7 +3842,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Complete specification for /task's Abandon Mode (--abandon): archiving tasks",
-      "line_count": 77,
+      "line_count": 82,
       "keywords": [
         "patterns",
         "task",

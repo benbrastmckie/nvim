@@ -473,6 +473,14 @@
           "type": "string",
           "description": "Required when status is hold; the status the task returns to when the hold lifts (preflight:unhold), making the hold reversible. Schema-optional here since only held entries carry it."
         },
+        "declared_abandon_on_completion": {
+          "type": "boolean",
+          "description": "Documented-optional. The one escape hatch from context/standards/task-creation-standard.md's Creation-Time Gate: true marks this task, at creation, as one that will be abandoned on completion rather than naming a landing target. Pairs with declared_abandon_reason, required when this is true. Schema-optional here since only declared entries carry it."
+        },
+        "declared_abandon_reason": {
+          "type": "string",
+          "description": "Required when declared_abandon_on_completion is true; why no landing target is named for this task. Schema-optional here since only declared entries carry it."
+        },
         "roadmap_items": {
           "type": "array",
           "description": "Documented-optional. Explicit ROADMAP.md item texts (non-meta tasks only).",

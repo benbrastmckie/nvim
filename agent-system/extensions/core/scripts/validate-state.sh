@@ -895,6 +895,7 @@ KNOWN_ENTRY_FIELDS=(
   hold_reason held_at prior_status research_questions
   blockers previous_status resume_phase researched migrated_from
   roadmap_annotation roadmap_ext_blocked
+  declared_abandon_on_completion declared_abandon_reason
 )
 unknown_entry=$(jq -r '.active_projects[] | keys[]' "$STATE_FILE" 2>/dev/null | sort -u | while IFS= read -r k; do
   known=0

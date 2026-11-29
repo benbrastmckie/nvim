@@ -66,12 +66,17 @@ Parse task ranges:
    fi
    ```
    Note: Archived directories always use 3-digit padding regardless of source format.
-   Because `specs/archive/` is gitignored, this `mv` removes every file under the directory from
-   version control (the files stay on disk locally and are absent from every fresh clone), so any
-   guard or probe that cites a file by its task-directory path -- a `WIRED_REPO` reference -- breaks
-   once the task is archived. No mechanical detector in this repository catches this today; the
-   file must be re-pointed, or promoted into `specs/evidence/`, before archival, and that discipline
-   is manual.
+   In a repository whose `.gitignore` excludes `specs/archive/` (not a property of this
+   framework universally -- check the target repository's own `.gitignore` before assuming it),
+   this `mv` removes every file under the directory from version control (the files stay on disk
+   locally and are absent from every fresh clone), so any guard or probe that cites a file by its
+   task-directory path -- a `WIRED_REPO` reference -- breaks once the task is archived. No
+   mechanical detector in this repository catches this today; the file must be re-pointed, or
+   promoted into `specs/evidence/`, before archival, and that discipline is manual. A task with
+   no durable landing target and no declared intent to abandon is exactly the case
+   `.claude/context/standards/task-creation-standard.md`'s Escape Hatch section closes at
+   creation time -- see that section for the `declared_abandon_on_completion` mark and its
+   archival behaviour.
 
 2. Git commit: "task: abandon tasks {ranges}"
 

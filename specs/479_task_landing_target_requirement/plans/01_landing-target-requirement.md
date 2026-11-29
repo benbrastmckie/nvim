@@ -437,35 +437,37 @@ the located-obstruction outcome is specified as complete.
 
 ---
 
-### Phase 4: Record the declared-abandonment mark and its archival behaviour [NOT STARTED]
+### Phase 4: Record the declared-abandonment mark and its archival behaviour [COMPLETED]
 
 **Goal**: The one escape hatch exists as a real, schema-modelled field on the task, and archival
 says what it is discarding when neither the mark nor a landing target was ever recorded.
 
 **Tasks**:
 
-- [ ] In `context/schemas/state-schema.json`, add `declared_abandon_on_completion` (boolean) and
+- [x] In `context/schemas/state-schema.json`, add `declared_abandon_on_completion` (boolean) and
       `declared_abandon_reason` (string) to `definitions.projectEntry.properties`, each with a
       description in the same register as `hold_reason`/`held_at`/`prior_status` (required when
       the boolean is true; schema-optional here since only declared entries carry them). The
       object is `additionalProperties: false`, so this edit is what makes the field writable at
-      all.
-- [ ] In the same phase, add both field names to `scripts/validate-state.sh`'s
+      all. *(completed: 32 -> 34 properties)*
+- [x] In the same phase, add both field names to `scripts/validate-state.sh`'s
       `KNOWN_ENTRY_FIELDS` array. `test-validate-state.sh` pins the schema's property key set
       against that array as sorted sets, so the two must move together or that suite lands red.
-- [ ] In `context/patterns/task-abandon-mode.md`, correct the "`specs/archive/` is gitignored"
+      *(completed: drift test passes, 103/103)*
+- [x] In `context/patterns/task-abandon-mode.md`, correct the "`specs/archive/` is gitignored"
       sentence per D4 to the repository-conditional form, and add a pointer to
       `task-creation-standard.md`'s escape-hatch section so a reader of Abandon Mode finds the
-      declared-intent path.
-- [ ] In `commands/todo.md`, collect a per-task landing-target disposition in Step 3 (Prepare
+      declared-intent path. *(completed)*
+- [x] In `commands/todo.md`, collect a per-task landing-target disposition in Step 3 (Prepare
       Archive List), alongside the existing `deferred_expanded_detail[]` collection it already
       models, and render it in Step 4's dry-run output and Step 7's output. A task carrying the
       mark archives silently; a task carrying neither the mark nor any recorded landing target
       produces a named, **non-blocking** warning naming what is being discarded. Archival is
-      never refused on this basis (D6).
-- [ ] Reconcile `line_count` for the two indexed files
+      never refused on this basis (D6). *(completed)*
+- [x] Reconcile `line_count` for the two indexed files
       (`patterns/task-abandon-mode.md`, `schemas/state-schema.json`):
       `bash .claude/scripts/generate-context-line-counts.sh --write`, then `--check`.
+      *(completed: 613/613 exact, 0 mismatch)*
 
 **Timing**: 1.5 hours
 
