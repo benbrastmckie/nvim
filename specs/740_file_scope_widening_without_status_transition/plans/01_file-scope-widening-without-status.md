@@ -312,47 +312,49 @@ wire any site this list missed rather than treating the list as closed.
 
 ---
 
-### Phase 3: Lead-Call Gate on the Finalizing `postflight:implement` Write [NOT STARTED]
+### Phase 3: Lead-Call Gate on the Finalizing `postflight:implement` Write [COMPLETED]
 
 **Goal**: `update-task-status.sh postflight <N> implement` refuses with a new distinct exit code,
 writes nothing, and records a `STATE_SYNC_DIVERGENCE` defect non-blockingly, unless
 `UPDATE_TASK_STATUS_LEAD_CALL=1` or the operator override is present.
 
 **Tasks**:
-- [ ] Fresh re-grep for issuers before touching the script: `grep -rn
+- [x] Fresh re-grep for issuers before touching the script: `grep -rn
       "update-task-status.sh postflight"` over the source store (excluding `tests/`) and `grep -rn
       "skill_postflight_update"` repo-wide. Wire the Phase 2 prefix assignment into any site this
-      plan's enumeration missed, as part of this phase, before adding the refusal.
-- [ ] Re-read `scripts/update-task-status.sh` immediately before editing.
-- [ ] Add the gate, placed before any state write and before the PHASE 0.5 deploy gate so a
+      plan's enumeration missed, as part of this phase, before adding the refusal. *(completed: no new sites found)*
+- [x] Re-read `scripts/update-task-status.sh` immediately before editing. *(completed)*
+- [x] Add the gate, placed before any state write and before the PHASE 0.5 deploy gate so a
       refusal is strictly cheaper than the gates it precedes: when `operation==postflight &&
       target_status==implement` and neither `UPDATE_TASK_STATUS_LEAD_CALL=1` nor
       `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` is set, print a refusal naming (a) that the finalizing
       write is lead-owned, (b) the `preflight <N> implement --file-scope-add` call as the
       sanctioned in-flight alternative for a scope widening, and (c) the operator override by
       name, then exit with the new code. Write nothing: no `state-write.sh` call, no plan-file
-      stamp.
-- [ ] Choose the next free exit code (8 — codes 0-7 are taken per the header's exit-code block at
+      stamp. *(completed: PHASE 0.4 block)*
+- [x] Choose the next free exit code (8 — codes 0-7 are taken per the header's exit-code block at
       lines 27-56; confirm by re-reading that block rather than trusting this number) and document
       it there in the same style as codes 6 and 7, stating that no state.json write and no
-      plan-file status stamp occurred.
-- [ ] On refusal, call `scripts/system-defect-record.sh` non-blockingly with `--defect-class
+      plan-file status stamp occurred. *(completed)*
+- [x] On refusal, call `scripts/system-defect-record.sh` non-blockingly with `--defect-class
       STATE_SYNC_DIVERGENCE`, `--detecting-site
       "update-task-status.sh:postflight-implement-lead-call-gate"`, `--task <N>`, `--session
       <session_id>`, and `--attributed-path-fallback` naming this script, so a refusal is durable
       on `specs/events.jsonl` even when the caller discards stderr. A defect-record failure must
-      never change the refusal's own exit code.
-- [ ] Document both environment variables in the script header: the signal as internal and
+      never change the refusal's own exit code. *(deviation: altered -- used --attributed-path
+      instead of --attributed-path-fallback (the latter is never a valid sole Signal B source
+      per the script's own contract) and added the required --message flag; see issue log)*
+- [x] Document both environment variables in the script header: the signal as internal and
       lead-side-only, the override as operator-only and explicitly not for agents (the
-      `GUARD_ALLOW_HISTORY_REWRITE=1` framing in `rules/git-workflow.md` is the model).
-- [ ] Add tests to `scripts/tests/test-update-task-status.sh`: (a) `postflight <N> implement` with
+      `GUARD_ALLOW_HISTORY_REWRITE=1` framing in `rules/git-workflow.md` is the model). *(completed)*
+- [x] Add tests to `scripts/tests/test-update-task-status.sh`: (a) `postflight <N> implement` with
       no signal exits with the new code, writes nothing, and the state file is byte-identical
       afterward; (b) the refusal message names the `preflight ... --file-scope-add` alternative;
       (c) with `UPDATE_TASK_STATUS_LEAD_CALL=1` the write proceeds exactly as before; (d) with the
       operator override the write proceeds; (e) the gate does not fire on `postflight <N>
       research`, `postflight <N> plan`, `postflight <N> partial`, or the new
-      `preflight <N> implement --file-scope-add` pair.
-- [ ] Run all four affected suites and confirm green.
+      `preflight <N> implement --file-scope-add` pair. *(completed: new Case 20, a/b/c/d/e)*
+- [x] Run all four affected suites and confirm green. *(completed: 103/0 direct, 72/0, 20/0, 11/0; also repaired test-postflight-deploy-gate.sh's 10 pre-existing postflight/implement invocations with the LEAD_CALL prefix -- 29/0 -- see issue log)*
 
 **Timing**: 2 hours
 

@@ -54,6 +54,34 @@
 #       exit 6 it is not an ordering constraint that a later deploy clears -- the predicate's
 #       own refusal line names the path or commit and the remedy, and the retry converges once
 #       that is fixed.
+#   8 - Lead-call gate refused the transition: `postflight <N> implement` is the finalizing,
+#       lead-owned write that completes an implement-phase task, and this invocation carried
+#       neither the cooperative `UPDATE_TASK_STATUS_LEAD_CALL=1` signal every legitimate
+#       lead-side issuer exports nor the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT=1`
+#       escape hatch (see the "PHASE 0.4" block below). No state.json write and no plan-file
+#       status stamp occurred, and a non-blocking `STATE_SYNC_DIVERGENCE` system-defect row is
+#       recorded on specs/events.jsonl. A dispatched implementer that needs to widen file_scope
+#       mid-dispatch uses `preflight <N> implement <session_id> --file-scope-add=[...]` instead
+#       (see that flag's own header-comment section above) -- never this write, and never the
+#       operator override.
+#
+# Environment variable: UPDATE_TASK_STATUS_LEAD_CALL=1
+#   Internal, lead-side-only cooperative signal. Set as a prefix assignment (never a bare
+#   `export`) on the single invocation it scopes, by every legitimate lead-side issuer of
+#   `postflight <N> implement`: skill-base.sh's skill_postflight_update(),
+#   command-gate-out.sh's two invocations, reconcile-task-status.sh's seven invocations, and
+#   orchestrator-postflight.sh's Stage 7 invocation. Consulted only by the PHASE 0.4 gate below;
+#   has no effect on any other operation/target_status pair. An agent authoring a NEW lead-side
+#   call site must add this prefix assignment there too, or that site's postflight:implement
+#   calls will be refused by PHASE 0.4.
+#
+# Environment variable: UPDATE_TASK_STATUS_ALLOW_DIRECT=1
+#   OPERATOR-ONLY escape hatch for PHASE 0.4's lead-call gate, for a genuinely deliberate manual
+#   invocation (e.g. a human operator fixing a stuck task from a terminal). Follows the
+#   `GUARD_ALLOW_HISTORY_REWRITE=1` precedent in rules/git-workflow.md: named loudly in this
+#   header, never silent, and an agent MUST NOT set it -- the sanctioned in-flight remedy for a
+#   dispatched implementer is the `preflight <N> implement --file-scope-add` call above, never
+#   this override.
 #
 # Optional flag: --phase-check=warn|refuse
 #   Absent by default. When absent, this script behaves exactly as it did before the flag
@@ -904,6 +932,48 @@ if [[ -n "$PHASE_CHECK" && "$operation" == "postflight" && "$target_status" == "
       echo "WARNING: [phase-check] task $task_number is being marked completed with only ${PHASE_CHECK_DONE}/${PHASE_CHECK_TOTAL} phases closed (COMPLETED or COMPLETED WITH EXCLUSIONS) in ${PHASE_CHECK_PLAN_FILE}." >&2
     fi
   fi
+fi
+
+# ============================================================
+# PHASE 0.4: Lead-call gate on the finalizing postflight:implement write (unconditional, exit 8)
+# ============================================================
+# The finalizing `postflight <N> implement` write is LEAD-OWNED: it is the call that completes
+# an implement-phase task, and a dispatched implementer calling it directly (rather than through
+# one of the enumerated lead-side call sites) was observed to complete a task mid-flight with
+# phases still open. Refuses UNCONDITIONALLY -- no opt-in flag, same posture as PHASE 0.5/0.6
+# below -- unless the caller carries the cooperative signal every legitimate lead-side issuer now
+# exports (skill-base.sh's skill_postflight_update(), command-gate-out.sh's two invocations,
+# reconcile-task-status.sh's seven invocations, and orchestrator-postflight.sh's Stage 7
+# invocation all set `UPDATE_TASK_STATUS_LEAD_CALL=1` as a prefix assignment on this script's own
+# invocation), or the operator escape hatch `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` is set.
+# `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` is OPERATOR-ONLY, loud rather than silent, following the
+# `GUARD_ALLOW_HISTORY_REWRITE=1` precedent in rules/git-workflow.md -- an agent MUST NOT set it;
+# the sanctioned in-flight remedy for a dispatched implementer is
+# `preflight <N> implement <session_id> --file-scope-add='["path"]'` (the no-status-transition
+# scope-widening call PHASE 1's own --file-scope-add widening above provides), never this
+# override.
+#
+# Runs BEFORE any state write and before PHASE 0.5/0.6 below, so a refusal is strictly cheaper
+# than the gates it precedes: no mutex acquisition, no jq write, no deploy-freshness lookup, no
+# landing-verify subprocess. Writes NOTHING on refusal: no state-write.sh call, no plan-file
+# stamp.
+if [[ "$operation" == "postflight" && "$target_status" == "implement" \
+      && "${UPDATE_TASK_STATUS_LEAD_CALL:-}" != "1" \
+      && "${UPDATE_TASK_STATUS_ALLOW_DIRECT:-}" != "1" ]]; then
+  echo "Error: [lead-call-gate] refusing postflight implement for task $task_number: the finalizing postflight:implement write is lead-owned (it completes an implement-phase task) and this invocation did not carry the lead-side signal." >&2
+  echo "       No state.json write and no plan-file status stamp occurred." >&2
+  echo "       If you are a dispatched implementer that needs to widen file_scope mid-dispatch (admit a path your plan did not name), use the sanctioned no-status-transition call instead: 'preflight $task_number implement <session_id> --file-scope-add=[\"<path>\"]'. That call performs no status transition when the task is already 'implementing'." >&2
+  echo "       An operator performing a genuinely deliberate manual invocation may set UPDATE_TASK_STATUS_ALLOW_DIRECT=1 -- this escape hatch is OPERATOR-ONLY; an agent MUST NOT set it." >&2
+  if [[ -x "$SCRIPT_DIR/system-defect-record.sh" ]]; then
+    bash "$SCRIPT_DIR/system-defect-record.sh" \
+      --defect-class STATE_SYNC_DIVERGENCE \
+      --detecting-site "update-task-status.sh:postflight-implement-lead-call-gate" \
+      --message "postflight implement for task $task_number refused: invocation did not carry UPDATE_TASK_STATUS_LEAD_CALL=1" \
+      --attributed-path ".claude/scripts/update-task-status.sh" \
+      --task "$task_number" --session "$session_id" \
+      >/dev/null 2>&1 || true
+  fi
+  exit 8
 fi
 
 # ============================================================

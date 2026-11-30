@@ -282,7 +282,7 @@ cat > "$FIXTURE_ROOT/specs/001_fixture_task/plans/01_fixture-plan.md" << 'PLANEO
 ### Phase 2: Second phase [NOT STARTED]
 PLANEOF
 UTS preflight 1 implement sess_test_c5 >/dev/null 2>&1
-UTS postflight 1 implement sess_test_c5 --phase-check=warn >"$WORKDIR/c5.out" 2>"$WORKDIR/c5.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c5 --phase-check=warn >"$WORKDIR/c5.out" 2>"$WORKDIR/c5.err"
 C5_EXIT=$?
 if [[ "$C5_EXIT" -eq 0 ]]; then
   if grep -q "WARNING.*phase-check" "$WORKDIR/c5.err"; then
@@ -320,7 +320,7 @@ cat > "$FIXTURE_ROOT/specs/001_fixture_task/plans/01_fixture-plan.md" << 'PLANEO
 ### Phase 2: Second phase [NOT STARTED]
 PLANEOF
 UTS preflight 1 implement sess_test_c6 >/dev/null 2>&1
-UTS postflight 1 implement sess_test_c6 --phase-check=refuse >"$WORKDIR/c6.out" 2>"$WORKDIR/c6.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c6 --phase-check=refuse >"$WORKDIR/c6.out" 2>"$WORKDIR/c6.err"
 C6_EXIT=$?
 if [[ "$C6_EXIT" -eq 4 ]]; then
   common_test_pass "--phase-check=refuse on an incomplete plan (1/2 phases) exits 4"
@@ -359,7 +359,7 @@ cat > "$FIXTURE_ROOT/specs/001_fixture_task/plans/01_fixture-plan.md" << 'PLANEO
 ### Phase 2: Second phase [DESCOPED]
 PLANEOF
 UTS preflight 1 implement sess_test_c7 >/dev/null 2>&1
-UTS postflight 1 implement sess_test_c7 --phase-check=refuse >"$WORKDIR/c7.out" 2>"$WORKDIR/c7.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c7 --phase-check=refuse >"$WORKDIR/c7.out" 2>"$WORKDIR/c7.err"
 C7_EXIT=$?
 if [[ "$C7_EXIT" -eq 0 ]]; then
   common_test_pass "a non-conforming [DESCOPED] heading makes the count inconclusive; --phase-check=refuse passes through (exit 0)"
@@ -689,7 +689,7 @@ cat > "$FIXTURE_ROOT/specs/001_fixture_task/plans/01_fixture-plan.md" << 'PLANEO
 
 ### Phase 1: First phase [COMPLETED]
 PLANEOF
-if UTS postflight 1 implement sess_test_c11 --file-scope-add='["y.sh"]' \
+if UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c11 --file-scope-add='["y.sh"]' \
     >"$WORKDIR/c11h.out" 2>"$WORKDIR/c11h.err"; then
   fs="$(file_scope)"
   if [[ "$fs" == '["a.sh","b.sh","c.sh","d.sh","x.sh","y.sh"]' ]]; then
@@ -1343,6 +1343,137 @@ else
   else
     common_test_fail "19d: rejection error does not name all four permitted combinations (see $WORKDIR/c19d.err)"
   fi
+fi
+
+# =====================================================================
+# Case 20: the lead-call gate on the finalizing postflight:implement write (exit 8). Covers (a)
+# an unsignalled call refuses with the new code and writes nothing, (b) the refusal names the
+# preflight...--file-scope-add alternative, (c) UPDATE_TASK_STATUS_LEAD_CALL=1 lets the write
+# proceed exactly as before, (d) the operator override UPDATE_TASK_STATUS_ALLOW_DIRECT=1 also
+# lets it proceed, and (e) the gate does not fire on postflight research/plan/partial or the
+# preflight/implement --file-scope-add pair.
+# =====================================================================
+common_test_info "=== Case 20: lead-call gate on postflight:implement (exit 8) ==="
+
+# --- 20a/20b: fresh fixture, brought to "implementing"; a plan file with every phase already
+# [COMPLETED] is seeded so the (unrelated-to-this-gate) optional plan-file stamp step has a
+# resolvable plan directory on the later acceptance sub-case, exactly as Case 11's 11h seeds for
+# the same reason. An unsignalled postflight/implement call refuses with exit 8, writes nothing,
+# and names the --file-scope-add alternative. ---
+FIXTURE_ROOT="$WORKDIR/case20ab"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c20setup >/dev/null 2>&1 || true
+mkdir -p "$FIXTURE_ROOT/specs/001_fixture_task/plans"
+cat > "$FIXTURE_ROOT/specs/001_fixture_task/plans/01_fixture-plan.md" << 'PLANEOF'
+# Implementation Plan: Fixture Task
+
+- **Status**: [IMPLEMENTING]
+
+## Implementation Phases
+
+### Phase 1: First phase [COMPLETED]
+PLANEOF
+
+BEFORE_20A="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+UTS postflight 1 implement sess_test_c20a >"$WORKDIR/c20a.out" 2>"$WORKDIR/c20a.err"
+rc20a=$?
+if [[ "$rc20a" -eq 8 ]]; then
+  common_test_pass "20a: unsignalled postflight/implement exits with the new code (8)"
+else
+  common_test_fail "20a: expected exit 8, got $rc20a (see $WORKDIR/c20a.err)"
+fi
+AFTER_20A="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if [[ "$BEFORE_20A" == "$AFTER_20A" ]]; then
+  common_test_pass "20a: state.json is byte-identical after the refusal (nothing written)"
+else
+  common_test_fail "20a: state.json changed despite the refusal, before='$BEFORE_20A' after='$AFTER_20A'"
+fi
+if grep -q "preflight 1 implement <session_id> --file-scope-add" "$WORKDIR/c20a.err"; then
+  common_test_pass "20b: the refusal names the preflight implement --file-scope-add alternative"
+else
+  common_test_fail "20b: the refusal does not name the --file-scope-add alternative (see $WORKDIR/c20a.err)"
+fi
+
+# --- 20c: UPDATE_TASK_STATUS_LEAD_CALL=1 lets the SAME call proceed exactly as before (the
+# real implementing -> completed transition fires) ---
+BEFORE_20C_STATUS="$(task_status)"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c20c \
+    >"$WORKDIR/c20c.out" 2>"$WORKDIR/c20c.err"
+rc20c=$?
+if [[ "$rc20c" -eq 0 ]]; then
+  st20c="$(task_status)"
+  if [[ "$BEFORE_20C_STATUS" == "implementing" && "$st20c" == "completed" ]]; then
+    common_test_pass "20c: UPDATE_TASK_STATUS_LEAD_CALL=1 lets the write proceed (implementing -> completed)"
+  else
+    common_test_fail "20c: expected implementing -> completed, got '$BEFORE_20C_STATUS' -> '$st20c'"
+  fi
+else
+  common_test_fail "20c: UPDATE_TASK_STATUS_LEAD_CALL=1 postflight/implement exited nonzero ($rc20c, see $WORKDIR/c20c.err)"
+fi
+
+# --- 20d: the operator override UPDATE_TASK_STATUS_ALLOW_DIRECT=1 also lets an unsignalled call
+# proceed (fresh fixture, since 20a-c's task is now terminal) ---
+FIXTURE_ROOT="$WORKDIR/case20d"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c20dsetup >/dev/null 2>&1 || true
+mkdir -p "$FIXTURE_ROOT/specs/001_fixture_task/plans"
+cat > "$FIXTURE_ROOT/specs/001_fixture_task/plans/01_fixture-plan.md" << 'PLANEOF'
+# Implementation Plan: Fixture Task
+
+- **Status**: [IMPLEMENTING]
+
+## Implementation Phases
+
+### Phase 1: First phase [COMPLETED]
+PLANEOF
+UPDATE_TASK_STATUS_ALLOW_DIRECT=1 UTS postflight 1 implement sess_test_c20d \
+    >"$WORKDIR/c20d.out" 2>"$WORKDIR/c20d.err"
+rc20d=$?
+if [[ "$rc20d" -eq 0 ]]; then
+  st20d="$(task_status)"
+  if [[ "$st20d" == "completed" ]]; then
+    common_test_pass "20d: the operator override UPDATE_TASK_STATUS_ALLOW_DIRECT=1 lets an unsignalled call proceed"
+  else
+    common_test_fail "20d: expected status 'completed' under the operator override, got '$st20d'"
+  fi
+else
+  common_test_fail "20d: UPDATE_TASK_STATUS_ALLOW_DIRECT=1 postflight/implement exited nonzero ($rc20d, see $WORKDIR/c20d.err)"
+fi
+
+# --- 20e: the gate does not fire on postflight research/plan/partial or the preflight/implement
+# --file-scope-add pair (fresh fixture, walked through its own natural lifecycle) ---
+FIXTURE_ROOT="$WORKDIR/case20e"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 research sess_test_c20e >/dev/null 2>&1 || true
+UTS postflight 1 research sess_test_c20e >"$WORKDIR/c20e1.out" 2>"$WORKDIR/c20e1.err"
+rc20e1=$?
+if [[ "$rc20e1" -ne 8 ]]; then
+  common_test_pass "20e: postflight/research is not refused by the implement-only gate"
+else
+  common_test_fail "20e: postflight/research was unexpectedly refused with exit 8 (see $WORKDIR/c20e1.err)"
+fi
+UTS preflight 1 plan sess_test_c20e >/dev/null 2>&1 || true
+UTS postflight 1 plan sess_test_c20e >"$WORKDIR/c20e2.out" 2>"$WORKDIR/c20e2.err"
+rc20e2=$?
+if [[ "$rc20e2" -ne 8 ]]; then
+  common_test_pass "20e: postflight/plan is not refused by the implement-only gate"
+else
+  common_test_fail "20e: postflight/plan was unexpectedly refused with exit 8 (see $WORKDIR/c20e2.err)"
+fi
+UTS postflight 1 partial sess_test_c20e >"$WORKDIR/c20e3.out" 2>"$WORKDIR/c20e3.err"
+rc20e3=$?
+if [[ "$rc20e3" -ne 8 ]]; then
+  common_test_pass "20e: postflight/partial is not refused by the implement-only gate"
+else
+  common_test_fail "20e: postflight/partial was unexpectedly refused with exit 8 (see $WORKDIR/c20e3.err)"
+fi
+UTS preflight 1 implement sess_test_c20e --file-scope-add='["q.sh"]' \
+    >"$WORKDIR/c20e4.out" 2>"$WORKDIR/c20e4.err"
+rc20e4=$?
+if [[ "$rc20e4" -ne 8 ]]; then
+  common_test_pass "20e: preflight/implement --file-scope-add is not refused by the postflight-only gate"
+else
+  common_test_fail "20e: preflight/implement --file-scope-add was unexpectedly refused with exit 8 (see $WORKDIR/c20e4.err)"
 fi
 
 # =====================================================================
