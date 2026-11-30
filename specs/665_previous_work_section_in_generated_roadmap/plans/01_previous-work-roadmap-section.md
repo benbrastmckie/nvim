@@ -413,49 +413,49 @@ the collision stand, and record the deviation.
 
 ---
 
-### Phase 3: Writer in orchestrate-conclusion-roadmap.sh [NOT STARTED]
+### Phase 3: Writer in orchestrate-conclusion-roadmap.sh [COMPLETED]
 
 **Goal**: A dispatching invocation lands exactly one `roadmap_previous_batch` record via
 `state-write.sh`, with its own scoped commit, before the verdict branch; a zero-dispatch
 invocation writes nothing and leaves any prior record untouched.
 
 **Tasks**:
-- [ ] Insert a new block in `scripts/orchestrate-conclusion-roadmap.sh` after the
+- [x] Insert a new block in `scripts/orchestrate-conclusion-roadmap.sh` after the
       `resolved_task_dirs` resolution and BEFORE the `preflight classify` echo — i.e. before the
       verdict `case` entirely, so the write is independent of `verdict` per Ruling Q1 and
-      trivially precedes the `--regenerate` that branch performs.
-- [ ] Derive the dispatched roster:
+      trivially precedes the `--regenerate` that branch performs. *(completed)*
+- [x] Derive the dispatched roster:
       `jq -c '[(.dispatch_start_ts // {}) | keys[] | tonumber] | sort'` over `$mt_json`. Skip the
       whole block when its length is 0 (R1's ruled definition of a non-dispatching invocation) or
-      when `--dry-run` is set.
-- [ ] Per dispatched task, resolve the title via `task_lookup_entry "$t" "$STATE_JSON_PATH"` then
+      when `--dry-run` is set. *(completed)*
+- [x] Per dispatched task, resolve the title via `task_lookup_entry "$t" "$STATE_JSON_PATH"` then
       `.title // .project_name // ""`, and the outcome by Ruling Q2's precedence. Express the
       outcome filter with positive matches only (`if ((.completed_tasks // []) | index($t)) then
       "completed" elif ((.failed_tasks // []) | index($t)) then "failed" else ... end`), never a
-      `!=` form.
-- [ ] Compose the record with `jq -c -n` from `$session_id`, `$(common_timestamp_iso)` and the
+      `!=` form. *(completed)*
+- [x] Compose the record with `jq -c -n` from `$session_id`, `$(common_timestamp_iso)` and the
       tasks array, and land it with
       `bash "${SCRIPT_DIR}/state-write.sh" '.roadmap_previous_batch = $rec' --session-id "$session_id" --argjson rec "$pw_record"`.
       A plain assignment, never a `+=`: displacement is a REPLACE. Never a hand-rolled
-      jq-to-tmp-and-mv rewrite of `state.json`.
-- [ ] Fire a SECOND, separate scoped commit of `specs/state.json` alone immediately after
+      jq-to-tmp-and-mv rewrite of `state.json`. *(completed)*
+- [x] Fire a SECOND, separate scoped commit of `specs/state.json` alone immediately after
       (Ruling Q4): `bash "$COMMIT_SCRIPT" --session "$session_id" --message "orchestrate
       conclusion: previous-work record" -- "$STATE_JSON_PATH"`, tolerating the documented
       exit 1 / exit 8-9 non-failure outcomes. Do NOT add `specs/state.json` to the roadmap
-      commit's pathspec.
-- [ ] Make both the `state-write.sh` call and its commit non-fatal: a failure emits a named
-      `WARNING:` to stderr and execution continues to the classify/regenerate it precedes.
-- [ ] Add one additive line to the stdout outcome block: `previous work: recorded N task(s)` on
+      commit's pathspec. *(completed)*
+- [x] Make both the `state-write.sh` call and its commit non-fatal: a failure emits a named
+      `WARNING:` to stderr and execution continues to the classify/regenerate it precedes. *(completed)*
+- [x] Add one additive line to the stdout outcome block: `previous work: recorded N task(s)` on
       the write path, `previous work: not recorded (no dispatch this invocation)` otherwise, and
-      `previous work: not recorded (--dry-run)` under `--dry-run`.
-- [ ] Extend the script's header comment to name the new write, its `.dispatch_start_ts` gate,
+      `previous work: not recorded (--dry-run)` under `--dry-run`. *(completed)*
+- [x] Extend the script's header comment to name the new write, its `.dispatch_start_ts` gate,
       its verdict-independence, and the separate `specs/state.json` commit — with no task-number
-      reference and no record-versioning language.
-- [ ] Extend `scripts/tests/test-orchestrate-conclusion-roadmap.sh`'s `mt_state_write` helper
+      reference and no record-versioning language. *(completed)*
+- [x] Extend `scripts/tests/test-orchestrate-conclusion-roadmap.sh`'s `mt_state_write` helper
       with optional `dispatch_start_ts`, `completed_tasks` and `current_statuses` arguments,
       defaulting to today's shapes so every existing case is unchanged (each existing case passes
-      no `dispatch_start_ts`, which is already the zero-dispatch no-write path).
-- [ ] Add cases: (a) a dispatching invocation on a `generated` store writes exactly one record
+      no `dispatch_start_ts`, which is already the zero-dispatch no-write path). *(completed)*
+- [x] Add cases: (a) a dispatching invocation on a `generated` store writes exactly one record
       whose `tasks` names the dispatched task, its resolved title and `completed`, and HEAD~1 is
       a commit touching `specs/state.json` alone while HEAD still touches the roadmap path alone;
       (b) a second dispatching invocation on a DIFFERENT task REPLACES the record entirely — the
@@ -468,9 +468,11 @@ invocation writes nothing and leaves any prior record untouched.
       store still writes the record (Ruling Q1) while still skipping the regenerate and its
       commit; (f) a dispatching invocation under `--dry-run` writes no record and no commit;
       (g) a dispatching invocation that refused one admitted candidate records only the
-      dispatched task (Ruling Q3).
-- [ ] Preserve the suite's synthetic-fixture-number convention and its live-tree checksum guard;
-      add no task-number reference to any prose under `agent-system/**`.
+      dispatched task (Ruling Q3). *(completed: cases (a)-(g) added; see Verification note below
+      on the deploy-tree-first resolution honest limitation)*
+- [x] Preserve the suite's synthetic-fixture-number convention and its live-tree checksum guard;
+      add no task-number reference to any prose under `agent-system/**`. *(completed: new
+      fixture numbers 920-981, documented in the file's existing task-ref-ok comment)*
 
 **Timing**: 1.5 hours
 

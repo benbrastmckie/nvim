@@ -22,8 +22,8 @@
 # byte-identical to how this suite found them.
 #
 # task-ref-ok:begin inline, category 3: command-usage examples -- fixture project numbers
-# (901-910) are synthetic specs/state.json rows, unrelated to this repository's own
-# task-management numbering.
+# (901-910, and 920-981 for the previous-work record case group) are synthetic specs/state.json
+# rows, unrelated to this repository's own task-management numbering.
 #
 # Exit codes: 0 -- all cases PASS; 1 -- at least one case FAILED; 2 -- environment error (the
 # SUT or a hard dependency was not found).
@@ -212,12 +212,19 @@ Fixture rules text, authored.
 EOF
 }
 
-# mt_state_write <path> <task_numbers_json_array> [<failed_tasks_json_array>] -- the multi-task
-# batch state file orchestrate-conclusion-roadmap.sh reads via --state-file.
+# mt_state_write <path> <task_numbers_json_array> [<failed_tasks_json_array>]
+#   [<dispatch_start_ts_json_object>] [<completed_tasks_json_array>]
+#   [<current_statuses_json_object>] -- the multi-task batch state file
+# orchestrate-conclusion-roadmap.sh reads via --state-file. The three new trailing arguments
+# default to today's shapes ({}, [], {}) so every pre-existing call site (which passes none of
+# them) is unchanged and already IS the zero-dispatch no-write path (empty dispatch_start_ts).
 mt_state_write() {
-  local path="$1" task_numbers="$2" failed="${3:-[]}"
+  local path="$1" task_numbers="$2" failed="${3:-[]}" dispatch_start_ts="${4:-{\}}" \
+    completed="${5:-[]}" current_statuses="${6:-{\}}"
   jq -n --argjson tn "$task_numbers" --argjson ft "$failed" \
-    '{session_id: "sess_test", task_numbers: $tn, failed_tasks: $ft}' > "$path"
+    --argjson dst "$dispatch_start_ts" --argjson ct "$completed" --argjson cs "$current_statuses" \
+    '{session_id: "sess_test", task_numbers: $tn, failed_tasks: $ft,
+      dispatch_start_ts: $dst, completed_tasks: $ct, current_statuses: $cs}' > "$path"
 }
 
 # run_sut <scratch> [args...] -- invokes the SUT with CWD set to the scratch root (git-commit-
@@ -615,6 +622,208 @@ if [ "$caseI_commit_files" = "specs/ROADMAP.md" ]; then
   common_test_pass "Case I: the roadmap regenerate commit still landed, unaffected by the handoff crash"
 else
   common_test_fail "Case I: expected the roadmap commit to still land, got: $caseI_commit_files"
+fi
+
+# =====================================================================================
+# Previous-work record case group: the displaced roadmap_previous_batch state key, written
+# before the verdict case entirely and gated solely on a non-empty .dispatch_start_ts.
+# =====================================================================================
+
+# --- Case PW-A: a dispatching invocation on a generated store writes exactly one record naming
+#     the dispatched task, its resolved title and outcome "completed"; HEAD~1 is the separate
+#     previous-work commit touching specs/state.json alone, HEAD is the roadmap-regenerate commit
+#     touching the roadmap path alone --- (a)
+common_test_info "Case PW-A: a dispatching invocation writes exactly one record with its own separate specs/state.json commit"
+SCRATCH_PWA="$(build_sandbox)"
+write_state "$SCRATCH_PWA" 920
+write_generated_roadmap_stale "$SCRATCH_PWA"
+git -C "$SCRATCH_PWA" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_PWA" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[920]' '[]' '{"920": 1700000000}' '[920]' '{"920": "completed"}'
+run_sut "$SCRATCH_PWA" --session sess_casePWA --state-file "$MT_STATE"
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case PW-A: SUT exits 0"
+else
+  common_test_fail "Case PW-A: expected exit 0, got exit=$LAST_EXIT stderr=$LAST_STDERR"
+fi
+if jq -e '.roadmap_previous_batch.tasks | length == 1
+    and .[0].number == 920 and .[0].outcome == "completed" and (.[0].title | length) > 0' \
+    "$SCRATCH_PWA/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "Case PW-A: the record names the dispatched task, its resolved title and outcome completed"
+else
+  common_test_fail "Case PW-A: expected one record for task 920, outcome completed, with a resolved title, got: $(jq -c '.roadmap_previous_batch' "$SCRATCH_PWA/specs/state.json" 2>/dev/null)"
+fi
+pwa_head_files="$(git -C "$SCRATCH_PWA" show --name-only --format= HEAD 2>/dev/null)"
+pwa_head1_files="$(git -C "$SCRATCH_PWA" show --name-only --format= HEAD~1 2>/dev/null)"
+if [ "$pwa_head_files" = "specs/ROADMAP.md" ] && [ "$pwa_head1_files" = "specs/state.json" ]; then
+  common_test_pass "Case PW-A: HEAD~1 is a separate commit touching specs/state.json alone, HEAD touches the roadmap path alone"
+else
+  common_test_fail "Case PW-A: expected HEAD~1=specs/state.json, HEAD=specs/ROADMAP.md, got HEAD~1=$pwa_head1_files HEAD=$pwa_head_files"
+fi
+if echo "$LAST_STDOUT" | grep -qxF "previous work: recorded 1 task(s)"; then
+  common_test_pass "Case PW-A: stdout outcome line reports recorded 1 task(s)"
+else
+  common_test_fail "Case PW-A: expected the recorded-1-task outcome line, got stdout=$LAST_STDOUT"
+fi
+
+# --- Case PW-B: a second dispatching invocation on a DIFFERENT task REPLACES the record
+#     entirely -- the first invocation's task is gone and the record holds exactly one batch --- (b)
+common_test_info "Case PW-B: a second dispatching invocation replaces the previous-work record entirely"
+SCRATCH_PWB="$(build_sandbox)"
+cat > "$SCRATCH_PWB/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 930, "status": "not_started", "title": "Fixture item 930 description", "dependencies": []},
+    {"project_number": 931, "status": "not_started", "title": "Fixture item 931 description", "dependencies": []}
+  ],
+  "roadmap_previous_batch": {"session_id": "sess_prior", "recorded_at": "2026-01-01T00:00:00Z",
+    "tasks": [{"number": 930, "title": "Stale fixture item 930", "outcome": "completed"}]}
+}
+EOF
+write_generated_roadmap_stale "$SCRATCH_PWB"
+git -C "$SCRATCH_PWB" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_PWB" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[931]' '[]' '{"931": 1700000002}' '[931]' '{"931": "completed"}'
+run_sut "$SCRATCH_PWB" --session sess_casePWB --state-file "$MT_STATE"
+if jq -e '.roadmap_previous_batch.tasks | length == 1 and .[0].number == 931' \
+    "$SCRATCH_PWB/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "Case PW-B: the record is replaced wholly -- only task 931 remains, task 930 is gone"
+else
+  common_test_fail "Case PW-B: expected the record to be replaced with only task 931, got: $(jq -c '.roadmap_previous_batch' "$SCRATCH_PWB/specs/state.json" 2>/dev/null)"
+fi
+
+# --- Case PW-C: a zero-dispatch invocation (empty/absent dispatch_start_ts, non-empty
+#     .task_numbers) writes nothing, leaves a pre-seeded record byte-identical, and fires no
+#     specs/state.json commit --- (c)
+common_test_info "Case PW-C: a zero-dispatch invocation leaves the pre-seeded record untouched and fires no state.json commit"
+SCRATCH_PWC="$(build_sandbox)"
+cat > "$SCRATCH_PWC/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 940, "status": "not_started", "title": "Fixture item 940 description", "dependencies": []}
+  ],
+  "roadmap_previous_batch": {"session_id": "sess_prior2", "recorded_at": "2026-01-02T00:00:00Z",
+    "tasks": [{"number": 940, "title": "Stale fixture item 940", "outcome": "completed"}]}
+}
+EOF
+write_generated_roadmap_stale "$SCRATCH_PWC"
+git -C "$SCRATCH_PWC" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_PWC" commit -q -m "seed"
+pwc_state_before="$(sha256sum "$SCRATCH_PWC/specs/state.json" | awk '{print $1}')"
+mt_state_write "$MT_STATE" '[940]'
+run_sut "$SCRATCH_PWC" --session sess_casePWC --state-file "$MT_STATE"
+pwc_state_after="$(sha256sum "$SCRATCH_PWC/specs/state.json" | awk '{print $1}')"
+if [ "$pwc_state_before" = "$pwc_state_after" ]; then
+  common_test_pass "Case PW-C: zero-dispatch invocation leaves state.json byte-identical"
+else
+  common_test_fail "Case PW-C: zero-dispatch invocation should leave state.json untouched"
+fi
+pwc_pw_commit="$(git -C "$SCRATCH_PWC" log --format='%H' --grep='^orchestrate conclusion: previous-work record$' -1)"
+if [ -z "$pwc_pw_commit" ]; then
+  common_test_pass "Case PW-C: no previous-work record commit fires on a zero-dispatch invocation"
+else
+  common_test_fail "Case PW-C: expected no previous-work record commit, found $pwc_pw_commit"
+fi
+if echo "$LAST_STDOUT" | grep -qxF "previous work: not recorded (no dispatch this invocation)"; then
+  common_test_pass "Case PW-C: stdout outcome line reports not-recorded (no dispatch)"
+else
+  common_test_fail "Case PW-C: expected the not-recorded (no dispatch) outcome line, got stdout=$LAST_STDOUT"
+fi
+
+# --- Case PW-D: a dispatched task that is in neither completed_tasks nor failed_tasks but whose
+#     current_statuses entry is "partial" records outcome: "partial" --- (d)
+common_test_info "Case PW-D: a dispatched task absent from completed/failed but present in current_statuses records that status as outcome"
+SCRATCH_PWD="$(build_sandbox)"
+write_state "$SCRATCH_PWD" 950
+write_generated_roadmap_stale "$SCRATCH_PWD"
+git -C "$SCRATCH_PWD" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_PWD" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[950]' '[]' '{"950": 1700000003}' '[]' '{"950": "partial"}'
+run_sut "$SCRATCH_PWD" --session sess_casePWD --state-file "$MT_STATE"
+if jq -e '.roadmap_previous_batch.tasks[0].outcome == "partial"' \
+    "$SCRATCH_PWD/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "Case PW-D: a dispatched task left partial (in neither completed_tasks nor failed_tasks) records outcome 'partial'"
+else
+  common_test_fail "Case PW-D: expected outcome 'partial', got: $(jq -c '.roadmap_previous_batch' "$SCRATCH_PWD/specs/state.json" 2>/dev/null)"
+fi
+
+# --- Case PW-E: a dispatching invocation on a classic (hand-authored, not "generated")
+#     roadmap store still writes the record (Ruling Q1) while still skipping the regenerate and
+#     its commit --- (e)
+common_test_info "Case PW-E: a dispatching invocation on a classic-verdict store still writes the record while skipping the regenerate"
+SCRATCH_PWE="$(build_sandbox)"
+write_state "$SCRATCH_PWE" 960
+write_classic_roadmap "$SCRATCH_PWE"
+git -C "$SCRATCH_PWE" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_PWE" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[960]' '[]' '{"960": 1700000004}' '[960]' '{"960": "completed"}'
+run_sut "$SCRATCH_PWE" --session sess_casePWE --state-file "$MT_STATE"
+if jq -e '.roadmap_previous_batch.tasks | length == 1 and .[0].number == 960' \
+    "$SCRATCH_PWE/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "Case PW-E: the record is still written on a classic-verdict store (Ruling Q1)"
+else
+  common_test_fail "Case PW-E: expected the record to be written despite the classic verdict, got: $(jq -c '.roadmap_previous_batch' "$SCRATCH_PWE/specs/state.json" 2>/dev/null)"
+fi
+if echo "$LAST_STDOUT" | grep -q "^regenerate: skipped"; then
+  common_test_pass "Case PW-E: the regenerate is still skipped for the classic verdict"
+else
+  common_test_fail "Case PW-E: expected the regenerate to be skipped, got stdout=$LAST_STDOUT"
+fi
+
+# --- Case PW-F: a dispatching invocation under --dry-run writes no record and no commit --- (f)
+common_test_info "Case PW-F: --dry-run writes no record and no commit"
+SCRATCH_PWF="$(build_sandbox)"
+write_state "$SCRATCH_PWF" 970
+write_generated_roadmap_stale "$SCRATCH_PWF"
+git -C "$SCRATCH_PWF" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_PWF" commit -q -m "seed"
+pwf_state_before="$(sha256sum "$SCRATCH_PWF/specs/state.json" | awk '{print $1}')"
+mt_state_write "$MT_STATE" '[970]' '[]' '{"970": 1700000005}' '[970]' '{"970": "completed"}'
+run_sut "$SCRATCH_PWF" --session sess_casePWF --state-file "$MT_STATE" --dry-run
+pwf_state_after="$(sha256sum "$SCRATCH_PWF/specs/state.json" | awk '{print $1}')"
+if [ "$pwf_state_before" = "$pwf_state_after" ]; then
+  common_test_pass "Case PW-F: --dry-run leaves state.json byte-identical (no record written)"
+else
+  common_test_fail "Case PW-F: expected state.json untouched under --dry-run"
+fi
+pwf_pw_commit="$(git -C "$SCRATCH_PWF" log --format='%H' --grep='^orchestrate conclusion: previous-work record$' -1)"
+if [ -z "$pwf_pw_commit" ]; then
+  common_test_pass "Case PW-F: no previous-work record commit fires under --dry-run"
+else
+  common_test_fail "Case PW-F: expected no previous-work record commit under --dry-run"
+fi
+if echo "$LAST_STDOUT" | grep -qxF "previous work: not recorded (--dry-run)"; then
+  common_test_pass "Case PW-F: stdout outcome line reports not-recorded (--dry-run)"
+else
+  common_test_fail "Case PW-F: expected the not-recorded (--dry-run) outcome line, got stdout=$LAST_STDOUT"
+fi
+
+# --- Case PW-G: an invocation that refused one admitted candidate records only the dispatched
+#     task (Ruling Q3) --- (g)
+common_test_info "Case PW-G: an invocation with one dispatched and one refused candidate records only the dispatched task"
+SCRATCH_PWG="$(build_sandbox)"
+cat > "$SCRATCH_PWG/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 980, "status": "not_started", "title": "Fixture item 980 description", "dependencies": []},
+    {"project_number": 981, "status": "not_started", "title": "Fixture item 981 description", "dependencies": []}
+  ]
+}
+EOF
+write_generated_roadmap_stale "$SCRATCH_PWG"
+git -C "$SCRATCH_PWG" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_PWG" commit -q -m "seed"
+# .task_numbers names BOTH candidates (980 admitted and dispatched, 981 admitted then refused);
+# .dispatch_start_ts carries only 980 -- the refused candidate 981 never receives a dispatch
+# timestamp, so it is not a member of the roster this record is built from.
+mt_state_write "$MT_STATE" '[980, 981]' '[]' '{"980": 1700000006}' '[980]' '{"980": "completed"}'
+run_sut "$SCRATCH_PWG" --session sess_casePWG --state-file "$MT_STATE"
+if jq -e '.roadmap_previous_batch.tasks | length == 1 and .[0].number == 980' \
+    "$SCRATCH_PWG/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "Case PW-G: only the dispatched task (980) is a member; the refused candidate (981) is not"
+else
+  common_test_fail "Case PW-G: expected only task 980 in the record, got: $(jq -c '.roadmap_previous_batch' "$SCRATCH_PWG/specs/state.json" 2>/dev/null)"
 fi
 
 # ─── Live-tree isolation guard ───────────────────────────────────────────────────────────────

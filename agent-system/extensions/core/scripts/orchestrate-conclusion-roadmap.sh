@@ -20,6 +20,19 @@
 # keeps the authoritative prose description and points here as the sole executor; editing this
 # script's sequence without also re-reading that contract (and vice versa) drifts the two apart.
 #
+# PREVIOUS-WORK RECORD: before the verdict case statement entirely (so it runs independently of
+# verdict), this script composes and lands the single displaced `roadmap_previous_batch`
+# state.json record -- the last DISPATCHING /orchestrate invocation's batch, each task's
+# write-time title snapshot and per-invocation outcome -- via state-write.sh (never a hand-rolled
+# jq-to-tmp-and-mv rewrite). Gated solely on a non-empty `.dispatch_start_ts` in THIS invocation's
+# own `--state-file` (the ruled definition of "dispatching"); an invocation that dispatched
+# nothing leaves any prior record untouched, and the write is skipped entirely under --dry-run.
+# The write is a plain `=` assignment -- REPLACE, never append, so exactly one batch is kept at
+# any time -- and lands via its OWN second, separate `git-commit-scoped.sh` call on
+# specs/state.json alone, immediately after state-write.sh, never widening the roadmap-regenerate
+# commit below. Both the write and its commit are non-fatal: a failure emits a named `WARNING:`
+# to stderr and execution continues into the classify/regenerate this record precedes.
+#
 # Preflight classify, before --regenerate is ever called: this stage has no interactive surface
 # (orchestrate runs autonomously, no confirmation gate between phases), so it cannot obtain the
 # approval that creating the file, or migrating a hand-authored one, would need. The roadmap path
@@ -164,6 +177,81 @@ while IFS= read -r _ocr_t; do
   resolved_task_dirs+=("${PROJECT_ROOT}/${_ocr_dir_rel}")
 done < <(echo "$mt_json" | jq -r '(.task_numbers // [])[]' 2>/dev/null)
 unset _ocr_t _ocr_entry _ocr_pname _ocr_dir_rel
+
+# ─── Previous-work record: the displaced "last dispatching invocation" batch ───────────────────
+# Sits BEFORE the verdict case entirely, and before any --regenerate call, so a dispatching
+# invocation's record is landed independently of the verdict (state-writing and file-rendering
+# are independent concerns -- a store whose roadmap is hand-authored still gains a correct
+# record) and so the regenerate that follows already renders it in the same pass. Gated solely
+# on R1's real signal: a non-empty .dispatch_start_ts on THIS invocation's own multi-state file
+# -- the ruled definition of "dispatching". An invocation that dispatched nothing (empty/absent
+# .dispatch_start_ts) leaves any prior record untouched: the whole block is skipped. Skipped
+# under --dry-run too, matching this script's existing posture for every other write/commit.
+# Displacement is a REPLACE of the single record (a plain `=` assignment below), never an
+# append -- exactly one batch is kept at any time.
+pw_outcome_stdout_line="previous work: not recorded (no dispatch this invocation)"
+pw_roster_json="$(echo "$mt_json" | jq -c '[(.dispatch_start_ts // {}) | keys[] | tonumber] | sort' 2>/dev/null)" \
+  || pw_roster_json='[]'
+pw_task_count="$(echo "$pw_roster_json" | jq -r 'length' 2>/dev/null)" || pw_task_count=0
+
+if [ "$dry_run" = "true" ]; then
+  pw_outcome_stdout_line="previous work: not recorded (--dry-run)"
+elif [ "$pw_task_count" -gt 0 ]; then
+  pw_tasks_json='[]'
+  while IFS= read -r _pw_t; do
+    [ -z "$_pw_t" ] && continue
+    _pw_entry="$(task_lookup_entry "$_pw_t" "$STATE_JSON_PATH" 2>/dev/null)" || _pw_entry=""
+    [ -z "$_pw_entry" ] && _pw_entry='{}'
+    _pw_title="$(echo "$_pw_entry" | jq -r '(.title // .project_name // "")' 2>/dev/null)" || _pw_title=""
+    # Ruling Q2, first match wins -- positive jq matches only (Issue #1132: never `!=`):
+    #   1. completed  -- member of .completed_tasks
+    #   2. failed     -- member of .failed_tasks
+    #   3. otherwise  -- .current_statuses[<task>], lowercased, inner whitespace collapsed to "-"
+    #   4. unknown    -- .current_statuses[<task>] absent or empty (dispatched, postflight never ran)
+    _pw_outcome="$(echo "$mt_json" | jq -r --argjson t "$_pw_t" '
+      if ((.completed_tasks // []) | index($t)) then "completed"
+      elif ((.failed_tasks // []) | index($t)) then "failed"
+      else
+        ((.current_statuses // {})[($t | tostring)] // "") as $cs
+        | if ($cs | length) > 0
+          then ($cs | tostring | ascii_downcase | gsub("[ \t\n\r]+"; "-"))
+          else "unknown" end
+      end' 2>/dev/null)" || _pw_outcome="unknown"
+    pw_tasks_json="$(jq -c -n --argjson arr "$pw_tasks_json" --argjson n "$_pw_t" \
+      --arg title "$_pw_title" --arg outcome "$_pw_outcome" \
+      '$arr + [{number: $n, title: $title, outcome: $outcome}]' 2>/dev/null)" || pw_tasks_json='[]'
+  done < <(echo "$pw_roster_json" | jq -r '.[]' 2>/dev/null)
+  unset _pw_t _pw_entry _pw_title _pw_outcome
+
+  pw_record="$(jq -c -n --arg sid "$session_id" --arg ts "$(common_timestamp_iso)" \
+    --argjson tasks "$pw_tasks_json" \
+    '{session_id: $sid, recorded_at: $ts, tasks: $tasks}' 2>/dev/null)" || pw_record=""
+
+  if [ -n "$pw_record" ]; then
+    pw_write_rc=0
+    bash "${SCRIPT_DIR}/state-write.sh" '.roadmap_previous_batch = $rec' \
+      --session-id "$session_id" --argjson rec "$pw_record" >&2 || pw_write_rc=$?
+    if [ "$pw_write_rc" -eq 0 ]; then
+      pw_commit_rc=0
+      bash "$COMMIT_SCRIPT" --session "$session_id" \
+        --message "orchestrate conclusion: previous-work record" -- "$STATE_JSON_PATH" \
+        >&2 || pw_commit_rc=$?
+      case "$pw_commit_rc" in
+        0|1|8|9) : ;; # 0 committed; 1 nothing-to-commit; 8/9 contended/ignored -- all non-failure
+        *)
+          echo "WARNING: orchestrate-conclusion-roadmap.sh: git-commit-scoped.sh exited ${pw_commit_rc} for the previous-work record commit of specs/state.json; record is written but uncommitted" >&2
+          ;;
+      esac
+      pw_outcome_stdout_line="previous work: recorded ${pw_task_count} task(s)"
+    else
+      echo "WARNING: orchestrate-conclusion-roadmap.sh: state-write.sh failed (exit ${pw_write_rc}) writing roadmap_previous_batch; continuing to classify/regenerate" >&2
+      pw_outcome_stdout_line="previous work: not recorded (state-write.sh failed, see stderr)"
+    fi
+  else
+    echo "WARNING: orchestrate-conclusion-roadmap.sh: failed to compose the roadmap_previous_batch record; skipping the write" >&2
+    pw_outcome_stdout_line="previous work: not recorded (record composition failed, see stderr)"
+  fi
+fi
 
 echo "[orchestrate-conclusion-roadmap] preflight classify: ${ROADMAP_PATH}" >&2
 verdict="$(bash "$ROADMAP_PREFLIGHT_LIB" classify "$ROADMAP_PATH")"
@@ -322,6 +410,7 @@ fi
 # ─── Outcome block (stdout; everything above is stderr diagnostics) ────────────────────────────
 echo "=== orchestrate-conclusion-roadmap: outcome ==="
 echo "verdict: ${verdict}"
+echo "${pw_outcome_stdout_line}"
 case "$verdict" in
   generated)
     echo "${outcome_line}"
