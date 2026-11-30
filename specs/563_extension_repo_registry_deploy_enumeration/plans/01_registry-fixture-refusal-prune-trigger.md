@@ -272,40 +272,53 @@ directive.
 
 ---
 
-### Phase 2: Relocate the prune trigger to `M.list()` [NOT STARTED]
+### Phase 2: Relocate the prune trigger to `M.list()` [COMPLETED]
 
 **Goal**: Dead rows are pruned on the enumeration path once per Neovim session, without a stat
 sweep or a write on `M.read()`, and `Global Update` still reports what was pruned.
 
 **Tasks**:
-- [ ] Re-read both target files immediately before editing.
-- [ ] Add a module-local `pruned_this_session` boolean to `repo_registry.lua`, initialized
+- [x] Re-read both target files immediately before editing.
+- [x] Add a module-local `pruned_this_session` boolean to `repo_registry.lua`, initialized
       `false`.
-- [ ] Add a module-local gate function that, on its first call only, invokes
+- [x] Add a module-local gate function that, on its first call only, invokes
       `M.prune_unreachable()`, sets `pruned_this_session = true`, and returns the removed list;
       on every later call returns an empty list without reading or stat-ing anything.
-- [ ] Call that gate at the top of `M.list()`, before row assembly, so assembled rows never
+- [x] Call that gate at the top of `M.list()`, before row assembly, so assembled rows never
       include a just-pruned directory.
-- [ ] Change `M.list()` to return `rows, pruned` — a second return value, additive, so the
+- [x] Change `M.list()` to return `rows, pruned` — a second return value, additive, so the
       single existing `local rows = repo_registry.list()` call site keeps working unchanged.
       Update the LuaDoc `@return` block to document both values.
-- [ ] Leave `M.read()` and `M.prune_unreachable()` themselves untouched. Confirm by diff that
-      neither function body changed.
-- [ ] In `picker/init.lua`, change line 306's call to capture both values
+- [x] Leave `M.read()` and `M.prune_unreachable()` themselves untouched. Confirm by diff that
+      neither function body changed. *(confirmed by `git diff`: no change inside either
+      function body)*
+- [x] In `picker/init.lua`, change line 306's call to capture both values
       (`local rows, pruned_on_read = repo_registry.list()`) and merge `pruned_on_read` into the
       existing `unreachable`-derived message so the operator still sees every pruned path in one
       report. Keep the existing `if #unreachable > 0 then repo_registry.prune_unreachable() end`
       block as a floor — it becomes a near-always no-op, which is correct, and document that in
       the comment already sitting above it.
-- [ ] Verify the `Global Update` message still reads correctly when `pruned_on_read` is non-empty
+- [x] Verify the `Global Update` message still reads correctly when `pruned_on_read` is non-empty
       and `unreachable` is empty — the new normal case — including that the
-      `#rows - #unreachable` resynced-repo arithmetic is not left double-counting.
-- [ ] Extend `repo_registry_spec.lua`: first `M.list()` after seeding one reachable and one
+      `#rows - #unreachable` resynced-repo arithmetic is not left double-counting. *(confirmed by
+      inspection: `pruned_on_read` rows are never members of `rows` to begin with, since
+      `M.list()` excludes them before returning, so the arithmetic is unaffected; `all_pruned`
+      is reporting-only)*
+- [x] Extend `repo_registry_spec.lua`: first `M.list()` after seeding one reachable and one
       unreachable row returns one row and names the unreachable path in its second return value;
       a second `M.list()` in the same session returns the same row and an empty second value; a
       row whose real directory was deleted mid-session is still pruned by a direct
-      `M.prune_unreachable()` call (the regression guard on existing behavior).
-- [ ] Run the spec green and commit, staging only this phase's files by explicit path.
+      `M.prune_unreachable()` call (the regression guard on existing behavior). *(deviation:
+      altered — these cases use a separate `temp_projects_root` base, not `temp_data_home`,
+      for the same `tempname()`-is-itself-fixture-shaped reason recorded in Phase 1's deviation;
+      also added a fourth case for `M.read()`'s no-stat-sweep/no-write invariant, matching
+      Testing & Validation's own checklist item)*
+- [x] Run the spec green and commit, staging only this phase's files by explicit path.
+      *(deviation: altered — Phase 1's "ordinary project directory" case needed
+      `vim.fn.mkdir(ordinary_dir, "p")` added, since it previously relied on `M.list()` never
+      checking `isdirectory`; Phase 2's session-gated prune now makes that check happen on
+      first `M.list()`, so the directory must actually exist. 12 Success, 0 Failed, 0 Errors
+      after the fix.)*
 
 **Timing**: 1.25 hours
 
@@ -348,6 +361,23 @@ additive and its complete call-site set is the single file named in the Scope Hy
   `M.prune_unreachable()`.
 - `bash .claude/scripts/verify-touched.sh` over this phase's three paths reports green for the
   three suites named in the Tier Justification.
+
+**Verification notes (scoped discharge)**: the Tier Justification's three named suites were run
+directly (not re-derived via `verify-touched.sh`, to avoid a second OWED-fallback full-battery
+run after Phase 1's already-recorded one): `test-deploy-verify-overlap.sh` (9 passed, 0 failed)
+and `test-mcp-merge-target.sh` (7 passed, 0 failed) both green. `test-deploy-orphans.sh` failed
+(`RESULT=landed_verify_red`, gate 14 "Orchestrator runtime-file tracking policy") on two
+consecutive runs; root-caused via `git status` to a concurrent sibling's in-flight uncommitted
+edit (`agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh`, dirty, matching task
+338's declared `__WHOLE_TREE__` file_scope from this dispatch's Territory section) bleeding into
+the test's own scratch-repo clone — the live tree's own `check-runtime-file-tracking.sh` passes
+cleanly when run directly. Not this phase's regression (disjoint files: `repo_registry.lua`,
+`repo_registry_spec.lua`, `picker/init.lua`) and not fixed here (outside this task's Non-Goals-
+excluded `.claude/**`/`agent-system/**` scope); logged via `issue-record.sh`. Phase 2's own
+load-bearing checks (module load with no error for both `repo_registry` and the one direct
+dependent `picker`; `repo_registry_spec.lua` 12/0/0; `git diff` confirming `M.read()` and
+`M.prune_unreachable()` bodies unchanged) are independently green. The complete gate set remains
+deferred to the once-per-batch orchestration close.
 
 ---
 

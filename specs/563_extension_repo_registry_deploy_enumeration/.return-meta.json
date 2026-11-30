@@ -3,9 +3,9 @@
   "started_at": "2026-11-30T21:38:48Z",
   "artifacts": [],
   "partial_progress": {
-    "stage": "phase_1_completed",
-    "details": "Phase 1 (write-time fixture refusal in M.upsert()) completed: M.is_test_fixture predicate added, call site wired, repo_registry_spec.lua created and green (8/0/0), live registry unaffected.",
-    "phases_completed": 1,
+    "stage": "phase_2_completed",
+    "details": "Phase 2 (relocate prune trigger to M.list()) completed: session-gated prune added, M.list() returns rows+pruned, picker/init.lua updated to report pruned_on_read, spec extended to 12/0/0, M.read()/M.prune_unreachable() bodies confirmed unchanged by diff.",
+    "phases_completed": 2,
     "phases_total": 3
   },
   "metadata": {

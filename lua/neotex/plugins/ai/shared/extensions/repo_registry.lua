@@ -213,10 +213,38 @@ function M.upsert(project_dir, extension_name)
   return ok, err
 end
 
---- List every registered repo.
+-- SESSION-GATED PRUNE TRIGGER (decided and documented here): `M.list()` -- not `M.read()` -- is
+-- where dead rows get pruned, and only once per Neovim session. `M.read()` is the hot path
+-- (every `M.upsert`, i.e. every extension load) and must stay pure: no stat sweep, no
+-- conditional write. `M.list()` is the cold enumeration path with exactly one caller
+-- (`picker/init.lua`'s `Global Update` action) and is the path any future enumeration consumer
+-- must use anyway, so pruning there means enumeration is never served stale rows without
+-- touching the hot path's cost. The module-local boolean below is the whole gate -- no
+-- persisted timestamp file, no schema change.
+local pruned_this_session = false
+
+--- Run `M.prune_unreachable()` at most once per Neovim session (see SESSION-GATED PRUNE
+--- TRIGGER above). Every call after the first returns an empty list without reading or
+--- stat-ing anything.
+--- @return table removed Array of project_dir strings pruned by THIS call (empty after the
+---   first call of the session)
+local function prune_once_per_session()
+  if pruned_this_session then
+    return {}
+  end
+  pruned_this_session = true
+  return M.prune_unreachable()
+end
+
+--- List every registered repo, pruning unreachable rows at most once per session first (see
+--- SESSION-GATED PRUNE TRIGGER above) so assembled rows never include a just-pruned directory.
 --- @return table rows Array of { project_dir = string, extensions = {name, ...},
 ---   last_seen = string }
+--- @return table pruned Array of project_dir strings pruned by THIS call (empty after the
+---   first call of the session)
 function M.list()
+  local pruned = prune_once_per_session()
+
   local registry = M.read()
   local rows = {}
   local dirs = {}
@@ -232,7 +260,7 @@ function M.list()
       last_seen = entry.last_seen,
     })
   end
-  return rows
+  return rows, pruned
 end
 
 --- Remove every registered row whose directory no longer exists on disk. Reachable rows are

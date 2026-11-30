@@ -303,7 +303,10 @@ function M.show_commands_picker(opts, config)
           actions.close(prompt_bufnr)
           local exts = require(extensions_module)
           local repo_registry = require("neotex.plugins.ai.shared.extensions.repo_registry")
-          local rows = repo_registry.list()
+          -- M.list() now prunes dead rows at most once per session before returning (see
+          -- repo_registry.lua's SESSION-GATED PRUNE TRIGGER) and reports what it pruned as a
+          -- second return value, so `rows` never includes a just-pruned directory.
+          local rows, pruned_on_read = repo_registry.list()
 
           if #rows == 0 then
             helpers.notify(
@@ -336,21 +339,35 @@ function M.show_commands_picker(opts, config)
           end
 
           -- Self-maintaining registry: an unreachable registered repo is pruned automatically
-          -- (per Phase 4's prune_unreachable) rather than aborting the whole operation or
-          -- requiring a separate confirmation -- Global Update stays non-destructive to repo
-          -- contents while still keeping its own registry honest.
+          -- rather than aborting the whole operation or requiring a separate confirmation --
+          -- Global Update stays non-destructive to repo contents while still keeping its own
+          -- registry honest. This call is now a near-always no-op kept as a floor: `M.list()`
+          -- above already pruned once this session (see repo_registry.lua's SESSION-GATED
+          -- PRUNE TRIGGER), so `unreachable` here is normally empty; it is non-empty only when
+          -- a row went unreachable after this session's one `M.list()` prune already ran.
           if #unreachable > 0 then
             repo_registry.prune_unreachable()
+          end
+
+          -- Report every pruned path in one message, whether it was pruned by this session's
+          -- M.list() call (pruned_on_read -- the new normal case) or by the floor call just
+          -- above (unreachable -- the near-always-empty case).
+          local all_pruned = {}
+          for _, p in ipairs(pruned_on_read) do
+            table.insert(all_pruned, p)
+          end
+          for _, p in ipairs(unreachable) do
+            table.insert(all_pruned, p)
           end
 
           local message_parts = {
             string.format("Global Update: %d extension(s) resynced across %d repo(s)",
               total_succeeded, #rows - #unreachable),
           }
-          if #unreachable > 0 then
+          if #all_pruned > 0 then
             table.insert(message_parts, string.format(
               "%d unreachable repo(s) pruned from the registry: %s",
-              #unreachable, table.concat(unreachable, ", ")
+              #all_pruned, table.concat(all_pruned, ", ")
             ))
           end
           if #per_repo_failures > 0 then
