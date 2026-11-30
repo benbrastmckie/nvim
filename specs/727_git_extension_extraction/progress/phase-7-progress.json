@@ -1,0 +1,18 @@
+{
+  "phase": 7,
+  "phase_name": "Acceptance in the Unloaded State -- the Unload Test",
+  "started_at": "2026-11-30T03:25:00Z",
+  "last_updated": "2026-11-30T03:50:00Z",
+  "objectives": [
+    {"id": 1, "description": "Unload git extension and redeploy", "status": "done", "files_touched": ["__WHOLE_TREE__", ".claude-extensions.json"]},
+    {"id": 2, "description": "Confirm every moved surface absent from deployed tree; .claude-extensions.json has no git entry", "status": "done", "files_touched": []},
+    {"id": 3, "description": "Confirm settings.json has no please-grant.sh registration; wezterm-* intact", "status": "done", "files_touched": []},
+    {"id": 4, "description": "Confirm enforcement surfaces present and registered", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Confirm the block still blocks", "status": "done", "files_touched": []},
+    {"id": 6, "description": "Confirm merged CLAUDE.md carries no git-extension rows/section", "status": "done", "files_touched": []},
+    {"id": 7, "description": "Exercise lifecycle commit path with extension absent (this dispatch itself, task 727, type meta -- a non-git-dependent task type -- committing through git-commit-phase.sh/git-commit-scoped.sh while the git extension is unloaded)", "status": "in_progress", "files_touched": []}
+  ],
+  "current_objective": 7,
+  "approaches_tried": [],
+  "handoff_count": 0
+}

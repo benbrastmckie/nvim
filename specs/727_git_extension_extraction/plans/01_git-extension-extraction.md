@@ -654,7 +654,7 @@ anything, and no wider tier is owed by a phase with an empty write set.
 
 ---
 
-### Phase 7: Acceptance in the Unloaded State -- the Unload Test [NOT STARTED]
+### Phase 7: Acceptance in the Unloaded State -- the Unload Test [IN PROGRESS]
 
 **Goal**: Establish the dispatch's load-bearing acceptance criterion: with the `git` extension NOT
 loaded, core deploys clean, the commands and the mint path are absent, no dangling hook
