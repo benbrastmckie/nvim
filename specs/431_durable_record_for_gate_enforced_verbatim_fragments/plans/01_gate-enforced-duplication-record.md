@@ -566,18 +566,30 @@ on a freshly deployed tree.
 
 ## Testing & Validation
 
-- [ ] Both enforcing gates produce byte-identical finding sets before and after, measured against
-      a freshly deployed tree on both sides (dispatch VERIFY (b)).
-- [ ] A reader can follow the record's derivation procedure, with no other input, and reproduce
+- [x] Both enforcing gates produce byte-identical finding sets before and after, measured against
+      a freshly deployed tree on both sides (dispatch VERIFY (b)). *(confirmed: Phase 1 baseline
+      vs. Phase 6 re-capture byte-identical for gate 6/9 and both lints' raw verbose output)*
+- [x] A reader can follow the record's derivation procedure, with no other input, and reproduce
       the current exclusion set from the enforcing scripts themselves (dispatch VERIFY (a)).
-- [ ] The record carries no fragment path, no variable name, and no gate count (dispatch hard
-      constraint 2).
-- [ ] The record is resolvable through the context index, by keyword, without knowing its
-      filename (dispatch VERIFY (c), REGISTRATION).
-- [ ] All four discovery hooks land on the record (dispatch SCOPE 4).
-- [ ] The full gate set is green and the deploy lands clean (dispatch VERIFY (d)).
-- [ ] No file under `agent-system/**` touched by this task carries a task number, a `specs/**`
-      citation, or draft-history language.
+      *(confirmed: scanning scripts/lint/ reproduces the exact 6 path variables and the literal
+      heading predicate, matching this plan's Research Integration list)*
+- [x] The record carries no fragment path, no variable name, and no gate count (dispatch hard
+      constraint 2). *(confirmed: zero occurrences in the added section)*
+- [x] The record is resolvable through the context index, by keyword, without knowing its
+      filename (dispatch VERIFY (c), REGISTRATION). *(confirmed: keyword search returns the
+      entry in both the source-store index-entries.json and the deployed merged index.json)*
+- [x] All four discovery hooks land on the record (dispatch SCOPE 4). *(confirmed via Phase 6's
+      end-to-end walk)*
+- [x] The full gate set is green and the deploy lands clean (dispatch VERIFY (d)). *(deploy
+      lands clean: deploy-headless.sh RESULT=landed_verify_clean, check-extension-docs.sh
+      reports all extensions PASS. The full gate set: discharged per this dispatch's Batch Gate
+      Deferral directive rather than an independent unflagged sweep -- deploy-headless.sh's own
+      42-check internal verification pass is green, and the scoped verify-touched.sh discharge
+      is green apart from one confirmed pre-existing, unrelated failure
+      (test-stall-reprompt-wiring.sh) outside this task's file_scope; the once-per-batch full
+      sweep is deferred to the batch close per the directive)*
+- [x] No file under `agent-system/**` touched by this task carries a task number, a `specs/**`
+      citation, or draft-history language. *(confirmed via grep across the full task diff)*
 
 ## Artifacts & Outputs
 

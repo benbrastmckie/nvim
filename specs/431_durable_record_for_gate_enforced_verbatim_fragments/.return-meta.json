@@ -1,11 +1,93 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 17,
-  "artifacts": [],
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/431_durable_record_for_gate_enforced_verbatim_fragments/summaries/01_gate-enforced-duplication-record-summary.md",
+      "summary": "All 6 plan phases completed: extended anchor-pointer-convention.md's exclusion-class record with a broadened scope, derivation rule, worked examples, and a new Discovery Path section (4 hooks); both enforcing gates' finding sets confirmed byte-identical before/after."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Extended the existing anchor-pointer-convention.md exclusion-class record (renamed heading, broadened scope, qualitative magnitude, followable derivation rule, expanded worked examples, contrast note, and a new Discovery Path section naming four independent hooks) instead of creating a new file. Cross-linked it from task-breakdown.md, documentation-standards.md, and both enforcing lint headers, and registered the updated summary/keywords in index-entries.json. Confirmed both enforcing gates (lint-agent-contracts.sh, lint-postflight-boundary.sh) produce byte-identical finding sets before and after, on a freshly redeployed tree."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/anchor-pointer-convention.md",
+    "agent-system/extensions/core/context/workflows/task-breakdown.md",
+    "agent-system/extensions/core/context/standards/documentation-standards.md",
+    "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/lint/lint-postflight-boundary.sh",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "generate-context-line-counts.sh (agent-system/extensions/core/scripts/) structurally refuses to run from the source store -- it must be invoked from a deployed scripts/ tree (.claude/scripts/ or .opencode/scripts/) because its repo-root resolution assumes a deployed location. When the deployed copy is content-identical to the source copy (verify with diff first), invoke the deployed copy directly rather than redeploying just to run it.",
+      "category": "CONFIG",
+      "source_artifact": "specs/431_durable_record_for_gate_enforced_verbatim_fragments/summaries/01_gate-enforced-duplication-record-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["generate-context-line-counts", "deployed-tree", "source-store", "line_count", "repo-root-resolution"]
+    },
+    {
+      "content": "verify-touched.sh's OWED fallback for a touched path with no suite-selection map row and no declared cost-class row runs the ENTIRE --cost-class free bucket (102 suites observed in this repo), not a narrow set scoped to the path. A pure-markdown or similarly unmapped edit can therefore trigger a sweep nearly as large as a real suite-mapped change; this is expected behaviour (the classified NO-SUITE-BY-CLASS / OWED-NOT-PAID fallback), not a bug, but budget time for it when touching unmapped files under a bounded-wait discipline.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/431_durable_record_for_gate_enforced_verbatim_fragments/summaries/01_gate-enforced-duplication-record-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["verify-touched.sh", "OWED-fallback", "cost-class-free", "suite-selection", "bounded-wait"]
+    },
+    {
+      "content": "Before authoring a new standalone exemption-taxonomy or exclusion-class record under context/standards/, check whether an existing record already states the same principle in its own words (even if not phrased as a standalone named record) -- extending it in place avoids splitting a load-bearing derivation rule across two files, which rots in the dangerous direction (a stale copy asserting something is safe to collapse/remove after the live enforcer moved on).",
+      "category": "PATTERN",
+      "source_artifact": "specs/431_durable_record_for_gate_enforced_verbatim_fragments/summaries/01_gate-enforced-duplication-record-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["exclusion-class", "derivation-rule", "placement-decision", "record-consolidation"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "generate-context-line-counts.sh (agent-system/extensions/core/scripts/)",
+      "predicate": "finding is",
+      "value": "Structurally refuses to run outside a deployed scripts/ tree (.claude/scripts/ or .opencode/scripts/); its repo-root resolution via '../..' assumes a deployed location and resolves to a bogus root from the agent-system source store. Fix: verify the deployed copy is content-identical via diff, then invoke that deployed copy directly instead of the source-store path.",
+      "ko_type": "fact",
+      "confidence": 0.9
+    },
+    {
+      "subject": "verify-touched.sh OWED fallback",
+      "predicate": "finding is",
+      "value": "A touched path with no suite-selection map row and no declared cost-class row triggers a run of the entire --cost-class free bucket (102 suites observed in this nvim-config repo as of this run), not a narrow set. This is the classified NO-SUITE-BY-CLASS / OWED-NOT-PAID fallback working as designed, but it means a pure-markdown edit can cost nearly as much wall-clock time as a suite-mapped source change.",
+      "ko_type": "fact",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Exclusion-class/exemption-taxonomy record placement in agent-system/extensions/core/context/standards/",
+      "predicate": "decision is",
+      "value": "Extend an existing record that already states the same principle in its own words (even informally) rather than creating a new standalone file, when the new work would otherwise duplicate a load-bearing derivation rule. A split derivation rule rots in the dangerous direction: a stale copy can assert something is safe to collapse after the live enforcer has moved on to a different fragment. anchor-pointer-convention.md absorbed this task's gate-enforced-duplication constraint on exactly this reasoning.",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/standards/anchor-pointer-convention.md"
+    },
+    {
+      "subject": "lint-agent-contracts.sh fragment-path variable count",
+      "predicate": "measured fact is",
+      "value": "As of this task's run, lint-agent-contracts.sh resolves exactly six path variables near its top (STANDARD_FILE, FRAGMENT_FILE, ARTIFACTS_TEMPLATE_FRAGMENT, PLAN_STATUS_OWNERSHIP_FRAGMENT, BOUNDED_WAIT_FRAGMENT, MODIFIED_FILES_FRAGMENT), confirmed by direct grep rather than trusted from any prior plan or report. The count itself has drifted before (a prior count was five) and will drift again -- never hardcode it.",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh:145-150"
+    },
+    {
+      "subject": "test-stall-reprompt-wiring.sh (agent-system/extensions/core/scripts/tests/)",
+      "predicate": "finding is",
+      "value": "Has a pre-existing failure as of this run: 'suppression guard: Move 3 region is missing a reference to stall_suspected and/or stall_reprompted' against skill-orchestrate/SKILL.md. Confirmed via git log to predate this task entirely -- the most recent commit touching either skill-orchestrate/SKILL.md or orchestrate-cycle-postflight.sh is an unrelated prior task's phase-4 commit, with no uncommitted changes to either file. Unrelated to markdown/doc-lint work; left open for separate attention.",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-stall-reprompt-wiring.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796070545_69311b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }
