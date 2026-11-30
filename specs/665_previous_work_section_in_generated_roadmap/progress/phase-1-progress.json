@@ -1,0 +1,15 @@
+{
+  "phase": 1,
+  "phase_name": "State schema, validator allowlist and schema doc row",
+  "started_at": "2026-11-29T00:00:00Z",
+  "last_updated": "2026-11-29T00:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Add roadmap_previous_batch property to state-schema.json", "status": "done", "files_touched": ["agent-system/extensions/core/context/schemas/state-schema.json"]},
+    {"id": 2, "description": "Add roadmap_previous_batch to validate-state.sh KNOWN_TOP_LEVEL_FIELDS", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/validate-state.sh"]},
+    {"id": 3, "description": "Add field row to state-management-schema.md", "status": "done", "files_touched": ["agent-system/extensions/core/context/reference/state-management-schema.md"]},
+    {"id": 4, "description": "Declare index-entries.json line_count movement for state-management-schema.md (reconciled in Phase 5)", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 4,
+  "approaches_tried": [],
+  "handoff_count": 0
+}

@@ -215,6 +215,55 @@
       },
       "additionalProperties": false
     },
+    "roadmap_previous_batch": {
+      "type": "object",
+      "description": "Documented-optional. Exactly one displaced record of the most recent DISPATCHING /orchestrate invocation's batch, rendered as the 'Previous work' section of specs/ROADMAP.md immediately after the milestone summary table. Each new dispatching invocation REPLACES this record wholly -- never appended to, never a growing list, never two batches at once. An invocation that dispatches nothing leaves the prior record untouched. Sole writer: scripts/orchestrate-conclusion-roadmap.sh, gated on a non-empty .dispatch_start_ts in its own multi-state file. Absent or holding an empty tasks array renders no section at all.",
+      "required": [
+        "session_id",
+        "recorded_at",
+        "tasks"
+      ],
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "The dispatching invocation's session identifier."
+        },
+        "recorded_at": {
+          "type": "string",
+          "description": "ISO-8601 UTC timestamp stamped at WRITE time, never computed at render time -- the renderer only reads this value, which is what keeps two regenerates from unchanged state byte-identical."
+        },
+        "tasks": {
+          "type": "array",
+          "description": "One entry per task that actually received a dispatch in the recorded invocation, sorted ascending by number at render time. A candidate admitted but then refused is not a member.",
+          "items": {
+            "type": "object",
+            "required": [
+              "number",
+              "title",
+              "outcome"
+            ],
+            "properties": {
+              "number": {
+                "type": "number"
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "A point-in-time snapshot of the task's title taken at write time. Intentionally does not track a later retitle or survive renumbering with a resolvable identity -- the stored string is read as-is."
+              },
+              "outcome": {
+                "type": "string",
+                "maxLength": 40,
+                "description": "Lowercase per-invocation outcome token (e.g. completed, failed, partial, blocked, unknown) -- deliberately distinct from the uppercase task-status tokens rendered elsewhere in the roadmap."
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "roadmap_batches": {
       "type": "array",
       "description": "Documented-optional. The flat, milestone-less batch list of a store that has not run scripts/migrate-roadmap-to-milestones.sh. Read only as a fallback by scripts/lib/roadmap-entries-lib.sh when roadmap_milestones is absent; validate-state.sh Check 13 names the migration whenever this key is present. A migrated store carries its batches under roadmap_milestones[].batches and does not carry this key.",

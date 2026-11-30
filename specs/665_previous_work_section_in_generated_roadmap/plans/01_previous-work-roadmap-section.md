@@ -1,7 +1,7 @@
 # Implementation Plan: Task #665
 
 - **Task**: 665 - Record the last dispatching orchestration batch in a displaced "Previous work" section of the generated roadmap
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/665_previous_work_section_in_generated_roadmap/reports/01_previous-work-roadmap-section.md
@@ -249,13 +249,13 @@ so that claim is grounded rather than asserted.
 
 ---
 
-### Phase 1: State schema, validator allowlist and schema doc row [NOT STARTED]
+### Phase 1: State schema, validator allowlist and schema doc row [COMPLETED]
 
 **Goal**: `roadmap_previous_batch` is a declared, bounded, known top-level state field in all
 three places that must move together, with the drift test green.
 
 **Tasks**:
-- [ ] Add a `roadmap_previous_batch` property to `context/schemas/state-schema.json`'s top-level
+- [x] Add a `roadmap_previous_batch` property to `context/schemas/state-schema.json`'s top-level
       `properties`: `type: object`, `additionalProperties: false`, `required`
       `["session_id","recorded_at","tasks"]`; `session_id` string (`maxLength: 120`),
       `recorded_at` string (ISO-8601 UTC, described as stamped at WRITE time so the render stays
@@ -264,18 +264,18 @@ three places that must move together, with the drift test green.
       `title` string (`maxLength: 200`, described as a point-in-time snapshot that intentionally
       does not track a later retitle), `outcome` string (`maxLength: 40`). The description states
       the displacement rule (exactly one record, REPLACED by each dispatching invocation, never
-      appended) and that an absent or empty record renders no section.
-- [ ] Add `roadmap_previous_batch` to `scripts/validate-state.sh`'s `KNOWN_TOP_LEVEL_FIELDS`
-      array, beside `roadmap_milestones`/`roadmap_context`.
-- [ ] Add the field's row to `context/reference/state-management-schema.md`'s top-level field
+      appended) and that an absent or empty record renders no section. *(completed)*
+- [x] Add `roadmap_previous_batch` to `scripts/validate-state.sh`'s `KNOWN_TOP_LEVEL_FIELDS`
+      array, beside `roadmap_milestones`/`roadmap_context`. *(completed)*
+- [x] Add the field's row to `context/reference/state-management-schema.md`'s top-level field
       table, immediately after the `roadmap_context` row, naming the bounds, the sole writer
       (`scripts/orchestrate-conclusion-roadmap.sh`), the `.dispatch_start_ts` write gate, the
-      REPLACE-never-append semantics, and the title-snapshot caveat from Ruling D.
-- [ ] Declare the `index-entries.json` `line_count` movement for
+      REPLACE-never-append semantics, and the title-snapshot caveat from Ruling D. *(completed)*
+- [x] Declare the `index-entries.json` `line_count` movement for
       `reference/state-management-schema.md` (currently 854, exactly in sync); the reconciliation
-      itself lands in Phase 5's deploy.
-- [ ] Verify no task number and no record-versioning language appears in any prose added under
-      `agent-system/**` by this phase.
+      itself lands in Phase 5's deploy. *(completed: now 855 lines post-edit; reconciliation deferred to Phase 5 deploy as declared)*
+- [x] Verify no task number and no record-versioning language appears in any prose added under
+      `agent-system/**` by this phase. *(completed: verified by inspection)*
 
 **Timing**: 0.75 hours
 
