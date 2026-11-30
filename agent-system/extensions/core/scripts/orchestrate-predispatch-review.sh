@@ -994,7 +994,7 @@ declare -A k_project_names=()
 while IFS=$'\t' read -r k_num k_name; do
   [ -z "$k_num" ] && continue
   k_project_names[$k_num]="$k_name"
-done < <(jq -r \
+done < <(jq -n -r \
   --argjson candidates "$candidates_json" \
   --slurpfile state_arr "$STATE_FILE" \
   --slurpfile archived_raw "$archived_projects_tmpfile" '
