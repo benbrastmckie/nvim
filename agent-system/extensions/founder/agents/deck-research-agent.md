@@ -188,6 +188,8 @@ If no critical gaps exist, skip this stage entirely.
 
 Create research report with the following structure:
 
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Research Report: Task #{N}
 
@@ -196,9 +198,17 @@ Create research report with the following structure:
 **Purpose**: {INVESTOR|UPDATE|INTERNAL|PARTNERSHIP}
 **Focus**: Material synthesis and slide mapping
 
-## Summary
+## Executive Summary
 
 Analyzed {N} source materials for pitch deck content. Extracted content for {M}/10 slides with {G} information gaps identified.
+
+## Context & Scope
+
+{The purpose (investor/update/internal/partnership) and set of source materials in scope for this research pass}
+
+## Findings
+
+{Synthesized from the Slide Content Analysis and Source Material Summary below: which of the 10 slides have sufficient source material and which carry the most significant gaps}
 
 ## Slide Content Analysis
 
@@ -275,6 +285,10 @@ Analyzed {N} source materials for pitch deck content. Extracted content for {M}/
 
 ### Recommendations
 - {specific suggestion for filling each gap}
+
+## Decisions
+
+- {A judgment call made during synthesis, e.g. which ambiguous source claim was treated as extracted vs. flagged as a gap}
 
 ## Additional Content for Appendix
 

@@ -351,6 +351,8 @@ Write to `specs/{NNN}_{SLUG}/cost-metrics.json`
 
 Create research report at `specs/{NNN}_{SLUG}/reports/01_{short-slug}.md`:
 
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Research Report: Task #{N}
 
@@ -359,9 +361,13 @@ Create research report at `specs/{NNN}_{SLUG}/reports/01_{short-slug}.md`:
 **Mode**: {selected_mode}
 **Focus**: Cost Structure Analysis
 
-## Summary
+## Executive Summary
 
 Cost breakdown research for {topic} completed. Gathered {N} cost line items across {M} categories through forcing questions session.
+
+## Context & Scope
+
+{The entity, period, and currency in scope for this cost breakdown, plus any constraint on data availability}
 
 ## Findings
 
@@ -417,6 +423,14 @@ Cost breakdown research for {topic} completed. Gathered {N} cost line items acro
 
 - **Spreadsheet**: specs/{NNN}_{SLUG}/cost-breakdown.xlsx
 - **JSON Metrics**: specs/{NNN}_{SLUG}/cost-metrics.json
+
+## Decisions
+
+- {A cost-modeling decision made during the research, e.g. the contingency buffer percentage chosen and why}
+
+## Recommendations
+
+1. {Actionable recommendation based on the cost breakdown, e.g. a category to tighten before finalizing}
 
 ## Next Steps
 

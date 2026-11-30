@@ -214,6 +214,8 @@ Record all metrics data for research report.
 
 Create research report at `specs/{NNN}_{SLUG}/reports/01_{short-slug}.md`:
 
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Research Report: Task #{N}
 
@@ -222,9 +224,13 @@ Create research report at `specs/{NNN}_{SLUG}/reports/01_{short-slug}.md`:
 **Mode**: {selected_mode}
 **Focus**: Go-to-Market Strategy Research
 
-## Summary
+## Executive Summary
 
 GTM strategy research for {topic} completed. Gathered positioning context, channel data, launch timing factors, and metrics framework through {N} forcing questions.
+
+## Context & Scope
+
+{The target customer, mode, and timeframe in scope for this GTM research, plus any constraint on available channel data}
 
 ## Findings
 
@@ -250,13 +256,13 @@ GTM strategy research for {topic} completed. Gathered positioning context, chann
 
 ### Draft Positioning Statement
 
-```
+~~~
 For {target} who {problem},
 {product} is a {category}
 that {benefit}.
 Unlike {competitor},
 we {differentiator}.
-```
+~~~
 
 ### Channel Research
 
@@ -303,6 +309,10 @@ Based on audience and timing:
 | SCALE | Who next? What's proven? Most efficient? |
 | PIVOT | Who instead? What else? Untried channels? |
 | EXPAND | Who adjacent? What for new? New + existing? |
+
+## Decisions
+
+- {A positioning or channel-prioritization decision made during the research, e.g. the launch type chosen and why}
 
 ## Recommendations
 

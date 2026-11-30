@@ -631,6 +631,8 @@ Write review artifact to appropriate location:
 
 **Report Structure**:
 
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Timeline Review Report
 
@@ -655,6 +657,14 @@ Write review artifact to appropriate location:
 3. {Third finding}
 
 ---
+
+## Executive Summary
+
+{1-2 sentence narrative summary of the timeline's overall state, distinct from the Executive Assessment dashboard above}
+
+## Context & Scope
+
+{The source reviewed, risk tolerance, and review depth in scope for this pass}
 
 ## Category Analysis
 
@@ -700,6 +710,10 @@ Write review artifact to appropriate location:
 |-------|----------|----------|----------------|
 | {issue} | {element} | {severity} | {action} |
 
+## Findings
+
+{Synthesized across the category tables above: the highest-severity cross-cutting issues, drawn from Timeline Gaps, Feasibility Issues, Resource Concerns, Risk Assessment, Critical Path Vulnerabilities, Dependency Issues, and Methodology Compliance}
+
 ---
 
 ## Summary Statistics
@@ -716,6 +730,10 @@ Write review artifact to appropriate location:
 | **Total** | **{n}** | **{n}** | **{n}** | **{n}** | **{n}** |
 
 ---
+
+## Decisions
+
+- {A severity-rating or scope judgment made during this review, e.g. why a borderline issue was rated Critical vs. High}
 
 ## Recommendations
 

@@ -260,18 +260,18 @@ gain the three headings they are missing, under one uniform treatment.
 
 ---
 
-### Phase 5: Founder report agents needing four headings [NOT STARTED]
+### Phase 5: Founder report agents needing four headings [COMPLETED]
 
 **Goal**: Four founder report skeletons with heterogeneous gaps conform, including the two whose
 required headings must move into the fence the harness actually reads.
 
 **Tasks**:
 
-- [ ] `founder-spreadsheet-agent.md` (classified fence 354-424; has `## Findings` at 366): rename `## Summary` (362) to `## Executive Summary`, add `## Context & Scope`, `## Decisions`, `## Recommendations`.
-- [ ] `strategy-agent.md` (classified fence **217-253 only**): rename `## Summary` (225) to `## Executive Summary`, add `## Context & Scope` and `## Decisions` inside 217-253, and add `## Recommendations` inside 217-253. **The existing `## Recommendations` at line 307 sits in the unclassified continuation fence 259-324 and is invisible to the harness** — this is why the sweep reports it missing. Either add the required heading inside the classified fence or merge the two fences into one classified block; do not assume line 307 counts.
-- [ ] `deck-research-agent.md` (classified fence 191-286; `### Recommendations` at 276 already satisfies at nested depth): rename `## Summary` (199) to `## Executive Summary`, add `## Context & Scope`, `## Findings`, `## Decisions`. `## Slide Content Analysis` (203) and `## Source Material Summary` (262) are a reasonable basis for `## Findings`'s body — summarize from them; keep both.
-- [ ] `project-agent.md` (classified fence 634-740; has `## Recommendations` at 720): add `## Executive Summary`, `## Context & Scope`, `## Findings`, `## Decisions`. Note `## Executive Assessment` (645) does **not** satisfy `## Executive Summary`, and `## Summary Statistics` (705) satisfies nothing — apply the rename rule to `## Executive Assessment` only if its content is wholly subsumed, otherwise add alongside. `### Key Findings (Top 3)` (651) does not satisfy `## Findings` either.
-- [ ] Add the report "Copy source" pointer line above each of the four skeletons' opening fences.
+- [x] `founder-spreadsheet-agent.md` (classified fence 354-424; has `## Findings` at 366): rename `## Summary` (362) to `## Executive Summary`, add `## Context & Scope`, `## Decisions`, `## Recommendations`. *(completed)*
+- [x] `strategy-agent.md` (classified fence **217-253 only**): rename `## Summary` (225) to `## Executive Summary`, add `## Context & Scope` and `## Decisions` inside 217-253, and add `## Recommendations` inside 217-253. **The existing `## Recommendations` at line 307 sits in the unclassified continuation fence 259-324 and is invisible to the harness** — this is why the sweep reports it missing. Either add the required heading inside the classified fence or merge the two fences into one classified block; do not assume line 307 counts. *(completed: merged the two fences into one classified block by converting the nested "Draft Positioning Statement" example's bare ``` delimiters to ~~~ tildes, which the harness's backtick-only fence regex does not toggle on — this makes the original ## Recommendations at line 307 count directly, confirmed by harness PASS verdict; also added Executive Summary, Context & Scope, and Decisions near the top of the merged block)*
+- [x] `deck-research-agent.md` (classified fence 191-286; `### Recommendations` at 276 already satisfies at nested depth): rename `## Summary` (199) to `## Executive Summary`, add `## Context & Scope`, `## Findings`, `## Decisions`. `## Slide Content Analysis` (203) and `## Source Material Summary` (262) are a reasonable basis for `## Findings`'s body — summarize from them; keep both. *(completed)*
+- [x] `project-agent.md` (classified fence 634-740; has `## Recommendations` at 720): add `## Executive Summary`, `## Context & Scope`, `## Findings`, `## Decisions`. Note `## Executive Assessment` (645) does **not** satisfy `## Executive Summary`, and `## Summary Statistics` (705) satisfies nothing — apply the rename rule to `## Executive Assessment` only if its content is wholly subsumed, otherwise add alongside. `### Key Findings (Top 3)` (651) does not satisfy `## Findings` either. *(completed: added Executive Summary alongside Executive Assessment rather than renaming — Executive Assessment's dashboard content (health/confidence/recommended action) is distinct from a narrative summary, not wholly subsumed; Executive Assessment and Key Findings (Top 3) both kept intact)*
+- [x] Add the report "Copy source" pointer line above each of the four skeletons' opening fences. *(completed)*
 
 **Timing**: 1.25 hours
 
