@@ -195,7 +195,7 @@ redeploy; if it was already fresh the counts match and nothing is lost.
 
 ---
 
-### Phase 2: Strengthen the Exclusion-Class Record in Its Existing Home [NOT STARTED]
+### Phase 2: Strengthen the Exclusion-Class Record in Its Existing Home [COMPLETED]
 
 **Goal**: Extend `context/standards/anchor-pointer-convention.md`'s exclusion-class section so it
 governs any duplication-removing change, carries the behaviour-change framing and per-gate
@@ -203,31 +203,31 @@ worked-example detail, states the derivation rule as a followable procedure, and
 explicit discovery-path section.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/context/standards/anchor-pointer-convention.md` in
+- [x] Re-read `agent-system/extensions/core/context/standards/anchor-pointer-convention.md` in
       full immediately before editing (a sibling record claims
-      `agent-system/extensions/core/context/` as a directory scope this cycle).
-- [ ] Re-run `grep -rn "Two Hard Exclusion Classes" agent-system/` and confirm the only hit is
+      `agent-system/extensions/core/context/` as a directory scope this cycle). *(completed)*
+- [x] Re-run `grep -rn "Two Hard Exclusion Classes" agent-system/` and confirm the only hit is
       the heading itself. If any pointer now cites it, skip the rename in the next task and keep
-      the current heading text.
-- [ ] Rename the section heading so it no longer fixes the class count and so it reads as a
+      the current heading text. *(completed: only hit was the heading itself)*
+- [x] Rename the section heading so it no longer fixes the class count and so it reads as a
       standalone constraint rather than a step in collapse-candidate selection — e.g.
       `## Hard Exclusion Classes: Duplication That Must Not Be Collapsed`. The count must not be
-      baked into the heading: the class set grows when a new enforcer appears.
-- [ ] Broaden the section's own opening sentence so it applies to **any** change that removes or
+      baked into the heading: the class set grows when a new enforcer appears. *(completed)*
+- [x] Broaden the section's own opening sentence so it applies to **any** change that removes or
       templates duplicated markdown — consolidation, corpus reduction, dedup, template
       extraction, a pointer collapse — not only to anchor-pointer collapse-candidate selection.
       State the consequence in the gate's terms: the gate reads the file's own text at runtime,
       so collapsing, renaming, merging, or templating that text changes the gate's finding set.
       That is a behaviour change to the gate, not a cleanup, and it will present as a passing
-      consolidation followed by a failing or silently-narrowed gate.
-- [ ] State the magnitude qualitatively, as motivation for why the class must be checked before
+      consolidation followed by a failing or silently-narrowed gate. *(completed)*
+- [x] State the magnitude qualitatively, as motivation for why the class must be checked before
       a pass starts rather than discovered by a broken gate: a substantial minority — on the
       order of a quarter — of the apparently removable duplicated markdown in this corpus falls
       into it. Name how to re-measure it (enumerate the enforcing predicates by the derivation
       rule below, then count the lines those predicates pin) rather than carrying a precise
       figure. **Do not cite a `specs/**` path or a task number**: this file is a deliverable
-      under `agent-system/**`.
-- [ ] Restate the derivation rule as the load-bearing part, with a procedure a reader can
+      under `agent-system/**`. *(completed)*
+- [x] Restate the derivation rule as the load-bearing part, with a procedure a reader can
       execute: enumerate the enforcing scripts under `scripts/lint/`; for each, read its own
       path-variable declarations (the `*_FRAGMENT`-style variables resolved near the top of the
       file) and its own literal-text predicates (the `grep -qE` assertions inside its check
@@ -237,8 +237,8 @@ explicit discovery-path section.
       the class grows by a future author re-deriving a new enforcer from its own source and
       adding another illustration — never by extending a canonical list here. Give the reason:
       a copied list rots in the dangerous direction, asserting a fragment is safe to collapse
-      after the enforcer began reading a different one.
-- [ ] Expand the two worked examples so each names its gate by filename and says what it
+      after the enforcer began reading a different one. *(completed)*
+- [x] Expand the two worked examples so each names its gate by filename and says what it
       enforces, without reproducing the enforced text or the resolved paths:
       `lint-agent-contracts.sh` reads an expected bullet or fenced JSON template out of a
       fragment file at runtime and FAILs any in-scope agent contract whose own file does not
@@ -247,14 +247,14 @@ explicit discovery-path section.
       section heading via a `grep -qE` anchored to that exact heading text and records a missing
       one as a named violation — its own adjacent comment states why it is anchored to that
       heading and not to any `## MUST NOT` heading, since a skill may legitimately carry an
-      unrelated MUST NOT section.
-- [ ] Add a short contrast note distinguishing this class from the opposite-polarity mechanism
+      unrelated MUST NOT section. *(completed)*
+- [x] Add a short contrast note distinguishing this class from the opposite-polarity mechanism
       the same file already documents under `## The Regression Lint`: that lint forbids
       *reintroducing* text into a file already collapsed, driven by a permanent registry; the
       exclusion class here forbids *removing* text a gate reads. Both are gate-managed
       duplication, in opposite directions, and a reader must not conflate them. Keep this to a
-      few lines — it is a disambiguation, not a third class.
-- [ ] Add a `## Discovery Path` section naming, as an obligation on the reader rather than a
+      few lines — it is a disambiguation, not a third class. *(completed)*
+- [x] Add a `## Discovery Path` section naming, as an obligation on the reader rather than a
       description of plumbing, the four hooks by which a duplication-removing pass is expected
       to reach this record before it plans: the context index entry (searchable by keyword
       without knowing the filename); the task-decomposition workflow's consolidation pattern
@@ -262,11 +262,11 @@ explicit discovery-path section.
       (reached by `markdown`-typed work); and each enforcing lint's own header pointer (reached
       by anyone reading the gate before touching a fragment). State the obligation plainly: a
       pass that has not read this section has not established which of its candidates are
-      load-bearing, and its measured reduction opportunity is therefore unverified.
-- [ ] Re-read the finished section and confirm: no fragment path, no variable name beyond the
+      load-bearing, and its measured reduction opportunity is therefore unverified. *(completed)*
+- [x] Re-read the finished section and confirm: no fragment path, no variable name beyond the
       generic `*_FRAGMENT` shape description, no gate count, no task number, no
       draft-history or supersession language ("previously", "no longer", "formerly", "v1"), and
-      no `specs/**` citation.
+      no `specs/**` citation. *(completed: grep-confirmed zero occurrences in the new section)*
 
 **Timing**: 1 hour
 
