@@ -395,25 +395,35 @@ such mechanism finds both precedents in one place.
 
 ---
 
-### Phase 5: Redeploy and Close [NOT STARTED]
+### Phase 5: Redeploy and Close [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The source-store change is published to the deployed `.claude/` tree, the deployed copy
 of the script carries Class K, and the task's own verification obligation is discharged.
 
 **Tasks**:
-- [ ] Confirm every prior phase is committed and the working tree holds no uncommitted hunk of this
+- [x] Confirm every prior phase is committed and the working tree holds no uncommitted hunk of this
       task's own (a sibling's in-flight edits may legitimately be present; do not commit or revert
-      them, and do not run `git-snapshot.sh` in its reverting default mode).
-- [ ] Redeploy with the bounded-wait idiom the dispatch's `<deploy-freshness-context>` requires:
+      them, and do not run `git-snapshot.sh` in its reverting default mode). *(completed)*
+- [x] Redeploy with the bounded-wait idiom the dispatch's `<deploy-freshness-context>` requires:
       `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash tool's `timeout`
-      parameter raised to 600000 (not its 120000 ms default).
-- [ ] Read the deploy's `RESULT=` line. A `landed_verify_red` result is a failure, not an
+      parameter raised to 600000 (not its 120000 ms default). *(completed)*
+- [x] Read the deploy's `RESULT=` line. A `landed_verify_red` result is a failure, not an
       acceptable outcome: fix the flagged source-store issues and redeploy rather than accepting a
       landed-but-red tree, and never hand-patch any file under `.claude/**` as a substitute.
-- [ ] Confirm the deployed `.claude/scripts/orchestrate-predispatch-review.sh` carries the Class K
-      section and the ELEVEN-class header.
-- [ ] Record the issue-log entries this dispatch's work produced (and `kind: win` entries on equal
-      footing), or attest explicitly in the handoff that there was nothing to record.
+      *(deviation: altered — one flagged issue attributable to this task's own work (the lint
+      tool's Case 7 self-test fixture under-declaring the new mandatory phase-heading-patterns.sh
+      dependency) was fixed and redeployed; two residual flagged failures are excluded -- see
+      Reasoned Exclusions below)*
+- [x] Confirm the deployed `.claude/scripts/orchestrate-predispatch-review.sh` carries the Class K
+      section and the ELEVEN-class header. *(completed)*
+- [x] Record the issue-log entries this dispatch's work produced (and `kind: win` entries on equal
+      footing), or attest explicitly in the handoff that there was nothing to record. *(completed)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| A non-red `RESULT=` from `deploy-headless.sh`'s own embedded verify-deploy fast-gate battery | Two of its 42 checks (Orchestrator context budget lock: eager-load total and `skills/skill-orchestrate/SKILL.md`'s configured ceiling) concern `commands/orchestrate.md` and `skill-orchestrate/SKILL.md`, neither of which this task's own file_scope names or touches. Both files are in concurrent sibling task 741's declared file_scope and were already committed by that task's own Phase 1 (commit `71fe5a25a`) before this task's redeploy ran, growing `SKILL.md` past its configured ceiling independent of this task's work. Editing either file's content or the budget-ceiling config to force green would mean editing files outside this task's declared file_scope and actively owned by a concurrently-dispatched sibling -- exactly what the territory contract prohibits. This task's own deliverable is confirmed landed regardless (see the prior checklist item's evidence), and resolving the ceiling overage is task 741's (or the operator's) call, not this record's. | `deploy-headless.sh` output: `[FAIL] eager-load total (72664 B) exceeds recorded baseline (72400 B)`; `[FAIL] skills/skill-orchestrate/SKILL.md (28374 B) exceeds its configured ceiling (27500 B)`. `git log -1 -- agent-system/extensions/core/skills/skill-orchestrate/SKILL.md` -> `71fe5a25a task 741 phase 1: ...`. Confirmed one of the three originally-flagged failures (the lint tool's own Case 7 self-test fixture) WAS attributable to this task and was fixed in a separate commit, with `test-lint-fixture-dependency-declaration.sh` subsequently reporting `18 passed, 0 failed` and the full `lint-fixture-dependency-declaration.sh` reporting `Total violations: 0`. |
 
 **Timing**: 0.35 hours
 
