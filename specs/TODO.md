@@ -358,6 +358,7 @@ VERIFICATION.
 - **Dependencies**: Task 738, Task 741
 - **Research**: [739_authored_batch_preempts_next_batch_selection/reports/01_authored-batch-preempts-selection.md]
 - **Plan**: [739_authored_batch_preempts_next_batch_selection/plans/01_authored-batch-preempts-selection.md]
+- **Summary**: [739_authored_batch_preempts_next_batch_selection/summaries/01_authored-batch-preempts-selection-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** in /home/benjamin/.config/nvim (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md) -- task numbers ARE permitted in this description and elsewhere under specs/**, which is exempt, but the DELIVERED files may not carry them.
 

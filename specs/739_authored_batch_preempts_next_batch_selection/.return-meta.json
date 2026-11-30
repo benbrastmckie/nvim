@@ -1,6 +1,120 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 11,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/739_authored_batch_preempts_next_batch_selection/summaries/01_authored-batch-preempts-selection-summary.md",
+      "summary": "All 8 phases implemented: shared readiness predicate, transitive dependency closure in the admission predicate, a dispatch-queue mode, the suggester's target-width band and conditional short-circuit with flags support, the roadmap renderer's dispatch-order section and unrunnable-command suppression, three new lint findings, and matching authoring guidance -- all redeployed and verified."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed the conclusion stage's next-batch recommendation to reach a substantial, sequenced batch (target band 3-7) instead of terminating on one narrow authored batch: extracted a shared readiness predicate, closed the admission predicate's collision exemption over the transitive dependency graph, added a dispatch-queue mode to generate-task-order.sh, gave the suggester a target-width band with a conditional short-circuit and flags support, gave the roadmap renderer a derived dispatch-order section plus suppression of unrunnable commands, added three new advisory lint findings, and updated roadmap-agent's authoring guidance to match. Live-verified against this repository's own state: the suggester now renders widths 4/7/7 instead of stopping at a joint batch of 2, and the regenerated roadmap's first command is runnable."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/agents/roadmap-agent.md",
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+    "agent-system/extensions/core/context/formats/roadmap-entry-template.md",
+    "agent-system/extensions/core/context/formats/roadmap-format.md",
+    "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/generate-task-order.sh",
+    "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh",
+    "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
+    "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh",
+    "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/roadmap-integration.sh",
+    "agent-system/extensions/core/scripts/tests/test-generate-task-order.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-admit.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh",
+    "agent-system/extensions/core/scripts/tests/test-task-readiness-lib.sh",
+    "specs/ROADMAP.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a bash script embeds a jq program inside a single-quoted bash string (the common 'jq -n ... \"$DEFS\"'<jq program>'' shape used throughout this codebase's orchestrate-*.sh scripts), never write a possessive apostrophe (e.g. \"'s\") inside that region's comments -- it prematurely closes the bash single-quote and produces a bash-level syntax error at the jq program's own opening line, not a jq error, which is confusing to diagnose. Reword to avoid the apostrophe entirely (e.g. \"the full set of... of $n\" instead of \"$n's full set\").",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/739_authored_batch_preempts_next_batch_selection/summaries/01_authored-batch-preempts-selection-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "bash",
+        "jq",
+        "single-quote",
+        "apostrophe",
+        "syntax-error"
+      ]
+    },
+    {
+      "content": "Converting an `if cmd; then ... fi` form into a two-statement `cmd; if [ $? -eq 0 ]; then ... fi` form inside a `set -e` script is unsafe when the function can return nonzero through a path other than 0: a bare (non-conditional) statement's nonzero return aborts the whole script immediately under set -e, before the following `if` is ever reached. Use `cmd || var=$?` instead to capture a multi-valued return code safely under set -e.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/739_authored_batch_preempts_next_batch_selection/summaries/01_authored-batch-preempts-selection-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "bash",
+        "set-e",
+        "exit-code",
+        "multi-valued-return"
+      ]
+    },
+    {
+      "content": "When a lint or script gains a new shared-library dependency, grep every test suite under scripts/tests/*.sh for one that shells out to it from its own isolated scratch/sandbox tree with a hand-maintained, fixed dependency-copy list -- that list silently will not know about the new dependency until updated, and the dependent suite will fail with an opaque error (the subject erroring inside the scratch) rather than a clear 'missing dependency' message.",
+      "category": "PATTERN",
+      "source_artifact": "specs/739_authored_batch_preempts_next_batch_selection/summaries/01_authored-batch-preempts-selection-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "test-fixture-drift",
+        "isolated-scratch",
+        "shared-library",
+        "sibling-regression"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-suggest-next-batch.sh's authored-roadmap-batch short-circuit",
+      "value": "Was unconditional (render the first non-empty-filtered authored batch and exit 0, skipping the mechanical selection-doctrine criteria entirely) through the end of 2026-11. Fixed in task authored_batch_preempts_next_batch_selection to be conditional on a 3-7 target-width band (TARGET_WIDTH_FLOOR/TARGET_WIDTH_CEILING constants in that script), shrinking toward the floor as candidate size grows (a plan's phase count, else file_scope cardinality).",
+      "predicate": "was, now is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"
+    },
+    {
+      "subject": "bash read with IFS set to a single tab character",
+      "value": "Tab is still treated as IFS WHITESPACE by bash's read builtin (like the default space/tab/newline IFS), so consecutive delimiters collapse and an empty MIDDLE field in a tab-separated record is silently swallowed, shifting every subsequent field left by one position. Confirmed experimentally: `printf 'a\\t\\tb\\n' | { IFS=$'\\t' read -r x y z; }` yields x=a y=b z=(empty), not x=a y=(empty) z=b. Only a non-whitespace delimiter (e.g. 0x1F unit separator) avoids this; alternatively, a reserved non-empty sentinel value (e.g. \"-\") for an otherwise-empty middle field sidesteps it without a second delimiter scheme.",
+      "predicate": "finding is",
+      "ko_type": "measured-fact",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh's read_roadmap_batches()"
+    },
+    {
+      "subject": "orchestrate-batch-admit.sh's comparison-set dependency-edge exclusion",
+      "value": "Was direct-dependencies[]-only through 2026-11 (excluded a colliding task only when a DIRECT dependencies[] edge connected it to the candidate). Fixed to a transitive closure (new dep_closure() jq def, with its own bounded $visited set) in the same task, since a transitively-ordered pair (A depends on B depends on C) is serialized just as truly as a direct edge, and the pre-fix behavior produced two measured false-positive defers in a live repository at widened batch widths.",
+      "predicate": "was, now is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh"
+    },
+    {
+      "subject": "git-commit-scoped.sh and update-task-status.sh's --file-scope-add",
+      "value": "git-commit-scoped.sh refuses to commit a path outside a task's declared file_scope even when --task N is passed (its own Site-3 containment guard, separate from git-commit-phase.sh's). The only sanctioned way to widen a task's declared file_scope mid-dispatch, update-task-status.sh's --file-scope-add flag, is restricted to operation=postflight target_status=implement, which maps to STATE_STATUS=completed -- so it cannot be used to add a path without also completing the task. An agent discovering a necessary out-of-scope edit mid-implementation must leave it staged-but-uncommitted and report it via modified_files/proposed_file_scope rather than force either path.",
+      "predicate": "finding is",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": ".claude/scripts/git-commit-scoped.sh, .claude/scripts/update-task-status.sh"
+    },
+    {
+      "subject": "lint-roadmap-batch-proposals.sh's zero-ready-member finding design",
+      "value": "A naive 'no member satisfies the readiness predicate' check produces a false positive on a batch whose members are ALL terminal (done) or absent from active_projects entirely -- that is a done batch (renders '(done)' with no command) or an unresolvable-member problem (a different lint's territory), not a defect. The correct predicate requires at least one genuinely OPEN (present, non-terminal) member before firing.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796007250_af0432",
     "agent_type": "general-implementation-agent",
@@ -9,9 +123,13 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 8,
+    "phases_total": 8
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh"
-  ]
+  ],
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

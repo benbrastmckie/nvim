@@ -14143,6 +14143,7 @@
         "agent-system/extensions/core/scripts/tests/test-generate-task-order.sh",
         "agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-admit.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
         "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh",
         "agent-system/extensions/core/scripts/tests/test-task-readiness-lib.sh",
@@ -14160,6 +14161,11 @@
           "path": "specs/739_authored_batch_preempts_next_batch_selection/plans/01_authored-batch-preempts-selection.md",
           "type": "plan",
           "summary": "8 phases across 4 waves, 13 hours, covering all six measured causes plus the separate transitive-edge defect."
+        },
+        {
+          "path": "specs/739_authored_batch_preempts_next_batch_selection/summaries/01_authored-batch-preempts-selection-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all 8 phases, verification results, and follow-ups."
         }
       ],
       "created": "2026-11-27T00:00:29Z",
@@ -14171,7 +14177,8 @@
         }
       },
       "session_id": "sess_1796007250_af0432",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Fixed the conclusion stage's next-batch recommendation to reach a substantial, sequenced batch (target band 3-7) instead of terminating on one narrow authored batch: extracted a shared readiness predicate, closed the admission predicate's collision exemption over the transitive dependency graph, added a dispatch-queue mode to generate-task-order.sh, gave the suggester a target-width band with a conditional short-circuit and flags support, gave the roadmap renderer a derived dispatch-order section plus suppression of unrunnable commands, added three new advisory lint findings, and updated roadmap-agent's authoring guidance to match. Live-verified against this repository's own state: the suggester now renders widths 4/7/7 instead of stopping at a joint batch of 2, and the regenerated roadmap's first command is runnable."
     },
     {
       "project_number": 740,

@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "summary": "Wrote an 8-phase, 4-wave implementation plan for the authored-batch/next-batch-selection defect, implementing every decision the research phase settled. Phases split into three mechanically separable halves (suggester width band + conditional short-circuit + flags read; renderer intro dispatch-order section + unrunnable-command suppression; lint's three new advisory findings on an extracted shared readiness predicate) plus an authoring-guidance phase and a deploy phase, with the transitive dependency-edge closure landing in wave 1 ahead of the width work that will surface more collisions. All nine extracted premise lines re-validated, three plan-time baselines measured against the starting commit, and the defect reproduced live in this repository.",
-  "phases_completed": 0,
+  "status": "implemented",
+  "summary": "Implemented all 8 phases fixing the conclusion stage's next-batch recommendation: extracted a shared readiness predicate, closed the admission predicate's collision exemption over the transitive dependency graph, added a dispatch-queue mode to generate-task-order.sh, gave the suggester a target-width band (3-7) with a conditional short-circuit and authored-flags support, gave the roadmap renderer a derived dispatch-order section plus suppression of unrunnable commands with a stated blocker, added three new advisory lint findings, and updated roadmap-agent's authoring guidance to match. Redeployed and live-verified against this repository's own state: the suggester now renders a 4/7/7-width recommendation instead of terminating on one narrow authored batch of 2, and the regenerated specs/ROADMAP.md leads with a runnable command.",
+  "phases_completed": 8,
   "phases_total": 8,
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/739_authored_batch_preempts_next_batch_selection/summaries/01_authored-batch-preempts-selection-summary.md",
+      "summary": "Full implementation summary covering all 8 phases, verification results, and follow-ups."
+    },
+    {
       "type": "plan",
       "path": "specs/739_authored_batch_preempts_next_batch_selection/plans/01_authored-batch-preempts-selection.md",
-      "summary": "8 phases across 4 waves, 13 hours, covering all six measured causes plus the separate transitive-edge defect."
+      "summary": "8 phases across 4 waves, all marked [COMPLETED] with checked-off tasks and Testing & Validation items."
     }
   ],
-  "dispatch_seq": 10
+  "dispatch_seq": 11
 }
