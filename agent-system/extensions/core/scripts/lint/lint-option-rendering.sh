@@ -145,9 +145,12 @@ resolve_project_root() {
 
 PROJECT_ROOT="$(resolve_project_root)"
 CORE_EXT="$PROJECT_ROOT/agent-system/extensions/core"
+GIT_EXT="$PROJECT_ROOT/agent-system/extensions/git"
 
 # The seven enumerated files this convention governs -- see "SCAN CORPUS" above for why this is a
-# fixed list, never a directory walk, for the no-argument default case.
+# fixed list, never a directory walk, for the no-argument default case. commands/slice.md moved
+# from core to the git extension (the user-only git surfaces extraction); this entry follows it
+# there rather than tracking a stale core-rooted path.
 DEFAULT_FILES=(
     "$CORE_EXT/scripts/lib/option-render.jq"
     "$CORE_EXT/context/standards/interactive-selection.md"
@@ -155,7 +158,7 @@ DEFAULT_FILES=(
     "$CORE_EXT/skills/skill-fix-it/SKILL.md"
     "$CORE_EXT/context/workflows/meta-interview.md"
     "$CORE_EXT/skills/skill-spawn/SKILL.md"
-    "$CORE_EXT/commands/slice.md"
+    "$GIT_EXT/commands/slice.md"
 )
 
 USING_DEFAULT=false
