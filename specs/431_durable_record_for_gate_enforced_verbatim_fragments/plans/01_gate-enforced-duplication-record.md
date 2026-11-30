@@ -1,7 +1,7 @@
 # Implementation Plan: Task #431
 
 - **Task**: 431 - Durable record for gate-enforced verbatim fragments
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.5 hours
 - **Dependencies**: None (the declared territory edge onto the systematic script-and-test
   corpus-efficiency record is already discharged: that record is `completed`, so
@@ -135,7 +135,7 @@ modified.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Establish a Fresh-Tree Gate Baseline [NOT STARTED]
+### Phase 1: Establish a Fresh-Tree Gate Baseline [COMPLETED]
 
 **Goal**: Capture the pre-change finding sets of both enforcing gates against a freshly
 deployed tree, so the Phase 6 before/after diff measures this task's edits and nothing else.
