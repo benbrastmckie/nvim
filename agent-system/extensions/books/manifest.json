@@ -31,7 +31,8 @@
     "commands": [
       "book.md",
       "certify.md",
-      "books.md"
+      "books.md",
+      "reconcile.md"
     ],
     "rules": [
       "books.md",

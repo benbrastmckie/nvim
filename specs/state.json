@@ -2497,6 +2497,7 @@
         "agent-system/extensions/books/commands/book.md",
         "agent-system/extensions/books/commands/reconcile.md",
         "agent-system/extensions/books/context/project/books/README.md",
+        "agent-system/extensions/books/index-entries.json",
         "agent-system/extensions/books/manifest.json",
         "agent-system/extensions/books/merge-sources/claudemd.md",
         "agent-system/extensions/books/skills/skill-books-reconcile/SKILL.md"

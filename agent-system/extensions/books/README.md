@@ -61,6 +61,7 @@ evidence.
 | `/book` | `/book <name> [--lib DIR]` | Single-book developer loop: resolve the named book's `book.toml`, build its module scope, run the manifest validator, then the environment-walk check. Documentation reconciliation is explicitly out of its scope. |
 | `/certify` | `/certify [OPTIONS] [ROOT]...` | Thin passthrough over the certify driver via `books-certify.sh`: graph-wide, dependency-ordered certification over every book under ROOT. |
 | `/books` | `/books --review` or `/books --revise [--dry-run] [--verbose]` | Two sub-modes over the accumulated observation evidence: `--review` is a strictly read-only, per-dimension performance review of the convention that funnels to `--revise`; `--revise` is an interactive proposer of research-and-revision tasks, gated entirely in the lead session. Bare `/books` prints usage and exits non-zero — there is no default sub-mode. |
+| `/reconcile` | `/reconcile [ROOT]...` | Aggregates `books/tool/docs-stage.sh --json` and `books/tool/book-health.sh --json` (both strictly read-only, stdout-only, build-free) into one reconciliation report, then interactively proposes follow-up tasks for whatever drift it finds, citing the specific probe signal that triggered each one. Not the Decision 17 `book.typ` reconciliation contract, which remains unbuilt. |
 
 ## Skill-Agent Mapping
 

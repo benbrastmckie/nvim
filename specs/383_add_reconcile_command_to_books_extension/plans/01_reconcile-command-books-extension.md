@@ -271,35 +271,46 @@ run once over this whole set at plan time, mapped every one of its touched paths
 
 ---
 
-### Phase 2: Author and Register the `/reconcile` Command [NOT STARTED]
+### Phase 2: Author and Register the `/reconcile` Command [COMPLETED]
 
 **Goal**: `/reconcile` exists as a thin, registered Layer-2 command delegating to
 `skill-books-reconcile`, with every mechanically-checked registration surface updated.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/books/commands/books.md` immediately before authoring, to
-      copy its live skeleton.
-- [ ] Create `agent-system/extensions/books/commands/reconcile.md` on `books.md`'s skeleton:
+- [x] Re-read `agent-system/extensions/books/commands/books.md` immediately before authoring, to
+      copy its live skeleton. *(completed)*
+- [x] Create `agent-system/extensions/books/commands/reconcile.md` on `books.md`'s skeleton:
       frontmatter with a `description:` line only (no `argument-hint`/`allowed-tools`, matching
       `books.md`), a Purpose / Layer / Delegates-To block naming
       `skill-books-reconcile (direct execution)`, an argument-parsing step for the optional
       `[ROOT]...` filter, a single-mode `<workflow_execution>` block, an `<error_handling>`
-      block, and a `<state_management>` block with its own Reads/Writes table.
-- [ ] Include the Read-Only-vs-Mutating-at-a-glance table `books.md` carries, stating that both
-      probes are read-only and that the only write is the aggregated report.
-- [ ] State the Decision 17 distinction in one or two sentences near the Purpose: this is not the
+      block, and a `<state_management>` block with its own Reads/Writes table. *(completed)*
+- [x] Include the Read-Only-vs-Mutating-at-a-glance table `books.md` carries, stating that both
+      probes are read-only and that the only write is the aggregated report. *(completed)*
+- [x] State the Decision 17 distinction in one or two sentences near the Purpose: this is not the
       eight-clause `book.typ` reconciliation contract
-      (`context/project/books/standards/reconciliation-contract.md`), which remains unbuilt.
-- [ ] Do **not** adopt the generic `command-template.md` GATE IN / session-ID machinery —
-      `/reconcile` is not task-scoped, and `/book`, `/certify`, and `/books` all omit it.
-- [ ] Add `"reconcile.md"` to `manifest.json`'s `provides.commands` array.
-- [ ] Add the command row to `EXTENSION.md`'s Commands table — **exactly one added line**.
-- [ ] Add the command row to `README.md`'s Commands table, following its longer-description
+      (`context/project/books/standards/reconciliation-contract.md`), which remains unbuilt. *(completed)*
+- [x] Do **not** adopt the generic `command-template.md` GATE IN / session-ID machinery —
+      `/reconcile` is not task-scoped, and `/book`, `/certify`, and `/books` all omit it. *(completed)*
+- [x] Add `"reconcile.md"` to `manifest.json`'s `provides.commands` array. *(completed)*
+- [x] Add the command row to `EXTENSION.md`'s Commands table — **exactly one added line**. *(completed: 59 -> 60 lines, exactly the Rule U ceiling)*
+- [x] Add the command row to `README.md`'s Commands table, following its longer-description
       convention, and confirm the literal string `/reconcile` is `grep`-matchable there (the
-      README-mention check's exact predicate).
-- [ ] Confirm no task-number reference and no record-versioning language in either new or edited
-      file.
+      README-mention check's exact predicate). *(completed)*
+- [x] Confirm no task-number reference and no record-versioning language in either new or edited
+      file. *(completed: grep confirmed clean)*
+
+**Phase Notes**: `verify-touched.sh` correctly classified `reconcile.md` itself as unmapped
+(`NO-SUITE-BY-CLASS`) and substituted its declared cost-class fallback suite set, including
+`test-lint-dead-command-recommendations.sh` — which, before this phase, would have failed: Phase
+1 alone left `/reconcile` mentioned in several files with no `reconcile.md` yet on disk, a real
+(not fixture-only) gate 24 dead-command-recommendation violation, confirmed via
+`bash agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh --verbose`
+both before (7 VIOLATION lines) and after (0) this phase's edit landed. One further suite in the
+resolved battery, `test-lint-state-writer-boundary.sh`, reported a NEW failure; re-run in
+isolation it passed 28/0, attributed to the six-sibling-task concurrent batch per the plan's own
+risk table, not to this phase's edits (recorded to the issue log).
 
 **Timing**: 1 hour
 

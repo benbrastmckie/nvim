@@ -40,6 +40,7 @@ not the content itself. **Detection note**: a `books` task naming a `.lean` file
 | `/book` | `/book <name> [--lib DIR]` | Single-book developer loop: resolve, build, validate, environment-check |
 | `/certify` | `/certify [OPTIONS] [ROOT]...` | Thin passthrough over the certify driver (graph-wide, dependency-ordered) |
 | `/books` | `/books --review` / `/books --revise [--dry-run] [--verbose]` | Read-only convention performance review, or interactive research-and-revision task proposal |
+| `/reconcile` | `/reconcile [ROOT]...` | Aggregate docs-stage.sh/book-health.sh --json drift into one report, then propose follow-up tasks |
 
 ### Book Directory Layout (flattened)
 
