@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796070545_69311b_338",
+  "dispatch_seq": 15,
+  "findings_count": 8,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md",
+      "summary": "Enumerates and classifies task-support files under specs/ against the ephemeral/durable-provenance split; recommends adding progress/, .blocker-research.json, and .spawn-return.json as new ephemeral class members, and rules out a runtime-file-patterns.sh entry for the one-off tools/ finding."
+    }
+  ],
+  "next_steps": "Run /orchestrate 338 to create implementation plan",
+  "memory_candidates": [
+    {
+      "content": "orchestrator-runtime-files.md's Class Table is now 29 members, not the 42 a 57-day-old task record cited -- always re-count RUNTIME_FILE_PATTERNS live before trusting a carried figure in this standard's own history.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["runtime-file-patterns", "orchestrator-runtime-files", "carried-figure", "gitignore", "class-table"]
+    },
+    {
+      "content": "specs/{N}_{SLUG}/progress/phase-{P}-progress.json has no freshness gate at its one documented read site (general-implementation-agent.md: 'the primary resume point') and the codebase's own issue-log.md already describes it as overwritten/transient -- it fits the ephemeral-class test exactly despite being tracked at scale (thousands of files) today. Same shape found for .spawn-return.json (core) and .vet-findings.json (cslib): single-dispatch scratch, consumed once, no freshness gate, currently untracked only by accident of a race against rm -f or no commit yet, not by gitignore coverage.",
+      "category": "PATTERN",
+      "source_artifact": "specs/338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["progress-file", "ephemeral", "freshness-gate", "blocker-research", "spawn-return", "vet-findings"]
+    },
+    {
+      "content": "Task numbers are reused across vault operations: a dispatch description citing a specific specs/{N}_{slug}/ path from weeks earlier may now resolve to an entirely different task under that number, or the slug may no longer exist at all. Always verify a cited task path still exists under that exact slug (not just the number) before treating it as live evidence.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["task-number-reuse", "vault-operation", "carried-figure", "state-management"]
+    }
+  ]
+}

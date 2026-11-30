@@ -27,7 +27,7 @@ next_project_number: 747
 
 ### Core Agent System
 
-338 [RESEARCHING] — Classify every task-support file as tracked or ignored
+338 [RESEARCHED] — Classify every task-support file as tracked or ignored
 410 [RESEARCHING] — Close the result-sharing replay hole in lake-build-guard.sh:...
 431 [IMPLEMENTING] — Record the gate-enforced verbatim-duplication exclusion class...
   └─ 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
@@ -8305,10 +8305,11 @@ Seed report: specs/342_refactor_books_context_corpus_role_scoped/reports/01_seed
 ---
 
 ### 338. Classify every task-support file as tracked or ignored
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 275, Task 618
+- **Research**: [338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never .claude/**), per rules/source-store-deploy-boundary.md.
 
