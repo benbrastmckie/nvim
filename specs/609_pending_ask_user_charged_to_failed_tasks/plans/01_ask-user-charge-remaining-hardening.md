@@ -379,30 +379,33 @@ phase rather than deferring.
 
 ---
 
-### Phase 4: Wire the retraction into Move 4 and state the rule in both doc sites [NOT STARTED]
+### Phase 4: Wire the retraction into Move 4 and state the rule in both doc sites [COMPLETED]
 
 **Goal**: Make the retraction actually fire when a question is answered, pin that wiring against
 silent removal, and state the governing rule where Acceptance names it.
 
 **Tasks**:
-- [ ] Re-read `skills/skill-orchestrate/SKILL.md`'s Move 4 batched-`AskUserQuestion` relay
+- [x] Re-read `skills/skill-orchestrate/SKILL.md`'s Move 4 batched-`AskUserQuestion` relay
       paragraph (immediately before the stall re-prompt relay). Add the retraction as a step that
       runs **after** `orchestrate-record-decision.sh` returns successfully for a given task and
       before `pending_ask_user` is cleared for it:
       `bash .claude/scripts/orchestrate-retract-blocked-phase.sh --task "$t" --session "$session_id"`.
       State that a non-zero exit is reported and non-fatal — a failed retraction must never abort
       the relay or lose the recorded answer.
-- [ ] Add to `SKILL.md`'s Move 3 bookkeeping block (where the `ask_user` accumulation comment
+      *(completed)*
+- [x] Add to `SKILL.md`'s Move 3 bookkeeping block (where the `ask_user` accumulation comment
       already lives) one sentence stating that the phase marker an escalating dispatch wrote is
       retracted on answer in Move 4, cross-referencing the doc section below. Keep it a comment at
       the call site, in the same register as the existing `failed_tasks` note.
-- [ ] Add the wiring assertion to `test-orchestrate-retract-blocked-phase.sh`: a static grep over
+      *(completed)*
+- [x] Add the wiring assertion to `test-orchestrate-retract-blocked-phase.sh`: a static grep over
       the real `SKILL.md` proving (a) Move 4 calls the retraction script, (b) the call sits after
       the `orchestrate-record-decision.sh` call and before the `pending_ask_user` clear, and (c)
       the script name appears nowhere inside `orchestrate-record-decision.sh`. Model it on
       `test-stall-reprompt-wiring.sh`, which exists precisely for the "signal with no consumer"
       class this guards against.
-- [ ] In `docs/architecture/orchestrate-state-machine.md`'s "What may be charged to `failed_tasks`,
+      *(completed: Case 6, 3 assertions; negative control verified by hand -- reverting the Move 4 edit makes the first two assertions FAIL)*
+- [x] In `docs/architecture/orchestrate-state-machine.md`'s "What may be charged to `failed_tasks`,
       and by whom" section, add the complement rule as its own bullet: a predecessor at status
       `blocked` that is absent from `failed_tasks` is a LIVE, non-terminal predecessor —
       `is_terminal_status()` excludes `blocked` — so `compute_dependency_verdict()` classifies it
@@ -410,12 +413,14 @@ silent removal, and state the governing rule where Acceptance names it.
       that pins this. Also reconcile the unqualified sentence just above that section, which reads
       as though any `blocked` predecessor propagates: make it say that propagation follows from a
       `failed_tasks` entry or a non-`completed` terminal status, not from a `blocked` status.
-- [ ] In the same section (or the adjacent phase/dispatch narrative, wherever the retraction's
+      *(completed)*
+- [x] In the same section (or the adjacent phase/dispatch narrative, wherever the retraction's
       reader will look), state D1 and D2: the `[BLOCKED]` phase marker is retracted to
       `[NOT STARTED]` on answer, by `orchestrate-retract-blocked-phase.sh` called from Move 4,
       delegating the write to `update-phase-status.sh`; and state why it is not sited in
       `orchestrate-record-decision.sh`. Use durable anchors (file and section names), never task
       numbers, and state the current design without narrating this record's own drafting.
+      *(completed: stated in the same bullet list, immediately after the complement rule)*
 
 **Timing**: 1.5 hours
 
@@ -438,6 +443,7 @@ or consumes the queue outside Move 4; if one exists, declare it and extend this 
 - `agent-system/extensions/core/skills/skill-orchestrate/SKILL.md` - Move 4 retraction call; one-sentence Move 3 bookkeeping note
 - `agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md` - complement rule for a `blocked`-but-not-charged predecessor; the phase-marker retraction rule and its siting rationale; reconcile the unqualified propagation sentence
 - `agent-system/extensions/core/scripts/tests/test-orchestrate-retract-blocked-phase.sh` - static SKILL.md wiring assertion
+- *(deviation: altered -- unplanned)* `agent-system/extensions/core/context/config/orchestrator-context-budget.json` - the SKILL.md edit tripped Gate 20's per-file ceiling (28455 B pre-edit against a 28500 B ceiling, only 45 B headroom); after trimming to this file's established pointer-dense floor, a dated ceiling move (29000 B) was required and recorded in the derivation ledger. `file_scope` widened via the sanctioned `preflight 609 implement <session_id> --file-scope-add=[...]` call before committing.
 
 **Verification**:
 - `bash agent-system/extensions/core/scripts/tests/test-orchestrate-retract-blocked-phase.sh`

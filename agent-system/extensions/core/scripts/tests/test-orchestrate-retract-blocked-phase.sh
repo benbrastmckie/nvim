@@ -273,6 +273,51 @@ else
   common_test_fail "Case 5: the plan file unexpectedly changed under --dry-run"
 fi
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 6: static wiring assertion over the real SKILL.md -- Move 4 must call
+# orchestrate-retract-blocked-phase.sh AFTER orchestrate-record-decision.sh and BEFORE the
+# pending_ask_user clear, and the retraction script must never be referenced inside
+# orchestrate-record-decision.sh itself (that script's own single-responsibility contract --
+# see D2 in the implementation plan this suite closes). Modeled on
+# test-stall-reprompt-wiring.sh, which exists precisely for the "signal with no consumer" class
+# this guards against -- a purely static, grep-based check over the real prose/shell files, never
+# driving either script end-to-end (that is this suite's own Cases 1-5's job for the retraction
+# script, and test-orchestrate-record-decision.sh's job for the decision writer).
+#
+# Overridable targets (for the negative-control verification this suite's own authoring
+# required): set SKILL_MD_PATH / RECORD_DECISION_SCRIPT_PATH to point at a scratch copy instead
+# of the real file. Defaults to the real source-store paths.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+SKILL_MD_PATH="${SKILL_MD_PATH:-$CORE_DIR/../skills/skill-orchestrate/SKILL.md}"
+RECORD_DECISION_SCRIPT_PATH="${RECORD_DECISION_SCRIPT_PATH:-$CORE_DIR/orchestrate-record-decision.sh}"
+require_file "$SKILL_MD_PATH"
+require_file "$RECORD_DECISION_SCRIPT_PATH"
+
+common_test_info "Case 6: static wiring assertion -- Move 4 retraction call site"
+
+if grep -q "orchestrate-retract-blocked-phase.sh" "$SKILL_MD_PATH"; then
+  common_test_pass "wiring: SKILL.md references orchestrate-retract-blocked-phase.sh (this is the assertion that was previously impossible to write, because it was previously false)"
+else
+  common_test_fail "wiring: SKILL.md does not reference orchestrate-retract-blocked-phase.sh -- the Move 4 retraction call is missing"
+fi
+
+record_decision_line=$(grep -n "orchestrate-record-decision.sh" "$SKILL_MD_PATH" | head -1 | cut -d: -f1)
+retract_line=$(grep -n "orchestrate-retract-blocked-phase.sh" "$SKILL_MD_PATH" | head -1 | cut -d: -f1)
+clear_line=$(grep -n '\bClear\b' "$SKILL_MD_PATH" | head -1 | cut -d: -f1)
+
+if [ -n "$record_decision_line" ] && [ -n "$retract_line" ] && [ -n "$clear_line" ] && \
+   [ "$record_decision_line" -lt "$retract_line" ] && [ "$retract_line" -lt "$clear_line" ]; then
+  common_test_pass "wiring: the retraction call sits after orchestrate-record-decision.sh and before the pending_ask_user clear"
+else
+  common_test_fail "wiring: expected record_decision < retract < clear line ordering, got record_decision=$record_decision_line retract=$retract_line clear=$clear_line"
+fi
+
+if grep -q "orchestrate-retract-blocked-phase.sh" "$RECORD_DECISION_SCRIPT_PATH"; then
+  common_test_fail "wiring: orchestrate-record-decision.sh unexpectedly references orchestrate-retract-blocked-phase.sh -- the retraction must stay out of the decision writer's single-responsibility scope"
+else
+  common_test_pass "wiring: orchestrate-retract-blocked-phase.sh is never referenced inside orchestrate-record-decision.sh"
+fi
+
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then
@@ -284,3 +329,16 @@ fi
 # task-ref-ok:end
 
 exit "$RESULT_EXIT"
+
+# =====================================================================
+# Negative-control note (not automated every run, per test-stall-reprompt-wiring.sh's own
+# precedent): verified at authoring time that Case 6's first assertion FAILS (exit 1) when
+# pointed at a scratch copy of SKILL.md with every orchestrate-retract-blocked-phase.sh line
+# removed:
+#
+#   cp "$CORE_DIR/skills/skill-orchestrate/SKILL.md" /tmp/SKILL-scratch.md
+#   sed -i '/orchestrate-retract-blocked-phase.sh/d' /tmp/SKILL-scratch.md
+#   SKILL_MD_PATH=/tmp/SKILL-scratch.md bash test-orchestrate-retract-blocked-phase.sh
+#   # => Case 6's first assertion FAILs; exit 1. Confirms the assertion is live, not vacuously
+#   # true. The real SKILL.md is never touched by this verification.
+# =====================================================================

@@ -288,6 +288,7 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
   # ask_user verdicts accumulate for Move 4's batched relay — never asked here, never per-task.
   # Not charged to failed_tasks even on a failed/blocked dispatch_status (halt stays charged) --
   # full rationale in orchestrate-state-machine.md's "What may be charged to failed_tasks" section.
+  # The `[BLOCKED]` phase marker is retracted by Move 4 on answer (same doc section above).
   if [ "$verdict" = "ask_user" ]; then
     jq --argjson tn "$t" --argjson q "$(echo "$postflight_json" | jq -c '.user_decision')" \
       '.pending_ask_user = ((.pending_ask_user // []) + [{"task": $tn, "decision": $q}])' \
@@ -358,7 +359,11 @@ failed_count=$(jq -r '.failed_tasks // [] | length' "$mt_state_file")
 (question/options/recommended from `.decision`), batched together — never mid-cycle, never one
 call per task. Per answer, call `bash .claude/scripts/orchestrate-record-decision.sh` (see its usage for
 flags); never hand-author this file. Pass `.decision.obligation`, when present (see
-user-decision-contract.md), to the writer's `--obligation` argument; omit when absent. Clear `pending_ask_user` for that task. A non-blocking decision proceeds on the agent's own recommendation instead of asking, and
+user-decision-contract.md), to the writer's `--obligation` argument; omit when absent. Then call
+`bash .claude/scripts/orchestrate-retract-blocked-phase.sh --task "$t" --session "$session_id"` to
+retract any `[BLOCKED]` phase marker (orchestrate-state-machine.md's "What may be charged to
+`failed_tasks`" section) -- non-zero exit reported, non-fatal. Clear `pending_ask_user` for that
+task. A non-blocking decision proceeds on the agent's own recommendation instead of asking, and
 is surfaced in the consolidated output. Unrelated to `detected_defects` (accumulate-and-render
 only, never prompted). Needs no postflight change: it already relays `user_decision` verbatim, so
 `obligation` arrives here already present.

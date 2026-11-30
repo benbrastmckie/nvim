@@ -906,7 +906,12 @@ still never concurrently dispatched: `task-lock.sh acquire` refuses (exit 1) and
 removed from that cycle's dispatch batch (never excluded, never added to `failed_tasks`) — this
 is the same defer-not-exclude gate `file_scope_collision` already uses.
 
-If a predecessor is `failed`, the dependent task is immediately moved to `failed_tasks` with status `blocked`.
+If a predecessor's status is terminal and non-`completed`, or the predecessor is itself charged
+to `failed_tasks`, the dependent task is immediately moved to `failed_tasks` with status
+`blocked`. Propagation follows from one of those two conditions specifically — a predecessor
+merely carrying a `blocked` *status* that is absent from `failed_tasks` does NOT by itself
+propagate; see the complement-rule bullet below for the live, non-terminal case this
+distinguishes.
 
 **What may be charged to `failed_tasks`, and by whom.** Because the rule above propagates a
 `failed_tasks` entry to every dependent, a spurious entry is not a local inaccuracy — it kills a
@@ -984,6 +989,38 @@ load-bearing:
   omitting the flag reproduces prior behavior byte-for-byte. The convergence guard's stop
   message (`orchestrate-cycle-plan.sh`'s `convergence_guard_evaluate()`) also now names a
   blocking `failed_tasks` member explicitly, as one of the task numbers it attributes a stall to.
+- **A `blocked`-but-not-charged predecessor is a LIVE, non-terminal predecessor, not a propagation
+  cause.** `is_terminal_status()` (`scripts/lib/task-classification-lib.sh`) excludes `blocked` —
+  only `completed`/`abandoned`/`expanded` are terminal — so `compute_dependency_verdict()`
+  (`orchestrate-cycle-plan.sh`) never routes a `blocked`, non-charged predecessor through the
+  `has_failed_pred` branch. It is classified exactly like any other live predecessor, by batch
+  membership: in-batch, the dependent silently waits for a later cycle of this same run (no
+  `blocked[]` row at all); out-of-batch, the dependent gets an honest "not in this batch" row,
+  never the "can never proceed" dependency-failure row. A `pending_ask_user[]` entry seeded for
+  the predecessor changes nothing here either — `orchestrate-cycle-plan.sh` never reads that
+  field. The regression group pinning this (three cases: the live classification, a negative
+  control proving the assertion discriminates, and the `pending_ask_user`-present variant) lives
+  in `scripts/tests/test-orchestrate-cycle-plan.sh`, appended after its own Group 44.
+- **Answering a blocking question retracts the `[BLOCKED]` phase marker an escalating dispatch
+  wrote, in Move 4, not at the charge site.** `phase_is_enterable()`
+  (`scripts/lib/phase-heading-patterns.sh`) excludes `[BLOCKED]` from
+  `PHASE_STATUS_ENTERABLE_ALT`, so a task that is correctly never charged to `failed_tasks` (the
+  "pending user question is not a failure" exemption above) and is correctly re-dispatched can
+  still have no phase it is allowed to
+  enter — the plan heading an escalating dispatch set stays `[BLOCKED]` forever unless something
+  retracts it. `scripts/orchestrate-retract-blocked-phase.sh`, called from Move 4 once
+  `orchestrate-record-decision.sh` returns successfully for that task and before
+  `pending_ask_user` is cleared for it, retracts every `[BLOCKED]` phase heading in the task's
+  current plan to `[NOT STARTED]` (never a single guessed match when more than one phase is
+  `[BLOCKED]` at once). This is a single-purpose resolver/dispatcher: it performs no heading write
+  of its own, delegating that to the existing sanctioned writer,
+  `scripts/update-phase-status.sh`. It is deliberately NOT sited inside
+  `orchestrate-record-decision.sh` — that script's own header pins a single-responsibility
+  contract ("append exactly one schema-valid entry... touches no multi-state file"), the same
+  reason the clear-on-answer `failed_tasks` remedy was rejected above — and not as inline
+  `SKILL.md` shell, which is not independently testable. A non-zero exit from the retraction call
+  is reported and non-fatal: a failed retraction must never abort the relay or lose the answer
+  `orchestrate-record-decision.sh` just recorded.
 
 If a predecessor is still in-progress (e.g., `researched`, `planned`), the dependent task waits until the next cycle when the predecessor reaches terminal state.
 
