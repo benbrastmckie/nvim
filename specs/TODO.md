@@ -61,7 +61,7 @@ next_project_number: 747
   └─ 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 457 [RESEARCHED] — Repo-specific content has leaked into the shared agent-system...
 498 [HOLD] — Replace the email preference harvest tally substrate
-522 [RESEARCHING] — Fix report/summary heading-skeleton conformance across agents
+522 [RESEARCHED] — Fix report/summary heading-skeleton conformance across agents
 563 [RESEARCHING] — Make the extension repo registry usable for deploy...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
@@ -5624,11 +5624,12 @@ PRIOR ART -- DISPOSED OF EXPLICITLY AT CREATION TIME, DO NOT REDISCOVER OR RE-LI
 
 ### 522. Fix report/summary heading-skeleton conformance across agents
 - **Effort**: medium
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
 - **Parent**: Task 495
+- **Research**: [522_report_summary_skeleton_conformance_across_extensions/reports/01_report-summary-skeleton-conformance.md]
 
 **Description**: Report and summary heading skeletons are nonconformant across fifteen agents beyond the four already remediated.
 

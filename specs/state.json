@@ -6325,7 +6325,7 @@
     {
       "project_number": 522,
       "project_name": "report_summary_skeleton_conformance_across_extensions",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "description": "Report and summary heading skeletons are nonconformant across fifteen agents beyond the four already remediated.\n\nA mechanical sweep against validate-artifact.sh's own REPORT_SECTIONS and SUMMARY_SECTIONS lists, using the validator's own regex, found heading-contract gaps well beyond the four formal research agents whose conformance work produced this finding:\n\nCONFIRMED FAIL, summary skeleton missing Impacts, Follow-ups and References:\n  agent-system/extensions/nix/agents/nix-implementation-agent.md\n  agent-system/extensions/nvim/agents/neovim-implementation-agent.md\n  agent-system/extensions/web/agents/web-implementation-agent.md\nCONFIRMED FAIL, report skeleton missing Context and Scope:\n  agent-system/extensions/web/agents/web-research-agent.md\nDOMAIN-SHAPED, larger pre-existing cluster (ten founder, three present, two epidemiology agents): skeletons use domain-customised headings such as Summary in place of Executive Summary, yet still write into specs report directories subject to the generic check.\nNO SKELETON AT ALL: seven agents across typst, z3, books, latex, python, rust and cslib carry neither an embedded report skeleton nor a pointer to the canonical contract.\n\nThe authoritative enumeration is specs/495_formal_research_agents_report_section_conformance/fixtures/sweep-baseline.txt, produced and re-run by the formal-agent conformance work. It is explicitly authoritative over that work's own research report, which undercounted the founder-extension list (the sweep found ten founder agents failing; the report described eight while listing nine).\n\nThe canonical required-heading contract now lives once in report-format.md and summary-format.md, with general-research-agent.md and the four formal agents pointing at it rather than carrying their own copies. That pointer-not-copy pattern is the template to follow here; do not reintroduce per-agent verbatim copies.\n\nDecide per cluster rather than uniformly: the four confirmed FAILs are straightforward remediation, while the domain-shaped cluster needs a ruling on whether a domain-customised skeleton should conform to the generic contract or whether the validator should recognise a declared domain shape. Resolve that ruling before editing fifteen files.\n\nCHANNEL: /orchestrate conclusion channel (c), follow-up task, session sess_1793993117_98582a.\nCITATIONS: {task 495, iss_1793997449338_BjRvG0} class artifact-format-gap, and {task 495, iss_1794018627494_M2yr6l} class measurement discrepancy.\n\nBACKLOG RECONCILIATION: the audit returned one real mechanical hit, subset-of-open against reword_dead_lifecycle_command_prose_per_class, which shares the three implementation-agent paths above. That record rewords dead lifecycle-command prose per class and site; this one fixes report and summary heading skeletons. The shared paths are a coarse footprint match, not intent overlap, so no dependency edge is asserted here. If the two are ever dispatched concurrently, batch admission's own file_scope overlap check will serialize them. Every other duplicate-of-open verdict carries shared_paths null and mechanical_class none, i.e. semantic threshold noise.",
       "effort": "medium",
@@ -6339,8 +6339,14 @@
         "agent-system/extensions/web/agents/web-research-agent.md"
       ],
       "created": "2026-11-07T04:08:30Z",
-      "last_updated": "2026-11-30T20:29:42Z",
-      "artifacts": [],
+      "last_updated": "2026-11-30T21:18:04Z",
+      "artifacts": [
+        {
+          "path": "specs/522_report_summary_skeleton_conformance_across_extensions/reports/01_report-summary-skeleton-conformance.md",
+          "type": "report",
+          "summary": "Re-verifies the sweep-baseline citation (located under specs/archive/, unchanged after a fresh re-run), scopes the precise one-line/three-heading fixes for the four CONFIRMED-FAIL agents, documents the proven additive pointer-not-copy precedent, rules against adding a validator domain-shape feature, and corrects the dispatch's undercount of the skeleton-less cluster (46 agents/14 extensions, not 7)."
+        }
+      ],
       "audit_verdict": {
         "proposal": {
           "id": "report_summary_skeleton_conformance_across_extensions",
@@ -6428,7 +6434,8 @@
         "degradations_count": 41
       },
       "title": "Fix report/summary heading-skeleton conformance across agents",
-      "session_id": "sess_1796070545_69311b_522"
+      "session_id": "sess_1796070545_69311b",
+      "next_artifact_number": 2
     },
     {
       "project_number": 523,
