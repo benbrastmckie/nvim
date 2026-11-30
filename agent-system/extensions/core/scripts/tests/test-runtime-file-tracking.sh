@@ -186,10 +186,29 @@ done
 if [[ "$all_equal" == "true" ]]; then
   common_test_pass "Case 5: all six parallel arrays have $id_count entries (1:1 by construction)"
 fi
-if [[ "$id_count" -eq 29 ]]; then
-  common_test_pass "Case 5: lib carries exactly 29 class members (11 pre-existing + .dispatch/ + 4 gaps + tmp + deploy-ledger + orchestration + decisions-lock + issues-lock + metrics-lock + runs-lock + observations-lock + central-errors-lock + gate-cache + gate-lock + untracked-backup + plan-revised)"
+if [[ "$id_count" -eq 32 ]]; then
+  common_test_pass "Case 5: lib carries exactly 32 class members (11 pre-existing + .dispatch/ + 4 gaps + tmp + deploy-ledger + orchestration + decisions-lock + issues-lock + metrics-lock + runs-lock + observations-lock + central-errors-lock + gate-cache + gate-lock + untracked-backup + plan-revised + progress + blocker-research + spawn-return)"
 else
-  common_test_fail "Case 5: expected 29 class members, found $id_count"
+  common_test_fail "Case 5: expected 32 class members, found $id_count"
+fi
+
+# =====================================================================
+# Case 8 (probe-vs-regex invariant): every member's RUNTIME_FILE_PROBES entry must match its own
+# RUNTIME_FILE_B_REGEX entry under `grep -E` -- an enumerated member whose probe does not match
+# its own regex is unpoliced by Check B even though it is "in" the class. This is the guard that
+# would have caught the gate-cache/gate-lock defect (both carried a doubled-backslash regex that
+# could never match a real path) before this task repaired it; it must report zero failures now.
+# =====================================================================
+common_test_info "Case 8: every RUNTIME_FILE_PROBES entry matches its own RUNTIME_FILE_B_REGEX entry"
+probe_regex_fail=0
+for idx in "${!RUNTIME_FILE_IDS[@]}"; do
+  if ! grep -Eq "${RUNTIME_FILE_B_REGEX[$idx]}" <<< "${RUNTIME_FILE_PROBES[$idx]}"; then
+    probe_regex_fail=$((probe_regex_fail + 1))
+    common_test_fail "Case 8: member '${RUNTIME_FILE_IDS[$idx]}' (idx $idx) probe '${RUNTIME_FILE_PROBES[$idx]}' does NOT match its own regex '${RUNTIME_FILE_B_REGEX[$idx]}'"
+  fi
+done
+if [[ "$probe_regex_fail" -eq 0 ]]; then
+  common_test_pass "Case 8: all $id_count members' probes match their own Check B regex"
 fi
 
 # =====================================================================

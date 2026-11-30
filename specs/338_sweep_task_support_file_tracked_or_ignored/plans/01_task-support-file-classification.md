@@ -1,7 +1,7 @@
 # Implementation Plan: Task #338
 
 - **Task**: 338 - Sweep every task-support file a producer writes under specs/ and classify each as tracked or ignored
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.5 hours
 - **Dependencies**: None blocking. One already-completed sibling task (the `.plan-revised.json` 29th-member addition) is the structural precedent this plan mirrors; both files it touched were re-read fresh at plan time, per the dispatch's DEPENDENCY NOTE.
 - **Research Inputs**: specs/338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md
@@ -191,7 +191,7 @@ untrack mechanism were both re-read fresh at plan time, and this repo is confirm
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Add the three class members, repair the two unpoliceable regexes, re-sync every pinned surface [NOT STARTED]
+### Phase 1: Add the three class members, repair the two unpoliceable regexes, re-sync every pinned surface [COMPLETED]
 
 **Goal**: Make `scripts/lib/runtime-file-patterns.sh` carry 32 internally-consistent class
 members, repair the two members Check B can never match, and bring every surface mechanically
@@ -200,42 +200,42 @@ state where the doc-sync pin or the parallel-array invariant is broken.
 
 **Tasks**:
 
-- [ ] Re-read `scripts/lib/runtime-file-patterns.sh` immediately before editing (a sibling task
+- [x] Re-read `scripts/lib/runtime-file-patterns.sh` immediately before editing (a sibling task
       touched this file this cycle; 475 and 410 are concurrent with declared scope elsewhere in
-      `core/scripts/`).
-- [ ] Append the 30th member `progress` to all six parallel arrays, in lockstep:
+      `core/scripts/`). *(completed)*
+- [x] Append the 30th member `progress` to all six parallel arrays, in lockstep:
       id `progress`; pattern `**/progress/`; probe
       `specs/000_probe/progress/phase-1-progress.json`; Check B regex `/progress/[^/]+\.json$`;
-      `IS_DIR` `1`; `DIR_BASENAME` `progress`.
-- [ ] Append the 31st member `blocker-research`: id `blocker-research`; pattern
+      `IS_DIR` `1`; `DIR_BASENAME` `progress`. *(completed)*
+- [x] Append the 31st member `blocker-research`: id `blocker-research`; pattern
       `**/.blocker-research.json`; probe `specs/000_probe/.blocker-research.json`; regex
-      `\.blocker-research\.json$`; `IS_DIR` `0`; `DIR_BASENAME` `""`.
-- [ ] Append the 32nd member `spawn-return`: id `spawn-return`; pattern
+      `\.blocker-research\.json$`; `IS_DIR` `0`; `DIR_BASENAME` `""`. *(completed)*
+- [x] Append the 32nd member `spawn-return`: id `spawn-return`; pattern
       `**/.spawn-return.json`; probe `specs/000_probe/.spawn-return.json`; regex
-      `\.spawn-return\.json$`; `IS_DIR` `0`; `DIR_BASENAME` `""`.
-- [ ] Repair the two unpoliceable Check B regexes in place: index 25 `/\\.gate-cache/` ->
+      `\.spawn-return\.json$`; `IS_DIR` `0`; `DIR_BASENAME` `""`. *(completed)*
+- [x] Repair the two unpoliceable Check B regexes in place: index 25 `/\\.gate-cache/` ->
       `/\.gate-cache/` and index 26 `/\\.gate-lock/` -> `/\.gate-lock/`. Leave the patterns,
       probes, `IS_DIR`, and `DIR_BASENAME` entries for those two members untouched — only the
-      regexes are wrong.
-- [ ] Write a block comment for each of the three new members, in the style the existing members
+      regexes are wrong. *(completed: verified via probe-vs-regex invariant, 0 failures across all 32 members)*
+- [x] Write a block comment for each of the three new members, in the style the existing members
       use, naming writer, reader, cleanup site, and the freshness-gate reasoning. For `progress`,
       state plainly that it is the one member whose current behaviour (thousands of tracked
-      files) and correct class disagree, and point at the Class Table ruling Phase 2 adds.
-- [ ] Update every hardcoded member count in the lib: the header's "(29 total)" (line ~11), the
+      files) and correct class disagree, and point at the Class Table ruling Phase 2 adds. *(completed)*
+- [x] Update every hardcoded member count in the lib: the header's "(29 total)" (line ~11), the
       membership banner's already-stale "(28 members)" (line ~31),
       `runtime_specs_ignore_block()`'s "the same 29-member class" (line ~340), and
       `specs_tree_ignore_block()`'s "not the 29-member ephemeral class" (line ~378). All become
-      32.
-- [ ] Regenerate the "Consumer Repo Setup" fenced gitignore block in
+      32. *(completed)*
+- [x] Regenerate the "Consumer Repo Setup" fenced gitignore block in
       `context/standards/orchestrator-runtime-files.md` from the source-store
       `runtime_ignore_block()` output — never by hand-adding three lines. Update the two prose
-      count mentions in that file ("the 29-member ephemeral class", lines ~605 and ~655) to 32.
-- [ ] Update `scripts/tests/test-runtime-file-tracking.sh` Case 5: the `-eq 29` literal becomes
-      `-eq 32`, and the explanatory PASS/FAIL strings name the three new members.
-- [ ] Add a new case to `scripts/tests/test-runtime-file-tracking.sh` asserting, for every index
+      count mentions in that file ("the 29-member ephemeral class", lines ~605 and ~655) to 32. *(completed: diff against runtime_ignore_block() output is empty)*
+- [x] Update `scripts/tests/test-runtime-file-tracking.sh` Case 5: the `-eq 29` literal becomes
+      `-eq 32`, and the explanatory PASS/FAIL strings name the three new members. *(completed)*
+- [x] Add a new case to `scripts/tests/test-runtime-file-tracking.sh` asserting, for every index
       `i`, that `RUNTIME_FILE_PROBES[i]` matches `RUNTIME_FILE_B_REGEX[i]` under `grep -E`. This
       is the guard that would have caught the `gate-cache`/`gate-lock` defect; it must fail on
-      exactly two members before the repair above and zero after.
+      exactly two members before the repair above and zero after. *(completed: Case 8, added after Case 5)*
 
 **Timing**: 1.5 hours
 

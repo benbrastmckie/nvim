@@ -8,7 +8,7 @@
 # exclusion list: it is a deliberately-tracked directory, never gitignored, and is NOT emitted
 # by runtime_specs_ignore_block() below -- no pattern in that function's output matches it today.
 #
-# Exports one canonical record per class member (29 total) consumed by BOTH mechanical
+# Exports one canonical record per class member (32 total) consumed by BOTH mechanical
 # consumers: the repo-wide lint (scripts/check-runtime-file-tracking.sh, Checks A and B) and the
 # two deploy-harness test fixtures that seed a scratch repo's .gitignore
 # (scripts/tests/test-deploy-orphans.sh, scripts/tests/test-deploy-propagation.sh). Neither
@@ -28,7 +28,7 @@
 # RUNTIME_FILE_IDS -- index i's id, pattern, probe, regex, and dir flag/basename all describe the
 # SAME class member) or call the three accessor functions below.
 
-# ─── Canonical class membership (28 members) ───────────────────────────────────────────────────
+# ─── Canonical class membership (32 members) ───────────────────────────────────────────────────
 # One entry per array, per member, in the exact order the "Consumer Repo Setup" gitignore block
 # emits them: the 11 members already covered before this lib existed, then `.dispatch/` (already
 # gitignored and already probed by the pre-existing Check A, but missing from the pre-existing
@@ -150,6 +150,34 @@
 # reader, and no dedicated cleanup site. It joins this class through the same mechanism every
 # other member here does, found and closed by the working-tree-residue-disposition record (see
 # context/standards/working-tree-residue-disposition.md).
+#
+# `progress` (30th member) is the per-task crash-recovery scratch directory,
+# `specs/{NNN}_{slug}/progress/phase-{P}-progress.json`, written by every implementation-capable
+# agent across every extension at phase start and updated per objective. Its one documented read
+# site (`agents/general-implementation-agent.md`: "The progress file is the primary resume
+# point") applies NO freshness check before trusting it, which is precisely the standard's own
+# ephemeral test -- and `context/formats/issue-log.md` already states, independently, that a
+# progress file "is itself overwritten across continuations" and routes anything worth keeping
+# through `issue-record.sh` instead. This is the ONE member in this file whose CURRENT behaviour
+# (thousands of already-tracked instances) and its CORRECT class disagree at scale: see
+# context/standards/orchestrator-runtime-files.md's Class Table for the full ruling on what
+# happens to the already-tracked history (left in git history; only the index entries are
+# removed, via the existing generic `init-specs.sh` Step 6 mechanism -- no migration code).
+# `IS_DIR=1`, directory-class, matching `.dispatch/`'s shape exactly.
+#
+# `blocker-research` (31st member) is `orchestrate-build-aux-dispatch.sh`'s blocker-research
+# aux-dispatch output, `specs/{NNN}_{slug}/.blocker-research.json`, written unconditionally by
+# that aux-dispatch arm every time it runs, read exactly once by the following cycle's
+# `orchestrate-cycle-plan.sh` (which inlines `summary`/`root_cause`/`solution_path` into the next
+# plan-revision hop), and then `rm -f` in that same consuming pass. Structurally identical to
+# `drift-inspection` above: same aux-dispatch chain, consumed once then deleted, no freshness
+# gate anywhere in it. `IS_DIR=0`, file-class.
+#
+# `spawn-return` (32nd member) is `spawn-agent`'s own return artifact,
+# `specs/{NNN}_{slug}/.spawn-return.json`, read once by `skill-spawn`'s postflight to create the
+# tasks it describes, then `rm -f` by that same skill. Added as a defense against the error path
+# where that `rm -f` is skipped, not because an instance is tracked today (zero are at the time
+# this member was added). `IS_DIR=0`, file-class, core-owned.
 
 declare -a RUNTIME_FILE_IDS=(
   "lock"
@@ -181,6 +209,9 @@ declare -a RUNTIME_FILE_IDS=(
   "gate-lock"
   "untracked-backup"
   "plan-revised"
+  "progress"
+  "blocker-research"
+  "spawn-return"
 )
 
 # Exact gitignore pattern line for each member, as emitted by runtime_ignore_block().
@@ -214,6 +245,9 @@ declare -a RUNTIME_FILE_PATTERNS=(
   "**/.gate-lock/"
   "**/untracked-backup-*/"
   "**/.plan-revised.json"
+  "**/progress/"
+  "**/.blocker-research.json"
+  "**/.spawn-return.json"
 )
 
 # Check A representative probe path: a concrete file this pattern must `git check-ignore -q`.
@@ -251,6 +285,9 @@ declare -a RUNTIME_FILE_PROBES=(
   "specs/.gate-lock/owner"
   "specs/000_probe/untracked-backup-0/marker.txt"
   "specs/000_probe/.plan-revised.json"
+  "specs/000_probe/progress/phase-1-progress.json"
+  "specs/000_probe/.blocker-research.json"
+  "specs/000_probe/.spawn-return.json"
 )
 
 # Check B tracked-file regex: `grep -E` pattern matched against `git ls-files` output. Any hit
@@ -282,10 +319,13 @@ declare -a RUNTIME_FILE_B_REGEX=(
   '/\.orchestration/'
   '\.runs\.lock$'
   '\.observations\.lock$'
-  '/\\.gate-cache/'
-  '/\\.gate-lock/'
+  '/\.gate-cache/'
+  '/\.gate-lock/'
   '/untracked-backup-[^/]+/'
   '\.plan-revised\.json$'
+  '/progress/[^/]+\.json$'
+  '\.blocker-research\.json$'
+  '\.spawn-return\.json$'
 )
 
 # Directory-class flag ("1" or "0"): governs which `git rm` remediation form Check B prints for
@@ -297,10 +337,10 @@ declare -a RUNTIME_FILE_B_REGEX=(
 # suffix that cannot be a fixed literal -- see that function's own header for how it resolves a
 # glob-style basename against the hit's actual path segments.
 declare -a RUNTIME_FILE_IS_DIR=(
-  "1" "0" "0" "0" "0" "0" "0" "0" "0" "1" "0" "1" "1" "1" "1" "0" "0" "0" "0" "0" "1" "0" "1" "0" "0" "1" "1" "1" "0"
+  "1" "0" "0" "0" "0" "0" "0" "0" "0" "1" "0" "1" "1" "1" "1" "0" "0" "0" "0" "0" "1" "0" "1" "0" "0" "1" "1" "1" "0" "1" "0" "0"
 )
 declare -a RUNTIME_FILE_DIR_BASENAME=(
-  ".lock" "" "" "" "" "" "" "" "" ".sessions" "" ".dispatch" ".deploy-lock" ".scope-lock" ".commit-lock" "" "" "" "" "" "tmp" "" ".orchestration" "" "" ".gate-cache" ".gate-lock" "untracked-backup-*" ""
+  ".lock" "" "" "" "" "" "" "" "" ".sessions" "" ".dispatch" ".deploy-lock" ".scope-lock" ".commit-lock" "" "" "" "" "" "tmp" "" ".orchestration" "" "" ".gate-cache" ".gate-lock" "untracked-backup-*" "" "progress" "" ""
 )
 
 # ─── Accessors ──────────────────────────────────────────────────────────────────────────────────
@@ -337,7 +377,7 @@ HEADER_EOF
 }
 
 # runtime_specs_ignore_block
-# Emits the same 29-member class as runtime_ignore_block() above, but with every pattern
+# Emits the same 32-member class as runtime_ignore_block() above, but with every pattern
 # rewritten relative to `specs/` instead of the repo root, for a `specs/.gitignore` file (whose
 # patterns are matched relative to the directory the .gitignore file lives in, not the repo
 # root). MECHANICALLY DERIVED from RUNTIME_FILE_PATTERNS -- never a second hand-written literal
@@ -375,7 +415,7 @@ HEADER_EOF
 # Emits the fenced gitignore body for the repo-root-level managed block that
 # scripts/init-specs.sh writes when, and only when, nothing is tracked under `specs/` yet
 # (`git ls-files -- specs/` is empty). Unlike runtime_ignore_block() and
-# runtime_specs_ignore_block() above, this is not the 29-member ephemeral class: it is exactly
+# runtime_specs_ignore_block() above, this is not the 32-member ephemeral class: it is exactly
 # one pattern line, `/specs/`, that ignores the whole tree.
 #
 # WHY THE REPO ROOT: a `.gitignore` rule confined to `specs/.gitignore` cannot make
