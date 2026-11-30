@@ -13,8 +13,8 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,437,439,453,457,462,474,475,480,498,502,506,508,509,511,513,516,521,525,529,530,539,542,545,550,556,559,563,566,575,579,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,454,472,481,523,533,540,544,546,552,583,588,594,605,674,719,728,731 | 383,390,399,410,439,453,506,509,511,530,539,542,556,563,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,437,439,453,457,462,474,475,480,498,502,506,508,509,511,513,516,521,525,529,530,539,542,545,550,556,559,566,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,454,472,481,523,533,540,544,546,552,588,594,605,674,719,728,731 | 383,390,399,410,439,453,506,509,511,530,539,542,556,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
 | 3 | 473,501,518,561,576,595,720,729 | 472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
@@ -60,7 +60,6 @@ next_project_number: 747
   └─ 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 457 [PLANNED] — Repo-specific content has leaked into the shared agent-system...
 498 [HOLD] — Replace the email preference harvest tally substrate
-563 [IMPLEMENTING] — Make the extension repo registry usable for deploy...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -71,13 +70,13 @@ next_project_number: 747
 
 ### Neovim
 
+583 [NOT STARTED] — Add a settings-defaults surface to the agent system loader picker
 663 [NOT STARTED] — Resolve the extension loader's project\_dir to the git...
 718 [NOT STARTED] — Audit the himalaya UI tree and settle the notmuch.nvim...
   └─ 719 [NOT STARTED] — Install notmuch.nvim and build the notmuch data-layer adapter
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
-583 [NOT STARTED] — Add a settings-defaults surface to the agent system loader picker
 
 ### File Scope Lifecycle
 
@@ -3277,12 +3276,13 @@ NON-GOALS. No hand-authored file under any deployed .claude/** tree; no change t
 ---
 
 ### 563. Make the extension repo registry usable for deploy enumeration: rule between refusing test-fixture registration and pruning on read
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: neovim
 - **Topic**: extensions
 - **Dependencies**: None
 - **Research**: [563_extension_repo_registry_deploy_enumeration/reports/01_registry-fixture-pollution-and-prune-trigger.md]
 - **Plan**: [563_extension_repo_registry_deploy_enumeration/plans/01_registry-fixture-refusal-prune-trigger.md]
+- **Summary**: [563_extension_repo_registry_deploy_enumeration/summaries/01_registry-fixture-refusal-cleanup-summary.md]
 
 **Description**: The cross-repo extension registry at ~/.local/share/nvim/neotex-ai/extension-repo-registry.json is unusable as a deploy-enumeration source. Measured 2026-11-08: 313 entries, of which 311 are /tmp paths and only 2 are real repositories (/home/benjamin/Projects/BimodalLogic and /home/benjamin/Projects/Logos/Theory). The /tmp entries are genuine test-fixture residue -- agent scratchpad trees (/tmp/claude-1000/.../scratchpad/wt435-pre, .../opencode-test/e2e_project) and `mktemp -d` deploy fixtures (/tmp/tmp.00uM2fRkwI/deployed, /tmp/tmp.0k6Zm9RlyP/fixture) -- written by test runs that loaded an extension into a temporary project directory. For comparison, a bounded filesystem scan (`find $HOME -maxdepth 5 -name .claude-extensions.json`) finds 16 repositories carrying a deploy manifest.
 

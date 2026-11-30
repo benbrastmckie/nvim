@@ -20,7 +20,11 @@
     "agent_type": "neovim-implementation-agent",
     "duration_seconds": 1200,
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "neovim-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 3
   },

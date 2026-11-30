@@ -1,7 +1,7 @@
 # Implementation Plan: Extension Repo Registry — Fixture Refusal and Prune Trigger
 
 - **Task**: 563 - Extension repo registry deploy-enumeration unusability
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/563_extension_repo_registry_deploy_enumeration/reports/01_registry-fixture-pollution-and-prune-trigger.md
