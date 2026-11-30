@@ -1,44 +1,22 @@
 {
-  "status": "researched",
-  "summary": "The audit-evidence gate's --argjson/--slurpfile defect this task was filed against is already fixed at HEAD (commit 614922216, 2026-11-09, five days after this task's description was recorded). Verified by reading state-write.sh directly and by an empirical isolated-temp-root run with an 833KB --audit-verdict file (both --dry-run and a real write succeed). A sweep found no other internal --argjson call site with the same bug class. The only remaining open item is a regression-test gap: neither test-state-write-large-payload.sh nor test-state-write-spill-names.sh exercises --audit-verdict at all.",
-  "findings_count": 4,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/475_audit_evidence_gate_internal_argjson_spill_bypass/reports/01_argjson-spill-already-fixed.md",
-      "summary": "Documents that the audit-evidence gate's --argjson spill bug is already fixed in state-write.sh (commit 614922216); recommends narrowing the plan/implement phase to a single new regression-test case in test-state-write-large-payload.sh, with no further source-store code change."
+      "type": "plan",
+      "path": "specs/475_audit_evidence_gate_internal_argjson_spill_bypass/plans/01_audit-verdict-regression-test.md",
+      "summary": "Two-phase test-only plan: add one over-ceiling --audit-verdict regression case to test-state-write-large-payload.sh, then redeploy. No state-write.sh change -- the task's premise is stale and the gate already binds the verdict via --slurpfile."
     }
   ],
-  "dispatch_seq": 18,
-  "claim_invalidations": [
-    {
-      "declaration_names": ["task-475-description"],
-      "kind": "superseded",
-      "claim": "The audit-evidence gate's internal jq invocations (dry-run and live-write branches) pass the whole --audit-verdict content as a single --argjson value ($AUDIT_VERDICT_JSON), causing 'Argument list too long' on large verdict files.",
-      "evidence_path": "specs/475_audit_evidence_gate_internal_argjson_spill_bypass/reports/01_argjson-spill-already-fixed.md"
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "A task description's claims about live code state can be superseded by an unrelated commit landed between task filing and dispatch. For task 475, commit 614922216 ('orchestrate conclusion: channel (a) direct fixes', 2026-11-09) fixed the exact defect task 475 (described 2026-11-04) was filed against, in state-write.sh's audit-evidence gate: both the dry-run and live-write call sites now bind --audit-verdict content via jq --slurpfile against a private mktemp file (AUDIT_VERDICT_NORMALIZED_FILE), never --argjson against a bash variable. Always re-verify a dispatch's 'verified by reading the source store' claim against current HEAD before planning a fix, especially when the task's own 'Recorded Starting Position' flags an age gap.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/475_audit_evidence_gate_internal_argjson_spill_bypass/reports/01_argjson-spill-already-fixed.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["state-write.sh", "audit-evidence-gate", "stale-task-premise", "argjson-spill", "slurpfile"]
-    },
-    {
-      "content": "test-state-write-large-payload.sh and test-state-write-spill-names.sh (agent-system/extensions/core/scripts/) establish a reusable isolated-temp-root pattern for testing state-write.sh: build a throwaway $TMPROOT, copy state-write.sh plus its runtime deps (task-lock.sh, generate-todo.sh, deploy-root-guard.sh, lib/common.sh, lib/task-lookup-lib.sh, lib/project-number-inuse.sh) byte-for-byte, run the unmodified script against a disposable specs/state.json, assert via jq/diff and pass()/fail() counters. gen_payload() in the large-payload suite synthesizes an oversized JSON array of a target byte length via python3, measuring actual serialized length rather than guessing element counts. As of this check, neither suite has any case for --audit-verdict/the audit-evidence gate.",
-      "category": "PATTERN",
-      "source_artifact": "specs/475_audit_evidence_gate_internal_argjson_spill_bypass/reports/01_argjson-spill-already-fixed.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["test-state-write", "isolated-temp-root", "gen_payload", "regression-test-pattern", "state-write.sh"]
-    }
-  ],
+  "phase_count": 2,
+  "estimated_hours": 1.5,
+  "dependency_waves": 2,
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1796070545_69311b_475",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
   },
-  "next_steps": "Run /orchestrate 475 to create implementation plan"
+  "next_steps": "Run /orchestrate 475 to execute the plan",
+  "dispatch_seq": 25
 }

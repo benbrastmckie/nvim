@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Created a two-phase, test-only implementation plan at plans/01_audit-verdict-regression-test.md. Independently re-verified the dispatch's core premise against live state and found it stale: all three audit-evidence-gate jq call sites in state-write.sh already bind the normalized verdict via --slurpfile AUDIT_VERDICT_NORMALIZED_FILE, so no source fix remains. The genuinely open item is the regression-test gap (zero audit-verdict coverage in either spill suite), which Phase 1 closes with one over-ceiling case and Phase 2 redeploys. Recorded one minor stale-premise issue entry for this phase.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/475_audit_evidence_gate_internal_argjson_spill_bypass/plans/01_audit-verdict-regression-test.md",
+      "summary": "Two-phase test-only plan: one over-ceiling --audit-verdict regression case in test-state-write-large-payload.sh, then a redeploy."
+    }
+  ],
+  "dispatch_seq": 25
+}

@@ -32,7 +32,7 @@ next_project_number: 747
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
   └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
-475 [PLANNING] — Close the audit-evidence gate internal --argjson hole: a...
+475 [PLANNED] — Close the audit-evidence gate internal --argjson hole: a...
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
@@ -6806,11 +6806,12 @@ Note the natural adjacency to /todo: archival is the moment the loss becomes rea
 ---
 
 ### 475. Close the audit-evidence gate internal --argjson hole: a large verdict dies with Argument list too long
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: general
 - **Topic**: core-agent-system
 - **Dependencies**: Task 435
 - **Research**: [475_audit_evidence_gate_internal_argjson_spill_bypass/reports/01_argjson-spill-already-fixed.md]
+- **Plan**: [475_audit_evidence_gate_internal_argjson_spill_bypass/plans/01_audit-verdict-regression-test.md]
 
 **Description**: The audit-evidence gate's own internal jq invocations pass the whole audit verdict as a single --argjson argument, bypassing the transparent spill the same script implements for caller-supplied values. A large verdict therefore kills the write with "Argument list too long", and no task can be created.
 
