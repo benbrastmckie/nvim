@@ -304,30 +304,34 @@ hits at plan time are the index entry, `verify-deploy.sh`'s gate 9 comment, and 
 
 ---
 
-### Phase 3: Pointer Hooks in Each Enforcing Lint's Header [NOT STARTED]
+### Phase 3: Pointer Hooks in Each Enforcing Lint's Header [COMPLETED]
 
 **Goal**: Add one terse comment line to each enforcing lint's header pointing at the record, so
 anyone reading the gate before touching a fragment sees the constraint without searching the
 index.
 
 **Tasks**:
-- [ ] Re-derive the current enforcer set rather than trusting this plan's list: scan
+- [x] Re-derive the current enforcer set rather than trusting this plan's list: scan
       `agent-system/extensions/core/scripts/lint/` for scripts that read expected text out of a
       markdown file at runtime or assert a literal markdown heading. If the scan finds an
       enforcer beyond the two named here, add a pointer to it as well and note the finding in
-      the issue log; if it finds fewer, resolve the discrepancy before editing.
-- [ ] Re-read each target lint immediately before editing (a sibling record is editing other
-      files in `scripts/lint/` this cycle).
-- [ ] In `lint-agent-contracts.sh`, add one comment line in the existing header block, adjacent
+      the issue log; if it finds fewer, resolve the discrepancy before editing. *(completed: scan
+      confirmed exactly the two named enforcers; one candidate, lint-extension-readme-table.sh's
+      single-file heading check, considered and excluded as a different, non-duplication class;
+      recorded as a win in the issue log)*
+- [x] Re-read each target lint immediately before editing (a sibling record is editing other
+      files in `scripts/lint/` this cycle). *(completed)*
+- [x] In `lint-agent-contracts.sh`, add one comment line in the existing header block, adjacent
       to the Check C/F/G text that already explains the read-from-fragment mechanism, naming
       `context/standards/anchor-pointer-convention.md` and its exclusion-class section as the
-      record that governs collapsing or templating any fragment this script reads.
-- [ ] In `lint-postflight-boundary.sh`, add one comment line adjacent to
+      record that governs collapsing or templating any fragment this script reads. *(completed)*
+- [x] In `lint-postflight-boundary.sh`, add one comment line adjacent to
       `has_postflight_boundary_section()`'s existing rationale comment, naming the same record
-      and section.
-- [ ] Confirm neither edit touches a non-comment line: both files are shell scripts, and the
-      added lines must begin with `#` and sit inside an existing comment block.
-- [ ] Confirm by inspection that neither script has a `usage()` that extracts its header via
+      and section. *(completed)*
+- [x] Confirm neither edit touches a non-comment line: both files are shell scripts, and the
+      added lines must begin with `#` and sit inside an existing comment block. *(completed:
+      git diff confirms both added hunks are `#`-prefixed comment lines only)*
+- [x] Confirm by inspection that neither script has a `usage()` that extracts its header via
       `sed` (verified absent at plan time), so the added comments cannot reach stdout.
 
 **Timing**: 0.5 hours

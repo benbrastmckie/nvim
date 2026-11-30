@@ -12,7 +12,10 @@
 #   C. No-task-references MUST-NOT bullet presence, for the curated in-scope agent set defined by
 #      the classification rule in context/contracts/no-task-references-bullet.md. The expected
 #      bullet text is read from that fragment file at runtime, never hardcoded here, so the
-#      fragment stays load-bearing rather than decorative.
+#      fragment stays load-bearing rather than decorative. Collapsing, renaming, or templating
+#      any fragment this script reads is governed by
+#      context/standards/anchor-pointer-convention.md's exclusion-class section -- read it
+#      before touching a fragment this script enforces.
 #   F. Return-meta `artifacts` template presence: every dispatchable agent that writes
 #      `.return-meta.json` must carry an object-shaped `artifacts` array (keys `type`, `path`,
 #      `summary`) somewhere in its file -- a bare-string array or a missing template both FAIL.

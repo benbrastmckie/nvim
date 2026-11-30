@@ -77,6 +77,9 @@ does_skill_delegate() {
 # heading. A skill may carry an unrelated MUST NOT section (e.g. skill-orchestrate's
 # "## MUST NOT (Context Flatness Constraint)") without carrying the postflight-boundary one;
 # treating any-heading as sufficient would silently pass a skill that lacks the actual contract.
+# Renaming, merging, or templating this literal heading across skill files is governed by
+# context/standards/anchor-pointer-convention.md's exclusion-class section -- read it before
+# touching a heading this script asserts.
 has_postflight_boundary_section() {
     local file="$1"
     grep -qE '^## MUST NOT \(Postflight Boundary\)' "$file" 2>/dev/null
