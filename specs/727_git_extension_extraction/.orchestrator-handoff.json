@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 7,
+  "dispatch_seq": 2,
+  "summary": "Wrote a seven-phase plan extracting 11 git surfaces into a new agent-system/extensions/git/ extension while keeping every default-deny enforcement surface in core. Plan-time checks against live code refuted one research verdict (scripts/git-push-granted.sh stays in core, because core's own test-guard-git-push.sh hard-paths it and guard-git-push.sh names it as the remedy in its refusal message) and found a second core surface carrying the please-grant.sh registration (root-files/settings.json) that the research pass missed. The plan settles all five design questions the dispatch posed plus the unload test as its final phase, and records a measured verify-deploy baseline of 3 findings at the starting commit with gate 31 explicitly unmeasured.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/727_git_extension_extraction/plans/01_git-extension-extraction.md",
+      "summary": "Seven-phase plan: relocate and rewire declarations, repair moved suites' bootstrap, guard core's residual reference, settle rule disposition, load and redeploy, loaded-state acceptance, unloaded-state acceptance."
+    }
+  ]
+}

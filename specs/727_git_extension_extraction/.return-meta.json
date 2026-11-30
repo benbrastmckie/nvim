@@ -1,36 +1,30 @@
 {
-  "status": "researched",
-  "summary": "Determined the git-extension-extraction boundary: hooks/guard-git-push.sh and scripts/lib/push-grant-lib.sh must stay in core (the dispatch's own candidate list was unsafe -- guard-git-push.sh fails open on a missing lib), while commands/{slice,please,tag}.md, hooks/please-grant.sh, scripts/{slice-series,slice-greenness,git-push-granted}.sh, and skills/skill-tag move. commands/merge.md was already deleted by completed task 704. All five live dependencies (723,724,725,732,733) are completed, so the ordering constraint is satisfied.",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/727_git_extension_extraction/reports/01_git-extension-extraction-boundary.md",
-      "summary": "Per-surface move/stay verdicts for every candidate and strong-stay file, the reference-direction mechanism, the EXTENSION.md CLAUDE.md pattern, rule disposition, deploy-wiring template, and the unload-test consequence for destructive-action grants."
+      "type": "plan",
+      "path": "specs/727_git_extension_extraction/plans/01_git-extension-extraction.md",
+      "summary": "Seven-phase plan extracting 11 git surfaces into a new git extension, keeping every default-deny enforcement surface in core, with loaded-state and unloaded-state acceptance phases."
     }
   ],
   "metadata": {
     "session_id": "sess_1795995941_e34564_727",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 7
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 7,
+    "estimated_hours": 7.5,
+    "dependency_waves": [[1], [2, 3, 4], [5], [6], [7]]
   },
   "memory_candidates": [
     {
-      "content": "When auditing a candidate file for 'can this move to an unloadable extension,' check not just who calls it but HOW the caller degrades when it's absent. hooks/guard-git-push.sh sources scripts/lib/push-grant-lib.sh via '[ -r \"$LIB\" ] || exit 0; source \"$LIB\" || exit 0' -- a missing lib makes the WHOLE hook a no-op that ALLOWS the guarded action through (fail-open), unlike the safer '[ -r path ] && source path' pattern guard-destructive-git.sh uses elsewhere in the same codebase for its own optional grant-consumption step (fail-closed: missing lib just means no exemption, default-refuse still applies). The two patterns look superficially similar but have opposite safety properties on a missing dependency.",
+      "content": "Extension-boundary extraction in this agent system splits on enforcement vs. exception-granting, not on topic: the hook that BLOCKS an action and the lib it sources stay in core and stay unconditionally registered, while only the mint/grant UI moves to the extension. The decisive test is fail-direction on a missing dependency -- guard-git-push.sh's prologue is `[ -r \"$LIB\" ] || exit 0` / `source \"$LIB\" || exit 0`, which fails OPEN, so moving its lib to an extension would silently disable the block on unload. The grant-CONSUME side belongs on the core side too, not the extension side: a consumer reads a grant and never mints one, so with the extension unloaded it is present and refuses -- the safe direction -- and core's own regression suite for the staying guard keeps its consume-side coverage without acquiring a core-to-extension dependency.",
       "category": "PATTERN",
-      "source_artifact": "specs/727_git_extension_extraction/reports/01_git-extension-extraction-boundary.md",
+      "source_artifact": "specs/727_git_extension_extraction/plans/01_git-extension-extraction.md",
       "confidence": 0.85,
-      "suggested_keywords": ["fail-open", "fail-closed", "extension-boundary", "hook-guard", "push-grant"]
-    },
-    {
-      "content": "In this agent-system codebase, the per-extension CLAUDE.md contribution file is named EXTENSION.md at the extension root (used by approvals, sapience, email, nix), registered via manifest.json's merge_targets.claudemd.source key. Core's own merge-sources/claudemd.md and literature's merge-sources/claudemd.md are legacy/special-case exceptions, not the general template -- a new extension should use EXTENSION.md, not copy core's directory structure.",
-      "category": "PATTERN",
-      "source_artifact": "specs/727_git_extension_extraction/reports/01_git-extension-extraction-boundary.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["extension-manifest", "EXTENSION.md", "merge_targets", "claudemd"]
+      "suggested_keywords": ["extension-boundary", "fail-open", "default-deny", "enforcement-vs-exception", "hook-registration", "unload-test"]
     }
   ],
-  "next_steps": "Run /orchestrate 727 to create implementation plan",
-  "dispatch_seq": 1
+  "next_steps": "Run /orchestrate 727 to execute the plan",
+  "dispatch_seq": 2
 }
