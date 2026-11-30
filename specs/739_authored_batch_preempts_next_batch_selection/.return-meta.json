@@ -1,39 +1,22 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796007250_af0432_739",
-  "dispatch_seq": 8,
-  "findings_count": 6,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/739_authored_batch_preempts_next_batch_selection/reports/01_authored-batch-preempts-selection.md",
-      "summary": "Confirms all six measured causes (short-circuit, flags never read, missing roadmap-agent readiness/closure rules, unrepresentable cross-milestone predecessors, unconditional command emission, no width floor) by direct code citation, and answers every DECIDE item with a grounded recommendation: conditional short-circuit gated on a 3-7 width band, a new generated cross-milestone dispatch queue rendered in the roadmap intro, renderer suppression of unrunnable commands paired with a stated reason, two new advisory lint findings, and a transitive dependency-edge exemption fix."
+      "type": "plan",
+      "path": "specs/739_authored_batch_preempts_next_batch_selection/plans/01_authored-batch-preempts-selection.md",
+      "summary": "8-phase, 4-wave plan implementing the settled design for all six measured causes plus the transitive dependency-edge defect."
     }
   ],
-  "memory_candidates": [
-    {
-      "content": "scripts/orchestrate-batch-admit.sh's file_scope_collision dependency-edge exemption (comparison-set exclusion, ~line 1084-1085) checks only DIRECT dependencies[] array membership in either direction, never a transitive closure, despite its own header prose (463-471) reading as if any connected pair is excluded. Two real-repo instances required a human to add a redundant direct edge to clear a collision that was already transitively ordered.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/739_authored_batch_preempts_next_batch_selection/reports/01_authored-batch-preempts-selection.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["orchestrate-batch-admit", "dependencies", "transitive", "file_scope_collision", "edge-exemption"]
-    },
-    {
-      "content": "lint/lint-roadmap-batch-proposals.sh implements exactly three findings (territory under-inclusion, MAX_TASKS overflow, broken path citations) and explicitly rejects a dependent-absent-from-batch check by design. It implements NO readiness, dependency-closure, or cross-milestone check, so its rising finding count (230 -> 487 across repos) tracks only territory under-inclusion, not batch-dispatchability defects.",
-      "category": "PATTERN",
-      "source_artifact": "specs/739_authored_batch_preempts_next_batch_selection/reports/01_authored-batch-preempts-selection.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["lint-roadmap-batch-proposals", "advisory-lint", "roadmap", "batch-validation"]
-    },
-    {
-      "content": "roadmap-agent.md and roadmap-integration.sh already state and implement a permanent 'agent decides, script renders' split (Overview + conclusion-stage.md Step 5's 'has no approver, never scaffolds'). A task asking to settle the authoring/rendering ownership line for roadmap batches should affirm this existing architecture rather than treat it as an open question -- the real gaps are missing acceptance criteria on the authoring side and missing suppression/queue logic on the rendering side.",
-      "category": "PATTERN",
-      "source_artifact": "specs/739_authored_batch_preempts_next_batch_selection/reports/01_authored-batch-preempts-selection.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["roadmap-agent", "ownership", "agent-decides-script-renders", "conclusion-stage"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 739 to create implementation plan"
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 739 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1796007250_af0432_739",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 8,
+    "estimated_hours": 13,
+    "dependency_waves": 4
+  },
+  "dispatch_seq": 10
 }

@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "summary": "Wrote an 8-phase, 4-wave implementation plan for the authored-batch/next-batch-selection defect, implementing every decision the research phase settled. Phases split into three mechanically separable halves (suggester width band + conditional short-circuit + flags read; renderer intro dispatch-order section + unrunnable-command suppression; lint's three new advisory findings on an extracted shared readiness predicate) plus an authoring-guidance phase and a deploy phase, with the transitive dependency-edge closure landing in wave 1 ahead of the width work that will surface more collisions. All nine extracted premise lines re-validated, three plan-time baselines measured against the starting commit, and the defect reproduced live in this repository.",
+  "phases_completed": 0,
+  "phases_total": 8,
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/739_authored_batch_preempts_next_batch_selection/plans/01_authored-batch-preempts-selection.md",
+      "summary": "8 phases across 4 waves, 13 hours, covering all six measured causes plus the separate transitive-edge defect."
+    }
+  ],
+  "dispatch_seq": 10
+}
