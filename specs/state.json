@@ -15067,7 +15067,7 @@
     {
       "project_number": 743,
       "project_name": "four_small_defects_from_a_consumer_repo_batch",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Fix four small defects a consumer-repo batch surfaced: octal sequence parse, a wrong lookup comment, empty completion summaries, and the meta task-type anchor",
       "description": "Four independent, small defects, each with a measured reproduction. (1) validate-artifact.sh (about line 1001) evaluates a zero-padded artifact sequence number in an arithmetic context, where bash reads it as octal: `09: value too great for base`. It is non-fatal today (the script still exits 0) but the check it guards is skipped for sequence numbers 08 and 09; force base 10. (2) scripts/lib/task-lookup-lib.sh's header comment says an active_projects entry wins a duplicate project_number collision against the archive. Measured against jq, the archive entry wins, because from_entries/add lets the later-concatenated group overwrite. Decide which is intended and make the comment and the fold order agree. (3) Every completion in the batch logged 'WARNING: task completed with empty completion_summary (reason=NONE)': typescript-implementation-agent never writes completion_summary, so every completed task carries none. Either require it in the agent contract or have postflight derive it from the handoff summary. (4) scripts/lib/task-type-detect.sh classified two task descriptions about TypeScript code under a consumer repo's own source tree as `meta`, because the prose mentions an extensions/core/scripts path and the word specs; the strong-anchor rule for meta fires on a path mention alone. Narrow the anchor so a description that only cites such a path is not routed to the meta agents.",
@@ -15077,21 +15077,30 @@
         741
       ],
       "file_scope": [
-        "agent-system/extensions/core/scripts/validate-artifact.sh",
+        "agent-system/extensions/core/scripts/lib/project-number-inuse.sh",
         "agent-system/extensions/core/scripts/lib/task-lookup-lib.sh",
         "agent-system/extensions/core/scripts/lib/task-type-detect.sh",
-        "agent-system/extensions/typescript/agents/typescript-implementation-agent.md",
-        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/tests/test-task-type-detect.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-artifact.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+        "agent-system/extensions/core/scripts/validate-artifact.sh",
+        "agent-system/extensions/typescript/agents/typescript-implementation-agent.md"
       ],
       "artifacts": [
         {
           "path": "specs/743_four_small_defects_from_a_consumer_repo_batch/reports/01_four-small-defects-reproduction.md",
           "type": "report",
           "summary": "Live reproduction of all four defects: validate-artifact.sh octal-arithmetic skip, a corrected file attribution for the active-vs-archive collision bug (project-number-inuse.sh, not task-lookup-lib.sh), typescript-implementation-agent's missing completion_summary contract, and task-type-detect.sh's bare 'specs/' strong-anchor false positive -- each with a concrete fix recommendation and baseline test-suite results."
+        },
+        {
+          "path": "specs/743_four_small_defects_from_a_consumer_repo_batch/plans/01_four-small-defect-fixes.md",
+          "type": "plan",
+          "summary": "5-phase plan: four independent single-file defect fixes in Wave 1 plus a regression close, each with its own regression fixture in the suite already covering its file."
         }
       ],
       "created": "2026-11-28T00:09:51Z",
-      "last_updated": "2026-11-30T16:24:14Z",
+      "last_updated": "2026-11-30T16:36:18Z",
       "audit_verdict": {
         "proposal": {
           "id": "four_small_defects_from_a_consumer_repo_batch",
@@ -15329,7 +15338,7 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1796045385_4bb99d_743",
+      "session_id": "sess_1796045385_4bb99d",
       "next_artifact_number": 2
     },
     {

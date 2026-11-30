@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "dispatch_seq": 20,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a 5-phase implementation plan for task 743's four independent defects at specs/743_four_small_defects_from_a_consumer_repo_batch/plans/01_four-small-defect-fixes.md. Phases 1-4 are one disjoint file each (validate-artifact.sh base-10 coercion, project-number-inuse.sh fold-order correction, task-type-detect.sh specs/ demotion, typescript-implementation-agent.md completion_data contract), all in Wave 1; Phase 5 is the regression close. Re-validated every trigger-class claim in the dispatch description against live code at starting commit 1f35d1bbf, correcting two (defect 2's file attribution and defect 1's token kind) and re-measuring all three suite baselines green. The plan validates clean in both default and --strict mode, and harvests exactly seven file_scope paths with no sentinel or refusal.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/743_four_small_defects_from_a_consumer_repo_batch/plans/01_four-small-defect-fixes.md",
+      "summary": "5-phase plan: four independent single-file defect fixes in Wave 1 plus a regression close, each with its own regression fixture in the suite already covering its file."
+    }
+  ]
+}
