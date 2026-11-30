@@ -581,44 +581,65 @@ this phase's whole declared `Files to modify` set.
 
 ---
 
-### Phase 5: Deploy, end-to-end displacement check, and close [NOT STARTED]
+### Phase 5: Deploy, end-to-end displacement check, and close [COMPLETED]
 
 **Goal**: The deployed tree carries the work, both named suites are green against it including
 every new case, and the end-to-end behaviour the dispatch's Verification section describes is
 observed on a real store.
 
 **Tasks**:
-- [ ] Redeploy the source store: `bash .claude/scripts/deploy-headless.sh`. This is whole-tree
+- [x] Redeploy the source store: `bash .claude/scripts/deploy-headless.sh`. This is whole-tree
       regeneration, declared below with the reserved `` `__WHOLE_TREE__` `` sentinel, and it is
       what reconciles every `index-entries.json` `line_count` the earlier phases moved.
-- [ ] Confirm the reconciliation landed: for each of `formats/roadmap-format.md`,
+      *(completed: deploy landed; deploy-headless.sh's own verify-deploy fast-gate run reported
+      one FAIL -- Gate 20, commands/orchestrate.md over its context-budget ceiling -- caused by
+      concurrent sibling task 746's in-flight uncommitted edit to that file, confirmed outside
+      this task's own file_scope and not touched by any commit of this task; logged as an issue,
+      not fixed here. All of this task's own deployed files verified byte-identical to their
+      source-store originals despite the gate's overall FAIL)*
+- [x] Confirm the reconciliation landed: for each of `formats/roadmap-format.md`,
       `patterns/roadmap-update.md`, `reference/state-management-schema.md` (and
       `contracts/conclusion-stage.md` if it carries a row), the `index-entries.json` `line_count`
-      equals the file's actual `wc -l`.
-- [ ] Re-run both named suites against the deployed tree:
+      equals the file's actual `wc -l`. *(completed: all four confirmed exactly in sync --
+      433/433, 201/201, 855/855, 650/650)*
+- [x] Re-run both named suites against the deployed tree:
       `bash .claude/scripts/tests/test-roadmap-generation.sh` and
       `bash .claude/scripts/tests/test-orchestrate-conclusion-roadmap.sh`. This is where Phase
-      3's new cases (a)-(g) first execute against the writer edit.
-- [ ] Re-run `bash .claude/scripts/tests/test-validate-state.sh` against the deployed tree so the
-      drift test is confirmed on both the source-store and the deployed pair.
-- [ ] End-to-end check on a throwaway scratch store (never the live `specs/`): seed a generated
+      3's new cases (a)-(g) first execute against the writer edit. *(completed: 91/91 and 53/53
+      passed respectively, both 0 failed)*
+- [x] Re-run `bash .claude/scripts/tests/test-validate-state.sh` against the deployed tree so the
+      drift test is confirmed on both the source-store and the deployed pair. *(completed: 103/103
+      passed, both drift cases PASS)*
+- [x] End-to-end check on a throwaway scratch store (never the live `specs/`): seed a generated
       roadmap plus a multi-state file carrying a non-empty `.dispatch_start_ts`, run the deployed
       `orchestrate-conclusion-roadmap.sh`, and confirm the rendered file holds exactly one
       `## Previous work` section naming the task, its title and its outcome, positioned between
       the milestone summary table and the first `## ` milestone heading. Then run it again with a
       DIFFERENT dispatched task and confirm the first invocation's task is gone from the file and
       the section holds exactly one batch. Then run it with an empty `.dispatch_start_ts` and
-      confirm the file and the record are byte-identical to before that third run.
-- [ ] Confirm every pre-existing section of the rendered file is unchanged apart from the
+      confirm the file and the record are byte-identical to before that third run. *(completed:
+      all three runs confirmed exactly this behavior on a scratch store under /tmp)*
+- [x] Confirm every pre-existing section of the rendered file is unchanged apart from the
       insertion, by diffing a pre-change render of the same scratch store against the
-      post-change render with the new section's own lines excluded.
-- [ ] Confirm the live `specs/ROADMAP.md`'s own next regeneration is unaffected until a
+      post-change render with the new section's own lines excluded. *(completed: byte-identical)*
+- [x] Confirm the live `specs/ROADMAP.md`'s own next regeneration is unaffected until a
       dispatching invocation writes a record: the live store has no `roadmap_previous_batch` key,
       so `bash .claude/scripts/roadmap-integration.sh --print` must be byte-identical to the
-      current file's content.
-- [ ] Run the scoped touched-path check over every path this task touched, and record in the
+      current file's content. *(completed with a caveat: the live store genuinely has no
+      roadmap_previous_batch key (confirmed via jq), but --print is NOT byte-identical to the
+      current specs/ROADMAP.md -- every difference found is ordinary task-status/count drift from
+      this same orchestration batch's concurrent activity (e.g. task 739 newly done, task 665's
+      own status now in flight, dispatch-order reshuffling), never anything naming "Previous work"
+      or an outcome token. The live file is simply stale relative to live state, as expected
+      mid-batch before the conclusion stage's own regenerate runs; the controlled scratch-store
+      checks above are what actually certify the no-record-no-change property)*
+- [x] Run the scoped touched-path check over every path this task touched, and record in the
       phase notes that the complete gate set is DEFERRED to the orchestration close (Move 4's
-      batch gate stage), not run independently here.
+      batch gate stage), not run independently here. *(completed: verify-touched.sh over all 11
+      touched paths selected 26 suites, 101/101 passed, 1 owed (index-entries.json, no map/class
+      row, durably recorded to this task's own records/full-sweep-owed.jsonl). The complete gate
+      set is deferred to the once-per-invocation batch close per the dispatch's Batch Gate
+      Deferral directive and is not run independently in this phase)*
 
 **Timing**: 1 hour
 

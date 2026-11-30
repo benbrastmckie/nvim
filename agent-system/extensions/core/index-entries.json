@@ -408,7 +408,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Generation contract for specs/ROADMAP.md, rendered in full from state: the three-part section order (intro, milestone sections, rules/conventions/repo context), field bounds, status tokens, the pruning ledger, the sentinel-based overwrite refusal, the milestone migration and its losslessness gate, and the parsing-pattern summary",
-      "line_count": 386,
+      "line_count": 433,
       "keywords": [
         "authored-vs-generated",
         "format",
@@ -1230,7 +1230,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Caller contract for roadmap-integration.sh: the --print/--regenerate mode contracts, --prune as a deprecated --regenerate alias, the five-verdict refusal predicate and preflight obligation, the four live callers, the batch-proposal lint's disposition (reads state; call site), and the stderr marker",
-      "line_count": 196,
+      "line_count": 201,
       "keywords": [
         "caller-contract",
         "patterns",
@@ -1472,7 +1472,7 @@
       "domain": "core",
       "subdomain": "reference",
       "summary": "Schema for state.json and TODO.md",
-      "line_count": 854,
+      "line_count": 855,
       "keywords": [
         "reference",
         "state",
@@ -1603,7 +1603,7 @@
       "domain": "core",
       "subdomain": "schemas",
       "summary": "Draft-07 JSON Schema for specs/state.json, and the single machine-readable anchor for the closed 13-value task-status enum",
-      "line_count": 745,
+      "line_count": 794,
       "keywords": [
         "state",
         "schema",
@@ -2651,7 +2651,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Orchestration conclusion stage (Move 5): derives three gated channels (direct fixes, agent-system changes, follow-up tasks) from aggregated per-task issues.jsonl logs, each firing only on its own explicit approval; the coexistence boundary with the skeleton-plan follow-up mechanism; the executable stage body",
-      "line_count": 585,
+      "line_count": 650,
       "keywords": [
         "conclusion-stage",
         "move-5",
@@ -3566,7 +3566,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Consolidated-output template for /orchestrate batch (multi-task) results, with per-section rendering gates",
-      "line_count": 451,
+      "line_count": 390,
       "keywords": [
         "patterns",
         "orchestrate",
