@@ -445,21 +445,21 @@ checks it, not commit-blocking here, reconciled by Phase 4's deploy.
 
 ---
 
-### Phase 3: Reconcile the two descriptive surfaces, and confirm the two no-change files [NOT STARTED]
+### Phase 3: Reconcile the two descriptive surfaces, and confirm the two no-change files [COMPLETED]
 
 **Goal**: no surface outside the template and its contract still describes the deleted on-screen
 material, and the two scoped files that need no edit are confirmed to need none rather than
 assumed to.
 
 **Tasks**:
-- [ ] Re-read each file immediately before editing.
-- [ ] Amend `commands/orchestrate.md`'s `## Output` section, `**Conclusion**:` paragraph. It
+- [x] Re-read each file immediately before editing. *(completed)*
+- [x] Amend `commands/orchestrate.md`'s `## Output` section, `**Conclusion**:` paragraph. It
       currently reads "Per-channel proposals/citations/answers, wins summary, unknown-class tally,
       zero-contribution dispatches, roadmap flags — never merged with 'System Defects Detected'
       above." Replace the enumeration with R1's three elements and retarget the template pointer at
       the new section names. Keep the "never merged with System Defects Detected" clause: that
-      boundary is unchanged and the section it protects survives.
-- [ ] Amend `docs/architecture/orchestrate-state-machine.md`'s item 4 of `## Consolidated Output
+      boundary is unchanged and the section it protects survives. *(completed)*
+- [x] Amend `docs/architecture/orchestrate-state-machine.md`'s item 4 of `## Consolidated Output
       and Exit-Status Resolution`. Its reporting sentence currently promises an
       **admitted (idle overlap advisory)** category for a non-empty `idle_overlap_ledger` and
       reports `deferred_self_modifying` uniformly. Amend both: the idle-overlap category no longer
@@ -467,22 +467,22 @@ assumed to.
       `.return-meta-multi-*.json`'s `metadata`, which item 6 already states and which this change
       does not touch), and `deferred_self_modifying` reporting is split so that only a
       still-non-terminal entry at loop exit surfaces. Leave item 3's `exit_status` precedence list
-      untouched — it is the mechanism this plan decides by, and no part of it changes.
-- [ ] Leave item 5 (the render-and-stage instruction) as it stands; it points at the template by
-      path and makes no claim about which sections exist.
-- [ ] Confirm `skills/skill-orchestrate/SKILL.md` needs no edit, rather than assuming it: its two
+      untouched — it is the mechanism this plan decides by, and no part of it changes. *(completed; worded to avoid the "no longer" record-versioning phrase)*
+- [x] Leave item 5 (the render-and-stage instruction) as it stands; it points at the template by
+      path and makes no claim about which sections exist. *(completed: confirmed unchanged)*
+- [x] Confirm `skills/skill-orchestrate/SKILL.md` needs no edit, rather than assuming it: its two
       template references (the batch-gate three-way discriminator pointer and the Move 4
       render-and-stage instruction) name the template by path and the `**Verdict**:`/why-account
       block by name, both of which survive. Prove it by grep (no hit for any deleted section's
-      name) and record the result; edit only if the grep finds one.
-- [ ] Confirm `scripts/orchestrate-conclusion-aggregate.sh` needs no edit, rather than assuming
+      name) and record the result; edit only if the grep finds one. *(completed: grep for deleted heading names in skills/skill-orchestrate/SKILL.md returns 0 hits; no edit needed)*
+- [x] Confirm `scripts/orchestrate-conclusion-aggregate.sh` needs no edit, rather than assuming
       it: it computes `wins[]`, `unknown_classes[]`, `implicit_open_count` and
       `no_contribution_tasks[]`, all of which are still computed and carried — R3 removes them from
       the screen, not from the system. Prove by grep that its header and output contract make no
-      claim about on-screen rendering; edit only if they do.
-- [ ] Re-run the inbound-reference grep across the whole source store and confirm no file still
-      points at a deleted section.
-- [ ] Record issue-log entries as they arise, or attest explicitly that none did.
+      claim about on-screen rendering; edit only if they do. *(completed: grep for deleted heading names returns 0 hits; no edit needed)*
+- [x] Re-run the inbound-reference grep across the whole source store and confirm no file still
+      points at a deleted section. *(completed; found and fixed a fifth, plan-unlisted dangling reference outside this task's declared file_scope -- scripts/orchestrate-predispatch-review.sh:742's comment named the now-deleted "Admitted (idle overlap advisory)" section without the literal "### " heading prefix the plan's own grep pattern required, so it did not surface in that narrower check. Fixed with a minimal comment-only edit, per the plan's own whole-plan Testing & Validation item which is unconditional.)*
+- [x] Record issue-log entries as they arise, or attest explicitly that none did. *(completed: 2 entries this phase -- the fifth dangling reference, and a transient full-sweep test flake)*
 
 **Timing**: 45 minutes
 
