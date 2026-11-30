@@ -198,15 +198,15 @@ the sandboxed script, so the dependency-declaration drift the lint guards agains
 
 ---
 
-### Phase 2: Implement Class K and Update the Script's Own Class List [NOT STARTED]
+### Phase 2: Implement Class K and Update the Script's Own Class List [COMPLETED]
 
 **Goal**: Class K computes and prints its finding (or its explicit "0 findings" negative) for every
 candidate, strictly advisory, with the threshold declared once and its rationale stated at the
 declaration site.
 
 **Tasks**:
-- [ ] Re-read the script immediately before editing.
-- [ ] Declare the threshold as a single named constant near Class K's own code —
+- [x] Re-read the script immediately before editing. *(completed)*
+- [x] Declare the threshold as a single named constant near Class K's own code —
       `PHASE_COUNT_ADVISORY_THRESHOLD=10` — with a comment that (a) cites
       `docs/architecture/orchestrate-state-machine.md`'s "MAX_CYCLES Enforcement" section by name
       as the measured rationale rather than restating its figures, (b) states the honest caveat
@@ -214,11 +214,11 @@ declaration site.
       about likely non-completion, never a proof of impossibility), and (c) states the accepted
       mode-unaware residual and why it is accepted (`cycle_budget_advisory`'s `K=1` branch covers
       hard mode's per-phase behavior once a candidate reaches implement-phase cycle planning).
-- [ ] Resolve each candidate's `project_name` in bash. One `jq -r` pass over `$STATE_FILE` plus the
+- [x] Resolve each candidate's `project_name` in bash. One `jq -r` pass over `$STATE_FILE` plus the
       already-computed archived-projects temp file, emitting `number<TAB>project_name` for members
       of `$candidates_json` only (never a global scan), is sufficient; follow the existing
       candidate-scoped convention Classes A/B/F already use.
-- [ ] Add the Class K computation loop, structurally mirroring
+- [x] Add the Class K computation loop, structurally mirroring
       `orchestrate-cycle-plan.sh`'s `cycle_budget_advisory` block: resolve
       `"${PROJECT_ROOT}/$(task_lookup_dir "$t" "$name" "$PROJECT_ROOT")"`; resolve the newest plan
       via `ls -1 "${dir}/plans/"*.md 2>/dev/null | sort -V | tail -1`, skipping silently when the
@@ -228,7 +228,7 @@ declaration site.
       `n=$(grep -cE "$PHASE_HEADING_ERE" "$plan" 2>/dev/null) || n=0`, sanitize a non-numeric result
       with a `case` guard, pass through a degenerate `n -eq 0`, and record a finding when
       `n -gt PHASE_COUNT_ADVISORY_THRESHOLD`.
-- [ ] Emit the Class K section in the script's report, placed after Class J and before Class F to
+- [x] Emit the Class K section in the script's report, placed after Class J and before Class F to
       keep the existing lettering order of the output untouched, or appended after Class G —
       whichever placement the implementer finds leaves the existing section order intact; state the
       choice in the phase's verification notes. The finding line names the task number, the counted
@@ -236,14 +236,25 @@ declaration site.
       Classes C/D/H's established "name the hazard, name the remedy, never write anything" style.
       Print an explicit, precisely-worded "0 findings (...)" line when nothing fires, per every
       other class's convention.
-- [ ] Update the script header: change the "reports TEN classes" wording to ELEVEN and add a
+- [x] Update the script header: change the "reports TEN classes" wording to ELEVEN and add a
       `Class K` paragraph to the header's class list, stating that it is report-only, that it reads
       the candidate's own newest plan artifact and nothing else, and that it is deliberately
       distinct from `cycle_budget_advisory` (admission-time and budget-independent, versus mid-run
       and budget-dependent).
-- [ ] Confirm by inspection that Class K touches none of the script's forbidden calls, writes
+- [x] Confirm by inspection that Class K touches none of the script's forbidden calls, writes
       nothing to `state.json` on any path (including `--repair`), and leaves every `exit` statement
       in the script unchanged.
+
+**Verification Notes**: Placement chosen: appended after Class G, immediately before the script's
+existing `exit 0` -- this is the placement the task's own alternatives left open and it leaves
+every pre-existing section's order untouched. Manual smoke run: `deploy-root-guard.sh` refuses
+running the source-store copy directly by design, so the smoke run used a throwaway sandbox
+(`.claude/scripts/` tree with the edited script plus its required libs, `specs/` symlinked to
+this repository's real `specs/`) exercising this repository's live `specs/state.json` for
+candidates #689 and #741. Observed output: `-- Class K: Oversized plan phase-count advisory --`
+followed by `0 findings (no candidate's newest plan artifact exceeds 10 conforming phase
+headings).` -- correct, since both candidates' own plans carry 5 and 6 conforming phase headings
+respectively, both under the threshold. Exit code: 0.
 
 **Timing**: 0.9 hours
 

@@ -1,0 +1,19 @@
+{
+  "phase": 2,
+  "phase_name": "Implement Class K and Update the Script's Own Class List",
+  "started_at": "2026-11-29T19:45:00Z",
+  "last_updated": "2026-11-29T20:05:00Z",
+  "objectives": [
+    {"id": 1, "description": "Declare PHASE_COUNT_ADVISORY_THRESHOLD constant with rationale comment", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh"]},
+    {"id": 2, "description": "Resolve each candidate's project_name in bash", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh"]},
+    {"id": 3, "description": "Add Class K computation loop mirroring cycle_budget_advisory", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh"]},
+    {"id": 4, "description": "Emit Class K report section (placed after Class G)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh"]},
+    {"id": 5, "description": "Update script header: TEN -> ELEVEN classes, add Class K paragraph", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh"]},
+    {"id": 6, "description": "Confirm Class K touches no forbidden calls / state.json writes / exit statements", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [],
+  "notes": "Class K placed after Class G, immediately before the pre-existing exit 0. Manual smoke run done via a throwaway sandbox (deploy-root-guard.sh refuses source-store invocation by design) pointed at this repo's real specs/state.json for candidates #689 and #741: exit 0, Class K section printed its explicit '0 findings' negative (both candidates' plans are 5 and 6 phases, under threshold). test-orchestrate-predispatch-review.sh still 37 passed/0 failed against source store; shellcheck clean; lint-fixture-dependency-declaration.sh 0 violations/16 suites against source store."
+}

@@ -4,8 +4,8 @@
 #
 # Purpose: reads specs/state.json directly — the only place raw, unfiltered dependencies[] is
 # still visible before commands/orchestrate.md's compact STAGE 0 multi-task block discards
-# out-of-batch edges to build its intra-batch-only dependency graph — and reports TEN classes of
-# pre-dispatch defect, by task number and path, BEFORE that discard happens:
+# out-of-batch edges to build its intra-batch-only dependency graph — and reports ELEVEN classes
+# of pre-dispatch defect, by task number and path, BEFORE that discard happens:
 #
 #   Class A (dependency edge classification): every RAW dependencies[] entry on every candidate,
 #     classified into intra_batch (no finding), out_of_batch_live, out_of_batch_terminal,
@@ -76,6 +76,17 @@
 #     candidate's own file_scope, like whole_tree_claim, so unlike Class I it needs no
 #     --session-id gate. No "J-admitted" split exists, for the same reason Class I has none: the
 #     field never changes a decision, so there is no deferred/admitted shape to split from.
+#   Class K (oversized plan phase-count advisory, NEW): report-only, reads ONLY the candidate's
+#     own newest plan artifact (via lib/phase-heading-patterns.sh's PHASE_HEADING_ERE) and nothing
+#     else -- no subprocess call, no state.json write on any path. Warns when a candidate's plan
+#     carries more conforming phase headings than PHASE_COUNT_ADVISORY_THRESHOLD, naming the
+#     count and `/task --expand` as the remedy. Deliberately distinct from
+#     orchestrate-cycle-plan.sh's cycle_budget_advisory: that mechanism answers the mid-run,
+#     budget-dependent question (does this plan's REMAINING work fit this run's remaining cycle
+#     pool), only for implement-phase candidates; Class K answers the admission-time,
+#     budget-independent question (is this plan's TOTAL phase count larger than one dispatch can
+#     plausibly close at all), once per invocation, for any candidate with a plan on disk. Never
+#     blocks, defers, fails, alters a status, or gates admission.
 #
 # Single-repository scope: every class above is computed against exactly one repository's
 # specs/state.json, resolved via common_repo_root (see STATE_FILE below). When a second
@@ -953,6 +964,91 @@ if [ -z "$class_g_lines" ]; then
   echo "0 findings (no candidate declares a glob-shaped file_scope entry)."
 else
   printf '%s\n' "$class_g_lines"
+fi
+echo ""
+
+# ---------------------------------------------------------------------------
+# Class K: oversized plan phase-count advisory. Admission-time, budget-independent structural
+# statement about a candidate's own plan artifact -- see the header paragraph above for the full
+# contrast with orchestrate-cycle-plan.sh's cycle_budget_advisory. Reads ONLY the candidate's
+# newest plan file; no subprocess call, no state.json write on any path.
+# ---------------------------------------------------------------------------
+
+# PHASE_COUNT_ADVISORY_THRESHOLD: declared once, here, beside Class K's own code.
+#   (a) Rationale: docs/architecture/orchestrate-state-machine.md's "MAX_CYCLES Enforcement"
+#       section already carries a measured 127-task sample of implement-dispatch plan sizes and
+#       names the 10/11 boundary explicitly -- this constant is pointed at that section by name
+#       rather than restating its figures, so the two mechanisms never silently diverge.
+#   (b) Honest caveat (stated by that same section): raw phase count is a weak predictor of
+#       dispatch count, never a proof of impossibility -- this is a heuristic signal about likely
+#       non-completion within one dispatch, not a hard structural fact.
+#   (c) Accepted residual: this constant is mode-unaware. cycle_budget_advisory's own K=1 branch
+#       already covers hard mode's roughly-one-phase-per-dispatch behavior once a hard-mode
+#       candidate reaches implement-phase cycle planning; Class K itself needs no --hard split,
+#       since it answers the admission-time, budget-independent question, not the mid-run one.
+PHASE_COUNT_ADVISORY_THRESHOLD=10
+
+# Resolve each candidate's project_name in one jq pass, scoped to $candidates_json only -- same
+# candidate-scoped convention Classes A/B/F already use, never a global state.json scan.
+declare -A k_project_names=()
+while IFS=$'\t' read -r k_num k_name; do
+  [ -z "$k_num" ] && continue
+  k_project_names[$k_num]="$k_name"
+done < <(jq -r \
+  --argjson candidates "$candidates_json" \
+  --slurpfile state_arr "$STATE_FILE" \
+  --slurpfile archived_raw "$archived_projects_tmpfile" '
+  (($state_arr[0].active_projects // []) + $archived_raw[0]) as $all |
+  $candidates[] as $c
+  | ([$all[] | select(.project_number == $c)] | first) as $entry
+  | select($entry != null)
+  | [($c | tostring), ($entry.project_name // "")] | @tsv
+' 2>/dev/null) || true
+
+declare -A k_fired=()
+declare -A k_phase_count=()
+for k_c in "${task_args[@]}"; do
+  k_name="${k_project_names[$k_c]:-}"
+  [ -z "$k_name" ] && continue
+  k_task_dir_abs="${PROJECT_ROOT}/$(task_lookup_dir "$k_c" "$k_name" "$PROJECT_ROOT")"
+  k_plan_path=$(ls -1 "${k_task_dir_abs}/plans/"*.md 2>/dev/null | sort -V | tail -1) || k_plan_path=""
+  [ -z "$k_plan_path" ] && continue
+  [ -f "$k_plan_path" ] || continue
+
+  # Whole-file conformance gate BEFORE any filtered count -- same ordering obligation as
+  # cycle_budget_advisory's own identically-named gate (a non-conforming heading is INVISIBLE to
+  # the filtered grep, not merely unmatched). On a hit: suppress Class K for this candidate
+  # (INCONCLUSIVE), never warn on a possibly-undercounted total.
+  if has_nonconforming_phase_headings "$k_plan_path"; then
+    warn_nonconforming "$k_plan_path" "orchestrate-predispatch-review-class-k" || true
+    continue
+  fi
+
+  # grep -c already prints "0" before exiting 1 on zero matches -- `x=$(grep -c ...) || x=0`,
+  # never `x=$(grep -c ... || echo 0)` (see cycle_budget_advisory's own comment for the two-line
+  # breakage that second form produces).
+  k_n=$(grep -cE "$PHASE_HEADING_ERE" "$k_plan_path" 2>/dev/null) || k_n=0
+  case "$k_n" in ''|*[!0-9]*) k_n=0 ;; esac
+  [ "$k_n" -eq 0 ] && continue
+
+  if [ "$k_n" -gt "$PHASE_COUNT_ADVISORY_THRESHOLD" ]; then
+    k_fired[$k_c]="true"
+    k_phase_count[$k_c]="$k_n"
+  fi
+done
+
+echo "-- Class K: Oversized plan phase-count advisory --"
+class_k_any=false
+for k_c in "${task_args[@]}"; do
+  if [ -n "${k_fired[$k_c]:-}" ]; then
+    class_k_any=true
+    k_msg="#${k_c}: plan has ${k_phase_count[$k_c]} phase(s), exceeding the advisory threshold of ${PHASE_COUNT_ADVISORY_THRESHOLD} -- this plan is unlikely to close in one implement dispatch; consider /task --expand ${k_c} to split it into smaller tasks"
+    echo "$k_msg"
+    echo "[orchestrate-predispatch-review] ADVISORY: $k_msg" >&2
+  fi
+done
+if [ "$class_k_any" = false ]; then
+  echo "0 findings (no candidate's newest plan artifact exceeds ${PHASE_COUNT_ADVISORY_THRESHOLD} conforming phase headings)."
 fi
 
 exit 0
