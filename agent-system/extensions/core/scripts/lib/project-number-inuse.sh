@@ -31,7 +31,7 @@
 #                                   - an object keyed by the number's STRING form, valued by the
 #                                     array name it was found in (active_projects takes priority
 #                                     when a number also appears in the archive, since active
-#                                     entries are built into the object first and a later
+#                                     entries are built into the object last and a later
 #                                     duplicate key silently overwrites an earlier one under
 #                                     `from_entries`). Being an object keyed by number is what
 #                                     makes this a SET that tolerates the archive's real
@@ -89,10 +89,10 @@ def pnum_archive_numbers($pnum_archive_doc):
 
 def pnum_inuse_set($pnum_archive_doc):
   (
-    [pnum_active_numbers[] | {key: tostring, value: "active_projects"}]
-    + [($pnum_archive_doc.archived_projects // [])[]? | select(.project_number | type == "number") | {key: (.project_number | tostring), value: "archived_projects"}]
+    [($pnum_archive_doc.archived_projects // [])[]? | select(.project_number | type == "number") | {key: (.project_number | tostring), value: "archived_projects"}]
     + [($pnum_archive_doc.abandoned_projects // [])[]? | select(.project_number | type == "number") | {key: (.project_number | tostring), value: "abandoned_projects"}]
     + [($pnum_archive_doc.completed_projects // [])[]? | select(.project_number | type == "number") | {key: (.project_number | tostring), value: "completed_projects"}]
+    + [pnum_active_numbers[] | {key: tostring, value: "active_projects"}]
   ) | from_entries;
 
 def pnum_active_max:

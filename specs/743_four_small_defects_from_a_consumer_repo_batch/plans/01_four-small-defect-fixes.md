@@ -211,40 +211,40 @@ set, returns `test-validate-artifact.sh`, `test-specs-artifact-corpus.sh`,
 
 ---
 
-### Phase 2: Make pnum_inuse_set's Fold Order Match Its Documented Active-Wins Intent [NOT STARTED]
+### Phase 2: Make pnum_inuse_set's Fold Order Match Its Documented Active-Wins Intent [IN PROGRESS]
 
 **Goal**: A project number live in both `active_projects` and the archive is labelled
 `active_projects` by `pnum_location`, matching the function's own header comment, with a fixture
 covering the dual-membership case no existing fixture reaches.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/lib/project-number-inuse.sh` immediately
-  before editing.
-- [ ] In `pnum_inuse_set` (the jq def at roughly lines 90-96), move the
+- [x] Re-read `agent-system/extensions/core/scripts/lib/project-number-inuse.sh` immediately
+  before editing. *(completed)*
+- [x] In `pnum_inuse_set` (the jq def at roughly lines 90-96), move the
   `[pnum_active_numbers[] | {key: tostring, value: "active_projects"}]` term from FIRST to LAST
   in the `+` chain, after all three archive terms, so the active entry is the later duplicate key
-  that wins under `from_entries`'s left-to-right `add` fold.
-- [ ] Correct the one clause of the header comment's `pnum_inuse_set` bullet (roughly lines
+  that wins under `from_entries`'s left-to-right `add` fold. *(completed)*
+- [x] Correct the one clause of the header comment's `pnum_inuse_set` bullet (roughly lines
   30-40) that describes the order: "built into the object first" becomes "built into the object
   last". Keep the rest of the sentence — the explanation that a later duplicate key silently
   overwrites an earlier one under `from_entries` — exactly as written; that half was already
-  correct and is what makes the corrected order read as deliberate.
-- [ ] Re-confirm, by reading both call sites, that no consumer branches on the label value:
+  correct and is what makes the corrected order read as deliberate. *(completed)*
+- [x] Re-confirm, by reading both call sites, that no consumer branches on the label value:
   `state-write.sh`'s `--allocate-into` refusal prefix (around line 585) and
   `validate-state.sh`'s Check 12 (around line 1216) each test presence only (`!= null`,
-  `has()`), with the array name reaching a diagnostic string. Leave `pnum_next_free` untouched.
-- [ ] Reproduce the fix directly before relying on it:
+  `has()`), with the array name reaching a diagnostic string. Leave `pnum_next_free` untouched. *(completed: confirmed both are presence-only)*
+- [x] Reproduce the fix directly before relying on it:
   `jq -n '[{key:"42",value:"archived_projects"},{key:"42",value:"active_projects"}] | from_entries'`
   must give `{"42":"active_projects"}`, and sourcing the edited lib against a fixture whose number
-  sits in both arrays must make `pnum_location` return `"active_projects"`.
-- [ ] Add a Check 12 fixture to
+  sits in both arrays must make `pnum_location` return `"active_projects"`. *(completed: both reproductions confirmed)*
+- [x] Add a Check 12 fixture to
   `agent-system/extensions/core/scripts/tests/test-validate-state.sh`: a `state.json` whose
   `next_project_number` appears in BOTH `active_projects` and the sibling archive's
   `archived_projects`, asserting the Check 12 FAIL message reads
   `already in use in active_projects` (pre-fix it reads `archived_projects`). Model it on the
   existing Fixture (b) at lines 331-344, and drive it through the suite's existing
   `C12_VALIDATOR`, which `resolve_content_gated` already resolves source-store-first (line 56) —
-  that resolution is what makes the fixture see the edited lib rather than the deployed one.
+  that resolution is what makes the fixture see the edited lib rather than the deployed one. *(completed: Fixture (i))*
 
 **Timing**: 1 hour
 
@@ -282,7 +282,7 @@ whole Files-to-modify set) returning seventeen suites including `test-validate-s
 
 ---
 
-### Phase 3: Demote `specs/` from Meta Strong Anchor to Weak Signal [NOT STARTED]
+### Phase 3: Demote `specs/` from Meta Strong Anchor to Weak Signal [IN PROGRESS]
 
 **Goal**: A description whose only meta-adjacent content is a bare `specs/` path mention no
 longer force-resolves `meta`, while `specs` paired with a second genuine meta signal still can.

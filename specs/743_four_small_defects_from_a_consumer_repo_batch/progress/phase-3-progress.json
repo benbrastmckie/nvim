@@ -1,0 +1,15 @@
+{
+  "phase": 3,
+  "phase_name": "Demote specs/ from Meta Strong Anchor to Weak Signal",
+  "started_at": "2026-11-30T17:05:00Z",
+  "last_updated": "2026-11-30T17:05:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read task-type-detect.sh; remove specs/ from strong-anchor meta list; add specs to weak-signal meta row", "status": "not_started", "files_touched": []},
+    {"id": 2, "description": "Update comment block if it names the literal count/enumeration", "status": "not_started", "files_touched": []},
+    {"id": 3, "description": "Add negative and positive control fixtures to test-task-type-detect.sh", "status": "not_started", "files_touched": []}
+  ],
+  "current_objective": 1,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

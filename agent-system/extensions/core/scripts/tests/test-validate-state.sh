@@ -501,6 +501,40 @@ JSON
     common_test_fail "Fixture (h-ii): smallest-unused-number trap fixture did not produce the expected FAIL + dense repair value (rc=$rc)"
     common_test_info "$out"
   fi
+
+  # --- Fixture (i): dual-membership -- a project_number present in BOTH active_projects and the
+  # sibling archive's archived_projects. pnum_inuse_set's fold order determines which array name
+  # the diagnostic names; this asserts the active-wins outcome lib/project-number-inuse.sh's own
+  # header comment claims (active entries are built into the object LAST, so the later duplicate
+  # key wins under from_entries -- pre-fix, the archive term was built in last and the message
+  # read "archived_projects" instead). Driven via $C12_VALIDATOR, resolved source-store-first
+  # above, so this fixture sees the edited lib rather than a stale deployed copy. ---
+  mkdir -p "$WORKDIR/c12-i/archive"
+  cat > "$WORKDIR/c12-i/state.json" <<'JSON'
+{
+  "next_project_number": 900,
+  "active_projects": [
+    {"project_number": 900, "project_name": "c12i-dual-membership", "status": "not_started", "task_type": "meta"}
+  ]
+}
+JSON
+  cat > "$WORKDIR/c12-i/archive/state.json" <<'JSON'
+{
+  "archived_projects": [
+    {"project_number": 900, "project_name": "c12i-dual-membership-archived"}
+  ],
+  "abandoned_projects": [],
+  "completed_projects": []
+}
+JSON
+  out=$(bash "$C12_VALIDATOR" "$WORKDIR/c12-i/state.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -ne 0 ]] && grep -q "Check 12: next_project_number (900) is already in use in active_projects" <<< "$out"; then
+    common_test_pass "Fixture (i): a number live in both active_projects and archived_projects is labelled active_projects, matching pnum_inuse_set's documented active-wins intent"
+  else
+    common_test_fail "Fixture (i): dual-membership fixture did not report active_projects as the FAIL location (rc=$rc)"
+    common_test_info "$out"
+  fi
 fi
 
 # =====================================================================
