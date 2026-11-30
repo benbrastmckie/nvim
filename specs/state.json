@@ -4978,7 +4978,7 @@
     {
       "project_number": 510,
       "project_name": "predispatch_review_test_temp_lib_incomplete",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "description": "test-orchestrate-predispatch-review.sh scenario 10 (the --repair write path) fails 2 of 34 assertions. The suite builds a throwaway temp .claude/scripts/lib/ holding only common.sh, task-lookup-lib.sh and file-scope-overlap.sh, but state-write.sh also sources lib/project-number-inuse.sh, which the fixture omits. Make the fixture's lib/ set complete, preferably by deriving it from what state-write.sh actually sources so it cannot drift again, and confirm scenario 10 goes green. Prior art: the closed record fix_test_fixtures_missing_task_lookup_lib fixed this same defect class in the same fixture for a different missing lib, so a derive-rather-than-enumerate fix is what stops a third recurrence. Evidence: specs/401_cross_repo_source_store_gate_blindness/issues.jsonl entry iss_1793953314830_G6QG5A, recorded while verifying the parent record's own covering suite; the failure is pre-existing and was not introduced by the parent's edits.",
       "effort": "small",
@@ -4989,7 +4989,7 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh"
       ],
       "created": "2026-11-06T11:32:36Z",
-      "last_updated": "2026-11-30T13:43:16Z",
+      "last_updated": "2026-11-30T13:44:21Z",
       "artifacts": [
         {
           "path": "specs/510_predispatch_review_test_temp_lib_incomplete/reports/01_fixture-lib-derive-mechanism.md",
@@ -5224,7 +5224,7 @@
         "degradations_count": 41
       },
       "title": "Fix a missing lib dependency in the predispatch-review test fixture",
-      "session_id": "sess_1796045385_4bb99d",
+      "session_id": "sess_1796045385_4bb99d_510",
       "next_artifact_number": 2
     },
     {
@@ -8125,7 +8125,7 @@
     {
       "project_number": 570,
       "project_name": "stall_signal_counts_unattributed_commits",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Stop the stall signal firing on commits it cannot attribute to the dispatch under judgement",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: conclusion stage (channel b, agent-system change request) of an /orchestrate run over BimodalLogic tasks 893 and 901, session sess_1794246177_f0f988. User-approved at the orchestrate-lead level and dispatched to the meta builder for task creation only. FILED HERE, NOT IN BIMODALLOGIC: an agent-system change belongs in the repository that owns the source store, per the mis-siting correction recorded under this repo's #390.\n\nSEVERITY: costly. The signal is advisory, so it changes no verdict, but a false firing routes a dead dispatch into the one-re-prompt relay and spends a cycle re-prompting an agent that produced nothing.\n\n## The defect\n\n`stall_suspected` fires for a dispatch that did no work at all, because its commit probe attributes nothing.\n\nIn `scripts/orchestrate-cycle-postflight.sh` the trigger is a conjunction of (phase is plan or implement) AND (no outcome recovered) AND (at least one commit touching the task directory since `dispatch_start_ts`). The commit half is a bare existence count:\n\n    stall_commit_count=$(git -C \"${SKILL_REPO_ROOT:-.}\" log --oneline \\\n      --since=\"@${dispatch_start_ts}\" -- \"$TASK_DIR\" 2>/dev/null | grep -c . )\n\nNothing ties a counted commit to the dispatch under judgement. Two distinct provenances therefore trip it:\n\n1. A commit from an EARLIER dispatch_seq whose own phase commit landed inside this dispatch's window. This is the measured case: a plan dispatch died of an API transport error (ESERVFAIL) having authored nothing, and `stall_suspected=true` was raised on the strength of one commit carried over from the previous phase.\n2. Postflight's OWN per-task commit. The script's `rd_stall_*` record-time block already documents this asymmetry in its own comment -- it states that WORK (i)'s per-task commit \"lands strictly between this point and that later computation, so a commit this block sees here is necessarily the DISPATCHED AGENT's own work, never postflight's\". The canonical `stall_suspected` computation runs AFTER that commit and carries no equivalent guarantee.\n\n## Why the existing comment does not already cover this\n\nRead `stall_suspected`'s own DELIBERATE NON-WIDENING comment before editing; it is adjacent enough to misjudge. That comment refuses to OR a stale-dispatch_seq signal INTO the trigger as an additional disjunct, on the ground that a stale seq cannot distinguish an abandoned wrap-up from an instant death. This record asks for the opposite operation on the other half of the conjunction: NARROW the existing commit term by attributing each counted commit, so a commit that cannot belong to this dispatch stops satisfying it. That strengthens the discrimination the comment exists to protect rather than dissolving it, and the non-widening ruling stands unchanged.\n\n## Scope\n\nDecide the attribution mechanism and implement it. Candidates, not a mandate: key the probe on the commit message's own task/phase marker; bound the window below by this dispatch's own start rather than relying on `--since` alone; or compare against the commit set already present at dispatch start and count only the delta. Whatever is chosen must also close the postflight-own-commit leak, or state in the code why that leak is acceptable at the canonical site when the record-time site took care to avoid it.\n\n## Hard constraints\n\n- MUST preserve the commit-gated conjunction as the field's only discrimination (see the DELIBERATE NON-WIDENING comment).\n- MUST NOT make a genuine abandoned wrap-up stop firing: the measured symptom this field exists to catch is an agent that committed real work and then ended its turn on an unresolved background wait.\n- `stranded_suspected` is a lexically separate field and is NOT in scope; do not merge the two.\n\n## Durable evidence anchors\n\n- BimodalLogic specs/893_lcu_until_form_schema_ztime_validity/issues.jsonl: iss_1794248764333_aYwsfu, iss_1794248927414_qePymU\n- detecting site: scripts/orchestrate-cycle-postflight.sh, the `stall_suspected` block\n\n## Overlapping open file territory\n\nThis repo's #519 (infra_exempt_transport_error_dispatch_deaths) is the sibling half of the same measured misdiagnosis -- it owns the `transport_error` + `status=in_progress` cycle-charge question and may restructure the branch whose message this field's corroboration feeds. #543 owns the stall/strand re-prompt REMEDY TEXT in the same script and the same test file. Both are declared as dependencies so batch admission orders rather than parallelizes them. #551, #501 and #472 also declare this script; no edge is asserted for those, the overlap is recorded so admission can order it.\n\n\n\nRE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-layer-cluster-ordering.md): Ruling: NEEDS EDGE (scope unchanged; this block records one re-measured fact and one request). RE-MEASURED: both stall probes in orchestrate-cycle-postflight.sh are git log --since=... -- \"$TASK_DIR\". In a repository whose specs/ is gitignored no commit ever touches TASK_DIR, so the count is structurally zero and stall_suspected cannot fire there. This is read from the code, not reproduced in a fixture. REQUEST: key the chosen attribution on the commit message's task/phase marker, not on TASK_DIR paths. That closes the blind spot, and it lets the branch feature's per-task commit attribution (branch_aware_orchestration_and_squash_landing, 655) reuse the same mechanism. ORDERING: cycle_postflight_containment_parity (501) now depends on this task, by shared territory in orchestrate-cycle-postflight.sh.",
@@ -8135,16 +8135,29 @@
         543
       ],
       "file_scope": [
-        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
-        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/patterns/system-defect-discrimination.md",
+        "agent-system/extensions/core/context/standards/git-staging-scope.md",
         "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
-        "agent-system/extensions/core/context/patterns/system-defect-discrimination.md"
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/lib/commit-attribution-lib.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
+        "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
+        "agent-system/extensions/core/scripts/tests/test-commit-attribution-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh"
       ],
       "artifacts": [
         {
           "path": "specs/570_stall_signal_counts_unattributed_commits/reports/01_stall-commit-attribution.md",
           "type": "report",
           "summary": "Confirms stall_suspected's commit probe is satisfied by postflight's own WORK (i) commit (structural, untested) and by an earlier dispatch_seq's commit (timing-dependent); inventories existing ordering-based exclusion precedents (rd_stall_*, dispatch-metrics.sh) and the commit-message vocabulary available for a dispatch_seq key; recommends reordering the canonical probe before WORK (i) plus a separate attribution-key decision for cross-dispatch_seq commits."
+        },
+        {
+          "path": "specs/570_stall_signal_counts_unattributed_commits/plans/01_stall-commit-attribution.md",
+          "type": "plan",
+          "summary": "5-phase plan: attribution library plus registration surfaces, record-time probe rewire, EARLY-capture canonical rewire with Provenance 1/2 regression fixtures, gitignored-specs fixture plus marker documentation, redeploy."
         }
       ],
       "audit_verdict": {
@@ -8386,7 +8399,7 @@
         },
         "degradations_count": 43
       },
-      "last_updated": "2026-11-30T13:42:12Z",
+      "last_updated": "2026-11-30T14:01:15Z",
       "session_id": "sess_1796045385_4bb99d",
       "next_artifact_number": 2
     },
@@ -9161,7 +9174,7 @@
     {
       "project_number": 577,
       "project_name": "aux_revision_cannot_clear_handoff_blocker",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Make a blocker-triggered aux plan-revision consumable by triage, and stop the same-cycle failed_tasks charge from killing dependents",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: conclusion stage (channel b, agent-system change request) of an /orchestrate run over BimodalLogic tasks 838 and 853, session sess_1794289705_1b4c8a. Defect class AUX_REVISION_CANNOT_CLEAR_HANDOFF_BLOCKER.\n\n## Goal\n\nA blocker-triggered aux plan-revision must be CONSUMABLE. Today the orchestrate loop prepares an aux plan-revision for exactly the condition that an aux revision is architecturally incapable of clearing, so the revision succeeds and changes nothing. Close that, and stop the same-cycle failed_tasks charge from killing the stranded task's dependents.\n\n## The mechanism, measured end to end -- RE-DERIVE rather than trusting this snapshot\n\nObserved live over two cycles of one invocation, and reproduced by a fresh --dry-run on a clean session (so this is NOT session-local state: the deadlock survives re-invocation).\n\n  1. The task was `partial`. `scripts/orchestrate-cycle-plan.sh` cycle 1 classified it `needs_human` (\"is partial with 1 unresolved blocker(s) and no continuation; needs human\"), charged it into `failed_tasks`, AND -- in the same cycle -- prepared an `aux_dispatch[]` row `kind: plan-revision`, `agent: reviser-agent`, precisely to address that blocker.\n\n  2. The aux dispatch RAN AND SUCCEEDED. It re-derived the blocker against the Lean source, found it mis-anchored, withdrew it, revised the plan (a Phase moved `[BLOCKED]` -> `[NOT STARTED]` with a BLOCKER WITHDRAWN record), and wrote the `.plan-revised.json` sentinel.\n\n  3. The triage verdict is keyed on `.orchestrator-handoff.json`'s `blockers[]` via `$hinfo`, not on the plan and not on the revision sentinel. In `scripts/orchestrate-triage-classify.sh`'s `elif $status == \"partial\"` branch the order is: `if $cont` -> implement; `elif ($bc > 0)` -> needs_human; else implement. Nothing in that branch can see that a revision newer than the handoff has withdrawn the blocker. An `aux_dispatch[]` row carries `orchestrator_mode: false` and NO `handoff_path`, and is contractually FORBIDDEN to write that file (skills/skill-orchestrate/SKILL.md Move 2: \"an aux dispatch never writes .orchestrator-handoff.json\"; docs/architecture/handoff-schema.md Postflight Boundary). An aux row also never reaches Move 3, so no postflight clears the blocker either.\n\n  4. Therefore cycle 2 re-read the same stale handoff, reached the same `needs_human` verdict, and -- because the task was already in `failed_tasks` -- emitted for its dependent \"a predecessor dependency reached a non-completed terminal status or is itself failed; this task can never proceed\". Zero dispatches; both tasks dead for the run.\n\n## Candidate remedies -- EVALUATE, do not assume one\n\n  (i) Have triage also consult `.plan-revised.json` / the revised plan's phase markers, so a revision NEWER than the handoff supersedes the handoff's `blockers[]`. Settle the freshness comparison explicitly (mtime is not obviously the right key).\n  (ii) Give the aux plan-revision path a narrow, SANCTIONED way to retract the specific blocker it addressed -- e.g. a retraction sidecar the handoff reader honors -- WITHOUT granting aux rows general handoff-write access. The Postflight Boundary must survive whatever is chosen.\n  (iii) Stop charging a `needs_human` task into `failed_tasks` in the SAME cycle that prepares its own aux remedy, so the revision has a cycle in which to be consumed.\n\nALSO IN SCOPE -- the cascade amplifier: a dependent is declared to \"never proceed\" on the strength of a `failed_tasks` entry that a same-invocation aux remedy was still working on. A dependent must not be written off while its predecessor's own remedy is in flight.\n\n## Relationship to adjacent records -- SHARED TERRITORY, READ BEFORE STARTING\n\nThis record shares `scripts/orchestrate-triage-classify.sh` and `scripts/orchestrate-cycle-plan.sh` with the aux-carrier record named in `dependencies`, which closes the INVERSE failure (the carrier dead-drop: the blocker-research file is never written, so the plan-revision row is never emitted at all). This record is the next failure along the same chain: the row IS emitted, the reviser DOES succeed, and the result cannot be consumed. Per .claude/CLAUDE.md's \"Batching Is the Default\" guardrail the overlap is handled with a dependency edge and a sequence, not an exclusion -- do the carrier record first and build on its test fixtures.\n\nTwo further adjacent records to read, not duplicate: the blockers[] admission-contract record (what may legitimately be PLACED in blockers[], and continuation-on-partial at authoring sites) and the dispatch_seq consumption-time supersession record (the same consumption-time staleness shape, different key). Neither covers triage's inability to see a successful revision.\n\n## Acceptance\n\nA regression test in `scripts/tests/test-orchestrate-triage-classify.sh` that fails on today's code: a `partial` task with a non-empty handoff `blockers[]` AND a newer plan revision withdrawing that blocker must NOT classify `needs_human`. Plus a `scripts/tests/test-orchestrate-cycle-plan.sh` case proving a dependent is not declared unreachable while its predecessor's aux remedy is in flight. Update docs/architecture/orchestrate-state-machine.md and docs/architecture/handoff-schema.md to state whatever supersession rule is chosen.\n\nNOTE ON THE ORIGINATING INSTANCE: it was unblocked by hand (blockers[] cleared on that task's handoff), so this record is about the MECHANISM, not about recovering any particular task.\n\nDURABLE EVIDENCE (in the BimodalLogic repo, /home/benjamin/Projects/BimodalLogic): specs/events.jsonl; specs/.orchestration/.return-meta-multi-sess_1794289705_1b4c8a.json (metadata.detected_defects[0], class AUX_REVISION_CANNOT_CLEAR_HANDOFF_BLOCKER); specs/838_two_sided_open_core_pin_free_pigeonhole/issues.jsonl entry iss_1794290566064_eorL8P.",
@@ -9436,8 +9449,8 @@
         },
         "degradations_count": 43
       },
-      "last_updated": "2026-11-30T13:42:27Z",
-      "session_id": "sess_1796045385_4bb99d",
+      "last_updated": "2026-11-30T13:43:53Z",
+      "session_id": "sess_1796045385_4bb99d_577",
       "next_artifact_number": 2
     },
     {
@@ -14231,7 +14244,7 @@
     {
       "project_number": 740,
       "project_name": "file_scope_widening_without_status_transition",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Give file_scope widening a path with no status transition, and refuse an implementer's own postflight under orchestrator_mode",
       "description": "update-task-status.sh accepts --file-scope-add only on `postflight N research|plan|implement`, and the postflight:implement arm of map_status() finalizes the task to completed. An implementation agent that needs to widen file_scope mid-implementation (to admit a file its plan did not name, so git-commit-scoped.sh's containment check will stage it) therefore has no call that does not also complete the task. Observed in a consumer-repo batch: one implementer flipped its task to completed with 4 of 20 phases open and had to restore `implementing` by hand with a preflight call; a later implementer of the same task ran the same call at the end of its own dispatch, so the lead's orchestrate-cycle-postflight.sh found the task already completed and its landing verification was a no-op. Add a scope-widening invocation that performs no status transition and is usable while a task is in flight, and make a postflight status write refuse (or be ignored with a recorded defect) when it comes from an implementer running under orchestrator_mode rather than from the lead's own postflight. Update the implementation agents' contracts to name the scope-widening call.",
@@ -14252,7 +14265,7 @@
         }
       ],
       "created": "2026-11-28T00:09:49Z",
-      "last_updated": "2026-11-30T13:42:42Z",
+      "last_updated": "2026-11-30T13:44:02Z",
       "audit_verdict": {
         "proposal": {
           "id": "file_scope_widening_without_status_transition",
@@ -14484,7 +14497,7 @@
         },
         "degradations_count": 45
       },
-      "session_id": "sess_1796045385_4bb99d",
+      "session_id": "sess_1796045385_4bb99d_740",
       "next_artifact_number": 2
     },
     {
@@ -14762,7 +14775,7 @@
     {
       "project_number": 742,
       "project_name": "lead_side_idle_notice_rule_and_watchdog_outer_bound",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Act on a dispatched agent's idle notice that carries a stale dispatch_seq, and stop the dispatch watchdog exiting silently at its outer bound",
       "description": "In one consumer-repo batch, seven implementation dispatches ended their turn waiting on a background verify-touched.sh or node --test run; the harness completion notification resumed none of them, and the lead had to confirm by pid that the run had exited and message each agent by hand. orchestrate-dispatch-watchdog.sh raised no alert for any of the seven. For an eighth dispatch that hung outright for 86 minutes, the watchdog reached its 3000s outer bound and exited clean with 'no stranded verdict observed', so the longest stall of the batch had no detector running at all. Two changes. (1) The mechanical signal the lead does receive is an idle notification from a dispatched agent while that task's .orchestrator-handoff.json still carries an older dispatch_seq than the one minted for this dispatch. skill-orchestrate/SKILL.md gives no instruction for it; state the rule (confirm no child process of the run is live, then re-prompt the same dispatch once, as the Abandoned Wrap-Up section already does for stall_suspected) so the lead does not improvise. (2) The watchdog must not exit silently at its outer bound while its dispatch is still unresolved: either keep watching, or write an alert row saying the bound was reached with the dispatch still open. This task is the lead-side and watchdog-side half; the agent-side bounded-waiter contract is separate work.",
@@ -14784,7 +14797,7 @@
         }
       ],
       "created": "2026-11-28T00:09:51Z",
-      "last_updated": "2026-11-30T13:43:00Z",
+      "last_updated": "2026-11-30T13:44:12Z",
       "audit_verdict": {
         "proposal": {
           "id": "lead_side_idle_notice_rule_and_watchdog_outer_bound",
@@ -14967,7 +14980,7 @@
         },
         "degradations_count": 45
       },
-      "session_id": "sess_1796045385_4bb99d",
+      "session_id": "sess_1796045385_4bb99d_742",
       "next_artifact_number": 2
     },
     {

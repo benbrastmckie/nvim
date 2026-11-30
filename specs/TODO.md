@@ -110,7 +110,7 @@ next_project_number: 747
 
 390 [NOT STARTED] — Migrate seven mis-sited agent-system tasks out of...
   └─ 481 [NOT STARTED] — Rule on and migrate the 32-record mis-sited agent-system task...
-510 [RESEARCHED] — Fix a missing lib dependency in the predispatch-review test...
+510 [PLANNING] — Fix a missing lib dependency in the predispatch-review test...
 511 [NOT STARTED] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
@@ -128,17 +128,17 @@ next_project_number: 747
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
 556 [NOT STARTED] — Fix validate-handoff.sh crash-as-false-negative and settle...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
-570 [RESEARCHED] — Stop the stall signal firing on commits it cannot attribute...
-577 [RESEARCHED] — Make a blocker-triggered aux plan-revision consumable by...
+570 [PLANNED] — Stop the stall signal firing on commits it cannot attribute...
+577 [PLANNING] — Make a blocker-triggered aux plan-revision consumable by...
   └─ 609 [NOT STARTED] — Stop a pending user question from charging its own task into...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
-740 [RESEARCHED] — Give file\_scope widening a path with no status transition,...
+740 [PLANNING] — Give file\_scope widening a path with no status transition,...
   └─ 743 [NOT STARTED] — Fix four small defects a consumer-repo batch surfaced: octal...
-742 [RESEARCHED] — Act on a dispatched agent's idle notice that carries a stale...
+742 [PLANNING] — Act on a dispatched agent's idle notice that carries a stale...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
@@ -319,7 +319,7 @@ VERIFICATION.
 ---
 
 ### 742. Act on a dispatched agent's idle notice that carries a stale dispatch_seq, and stop the dispatch watchdog exiting silently at its outer bound
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 741
@@ -343,7 +343,7 @@ VERIFICATION.
 ---
 
 ### 740. Give file_scope widening a path with no status transition, and refuse an implementer's own postflight under orchestrator_mode
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -2915,7 +2915,7 @@ VERIFY, bearing in mind this is a pure-guidance markdown change with no executab
 
 ### 577. Make a blocker-triggered aux plan-revision consumable by triage, and stop the same-cycle failed_tasks charge from killing dependents
 - **Effort**: high
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 543, Task 547, Task 551
@@ -3187,11 +3187,12 @@ Add an identity check an agent performs before doing any work, and give it a def
 ---
 
 ### 570. Stop the stall signal firing on commits it cannot attribute to the dispatch under judgement
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 519, Task 543
 - **Research**: [570_stall_signal_counts_unattributed_commits/reports/01_stall-commit-attribution.md]
+- **Plan**: [570_stall_signal_counts_unattributed_commits/plans/01_stall-commit-attribution.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -6060,7 +6061,7 @@ RE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-lay
 
 ### 510. Fix a missing lib dependency in the predispatch-review test fixture
 - **Effort**: small
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

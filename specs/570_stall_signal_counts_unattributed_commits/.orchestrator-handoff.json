@@ -1,0 +1,17 @@
+{
+  "status": "planned",
+  "task_number": 570,
+  "phase": "plan",
+  "dispatch_seq": 6,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a 5-phase plan narrowing stall_suspected's commit term along two axes: attribution keyed on the commit message's task/phase marker (replacing $TASK_DIR path scoping, closing the gitignored-specs blind spot) via a new scripts/lib/commit-attribution-lib.sh, and an EARLY capture of the canonical probe sited before WORK (i) so postflight's own commit can no longer satisfy it. The conjunction's shape, the DELIBERATE NON-WIDENING ruling, and stranded_suspected are all left untouched. Baselines measured at starting commit 1d0b67800: postflight suite 398 passed/0 failed (green), lint-unit-integration-boundary.sh 3 violations (NOT green, so criteria naming it are baseline-relative), shellcheck clean.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/570_stall_signal_counts_unattributed_commits/plans/01_stall-commit-attribution.md",
+      "summary": "5-phase plan: attribution library plus registration surfaces, record-time probe rewire, EARLY-capture canonical rewire with Provenance 1/2 regression fixtures, gitignored-specs fixture plus marker documentation, redeploy."
+    }
+  ]
+}
