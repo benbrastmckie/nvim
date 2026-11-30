@@ -59,7 +59,7 @@ next_project_number: 747
 342 [HOLD] — Refactor the books extension's context corpus against the...
 383 [RESEARCHED] — Add a /reconcile command to the books extension: aggregate...
   └─ 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
-457 [RESEARCHING] — Repo-specific content has leaked into the shared agent-system...
+457 [RESEARCHED] — Repo-specific content has leaked into the shared agent-system...
 498 [HOLD] — Replace the email preference harvest tally substrate
 522 [RESEARCHING] — Fix report/summary heading-skeleton conformance across agents
 563 [RESEARCHING] — Make the extension repo registry usable for deploy...
@@ -7088,10 +7088,11 @@ Do not relitigate the advisory-vs-blocking status of the `--check` verdict. Do n
 
 ### 457. Repo-specific content has leaked into the shared agent-system source store
 - **Effort**: medium
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 446, Task 455
+- **Research**: [457_repo_specific_content_in_shared_source_store/reports/01_repo-specific-content-triage.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/{formal,lean}/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh to RESULT=landed_verify_clean. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md) and no record-versioning language (rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
