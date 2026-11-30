@@ -455,16 +455,16 @@ invariant on `specs/state.json` are all untouched. Nothing in this phase writes 
 
 ---
 
-### Phase 5: Renderer — intro dispatch-order section and suppression of an unrunnable command [NOT STARTED]
+### Phase 5: Renderer — intro dispatch-order section and suppression of an unrunnable command [COMPLETED]
 
 **Goal**: A top-down reader meets the real cross-milestone run order before any per-milestone
 `/orchestrate` line, and a non-dispatchable batch renders no command plus the predecessor blocking
 it.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/roadmap-integration.sh` around `bsection()` and
+- [x] Re-read `agent-system/extensions/core/scripts/roadmap-integration.sh` around `bsection()` and
       the intro render block immediately before editing.
-- [ ] **Sub-step 5.1 — the dispatch-order section (Decisions 2b and 4b).** Shell out to Phase 3's
+- [x] **Sub-step 5.1 — the dispatch-order section (Decisions 2b and 4b).** Shell out to Phase 3's
       `generate-task-order.sh --dispatch-queue`, pass the result into the existing `MS_RENDER_JQ`
       pass as an `--argjson` (the same way `--argjson terminal` and `--slurpfile arch` are already
       threaded), and render it as a new generated section **in the intro**: after the milestone
@@ -473,7 +473,7 @@ it.
       rendered prose so no future reader or agent mistakes it for an authoring surface. Handle the
       empty-queue case (no open tasks) by omitting the section entirely rather than rendering an
       empty one.
-- [ ] **Sub-step 5.2 — suppress the unrunnable command (Decision 2c).** Compute, inside the same jq
+- [x] **Sub-step 5.2 — suppress the unrunnable command (Decision 2c).** Compute, inside the same jq
       pass, a per-batch "blocked by an out-of-batch predecessor" fact from `$ap`'s own
       `dependencies[]` against the batch's `task_ids` and the open/done sets. In `bsection()`,
       when that fact holds, emit **no** `/orchestrate` line at all and in its place one explicit
@@ -481,17 +481,17 @@ it.
       the `(done)` one-liner arm, and the `flags` append on a dispatchable batch all stay exactly as
       they are. Both halves are required: suppression alone is silence, and a reason alone is what
       the measured fourth cause already proved insufficient.
-- [ ] Update `agent-system/extensions/core/context/formats/roadmap-format.md`: the Section Order
+- [x] Update `agent-system/extensions/core/context/formats/roadmap-format.md`: the Section Order
       table and the Part 1 Intro block gain the new section; Part 2's batch shape documents the
       suppressed-command arm. Keep the "exactly three parts" framing intact by documenting the new
       section as part of the intro, not as a fourth part.
-- [ ] Add cases to `agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh`: the
+- [x] Add cases to `agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh`: the
       dispatch-order section renders in the intro at the documented position; a store with no open
       tasks omits it; a batch whose member has an out-of-batch non-terminal predecessor renders the
       reason and **no** `/orchestrate` line; a fully dispatchable batch renders its command
       unchanged, `flags` included; and the destructive-overwrite refusal and generated-sentinel
       properties still hold.
-- [ ] Confirm a second `--regenerate` is byte-identical to the first (the idempotence property the
+- [x] Confirm a second `--regenerate` is byte-identical to the first (the idempotence property the
       milestone gate language already relies on).
 
 **Timing**: 2 hours

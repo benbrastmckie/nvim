@@ -30,7 +30,7 @@ Exactly three parts, in this order:
 
 | # | Part | Source |
 |---|------|--------|
-| 1 | Intro: `# Roadmap`, the primary goals, a milestone status table, a link to the last part | `primary_goals` (else `active_goal`), `roadmap_milestones[]` |
+| 1 | Intro: `# Roadmap`, the primary goals, a milestone status table, a derived cross-milestone dispatch order, a link to the last part | `primary_goals` (else `active_goal`), `roadmap_milestones[]`, `generate-task-order.sh --dispatch-queue` (derived; not a state field) |
 | 2 | One section per milestone, in array order | `roadmap_milestones[]`, its nested `batches[]`, `active_projects[]`, the archive |
 | 3 | `## Rules, conventions and repo context` | `roadmap_context`, `active_projects[]` |
 
@@ -50,6 +50,15 @@ exists at either level.
 |---|---|---|---|
 | [{id}: {title}](#milestone-{id lowercased}) | {status} | {done}/{total} | {review state} |
 
+### Dispatch order
+
+The real cross-milestone run order, computed over the whole open dependency graph.
+This is a DERIVED view, never a state field and never hand-authored -- see
+`generate-task-order.sh --dispatch-queue`.
+
+1. {wave 1 task ids, comma-separated}
+2. {wave 2 task ids, comma-separated}
+
 See also: [Rules, conventions and repo context](#roadmap-context)
 ```
 
@@ -61,6 +70,17 @@ See also: [Rules, conventions and repo context](#roadmap-context)
   `_No milestones recorded._` in place of the table.
 - The table is the dashboard: status, progress and review state for every milestone are visible
   without scrolling past the intro.
+- **Dispatch order** (added by the authored-batch width work -- see the "A batch with no
+  dispatchable invocation" bullet below for the companion defect this section exists to fix): one
+  numbered line per Kahn wave, ascending, over the whole open (non-terminal) dependency graph --
+  reusing `generate-task-order.sh`'s own existing wave computation, never a second copy of it.
+  It renders BEFORE every per-milestone section below, including the first one, so a top-down
+  reader meets the real run order before any per-milestone `/orchestrate` line. It is PURELY
+  DERIVED: it introduces no new state field, no new authoring surface, and no second writer of
+  `roadmap_milestones[].batches[]` -- `roadmap-agent`'s own write contract is unchanged. A store
+  with no open (non-terminal) task omits this section entirely rather than rendering an empty
+  one. This is still "exactly three parts" (see Section Order above): the section is part of
+  Part 1's intro, not a fourth part.
 
 ### Part 2: Milestone sections
 
@@ -96,6 +116,21 @@ An open milestone (`progress.status` of `planned` or `active`):
   optional `   <- {roadmap_annotation}` suffix. Lines sort by token rank, then by number.
 - A batch with no open member is the single line `**Batch N** (done) -- {description}`, with no
   fenced block.
+- **A batch with no dispatchable invocation** (added by the authored-batch width work): when any
+  OPEN member's own `dependencies[]` names a non-terminal task OUTSIDE this batch's own
+  `task_ids`, the batch has no runnable `/orchestrate` invocation -- an out-of-batch predecessor
+  can never become eligible while this batch alone is dispatched, so any such command is
+  structurally guaranteed to be refused. The `/orchestrate` line is suppressed entirely and
+  replaced with one explicit prose line naming the blocking predecessor(s):
+  ```
+  **Batch N** -- {description}[ ({done}/{total} done)]
+
+  No command until {blocker ids, comma-separated} land[s] -- blocked by {an
+  out-of-batch predecessor|out-of-batch predecessors} not in this batch.
+  ```
+  followed by the SAME fenced per-member status block every dispatchable batch renders (member
+  rows are unaffected by this gate). Silence and an unrunnable command are both defects this
+  arm exists to replace -- neither is acceptable on its own.
 - A closed milestone is its anchor, its heading and one line:
   `Closed {progress.closed}[ -- {done}/{total} tasks done] -- review: {review line}[ -- {note}]`.
   Its batches are not listed.

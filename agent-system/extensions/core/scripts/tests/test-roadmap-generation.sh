@@ -71,6 +71,13 @@ common_test_declare_subject "$PREFLIGHT_SRC"
 ENTRIES_SRC="$(common_test_resolve_subject "lib/roadmap-entries-lib.sh" "deploy-tree-first" \
   "$DEPLOY_SCRIPTS_SRC/lib/roadmap-entries-lib.sh" "$SOURCE_STORE_SCRIPTS/lib/roadmap-entries-lib.sh")" || exit 2
 common_test_declare_subject "$ENTRIES_SRC"
+# generate-task-order.sh (Phase 5, authored-batch width work): roadmap-integration.sh now shells
+# out to its --dispatch-queue mode for the intro's new Dispatch order section. Resolved
+# SOURCE-STORE-FIRST like the file under test, since this phase's own tests exercise behavior
+# that mode only gained in this same plan's Phase 3.
+GTO_SRC="$(common_test_resolve_subject "generate-task-order.sh" "source-store" \
+  "$DEPLOY_SCRIPTS_SRC/generate-task-order.sh" "$SOURCE_STORE_SCRIPTS/generate-task-order.sh")" || exit 2
+common_test_declare_subject "$GTO_SRC"
 
 PASSED=0
 FAILED=0
@@ -111,7 +118,8 @@ build_scratch() {
   cp "$STATUSVOC_SRC" "$scratch/.claude/scripts/lib/status-vocabulary.sh"
   cp "$PREFLIGHT_SRC" "$scratch/.claude/scripts/lib/roadmap-preflight-lib.sh"
   cp "$ENTRIES_SRC" "$scratch/.claude/scripts/lib/roadmap-entries-lib.sh"
-  chmod +x "$scratch/.claude/scripts/roadmap-integration.sh"
+  cp "$GTO_SRC" "$scratch/.claude/scripts/generate-task-order.sh"
+  chmod +x "$scratch/.claude/scripts/roadmap-integration.sh" "$scratch/.claude/scripts/generate-task-order.sh"
   echo "$scratch"
 }
 
@@ -706,14 +714,25 @@ line_of() {
 
 scratch_ms="$(build_scratch)"
 write_state_fixture_milestones "$scratch_ms"
-# The scratch tree holds no generate-task-order.sh: the render must not need it.
 run_ri "$scratch_ms" --print >"$scratch_ms/print.md" 2>"$scratch_ms/stderr-print.txt"
 ms_print_rc=$?
 
-if [[ "$ms_print_rc" -eq 0 ]]; then
+# Phase 5 (authored-batch width work) made roadmap-integration.sh shell out to
+# generate-task-order.sh's --dispatch-queue mode for the intro's Dispatch order section. This
+# assertion's whole point is the render-must-not-need-it degrade-safety guarantee, so it runs
+# against a SEPARATE, dedicated scratch with that script removed -- never the shared $scratch_ms
+# above, whose print.md is reused later (the --print/--regenerate byte-identity check) against a
+# different scratch that DOES carry the script, and must therefore render the SAME section.
+scratch_ms_absent_gto="$(build_scratch)"
+write_state_fixture_milestones "$scratch_ms_absent_gto"
+rm -f "$scratch_ms_absent_gto/.claude/scripts/generate-task-order.sh"
+run_ri "$scratch_ms_absent_gto" --print >/dev/null 2>"$scratch_ms_absent_gto/stderr-print.txt"
+ms_print_absent_gto_rc=$?
+
+if [[ "$ms_print_rc" -eq 0 && "$ms_print_absent_gto_rc" -eq 0 ]]; then
   common_test_pass "milestone render: --print exits 0 with generate-task-order.sh absent"
 else
-  common_test_fail "milestone render: --print should exit 0 without generate-task-order.sh (got $ms_print_rc: $(cat "$scratch_ms/stderr-print.txt"))"
+  common_test_fail "milestone render: --print should exit 0 without generate-task-order.sh (got $ms_print_absent_gto_rc: $(cat "$scratch_ms_absent_gto/stderr-print.txt"))"
 fi
 
 if [[ "$(sed -n '1p' "$scratch_ms/print.md")" == "$GENERATED_SENTINEL" ]]; then
@@ -961,6 +980,140 @@ if [[ "$ms_empty_rc" -eq 0 && ! -e "$scratch_ms_empty/specs/ROADMAP.md" ]]; then
 else
   common_test_fail "milestone render: empty milestones with no file should write nothing (rc=$ms_empty_rc)"
 fi
+
+# ═════════════════════════════════════════════════════════════════════════════════════════════
+# Phase 5 (authored-batch width work): intro Dispatch order section, and dispatchability gate
+# ═════════════════════════════════════════════════════════════════════════════════════════════
+
+# write_state_fixture_dispatch SCRATCH -- a flat store (no milestone) with a simple two-wave
+# open dependency graph: item 1 has no dependency (wave 1); item 2 depends on item 1 (wave 2).
+write_state_fixture_dispatch() {
+  local scratch="$1"
+  cat >"$scratch/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 1, "status": "not_started", "title": "Dispatch item one", "dependencies": []},
+    {"project_number": 2, "status": "not_started", "title": "Dispatch item two", "dependencies": [1]}
+  ]
+}
+EOF
+}
+
+# --- Case: the dispatch-order section renders in the intro at the documented position --- (1)
+{
+  scratch_do="$(build_scratch)"
+  write_state_fixture_dispatch "$scratch_do"
+  run_ri "$scratch_do" --print >"$scratch_do/print.md" 2>/dev/null
+  do_l_milestones_marker="$(line_of "$scratch_do/print.md" "_No milestones recorded._")"
+  do_l_section="$(line_of "$scratch_do/print.md" "### Dispatch order")"
+  do_l_link="$(line_of "$scratch_do/print.md" "See also: [Rules, conventions and repo context](#roadmap-context)")"
+  if [[ -n "$do_l_milestones_marker" && -n "$do_l_section" && -n "$do_l_link" \
+        && "$do_l_milestones_marker" -lt "$do_l_section" && "$do_l_section" -lt "$do_l_link" ]] \
+      && grep -qxF "1. 1" "$scratch_do/print.md" \
+      && grep -qxF "2. 2" "$scratch_do/print.md"; then
+    common_test_pass "dispatch order: the section renders after the milestone status area and before the See also link, one line per wave"
+  else
+    common_test_fail "dispatch order: positioning or content wrong (milestones=$do_l_milestones_marker section=$do_l_section link=$do_l_link)"
+  fi
+}
+
+# --- Case: a store with no open tasks omits the section entirely --- (2)
+{
+  scratch_do_empty="$(build_scratch)"
+  cat >"$scratch_do_empty/specs/state.json" <<'EOF'
+{"active_projects": [{"project_number": 1, "status": "completed", "title": "Done", "dependencies": []}]}
+EOF
+  run_ri "$scratch_do_empty" --print >"$scratch_do_empty/print.md" 2>/dev/null
+  if ! grep -qF "### Dispatch order" "$scratch_do_empty/print.md"; then
+    common_test_pass "dispatch order: a store with no open tasks omits the section entirely"
+  else
+    common_test_fail "dispatch order: section rendered despite no open tasks"
+  fi
+}
+
+# --- Case: a batch whose member has an out-of-batch non-terminal predecessor renders the
+#     reason and NO /orchestrate line; a fully dispatchable batch (in the SAME store) renders
+#     its command unchanged, flags included --- (3) and (4)
+{
+  scratch_gate="$(build_scratch)"
+  cat >"$scratch_gate/specs/state.json" <<'EOF'
+{
+  "roadmap_milestones": [
+    {"id": "G1", "title": "Gated", "aim": "a", "progress": {"status": "active"},
+     "batches": [
+       {"task_ids": [20], "description": "Blocked batch"},
+       {"task_ids": [21, 22], "description": "Dispatchable batch", "flags": "--hard"}
+     ]}
+  ],
+  "active_projects": [
+    {"project_number": 19, "status": "not_started", "title": "Out-of-batch predecessor", "dependencies": []},
+    {"project_number": 20, "status": "not_started", "title": "Blocked member", "dependencies": [19]},
+    {"project_number": 21, "status": "not_started", "title": "Dispatchable a", "dependencies": []},
+    {"project_number": 22, "status": "not_started", "title": "Dispatchable b", "dependencies": []}
+  ]
+}
+EOF
+  run_ri "$scratch_gate" --print >"$scratch_gate/print.md" 2>/dev/null
+  if grep -qxF "No command until 19 lands -- blocked by an out-of-batch predecessor not in this batch." "$scratch_gate/print.md" \
+      && ! grep -qE '^/orchestrate 20\b' "$scratch_gate/print.md"; then
+    common_test_pass "dispatchability gate: a batch with an out-of-batch non-terminal predecessor renders the reason, no /orchestrate line"
+  else
+    common_test_fail "dispatchability gate: blocked-batch rendering wrong ($(grep -A2 'Blocked batch' "$scratch_gate/print.md"))"
+  fi
+
+  if grep -qxF "/orchestrate 21, 22 --hard" "$scratch_gate/print.md"; then
+    common_test_pass "dispatchability gate: a fully dispatchable batch renders its command unchanged, flags included"
+  else
+    common_test_fail "dispatchability gate: dispatchable-batch command missing or wrong ($(grep -A2 'Dispatchable batch' "$scratch_gate/print.md"))"
+  fi
+}
+
+# --- Case: destructive-overwrite refusal and the generated-sentinel property still hold, and a
+#     second --regenerate is byte-identical (idempotence), on a store exercising the new gate
+#     and the new section together --- (5)
+{
+  scratch_gate_regen="$(build_scratch)"
+  cat >"$scratch_gate_regen/specs/state.json" <<'EOF'
+{
+  "roadmap_milestones": [
+    {"id": "G1", "title": "Gated", "aim": "a", "progress": {"status": "active"},
+     "batches": [{"task_ids": [30], "description": "Blocked batch"}]}
+  ],
+  "active_projects": [
+    {"project_number": 29, "status": "not_started", "title": "Predecessor", "dependencies": []},
+    {"project_number": 30, "status": "not_started", "title": "Blocked member", "dependencies": [29]}
+  ]
+}
+EOF
+  run_ri "$scratch_gate_regen" --regenerate >/dev/null 2>"$scratch_gate_regen/stderr-regen1.txt"
+  gate_regen_rc1=$?
+  gate_sum1="$(sha256sum "$scratch_gate_regen/specs/ROADMAP.md" 2>/dev/null | awk '{print $1}')"
+  run_ri "$scratch_gate_regen" --regenerate >/dev/null 2>"$scratch_gate_regen/stderr-regen2.txt"
+  gate_sum2="$(sha256sum "$scratch_gate_regen/specs/ROADMAP.md" 2>/dev/null | awk '{print $1}')"
+  if [[ "$gate_regen_rc1" -eq 0 && -n "$gate_sum1" && "$gate_sum1" == "$gate_sum2" ]] \
+      && [[ "$(sed -n '1p' "$scratch_gate_regen/specs/ROADMAP.md")" == "$GENERATED_SENTINEL" ]] \
+      && grep -qE 'OUTCOME: --regenerate left .* unchanged \(layout=generated, no content change\)$' "$scratch_gate_regen/stderr-regen2.txt"; then
+    common_test_pass "dispatchability gate + dispatch order: a second --regenerate is byte-identical, sentinel intact"
+  else
+    common_test_fail "dispatchability gate + dispatch order idempotence failed (rc1=$gate_regen_rc1 sum1=$gate_sum1 sum2=$gate_sum2)"
+  fi
+
+  # Destructive-overwrite refusal still holds for a hand-authored (classic) file, even with the
+  # new gate/section logic present.
+  cat >"$scratch_gate_regen/specs/ROADMAP.md" <<'EOF'
+# Roadmap
+
+## Status
+Hand-authored content.
+EOF
+  run_ri "$scratch_gate_regen" --regenerate >/dev/null 2>"$scratch_gate_regen/stderr-refuse.txt"
+  gate_refuse_rc=$?
+  if [[ "$gate_refuse_rc" -ne 0 ]] && grep -q 'ERROR: --regenerate refuses' "$scratch_gate_regen/stderr-refuse.txt"; then
+    common_test_pass "dispatchability gate + dispatch order: destructive-overwrite refusal still holds on a hand-authored file"
+  else
+    common_test_fail "dispatchability gate + dispatch order: destructive-overwrite refusal regressed (rc=$gate_refuse_rc: $(cat "$scratch_gate_regen/stderr-refuse.txt"))"
+  fi
+}
 
 # ─── Live-tree isolation guard ─────────────────────────────────────────────────────────────
 

@@ -213,10 +213,13 @@ token_rank() {
 # ─── Whole-file render ──────────────────────────────────────────────────────────────────────
 #
 # The file is rendered in three parts, in this order: an intro (primary goals, a milestone status
-# table whose first column links to each milestone section, a link to the last section); one
-# dashboard section per milestone in array order; then rules, conventions and repo context.
-# Nothing is read back from the file being written, the batch `rationale` field is never
-# rendered, and generate-task-order.sh is never consulted.
+# table whose first column links to each milestone section, a derived cross-milestone dispatch
+# order, a link to the last section); one dashboard section per milestone in array order; then
+# rules, conventions and repo context. Nothing is read back from the file being written and the
+# batch `rationale` field is never rendered. generate-task-order.sh IS consulted (Phase 5,
+# authored-batch width work) for its `--dispatch-queue` mode ONLY -- a read-only shell-out that
+# reuses its existing Kahn-wave computation over the whole open graph; this script still computes
+# no graph-order logic of its own and derives no state from it beyond that one rendered section.
 #
 # MS_RENDER_JQ computes the whole structure in one jq pass and emits a line protocol, fields
 # separated by the unit separator (U+001F):
@@ -247,6 +250,32 @@ def listsec(h; items):
 def bsection($titles):
   if (.open | length) == 0 then
     L("**Batch " + (.n | tostring) + "** (done) -- " + (.description | clean)), L("")
+  elif (.blockers | length) > 0 then
+    # Dispatchability gate (Phase 5, sub-step 5.2, Decision 2c): a batch with at least one
+    # OPEN member whose own dependencies[] names a non-terminal task OUTSIDE this batch own
+    # task_ids has no runnable /orchestrate invocation -- every such invocation is structurally
+    # guaranteed to be refused by the real eligibility pass (an out-of-batch predecessor can
+    # never become eligible during this batch own run). Suppress the command entirely and
+    # state the blocking predecessor(s) explicitly instead -- silence and an unrunnable command
+    # are both defects this branch replaces; the per-member status rows below still render
+    # exactly as they do in the dispatchable branch.
+    L("**Batch " + (.n | tostring) + "** -- " + (.description | clean)
+      + (if (.done | length) > 0
+         then " (" + frac(.done | length; .ids | length) + " done)" else "" end)),
+    L(""),
+    L("No command until " + (.blockers | map(tostring) | join(", "))
+      + (if (.blockers | length) == 1 then " lands" else " land" end)
+      + " -- blocked by " + (if (.blockers | length) == 1
+                              then "an out-of-batch predecessor"
+                              else "out-of-batch predecessors" end)
+      + " not in this batch."),
+    L(""), L("```"),
+    "BS",
+    ( . as $b | .ids[]
+      | if IN($b.open[]) then "O\u001f" + tostring
+        elif IN($b.done[]) then "X\u001f" + tostring + "\u001fdone\u001f" + ($titles[tostring] // "" | clean)
+        else "X\u001f" + tostring + "\u001fmissing\u001f" end ),
+    "BE", L("```"), L("")
   else
     L("**Batch " + (.n | tostring) + "** -- " + (.description | clean)
       + (if (.done | length) > 0
@@ -295,12 +324,24 @@ def msection($titles):
     | . as $m
     | [ ($m.batches // []) | to_entries[]
         | (.value.task_ids // []) as $ids
+        | [$ids[] | select(IN($open[]))] as $open_ids
         | { n: (.key + 1),
             description: (.value.description // ""),
             flags: (.value.flags // ""),
             ids: $ids,
-            open: [$ids[] | select(IN($open[]))],
-            done: [$ids[] | select(IN($done[]))] } ] as $bs
+            open: $open_ids,
+            done: [$ids[] | select(IN($done[]))],
+            # blockers (Phase 5, sub-step 5.2, Decision 2c): the set of OPEN task numbers,
+            # OUTSIDE this batch own $ids, that any of this batch own OPEN members names as
+            # a dependencies[] predecessor -- a dependency-closure fact computed directly from
+            # $ap, never from the admission script (this is a rendering-time check, not an
+            # admission one). Non-empty means no member of this batch will ever reach
+            # eligibility while this batch is dispatched alone, so no /orchestrate line for it
+            # can ever be runnable.
+            blockers: ( [ $open_ids[] as $member
+                          | ($ap[] | select(.project_number == $member) | (.dependencies // [])[])
+                          | select(IN($open[]))
+                          | select(IN($ids[]) | not) ] | unique | sort ) } ] as $bs
     | { id: ($m.id | tostring),
         title: ($m.title // ""),
         aim: ($m.aim // ""),
@@ -338,6 +379,18 @@ def msection($titles):
               + " |") ),
         L("")
       else L("_No milestones recorded._"), L("") end ),
+    ( if ($dispatch_queue | length) > 0 then
+        L("### Dispatch order"), L(""),
+        L("The real cross-milestone run order, computed over the whole open dependency graph."),
+        L("This is a DERIVED view, never a state field and never hand-authored -- see"),
+        L("`generate-task-order.sh --dispatch-queue`. A milestone every other open milestone"),
+        L("waits behind should not be read top-down as the next thing to run; this ordered"),
+        L("queue is what overrides that reading, placed here so a reader meets it before any"),
+        L("per-milestone `/orchestrate` line below."), L(""),
+        ( $dispatch_queue[]
+          | L((.wave | tostring) + ". " + (.task_ids | map(tostring) | join(", "))) ),
+        L("")
+      else empty end ),
     L("See also: [Rules, conventions and repo context](#roadmap-context)"), L(""),
     ($ms[] | msection($titles)),
     L("<a id=\"roadmap-context\"></a>"),
@@ -377,14 +430,28 @@ format_task_row() {
 
 # render_milestone_file -> the whole generated file on stdout.
 render_milestone_file() {
-  local us=$'\x1f' archive_path arch_file plan
+  local us=$'\x1f' archive_path arch_file plan dispatch_queue_json
   archive_path="$(dirname "$STATE_PATH")/archive/state.json"
   arch_file="/dev/null"
   if [[ -f "$archive_path" ]] && jq -e 'type == "object"' "$archive_path" >/dev/null 2>&1; then
     arch_file="$archive_path"
   fi
 
+  # Dispatch-order section (Phase 5, sub-step 5.1, Decisions 2b/4b): shell out to
+  # generate-task-order.sh's own `--dispatch-queue` mode (Phase 3) -- reusing its existing Kahn
+  # wave computation, never reimplementing it here -- and reshape its "wave<TAB>csv" lines into
+  # one JSON array of {wave, task_ids} objects for MS_RENDER_JQ to render. A missing/failing
+  # generate-task-order.sh degrades to an empty queue (the section is simply omitted below,
+  # exactly like a store with no open tasks) rather than aborting this script's own render.
+  dispatch_queue_json="$(bash "${SCRIPT_DIR}/generate-task-order.sh" --dispatch-queue 2>/dev/null \
+    | jq -R -s -c '
+        split("\n") | map(select(length > 0) | split("\t"))
+        | map({wave: (.[0] | tonumber), task_ids: (.[1] | split(",") | map(tonumber))})
+      ')" || dispatch_queue_json="[]"
+  [[ -z "$dispatch_queue_json" ]] && dispatch_queue_json="[]"
+
   plan="$(jq -r --slurpfile arch "$arch_file" --argjson terminal "$TERMINAL_JQ" \
+    --argjson dispatch_queue "$dispatch_queue_json" \
     --arg sentinel "$ROADMAP_GENERATED_SENTINEL" "$MS_RENDER_JQ" "$STATE_PATH")"
 
   # One jq pass loads every open task's display fields and its JSON (status_token's input).
