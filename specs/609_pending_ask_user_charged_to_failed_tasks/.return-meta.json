@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/609_pending_ask_user_charged_to_failed_tasks/plans/01_ask-user-charge-remaining-hardening.md",
-      "summary": "5-phase plan for the remaining ask_user hardening: premise re-validation gate, dependent-propagation regression group, phase-marker retraction script plus suite, Move 4 wiring and documented rule, redeploy and close."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 21,
   "metadata": {
-    "session_id": "sess_1796045385_4bb99d_609",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 6,
-    "dependency_waves": 4
-  },
-  "memory_candidates": [
-    {
-      "content": "A plan's per-phase `Files to modify` blocks ARE the sanctioned file_scope amendment mechanism, not a separate request: update-task-status.sh's --file-scope-add has a documented `postflight ... plan` consumer point fed by scripts/plan-file-scope-harvest.sh, which harvests exactly those blocks and union-merges them onto the task's file_scope. A planner that discovers the task's creation-time file_scope is too narrow should therefore declare the new paths in the relevant phases and verify the widening landed, rather than authoring an explicit amendment phase that calls update-task-status.sh by hand. The explicit `preflight <N> implement <session_id> --file-scope-add=[...]` call remains the correct in-flight fallback for a gap discovered mid-implementation, after the harvest has already run.",
-      "category": "PATTERN",
-      "source_artifact": "specs/609_pending_ask_user_charged_to_failed_tasks/plans/01_ask-user-charge-remaining-hardening.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["file_scope", "plan-file-scope-harvest", "update-task-status", "plan-postflight", "scope-amendment"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 609 to execute the plan",
-  "dispatch_seq": 19
+    "session_id": "sess_1796045385_4bb99d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

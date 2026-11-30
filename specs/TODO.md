@@ -130,10 +130,10 @@ next_project_number: 747
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
-609 [PLANNED] — Stop a pending user question from charging its own task into...
+609 [IMPLEMENTING] — Stop a pending user question from charging its own task into...
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
-743 [PLANNED] — Fix four small defects a consumer-repo batch surfaced: octal...
+743 [IMPLEMENTING] — Fix four small defects a consumer-repo batch surfaced: octal...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
@@ -304,7 +304,7 @@ VERIFICATION.
 ---
 
 ### 743. Fix four small defects a consumer-repo batch surfaced: octal sequence parse, a wrong lookup comment, empty completion summaries, and the meta task-type anchor
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 740, Task 741
@@ -1897,7 +1897,7 @@ ACCEPTANCE: lint-test-root-resolution.sh reports 0 violations; test-typescript-v
 ---
 
 ### 609. Stop a pending user question from charging its own task into failed_tasks and killing its dependents
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 534, Task 543, Task 547, Task 577

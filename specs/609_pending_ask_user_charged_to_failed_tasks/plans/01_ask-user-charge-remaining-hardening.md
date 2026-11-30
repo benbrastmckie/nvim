@@ -1,7 +1,7 @@
 # Implementation Plan: Task #609
 
 - **Task**: 609 - Stop a pending user question from charging its own task into failed_tasks and killing its dependents
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6 hours
 - **Dependencies**: 534, 543, 547, 577 (all resolved out of `active_projects`; 577 completed 2026-11-30)
 - **Research Inputs**: specs/609_pending_ask_user_charged_to_failed_tasks/reports/01_ask-user-charge-remaining-gaps.md
@@ -177,24 +177,28 @@ Acceptance text is really asking for is supplied instead by Phase 2's negative c
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Re-validate the premise and confirm scope coverage [NOT STARTED]
+### Phase 1: Re-validate the premise and confirm scope coverage [COMPLETED]
 
 **Goal**: Establish on disk, before any edit, that no change is owed at the `failed_tasks` charge
 site or the `needs_human` safety net, and that this task's `file_scope` covers every path the
 later phases write.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh`'s charge site
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh`'s charge site
       and confirm the condition is `offschema_dispatch_status` first, then
       `verdict != "ask_user"` guarding `failed`/`blocked`. If it is NOT in that shape, stop and
       report — a sibling or a later commit changed it, and that is a different task's territory.
-- [ ] Re-read `orchestrate-cycle-plan.sh`'s `needs_human` bucket arm and confirm the charge plus
+      *(completed: confirmed at line 2652 — `if [ "$offschema_dispatch_status" = "true" ] || { [ "$verdict" != "ask_user" ] && { [ "$dispatch_status" = "failed" ] || [ "$dispatch_status" = "blocked" ]; }; }`)*
+- [x] Re-read `orchestrate-cycle-plan.sh`'s `needs_human` bucket arm and confirm the charge plus
       the one-cycle `aux_emit_kind` withhold are present.
-- [ ] Re-run `grep -c ask_user` over `scripts/tests/test-orchestrate-cycle-plan.sh` and confirm it
+      *(completed: confirmed at lines 2240-2258 — `aux_emit_kind[$t]` non-empty withholds the charge for one cycle, otherwise charges `failed_tasks`)*
+- [x] Re-run `grep -c ask_user` over `scripts/tests/test-orchestrate-cycle-plan.sh` and confirm it
       is still 0 (if a sibling has added coverage, re-scope Phase 2 to avoid duplicating it).
-- [ ] Re-run `grep -rn '\[BLOCKED\]'` over the four loop scripts and confirm no phase-marker
+      *(completed: still 0)*
+- [x] Re-run `grep -rn '\[BLOCKED\]'` over the four loop scripts and confirm no phase-marker
       handling exists.
-- [ ] Read this task's `file_scope` from `specs/state.json` and confirm it now contains
+      *(completed: still no matches in any of the four scripts)*
+- [x] Read this task's `file_scope` from `specs/state.json` and confirm it now contains
       `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh`,
       `agent-system/extensions/core/scripts/orchestrate-retract-blocked-phase.sh`,
       `agent-system/extensions/core/scripts/tests/test-orchestrate-retract-blocked-phase.sh`,
@@ -202,8 +206,10 @@ later phases write.
       plan's `Files to modify` blocks at plan-postflight). If any is missing, close the gap with
       `bash .claude/scripts/update-task-status.sh preflight 609 implement "$session_id" --file-scope-add='[...]'`
       — the sanctioned mid-dispatch widening call. Never set `UPDATE_TASK_STATUS_ALLOW_DIRECT=1`.
-- [ ] Record the re-validation outcome in the task's issue log via `issue-record.sh` (a `win` if
+      *(completed: all five entries already present in `specs/state.json`'s `file_scope` for project_number 609; no widening call needed)*
+- [x] Record the re-validation outcome in the task's issue log via `issue-record.sh` (a `win` if
       every fact confirmed, an `issue` of class `premise drift` if any did not).
+      *(completed: win recorded, class "premise re-validation")*
 
 **Timing**: 0.75 hours
 
