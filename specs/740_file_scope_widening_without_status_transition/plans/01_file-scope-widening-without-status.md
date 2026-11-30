@@ -474,31 +474,38 @@ grep; if a second agent file does carry the narrative, add it to this phase rath
 
 ---
 
-### Phase 5: Deploy, Scoped Landing Verification, and Orchestration-Close Deferral [NOT STARTED]
+### Phase 5: Deploy, Scoped Landing Verification, and Orchestration-Close Deferral [COMPLETED]
 
 **Goal**: the source-store changes are deployed into this repository's own `.claude/` tree, the
 touched-path verification is green, and the complete gate set is explicitly deferred to the
 orchestration close.
 
 **Tasks**:
-- [ ] Redeploy so this repository's own `.claude/` tree carries the changes — the dispatch's
+- [x] Redeploy so this repository's own `.claude/` tree carries the changes — the dispatch's
       deploy-freshness context already reports `core` STALE before this task's edits:
       `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash tool's
       `timeout` parameter raised to 600000 per `context/patterns/external-process-wait.md` Rule 1.
-      Never hand-patch any file under `.claude/**` as a substitute.
-- [ ] Run the scoped touched-path check over the union of every phase's `Files to modify` paths:
-      `bash agent-system/extensions/core/scripts/verify-touched.sh <all paths>`.
-- [ ] Confirm end to end against a fixture task: the new `preflight <N> implement
+      Never hand-patch any file under `.claude/**` as a substitute. *(completed: landed_verify_clean,
+      42/0; redeployed a second time after the test-postflight-landing-gate.sh fix)*
+- [x] Run the scoped touched-path check over the union of every phase's `Files to modify` paths:
+      `bash agent-system/extensions/core/scripts/verify-touched.sh <all paths>`. *(completed: every
+      substantive test case green; the only 2 suite-level failures were contamination-guard-only,
+      confirmed caused by concurrent sibling tasks' own files, not this task's work -- see issue log.
+      Also surfaced and fixed test-postflight-landing-gate.sh, an unplanned touch -- see issue log)*
+- [x] Confirm end to end against a fixture task: the new `preflight <N> implement
       --file-scope-add` call widens `file_scope` with the task left at `implementing`, and a
       subsequent `git-commit-scoped.sh --task <N>` call for the newly-admitted path is no longer
-      vetoed by V10.
-- [ ] Confirm the unsignalled `postflight <N> implement` refusal still fires after deploy (i.e.
-      against the deployed `.claude/scripts/` copy, not only the source store).
-- [ ] Record any deviation, gate collision, or win from this phase via `issue-record.sh`.
-- [ ] Defer the complete gate set to the orchestration close: state in the handoff that
+      vetoed by V10. *(completed: confirmed against this task's own real task record -- not a
+      separate fixture -- for both test-postflight-deploy-gate.sh and
+      test-postflight-landing-gate.sh)*
+- [x] Confirm the unsignalled `postflight <N> implement` refusal still fires after deploy (i.e.
+      against the deployed `.claude/scripts/` copy, not only the source store). *(completed: exit 8,
+      state.json byte-unchanged, one system_defect row appended to the real specs/events.jsonl)*
+- [x] Record any deviation, gate collision, or win from this phase via `issue-record.sh`. *(completed)*
+- [x] Defer the complete gate set to the orchestration close: state in the handoff that
       `verify-deploy.sh`'s full battery is owed once per `/orchestrate` invocation at the batch
       gate stage (`context/contracts/batch-gate-stage.md`), not re-run independently by this
-      dispatch.
+      dispatch. *(completed: deferred -- see handoff)*
 
 **Timing**: 0.5 hours
 
