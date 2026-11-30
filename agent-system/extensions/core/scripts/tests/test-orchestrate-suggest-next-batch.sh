@@ -769,6 +769,176 @@ SID="sess_test_$$_suggest"
   fi
 }
 
+# =====================================================================================
+# Case (v): an authored batch carrying `flags` renders them on its joint-`/orchestrate` line.
+# Ready pool is exactly 2 (below TARGET_WIDTH_FLOOR), so this is also a justified-narrow
+# short-circuit -- no mechanical options render.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 400 not_started '["agent-system/extensions/core/v400"]' '[]'
+  add_task "$scratch" 401 not_started '["agent-system/extensions/core/v401"]' '[]'
+  set_roadmap_batches "$scratch" '[{"task_ids":[400,401],"description":"Case v flags","flags":"--fable"}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -q '^/orchestrate 400,401 --fable$' \
+    && ! echo "$out" | grep -q 'Option 1'; then
+    common_test_pass "(v) authored batch flags: the batch's own 'flags' field is appended to its joint /orchestrate line"
+  else
+    common_test_fail "(v) authored batch flags: rc=$rc -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (w): a mechanically selected batch does NOT inherit an authored batch's flags, even
+# when that authored batch (narrower than its own effective target, ready pool >= floor) falls
+# through into the mechanical options in the SAME invocation.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 410 not_started '["agent-system/extensions/core/w410"]' '[]'
+  add_task "$scratch" 411 not_started '["agent-system/extensions/core/w411"]' '[]'
+  add_task "$scratch" 412 not_started '["agent-system/extensions/core/w412"]' '[]'
+  set_roadmap_batches "$scratch" '[{"task_ids":[410,411],"description":"Case w flags","flags":"--hard"}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  mech_tail="$(echo "$out" | awk '/^Option 1/{found=1} found{print}')"
+  if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -q '^/orchestrate 410,411 --hard$' \
+    && echo "$out" | grep -q 'Option 1' \
+    && [ -n "$mech_tail" ] \
+    && ! echo "$mech_tail" | grep -q -- '--hard'; then
+    common_test_pass "(w) flags not inherited: the authored batch's own line carries --hard; the mechanical option(s) rendered afterward do not"
+  else
+    common_test_fail "(w) flags not inherited: rc=$rc -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (x): an authored batch at width 2, narrower than its own effective target, with a ready
+# pool >= TARGET_WIDTH_FLOOR (so the narrow render is NOT pool-exhaustion-justified), renders
+# AND is followed by the labelled mechanical options -- Decision 1's conditional short-circuit.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 420 not_started '["agent-system/extensions/core/x420"]' '[]'
+  add_task "$scratch" 421 not_started '["agent-system/extensions/core/x421"]' '[]'
+  add_task "$scratch" 422 not_started '["agent-system/extensions/core/x422"]' '[]'
+  set_roadmap_batches "$scratch" '[{"task_ids":[420,421],"description":"Case x narrow batch"}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -q '^/orchestrate 420,421$' \
+    && echo "$out" | grep -q 'renders only 2 task(s), narrower than its' \
+    && echo "$out" | grep -q 'Option 1'; then
+    common_test_pass "(x) authored batch at width 2 (ready pool not itself narrow) renders AND is followed by the mechanical options"
+  else
+    common_test_fail "(x) authored batch width-2 case: rc=$rc -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (y): an authored batch at width 4, whose own large file_scope cardinality shrinks its
+# effective target to within reach of 4, renders ALONE and exits 0 -- the mechanical options do
+# NOT render, even though the ready pool (4 members) is not itself below the floor.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 430 not_started '["p/430-1","p/430-2","p/430-3","p/430-4","p/430-5"]' '[]'
+  add_task "$scratch" 431 not_started '["p/431-1","p/431-2","p/431-3","p/431-4","p/431-5"]' '[]'
+  add_task "$scratch" 432 not_started '["p/432-1","p/432-2","p/432-3","p/432-4","p/432-5"]' '[]'
+  add_task "$scratch" 433 not_started '["p/433-1","p/433-2","p/433-3","p/433-4","p/433-5"]' '[]'
+  set_roadmap_batches "$scratch" '[{"task_ids":[430,431,432,433],"description":"Case y large batch"}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -q '^/orchestrate 430,431,432,433$' \
+    && ! echo "$out" | grep -q 'Option 1' \
+    && ! echo "$out" | grep -q 'narrower than its'; then
+    common_test_pass "(y) authored batch at width 4 with large per-candidate file_scope reaches its shrunk effective target and renders alone"
+  else
+    common_test_fail "(y) authored batch width-4-large case: rc=$rc -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (z): a two-ready-task store (ready pool itself below TARGET_WIDTH_FLOOR) renders width 2
+# alone, stating explicitly that the narrow render is correct (the admissible pool is genuinely
+# exhausted), never reading as a silent selection failure.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 440 not_started '["agent-system/extensions/core/z440"]' '[]'
+  add_task "$scratch" 441 not_started '["agent-system/extensions/core/z441"]' '[]'
+  set_roadmap_batches "$scratch" '[{"task_ids":[440,441],"description":"Case z pool-exhausted"}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -q '^/orchestrate 440,441$' \
+    && echo "$out" | grep -q 'ready pool of only 2 task(s)' \
+    && echo "$out" | grep -q 'genuinely exhausted' \
+    && ! echo "$out" | grep -q 'Option 1'; then
+    common_test_pass "(z) two-ready-task store: width-2 render states explicitly that the narrow render is correct (pool exhausted)"
+  else
+    common_test_fail "(z) two-ready-task pool-exhausted case: rc=$rc -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (aa): a probed-but-nothing-rendered authored batch prints an explicit reason instead of
+# leaving its header bare (the silent-header defect this plan's own live probe measured). The
+# batch's sole ready member (229) shares a file_scope path with a non-terminal, in-flight
+# (implementing) task OUTSIDE the batch (230), which real admission defers cross_batch on --
+# every round therefore drops the only candidate without ever stabilizing on an admit.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 229 not_started '["shared/aa-path"]' '[]'
+  add_task "$scratch" 230 implementing '["shared/aa-path"]' '[]'
+  set_roadmap_batches "$scratch" '[{"task_ids":[229],"description":"Case aa silent header"}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -q 'Authored roadmap batch 1 -- Case aa silent header' \
+    && echo "$out" | grep -q 'probed but not rendered' \
+    && ! echo "$out" | grep -q '^/orchestrate 229'; then
+    common_test_pass "(aa) probed-but-nothing-rendered batch prints an explicit reason rather than a bare header"
+  else
+    common_test_fail "(aa) silent-header case: rc=$rc -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (bb): the size estimator clamps at TARGET_WIDTH_FLOOR rather than going negative -- three
+# VERY large candidates (file_scope cardinality 20 each) shrink the raw formula far below the
+# floor, and the clamped effective target (the floor itself, 3) is exactly met by a width-3
+# batch, which therefore renders alone.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  huge_fs_for() {
+    local n="$1" i paths=()
+    for i in $(seq 1 20); do paths+=("\"p/${n}-${i}\""); done
+    local IFS=,
+    echo "[${paths[*]}]"
+  }
+  add_task "$scratch" 450 not_started "$(huge_fs_for 450)" '[]'
+  add_task "$scratch" 451 not_started "$(huge_fs_for 451)" '[]'
+  add_task "$scratch" 452 not_started "$(huge_fs_for 452)" '[]'
+  set_roadmap_batches "$scratch" '[{"task_ids":[450,451,452],"description":"Case bb floor-clamped"}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -q '^/orchestrate 450,451,452$' \
+    && ! echo "$out" | grep -q 'Option 1' \
+    && ! echo "$out" | grep -q 'narrower than its'; then
+    common_test_pass "(bb) size estimator clamps the shrunk effective target at TARGET_WIDTH_FLOOR; a width-3 batch of huge candidates renders alone"
+  else
+    common_test_fail "(bb) floor-clamp case: rc=$rc -- $out"
+  fi
+}
+
 echo ""
 echo "=== Results: $PASSED passed, $FAILED failed ==="
 if [ "$FAILED" -gt 0 ]; then

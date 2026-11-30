@@ -211,6 +211,72 @@ if [ -n "$max_tasks_arg" ]; then
   MAX_TASKS="$max_tasks_arg"
 fi
 
+# TARGET_WIDTH_FLOOR / TARGET_WIDTH_CEILING (Decision 5a): the advisory target band a rendered
+# batch's width aims for, strictly INSIDE the existing MAX_TASKS admission cap above. Advisory
+# for SELECTION only, never an admission gate: a genuinely narrow admissible pool still renders,
+# carrying its own stated reason (sub-step 4.4) rather than being forced wider or refused.
+TARGET_WIDTH_FLOOR=3
+TARGET_WIDTH_CEILING=7
+
+# LARGE_TASK_SIZE_UNIT (Decision 5a): the aggregate candidate-size amount that shaves one task
+# off the ceiling end of the band in effective_target_for() below -- an operator-tunable
+# constant, not derived from any measured distribution. "Depending on how big the tasks are" is
+# part of the target, not a caveat on it: a batch of three large tasks must never be force-filled
+# toward the ceiling merely to hit a fixed count.
+LARGE_TASK_SIZE_UNIT=4
+
+# candidate_size_units(<task_num>): Decision 5a's per-candidate size estimate -- a plan's own
+# phase count where this task has a recorded plan artifact (the more specific, directly measured
+# signal), else the cardinality of its own declared file_scope (the breadth proxy every task
+# has, plan or not). Never 0: a task with neither a usable plan nor a file_scope still counts as
+# size 1, so the aggregate in effective_target_for() below is never spuriously dragged down by a
+# thin/undeclared task.
+candidate_size_units() {
+  local task_num="$1"
+  local plan_path size
+  plan_path=$(jq -r --argjson n "$task_num" '
+    .active_projects[] | select(.project_number == $n) | (.artifacts // [])
+    | map(select(.type == "plan")) | (last.path // "")
+  ' "$STATE_FILE" 2>/dev/null)
+  if [ -n "$plan_path" ] && [ -f "${PROJECT_ROOT}/${plan_path}" ]; then
+    size=$(grep -cE "$PHASE_HEADING_ERE" "${PROJECT_ROOT}/${plan_path}" 2>/dev/null) || size=0
+    if [ "$size" -gt 0 ] 2>/dev/null; then
+      echo "$size"
+      return 0
+    fi
+  fi
+  size=$(jq -r --argjson n "$task_num" '
+    .active_projects[] | select(.project_number == $n) | ((.file_scope // []) | length)
+  ' "$STATE_FILE" 2>/dev/null)
+  [[ "$size" =~ ^[0-9]+$ ]] || size=0
+  [ "$size" -lt 1 ] && size=1
+  echo "$size"
+}
+
+# effective_target_for(<task_num...>): Decision 5a -- shrinks TARGET_WIDTH_CEILING toward
+# TARGET_WIDTH_FLOOR as the given candidates' AGGREGATE size (sum of candidate_size_units()
+# over every member) grows, clamped to [TARGET_WIDTH_FLOOR, TARGET_WIDTH_CEILING]. This is the
+# single number sub-step 4.3's conditional short-circuit below compares a rendered batch's
+# actual width against. An empty candidate list returns TARGET_WIDTH_FLOOR (the most permissive
+# threshold: nothing to be narrow about yet).
+effective_target_for() {
+  local -a tasks=("$@")
+  if [ "${#tasks[@]}" -eq 0 ]; then
+    echo "$TARGET_WIDTH_FLOOR"
+    return 0
+  fi
+  local total=0 t unit
+  for t in "${tasks[@]}"; do
+    unit="$(candidate_size_units "$t")"
+    total=$((total + unit))
+  done
+  local shrink=$((total / LARGE_TASK_SIZE_UNIT))
+  local target=$((TARGET_WIDTH_CEILING - shrink))
+  [ "$target" -lt "$TARGET_WIDTH_FLOOR" ] && target="$TARGET_WIDTH_FLOOR"
+  [ "$target" -gt "$TARGET_WIDTH_CEILING" ] && target="$TARGET_WIDTH_CEILING"
+  echo "$target"
+}
+
 STATE_FILE="$PROJECT_ROOT/specs/state.json"
 if [ ! -f "$STATE_FILE" ] || ! jq -e . "$STATE_FILE" > /dev/null 2>&1; then
   echo "ERROR: orchestrate-suggest-next-batch.sh: $STATE_FILE is missing or unparseable; cannot compute a suggestion." >&2
@@ -234,6 +300,13 @@ fi
 # The one accessor for the ordered authored-batch list (milestone shape, flat fallback).
 if ! . "${SCRIPT_DIR}/lib/roadmap-entries-lib.sh" 2>/dev/null; then
   echo "ERROR: orchestrate-suggest-next-batch.sh: could not source ${SCRIPT_DIR}/lib/roadmap-entries-lib.sh." >&2
+  exit 3
+fi
+# PHASE_HEADING_ERE (Decision 5a's candidate-size estimator, sub-step 4.2): the canonical
+# phase-heading pattern, sourced rather than re-derived, so a plan's phase count is counted the
+# same way every other phase-aware script in this repository counts it.
+if ! . "${SCRIPT_DIR}/lib/phase-heading-patterns.sh" 2>/dev/null; then
+  echo "ERROR: orchestrate-suggest-next-batch.sh: could not source ${SCRIPT_DIR}/lib/phase-heading-patterns.sh." >&2
   exit 3
 fi
 
@@ -281,6 +354,22 @@ MAX_BATCH_OPTIONS=3
 # multi-option loop below checks this after every option to stop issuing further options once
 # the shared probe budget is exhausted, rather than silently truncating the option list.
 PROBE_CAP_HIT=false
+
+# AUTHORED_BATCH_FLAGS (Decision 6a, Phase 4 sub-step 4.1): the CURRENT authored roadmap batch's
+# `flags` field, threaded to suggest_from_candidates()'s own joint-`/orchestrate`-line render
+# sites. A plain script global, same mechanism and for the same reason PROBE_CAP_HIT above
+# already uses one: suggest_from_candidates() has no way to receive a per-call extra argument
+# without changing every one of its call sites (both the roadmap walk's authored-batch calls and
+# mode_next_batch()'s Phase 2 mechanical-criterion calls), and a `local` declared inside it would
+# not be visible to the nested functions (run_candidate_round() et al.) that actually render the
+# line. suggest_from_roadmap_batches() sets this to the current authored batch's own flags value
+# (or "" when the batch declares none) immediately before EACH suggest_from_candidates() call it
+# makes, so a later authored batch in the same walk never inherits an earlier one's flags.
+# mode_next_batch()'s mechanical-criterion loop clears this to "" before each of its own calls,
+# so a mechanically selected batch never inherits an authored batch's flags either. Empty means
+# "append nothing" at the render site, matching roadmap-integration.sh's own cleaning
+# convention.
+AUTHORED_BATCH_FLAGS=""
 
 # REPORTED_PAIRS (D5): a script-level, INVOCATION-scoped associative set of every file_scope-
 # colliding pair ("${lower}:${higher}" keys) already reported via propose_edge_for_pair() --
@@ -332,14 +421,22 @@ fi
 #    lib/roadmap-entries-lib.sh -- the batches of every non-closed milestone in
 #    milestone-then-batch order, or the flat `roadmap_batches` array of a store that carries no
 #    `roadmap_milestones` key -- emitting one TSV line per batch
-#    ("task_ids_csv<TAB>milestone_id<TAB>ordinal<TAB>description"; milestone_id is "-" for the
-#    flat shape, and description is last because it is the one field that may be empty). No authored batch in either shape yields zero lines, so an absent key and an
-#    empty array are tolerated IDENTICALLY: both are a zero-probe skip straight to the mechanical
-#    render, never a usage error. ─────────────────────────────────────────────────────────────
+#    ("task_ids_csv<TAB>milestone_id<TAB>ordinal<TAB>flags<TAB>description"; milestone_id is
+#    "-" for the flat shape, description is LAST because it is the one field `read`'s
+#    IFS-whitespace tab splitting can tolerate being empty (nothing follows it to collapse
+#    into), and `flags` (Decision 6a) sits immediately before it rather than after, using the
+#    SAME "-" empty-sentinel convention milestone_id already uses -- `flags` is also frequently
+#    empty, and an empty MIDDLE field would otherwise collapse into its neighbor under `read`'s
+#    IFS-whitespace tab splitting (see the 0x1F note elsewhere in this file for the general
+#    hazard this sentinel convention sidesteps without a second delimiter scheme). No authored
+#    batch in either shape yields zero lines, so an absent key and an empty array are tolerated
+#    IDENTICALLY: both are a zero-probe skip straight to the mechanical render, never a usage
+#    error. ───────────────────────────────────────────────────────────────────────────────────
 read_roadmap_batches() {
   roadmap_entries_batches "$STATE_FILE" | jq -r '
     [((.task_ids // []) | map(tostring) | join(",")), (.milestone // "-"),
-     (.ordinal | tostring), (.description // "")]
+     (.ordinal | tostring), (if (.flags // "") == "" then "-" else .flags end),
+     (.description // "")]
     | @tsv
   '
 }
@@ -350,21 +447,37 @@ read_roadmap_batches() {
 #    probe_candidate_set() at all for an empty-filtered batch (zero probe cost). The first
 #    non-empty filtered batch is handed, unmodified, to suggest_from_candidates() — the same
 #    engine every other candidate source uses, so admissibility stays exclusively
-#    orchestrate-batch-admit.sh's per binding constraint (a). Returns 0 the moment one batch
-#    renders (the caller must not also run the mechanical criteria for this invocation); returns
-#    1 when no authored batch exists at all (silent — the absent/empty-array zero-probe skip) OR
-#    when at least one authored batch was checked but none rendered (an explicit fallback line is
-#    printed in that second case only, naming how many batches were checked, how many were
-#    skipped as empty-filtered, and how many were probed but deferred). Checks PROBE_CAP_HIT
-#    after each probed batch and stops the walk via the existing cap-reached convention (the cap
-#    message itself is already printed inside run_candidate_round() — this function adds no
-#    second one). ─────────────────────────────────────────────────────────────────────────────
+#    orchestrate-batch-admit.sh's per binding constraint (a).
+#
+#    $1: the caller's full ready-pool size (Decision 1, sub-step 4.3) -- used ONLY to judge
+#    whether a narrow render is "justified" (the admissible pool itself was smaller than
+#    TARGET_WIDTH_FLOOR), never to filter or select candidates.
+#
+#    Return codes (Decision 1's CONDITIONAL short-circuit, replacing the old unconditional
+#    "render once and exit 0" -- the caller, mode_next_batch(), must distinguish all three):
+#      0 - a batch rendered AND (its own width reached its own size-adjusted effective target,
+#          via effective_target_for(), OR the caller's ready pool was itself smaller than
+#          TARGET_WIDTH_FLOOR -- a justified narrow render). The caller must NOT also run the
+#          mechanical criteria for this invocation.
+#      1 - no authored batch exists at all (silent -- the absent/empty-array zero-probe skip),
+#          OR at least one authored batch was checked but none rendered (an explicit fallback
+#          line is printed in that second case only, naming how many batches were checked, how
+#          many were skipped as empty-filtered, and how many were probed but deferred). The
+#          caller falls through to the mechanical criteria, exactly as before this phase.
+#      2 - a batch rendered, but narrower than its own effective target AND the ready pool was
+#          not itself small -- an explicit, distinctly labelled line is printed (inside this
+#          function) naming why the mechanical options are ALSO about to be shown, then this
+#          function returns so the caller falls through into them.
+#    Checks PROBE_CAP_HIT after each probed batch and stops the walk via the existing
+#    cap-reached convention (the cap message itself is already printed inside
+#    run_candidate_round() — this function adds no second one). ───────────────────────────────
 suggest_from_roadmap_batches() {
+  local ready_pool_size="${1:-0}"
   local batches_total=0 batches_skipped_empty=0 batches_deferred=0
-  local task_ids_csv description milestone_id ordinal tid
+  local task_ids_csv description milestone_id ordinal flags_field tid effective_target
   local -a task_ids=() filtered=() omitted=()
 
-  while IFS=$'\t' read -r task_ids_csv milestone_id ordinal description; do
+  while IFS=$'\t' read -r task_ids_csv milestone_id ordinal flags_field description; do
     [ -z "$task_ids_csv" ] && continue
     batches_total=$((batches_total + 1))
 
@@ -398,10 +511,37 @@ suggest_from_roadmap_batches() {
       unset IFS
     fi
 
+    if [ "$flags_field" = "-" ]; then
+      AUTHORED_BATCH_FLAGS=""
+    else
+      AUTHORED_BATCH_FLAGS="$flags_field"
+    fi
     if suggest_from_candidates "${filtered[@]}"; then
-      return 0
+      effective_target="$(effective_target_for "${filtered[@]}")"
+      if [ "${#filtered[@]}" -ge "$effective_target" ]; then
+        return 0
+      fi
+      if [ "$ready_pool_size" -lt "$TARGET_WIDTH_FLOOR" ]; then
+        # Decision 5b: a single-task (or otherwise below-floor) render must be able to state
+        # that it is correct, not read as a silent selection failure -- the admissible pool
+        # itself is the limiting factor here, not this batch's own composition.
+        echo "  (width ${#filtered[@]} against a ready pool of only ${ready_pool_size} task(s)"
+        echo "   repository-wide, itself below the target floor of ${TARGET_WIDTH_FLOOR} -- this"
+        echo "   narrow render is correct: the admissible pool is genuinely exhausted, not a"
+        echo "   selection failure.)"
+        return 0
+      fi
+      echo ""
+      echo "The authored batch above renders only ${#filtered[@]} task(s), narrower than its"
+      echo "own size-adjusted target of ${effective_target} (band: floor ${TARGET_WIDTH_FLOOR}, ceiling"
+      echo "${TARGET_WIDTH_CEILING}), and the ready pool itself is not that narrow -- also showing"
+      echo "the mechanical selection-doctrine options below, distinctly labelled."
+      return 2
     fi
     batches_deferred=$((batches_deferred + 1))
+    echo "  (probed but not rendered: every candidate in this batch's ready subset deferred"
+    echo "   against the real admission check this round -- continuing to the next authored"
+    echo "   batch, or the mechanical options, below.)"
 
     if [ "$PROBE_CAP_HIT" = true ]; then
       break
@@ -943,8 +1083,13 @@ suggest_from_candidates() {
     round_rc=$?
     if [ "$round_rc" -eq 2 ]; then
       local IFS=', '
-      echo "/orchestrate ${remaining[*]}"
+      local __orch_cmd="/orchestrate ${remaining[*]}"
       unset IFS
+      # Decision 6a: append the authored batch's own `flags` (empty appends nothing, matching
+      # roadmap-integration.sh's own cleaning convention) -- AUTHORED_BATCH_FLAGS is "" for
+      # every mechanically selected candidate set, so this is a no-op outside the roadmap walk.
+      [ -n "$AUTHORED_BATCH_FLAGS" ] && __orch_cmd="${__orch_cmd} ${AUTHORED_BATCH_FLAGS}"
+      echo "$__orch_cmd"
       render_verdict_evidence "$ROUND_LAST_VERDICTS"
       echo "  (verified admissible when suggested, against the current queue/registry;"
       echo "   re-run this suggester, or re-dispatch and let the real admission check at"
@@ -988,8 +1133,10 @@ suggest_from_candidates() {
       round_rc=$?
       if [ "$round_rc" -eq 2 ]; then
         local IFS=', '
-        echo "/orchestrate ${subset[*]}"
+        local __orch_cmd="/orchestrate ${subset[*]}"
         unset IFS
+        [ -n "$AUTHORED_BATCH_FLAGS" ] && __orch_cmd="${__orch_cmd} ${AUTHORED_BATCH_FLAGS}"
+        echo "$__orch_cmd"
         render_verdict_evidence "$ROUND_LAST_VERDICTS"
         echo "  (additive to the ordered sequence(s) above -- a colliding pair is never a"
         echo "   replacement for a joint batch. Verified admissible when suggested, against"
@@ -1069,9 +1216,15 @@ mode_next_batch() {
   fi
 
   # Primary candidate source (header section (f)): walk the authored roadmap_batches in order
-  # before trying the mechanical selection-doctrine criteria. On success, render exactly the
-  # roadmap batch and stop — the mechanical criteria are NOT also rendered for this invocation.
-  if suggest_from_roadmap_batches; then
+  # before trying the mechanical selection-doctrine criteria. Decision 1 (CONDITIONAL
+  # short-circuit, sub-step 4.3): rc 0 means the rendered batch reached its own size-adjusted
+  # target (or the ready pool was itself too small to ask for more) -- stop, the mechanical
+  # criteria are NOT also rendered. rc 1 (nothing rendered) or rc 2 (rendered, but narrower than
+  # target, with its own explanatory line already printed by the function) both fall through
+  # into the mechanical criteria below, exactly as rc 1 alone used to.
+  local roadmap_rc=0
+  suggest_from_roadmap_batches "${#ready[@]}" || roadmap_rc=$?
+  if [ "$roadmap_rc" -eq 0 ]; then
     exit 0
   fi
 
@@ -1105,6 +1258,8 @@ mode_next_batch() {
 
     echo ""
     echo "Option $((options_rendered + 1)) -- ${criterion_label[$criterion]}:"
+    # A mechanically selected criterion never inherits an authored batch's flags (Decision 6a).
+    AUTHORED_BATCH_FLAGS=""
     if suggest_from_candidates "${crit_candidates[@]}"; then
       any_option_rendered=true
       rendered_set_csvs+=("$csv")
@@ -1127,6 +1282,13 @@ mode_next_batch() {
     echo "deferred this round, for every selection-doctrine criterion tried; re-run after the"
     echo "deferring condition(s) clear."
   fi
+  # Decision 5b: a brief, honest summary of the mechanical pass's own scale -- how many
+  # admissible (ready) candidates existed in total, and how many options actually rendered --
+  # so a thin result (e.g. a single rendered option, or none) reads as a measured outcome
+  # rather than unexplained silence.
+  echo ""
+  echo "Summary: ${#ready[@]} ready candidate(s) total this invocation; ${options_rendered} of a"
+  echo "possible ${MAX_BATCH_OPTIONS} selection-doctrine option(s) rendered above."
   exit 0
 }
 

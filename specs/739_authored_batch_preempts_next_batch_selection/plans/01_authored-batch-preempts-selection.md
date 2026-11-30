@@ -360,16 +360,16 @@ before and after the edit and comparing bytes, not by inspection.
 
 ---
 
-### Phase 4: Suggester — target width band, conditional short-circuit, and the `flags` read [NOT STARTED]
+### Phase 4: Suggester — target width band, conditional short-circuit, and the `flags` read [COMPLETED]
 
 **Goal**: The suggester reaches the 3–7 band or says why it could not, stops letting a thin
 authored batch pre-empt the mechanical criteria, honors a batch's authored `flags`, and never again
 prints a batch header with nothing under it.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh` immediately
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh` immediately
       before editing — Phase 1 has already changed its predicate section.
-- [ ] **Sub-step 4.1 — `flags` read (Decision 6a).** Extend `read_roadmap_batches()`'s TSV
+- [x] **Sub-step 4.1 — `flags` read (Decision 6a).** Extend `read_roadmap_batches()`'s TSV
       projection with the batch's `flags` field, placed **before** `description` so the
       possibly-empty `description` stays the last column, matching the existing comment's stated
       reason for that ordering. Update that comment to name the new column. `roadmap_entries_batches`
@@ -381,7 +381,7 @@ prints a batch header with nothing under it.
       criterion, so a mechanically selected batch never inherits an authored batch's flags. Append
       it to the emitted `/orchestrate` line with the same cleaning convention
       `roadmap-integration.sh` already applies (empty string appends nothing).
-- [ ] **Sub-step 4.2 — width band and candidate-size estimator (Decision 5a).** Add
+- [x] **Sub-step 4.2 — width band and candidate-size estimator (Decision 5a).** Add
       `TARGET_WIDTH_FLOOR=3` and `TARGET_WIDTH_CEILING=7` beside the existing `MAX_TASKS=8`, with a
       comment stating the band is strictly inside that cap and is advisory for *selection*, never an
       admission gate. Add a per-candidate size estimate: a plan's phase count where a plan exists,
@@ -389,14 +389,14 @@ prints a batch header with nothing under it.
       selected candidates' aggregate size grows, so a batch of three large tasks is never
       force-filled to seven. Both constants and the estimator read from existing data; add no new
       state field.
-- [ ] **Sub-step 4.3 — conditional short-circuit (Decision 1).** Turn `mode_next_batch()`'s
+- [x] **Sub-step 4.3 — conditional short-circuit (Decision 1).** Turn `mode_next_batch()`'s
       `if suggest_from_roadmap_batches; then exit 0; fi` into a conditional branch: exit 0 when the
       authored batch's rendered width reaches the effective target floor, **or** when the admissible
       pool itself was smaller than the floor (a justified narrow render). Otherwise fall through
       into the existing mechanical-criteria loop, preceded by one distinctly labelled line naming
       why both are shown (the authored batch is narrower than the target width). The existing
       `MAX_PROBE_INVOCATIONS` and `MAX_BATCH_OPTIONS` budgets are shared, not duplicated.
-- [ ] **Sub-step 4.4 — below-target and silent-batch messaging (Decision 5b).** Extend the existing
+- [x] **Sub-step 4.4 — below-target and silent-batch messaging (Decision 5b).** Extend the existing
       explicit-messaging convention with one summary line stating how many admissible candidates
       existed in total, how many were rendered, and which of three reasons accounts for the
       remainder: not ready, territory-sequenced elsewhere, or the admissible pool genuinely
@@ -404,7 +404,7 @@ prints a batch header with nothing under it.
       silent-header defect this plan's probe measured: when a batch's header has been printed and
       `suggest_from_candidates()` then renders nothing, print an explicit one-line reason instead of
       leaving the header bare.
-- [ ] Add cases to `agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh`
+- [x] Add cases to `agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh`
       for each sub-step: an authored batch carrying `flags` renders them; a mechanically selected
       batch does not inherit them; an authored batch at width 2 renders **and** is followed by the
       mechanical options; an authored batch at width 4 renders alone and exits 0; a two-ready-task

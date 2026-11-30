@@ -1,0 +1,21 @@
+{
+  "phase": 4,
+  "phase_name": "Suggester - target width band, conditional short-circuit, and the flags read",
+  "started_at": "2026-11-30T06:50:00Z",
+  "last_updated": "2026-11-30T07:40:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read orchestrate-suggest-next-batch.sh (post Phase 1 changes)", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Sub-step 4.1: flags read in read_roadmap_batches TSV + render + global threading", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"]},
+    {"id": 3, "description": "Sub-step 4.2: TARGET_WIDTH_FLOOR/CEILING constants + candidate-size estimator", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"]},
+    {"id": 4, "description": "Sub-step 4.3: conditional short-circuit in mode_next_batch", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"]},
+    {"id": 5, "description": "Sub-step 4.4: below-target messaging + silent-header fix", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"]},
+    {"id": 6, "description": "Add 7 new test cases", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh"]}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [
+    {"approach": "mode_next_batch(): 'suggest_from_roadmap_batches \"${#ready[@]}\"; if [ $? -eq 0 ]; then exit 0; fi' as a bare statement followed by a separate if", "result": "failed", "reason": "under set -e, a bare (non-conditional) command's nonzero return aborts the whole script immediately -- the if is never reached on rc 1 or 2. Fixed with 'suggest_from_roadmap_batches ... || roadmap_rc=$?' so the nonzero return is caught by the || list instead of propagating to set -e."},
+    {"approach": "candidate-size-estimator test fixtures (y, bb) initially gave every candidate in a batch the IDENTICAL large file_scope array", "result": "failed", "reason": "identical file_scope across candidates makes every pair collide (file_scope_collision), so suggest_from_candidates rendered an ordered-sequence chain instead of one clean joint batch -- fixed by giving each candidate its own disjoint set of large paths."}
+  ],
+  "handoff_count": 0,
+  "deviations": []
+}
