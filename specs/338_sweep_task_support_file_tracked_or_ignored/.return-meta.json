@@ -1,12 +1,98 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 28,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/338_sweep_task_support_file_tracked_or_ignored/summaries/01_task-support-file-classification-summary.md",
+      "summary": "Added progress/, .blocker-research.json, and .spawn-return.json as ephemeral class members 30-32, repaired the gate-cache/gate-lock Check B regexes, recorded the argued rulings, closed the committed-artifact blind spot with a tracked-shape scan, and landed the deploy + specs/.gitignore regeneration + 3995-entry untrack commit."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Swept scripts/lib/runtime-file-patterns.sh's ephemeral-class enumeration to 32 members (adding progress/, .blocker-research.json, .spawn-return.json and repairing two unpoliceable gate-cache/gate-lock regexes), recorded the argued rulings in orchestrator-runtime-files.md including the progress/ already-tracked-history decision and the tools/ carve-out, added an advisory tracked-shape scan to check-working-tree-residue.sh that closes the committed-artifact blind spot progress/ escaped through, and landed the mechanical consequence: a redeploy, a regenerated 32-pattern specs/.gitignore, and a 3995-entry untrack commit, leaving working-tree copies and git history untouched."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh",
+    "agent-system/extensions/core/scripts/check-working-tree-residue.sh",
+    "agent-system/extensions/core/scripts/tests/test-check-working-tree-residue.sh",
+    "agent-system/extensions/core/context/standards/working-tree-residue-disposition.md",
+    "agent-system/extensions/core/context/formats/progress-file.md",
+    "agent-system/extensions/core/index-entries.json",
+    "specs/.gitignore"
+  ],
+  "memory_candidates": [
+    {
+      "content": "git-commit-scoped.sh's --task V10 Containment guard does NOT recognize the __WHOLE_TREE__ file_scope sentinel as a bypass -- it is purely documentary (used only in a WARN message suggesting it as a remedy for a stripped .claude/ entry). A repo-wide sweep whose commit necessarily spans many unrelated task directories (e.g. an untrack sweep across specs/**) needs file_scope widened with a real ancestor path (e.g. the single literal \"specs\") via update-task-status.sh preflight --file-scope-add, which the Containment predicate's own directory-ancestor matching (case \"$path\" in \"$entry_norm\"/*) admits for every descendant path.",
+      "category": "PATTERN",
+      "source_artifact": "specs/338_sweep_task_support_file_tracked_or_ignored/summaries/01_task-support-file-classification-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["git-commit-scoped", "file_scope", "containment", "WHOLE_TREE", "widening"]
+    },
+    {
+      "content": "Deploy-tree-first lib resolution (try $REPO_ROOT/.claude first, fall back to the source store) can be used DELIBERATELY in a new script, not just tolerated as a staleness hazard: sourcing the ephemeral-class lib this way in check-working-tree-residue.sh's new tracked-shape scan makes the scan correctly sensitive to deploy state -- a shape the deployed lib does not yet recognize as ephemeral is reported as unattributed pre-deploy, and goes quiet automatically the moment the deploy that adds it lands, with no extra logic needed.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/338_sweep_task_support_file_tracked_or_ignored/summaries/01_task-support-file-classification-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["deploy-tree-first", "staleness-detection", "advisory-scan", "lib-resolution"]
+    },
+    {
+      "content": "A single bash ERE with an optional group, e.g. ^specs/(archive/)?([^/]+)/.+$, can resolve ambiguously for a path exactly N segments deep where either choice of the optional group lets the overall pattern match (observed: specs/archive/state.json wrongly matched group2=\"archive\" instead of stripping \"archive/\" and yielding \"state.json\"). Prefer explicit, deterministic string-prefix tests (case \"$x\" in prefix1*) ... elif case \"$x\" in prefix2*) ...) over a single regex with an optional alternation group when the two prefixes can produce overlapping matches.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/338_sweep_task_support_file_tracked_or_ignored/summaries/01_task-support-file-classification-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["bash", "ERE", "regex-ambiguity", "shape-derivation", "prefix-stripping"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git-commit-scoped.sh __WHOLE_TREE__ file_scope sentinel",
+      "value": "The __WHOLE_TREE__ sentinel in a task's declared file_scope is NOT recognized as a Containment bypass by git-commit-scoped.sh's --task V10 guard -- it only appears in a WARN message as a suggested remedy for a stripped .claude/-prefixed entry. A commit whose pathspecs are not literally contained in (or an ancestor/descendant of) a declared file_scope entry is dropped regardless of __WHOLE_TREE__'s presence.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-scoped.sh (V10 Containment guard)"
+    },
+    {
+      "subject": "deploy-headless.sh pre-deploy auto-repair",
+      "value": "deploy-headless.sh automatically runs generate-context-line-counts.sh before every deploy, which auto-corrects index-entries.json line_count drift caused by an edited markdown file growing/shrinking -- this self-heals the specific 'Rule R: index-entries.json entry line_count mismatch' finding verify-deploy.sh's gate3 reports, without requiring a manual --write invocation.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "deploy-headless.sh"
+    },
+    {
+      "subject": "test-lint-state-writer-boundary.sh flakiness",
+      "value": "test-lint-state-writer-boundary.sh's case 'did not name the read-only-open EXEMPT reason for the explicit r case' is flaky under run-all.sh's parallel (--jobs auto) execution -- it failed once inside a 100+ suite parallel battery but passed cleanly (28/0) on two consecutive standalone re-runs immediately after, with no code change in between.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": ".claude/scripts/tests/test-lint-state-writer-boundary.sh"
+    },
+    {
+      "subject": "Mid-dispatch external redeploy convergence",
+      "value": "During task 338's implementation, the deployed .claude/ tree was observed to have already converged to this task's own Phase 2 source-store commit (confirmed via .claude-extensions.json's recorded source_git_head) without this dispatch running deploy-headless.sh itself -- an external or concurrent process (likely the orchestrator's own Inter-Cycle Redeploy Checkpoint) redeployed mid-cycle. Deploy/staleness state should always be verified live against .claude-extensions.json's source_git_head rather than assumed from one's own action history.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.7,
+      "source_loc": ".claude-extensions.json (source_git_head field)"
+    },
+    {
+      "subject": "Bash ERE optional-group ambiguity",
+      "value": "A bash extended regex with an optional group immediately preceding a required separator, e.g. ^specs/(archive/)?([^/]+)/.+$, resolves ambiguously for an input exactly two segments past the anchor (e.g. specs/archive/state.json): the engine can satisfy the overall match by either consuming the optional group or by absorbing its literal text into the following capture group, and which it picks is not obviously predictable from the pattern alone. Verified live: this exact pattern matched specs/archive/state.json with group2='archive' rather than stripping archive/ and yielding 'state.json'.",
+      "predicate": "correction is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/check-working-tree-residue.sh (tracked_shape_for, pre-fix version)"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796070545_69311b",
     "agent_type": "general-implementation-agent",
     "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
     "delegation_depth": 2,
-    "phases_completed": 0,
+    "phases_completed": 4,
     "phases_total": 4
   }
 }

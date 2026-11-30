@@ -1,19 +1,19 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 338,
-  "phase": "plan",
-  "session_id": "sess_1796070545_69311b_338",
-  "dispatch_seq": 23,
-  "phases_completed": 0,
+  "phase": "implement",
+  "session_id": "sess_1796070545_69311b",
+  "dispatch_seq": 28,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase implementation plan from the existing research report, re-deriving every carried figure against live state at starting commit 192535508 (29 lib members, 3,981 tracked progress files, one tracked .blocker-research.json, zero .spawn-return.json). The plan adds progress/, .blocker-research.json and .spawn-return.json as ephemeral class members 30-32, repairs two existing members (gate-cache, gate-lock) whose Check B regexes can never match a real path, records the progress/ already-tracked-history ruling and the tools/ third carve-out, and adds one advisory tracked-shape scan closing the blind spot that let progress/ escape. Phase ordering is forced by a plan-time finding: all three consumers resolve deploy-tree-first, so source-store edits are front-loaded into Phases 1-3 with source-store-scoped verification and the deploy, specs/.gitignore regeneration, 3,982-file untrack sweep and honest verification are concentrated in Phase 4. Baseline measured green: verify-touched.sh over Phase 1's touched set reported 16 passed / 0 failed, so every criterion is phrased absolute rather than baseline-relative.",
+  "summary": "Swept scripts/lib/runtime-file-patterns.sh's ephemeral-class enumeration to 32 members, adding progress/, .blocker-research.json, and .spawn-return.json (30th-32nd) and repairing two existing members (gate-cache, gate-lock) whose Check B regexes could never match a real path. Recorded the demanded rulings in orchestrator-runtime-files.md, including the progress/ already-tracked-history decision (untrack now, no history rewrite) and the tools/ carve-out. Closed the committed-artifact blind spot with a new advisory tracked-shape scan in check-working-tree-residue.sh, which surfaced ~50 further pre-existing findings beyond the two this task fixes -- documented as a new Class E rather than silenced. Landed the mechanical consequence: deploy-headless.sh --skip-verify, init-specs.sh's regenerated 32-pattern specs/.gitignore, and a single 3995-entry untrack commit (after widening task 338's file_scope to admit it), leaving working-tree copies and git history untouched. Full honest post-deploy verification all green (check-runtime-file-tracking.sh PASS, test-runtime-file-tracking.sh 16/0, test-init-specs.sh 30/0, test-check-working-tree-residue.sh 16/0) except one confirmed-flaky, unrelated suite.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/338_sweep_task_support_file_tracked_or_ignored/plans/01_task-support-file-classification.md",
-      "summary": "Four-phase plan: three new ephemeral class members, two repaired Check B regexes, the recorded rulings, the committed-artifact blind-spot scan, then deploy + regenerate + untrack + verify."
+      "type": "summary",
+      "path": "specs/338_sweep_task_support_file_tracked_or_ignored/summaries/01_task-support-file-classification-summary.md",
+      "summary": "Full implementation summary covering all four phases, deviations, and follow-ups."
     }
   ],
-  "next_steps": "Run /orchestrate 338 to execute the plan"
+  "next_steps": "Task complete. Named follow-ups: .vet-findings.json (cslib extension, out of this task's edit target) and Class E's ~50 one-off archived-task evidence findings in working-tree-residue-disposition.md (governed by its existing two-or-more-occasions promotion criterion)."
 }
