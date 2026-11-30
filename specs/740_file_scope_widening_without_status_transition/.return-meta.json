@@ -34,21 +34,38 @@
       "category": "PATTERN",
       "source_artifact": "specs/740_file_scope_widening_without_status_transition/summaries/01_file-scope-widening-without-status-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["verify-touched.sh", "deploy-staleness", "run-all.sh", "source-store", "test-fixture"]
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "deploy-staleness",
+        "run-all.sh",
+        "source-store",
+        "test-fixture"
+      ]
     },
     {
       "content": "A test suite built on a deployed-tree-only fixture (copies scripts only from .claude/scripts/, no source-store-first override for the files under test) will not reflect a source-store code change until an actual deploy runs. This is a DIFFERENT failure mode from a suite using the HOLD_OVERRIDE_FILES-style source-store-first pattern (re-copies specific files from agent-system/extensions/ on top of the deployed fixture), which reflects a source-store edit immediately. When adding a new behavioral gate to a script, check BOTH suite classes for pre-existing direct calls that would now hit the new gate -- the deployed-tree-only class's regression surfaces only after deploy, not during normal pre-deploy phase verification.",
       "category": "INSIGHT",
       "source_artifact": "specs/740_file_scope_widening_without_status_transition/summaries/01_file-scope-widening-without-status-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["test-fixture", "deploy-staleness", "regression", "source-store-first", "verification"]
+      "suggested_keywords": [
+        "test-fixture",
+        "deploy-staleness",
+        "regression",
+        "source-store-first",
+        "verification"
+      ]
     },
     {
       "content": "system-defect-record.sh's --attributed-path-fallback flag is documented as a last-resort Signal B attribution source, but the script's own required-arguments check treats it as NEVER a valid SOLE source -- passing only --attributed-path-fallback (without --attributed-path or --dispatched-agent) still trips the 'at least one of --attributed-path or --dispatched-agent is required' hard refusal. Use --attributed-path directly (it auto-transforms a .claude/ deploy path to its source-store equivalent via transform_deploy_to_source()) for a call site that always knows its own attribution.",
       "category": "CONFIG",
       "source_artifact": "specs/740_file_scope_widening_without_status_transition/summaries/01_file-scope-widening-without-status-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["system-defect-record.sh", "attributed-path", "signal-b", "defect-record"]
+      "suggested_keywords": [
+        "system-defect-record.sh",
+        "attributed-path",
+        "signal-b",
+        "defect-record"
+      ]
     }
   ],
   "sapience_notes": [
@@ -105,7 +122,11 @@
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 5,
     "phases_total": 5
   }

@@ -13,8 +13,8 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,575,579,586,593,609,631,640,663,664,671,679,686,706,717,718,730,740,742,745 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,674,719,728,731,743 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,586,593,664,718,730,740 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,575,579,586,593,609,631,640,663,664,671,679,686,706,717,718,730,742,743,745 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,674,719,728,731 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,595,720,729 | 439,472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
@@ -134,9 +134,8 @@ next_project_number: 747
 609 [NOT STARTED] — Stop a pending user question from charging its own task into...
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
-740 [IMPLEMENTING] — Give file\_scope widening a path with no status transition,...
-  └─ 743 [NOT STARTED] — Fix four small defects a consumer-repo batch surfaced: octal...
 742 [IMPLEMENTING] — Act on a dispatched agent's idle notice that carries a stale...
+743 [NOT STARTED] — Fix four small defects a consumer-repo batch surfaced: octal...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
@@ -342,12 +341,13 @@ VERIFICATION.
 ---
 
 ### 740. Give file_scope widening a path with no status transition, and refuse an implementer's own postflight under orchestrator_mode
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [740_file_scope_widening_without_status_transition/reports/01_file_scope_widening_without_status.md]
 - **Plan**: [740_file_scope_widening_without_status_transition/plans/01_file-scope-widening-without-status.md]
+- **Summary**: [740_file_scope_widening_without_status_transition/summaries/01_file-scope-widening-without-status-summary.md]
 
 **Description**: update-task-status.sh accepts --file-scope-add only on `postflight N research|plan|implement`, and the postflight:implement arm of map_status() finalizes the task to completed. An implementation agent that needs to widen file_scope mid-implementation (to admit a file its plan did not name, so git-commit-scoped.sh's containment check will stage it) therefore has no call that does not also complete the task. Observed in a consumer-repo batch: one implementer flipped its task to completed with 4 of 20 phases open and had to restore `implementing` by hand with a preflight call; a later implementer of the same task ran the same call at the end of its own dispatch, so the lead's orchestrate-cycle-postflight.sh found the task already completed and its landing verification was a no-op. Add a scope-widening invocation that performs no status transition and is usable while a task is in flight, and make a postflight status write refuse (or be ignored with a recorded defect) when it comes from an implementer running under orchestrator_mode rather than from the lead's own postflight. Update the implementation agents' contracts to name the scope-widening call.
 

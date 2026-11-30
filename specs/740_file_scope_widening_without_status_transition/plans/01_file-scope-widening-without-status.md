@@ -1,7 +1,7 @@
 # Implementation Plan: Task #740
 
 - **Task**: 740 - file_scope widening without status transition
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/740_file_scope_widening_without_status_transition/reports/01_file_scope_widening_without_status.md
