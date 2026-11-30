@@ -14407,6 +14407,7 @@
       "dependencies": [],
       "file_scope": [
         "agent-system/extensions/core/commands/orchestrate.md",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
         "agent-system/extensions/core/context/patterns/infra-failure-discrimination.md",
         "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
@@ -14429,6 +14430,11 @@
           "path": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/plans/01_hung-dispatch-scope-release.md",
           "type": "plan",
           "summary": "6-phase, 7-hour plan for hung-dispatch classification, failed-task scope release, and progress-aware in-batch tie-break."
+        },
+        {
+          "path": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/summaries/01_hung-dispatch-scope-release-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all 6 phases, verification results, decisions, and plan deviations."
         }
       ],
       "created": "2026-11-28T00:09:50Z",
@@ -14659,7 +14665,8 @@
         "degradations_count": 45
       },
       "session_id": "sess_1796007250_af0432",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Implemented all three loop-control defects: documented the existing stranded_suspected classification for a lead-stopped hang; added a --failed-tasks flag releasing a failed task's file_scope claim plus convergence-guard attribution naming the blocking task and its waiters; and made the in-batch file_scope tie-break progress-aware (in-flight candidates win regardless of task number). +19 new test cases across two suites, all passing; contract docs reconciled; final deploy-headless.sh run landed verify-clean."
     },
     {
       "project_number": 742,

@@ -31,21 +31,37 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/summaries/01_hung-dispatch-scope-release-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["jq", "bash", "single-quote", "orchestrate-batch-admit", "orchestrate-cycle-plan"]
+      "suggested_keywords": [
+        "jq",
+        "bash",
+        "single-quote",
+        "orchestrate-batch-admit",
+        "orchestrate-cycle-plan"
+      ]
     },
     {
       "content": "jq's index(f) evaluates its argument filter f against index()'s own LHS input (the array/string being searched), not the outer dot-context at the call site. \"[99] | index(.field)\" inside a map() closure fails with \"Cannot index array with string\" because .field is applied to [99], not to the map's current item. Fix: bind the field to a named variable first (\".field as $v\") and pass $v (a value, not a filter) to index().",
       "category": "TECHNIQUE",
       "source_artifact": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/summaries/01_hung-dispatch-scope-release-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["jq", "index", "gotcha", "filter-scoping"]
+      "suggested_keywords": [
+        "jq",
+        "index",
+        "gotcha",
+        "filter-scoping"
+      ]
     },
     {
       "content": "orchestrate-cycle-plan.sh's --dry-run mode never reads the pre-existing mt_state_file at all (mt_json starts from a fresh {} when dry_run=true), not merely never persists it. A test fixture that pre-seeds mt_state_file (failed_tasks, consecutive_no_dispatch_cycles, aux_pending, etc.) and expects --dry-run to see it will silently fail; use a real (non-dry-run) cycle, stubbing orchestrate-build-dispatch.sh/update-task-status.sh if dispatch would otherwise fire for real.",
       "category": "PATTERN",
       "source_artifact": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/summaries/01_hung-dispatch-scope-release-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["orchestrate-cycle-plan", "dry-run", "mt_state_file", "test-fixture"]
+      "suggested_keywords": [
+        "orchestrate-cycle-plan",
+        "dry-run",
+        "mt_state_file",
+        "test-fixture"
+      ]
     }
   ],
   "sapience_notes": [
@@ -102,11 +118,17 @@
     "session_id": "sess_1796007250_af0432",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
-  ]
+  ],
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }
