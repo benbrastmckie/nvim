@@ -1,18 +1,18 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Wrote a 5-phase implementation plan for the oversized-plan phase-count advisory (Class K in orchestrate-predispatch-review.sh), 2.75h estimated, 4 dependency waves. The plan reuses the already-measured 127-task sample in orchestrate-state-machine.md's MAX_CYCLES Enforcement section to set the threshold at 10 (fire at 11+), matching the boundary cycle_budget_advisory already uses, rather than re-deriving a rate. Baselines were measured live at starting commit e7c2d8f20: test-orchestrate-predispatch-review.sh 37 passed/0 failed, lint-fixture-dependency-declaration.sh 0 violations, shellcheck clean - so all criteria are stated absolutely, not baseline-relative. Declared file scope is disjoint from concurrent sibling 741's, and the closing redeploy phase declares the __WHOLE_TREE__ sentinel.",
+  "status": "implemented",
+  "phase": "implement",
+  "summary": "Implemented Class K (oversized plan phase-count advisory, threshold 10) in orchestrate-predispatch-review.sh across all 5 plan phases, with fixture coverage (48 assertions, 0 failed), a Classification Table row and cross-reference in batch-orchestration-guardrails.md, and a closing redeploy confirmed to carry Class K and the ELEVEN-classes header in the deployed .claude/ tree. Phase 5 closed [COMPLETED WITH EXCLUSIONS]: deploy-headless.sh's own fast-gate battery reports RESULT=landed_verify_red, but the two residual failures (an Orchestrator context budget overage on skills/skill-orchestrate/SKILL.md) are attributable to concurrent sibling task 741's own already-committed Phase 1 work, outside this task's file_scope; one other flagged issue that WAS attributable to this task (a stale lint-tool self-test fixture) was fixed and reverified.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/689_oversized_plan_phase_count_advisory/plans/01_phase-count-advisory.md",
-      "summary": "5-phase plan adding advisory Class K (plan phase-count over threshold 10) to orchestrate-predispatch-review.sh, with fixture coverage and a closing redeploy."
+      "type": "summary",
+      "path": "specs/689_oversized_plan_phase_count_advisory/summaries/01_phase-count-advisory-summary.md",
+      "summary": "Implemented Class K (oversized plan phase-count advisory) in orchestrate-predispatch-review.sh, with fixture coverage, documentation, and a closing redeploy."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 5,
   "phases_total": 5,
   "blockers": [],
   "plan_markers_verified": true,
-  "next_action_hint": "Dispatch implement for task 689; Phase 1 wires lib/phase-heading-patterns.sh into both the script and its fixture sandbox before any Class K logic lands.",
-  "dispatch_seq": 3
+  "next_action_hint": "Task 689 is implementation-complete; proceed to the standard postflight completion transition. Note: Phase 5's residual deploy-headless.sh budget-ceiling failure on skills/skill-orchestrate/SKILL.md is sibling task 741's to resolve, not a blocker on this task's own completion.",
+  "dispatch_seq": 5
 }

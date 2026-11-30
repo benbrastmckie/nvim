@@ -1,15 +1,93 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 5,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/689_oversized_plan_phase_count_advisory/summaries/01_phase-count-advisory-summary.md",
+      "summary": "Implemented Class K (oversized plan phase-count advisory) in orchestrate-predispatch-review.sh, with fixture coverage, documentation, and a closing redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added Class K (oversized plan phase-count advisory, threshold 10) to orchestrate-predispatch-review.sh, with four new fixture scenarios (48 total, 0 failed), a Classification Table row and cross-reference in batch-orchestration-guardrails.md, and a closing redeploy confirmed to carry Class K in the deployed tree. Also fixed a missing jq -n flag found during fixture authoring and an invalidated lint-tool self-test fixture discovered during the redeploy phase; both fixes were committed before the final redeploy."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh",
+    "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
+    "agent-system/extensions/core/scripts/tests/test-lint-fixture-dependency-declaration.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When adding a new unconditional source/`.` line to a widely-copied production script, check for and update any OTHER test suite that seeds a synthetic copy of that script to test a different tool (e.g. a lint tool's own self-test fixtures), not just the primary consumer's own sandbox/require_file declaration. orchestrate-predispatch-review.sh gained a new mandatory lib/phase-heading-patterns.sh dependency, and test-lint-fixture-dependency-declaration.sh's own Case 7 self-test fixture (a seeded copy of the script used to test the lint engine's OPTIONAL-vs-MANDATORY classification) went stale as a direct, mechanical consequence -- surfaced only when running the actual redeploy's fast-gate battery, not by the primary test suite.",
+      "category": "PATTERN",
+      "source_artifact": "specs/689_oversized_plan_phase_count_advisory/summaries/01_phase-count-advisory-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["fixture-dependency-declaration", "self-test-fixture-staleness", "source-line-addition", "lint-tool-coupling"]
+    },
+    {
+      "content": "A jq invocation whose filter uses only --argjson/--slurpfile inputs (never the main `.` input stream) must still pass -n (--null-input); omitting it makes jq wait on/consume the process's stdin as its implicit input, and on an empty/EOF stdin it silently produces zero output rows instead of erroring -- a `while read` loop built on such a call then simply never iterates, with no visible failure. Every pre-existing jq call in orchestrate-predispatch-review.sh already used -n; a new call added without it masked every firing case of a new feature until a fixture scenario caught it.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/689_oversized_plan_phase_count_advisory/summaries/01_phase-count-advisory-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["jq", "null-input", "silent-failure", "stdin", "shell-scripting"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "jq --null-input omission",
+      "predicate": "finding is",
+      "value": "A jq filter using only --argjson/--slurpfile inputs still reads the process's stdin by default without -n (--null-input); on empty/EOF stdin it silently emits zero output rows rather than erroring, which can mask an entire feature's output in a `while read` consumer with no visible failure.",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "deploy-headless.sh verification in a concurrent multi-task /orchestrate batch",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh's embedded verify-deploy fast-gate battery can report RESULT=landed_verify_red for reasons entirely unrelated to the dispatching task's own edited files, when a concurrent sibling task's own already-committed work (in the same shared working tree, same /orchestrate batch cycle) pushes a shared budget-ceiling check (e.g. the Orchestrator context budget lock on skills/skill-orchestrate/SKILL.md) over its limit. The deploy itself still lands correctly; only its own fast-gate verification is affected.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/689_oversized_plan_phase_count_advisory/plans/01_phase-count-advisory.md#Phase 5 Reasoned Exclusions"
+    },
+    {
+      "subject": "test-lint-fixture-dependency-declaration.sh self-test fixture coupling",
+      "predicate": "finding is",
+      "value": "A lint tool's own self-test suite can seed a synthetic copy of a real production script to test the lint engine's OPTIONAL-vs-MANDATORY dependency classification; such a seeded fixture goes stale the moment that production script gains a new unconditional source line, independent of and in addition to the production script's own primary test suite sandbox declaration.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-fixture-dependency-declaration.sh"
+    },
+    {
+      "subject": "deploy-root-guard.sh and manual smoke testing",
+      "predicate": "finding is",
+      "value": "deploy-root-guard.sh refuses running orchestrate-predispatch-review.sh (and its siblings) directly from the agent-system source store by design, to prevent the script's own repo-root derivation from silently resolving to a bogus root. A manual smoke test against a repository's real live state.json therefore requires a throwaway sandbox mirroring .claude/scripts/ with specs/ symlinked to the real specs directory, not a direct source-store invocation.",
+      "ko_type": "insight",
+      "confidence": 0.8
+    },
+    {
+      "subject": "orchestrate-state-machine.md MAX_CYCLES Enforcement measured sample",
+      "predicate": "finding is",
+      "value": "docs/architecture/orchestrate-state-machine.md's MAX_CYCLES Enforcement section carries a 127-task measured sample of implement-dispatch plan sizes (117/127, 92%, closed their entire plan in one dispatch) and names the 10/11 phase-count boundary explicitly as the cycle_budget_advisory threshold's grounding -- reusable as the measured rationale for any other heuristic phase-count threshold rather than re-deriving a fresh one.",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+    },
+    {
+      "subject": "candidate-scoped project_name resolution convention",
+      "predicate": "finding is",
+      "value": "orchestrate-predispatch-review.sh's existing Classes A/B/F already establish a candidate-scoped jq convention for resolving project_name from state.json's active_projects plus an archived-projects tempfile, filtered to the invocation's own candidate set only -- never a global state.json scan. This convention is directly reusable for any new per-candidate class needing the same lookup.",
+      "ko_type": "pattern",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796007250_af0432",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/tests/test-lint-fixture-dependency-declaration.sh"
