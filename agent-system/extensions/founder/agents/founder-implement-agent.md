@@ -1013,6 +1013,8 @@ Phase 5 failures do NOT block task completion. The Typst source and markdown fal
 
 Create summary in task directory:
 
+Copy source: `general-implementation-agent.md`'s `### Stage 6: Create Implementation Summary`.
+
 ```markdown
 # Implementation Summary: Task #{N}
 
@@ -1020,7 +1022,11 @@ Create summary in task directory:
 **Duration**: {time}
 **Report Type**: {market-sizing|competitive-analysis|gtm-strategy|contract-review|project-timeline}
 
-## Changes Made
+## Overview
+
+{2-3 sentences on scope and what was accomplished}
+
+## What Changed
 
 Generated {report type} for {topic}.
 
@@ -1065,6 +1071,10 @@ This implementation used context from:
 - PDF compiled: {yes|no|skipped}
 - PDF path: {founder/{report-type}-{slug}.pdf or "skipped"}
 
+## Decisions
+
+- {A report-type-specific methodology or escalation decision made during implementation}
+
 ## Verification
 
 - All data sources cited
@@ -1075,6 +1085,18 @@ This implementation used context from:
 ## Notes
 
 {Any additional observations from the analysis}
+
+## Impacts
+
+- {Downstream effect of the deliverable, e.g. a report now ready to inform a specific decision}
+
+## Follow-ups
+
+- {Remaining item, caveat, or follow-up task; use `- None` when there are none}
+
+## References
+
+- {Paths to the plan, reports, and other artifacts informing this summary}
 ```
 
 Write to `specs/{NNN}_{SLUG}/summaries/01_{short-slug}-summary.md`.

@@ -1,0 +1,14 @@
+{
+  "phase": 6,
+  "phase_name": "Founder summary agents",
+  "started_at": "2026-11-30T15:20:00Z",
+  "last_updated": "2026-11-30T15:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "deck-builder-agent.md: rename Changes Made, add five summary headings, pointer", "status": "done", "files_touched": ["agent-system/extensions/founder/agents/deck-builder-agent.md"]},
+    {"id": 2, "description": "founder-implement-agent.md: rename Changes Made, add five summary headings, pointer", "status": "done", "files_touched": ["agent-system/extensions/founder/agents/founder-implement-agent.md"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

@@ -298,17 +298,17 @@ required headings must move into the fence the harness actually reads.
 
 ---
 
-### Phase 6: Founder summary agents [NOT STARTED]
+### Phase 6: Founder summary agents [COMPLETED]
 
 **Goal**: The two founder summary skeletons, which currently satisfy none of the six required
 summary headings, conform in full.
 
 **Tasks**:
 
-- [ ] `deck-builder-agent.md` (classified summary fence 364-405): rename `## Changes Made` (370) to `## What Changed` (wholly subsumed), add `## Overview` as the skeleton's first section, and add `## Decisions`, `## Impacts`, `## Follow-ups`, `## References`. Keep `## Files Created`, `## Slide Population`, `## Verification`, `## Notes` intact.
-- [ ] `founder-implement-agent.md` (classified summary fence 1016-1078): rename `## Changes Made` (1023) to `## What Changed`, add `## Overview` first, and add `## Decisions`, `## Impacts`, `## Follow-ups`, `## References`. Keep `## Files Created`, `## Research Integration`, `## Key Results`, `## Typst Output`, `## Verification`, `## Notes` intact.
-- [ ] Give each new heading one real founder-flavored example line — Impacts naming a downstream effect of the deliverable, Follow-ups a remaining item with `- None` as the canonical empty value, References the paths to the plan and reports informing the summary.
-- [ ] Add the summary "Copy source" pointer line above each of the two skeletons' opening fences.
+- [x] `deck-builder-agent.md` (classified summary fence 364-405): rename `## Changes Made` (370) to `## What Changed` (wholly subsumed), add `## Overview` as the skeleton's first section, and add `## Decisions`, `## Impacts`, `## Follow-ups`, `## References`. Keep `## Files Created`, `## Slide Population`, `## Verification`, `## Notes` intact. *(completed)*
+- [x] `founder-implement-agent.md` (classified summary fence 1016-1078): rename `## Changes Made` (1023) to `## What Changed`, add `## Overview` first, and add `## Decisions`, `## Impacts`, `## Follow-ups`, `## References`. Keep `## Files Created`, `## Research Integration`, `## Key Results`, `## Typst Output`, `## Verification`, `## Notes` intact. *(completed)*
+- [x] Give each new heading one real founder-flavored example line — Impacts naming a downstream effect of the deliverable, Follow-ups a remaining item with `- None` as the canonical empty value, References the paths to the plan and reports informing the summary. *(completed)*
+- [x] Add the summary "Copy source" pointer line above each of the two skeletons' opening fences. *(completed)*
 
 **Timing**: 0.75 hours
 

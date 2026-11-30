@@ -361,13 +361,19 @@ This grows the library over time. Skip if no `NEW` content was created.
 
 Write to `specs/{NNN}_{SLUG}/summaries/{NN}_{short-slug}-summary.md`:
 
+Copy source: `general-implementation-agent.md`'s `### Stage 6: Create Implementation Summary`.
+
 ```markdown
 # Implementation Summary: Task #{N}
 
 **Completed**: {ISO_DATE}
 **Duration**: {time}
 
-## Changes Made
+## Overview
+
+{2-3 sentences on scope and what was accomplished}
+
+## What Changed
 
 Generated Slidev pitch deck from research report using {theme_name} theme and {pattern_name} pattern. Content assembled from library with slot filling.
 
@@ -391,6 +397,10 @@ Generated Slidev pitch deck from research report using {theme_name} theme and {p
 - Remaining [TODO:] markers: {N}
 - Appendix slides: {A}
 
+## Decisions
+
+- {A theme, pattern, or slot-filling decision made during assembly}
+
 ## Verification
 
 - Slidev source: Written successfully
@@ -402,6 +412,18 @@ Generated Slidev pitch deck from research report using {theme_name} theme and {p
 ## Notes
 
 {Any gaps, missing data, or follow-up items}
+
+## Impacts
+
+- {Downstream effect, e.g. a deck now ready for a specific pitch meeting or review cycle}
+
+## Follow-ups
+
+- {Remaining item, caveat, or follow-up task; use `- None` when there are none}
+
+## References
+
+- {Paths to the plan, reports, and other artifacts informing this summary}
 ```
 
 ### Stage 10: Write Metadata File
