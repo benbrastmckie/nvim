@@ -344,10 +344,10 @@ Operator remedy: fix the named source-store path; the durable record is already 
 `specs/events.jsonl`. No task status was mutated because of these rows.
 
 **Conclusion**: once per invocation, after everything above (Move 5 —
-`context/contracts/conclusion-stage.md`). R1's three elements: the leading why-account prose
-(one or two sentences of what landed), a `### Needs Attention` bullet list of anything that
-failed or needs the operator, and a `### Next Batch` recommendation — never merged with "System
-Defects Detected" above. Template: `orchestrate-batch-results-template.md`.
+`context/contracts/conclusion-stage.md`). R1's three elements: why-account prose, a
+`### Needs Attention` bullet list of operator-attention material, and a `### Next Batch`
+recommendation — never merged with "System Defects Detected" above. Template:
+`orchestrate-batch-results-template.md`.
 
 **`--dry-run`**: the admission report only — no status transition, no cycle, no commit. Ends after the report; nothing else in this section applies.
 
