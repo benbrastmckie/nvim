@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a 4-phase plan resolving repo-specific content in the shared source store, with a per-file Route Decision Record (Route A retiring the two formal/logic domain files; Route B de-specializing four lean files, including two the task description's inventory does not name) and a plan-time Disposition Inventory covering all 30 live sweep hits with a recorded disposition for the 24 retained. Re-verified every carried figure against the live tree at commit 192535508: all hit counts hold, the described dirty-tree note is stale, and a third Route A bookkeeping carrier (formal/context/project/logic/README.md) was found beyond what the research report named. Measured both gates the plan's criteria rely on as green at the starting commit, so per-phase criteria are absolute; only the final phase's whole-tree deploy verdict is phrased per-check, because six sibling tasks share this working tree this cycle. validate-artifact.sh passes with 0 warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/457_repo_specific_content_in_shared_source_store/plans/01_repo-specific-content-resolution.md",
+      "summary": "Four-phase plan: Route A retirement of two formal/logic files with their index and README rows, Route B de-specialization of four lean files with line_count reconciliation, and a final whole-sweep disposition confirmation plus redeploy under a __WHOLE_TREE__ claim."
+    }
+  ],
+  "dispatch_seq": 20
+}

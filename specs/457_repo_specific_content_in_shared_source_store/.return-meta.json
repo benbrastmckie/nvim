@@ -1,30 +1,30 @@
 {
-  "status": "researched",
-  "summary": "Re-verified the four dispatch-named files unchanged; discovered a fifth substantive-class file (plan-authoring-gate-collisions.md, 6 hits) and a sixth trivial one (lean4.md, 1 hit) via re-running the sweep, which has drifted from 24 to 30 tracked files since filing. Recommended per-file routes with grounds: Route A for frame-constraint-landscape.md and ztime-no-finite-carrier-fmp.md (proprietary math content); Route B for sentence-translation-contract.md and plan-authoring-gate-collisions.md (generalizable methodology); Route B trivial for ladder-counter-observables.md and lean4.md (single non-load-bearing citations). Clarified that Route A's scope is limited to removal from the shared store, not writing BimodalLogic's own repo.",
-  "findings_count": 30,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/457_repo_specific_content_in_shared_source_store/reports/01_repo-specific-content-triage.md",
-      "summary": "Per-file route (relocate vs de-specialize) recommendations with grounds for the four dispatch-named files plus two newly-discovered coupled files, full sweep drift analysis (24 -> 30 tracked files since filing), and a scope clarification that Route A is limited to removal from the shared store."
+      "type": "plan",
+      "path": "specs/457_repo_specific_content_in_shared_source_store/plans/01_repo-specific-content-resolution.md",
+      "summary": "Four-phase plan with a per-file Route Decision Record (2 files retired, 4 de-specialized) and a 30-file Disposition Inventory, ending in a whole-sweep confirmation and redeploy."
     }
   ],
-  "dispatch_seq": 12,
+  "metadata": {
+    "session_id": "sess_1796070545_69311b_457",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 3.75,
+    "dependency_waves": 3
+  },
   "memory_candidates": [
     {
-      "content": "When triaging shared-source-store content for repo-specific coupling, a useful route test is: does the file's value lie in (a) a specific result about one project's own bespoke formalism/tooling, where the concrete names ARE the content (favors relocating out of the shared store), or (b) a generalizable methodology/lesson illustrated with one project's concrete paths as a worked example, where the paths are replaceable without loss (favors de-specializing in place, keeping the lesson). Separately, a file with only 1-2 non-load-bearing citations (a 'see also' pointer after the rule is already stated generically) is always cheap to de-specialize regardless of category -- don't relocate a large generic file over a single incidental citation.",
+      "content": "When a plan edits a markdown file registered in an agent-system extension's index-entries.json, that JSON is a COUPLED GENERATED SURFACE and must be declared in the same phase's Files to modify, with generate-context-line-counts.sh --write run in that same phase. The line_count field is derived from wc -l of the entry's own source file and is checked by check-extension-docs.sh (verify-deploy gate 3), including for UNLOADED extensions. The coupling is bidirectional and gate-blocking in both directions: an edited file with a stale line_count fails the index-truth check, and a DELETED context file whose index row survives is reported as a missing source file. Deleting a context file therefore also needs its extension README's own index line removed -- a tracked-file grep for the bare filename is what finds those carriers, since manifest.json declares provides.context at directory, not file, granularity.",
       "category": "PATTERN",
-      "source_artifact": "specs/457_repo_specific_content_in_shared_source_store/reports/01_repo-specific-content-triage.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["source-store", "content-coupling", "route-decision", "relocate-vs-despecialize", "shared-extension"]
-    },
-    {
-      "content": "A consuming repo's own .syncprotect file can carry precedent for how 'Route A' (relocate repo-specific content out of a shared store) is meant to work: in ~/Projects/BimodalLogic/.syncprotect, the rules/authorship-attribution.md entry documents that relocating content out of the shared store means the shared copy is simply removed/not shipped -- the consumer repo re-authors or keeps its own local copy independently, protected from the next deploy's orphan sweep via .syncprotect. This confirms that a source-store-side task's 'relocate' action is scoped to deletion from the shared store plus any index-entries.json cleanup, never a write into the consumer's own repository.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/457_repo_specific_content_in_shared_source_store/reports/01_repo-specific-content-triage.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["syncprotect", "route-a", "relocate", "source-store-boundary", "deploy-artifact"]
+      "source_artifact": "specs/457_repo_specific_content_in_shared_source_store/plans/01_repo-specific-content-resolution.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["index-entries", "line_count", "coupled-generated-surface", "check-extension-docs", "context-file-deletion", "source-store"]
     }
   ],
-  "next_steps": "Run /orchestrate 457 to create an implementation plan from this report's per-file route recommendations."
+  "next_steps": "Run /orchestrate 457 to execute the plan",
+  "dispatch_seq": 20
 }
