@@ -1,6 +1,6 @@
 {
   "status": "implemented",
-  "summary": "Implemented all 8 phases fixing the conclusion stage's next-batch recommendation: extracted a shared readiness predicate, closed the admission predicate's collision exemption over the transitive dependency graph, added a dispatch-queue mode to generate-task-order.sh, gave the suggester a target-width band (3-7) with a conditional short-circuit and authored-flags support, gave the roadmap renderer a derived dispatch-order section plus suppression of unrunnable commands with a stated blocker, added three new advisory lint findings, and updated roadmap-agent's authoring guidance to match. Redeployed and live-verified against this repository's own state: the suggester now renders a 4/7/7-width recommendation instead of terminating on one narrow authored batch of 2, and the regenerated specs/ROADMAP.md leads with a runnable command.",
+  "summary": "Closed both remaining items from the Inter-Cycle Redeploy Checkpoint's self-attribution screen. Fixed the gate27 (subject-resolution declaration) finding by adding the missing common_test_declare_subject call for test-task-readiness-lib.sh's CLASSIFICATION_LIB subject, and fixed a gate22 (shellcheck SC2034) finding this task's own Phase 6 edit introduced in lint-roadmap-batch-proposals.sh with an inline disable and reason. Both committed under this task's own subject convention and redeployed; verify-deploy.sh's full battery now reports PASS 42/0 and the scoped gate22/gate27 re-checks confirm both findings closed. The dispatch's second item (a staged-but-uncommitted sibling-suite fix) was found already resolved by the prior dispatch -- already committed and already in this task's declared file_scope -- so no action was needed there.",
   "phases_completed": 8,
   "phases_total": 8,
   "blockers": [],
@@ -16,5 +16,5 @@
       "summary": "8 phases across 4 waves, all marked [COMPLETED] with checked-off tasks and Testing & Validation items."
     }
   ],
-  "dispatch_seq": 11
+  "dispatch_seq": 12
 }
