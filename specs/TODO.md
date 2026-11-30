@@ -13,7 +13,7 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,437,439,453,457,462,474,475,480,498,502,506,508,509,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,575,579,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,437,439,453,457,462,474,475,480,498,502,506,508,509,511,513,516,521,525,529,530,539,542,545,550,556,559,563,566,575,579,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,454,472,481,523,533,540,544,546,552,583,588,594,605,674,719,728,731 | 383,390,399,410,439,453,506,509,511,530,539,542,556,563,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
 | 3 | 473,501,518,561,576,595,720,729 | 472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,595,720 | core-agent-system, neovim, orchestrator, ... |
@@ -60,7 +60,6 @@ next_project_number: 747
   └─ 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 457 [PLANNED] — Repo-specific content has leaked into the shared agent-system...
 498 [HOLD] — Replace the email preference harvest tally substrate
-522 [IMPLEMENTING] — Fix report/summary heading-skeleton conformance across agents
 563 [IMPLEMENTING] — Make the extension repo registry usable for deploy...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
@@ -5625,13 +5624,14 @@ PRIOR ART -- DISPOSED OF EXPLICITLY AT CREATION TIME, DO NOT REDISCOVER OR RE-LI
 
 ### 522. Fix report/summary heading-skeleton conformance across agents
 - **Effort**: medium
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
 - **Parent**: Task 495
 - **Research**: [522_report_summary_skeleton_conformance_across_extensions/reports/01_report-summary-skeleton-conformance.md]
 - **Plan**: [522_report_summary_skeleton_conformance_across_extensions/plans/01_skeleton-conformance-remediation.md]
+- **Summary**: [522_report_summary_skeleton_conformance_across_extensions/summaries/01_skeleton-conformance-remediation-summary.md]
 
 **Description**: Report and summary heading skeletons are nonconformant across fifteen agents beyond the four already remediated.
 

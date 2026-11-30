@@ -1,7 +1,7 @@
 # Implementation Plan: Task #522
 
 - **Task**: 522 - Fix report/summary heading-skeleton conformance across agents
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/522_report_summary_skeleton_conformance_across_extensions/reports/01_report-summary-skeleton-conformance.md

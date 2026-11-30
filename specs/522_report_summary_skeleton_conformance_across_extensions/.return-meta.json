@@ -41,14 +41,26 @@
       "category": "PATTERN",
       "source_artifact": "specs/522_report_summary_skeleton_conformance_across_extensions/summaries/01_skeleton-conformance-remediation-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["sweep-harness", "python-glob", "brace-expansion", "sanity-check", "fence-classification"]
+      "suggested_keywords": [
+        "sweep-harness",
+        "python-glob",
+        "brace-expansion",
+        "sanity-check",
+        "fence-classification"
+      ]
     },
     {
       "content": "A fence-classification harness that toggles fence state on ANY line matching a bare triple-backtick regex (tagged or not) will mis-pair a markdown skeleton fence that contains a nested example block delimited by its own bare backtick fence -- the nested fence's open/close lines are read as closing then reopening the OUTER fence, splitting one logical skeleton into two separate blocks, with everything after the split invisible to a classifier that only looks at the first block. Fix: convert the nested example's delimiters to a different fence style the harness's regex does not match (e.g. ~~~ tildes when the harness only matches backtick fences), which merges the two blocks back into one continuous classified block without touching the nested example's rendered appearance.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/522_report_summary_skeleton_conformance_across_extensions/summaries/01_skeleton-conformance-remediation-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["fence-parsing", "nested-code-block", "markdown-skeleton", "harness-mis-pairing", "tilde-fence"]
+      "suggested_keywords": [
+        "fence-parsing",
+        "nested-code-block",
+        "markdown-skeleton",
+        "harness-mis-pairing",
+        "tilde-fence"
+      ]
     }
   ],
   "sapience_notes": [
@@ -97,7 +109,11 @@
     "session_id": "sess_1796070545_69311b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 7,
     "phases_total": 7
   }
