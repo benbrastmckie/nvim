@@ -1,35 +1,30 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/522_report_summary_skeleton_conformance_across_extensions/reports/01_report-summary-skeleton-conformance.md",
-      "summary": "Re-verifies the sweep-baseline citation (located under specs/archive/, unchanged after a fresh re-run), scopes the precise one-line/three-heading fixes for the four CONFIRMED-FAIL agents, documents the proven additive pointer-not-copy precedent, rules against adding a validator domain-shape feature, and corrects the dispatch's undercount of the skeleton-less cluster (46 agents/14 extensions, not 7)."
+      "type": "plan",
+      "path": "specs/522_report_summary_skeleton_conformance_across_extensions/plans/01_skeleton-conformance-remediation.md",
+      "summary": "Seven-phase plan remediating nineteen nonconformant report/summary heading skeletons across six extensions via the additive pointer-not-copy pattern, with a re-runnable in-repo sweep harness as the verification gate."
     }
   ],
-  "next_steps": "Run /orchestrate 522 to create implementation plan",
   "metadata": {
     "session_id": "sess_1796070545_69311b_522",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 7,
+    "estimated_hours": 6.5,
+    "dependency_waves": 3
   },
-  "findings_count": 5,
   "memory_candidates": [
     {
-      "content": "This repository's additive pointer-not-copy pattern for conforming a domain-customized report/summary skeleton to the generic validate-artifact.sh heading contract: add the required headings verbatim as additive top-level sections (never rename/remove an existing domain section unless it is purely duplicative), fold domain narrative into the new headings' bodies rather than leaving bare stubs, and close with a one-line 'Copy source: general-{research,implementation}-agent.md's Stage N' pointer instead of restating the contract. Proven examples: formal-research-agent.md (report) and lean-implementation-agent.md (summary).",
+      "content": "A fenced-skeleton conformance sweep over agent definition files classifies a fenced block as a report/summary skeleton only when its FIRST non-blank line matches a document-title regex (e.g. ^#\\s+.*Report or ^#\\s+.*Summary). An agent file whose skeleton spans two fences has every heading in the second, unclassified fence invisible to the check -- so a required heading that visibly exists in the file can still be reported missing, and a grep-based confirmation of the fix will falsely read green. When planning heading-contract remediation across such files, locate the classified fence's line range per file and make the harness verdict (not a text search) the per-file verification criterion.",
       "category": "PATTERN",
-      "source_artifact": "specs/522_report_summary_skeleton_conformance_across_extensions/reports/01_report-summary-skeleton-conformance.md",
+      "source_artifact": "specs/522_report_summary_skeleton_conformance_across_extensions/plans/01_skeleton-conformance-remediation.md",
       "confidence": 0.85,
-      "suggested_keywords": ["validate-artifact.sh", "report-format", "summary-format", "pointer-not-copy", "domain-shaped-skeleton"]
-    },
-    {
-      "content": "specs/archive/495_formal_research_agents_report_section_conformance/fixtures/sweep-skeletons.sh is a reusable, repo-root-relative fixture that re-derives REPORT_SECTIONS/SUMMARY_SECTIONS live from validate-artifact.sh and classifies every agent-system/extensions/*/agents/*.md file's embedded skeleton as PASS/FAIL/SKELETON-LESS. Its REPO_ROOT line assumes the script's own pre-archive directory depth (specs/{task}/fixtures/, 2 levels under specs/) and breaks once archived one level deeper (specs/archive/{task}/fixtures/); re-running it after archival requires patching that one line to an absolute repo root rather than relying on its '../../..' derivation.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/522_report_summary_skeleton_conformance_across_extensions/reports/01_report-summary-skeleton-conformance.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["sweep-skeletons.sh", "fixture-rerun", "specs/archive", "REPO_ROOT", "skeleton-sweep"]
+      "suggested_keywords": ["fenced-skeleton", "heading-conformance", "sweep-harness", "fence-classification", "validate-artifact", "agent-definition"]
     }
   ],
-  "dispatch_seq": 13
+  "next_steps": "Run /orchestrate 522 to execute the plan",
+  "dispatch_seq": 21
 }

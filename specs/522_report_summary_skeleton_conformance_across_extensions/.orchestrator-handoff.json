@@ -1,0 +1,19 @@
+{
+  "status": "planned",
+  "task_number": 522,
+  "phase": "plan",
+  "session_id": "sess_1796070545_69311b_522",
+  "dispatch_seq": 21,
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Wrote a seven-phase plan remediating all nineteen nonconformant report/summary heading skeletons across the nix, nvim, web, epidemiology, present and founder extensions. The task description's gating ruling was already resolved by the research phase (conform additively via the shipped pointer-not-copy pattern, no validate-artifact.sh escape hatch), so this pass scoped the per-file work instead: the classified-fence line range and exact missing-heading set for each of the nineteen files, grouped into five mutually independent Wave 2 editing phases. Re-measured both Carried-Figure trigger lines at starting commit 1925355 and confirmed the description unchanged; also established that the archived sweep fixture runs unpatched from specs/{task_dir}/fixtures/ and placed a durable copy there as the verification harness. Measured the baselines every phase's criteria rest on: 19 FAIL / 11 PASS / 46 skeleton-less, gates 3+4 PASS, and both agent-contract suites PASS.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/522_report_summary_skeleton_conformance_across_extensions/plans/01_skeleton-conformance-remediation.md",
+      "summary": "Seven-phase plan remediating nineteen nonconformant report/summary heading skeletons across six extensions via the additive pointer-not-copy pattern, with a re-runnable in-repo sweep harness as the verification gate."
+    }
+  ],
+  "next_steps": "Run /orchestrate 522 to execute the plan"
+}
