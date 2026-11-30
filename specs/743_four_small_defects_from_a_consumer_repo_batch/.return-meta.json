@@ -26,14 +26,26 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/743_four_small_defects_from_a_consumer_repo_batch/summaries/01_four-small-defect-fixes-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["CORE_TEST_SUBJECT_MODE", "source-store", "deploy-tree-first", "test suite", "stale deployed copy"]
+      "suggested_keywords": [
+        "CORE_TEST_SUBJECT_MODE",
+        "source-store",
+        "deploy-tree-first",
+        "test suite",
+        "stale deployed copy"
+      ]
     },
     {
       "content": "On a shared working tree during a multi-task /orchestrate batch, a scoped verify-touched.sh/run-all.sh sweep can show a single transient FAIL caused by a sibling task's commit landing mid-run (e.g. a contamination-guard sub-check comparing git-status snapshots before/after a suite's own run). Before attributing it to your own edits: check git log for a sibling commit in the window, re-run the single failing suite in isolation, then re-run the full sweep -- a clean result on both confirms a concurrency artifact, not a regression.",
       "category": "PATTERN",
       "source_artifact": "specs/743_four_small_defects_from_a_consumer_repo_batch/summaries/01_four-small-defect-fixes-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["sibling concurrency", "verify-touched", "false positive", "shared working tree", "territory"]
+      "suggested_keywords": [
+        "sibling concurrency",
+        "verify-touched",
+        "false positive",
+        "shared working tree",
+        "territory"
+      ]
     }
   ],
   "sapience_notes": [
@@ -90,8 +102,14 @@
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 5,
     "phases_total": 5
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

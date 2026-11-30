@@ -15346,7 +15346,8 @@
         }
       },
       "session_id": "sess_1796045385_4bb99d",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Fixed four independent small defects (base-10 coercion in validate-artifact.sh, pnum_inuse_set fold-order correction in project-number-inuse.sh, the specs/ strong-anchor demotion in task-type-detect.sh, and the completion_data/completion_summary contract addition to typescript-implementation-agent.md), each landing its own regression fixture. All three affected suites (163/0, 104/0, 12/0) plus the unaffected-neighbour control (13/13) are green, and the scoped verify-touched.sh sweep over all seven touched paths passed 23/23."
     },
     {
       "project_number": 746,
