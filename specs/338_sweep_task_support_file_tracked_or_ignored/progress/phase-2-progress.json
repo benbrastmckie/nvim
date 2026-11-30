@@ -1,0 +1,28 @@
+{
+  "phase": 2,
+  "phase_name": "Record the three rulings, the progress/ history decision, and the tools/ carve-out",
+  "started_at": "2026-11-30T21:20:00Z",
+  "last_updated": "2026-11-30T21:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read orchestrator-runtime-files.md immediately before editing", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Add Class Table row for progress/ (30th member) with disposition reasoning", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"]},
+    {"id": 3, "description": "Add dedicated subsection ruling on already-tracked progress/blocker-research history", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"]},
+    {"id": 4, "description": "Add Class Table row for .blocker-research.json (31st member)", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"]},
+    {"id": 5, "description": "Add Class Table row for .spawn-return.json (32nd member)", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"]},
+    {"id": 6, "description": "Add tools/ third-carve-out subsection", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"]},
+    {"id": 7, "description": "Extend Retired conventions section with gate-cache/gate-lock repair note", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"]},
+    {"id": 8, "description": "Record .vet-findings.json cslib follow-up by name", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "2.verify",
+      "description": "Suite-level verify-touched.sh run over Phase 2's touched set",
+      "type": "altered",
+      "reason": "5 passed / 1 failed (NEW: test-deploy-propagation.sh), same deploy-tree-first staleness root cause already recorded for Phase 1 (deploy-staleness issue entry). test-runtime-file-tracking.sh, the suite Phase 2's own Tier Justification names as 'the one that matters here', passed. No new issue-record.sh entry added for this recurrence of the identical root cause.",
+      "annotation": "*(deviation: altered — same deploy-tree-first staleness class as Phase 1, deferred to Phase 4)*"
+    }
+  ]
+}

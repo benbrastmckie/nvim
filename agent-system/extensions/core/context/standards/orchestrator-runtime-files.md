@@ -74,6 +74,9 @@ Every runtime file falls into exactly one of two classes:
 | `specs/.orchestration/slices/<series id>.json` and its sibling `<series id>/<slice id>.md` pull-request body files | `scripts/slice-series.sh`'s `build` subcommand: writes the series document's per-slice `commit`/`base_commit`/`base_slice`/`ref`/`state` fields in place on every invocation, and writes a slice's own body file only if absent, leaving an existing one untouched; the `defer` subcommand writes (or, under `--clear`, removes) a slice's own `open_deferred`/`open_deferred_at` fields, an operator-intent axis orthogonal to `state` | `check`/`build`/`status`/`next`/`defer`/`abandon` (each re-reads the series document fresh on every invocation; none caches it across calls) and `commands/slice.md` (drives every prompt and the continue step from it); the body file is read and edited by the operator until `commands/slice.md`'s own open step reads it to draft the pull request | The `abandon` subcommand deletes the series document and the local refs it records for a discarded series, refusing when any slice has a remote ref or a recorded `request_url`; a merged series' files are still removed by the operator by hand | **Durable provenance, but untracked** — the same third disposition as the batch record and queue archive rows above, covered by the same pre-existing `**/.orchestration/` directory-class pattern (no new pattern member needed). The series document records refs and commits that are local and unpushed until the operator's own typed `/please push` line, so a tracked series document would invite a commit between pushes that moves `HEAD` and kills a live `/please` grant. |
 | `specs/{NNN}_{slug}/.plan-revised.json` | `scripts/orchestrate-build-aux-dispatch.sh`'s plan-revision arm, once per concurrent plan-revision aux dispatch | Every implementation agent, under an explicit `revised_at >= dispatch_start_ts` freshness gate (see `context/patterns/plan-revision-notification.md`) — a stale or git-restored copy is simply inert, never misread as fresh | No dedicated cleanup site; left on disk after the dispatch that wrote it, same as `.drift-inspection.json` above | **Ephemeral** — 29th `runtime-file-patterns.sh` class member, added by `context/standards/working-tree-residue-disposition.md`'s Class A disposition |
 | `specs/milestones/{mid}-review-handoff.md` | `scripts/milestone-review-handoff.sh`, once per milestone whose review transitions `none` -> `prepared` | The operator, who runs `/slice` by hand against it; never read back by any script | Never — a durable review artifact the operator consumes directly | **Durable provenance** — committed by `scripts/orchestrate-conclusion-roadmap.sh`'s second, separate scoped commit (message `orchestrate conclusion: milestone review handoff`), fired after the handoff call because the file does not exist yet at the time of that script's own roadmap-regenerate commit. See `context/standards/working-tree-residue-disposition.md`'s Class B disposition. |
+| `specs/{NNN}_{slug}/progress/phase-{P}-progress.json` | Every implementation-capable agent across every extension (`context/formats/progress-file.md`), created at phase start and updated per objective | The same dispatch mid-phase; a successor subagent after a context-exhaustion handoff (`context/patterns/subagent-continuation-loop.md`'s `continuation_context.progress_path`); a human reading a handoff's `## Current State` pointer | No dedicated cleanup site documented anywhere | **Ephemeral** — 30th member, added by this task. The one documented read site (`agents/general-implementation-agent.md`: "The progress file is the primary resume point") applies NO freshness check before trusting it, which is precisely this standard's own ephemeral test; `context/formats/issue-log.md` already states, independently, that a progress file "is itself overwritten across continuations" and routes anything worth keeping through `issue-record.sh` instead. This is the ONE member in this table whose CURRENT behaviour and CORRECT class disagreed at scale before this task: roughly 3,988 instances were already tracked (measured live at this row's own addition), because the class was never swept into the lib until now. See "The `progress/` already-tracked history: what happens to it" below for the disposition of those instances. |
+| `specs/{NNN}_{slug}/.blocker-research.json` | `orchestrate-build-aux-dispatch.sh`'s blocker-research aux-dispatch arm — writes this file unconditionally every time it runs | The following cycle's `orchestrate-cycle-plan.sh`, which inlines `summary`/`root_cause`/`solution_path` into the next plan-revision hop | `rm -f` in that same consuming pass | **Ephemeral** — 31st member, added by this task. Structurally identical to `.drift-inspection.json` above: same aux-dispatch chain, consumed once then deleted, no freshness gate anywhere in it. One instance was already tracked at this row's addition (`specs/archive/372_conclusion_stage_report_block_and_caller_split/.blocker-research.json`), remediated the same way as the `progress/` instances below. |
+| `specs/{NNN}_{slug}/.spawn-return.json` | `spawn-agent` | `skill-spawn`'s postflight, once, to create the tasks it describes | Explicit `rm -f` in `skill-spawn/SKILL.md` | **Ephemeral** — 32nd member, added by this task as a defense against the error path where that `rm -f` is skipped, not because an instance was found tracked (zero were, at the time this row was added). |
 
 **`specs/{NNN}_{slug}/working-progress-{ts}.patch` is durable, not ephemeral.** Unlike its
 sibling `untracked-backup-{ts}/` directory above, `git-snapshot.sh`'s own header documents this
@@ -90,6 +93,91 @@ ephemeral class — the same disposition as `.orchestrator-handoff.json` and `.r
 in the Class Table above, and for the identical reason: it is append-only, freshness-gated
 provenance that must survive across dispatches, not scratch state a git-restored copy could
 silently corrupt. See `context/formats/issue-log.md` for its full field contract and lifecycle.
+
+### The `progress/` already-tracked history: what happens to it
+
+`specs/{NNN}_{slug}/progress/phase-{P}-progress.json` is the one member in the Class Table above
+whose current behaviour and correct class disagreed at scale before this task: measured live at
+commit `192535508`, roughly 3,981 instances were already tracked (and growing by roughly one per
+implementation phase across the whole repository — re-measured at 3,988 a few commits later, in
+this same task). The dispatch that commissioned this sweep explicitly permitted an alternative:
+leave the already-tracked instances tracked while ignoring only new ones.
+
+**That alternative was considered and rejected.** `check-runtime-file-tracking.sh`'s Check B scans
+`git ls-files`, so leaving ~3,981+ instances permanently tracked would hold commit-blocking Gate
+14 red indefinitely, and exempting them from Check B would require new code this standard does
+not want — a per-member "grandfathered" carve-out that every future reader would have to
+re-derive the reason for. The chosen disposition instead:
+
+- **The instances already in git history are left in history.** No rewrite. `git rm --cached`
+  (never `rm -f`, never `git rm` without `--cached`) removes only the index entry; the commit
+  objects that ever held the file's content are untouched.
+- **The index entries are removed via the existing, already-generic `init-specs.sh` Step 6
+  mechanism.** No migration code was written for this: Step 6 already walks every ephemeral-class
+  member's Check B regex against `git ls-files` and stages a `git rm --cached` (or `git rm -r
+  --cached` for a directory-class member) for every hit, for any member — `progress` and
+  `blocker-research` are handled by the exact same loop that already handled the other 29
+  members, the moment they became members of the lib.
+- **Working-tree copies are untouched.** Every instance stays on disk, exactly where it was, with
+  the same content; only the git index entry is removed.
+- **The removal and the deploy that exposes it to Step 6 are sequenced, not simultaneous** — see
+  "Untracking Already-Committed Ephemeral Files" below for the full mechanical sequence (deploy
+  first with `--skip-verify`, then `init-specs.sh`, then the isolated commit).
+
+**Why this does not discard implementation history**: the design intent for this file was always
+transient — `context/formats/issue-log.md` already states, independently of this standard, that a
+progress file "is itself overwritten across continuations" and that anything worth keeping is
+routed through `issue-record.sh` instead. Declaring it Ephemeral makes the gitignore policy match
+a design intent the codebase already stated in prose; it does not change what the file was ever
+for. Nothing is deleted from disk or from git history — only from the index, going forward.
+
+### A third disposition: tools/ under a task directory (no pattern, a documented carve-out)
+
+`specs/{NNN}_{slug}/tools/` is NOT a member of either class in the Class Table above, and this is
+deliberate — the third such carve-out in this standard, alongside the deploy ledger ("A third
+disposition" above) and the stray-handoff/stale-loop-guard/stale-churn-state trio ("Not classified
+here" above).
+
+**The argument**: no script, skill, or agent definition anywhere in `agent-system/extensions/`
+writes a `tools/` subdirectory under a task directory — confirmed by a direct sweep, not assumed.
+No such directory exists anywhere under `specs/` or `specs/archive/` today either. The one
+historical instance that motivated this question
+(`specs/193_improve_docs_presentation/tools/{reflow.py,before-after.md,gates-after.txt}`) was a
+one-off agent choice for that task's own ad hoc scratch tooling, not a scripted mechanism with a
+stable name a gitignore pattern could match — and by the time this task re-checked it, the task
+number had already been reused and the directory no longer exists. A gitignore pattern for a name
+nothing writes is speculative coverage, the mirror image of the "Retired conventions" section
+below's own argument against a pattern for a name nothing writes *any more*: there, the convention
+is dead; here, it never had a live writer to begin with. Either way, a permanent pattern addition
+for a shape with no scripted producer is not warranted.
+
+**The proportionate response** lives in `context/formats/progress-file.md`'s "Directory
+Structure" section instead: a closed list of the subdirectories a task directory's own convention
+sanctions, plus one sentence making explicit that any OTHER ad hoc subdirectory an agent creates
+for its own scratch tooling is that agent's own responsibility to clean up or explicitly commit —
+never left for an automated sweep to discover. `scripts/check-working-tree-residue.sh`'s new
+tracked-shape scan (see "Closing the committed-artifact blind spot" below) would still name a
+`tools/`-shaped tracked file if one ever reappears, which is the correct advisory behavior for an
+unclassified, non-sanctioned shape — it is deliberately NOT suppressed by this carve-out.
+
+### Closing the committed-artifact blind spot: the tracked-shape scan
+
+`progress/` reaching ~3,981 tracked files unnoticed, for potentially years of task history, is
+the proof of a blind spot neither existing mechanism covers: `check-runtime-file-tracking.sh`'s
+Check B scans `git ls-files` but only for names ALREADY enumerated in the lib — it has nothing to
+say about a name that was never added. `scripts/check-working-tree-residue.sh` classifies `git
+status --porcelain` entries, which is the *uncommitted* axis — the moment a new, unclassified
+artifact gets **committed**, it disappears from that axis entirely and becomes invisible to both
+checks simultaneously. That is exactly how `progress/` escaped: once committed, nothing was
+watching the `git ls-files` axis for an unenumerated shape.
+
+`check-working-tree-residue.sh` now also runs an advisory **tracked-shape scan** (strictly
+advisory — it never changes that script's exit status, consistent with its existing
+ADVISORY-NOT-BLOCKING contract) that enumerates the distinct path shapes git tracks under
+`specs/` and reports by name any shape accounted for by neither the ephemeral class (this file's
+own `RUNTIME_FILE_B_REGEX` array, sourced, never re-listed) nor an explicit durable-provenance
+allowlist. See `context/standards/working-tree-residue-disposition.md` for the full mechanism and
+the two-axis blind-spot explanation in more detail.
 
 ### Retired conventions and Check B's coverage limit
 
@@ -120,6 +208,28 @@ Check B cannot: `git log --all --diff-filter=A -- '**/.{retired-name}*'` (substi
 retired convention's own filename fragment for `{retired-name}`) surfaces every commit that
 added a matching path across all branches; `git ls-files -- '**/.{retired-name}*'` then confirms
 which of those additions, if any, are still tracked at HEAD.
+
+**A second coverage limit, now closed: an enumerated member can still be unpoliced if its Check B
+regex cannot match its own probe.** The `gate-cache` and `gate-lock` members both carried a
+doubled-backslash regex (`/\\.gate-cache/`, `/\\.gate-lock/`) that, under `grep -E`, requires a
+literal `\` character inside the matched path — a character no real `specs/.gate-cache/...` or
+`specs/.gate-lock/...` path ever contains. Both members were therefore enumerated in the lib and
+emitted into every gitignore block, yet invisible to Check B's tracked-file scan and to
+`init-specs.sh`'s Step 6 untrack sweep the entire time — the same defect class ("in the class but
+unpoliced") this whole task exists to sweep, just at the regex layer rather than the enumeration
+layer. Repaired by removing the stray backslash from both regexes. `scripts/tests/test-runtime-
+file-tracking.sh`'s new Case 8 (every member's `RUNTIME_FILE_PROBES` entry must match its own
+`RUNTIME_FILE_B_REGEX` entry under `grep -E`) is what now makes this specific defect shape
+impossible to reintroduce silently: it would have caught exactly these two members before the
+repair, and reports zero failures after.
+
+**A named follow-up, not implemented here: `.vet-findings.json`.** The cslib extension's own
+`.vet-findings.json` is structurally the same shape as `.drift-inspection.json`/
+`.blocker-research.json` above — no cleanup site documented, no freshness gate — but it lives
+outside `agent-system/extensions/core/**`, this task's edit target. Recorded here by name so the
+exclusion is explicit rather than an omission a future reader has to rediscover; the cslib
+extension's own maintainers are the correct owners of whether and how to add it to its own class
+enumeration.
 
 ### A third disposition: durable, machine-local, and gitignored
 

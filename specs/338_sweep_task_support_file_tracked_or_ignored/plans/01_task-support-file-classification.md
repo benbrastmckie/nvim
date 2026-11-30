@@ -297,7 +297,7 @@ run once over this exact set at plan time and returned 16 real suites with no se
 
 ---
 
-### Phase 2: Record the three rulings, the `progress/` history decision, and the `tools/` carve-out [NOT STARTED]
+### Phase 2: Record the three rulings, the `progress/` history decision, and the `tools/` carve-out [COMPLETED]
 
 **Goal**: Make `context/standards/orchestrator-runtime-files.md` state the decisions this task was
 asked to settle, so each one is the recorded answer rather than an accident of a pattern addition
@@ -306,24 +306,24 @@ and `tools/`'s deliberate exclusion from both classes.
 
 **Tasks**:
 
-- [ ] Re-read `context/standards/orchestrator-runtime-files.md` immediately before editing (Phase
-      1 already changed it).
-- [ ] Add a Class Table row for `specs/{NNN}_{slug}/progress/phase-{P}-progress.json` in the
+- [x] Re-read `context/standards/orchestrator-runtime-files.md` immediately before editing (Phase
+      1 already changed it). *(completed)*
+- [x] Add a Class Table row for `specs/{NNN}_{slug}/progress/phase-{P}-progress.json` in the
       table's established column shape (File / Writer / Reader / Cleanup site / Disposition).
       Writer: every implementation-capable agent across every extension, created at phase start
       and updated per objective. Reader: the same dispatch mid-phase; a successor subagent after
       a context-exhaustion handoff (`subagent-continuation-loop.md`'s
       `continuation_context.progress_path`); a human reading a handoff's `## Current State`
       pointer. Cleanup site: none documented anywhere. Disposition: **Ephemeral** (directory
-      class), 30th member.
-- [ ] In that same row's disposition note, state the ruling's reason explicitly: the one
+      class), 30th member. *(completed)*
+- [x] In that same row's disposition note, state the ruling's reason explicitly: the one
       documented read site (`general-implementation-agent.md`, "The progress file is the primary
       resume point") applies **no freshness check**, which is precisely the standard's own
       ephemeral test; and `context/formats/issue-log.md` already states, independently, that a
       progress file "is itself overwritten across continuations" and routes anything worth
       keeping through `issue-record.sh`. The classification makes gitignore policy match a design
-      intent the codebase already states in prose.
-- [ ] Add a dedicated subsection ruling on the already-tracked history (SCOPE item 3's explicit
+      intent the codebase already states in prose. *(completed)*
+- [x] Add a dedicated subsection ruling on the already-tracked history (SCOPE item 3's explicit
       requirement). It must state: the instances already in git history are **left in history**
       — no rewrite; the 3,982 index entries are removed via `git rm --cached` by the existing,
       already-generic `init-specs.sh` Step 6 mechanism, so no migration code is written;
@@ -332,19 +332,20 @@ and `tools/`'s deliberate exclusion from both classes.
       standing claim. State also why "leave existing tracked, ignore only new ones" was **not**
       chosen: Check B scans `git ls-files`, so 3,981 permanent hits would keep commit-blocking
       Gate 14 red forever, and exempting them would require new code the standard does not want.
-- [ ] Add a Class Table row for `specs/{NNN}_{slug}/.blocker-research.json`: writer
+      *(completed: re-measured live at write time as 3,988 progress files + 1 .blocker-research.json, recorded as measured rather than carried forward)*
+- [x] Add a Class Table row for `specs/{NNN}_{slug}/.blocker-research.json`: writer
       `orchestrate-build-aux-dispatch.sh`'s `blocker-research` aux-dispatch arm ("Write this file
       every time, unconditionally"); reader the next cycle's `orchestrate-cycle-plan.sh`, which
       inlines `summary`/`root_cause`/`solution_path` into the following plan-revision hop; cleanup
       `rm -f` in that same consuming pass. Disposition: **Ephemeral**, 31st member, structurally
       identical to `.drift-inspection.json` — same aux-dispatch chain, no freshness gate anywhere
-      in it. Note the one already-tracked instance and its `git rm --cached` remediation.
-- [ ] Add a Class Table row for `specs/{NNN}_{slug}/.spawn-return.json`: writer `spawn-agent`;
+      in it. Note the one already-tracked instance and its `git rm --cached` remediation. *(completed)*
+- [x] Add a Class Table row for `specs/{NNN}_{slug}/.spawn-return.json`: writer `spawn-agent`;
       reader `skill-spawn`'s postflight, once, to create tasks from it; cleanup explicit `rm -f`
       in `skill-spawn/SKILL.md`. Disposition: **Ephemeral**, 32nd member — added as a defense
       against the error path where the `rm -f` is skipped, not because an instance is tracked
-      today (zero are).
-- [ ] Add a subsection arguing `tools/` under a task directory as the **third deliberate
+      today (zero are). *(completed)*
+- [x] Add a subsection arguing `tools/` under a task directory as the **third deliberate
       neither-class carve-out**, alongside the deploy ledger and the stray-handoff/stale-guard
       trio. The argument: no script, skill, or agent definition in `agent-system/extensions/`
       writes a `tools/` subdirectory under a task directory, and no such directory exists
@@ -352,13 +353,13 @@ and `tools/`'s deliberate exclusion from both classes.
       scripted mechanism with a stable name a pattern could match. A pattern for a name nothing
       writes is speculative coverage, the mirror image of the "Retired conventions" section's own
       argument against a pattern for a name nothing writes any more. Cross-reference the
-      sanctioned-subdirectory list Phase 3 adds to `progress-file.md`.
-- [ ] Extend the existing "Retired conventions and Check B's coverage limit" section with a short
+      sanctioned-subdirectory list Phase 3 adds to `progress-file.md`. *(completed)*
+- [x] Extend the existing "Retired conventions and Check B's coverage limit" section with a short
       note recording the `gate-cache`/`gate-lock` regex repair: a member can be enumerated and
       still unpoliced if its Check B regex cannot match its own probe, and the new probe-vs-regex
-      case from Phase 1 is what now makes that impossible.
-- [ ] Record the `.vet-findings.json` cslib follow-up by name in the standard, so the exclusion
-      is explicit rather than an omission.
+      case from Phase 1 is what now makes that impossible. *(completed)*
+- [x] Record the `.vet-findings.json` cslib follow-up by name in the standard, so the exclusion
+      is explicit rather than an omission. *(completed)*
 
 **Timing**: 1.5 hours
 
