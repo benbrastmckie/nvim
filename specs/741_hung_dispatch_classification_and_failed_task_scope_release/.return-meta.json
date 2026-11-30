@@ -1,39 +1,22 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796007250_af0432_741",
-  "dispatch_seq": 2,
-  "findings_count": 3,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/reports/01_hung-dispatch-and-scope-release.md",
-      "summary": "Confirms all three loop-control defects against live source-store code: (1) lead-stopped hang classification already has a working stranded_suspected mechanism but lacks SKILL.md documentation and the delegation_hang enum entry is dead/unwired; (2) failed_tasks membership never excludes a task from orchestrate-batch-admit.sh's comparison set, so it permanently blocks file_scope-overlapping siblings, and the convergence-guard stop message never names it; (3) the in-batch tie-break is pure ascending-task-number with no implementation-progress awareness despite is_in_flight already being computed in the same fold."
+      "type": "plan",
+      "path": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/plans/01_hung-dispatch-scope-release.md",
+      "summary": "6-phase, 7-hour plan covering hung-dispatch classification, failed-task scope release, and the progress-aware in-batch tie-break."
     }
   ],
-  "memory_candidates": [
-    {
-      "content": "orchestrate-cycle-postflight.sh already implements a full hung/stranded-dispatch classification via dispatch-strand-probe.sh (heartbeat staleness + artifact quiescence + commit quiescence conjunction), captured EARLY before the per-task lock release, feeding a stranded_suspected advisory flag that SKILL.md Move 3/4 routes into a one-time pending_stall_reprompt relay instead of charging failed_tasks. This is distinct from and unrelated to rules/error-handling.md's delegation_hang enum entry, which has zero implementation anywhere in the codebase (pure dead taxonomy name) as of this check.",
-      "category": "PATTERN",
-      "source_artifact": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/reports/01_hung-dispatch-and-scope-release.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["orchestrate", "stranded_suspected", "dispatch-strand-probe", "delegation_hang", "hang-classification"]
-    },
-    {
-      "content": "orchestrate-batch-admit.sh's cross-task file_scope collision scan reads only state.json's per-task .status field for terminality (is_terminal) and has no parameter or visibility into the multi-task runtime's failed_tasks[] bookkeeping array. A task charged to failed_tasks keeps its state.json status unchanged, so it continues to be read as a live, blocking peer in the comparison set for the rest of the invocation -- siblings overlapping its file_scope are deferred every cycle with no path to ever becoming eligible again this run.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/reports/01_hung-dispatch-and-scope-release.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["orchestrate-batch-admit", "failed_tasks", "file_scope_collision", "convergence_guard", "scope-release"]
-    },
-    {
-      "content": "orchestrate-batch-admit.sh's in-batch file_scope_collision tie-break is a pure ascending-project_number first-admitted-wins fold (the same convention self-modification and absent-file_scope tie-breakers reuse by documented design), with zero awareness of implementation progress. is_in_flight (researching/planning/implementing) IS already computed in the same fold but is only consulted on the cross-batch branch, never the in-batch one -- so a task mid-implementation can be deferred in favor of a lower-numbered, not-yet-started overlapping sibling purely by task number. No phase-progress field exists in state.json's schema beyond the coarse .status enum.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/reports/01_hung-dispatch-and-scope-release.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["orchestrate-batch-admit", "tie-break", "is_in_flight", "file_scope_collision", "ascending-project-number"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 741 to create implementation plan"
+  "metadata": {
+    "session_id": "sess_1796007250_af0432_741",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 7,
+    "dependency_waves": [[1, 2], [3, 5], [4], [6]]
+  },
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 741 to execute the plan",
+  "dispatch_seq": 4
 }

@@ -14392,29 +14392,40 @@
     {
       "project_number": 741,
       "project_name": "hung_dispatch_classification_and_failed_task_scope_release",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Classify a lead-stopped hung dispatch, stop a failed task from blocking its siblings through file scope, and prefer the in-flight task in an in-batch overlap",
       "description": "Three loop-control defects around one event, all in the cycle-plan/postflight pair. (1) No sanctioned classification exists for a dispatch the lead stops because its agent hung (observed: 86 minutes with no file write, commit, process or reply to a message, still listed as running). orchestrate-cycle-postflight.sh sees a stale handoff and no commit in the dispatch window, returns verdict=failed, and the task is charged to failed_tasks; the same event passed as --transport-error true would have been an infra-exempt retry, and error-handling.md already names delegation_hang as an operational error. State in skill-orchestrate/SKILL.md's Move 3 how a lead-stopped hang is classified, and make postflight accept it. (2) The command contract says a failed task never blocks siblings in its own wave. It does: a task charged to failed_tasks is excluded from re-dispatch but stays non-terminal, so every sibling whose file_scope overlaps it is deferred with the reason file_scope overlap with non-terminal task #N (not in this batch), although nothing is executing the failed task and nothing will for the rest of the run. Two planned siblings were stranded this way with 18 cycles of budget unused. The convergence guard does end the run after three consecutive zero-dispatch cycles, but its message names a tie-breaker defect, a deploy checkpoint or a session chain as the likely cause and never the failed task the deferred tasks are waiting on. Either release a failed task's scope claim for the remainder of the invocation, or keep the deferral and make the stop message name the failed task and each task waiting on it. (3) When two in-batch tasks overlap on one shared file and both are eligible, the tie-break dispatched a planned, not-yet-implementing task and deferred the task already at 5 of 20 implementation phases, parking the in-flight task and its dependents for the other's whole implementation. Prefer the task already implementing.",
       "topic": "agent-system",
       "dependencies": [],
       "file_scope": [
+        "agent-system/extensions/core/commands/orchestrate.md",
+        "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
+        "agent-system/extensions/core/context/patterns/infra-failure-discrimination.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/rules/error-handling.md",
+        "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh",
         "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
         "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
-        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
-        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
-        "agent-system/extensions/core/context/patterns/infra-failure-discrimination.md",
-        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-admit.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "artifacts": [
         {
           "path": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/reports/01_hung-dispatch-and-scope-release.md",
           "type": "report",
           "summary": "Confirms all three loop-control defects against live source-store code: (1) lead-stopped hang classification already has a working stranded_suspected mechanism but lacks SKILL.md documentation and the delegation_hang enum entry is dead/unwired; (2) failed_tasks membership never excludes a task from orchestrate-batch-admit.sh's comparison set, so it permanently blocks file_scope-overlapping siblings, and the convergence-guard stop message never names it; (3) the in-batch tie-break is pure ascending-task-number with no implementation-progress awareness despite is_in_flight already being computed in the same fold."
+        },
+        {
+          "path": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/plans/01_hung-dispatch-scope-release.md",
+          "type": "plan",
+          "summary": "6-phase, 7-hour plan for hung-dispatch classification, failed-task scope release, and progress-aware in-batch tie-break."
         }
       ],
       "created": "2026-11-28T00:09:50Z",
-      "last_updated": "2026-11-30T03:04:17Z",
+      "last_updated": "2026-11-30T03:16:20Z",
       "audit_verdict": {
         "proposal": {
           "id": "hung_dispatch_classification_and_failed_task_scope_release",
@@ -14640,7 +14651,7 @@
         },
         "degradations_count": 45
       },
-      "session_id": "sess_1796007250_af0432_741",
+      "session_id": "sess_1796007250_af0432",
       "next_artifact_number": 2
     },
     {
