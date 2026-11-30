@@ -358,3 +358,5 @@ Use this checklist when creating or updating documentation:
 
 - [artifact-formats.md](../../rules/artifact-formats.md) - Report/plan file formats
 - [state-management.md](../../rules/state-management.md) - State file schemas
+- [anchor-pointer-convention.md](anchor-pointer-convention.md) - Collapsed-block pointer shape
+  and the duplication that must not be collapsed

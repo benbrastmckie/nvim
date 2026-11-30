@@ -282,6 +282,17 @@ a shared, cross-flow surface this broad.
 5. Clean up and optimize
 6. Update documentation
 
+### Consolidation / Deduplication Pattern
+1. Read `context/standards/anchor-pointer-convention.md`'s exclusion-class section first, before
+   enumerating any candidate, to separate load-bearing duplication from duplication safe to
+   collapse
+2. Enumerate collapse/dedup/template-extraction candidates across the targeted corpus
+3. Collapse candidates in small tranches, confirming each tranche against the exclusion classes
+4. Re-run the affected gate set after each tranche and confirm the finding set is unmoved
+5. Record a claim-retention ledger entry per collapsed block, per the exclusion-class record's
+   own ledger requirement
+6. Repeat for the next tranche until the corpus is exhausted
+
 ## Quick Reference
 
 **Good breakdown:**

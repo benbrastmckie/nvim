@@ -362,29 +362,30 @@ derivation rule applies to this plan as much as to a future reader.
 
 ---
 
-### Phase 4: Pointer Hooks on the Planning and Documentation Surfaces [NOT STARTED]
+### Phase 4: Pointer Hooks on the Planning and Documentation Surfaces [COMPLETED]
 
 **Goal**: Reach a duplication-removing pass at the two moments it decides what to do — when its
 phases are being planned, and when it is treated as documentation work — each via one line.
 
 **Tasks**:
-- [ ] Re-read both target files immediately before editing.
-- [ ] In `context/workflows/task-breakdown.md`, add a short `### Consolidation / Deduplication
+- [x] Re-read both target files immediately before editing. *(completed)*
+- [x] In `context/workflows/task-breakdown.md`, add a short `### Consolidation / Deduplication
       Pattern` entry under the existing `## Common Patterns` heading, matching the shape and
       length of its three sibling patterns (a numbered list of roughly six steps). Its **first**
       step must be reading `context/standards/anchor-pointer-convention.md`'s exclusion-class
       section to separate load-bearing duplication from collapsible duplication, before any
       candidate enumeration; later steps carry the ordinary shape (enumerate candidates, collapse
       in tranches, verify the gate set unmoved, record the claim-retention ledger the record
-      already requires).
-- [ ] In `context/standards/documentation-standards.md`, add one bullet to the existing
+      already requires). *(completed)*
+- [x] In `context/standards/documentation-standards.md`, add one bullet to the existing
       `## Related Standards` list pointing at `anchor-pointer-convention.md`, described by what
       it governs (collapsed-block shape and the duplication that must not be collapsed), in the
-      same `path - description` shape the neighbouring bullets use.
-- [ ] Keep each addition minimal: one bullet, and one pattern entry no longer than its siblings.
+      same `path - description` shape the neighbouring bullets use. *(completed)*
+- [x] Keep each addition minimal: one bullet, and one pattern entry no longer than its siblings.
       Neither file gains a restatement of the record's content — both gain a pointer to it.
-- [ ] Confirm neither addition introduces a task number, a `specs/**` citation, or
-      draft-history language.
+      *(completed: 6-step pattern matching sibling length; 1 bullet)*
+- [x] Confirm neither addition introduces a task number, a `specs/**` citation, or
+      draft-history language. *(completed: grep-confirmed zero occurrences in both added hunks)*
 
 **Timing**: 0.5 hours
 
