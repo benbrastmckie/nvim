@@ -164,7 +164,7 @@ git -C "$SRC_REPO" add agent-system/extensions/core/scripts/foo.sh
 git -C "$SRC_REPO" commit -q -m "v2"
 
 before_status="$(task_status)"
-UTS postflight 1 implement sess_test_c1 >"$WORKDIR/c1.out" 2>"$WORKDIR/c1.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c1 >"$WORKDIR/c1.out" 2>"$WORKDIR/c1.err"
 C1_EXIT=$?
 after_status="$(task_status)"
 if [[ "$C1_EXIT" -eq 6 ]]; then
@@ -192,7 +192,7 @@ build_fixture_repo "$FIXTURE_ROOT"
 build_source_and_extensions "$FIXTURE_ROOT"
 write_return_meta "$FIXTURE_ROOT" '["agent-system/extensions/core/scripts/foo.sh"]'
 
-UTS postflight 1 implement sess_test_c2 >"$WORKDIR/c2.out" 2>"$WORKDIR/c2.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c2 >"$WORKDIR/c2.out" 2>"$WORKDIR/c2.err"
 C2_EXIT=$?
 if [[ "$C2_EXIT" -eq 0 ]]; then
   common_test_pass "overlap+fresh exits 0"
@@ -215,7 +215,7 @@ build_fixture_repo "$FIXTURE_ROOT"
 build_source_and_extensions "$FIXTURE_ROOT"
 write_return_meta "$FIXTURE_ROOT" '["specs/001_fixture_task/plans/01_plan.md"]'
 
-UTS postflight 1 implement sess_test_c3 >"$WORKDIR/c3.out" 2>"$WORKDIR/c3.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c3 >"$WORKDIR/c3.out" 2>"$WORKDIR/c3.err"
 C3_EXIT=$?
 if [[ "$C3_EXIT" -eq 0 ]]; then
   common_test_pass "no overlap exits 0"
@@ -237,7 +237,7 @@ build_fixture_repo "$FIXTURE_ROOT"
 build_source_and_extensions "$FIXTURE_ROOT"
 # Deliberately do NOT write .return-meta.json.
 
-UTS postflight 1 implement sess_test_c4 >"$WORKDIR/c4.out" 2>"$WORKDIR/c4.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c4 >"$WORKDIR/c4.out" 2>"$WORKDIR/c4.err"
 C4_EXIT=$?
 if [[ "$C4_EXIT" -eq 0 ]]; then
   common_test_pass "missing .return-meta.json exits 0"
@@ -260,7 +260,7 @@ build_source_and_extensions "$FIXTURE_ROOT"
 write_return_meta "$FIXTURE_ROOT" '["agent-system/extensions/core/scripts/foo.sh"]'
 rm -f "$FIXTURE_ROOT/.claude/scripts/lib/deploy-freshness-lib.sh"
 
-UTS postflight 1 implement sess_test_c5 >"$WORKDIR/c5.out" 2>"$WORKDIR/c5.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c5 >"$WORKDIR/c5.out" 2>"$WORKDIR/c5.err"
 C5_EXIT=$?
 if [[ "$C5_EXIT" -eq 0 ]]; then
   common_test_pass "missing freshness library exits 0 (D4: never a hard exit)"
@@ -292,7 +292,7 @@ git -C "$SRC_REPO" add agent-system/extensions/core/scripts/foo.sh
 git -C "$SRC_REPO" commit -q -m "v2"
 
 before_status="$(task_status)"
-UTS --dry-run postflight 1 implement sess_test_c6 >"$WORKDIR/c6.out" 2>"$WORKDIR/c6.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS --dry-run postflight 1 implement sess_test_c6 >"$WORKDIR/c6.out" 2>"$WORKDIR/c6.err"
 C6_EXIT=$?
 after_status="$(task_status)"
 if [[ "$C6_EXIT" -eq 0 ]]; then
@@ -355,7 +355,7 @@ echo "v2" > "$SRC_REPO/agent-system/extensions/core/scripts/foo.sh"
 git -C "$SRC_REPO" add agent-system/extensions/core/scripts/foo.sh
 git -C "$SRC_REPO" commit -q -m "v2"
 
-UTS postflight 1 implement sess_test_c8a >"$WORKDIR/c8a.out" 2>"$WORKDIR/c8a.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c8a >"$WORKDIR/c8a.out" 2>"$WORKDIR/c8a.err"
 C8A_EXIT=$?
 c8_status_after_refusal="$(task_status)"
 if [[ "$C8A_EXIT" -eq 6 ]]; then
@@ -376,7 +376,7 @@ jq --arg h "$c8_new_head" '.extensions.core.source_git_head = $h' \
   "$FIXTURE_ROOT/.claude-extensions.json" > "$FIXTURE_ROOT/.claude-extensions.json.tmp" \
   && mv "$FIXTURE_ROOT/.claude-extensions.json.tmp" "$FIXTURE_ROOT/.claude-extensions.json"
 
-UTS postflight 1 implement sess_test_c8b >"$WORKDIR/c8b.out" 2>"$WORKDIR/c8b.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c8b >"$WORKDIR/c8b.out" 2>"$WORKDIR/c8b.err"
 C8B_EXIT=$?
 c8_status_after_recovery="$(task_status)"
 if [[ "$C8B_EXIT" -eq 0 ]]; then
@@ -411,7 +411,7 @@ build_source_and_extensions "$FIXTURE_ROOT"
 write_return_meta_dp "$FIXTURE_ROOT" '["agent-system/extensions/core/scripts/foo.sh"]' \
   '"deploy_pending": true, "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"'
 
-UTS postflight 1 implement sess_test_c9 >"$WORKDIR/c9.out" 2>"$WORKDIR/c9.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c9 >"$WORKDIR/c9.out" 2>"$WORKDIR/c9.err"
 C9_EXIT=$?
 c9_meta="$FIXTURE_ROOT/specs/001_fixture_task/.return-meta.json"
 if [[ "$C9_EXIT" -eq 0 ]]; then
@@ -455,7 +455,7 @@ echo "v2" > "$SRC_REPO/agent-system/extensions/core/scripts/foo.sh"
 git -C "$SRC_REPO" add agent-system/extensions/core/scripts/foo.sh
 git -C "$SRC_REPO" commit -q -m "v2"
 
-UTS postflight 1 implement sess_test_c10 >"$WORKDIR/c10.out" 2>"$WORKDIR/c10.err"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c10 >"$WORKDIR/c10.out" 2>"$WORKDIR/c10.err"
 C10_EXIT=$?
 c10_meta="$FIXTURE_ROOT/specs/001_fixture_task/.return-meta.json"
 if [[ "$C10_EXIT" -eq 6 ]]; then
