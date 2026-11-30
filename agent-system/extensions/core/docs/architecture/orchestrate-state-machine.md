@@ -942,6 +942,20 @@ load-bearing:
   shared cycle-budget pool, and the identical-dispatch convergence guard), and it is what keeps
   `all_terminal` from ever again being reported with `dispatch[]`, `deferred[]` and `blocked[]`
   all empty while a live, non-terminal task sits excluded and unnamed.
+- **A `failed_tasks` member's `file_scope` claim is released for the remainder of the
+  invocation.** Being charged to `failed_tasks` excludes a task from re-dispatch but, by design,
+  never rewrites its `state.json` `.status` to a terminal value — so without a further step, it
+  would keep claiming its declared `file_scope` against every sibling that overlaps it, even
+  though nothing will execute it again this invocation. `orchestrate-cycle-plan.sh` closes this:
+  every cycle, it re-reads the CURRENT `failed_tasks` list (after that same cycle's own
+  dependency-tagged retraction step above, so a just-retracted member is never passed as failed)
+  and threads it into `orchestrate-batch-admit.sh` via a new `--failed-tasks <csv>` flag, which
+  excludes every named task number from the cross-task comparison set a candidate's `file_scope`
+  is checked against. The exclusion applies to that comparison set only — a failed task named as
+  a positional candidate is still handled by the existing admission branches unchanged, and
+  omitting the flag reproduces prior behavior byte-for-byte. The convergence guard's stop
+  message (`orchestrate-cycle-plan.sh`'s `convergence_guard_evaluate()`) also now names a
+  blocking `failed_tasks` member explicitly, as one of the task numbers it attributes a stall to.
 
 If a predecessor is still in-progress (e.g., `researched`, `planned`), the dependent task waits until the next cycle when the predecessor reaches terminal state.
 

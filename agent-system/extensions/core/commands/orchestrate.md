@@ -36,7 +36,10 @@ Implements fire-and-forget state machine: research -> plan -> implement -> compl
 - No confirmation gates between lifecycle phases.
 - Terminates on success, `MAX_CYCLES` exceeded, `MAX_INFRA_FAILURES` exceeded (repeated Agent-tool
   transport/API failures — distinct from work-budget exhaustion), or an unrecoverable blocker.
-- A failed task never blocks siblings in its own wave, but DOES block dependents in later waves.
+- A failed task never blocks siblings in its own wave, but DOES block dependents in later waves —
+  because admission releases a `failed_tasks` member's `file_scope` claim for the rest of the
+  invocation (threaded in as `--failed-tasks`) the moment it can no longer run, while a
+  `dependencies[]` edge to it still gates eligibility for anything downstream.
 
 ## Options
 

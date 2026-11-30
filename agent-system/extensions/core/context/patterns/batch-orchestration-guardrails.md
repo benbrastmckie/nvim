@@ -331,7 +331,7 @@ self-modification-deadlock defects this repository has fixed were exactly this s
 | Gate | `defer_reason` | Classification | Why |
 |---|---|---|---|
 | `self_modifying` | `self_modifying` | ORDERING CONSTRAINT | The designated-candidate tie-breaker inside `orchestrate-batch-admit.sh` admits exactly one self-modifying candidate — the lowest task number — every cycle; N co-dispatched self-modifying candidates converge to full dispatch in at most N cycles by construction (see "Self-Modification Hazard" below and `docs/architecture/batch-admit-schema.md`'s tie-breaker documentation). Formerly a de facto EXCLUSION for any 2+ self-modifying co-dispatch, since nothing broke the tie and the guard's only "remedy" was re-running affected tasks in isolation — this is the fixed defect the normative principle above names. |
-| `file_scope_collision`, `collision_scope: "in_batch"` | `file_scope_collision` | ORDERING CONSTRAINT | Self-clears once the colliding in-batch task leaves `eligible_tasks` by terminating or failing — see "The Same-Cycle Narrowing and Its Hazard Accounting" above for the two-clause distinction this claim rests on. |
+| `file_scope_collision`, `collision_scope: "in_batch"` | `file_scope_collision` | ORDERING CONSTRAINT | Self-clears once the colliding in-batch task leaves `eligible_tasks` by terminating or failing — see "The Same-Cycle Narrowing and Its Hazard Accounting" above for the two-clause distinction this claim rests on. **Progress-aware fold order (NEW in v8):** the direction of this defer is no longer "the higher-numbered of the pair defers" unconditionally. `orchestrate-batch-admit.sh` folds its candidates in a two-key order — every IN-FLIGHT candidate (status `researching`/`planning`/`implementing`) first, then every other candidate, ascending `project_number` within each of those two groups — and an in_batch collision blocks a candidate only when the PEER THAT PRECEDES IT IN THAT ORDER is itself admitted. Two in-flight candidates (or two non-in-flight candidates) still break ties by ascending `project_number`, preserving today's determinism for that case; what changes is specifically the case where exactly one of a colliding pair is in flight — that one now wins regardless of which number is lower, so a task already mid-implementation is no longer parked behind a merely-planned sibling for that sibling's whole run. See `docs/architecture/batch-admit-schema.md` for the full fold-order mechanics. |
 | `file_scope_collision`, `collision_scope: "cross_batch"`, colliding task carries execution evidence | `file_scope_collision` | ORDERING CONSTRAINT (does not self-clear WITHIN this invocation, but is not a permanent whole-invocation exclusion either — a later invocation re-evaluates once the colliding task's status independently changes) | A human resolves batch composition; the candidate is excluded from THIS run only, never permanently barred from ever running. |
 | `file_scope_collision`, `collision_scope: "cross_batch"`, colliding task provably idle | (admits, with `idle_overlap_advisory`) | Not a defer at all (NARROWED in v5) | No second session to concurrently edit anything, so nothing is lost by admitting; the suppressed overlap is surfaced loudly rather than silently — see `docs/architecture/batch-admit-schema.md`'s Version History. |
 | `session_active` | `session_active` | ORDERING CONSTRAINT | Clears once the contending session releases or its registry entry goes stale — the same convergence `file_scope_collision` already relies on. |
@@ -733,6 +733,20 @@ unreachable dead code: the condition it would guard against cannot occur once th
 same-cycle-scoped. The asymmetry between the two dimensions is real, but it is load-bearing only
 on the collision side, where the wider comparison set makes the edge case reachable; it is not a
 gap in the self-modification check.
+
+**A second, additive exclusion on the SAME comparison set: `failed_tasks` (NEW).** Alongside the
+dependency-edge exemption above, the collision dimension's comparison set now also excludes any
+task number named on an optional `--failed-tasks <csv>` flag, threaded in by
+`orchestrate-cycle-plan.sh` from the current, per-invocation `failed_tasks` list (re-read fresh
+every cycle, AFTER that cycle's own dependency-tagged retraction step, so a just-retracted
+member is never passed as failed). Status alone cannot express this exclusion the way
+`is_terminal` expresses the first one: `failed_tasks` is same-invocation scheduling bookkeeping,
+deliberately never written back into a task's own `state.json` `.status` field, so a task
+charged to it keeps a non-terminal status string even though nothing will execute it again this
+invocation — without this flag it would keep claiming its declared `file_scope` against every
+sibling that overlaps it for the rest of the run, stranding siblings behind a task that will
+never dispatch again. Omitting the flag reproduces prior behavior byte-for-byte; a failed task
+passed as a positional candidate is still handled by the existing admission branches unchanged.
 
 **The `--allow-self-modifying` override — recorded, default off.** Name:
 `--allow-self-modifying`. Default: off (`"false"`), threaded through
@@ -1735,6 +1749,18 @@ fail-open `specs/.deploy-lock/` mutex to blocking is a separable decision, delib
 exactly as it is (the last-resort backstop for a plan written before this convention exists);
 its cost/benefit should be measured after this admission-time fix has had time to land, not
 bundled into it.
+
+**Progress-aware fold order reverses this section's own measured direction when exactly one
+candidate is in flight (NEW in v8).** The `whole_tree_claim` defer reuses `$hit` — the SAME
+in-batch overlap lookup the plain `file_scope_collision` branch computes — verbatim, so it
+inherits the fold-order change documented in the Gate Catalogue's `in_batch` row above without
+any separate code of its own. Measured directly: two in-batch candidates each declaring
+`__WHOLE_TREE__` plus disjoint real paths, where the higher-numbered one is in flight
+(`implementing`) and the lower-numbered one is not, now admit the IN-FLIGHT candidate and defer
+the other against it — the reverse of the plain-ascending direction this section's own
+"two co-dispatched tasks" incident narrative describes, which applies only when neither (or
+both) candidate is in flight. `scripts/tests/test-orchestrate-batch-admit.sh`'s
+`PROGRESS-AWARE-f` case pins this exact direction.
 
 ## Admission-Time vs. Mid-Flight: A Knowability Test
 

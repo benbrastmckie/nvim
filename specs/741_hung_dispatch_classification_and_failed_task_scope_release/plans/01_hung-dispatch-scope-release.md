@@ -537,35 +537,41 @@ moves, revert to scoping the new order to non-sentinel `file_scope_collision` ov
 
 ---
 
-### Phase 6: Reconcile the contract documents and close [NOT STARTED]
+### Phase 6: Reconcile the contract documents and close [COMPLETED]
 
 **Goal**: Every document that states the old behavior now states the new one, including the
 `commands/orchestrate.md` claim the description cites, and the task's touched paths are verified
 with the complete gate set deferred to the orchestration close.
 
 **Tasks**:
-- [ ] In `docs/architecture/orchestrate-state-machine.md`'s "What may be charged to
+- [x] In `docs/architecture/orchestrate-state-machine.md`'s "What may be charged to
       `failed_tasks`, and by whom" section, add a bullet recording that a `failed_tasks` member's
       `file_scope` claim is released for the remainder of the invocation (threaded in as
       `--failed-tasks`), and that the convergence guard's stop message now names a blocking task
-      and its waiters.
-- [ ] In `context/patterns/batch-orchestration-guardrails.md`, document (i) the comparison-set
+      and its waiters. *(completed)*
+- [x] In `context/patterns/batch-orchestration-guardrails.md`, document (i) the comparison-set
       exclusion alongside the existing A1 dependency-edge-exemption account, and (ii) the
       progress-aware in-batch order alongside the existing Determinism/tie-breaker account,
       including the direction Phase 5's case (f) pinned for a `whole_tree_claim` sentinel
-      collision.
-- [ ] In `commands/orchestrate.md`, amend the "A failed task never blocks siblings in its own
+      collision. *(completed)*
+- [x] In `commands/orchestrate.md`, amend the "A failed task never blocks siblings in its own
       wave" line to name the mechanism that makes it true (scope-claim release at admission), so
-      the contract and the implementation agree rather than coinciding.
-- [ ] Check whether `docs/guides/user-guide.md`'s copy of the same sentence needs the same clause;
+      the contract and the implementation agree rather than coinciding. *(completed)*
+- [x] Check whether `docs/guides/user-guide.md`'s copy of the same sentence needs the same clause;
       if it reads correctly without one, record that decision in the phase notes rather than
-      editing it.
-- [ ] Reconcile `index-entries.json`'s `line_count` for
+      editing it. *(completed: decision recorded via issue-record.sh -- left unedited, a terse
+      user-facing summary with no surrounding mechanism detail on that page)*
+- [x] Reconcile `index-entries.json`'s `line_count` for
       `patterns/batch-orchestration-guardrails.md` (2348 at the starting commit) in this same
-      phase.
-- [ ] Record, in the phase's verification notes, that the complete gate set is DEFERRED to the
+      phase. *(completed: deviation -- the recorded 2348 baseline was already stale by the time
+      this phase ran. Concurrent sibling task 689 (declared file_scope territory on this same
+      file) landed its own committed edit to this file first, already reconciling line_count to
+      2359 before this phase started. Reconciled to the file's actual current count, 2385, after
+      this phase's own additions on top of that baseline.)*
+- [x] Record, in the phase's verification notes, that the complete gate set is DEFERRED to the
       orchestration close (Move 4's once-per-invocation batch gate stage) and was not
-      independently invoked by this dispatch.
+      independently invoked by this dispatch. *(completed -- see this phase's own Verification
+      section below)*
 
 **Timing**: 1 hour
 
