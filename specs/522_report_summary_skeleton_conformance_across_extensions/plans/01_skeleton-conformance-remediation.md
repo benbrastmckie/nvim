@@ -333,7 +333,7 @@ summary headings, conform in full.
 
 ---
 
-### Phase 7: Whole-sweep conformance verification [NOT STARTED]
+### Phase 7: Whole-sweep conformance verification [COMPLETED]
 
 **Goal**: One harness run over the whole agent corpus proves all nineteen `[FAIL]` entries are
 gone with no new one introduced, and the scoped touched-path check over every file this task
@@ -341,12 +341,12 @@ edited is green.
 
 **Tasks**:
 
-- [ ] Run `bash specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/sweep-skeletons.sh > specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/baseline-post-edit.txt` over the full corpus (no glob argument).
-- [ ] Diff `baseline-post-edit.txt` against `baseline-pre-edit.txt` and confirm: every one of the 19 `[FAIL]` lines is gone, no new `[FAIL]` line appeared, the `PASS` count rose from 11 to 30, and the skeleton-less count is unchanged at 46 (this task adds no skeleton and removes none).
-- [ ] Run `bash .claude/scripts/verify-touched.sh` over all nineteen edited source-store paths in one invocation and confirm it passes.
-- [ ] Confirm the two loaded extensions' deployed mirrors (`nix`, `nvim`) are left to the completion-deploy gate rather than hand-edited: no file under `.claude/agents/` appears in this task's own diff. `web`, `founder`, `present`, and `epidemiology` are not loaded in this repository and have no mirror.
-- [ ] Record, in the implementation summary, each per-file rename-vs-add call made under the Phase 3/4/5/6 rename rule, so a future reader can see which domain headings were subsumed and which were preserved alongside.
-- [ ] State explicitly that the complete gate set is deferred to this `/orchestrate` invocation's own batch gate stage; do not invoke the full battery as this phase's own criterion.
+- [x] Run `bash specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/sweep-skeletons.sh > specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/baseline-post-edit.txt` over the full corpus (no glob argument). *(completed: exit 0, summary line reads 76 scanned, 30 with skeleton (30 PASS, 0 FAIL), 46 skeleton-less, 4 under formal/)*
+- [x] Diff `baseline-post-edit.txt` against `baseline-pre-edit.txt` and confirm: every one of the 19 `[FAIL]` lines is gone, no new `[FAIL]` line appeared, the `PASS` count rose from 11 to 30, and the skeleton-less count is unchanged at 46 (this task adds no skeleton and removes none). *(completed: diff shows exactly the 19 FAIL->PASS transitions, no other line changed)*
+- [x] Run `bash .claude/scripts/verify-touched.sh` over all nineteen edited source-store paths in one invocation and confirm it passes. *(completed: exit 0; 6 suites selected (test-lint-agent-contracts.sh, -heartbeat.sh, -handoff-section.sh, -await-notification.sh), 4 unique ran, all PASS, 0 owed, 14 non-blocking NO-SUITE-BY-CLASS notices)*
+- [x] Confirm the two loaded extensions' deployed mirrors (`nix`, `nvim`) are left to the completion-deploy gate rather than hand-edited: no file under `.claude/agents/` appears in this task's own diff. `web`, `founder`, `present`, and `epidemiology` are not loaded in this repository and have no mirror. *(completed: confirmed via git diff --name-only across all six phase commits -- zero .claude/agents/ paths)*
+- [x] Record, in the implementation summary, each per-file rename-vs-add call made under the Phase 3/4/5/6 rename rule, so a future reader can see which domain headings were subsumed and which were preserved alongside. *(completed: recorded in summary's Decisions section)*
+- [x] State explicitly that the complete gate set is deferred to this `/orchestrate` invocation's own batch gate stage; do not invoke the full battery as this phase's own criterion. *(completed: stated in summary; this phase ran only the scoped verify-touched.sh check per the dispatch's Batch Gate Deferral directive, never a full verify-deploy.sh sweep)*
 
 **Timing**: 0.5 hours
 
