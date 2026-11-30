@@ -11,7 +11,9 @@
     "typst"
   ],
   "external_scripts": [
-    "approve.sh"
+    "approve.sh",
+    "book-health.sh",
+    "docs-stage.sh"
   ],
   "provides": {
     "agents": [
@@ -23,7 +25,8 @@
       "skill-books-implementation",
       "skill-books-build",
       "skill-books-certify",
-      "skill-books-review"
+      "skill-books-review",
+      "skill-books-reconcile"
     ],
     "commands": [
       "book.md",

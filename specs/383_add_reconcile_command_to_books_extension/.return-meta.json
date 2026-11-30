@@ -1,30 +1,17 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/383_add_reconcile_command_to_books_extension/plans/01_reconcile-command-books-extension.md",
-      "summary": "4-phase sequential plan adding /reconcile and skill-books-reconcile to the books extension source store, with co-located registration forced by two commit-blocking doc-lint couplings."
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796070545_69311b_383",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 3.75,
-    "dependency_waves": [[1], [2], [3], [4]]
+    "session_id": "sess_1796070545_69311b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ]
   },
-  "memory_candidates": [
-    {
-      "content": "In this agent-system source store, adding a new skill directory or a new command to an extension is NOT a deferrable registration: scripts/check-extension-docs.sh Rule A (check_undeclared_skills) calls fail() when a skill dir exists on disk but is absent from manifest.json provides.skills, and a separate check calls fail() when a command in provides.commands is not grep -q \"/<name>\"-matchable in that extension's own README.md. A plan that authors artifacts in one phase and registers them in a later phase therefore leaves doc-lint (verify-deploy gate 3) red at the intervening phase boundary. Each authoring phase must register its own artifact and update the extension's README.md in the same phase. Note also that most extensions carry TWO table surfaces: EXTENSION.md (the declared claudemd merge source, hard-capped at 60 lines by Rule U's (( actual > 60 ))) and README.md (which the mention check actually greps).",
-      "category": "CONSTRAINT",
-      "source_artifact": "specs/383_add_reconcile_command_to_books_extension/plans/01_reconcile-command-books-extension.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["check-extension-docs", "provides.skills", "extension-registration", "doc-lint", "EXTENSION.md", "plan-authoring"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 383 to execute the plan",
-  "dispatch_seq": 19
+  "dispatch_seq": 29,
+  "proposed_file_scope": [
+    "agent-system/extensions/books/index-entries.json"
+  ]
 }

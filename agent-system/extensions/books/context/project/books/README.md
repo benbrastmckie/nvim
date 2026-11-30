@@ -122,13 +122,14 @@ The whole comparison, stated once here rather than restated at each consuming si
    because the extension is deployed on its own schedule from another repository; this corpus's
    own non-blocking posture is the mirror image on this side.
 5. No new script, no new rule file, no new command or flag performs this. It is a documented
-   procedure an agent dispatched into `/books`'s sub-modes follows by reading the two values and
-   reporting per the rule above -- the three consuming sites below each carry a one-line pointer
-   here rather than a second copy of the procedure.
+   procedure an agent dispatched into `/books`'s sub-modes (or `/reconcile`) follows by reading
+   the two values and reporting per the rule above -- the four consuming sites below each carry a
+   one-line pointer here rather than a second copy of the procedure.
 
 **Consuming sites** (pointer only, not a restatement): `skills/skill-books-review/SKILL.md`'s
-Shared Sub-Mode Skeleton step 1 (Edge Case Checks), and each sub-mode's own Edge Case Checks in
-`patterns/books-review-submode.md` and `patterns/books-revise-submode.md`.
+Shared Sub-Mode Skeleton step 1 (Edge Case Checks), each sub-mode's own Edge Case Checks in
+`patterns/books-review-submode.md` and `patterns/books-revise-submode.md`, and
+`skills/skill-books-reconcile/SKILL.md`'s own Edge Case Checks.
 
 **`convention_version` is also an optional field** on the canonical observation record
 (`standards/observation-record.md`), carrying the pin value a given task's dispatch was measured

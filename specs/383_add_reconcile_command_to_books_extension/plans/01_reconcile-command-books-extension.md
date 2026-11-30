@@ -1,7 +1,7 @@
 # Implementation Plan: Add /reconcile Command to the Books Extension
 
 - **Task**: 383 - Add /reconcile command to books extension
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.75 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md
@@ -181,46 +181,57 @@ consumes a contract the prior phase settles, and Phases 1 and 2 both edit `manif
 
 ---
 
-### Phase 1: Author and Register `skill-books-reconcile` [NOT STARTED]
+### Phase 1: Author and Register `skill-books-reconcile` [COMPLETED]
 
 **Goal**: The aggregation substance exists as a registered direct-execution skill, and the
 extension is doc-lint-green with it present.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/books/skills/skill-books-review/SKILL.md` immediately
-      before authoring, to copy its live frontmatter contract rather than a remembered one.
-- [ ] Create `agent-system/extensions/books/skills/skill-books-reconcile/SKILL.md` with
+- [x] Re-read `agent-system/extensions/books/skills/skill-books-review/SKILL.md` immediately
+      before authoring, to copy its live frontmatter contract rather than a remembered one. *(completed)*
+- [x] Create `agent-system/extensions/books/skills/skill-books-reconcile/SKILL.md` with
       frontmatter carrying `allowed-tools: Bash, Grep, Read, Write, Edit, AskUserQuestion` —
       deliberately **no `Agent` tool** — and prose stating that every interactive gate executes
-      in the lead session that invoked the command.
-- [ ] Document the invocation shape: corpus-wide by default with an optional `[ROOT]...` filter;
+      in the lead session that invoked the command. *(completed)*
+- [x] Document the invocation shape: corpus-wide by default with an optional `[ROOT]...` filter;
       one `books/tool/book-health.sh --json` call; one `books/tool/docs-stage.sh --json` call per
       book directory yielded by the same `git ls-files` corpus-discovery recipe `book-health.sh`
-      itself uses.
-- [ ] Document the aggregation rule over the two probes' combined signal set, naming the
+      itself uses. *(completed)*
+- [x] Document the aggregation rule over the two probes' combined signal set, naming the
       `{"status": "computed"|"unknown"|"struck"|"not_implemented"}` shape `book-health.sh`
-      emits per signal and the `absent`/`unknown`/`notes` keys `docs-stage.sh` emits.
-- [ ] Document `unknown` as a distinct, non-actionable state that is never promoted to a drift
-      finding, citing both probes' own house convention.
-- [ ] Document the write boundary explicitly: neither probe gains a write path, no build runs, no
-      certifier runs, and the only file written is the aggregated report.
-- [ ] Document the report destination:
-      `specs/books-evidence/reconciliations/{YYYYMMDD}-reconcile.md` in the consuming repository.
-- [ ] Document the interactive proposal step, requiring each proposed task to cite the specific
-      probe signal that triggered it (never bare "reconcile book X" phrasing).
-- [ ] Add the one-line pointer to the non-blocking convention-version staleness comparison in
-      `context/project/books/README.md`, rather than a second copy of the five-step procedure.
-- [ ] Correct `context/project/books/README.md`'s "the three consuming sites below" count to four
-      and add `skills/skill-books-reconcile/SKILL.md` to its `**Consuming sites**` enumeration.
-- [ ] Add `"skill-books-reconcile"` to `manifest.json`'s `provides.skills` array.
-- [ ] Add the skill row to `EXTENSION.md`'s Skill-Agent Mapping table, following the existing
-      three-column convention — **exactly one added line**.
-- [ ] Add the skill row to `README.md`'s Skill-Agent Mapping table, following its existing
-      three-column convention.
-- [ ] Confirm no file in this phase contains a task-number reference
+      emits per signal and the `absent`/`unknown`/`notes` keys `docs-stage.sh` emits. *(completed)*
+- [x] Document `unknown` as a distinct, non-actionable state that is never promoted to a drift
+      finding, citing both probes' own house convention. *(completed)*
+- [x] Document the write boundary explicitly: neither probe gains a write path, no build runs, no
+      certifier runs, and the only file written is the aggregated report. *(completed)*
+- [x] Document the report destination:
+      `specs/books-evidence/reconciliations/{YYYYMMDD}-reconcile.md` in the consuming repository. *(completed)*
+- [x] Document the interactive proposal step, requiring each proposed task to cite the specific
+      probe signal that triggered it (never bare "reconcile book X" phrasing). *(completed)*
+- [x] Add the one-line pointer to the non-blocking convention-version staleness comparison in
+      `context/project/books/README.md`, rather than a second copy of the five-step procedure. *(completed)*
+- [x] Correct `context/project/books/README.md`'s "the three consuming sites below" count to four
+      and add `skills/skill-books-reconcile/SKILL.md` to its `**Consuming sites**` enumeration. *(completed)*
+- [x] Add `"skill-books-reconcile"` to `manifest.json`'s `provides.skills` array. *(completed: also added "book-health.sh" and "docs-stage.sh" to manifest.json's external_scripts array, forced by check-extension-docs.sh Rule E once the new SKILL.md named those consumer-repo-only scripts -- see phase notes below)*
+- [x] Add the skill row to `EXTENSION.md`'s Skill-Agent Mapping table, following the existing
+      three-column convention — **exactly one added line**. *(completed: 58 -> 59 lines)*
+- [x] Add the skill row to `README.md`'s Skill-Agent Mapping table, following its existing
+      three-column convention. *(completed)*
+- [x] Confirm no file in this phase contains a task-number reference
       (`rules/no-task-references-in-deliverables.md`) or record-versioning language
-      (`rules/no-record-versioning-in-deliverables.md`).
+      (`rules/no-record-versioning-in-deliverables.md`). *(completed: grep confirmed clean)*
+
+**Phase Notes**: Two gate collisions surfaced and were resolved in-phase, both recorded to the
+issue log: (1) naming `book-health.sh`/`docs-stage.sh` by bare name in the new `SKILL.md` tripped
+`check-extension-docs.sh` Rule E (script referenced in docs/skills/agents but not declared);
+remedied by adding both to `manifest.json`'s `external_scripts` array, following the existing
+`approve.sh` precedent for a consumer-repository-only script. (2) The one-line edit to
+`context/project/books/README.md` staled its `index-entries.json` `line_count` entry (Rule R);
+remedied by running the deployed `bash .claude/scripts/generate-context-line-counts.sh --write`
+regenerator (source-store copy refuses to run outside a deployed tree). Both remedies confirmed
+by a green `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4
+/home/benjamin/.config/nvim` re-run.
 
 **Timing**: 1.5 hours
 

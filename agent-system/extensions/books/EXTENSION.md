@@ -31,6 +31,7 @@ not the content itself. **Detection note**: a `books` task naming a `.lean` file
 | skill-books-build | (direct execution) | `/book` single-book developer loop |
 | skill-books-certify | (direct execution) | `/certify` graph-wide passthrough |
 | skill-books-review | (direct execution) | `/books --review`/`--revise` convention health |
+| skill-books-reconcile | (direct execution) | `/reconcile` probe-aggregation and task proposal |
 
 ### Commands
 

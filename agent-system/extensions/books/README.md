@@ -71,6 +71,7 @@ evidence.
 | skill-books-build | (direct execution) | `/book` |
 | skill-books-certify | (direct execution) | `/certify` |
 | skill-books-review | (direct execution) | `/books --review` / `/books --revise` |
+| skill-books-reconcile | (direct execution) | `/reconcile` |
 
 ## Language Routing
 

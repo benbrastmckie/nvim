@@ -55,7 +55,7 @@ next_project_number: 747
 ### Extensions
 
 342 [HOLD] — Refactor the books extension's context corpus against the...
-383 [PLANNED] — Add a /reconcile command to the books extension: aggregate...
+383 [IMPLEMENTING] — Add a /reconcile command to the books extension: aggregate...
   └─ 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 457 [PLANNED] — Repo-specific content has leaked into the shared agent-system...
 498 [HOLD] — Replace the email preference harvest tally substrate
@@ -8154,7 +8154,7 @@ ACCEPTANCE. A written ruling with reasoning grounded in the verified facts above
 ---
 
 ### 383. Add a /reconcile command to the books extension: aggregate docs-stage.sh and book-health.sh --json drift into one report, then propose follow-up tasks
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
