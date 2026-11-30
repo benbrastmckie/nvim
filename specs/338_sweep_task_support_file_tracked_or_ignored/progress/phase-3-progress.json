@@ -1,0 +1,27 @@
+{
+  "phase": 3,
+  "phase_name": "Close the committed-artifact blind spot and name the sanctioned task-directory subdirectories",
+  "started_at": "2026-11-30T21:35:00Z",
+  "last_updated": "2026-11-30T22:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read check-working-tree-residue.sh and its test immediately before editing", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Add advisory tracked-shape scan to check-working-tree-residue.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/check-working-tree-residue.sh"]},
+    {"id": 3, "description": "Keep scan strictly advisory (exit status unchanged)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/check-working-tree-residue.sh"]},
+    {"id": 4, "description": "Place durable-provenance allowlist as a single named array with source comment", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/check-working-tree-residue.sh"]},
+    {"id": 5, "description": "Add positive + negative test cases to test-check-working-tree-residue.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-check-working-tree-residue.sh"]},
+    {"id": 6, "description": "Record the new scan in working-tree-residue-disposition.md", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/working-tree-residue-disposition.md"]},
+    {"id": 7, "description": "Extend progress-file.md Directory Structure with closed sanctioned-subdirectory set", "status": "done", "files_touched": ["agent-system/extensions/core/context/formats/progress-file.md"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "3.scope",
+      "description": "Tracked-shape scan's real finding volume vs. the Scope Hypothesis's expectation",
+      "type": "altered",
+      "reason": "The Scope Hypothesis expected only progress/ and .blocker-research.json to be reported; the live scan surfaced ~50 further unattributed shapes (mostly one-off archived-task evidence, one retired-convention anomaly, two in-flight-task false positives). Per the Scope Hypothesis's own instruction, recorded as a new Class E in working-tree-residue-disposition.md and via issue-record.sh rather than silently allowlisted to force the scan quiet. A real bug in the shape-derivation regex (specs/archive/state.json resolving to shape 'archive' instead of 'state.json') was found and fixed in the same pass.",
+      "annotation": "*(deviation: altered — scan found far more than the 2 expected shapes; documented as Class E rather than suppressed)*"
+    }
+  ]
+}

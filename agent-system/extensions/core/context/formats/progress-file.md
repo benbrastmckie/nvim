@@ -27,11 +27,30 @@ specs/{N}_{SLUG}/
 ├── plans/            # Implementation plans
 ├── summaries/        # Implementation summaries
 ├── handoffs/         # Handoff artifacts
-└── progress/         # Progress tracking files
-    ├── phase-1-progress.json
-    ├── phase-2-progress.json
-    └── phase-3-progress.json
+├── progress/         # Progress tracking files
+│   ├── phase-1-progress.json
+│   ├── phase-2-progress.json
+│   └── phase-3-progress.json
+├── records/          # Durable, append-only per-task evidence (e.g. close-battery-red.jsonl)
+├── .dispatch/        # Per-dispatch prompt files (ephemeral; see orchestrator-runtime-files.md)
+└── .lock/            # Task-lock mutex state (ephemeral; see orchestrator-runtime-files.md)
 ```
+
+**This is a CLOSED list.** `reports/`, `plans/`, `summaries/`, `handoffs/`, `progress/`,
+`records/`, `.dispatch/`, and `.lock/` are the only task-directory subdirectories any scripted
+producer, skill, or agent convention in this codebase creates. `progress/` itself is Ephemeral
+(see `context/standards/orchestrator-runtime-files.md`'s Class Table), despite sitting in this
+closed list alongside several durable ones — this list enumerates sanctioned STRUCTURE, not
+disposition; consult the standards doc for which member of the structure is tracked versus
+ignored.
+
+Any OTHER subdirectory an agent creates under a task directory for its own ad hoc scratch
+tooling (e.g. a one-off `tools/` holding a helper script and its output — see
+`context/standards/orchestrator-runtime-files.md`'s "tools/ under a task directory" carve-out for
+the concrete precedent) is that agent's own responsibility to clean up or explicitly commit
+before the dispatch ends — it is never left for an automated sweep to discover or classify, and
+adding a gitignore pattern for such a name would be speculative coverage for a shape with no
+scripted producer.
 
 ## Schema
 

@@ -403,7 +403,7 @@ break.
 
 ---
 
-### Phase 3: Close the committed-artifact blind spot and name the sanctioned task-directory subdirectories [NOT STARTED]
+### Phase 3: Close the committed-artifact blind spot and name the sanctioned task-directory subdirectories [COMPLETED]
 
 **Goal**: Answer SCOPE item 6 against the failure mode it actually names. The recurring failure is
 "a new producer writing a new artifact name with nothing noticing it belongs in neither class" —
@@ -414,31 +414,33 @@ unclassified name that gets **committed** is invisible to both. That is how `pro
 
 **Tasks**:
 
-- [ ] Re-read `scripts/check-working-tree-residue.sh` and
-      `scripts/tests/test-check-working-tree-residue.sh` immediately before editing.
-- [ ] Add an advisory **tracked-shape scan** to `check-working-tree-residue.sh`: enumerate the
+- [x] Re-read `scripts/check-working-tree-residue.sh` and
+      `scripts/tests/test-check-working-tree-residue.sh` immediately before editing. *(completed)*
+- [x] Add an advisory **tracked-shape scan** to `check-working-tree-residue.sh`: enumerate the
       distinct path shapes git tracks under `specs/` (per-task subdirectory basenames and
       task-directory-level filenames, normalized across `specs/` and `specs/archive/`), and
       report by name any shape accounted for by neither the ephemeral class (the lib's own
       `RUNTIME_FILE_B_REGEX` array, sourced, never re-listed) nor an explicit
-      durable-provenance allowlist derived from the two standards documents.
-- [ ] Keep the new scan **strictly advisory**: it must never change the script's exit status, in
+      durable-provenance allowlist derived from the two standards documents. *(completed: found and
+      fixed a real shape-derivation bug along the way — see phase notes)*
+- [x] Keep the new scan **strictly advisory**: it must never change the script's exit status, in
       line with that script's own documented ADVISORY-NOT-BLOCKING contract. This is also why
       the scan does not go into `check-runtime-file-tracking.sh`, whose exit status feeds
-      commit-blocking Gate 14.
-- [ ] Place the durable-provenance allowlist as a single named array with a comment pointing at
+      commit-blocking Gate 14. *(completed: verified exit 0 regardless of findings)*
+- [x] Place the durable-provenance allowlist as a single named array with a comment pointing at
       `orchestrator-runtime-files.md`'s Class Table and
       `working-tree-residue-disposition.md`'s Class D as its sources, so a future member is added
-      in one place.
-- [ ] Add a case to `scripts/tests/test-check-working-tree-residue.sh` that, in a scratch repo,
+      in one place. *(completed)*
+- [x] Add a case to `scripts/tests/test-check-working-tree-residue.sh` that, in a scratch repo,
       commits a file of an invented unclassified shape under `specs/` and asserts the new scan
       names it while the script's exit status stays unchanged; and a negative-control case
-      asserting a known durable name (e.g. a `reports/` artifact) is not reported.
-- [ ] Record the new scan and the blind spot it closes in
+      asserting a known durable name (e.g. a `reports/` artifact) is not reported. *(completed:
+      Case 6 and Case 7)*
+- [x] Record the new scan and the blind spot it closes in
       `context/standards/working-tree-residue-disposition.md`, stating explicitly that the
       `git status` axis and the `git ls-files` axis are two different blind spots and that the
-      second one is what `progress/` escaped through.
-- [ ] Extend `context/formats/progress-file.md`'s "Directory Structure" section with the
+      second one is what `progress/` escaped through. *(completed: also added Class A2/A3/E rows)*
+- [x] Extend `context/formats/progress-file.md`'s "Directory Structure" section with the
       sanctioned task-directory subdirectory set as a **closed** list (`reports/`, `plans/`,
       `summaries/`, `handoffs/`, `progress/`, `records/`, `.dispatch/`, `.lock/`), plus one
       sentence stating that any other ad hoc subdirectory an agent creates for its own scratch

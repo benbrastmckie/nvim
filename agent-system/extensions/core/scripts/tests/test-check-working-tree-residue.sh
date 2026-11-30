@@ -25,6 +25,16 @@ SUT="$(common_test_resolve_subject "check-working-tree-residue.sh" "source-store
   "$SOURCE_STORE_SCRIPTS/check-working-tree-residue.sh")" || exit 2
 common_test_declare_subject "$SUT"
 
+# Same deploy-tree-first/source-store-fallback pairing as the SUT itself, for the tracked-shape
+# scan's own lib dependency -- the fixture repo needs a real copy at the sibling "lib/" position
+# so the SUT's own sourcing (which resolves relative to ITS OWN tree root, not this test's) finds
+# something real rather than silently running with the ephemeral-class check disabled.
+RUNTIME_LIB_SRC="$(dirname "$SUT")/lib/runtime-file-patterns.sh"
+if [[ ! -f "$RUNTIME_LIB_SRC" ]]; then
+  echo "ERROR: test-check-working-tree-residue.sh: expected sibling lib not found at $RUNTIME_LIB_SRC" >&2
+  exit 2
+fi
+
 PASSED=0
 FAILED=0
 
@@ -36,9 +46,10 @@ common_test_workdir_init
 # one. ─────────────────────────────────────────────────────────────────────────────────────────
 build_fixture_repo() {
   local root="$1"
-  mkdir -p "$root/.claude/scripts" "$root/specs"
+  mkdir -p "$root/.claude/scripts/lib" "$root/specs"
   cp "$SUT" "$root/.claude/scripts/check-working-tree-residue.sh"
   chmod +x "$root/.claude/scripts/check-working-tree-residue.sh"
+  cp "$RUNTIME_LIB_SRC" "$root/.claude/scripts/lib/runtime-file-patterns.sh"
   jq -n -c '{next_project_number: 99, active_projects: []}' > "$root/specs/state.json"
   git -C "$root" init -q
   git -C "$root" config user.email "test@example.com"
@@ -199,6 +210,50 @@ if ! grep -q "per-class tally" <<< "$LAST_OUT"; then
   common_test_pass "Case 5: --quiet suppresses the per-class tally header"
 else
   common_test_fail "Case 5: --quiet unexpectedly printed the per-class tally: $LAST_OUT"
+fi
+
+# =====================================================================
+# Case 6 (tracked-shape scan, positive): a committed file of an INVENTED, unclassified shape
+# under specs/ is named by the new scan, while the script's own exit status is unchanged.
+# =====================================================================
+common_test_info "=== Case 6: tracked-shape scan names an invented unclassified shape ==="
+CASE6_ROOT="$WORKDIR/case6"
+build_fixture_repo "$CASE6_ROOT"
+mkdir -p "$CASE6_ROOT/specs/006_fixture_shape/zzz-invented-shape"
+echo "stray content" > "$CASE6_ROOT/specs/006_fixture_shape/zzz-invented-shape/marker.txt"
+git -C "$CASE6_ROOT" add -A && git -C "$CASE6_ROOT" commit -q -m "commit an invented unclassified shape under specs/"
+run_sut "$CASE6_ROOT"
+if [[ "$LAST_RC" -eq 0 ]]; then
+  common_test_pass "Case 6: exit 0 (tracked-shape scan is advisory, never changes exit status)"
+else
+  common_test_fail "Case 6: expected exit 0, got $LAST_RC: $LAST_OUT"
+fi
+if grep -q "UNATTRIBUTED (tracked-shape): zzz-invented-shape" <<< "$LAST_OUT"; then
+  common_test_pass "Case 6: the invented unclassified shape is named by the tracked-shape scan"
+else
+  common_test_fail "Case 6: expected 'UNATTRIBUTED (tracked-shape): zzz-invented-shape', got: $LAST_OUT"
+fi
+
+# =====================================================================
+# Case 7 (tracked-shape scan, negative control): a known durable name (a `reports/` artifact)
+# is NOT reported by the tracked-shape scan.
+# =====================================================================
+common_test_info "=== Case 7: tracked-shape scan does not report a known durable shape ==="
+CASE7_ROOT="$WORKDIR/case7"
+build_fixture_repo "$CASE7_ROOT"
+mkdir -p "$CASE7_ROOT/specs/007_fixture_durable/reports"
+echo "# a research report" > "$CASE7_ROOT/specs/007_fixture_durable/reports/01_fixture-report.md"
+git -C "$CASE7_ROOT" add -A && git -C "$CASE7_ROOT" commit -q -m "commit a durable reports/ artifact"
+run_sut "$CASE7_ROOT"
+if [[ "$LAST_RC" -eq 0 ]]; then
+  common_test_pass "Case 7: exit 0"
+else
+  common_test_fail "Case 7: expected exit 0, got $LAST_RC: $LAST_OUT"
+fi
+if grep -q "UNATTRIBUTED (tracked-shape): reports" <<< "$LAST_OUT"; then
+  common_test_fail "Case 7: a durable 'reports' shape was wrongly reported as unattributed: $LAST_OUT"
+else
+  common_test_pass "Case 7: the durable 'reports' shape is not reported by the tracked-shape scan"
 fi
 
 echo ""
