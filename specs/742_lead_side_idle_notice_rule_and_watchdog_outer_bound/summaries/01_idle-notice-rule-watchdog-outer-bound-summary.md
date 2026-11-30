@@ -128,6 +128,23 @@ key. `orchestrate-state-machine.md` and `handoff-schema.md` document the full ru
   eager-load total 72,664 B within its unmoved 72,700 B baseline (untouched by this task).
 - Files verified: Yes (all edits read back after writing; every new fixture/test case passes).
 
+## Post-Closure Landing Reconciliation
+
+A later dispatch found the first implement-phase postflight's completion write refused by
+`update-task-status.sh`'s landing gate: `task-landing-verify.sh`'s V4 blob-equality check found
+`handoff-schema.md`, `orchestrate-state-machine.md`, and `skill-orchestrate/SKILL.md` changed
+after this task's end commit by a concurrently-landed sibling's purely additive edit (the
+aux-revision-cannot-clear-handoff-blocker decision). This task's own Idle-Notice/
+`outer_bound_reached` content was confirmed fully intact in all three files via `git diff`
+(disjoint hunks, no removed content) -- nothing was re-implemented. The sibling's own addition
+to `SKILL.md` did genuinely grow that file by 40 B past this task's own recorded Gate-20
+measurement (28,415 B -> 28,455 B, still under the 28,500 B ceiling), so
+`orchestrator-context-budget.json`'s `measured_bytes` was corrected and attributed to the
+sibling's drift, landed in a reconciling commit (`task 742: reconcile sibling commit a332329db
+...`) per `context/patterns/system-defect-discrimination.md`'s V4 non-defect guidance. Both
+dedicated suites were re-confirmed green afterward (13/13, 24/24) and
+`task-landing-verify.sh --check` now reports `LANDING-VERIFIED`.
+
 ## References
 
 - Plan: `specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/plans/01_idle-notice-rule-watchdog-outer-bound.md`
