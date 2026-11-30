@@ -1,0 +1,18 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Wrote a 5-phase implementation plan for the oversized-plan phase-count advisory (Class K in orchestrate-predispatch-review.sh), 2.75h estimated, 4 dependency waves. The plan reuses the already-measured 127-task sample in orchestrate-state-machine.md's MAX_CYCLES Enforcement section to set the threshold at 10 (fire at 11+), matching the boundary cycle_budget_advisory already uses, rather than re-deriving a rate. Baselines were measured live at starting commit e7c2d8f20: test-orchestrate-predispatch-review.sh 37 passed/0 failed, lint-fixture-dependency-declaration.sh 0 violations, shellcheck clean - so all criteria are stated absolutely, not baseline-relative. Declared file scope is disjoint from concurrent sibling 741's, and the closing redeploy phase declares the __WHOLE_TREE__ sentinel.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/689_oversized_plan_phase_count_advisory/plans/01_phase-count-advisory.md",
+      "summary": "5-phase plan adding advisory Class K (plan phase-count over threshold 10) to orchestrate-predispatch-review.sh, with fixture coverage and a closing redeploy."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 5,
+  "blockers": [],
+  "plan_markers_verified": true,
+  "next_action_hint": "Dispatch implement for task 689; Phase 1 wires lib/phase-heading-patterns.sh into both the script and its fixture sandbox before any Class K logic lands.",
+  "dispatch_seq": 3
+}

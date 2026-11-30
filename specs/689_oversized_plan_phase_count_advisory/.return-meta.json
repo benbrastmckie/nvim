@@ -1,32 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796007250_af0432_689",
-  "dispatch_seq": 1,
-  "findings_count": 7,
-  "next_steps": "Run /orchestrate 689 to create implementation plan",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/689_oversized_plan_phase_count_advisory/reports/01_phase_count_advisory.md",
-      "summary": "Locates the Class K advisory site in orchestrate-predispatch-review.sh, the reusable phase-heading-counting library and cycle_budget_advisory precedent, and recommends reusing the already-measured 10-phase (127-task-sample) threshold rather than re-deriving one."
+      "type": "plan",
+      "path": "specs/689_oversized_plan_phase_count_advisory/plans/01_phase-count-advisory.md",
+      "summary": "5-phase plan adding advisory Class K (plan phase-count over threshold 10) to orchestrate-predispatch-review.sh, with fixture coverage and a closing redeploy."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1796007250_af0432_689",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 2.75,
+    "dependency_waves": [[1], [2], [3, 4], [5]]
+  },
   "memory_candidates": [
     {
-      "content": "orchestrate-cycle-plan.sh's cycle_budget_advisory mechanism (search anchor: 'Plan-size vs. remaining-cycle-budget ADVISORY') already measured, over a 127-task sample of this repository's own implement-dispatch history, that 117/127 (92%) of plans complete entirely within a single implement dispatch regardless of phase count, with single-dispatch totals observed as high as 10 phases; a 20-phase hard-mode plan separately corroborated an exact 1:1 phase-per-dispatch rate across 15 consecutive cycles. This measured data (documented in docs/architecture/orchestrate-state-machine.md's 'MAX_CYCLES Enforcement' section) is the canonical, reusable source for any future phase-count-derived threshold in this codebase -- reuse it rather than re-measuring.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/689_oversized_plan_phase_count_advisory/reports/01_phase_count_advisory.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["cycle_budget_advisory", "phase count", "orchestrate-cycle-plan", "measured threshold", "implement dispatch"]
-    },
-    {
-      "content": "scripts/lib/phase-heading-patterns.sh is the single source of truth for '### Phase N: {name} [STATUS]' heading parsing in this codebase, and its header imposes a hard ordering contract on any consumer that counts or selects from a PHASE_HEADING_ERE-filtered grep: has_nonconforming_phase_headings <file> MUST be called over the WHOLE FILE FIRST and a non-conforming hit must take a named INCONCLUSIVE/suppress branch, never merely a trailing warning -- because a non-conforming heading is invisible to (not merely unmatched by) the filtered grep, which would otherwise silently undercount. orchestrate-cycle-plan.sh's cycle_budget_advisory block is the reference implementation of this ordering. The library needs no NUL-heredoc-guarded sourcing (unlike lib/file-scope-overlap.sh) -- a plain '. lib/phase-heading-patterns.sh' under set -euo pipefail is already proven safe.",
+      "content": "When a plan needs a heuristic threshold (a phase count, a retry ceiling, a size limit), check whether this repository has already measured and documented the same distribution before deriving a fresh one. docs/architecture/orchestrate-state-machine.md's MAX_CYCLES Enforcement section carries a 127-task sample of implement-dispatch plan sizes (117/127 closed in one dispatch, single-dispatch totals as high as 10) that already answers 'what does one dispatch plausibly close'. Pointing a new constant at an existing measured sample, by section name rather than by restating its figures, is both cheaper than re-deriving and keeps the two mechanisms' boundaries from silently diverging - the new pre-dispatch phase-count advisory lands on exactly the same 10/11 boundary cycle_budget_advisory already uses. Corollary worth checking before adding any new signal: a closely-related mechanism may already exist at a different site answering a different question (budget-fit mid-run vs. structural oversizing at admission); keep them separate and cross-reference, never merge.",
       "category": "PATTERN",
-      "source_artifact": "specs/689_oversized_plan_phase_count_advisory/reports/01_phase_count_advisory.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["phase-heading-patterns.sh", "has_nonconforming_phase_headings", "ordering contract", "shell sourcing", "plan parsing"]
+      "source_artifact": "specs/689_oversized_plan_phase_count_advisory/plans/01_phase-count-advisory.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["threshold-derivation", "measured-sample-reuse", "advisory-class", "phase-count", "orchestrate-predispatch-review", "plan-authoring"]
     }
-  ]
+  ],
+  "next_steps": "Run /orchestrate 689 to execute the plan",
+  "dispatch_seq": 3
 }
