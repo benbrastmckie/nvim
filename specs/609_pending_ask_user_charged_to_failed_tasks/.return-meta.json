@@ -1,10 +1,94 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 21,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/609_pending_ask_user_charged_to_failed_tasks/summaries/01_ask-user-charge-remaining-hardening-summary.md",
+      "summary": "Closes the remaining ask-user/failed_tasks hardening: a dependency-propagation regression group, a new phase-marker retraction script and suite, Move 4 wiring, documented rules in both named sites, and a clean redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Closed the remaining hardening for the ask-user/failed_tasks charge-site record: added a 3-case dependency-propagation regression group to test-orchestrate-cycle-plan.sh, wrote orchestrate-retract-blocked-phase.sh plus its 6-case suite to retract an escalation-written [BLOCKED] phase marker on answer, wired the retraction into Move 4, documented both the complement rule and the retraction rule in orchestrate-state-machine.md, and redeployed clean (deploy-headless.sh RESULT=landed_verify_clean)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/orchestrate-retract-blocked-phase.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-retract-blocked-phase.sh",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+    "specs/609_pending_ask_user_charged_to_failed_tasks/plans/01_ask-user-charge-remaining-hardening.md",
+    "specs/609_pending_ask_user_charged_to_failed_tasks/issues.jsonl",
+    "specs/609_pending_ask_user_charged_to_failed_tasks/summaries/01_ask-user-charge-remaining-hardening-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A bash pipeline of the shape `producer_function | grep -q PATTERN` run under `set -o pipefail` is racy: grep -q exits after its first match and closes the pipe, which can SIGPIPE a still-writing producer and make the pipeline's reported exit status reflect the producer's signal-exit (141) rather than grep's real match result (0). Measured directly: a combined `fnA | grep -q X && fnA | grep -q Y` construct returned rc=141 while each individual `fnA | grep -q` call returned 0. The fix (already documented in scripts/lib/phase-heading-patterns.sh's own header) is to capture the producer's full output via command substitution first, then test the captured string for emptiness -- never pipe a producer directly into grep -q under pipefail.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/609_pending_ask_user_charged_to_failed_tasks/summaries/01_ask-user-charge-remaining-hardening-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["pipefail", "SIGPIPE", "grep -q", "bash pipeline race", "shell-script-testing"]
+    },
+    {
+      "content": "When a verify-deploy.sh-style gate runner accidentally acquires a batch-wide mutex (e.g. specs/.gate-lock) and begins an unwanted full/slow battery, recover by killing the process tree, then releasing the lock through its own sanctioned release subcommand (e.g. `task-lock.sh gate-release <token>`) using the token read from the lock's own owner/metadata file -- never a raw `rm -rf` of the lock directory, which bypasses whatever bookkeeping the release subcommand performs and can leave the mutex's other state inconsistent for the next claimant.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/609_pending_ask_user_charged_to_failed_tasks/summaries/01_ask-user-charge-remaining-hardening-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["gate-lock", "mutex recovery", "task-lock.sh", "batch gate deferral", "verify-deploy.sh"]
+    },
+    {
+      "content": "sync-manifest-scripts.sh (and similar git-ls-files-driven curation scripts) derive their 'on disk' set from `git ls-files`, not a raw filesystem walk -- a newly-written, not-yet-`git add`ed script is invisible to it. `--write` will report '0 missing' even though the new file genuinely exists on disk, until the file is staged. Always `git add` a new script before running a `git ls-files`-based sync/check tool against it.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/609_pending_ask_user_charged_to_failed_tasks/summaries/01_ask-user-charge-remaining-hardening-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["sync-manifest-scripts.sh", "git ls-files", "untracked file", "manifest curation"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-plan.sh compute_dependency_verdict()",
+      "value": "checks is_terminal_status() on a predecessor's status BEFORE checking failed_tasks membership, so a predecessor with status 'blocked' that is absent from failed_tasks is classified as a live, non-terminal predecessor (by batch membership) rather than a has_failed_pred propagation cause -- is_terminal_status() only ever returns true for completed/abandoned/expanded.",
+      "predicate": "finding is",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh (compute_dependency_verdict)"
+    },
+    {
+      "subject": "bash pipelines under set -o pipefail",
+      "value": "a `producer | grep -q PATTERN` construct is racy: grep -q's early exit after its first match can SIGPIPE a still-writing producer, making the pipeline's exit status reflect the producer's 141 signal-exit rather than grep's real 0 match result. Reproduced directly in this session on a ~100-line producer; the fix is to capture the producer's output via command substitution first, never pipe it straight into grep -q.",
+      "predicate": "measured fact is",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-stall-reprompt-wiring.sh (move3_region helper)"
+    },
+    {
+      "subject": "verify-deploy.sh --gate8-touched flag",
+      "value": "without --only-gate, --gate8-touched narrows only WHICH FILES gate 8's shell-suite battery considers, not WHICH GATES run -- the invocation still runs the complete, unnarrowed gate battery (including slow gate 31) and acquires the batch-wide specs/.gate-lock mutex. A plan's own literal verification text naming a bare 'verify-deploy.sh --gate8-touched ...' call is therefore NOT a scoped/narrow form by itself; combine it with --only-gate N to actually narrow which gates run.",
+      "predicate": "correction is",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "orchestrator-context-budget.json ceiling for skills/skill-orchestrate/SKILL.md",
+      "value": "as of this task's starting commit, the file measured 28455 B against a 28500 B ceiling -- only 45 B of headroom. Any future addition to this file, however small, is likely to require either a compaction pass to this file's established pointer-dense floor or a dated ceiling move recorded in the config's own append-only derivation ledger.",
+      "predicate": "measured fact is",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "sync-manifest-scripts.sh curation source",
+      "value": "derives its on-disk script inventory from `git ls-files`, not a filesystem walk, so a newly-written script invisible to git (not yet `git add`ed) is also invisible to --write/--check until staged.",
+      "predicate": "finding is",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/sync-manifest-scripts.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
   }
 }
