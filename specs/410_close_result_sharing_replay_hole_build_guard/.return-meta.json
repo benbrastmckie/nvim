@@ -1,36 +1,39 @@
 {
-  "status": "tasks_created",
-  "summary": "Created 1 task (#410) closing the result-sharing replay hole in lake-build-guard.sh, serialized behind task 170.",
+  "status": "researched",
+  "summary": "Confirmed decide_sharing() in lake-build-guard.sh never reads pre_fingerprint and traced the exact race window in run_as_holder() (pre_fp at line 876, post_fp at line 895). Recommended a single fail-closed condition comparing the record's own pre_fingerprint to its own post_fingerprint, mirroring the existing scope_key fail-closed idiom. Confirmed dependency task 170 is already implemented and archived, so the declared serialization is resolved, not live.",
   "artifacts": [
     {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
-      "summary": "Task #410 added to TODO.md with topic core-agent-system and dependency on #170"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/410_close_result_sharing_replay_hole_build_guard/",
-      "summary": "Task directory created with reports/, plans/, summaries/ subdirectories"
+      "type": "report",
+      "path": "specs/410_close_result_sharing_replay_hole_build_guard/reports/01_result-sharing-replay-hole-fix.md",
+      "summary": "Research report: defect confirmed at decide_sharing() (lake-build-guard.sh:603-633), exact race window traced in run_as_holder(), fix/test/header-edit recommendations, and confirmation that dependency task 170 is already resolved."
     }
   ],
-  "next_steps": "Complete task 170 first, then run /research 410",
+  "dispatch_seq": 16,
+  "next_steps": "Run /orchestrate 410 to create implementation plan",
   "metadata": {
-    "session_id": "sess_1792025956_66d088",
-    "agent_type": "meta-builder-agent",
+    "session_id": "sess_1796070545_69311b_410",
+    "agent_type": "general-research-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 1
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "target_root": "/home/benjamin/.config/nvim"
   },
-  "modified_files": [
-    "/home/benjamin/.config/nvim/specs/TODO.md",
-    "/home/benjamin/.config/nvim/specs/state.json"
-  ],
-  "proposed_file_scope": [
-    "agent-system/extensions/core/scripts/lake-build-guard.sh",
-    "agent-system/extensions/core/scripts/tests/test-lake-build-guard.sh"
+  "findings_count": 7,
+  "modified_files": [],
+  "memory_candidates": [
+    {
+      "content": "test-lake-build-guard.sh's established idiom for racing a fingerprinted edit against an in-flight build: background a FAKE_LAKE_SLEEP-equipped run_guard call, sleep briefly to let it acquire the flock and start sleeping, mutate a fingerprinted .lean source file, then `wait \"$pid\"` (not the suite's wait_until poller, since the exact backgrounded PID is already known) before issuing the second guard call to assert on. Case 4 in the suite is the direct precedent for the background+sleep shape.",
+      "category": "PATTERN",
+      "source_artifact": "specs/410_close_result_sharing_replay_hole_build_guard/reports/01_result-sharing-replay-hole-fix.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["lake-build-guard", "test-lake-build-guard.sh", "race-condition-test", "FAKE_LAKE_SLEEP", "fixture-reuse"]
+    },
+    {
+      "content": "A task's declared `dependencies` field in specs/state.json can name a task number that no longer appears in active_projects or completed_projects because it has been moved to specs/archive/ after completion. Before treating a declared dependency as still blocking, check specs/archive/{N}_*/.return-meta.json's status field and its own reports/plan -- the dependency may already be fully resolved even though the dependent task's own description (written before the predecessor finished) still frames it as open.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/410_close_result_sharing_replay_hole_build_guard/reports/01_result-sharing-replay-hole-fix.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["task-dependencies", "state.json", "archived-tasks", "dependency-resolution", "serialization"]
+    }
   ],
   "errors": []
 }

@@ -28,7 +28,7 @@ next_project_number: 747
 ### Core Agent System
 
 338 [RESEARCHED] — Classify every task-support file as tracked or ignored
-410 [RESEARCHING] — Close the result-sharing replay hole in lake-build-guard.sh:...
+410 [RESEARCHED] — Close the result-sharing replay hole in lake-build-guard.sh:...
 431 [IMPLEMENTING] — Record the gate-enforced verbatim-duplication exclusion class...
   └─ 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
     └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
@@ -7578,10 +7578,11 @@ INDEX CONTENTION -- NO SERIALIZING EDGE DECLARED, AND WHY. agent-system/extensio
 
 ### 410. Close the result-sharing replay hole in lake-build-guard.sh: gate sharing on pre==post fingerprint
 - **Effort**: small
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: general
 - **Topic**: core-agent-system
 - **Dependencies**: Task 170
+- **Research**: [410_close_result_sharing_replay_hole_build_guard/reports/01_result-sharing-replay-hole-fix.md]
 
 **Description**: Close the result-sharing replay hole in `lake-build-guard.sh`: `decide_sharing()` never reads `pre_fingerprint`, so a build that races a mid-flight source edit can be replayed as green to a later waiter.
 
