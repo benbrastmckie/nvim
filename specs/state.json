@@ -2443,11 +2443,13 @@
         "agent-system/extensions/core/context/formats/progress-file.md",
         "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
         "agent-system/extensions/core/context/standards/working-tree-residue-disposition.md",
+        "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/check-working-tree-residue.sh",
         "agent-system/extensions/core/scripts/init-specs.sh",
         "agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh",
         "agent-system/extensions/core/scripts/tests/test-check-working-tree-residue.sh",
         "agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh",
+        "specs",
         "specs/.gitignore"
       ],
       "created": "2026-10-04T16:26:53Z",

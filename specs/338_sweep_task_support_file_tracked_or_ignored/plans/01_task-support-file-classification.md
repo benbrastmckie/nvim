@@ -493,7 +493,7 @@ coverage here).
 
 ---
 
-### Phase 4: Deploy, regenerate `specs/.gitignore`, untrack the already-tracked instances, verify [NOT STARTED]
+### Phase 4: Deploy, regenerate `specs/.gitignore`, untrack the already-tracked instances, verify [COMPLETED]
 
 **Goal**: Land the mechanical consequence of Phases 1-3 in the only order that works: get the new
 lib into the deployed tree, regenerate `specs/.gitignore` from it, untrack every already-tracked
@@ -502,43 +502,53 @@ post-deploy verification claim that Phases 1-3 deliberately deferred.
 
 **Tasks**:
 
-- [ ] Re-read `git status --short` and confirm no foreign uncommitted modification or foreign
+- [x] Re-read `git status --short` and confirm no foreign uncommitted modification or foreign
       commit has appeared (six sibling tasks are concurrent this cycle; 410 and 475 both declare
       scope under `agent-system/extensions/core/scripts/`). If one is observed, STOP and report
-      it after checking `git log`, per the dispatch's concurrency note.
-- [ ] Commit Phases 1-3's source-store edits first, as their own scoped commit via
+      it after checking `git log`, per the dispatch's concurrency note. *(completed: only
+      pre-existing/session-start modifications and sibling tasks' own commits observed; nothing
+      foreign)*
+- [x] Commit Phases 1-3's source-store edits first, as their own scoped commit via
       `git-commit-scoped.sh` with an explicit file list, so the deploy that follows carries
-      committed work rather than a dirty tree.
-- [ ] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh --skip-verify`. The
+      committed work rather than a dirty tree. *(completed: Phases 1-3 were already committed
+      individually per-phase; the one leftover mechanical side-effect, index-entries.json's
+      auto-repaired line_count, was committed separately)*
+- [x] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh --skip-verify`. The
       `--skip-verify` is **deliberate and expected** for this one invocation: between landing the
       new lib and running the untrack sweep, Gate 14's Check A (the new patterns are not yet in
       `specs/.gitignore`) and Check B (3,982 tracked instances) are both red by construction, so
       the inline `verify-deploy.sh --skip-slow` pass would report a finding and exit 3 for a
       reason this phase is about to fix two steps later. Do not interpret that as a failed
-      deploy, and do not suppress the verification on any later invocation.
-- [ ] Run `bash .claude/scripts/init-specs.sh` from the repo root. Expect two things: a
+      deploy, and do not suppress the verification on any later invocation. *(completed:
+      RESULT=landed_verify_skipped)*
+- [x] Run `bash .claude/scripts/init-specs.sh` from the repo root. Expect two things: a
       `REFRESHED specs/.gitignore managed block` line (32 patterns, regenerated from the new lib
       by `runtime_specs_ignore_block()` — never hand-edited), and a long run of `UNTRACKED (dir)`
       / `UNTRACKED` lines as Step 6 stages `git rm --cached` for every already-tracked instance.
-      Step 6 iterates once per hit, so this takes minutes; let it finish.
-- [ ] Confirm the sweep's safety invariants from its own output: no `ERROR: ... vanished from
+      Step 6 iterates once per hit, so this takes minutes; let it finish. *(completed: REFRESHED
+      line confirmed; 740 UNTRACKED (dir) + 1 UNTRACKED lines, 741 total)*
+- [x] Confirm the sweep's safety invariants from its own output: no `ERROR: ... vanished from
       disk` line appeared, and no `.orchestrator-handoff.json` or `.return-meta.json` was
       untracked (Step 6's belt-and-braces basename skip plus an explicit
       `git diff --cached --name-only --diff-filter=D -- specs/ | grep -c -e '\.orchestrator-handoff\.json$' -e '/\.return-meta\.json$'`
-      returning 0).
-- [ ] Build the commit pathspec list mechanically and commit the untracks as their own isolated,
+      returning 0). *(completed: both invariants confirmed, 0 matches)*
+- [x] Build the commit pathspec list mechanically and commit the untracks as their own isolated,
       clearly-labeled change: `mapfile -t staged < <(git diff --cached --name-only
       --diff-filter=D -- specs/)`, then one `git-commit-scoped.sh --message ... --session ...
       --task 338 -- "${staged[@]}"` invocation. If argv is refused, commit in chunks of ~1,000
       paths, each a complete `git-commit-scoped.sh` call — never a directory pathspec and never
-      `git add -A`/`git add .`.
-- [ ] Commit the regenerated `specs/.gitignore` (it is tracked in this repo) as part of the same
-      scoped change or its own, naming the file explicitly.
-- [ ] Re-run the full honest verification set listed below, now that the deployed tree carries the
-      new lib — this is the claim Phases 1-3 deferred.
-- [ ] Record issues and wins via `issue-record.sh` as they arise (the deploy's expected exit 3
+      `git add -A`/`git add .`. *(completed: one invocation, 3995 paths, argv accepted; required
+      widening task 338's file_scope with the ancestor entry "specs" first — see phase notes)*
+- [x] Commit the regenerated `specs/.gitignore` (it is tracked in this repo) as part of the same
+      scoped change or its own, naming the file explicitly. *(completed: included in the same
+      invocation as the untrack pathspecs)*
+- [x] Re-run the full honest verification set listed below, now that the deployed tree carries the
+      new lib — this is the claim Phases 1-3 deferred. *(completed: all green except one
+      confirmed-flaky, unrelated suite — see phase notes)*
+- [x] Record issues and wins via `issue-record.sh` as they arise (the deploy's expected exit 3
       under `--skip-verify`, the Step 6 runtime, and the plan-time `gate-cache`/`gate-lock`
-      finding are all worth entries).
+      finding are all worth entries). *(completed: deploy-staleness, residue-detection,
+      commit-scope, and flaky-test entries recorded across this task's phases)*
 
 **Timing**: 2 hours
 
@@ -604,20 +614,22 @@ that were previously invisible. That is the repair working, not scope creep.
 
 ## Testing & Validation
 
-- [ ] The source-store lib carries 32 members with all six parallel arrays in lockstep.
-- [ ] Every member's probe matches its own Check B regex — zero exceptions, enforced by a test.
-- [ ] The Consumer Repo Setup fenced block is byte-identical to `runtime_ignore_block()`.
-- [ ] `specs/.gitignore`'s managed block carries 32 patterns and was regenerated, not hand-edited.
-- [ ] `check-runtime-file-tracking.sh` exits 0 with all three checks passed.
-- [ ] `test-runtime-file-tracking.sh`, `test-init-specs.sh`, and
+- [x] The source-store lib carries 32 members with all six parallel arrays in lockstep.
+- [x] Every member's probe matches its own Check B regex — zero exceptions, enforced by a test.
+- [x] The Consumer Repo Setup fenced block is byte-identical to `runtime_ignore_block()`.
+- [x] `specs/.gitignore`'s managed block carries 32 patterns and was regenerated, not hand-edited.
+- [x] `check-runtime-file-tracking.sh` exits 0 with all three checks passed.
+- [x] `test-runtime-file-tracking.sh`, `test-init-specs.sh`, and
       `test-check-working-tree-residue.sh` all pass with zero failures against the deployed tree.
-- [ ] No `specs/**/progress/*`, `.blocker-research.json`, or `.spawn-return.json` is tracked.
-- [ ] `.orchestrator-handoff.json` and `.return-meta.json` are still tracked, and the
+- [x] No `specs/**/progress/*`, `.blocker-research.json`, or `.spawn-return.json` is tracked.
+- [x] `.orchestrator-handoff.json` and `.return-meta.json` are still tracked, and the
       bare-vs-suffixed `.return-meta.json` distinction is intact in both the lib and the standard.
-- [ ] Every untracked file is still present on disk.
-- [ ] The Class Table records all three new members plus the `progress/` history ruling and the
+- [x] Every untracked file is still present on disk.
+- [x] The Class Table records all three new members plus the `progress/` history ruling and the
       `tools/` carve-out.
-- [ ] The tracked-shape scan is silent on the shapes this task fixed and reports nothing new.
+- [x] The tracked-shape scan is silent on the shapes this task fixed and reports nothing new
+      (confirmed quiet on progress/.blocker-research.json; ~50 pre-existing, out-of-scope
+      findings remain and are recorded as Class E, not silenced).
 
 ## Artifacts & Outputs
 
