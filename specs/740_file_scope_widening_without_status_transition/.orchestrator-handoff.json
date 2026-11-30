@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "task_number": 740,
+  "session_id": "sess_1796045385_4bb99d_740",
+  "dispatch_seq": 8,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a five-phase implementation plan. Phase 1 widens update-task-status.sh's --file-scope-add allow-list to accept preflight:implement, which on an in-flight task resolves to the script's existing no-op branch and performs only the file_scope union-merge. Phases 2-3 add a lead-call gate on the finalizing postflight:implement write (exports the cooperative signal at every legitimate issuer first, then adds a new-exit-code refusal plus a non-blocking STATE_SYNC_DIVERGENCE defect record). Phase 4 updates the agent and standards contracts; Phase 5 deploys and defers the complete gate set to the orchestration close.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/740_file_scope_widening_without_status_transition/plans/01_file-scope-widening-without-status.md",
+      "summary": "Five-phase plan for the no-status-transition scope-widening call, the lead-only gate on the finalizing postflight:implement write, and the contract updates naming both."
+    }
+  ],
+  "notes": [
+    "Corrected a research-report claim: skill_postflight_update() is NOT the sole issuer of 'postflight <N> implement'. A plan-time grep found reconcile-task-status.sh (two implement arms), command-gate-out.sh (two invocations), and orchestrator-postflight.sh (caller-less) issuing it directly. The lead-call signal is wired at four scripts, not one; Phase 2 is ordered before Phase 3 so the refusal never lands on a red tree.",
+    "Rejected research Recommendation 2 (auto-widen file_scope from git-commit-phase.sh at containment-drop time): it would make the Containment Self-Check self-defeating, and buys nothing for the commit that already ran. The widening call stays agent-initiated.",
+    "Reused the existing STATE_SYNC_DIVERGENCE defect class rather than minting a new one, because the enum's narrative lives in context/patterns/system-defect-discrimination.md, which is in concurrent sibling task 570's declared file_scope.",
+    "Four suite baselines measured at starting commit 1d0b67800, all green: test-update-task-status.sh 85/0, test-skill-base-lifecycle.sh 72/0, test-reconcile-handoff-status.sh 20/0, test-gate-out-self-attribution.sh 11/0. Every phase criterion is therefore phrased absolutely rather than baseline-relative.",
+    "Phase 5 declares the reserved __WHOLE_TREE__ sentinel because it invokes deploy-headless.sh; this task will serialize at admission against any other whole-tree-regenerating task.",
+    "Harvested file_scope (10 real paths) is disjoint from all four concurrent siblings' declared scopes (570, 577, 742, 510).",
+    "Issue log: one issue row (the research-claim correction) and one win row (the four green plan-time baselines) recorded via issue-record.sh during this dispatch."
+  ]
+}

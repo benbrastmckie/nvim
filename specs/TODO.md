@@ -136,7 +136,7 @@ next_project_number: 747
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
-740 [PLANNING] — Give file\_scope widening a path with no status transition,...
+740 [PLANNED] — Give file\_scope widening a path with no status transition,...
   └─ 743 [NOT STARTED] — Fix four small defects a consumer-repo batch surfaced: octal...
 742 [PLANNING] — Act on a dispatched agent's idle notice that carries a stale...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
@@ -343,11 +343,12 @@ VERIFICATION.
 ---
 
 ### 740. Give file_scope widening a path with no status transition, and refuse an implementer's own postflight under orchestrator_mode
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [740_file_scope_widening_without_status_transition/reports/01_file_scope_widening_without_status.md]
+- **Plan**: [740_file_scope_widening_without_status_transition/plans/01_file-scope-widening-without-status.md]
 
 **Description**: update-task-status.sh accepts --file-scope-add only on `postflight N research|plan|implement`, and the postflight:implement arm of map_status() finalizes the task to completed. An implementation agent that needs to widen file_scope mid-implementation (to admit a file its plan did not name, so git-commit-scoped.sh's containment check will stage it) therefore has no call that does not also complete the task. Observed in a consumer-repo batch: one implementer flipped its task to completed with 4 of 20 phases open and had to restore `implementing` by hand with a preflight call; a later implementer of the same task ran the same call at the end of its own dispatch, so the lead's orchestrate-cycle-postflight.sh found the task already completed and its landing verification was a no-op. Add a scope-widening invocation that performs no status transition and is usable while a task is in flight, and make a postflight status write refuse (or be ignored with a recorded defect) when it comes from an implementer running under orchestrator_mode rather than from the lead's own postflight. Update the implementation agents' contracts to name the scope-widening call.
 

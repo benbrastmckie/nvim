@@ -14250,28 +14250,41 @@
     {
       "project_number": 740,
       "project_name": "file_scope_widening_without_status_transition",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Give file_scope widening a path with no status transition, and refuse an implementer's own postflight under orchestrator_mode",
       "description": "update-task-status.sh accepts --file-scope-add only on `postflight N research|plan|implement`, and the postflight:implement arm of map_status() finalizes the task to completed. An implementation agent that needs to widen file_scope mid-implementation (to admit a file its plan did not name, so git-commit-scoped.sh's containment check will stage it) therefore has no call that does not also complete the task. Observed in a consumer-repo batch: one implementer flipped its task to completed with 4 of 20 phases open and had to restore `implementing` by hand with a preflight call; a later implementer of the same task ran the same call at the end of its own dispatch, so the lead's orchestrate-cycle-postflight.sh found the task already completed and its landing verification was a no-op. Add a scope-widening invocation that performs no status transition and is usable while a task is in flight, and make a postflight status write refuse (or be ignored with a recorded defect) when it comes from an implementer running under orchestrator_mode rather than from the lead's own postflight. Update the implementation agents' contracts to name the scope-widening call.",
       "topic": "agent-system",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/core/scripts/update-task-status.sh",
-        "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/agents/general-implementation-agent.md",
-        "agent-system/extensions/typescript/agents/typescript-implementation-agent.md",
-        "agent-system/extensions/core/context/standards/status-markers.md"
+        "agent-system/extensions/core/context/formats/return-metadata-file.md",
+        "agent-system/extensions/core/context/standards/git-staging-scope.md",
+        "agent-system/extensions/core/context/standards/postflight-tool-restrictions.md",
+        "agent-system/extensions/core/context/standards/status-markers.md",
+        "agent-system/extensions/core/scripts/command-gate-out.sh",
+        "agent-system/extensions/core/scripts/orchestrator-postflight.sh",
+        "agent-system/extensions/core/scripts/reconcile-task-status.sh",
+        "agent-system/extensions/core/scripts/skill-base.sh",
+        "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+        "agent-system/extensions/core/scripts/update-task-status.sh",
+        "agent-system/extensions/typescript/agents/typescript-implementation-agent.md"
       ],
       "artifacts": [
         {
           "path": "specs/740_file_scope_widening_without_status_transition/reports/01_file_scope_widening_without_status.md",
           "type": "report",
           "summary": "Mechanical trace of update-task-status.sh's --file-scope-add validation gate, map_status(), and state_is_noop no-op branch confirming the minimal fix; survey of every legitimate caller of the finalizing postflight:implement write and absence of any existing caller-identity signal for the refusal/defect-recording requirement."
+        },
+        {
+          "path": "specs/740_file_scope_widening_without_status_transition/plans/01_file-scope-widening-without-status.md",
+          "type": "plan",
+          "summary": "Five-phase plan for the no-status-transition scope-widening call, the lead-only gate on the finalizing postflight:implement write, and the contract updates naming both."
         }
       ],
       "created": "2026-11-28T00:09:49Z",
-      "last_updated": "2026-11-30T13:44:02Z",
+      "last_updated": "2026-11-30T14:01:47Z",
       "audit_verdict": {
         "proposal": {
           "id": "file_scope_widening_without_status_transition",
@@ -14503,7 +14516,7 @@
         },
         "degradations_count": 45
       },
-      "session_id": "sess_1796045385_4bb99d_740",
+      "session_id": "sess_1796045385_4bb99d",
       "next_artifact_number": 2
     },
     {

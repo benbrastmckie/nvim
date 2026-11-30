@@ -1,38 +1,22 @@
 {
-  "status": "researched",
-  "summary": "Confirmed the scope-widening fix is a one-line validation-gate change (add preflight:implement to update-task-status.sh's --file-scope-add allow-list, reusing already-existing no-op-replay write logic); the caller-identity refusal/defect-recording half has no existing mechanical signal to key off and needs a new env-var-gated mechanism decided at planning time.",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/740_file_scope_widening_without_status_transition/reports/01_file_scope_widening_without_status.md",
-      "summary": "Mechanical trace of update-task-status.sh's --file-scope-add validation gate, map_status(), and state_is_noop no-op branch confirming the minimal fix; survey of every legitimate caller of the finalizing postflight:implement write and absence of any existing caller-identity signal for the refusal/defect-recording requirement."
+      "type": "plan",
+      "path": "specs/740_file_scope_widening_without_status_transition/plans/01_file-scope-widening-without-status.md",
+      "summary": "Five-phase plan: a no-status-transition file_scope widening call (preflight:implement --file-scope-add), a lead-call gate on the finalizing postflight:implement write with a new exit code and recorded defect, and the agent/standards contract updates that name both."
     }
   ],
-  "findings_count": 9,
-  "memory_candidates": [
-    {
-      "content": "update-task-status.sh already contains full no-op-replay write logic for --file-scope-add (state_is_noop at line 694, the no-op branch at lines 1186-1203) because --depends-on-add's edge_only precedent built it generically, not scoped to one flag. Any sibling flag (e.g. widening --file-scope-add to accept preflight:implement as a non-finalizing scope-widening call) can reuse this branch with only a validation-gate allow-list change -- no new write-path code needed. Check this no-op branch before assuming a new status-pair needs new write logic.",
-      "category": "PATTERN",
-      "source_artifact": "specs/740_file_scope_widening_without_status_transition/reports/01_file_scope_widening_without_status.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["update-task-status.sh", "file_scope", "state_is_noop", "no-op replay", "edge_only"]
-    },
-    {
-      "content": "proposed_file_scope's implement-path consumer (update-task-status.sh --file-scope-add via skill-base.sh's skill_postflight_update()) fires ONLY at the task's final completing postflight write -- context/formats/return-metadata-file.md states explicitly 'No second state.json writer exists for either operation.' A containment drop recorded mid-dispatch by git-commit-phase.sh's propose_file_scope_addition() is therefore never re-admitted into file_scope until the whole task completes, however many phases or dispatches intervene -- a known, documented, but easily-missed limitation when reasoning about mid-implementation scope widening.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/740_file_scope_widening_without_status_transition/reports/01_file_scope_widening_without_status.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["proposed_file_scope", "git-commit-phase.sh", "containment self-check", "file_scope", "mid-dispatch"]
-    },
-    {
-      "content": "No runtime signal in this codebase (env var, hook-stdin field like isSidechain, or session-id correlation like .postflight-pending's cc_session_id) distinguishes a lead-side script call to update-task-status.sh from a direct agent-issued Bash call to the same script. Every confirmed legitimate caller of the finalizing postflight:implement write funnels through skill-base.sh's skill_postflight_update(), itself called only from lead-side orchestrator scripts (orchestrate-cycle-postflight.sh, command-gate-out.sh, etc.) -- never from an agent's own dispatch instructions. A caller-identity guard for this script would need a NEW cooperative signal (e.g. an env var exported only by skill_postflight_update() immediately before its call); no existing mechanism solves this today.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/740_file_scope_widening_without_status_transition/reports/01_file_scope_widening_without_status.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["caller identity", "update-task-status.sh", "orchestrator_mode", "skill_postflight_update", "postflight boundary"]
-    }
-  ],
-  "dispatch_seq": 3,
-  "next_steps": "Run /orchestrate 740 to create an implementation plan from this research.",
-  "errors": []
+  "next_steps": "Run /orchestrate 740 to execute the plan",
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1796045385_4bb99d_740",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 6.5,
+    "dependency_waves": 4
+  },
+  "dispatch_seq": 8
 }
