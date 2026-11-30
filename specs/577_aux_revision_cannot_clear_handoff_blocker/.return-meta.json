@@ -1,0 +1,41 @@
+{
+  "status": "researched",
+  "dispatch_seq": 2,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/577_aux_revision_cannot_clear_handoff_blocker/reports/01_aux-revision-handoff-blocker-supersession.md",
+      "summary": "Pins the exact mechanism (triage-classify.sh's handoff-only partial branch vs. cycle-plan.sh's untagged needs_human failed_tasks charge), finds reviser-agent's existing .plan-revised.json sentinel plus postflight's single-blocker-at-a-time invariant as ready-to-extend fix material for item 1, finds a settled ask_user non-charge precedent (task #609, orchestrate-state-machine.md) as the template for item 2's cascade fix, and flags a real tension between the dispatch's literal remedy-(i) wording and triage-classify.sh's own documented Context Flatness Constraint."
+    }
+  ],
+  "next_steps": "Run /orchestrate 577 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796045385_4bb99d_577",
+    "agent_type": "general-research-agent",
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 6
+  },
+  "memory_candidates": [
+    {
+      "content": "In this orchestrator codebase, orchestrate-cycle-postflight.sh's partial_with_blockers aux-seeding arm derives blocker_desc strictly from handoff .blockers[0] (never any other index, never a join) -- a single-blocker-at-a-time invariant carried verbatim through .blocker-research.json and into the plan-revision aux dispatch's prompt. This licenses treating a fresh, reason:\"blocker\" .plan-revised.json sentinel as having addressed exactly blockers[0], without needing a new field naming which blocker was withdrawn.",
+      "category": "PATTERN",
+      "source_artifact": "specs/577_aux_revision_cannot_clear_handoff_blocker/reports/01_aux-revision-handoff-blocker-supersession.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate", "blockers", "plan-revision", "aux_pending", "postflight"]
+    },
+    {
+      "content": "orchestrate-state-machine.md's 'What may be charged to failed_tasks, and by whom' section documents a settled design precedent: a pending remedy (there, a user question) is not charged to failed_tasks at the moment it is raised -- the charge is withheld, and the very next cycle's ordinary classification is the safety net if the remedy never materializes, so withholding 'forfeits nothing'. This is the correct template for any future case where a same-cycle in-flight remedy must not prematurely kill a task's dependents.",
+      "category": "PATTERN",
+      "source_artifact": "specs/577_aux_revision_cannot_clear_handoff_blocker/reports/01_aux-revision-handoff-blocker-supersession.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["orchestrate", "failed_tasks", "ask_user", "cascade", "precedent"]
+    },
+    {
+      "content": "orchestrate-triage-classify.sh's per-candidate handoff read carries a self-documented 'Context Flatness Constraint' in its own header comment: it reads only .orchestrator-handoff.json for a partial/blocked candidate, 'never a plan, report, or summary'. Any future remedy proposing that this script read plan-file prose directly (phase markers, etc.) is a genuine widening of a stated invariant, not a free extension -- it should be named explicitly and the header comment updated in the same change, rather than silently done.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/577_aux_revision_cannot_clear_handoff_blocker/reports/01_aux-revision-handoff-blocker-supersession.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate", "context-flatness", "triage-classify", "architecture-constraint"]
+    }
+  ]
+}
