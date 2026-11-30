@@ -2,7 +2,7 @@
 
 - **Task**: 577 - Make a blocker-triggered aux plan-revision consumable by triage, and stop the
   same-cycle `failed_tasks` charge from killing dependents
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6 hours
 - **Dependencies**: 543, 547, 551 (all closed/archived; read for prior-art mechanics, not blocking)
 - **Research Inputs**: specs/577_aux_revision_cannot_clear_handoff_blocker/reports/01_aux-revision-handoff-blocker-supersession.md

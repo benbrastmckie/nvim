@@ -26,21 +26,37 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/577_aux_revision_cannot_clear_handoff_blocker/summaries/01_aux-revision-handoff-blocker-supersession-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["mutation-check", "git-stash-hazard", "scratch-sandbox", "deploy-root-guard", "RED-evidence"]
+      "suggested_keywords": [
+        "mutation-check",
+        "git-stash-hazard",
+        "scratch-sandbox",
+        "deploy-root-guard",
+        "RED-evidence"
+      ]
     },
     {
       "content": "A plan's prose describing which output array (dispatch[]/deferred[]/blocked[]) a code path populates is not reliably accurate without an empirical check: compute_dependency_verdict's in-batch-pending branch in orchestrate-cycle-plan.sh silently `continue`s with NO row emitted in any of the three arrays when a dependent's live predecessor is in the same batch -- not a deferred[] row, despite the 'ordinary wave ordering' framing in its own comment possibly suggesting otherwise. Verify such claims against the actual code (or an empirical probe) before writing a test fixture's assertions from plan prose alone.",
       "category": "INSIGHT",
       "source_artifact": "specs/577_aux_revision_cannot_clear_handoff_blocker/summaries/01_aux-revision-handoff-blocker-supersession-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["orchestrate-cycle-plan", "compute_dependency_verdict", "deferred-vs-silent", "plan-prose-verification"]
+      "suggested_keywords": [
+        "orchestrate-cycle-plan",
+        "compute_dependency_verdict",
+        "deferred-vs-silent",
+        "plan-prose-verification"
+      ]
     },
     {
       "content": "skills/skill-orchestrate/SKILL.md carries a tight byte-ceiling gate enforced by verify-deploy.sh (observed ceiling: 28500 bytes). A seemingly small documentation addition (a few sentences sharpening a MUST NOT clause) can push the file over that ceiling and fail the deploy gate. Check `wc -c` against the ceiling before finalizing any edit to this file, and prefer the most condensed phrasing that still names the required cross-reference.",
       "category": "CONFIG",
       "source_artifact": "specs/577_aux_revision_cannot_clear_handoff_blocker/summaries/01_aux-revision-handoff-blocker-supersession-summary.md",
       "confidence": 0.75,
-      "suggested_keywords": ["SKILL.md", "deploy-ceiling", "verify-deploy", "byte-budget"]
+      "suggested_keywords": [
+        "SKILL.md",
+        "deploy-ceiling",
+        "verify-deploy",
+        "byte-budget"
+      ]
     }
   ],
   "sapience_notes": [
@@ -97,7 +113,11 @@
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 5,
     "phases_total": 5
   }
