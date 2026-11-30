@@ -1,0 +1,29 @@
+{
+  "phase": 3,
+  "phase_name": "EARLY capture and the canonical probe rewire",
+  "started_at": "2026-11-30T00:35:00Z",
+  "last_updated": "2026-11-30T01:00:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read WORK (i) gate, strand_probe_verdict EARLY-capture precedent, canonical block before editing", "status": "done"},
+    {"id": 2, "description": "Verify capture-site inputs in scope (phase, have_outcome, dispatch_start_ts, task_number, TASK_DIR, SKILL_REPO_ROOT)", "status": "done"},
+    {"id": 3, "description": "Add EARLY capture block before WORK (i)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"]},
+    {"id": 4, "description": "Rewrite canonical block to consume early_stall_commit_count", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"]},
+    {"id": 5, "description": "Extend canonical block comment with ordering-dependency paragraph", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"]},
+    {"id": 6, "description": "Update VERIFY (4) pin for rewritten block", "status": "done", "note": "Pin's sed window (+6p) still matched correctly after the rewrite with no change needed; verified by running VERIFY (4) directly, not assumed."},
+    {"id": 7, "description": "Update S1 and S4 fixture commit subjects to real convention", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh"]},
+    {"id": 8, "description": "Add fixture P2 (Provenance 2, live mode, postflight-own-commit)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh"]},
+    {"id": 9, "description": "Add fixture P1 (Provenance 1, earlier phase closing subject) plus P1b contrast case", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh"]}
+  ],
+  "current_objective": 9,
+  "approaches_tried": [],
+  "deviations": [
+    {
+      "task_id": "3.verify4",
+      "description": "Update VERIFY (4)'s sed-extracted window and verbatim expression to match the rewritten block",
+      "type": "altered",
+      "reason": "The plan anticipated VERIFY (4) would need a window/expression edit after the rewrite (risk table rated this likely: 'Expected, not a surprise'). Running it directly after the rewrite showed the existing +6p window and verbatim expression still matched without modification, since the if-conjunction line itself (what the expression greps for) was left byte-identical and the line count inside the window did not shift past the grep target. No edit was needed; verified, not assumed.",
+      "annotation": "*(deviation: altered -- no edit to VERIFY (4) was actually needed; verified directly rather than assumed, per the task item's own instruction)*"
+    }
+  ],
+  "handoff_count": 0
+}

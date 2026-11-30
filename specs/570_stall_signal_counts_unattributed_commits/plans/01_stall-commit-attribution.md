@@ -327,7 +327,7 @@ covering check for this site -- `rd_stall_*` is consumed only within this one sc
 
 ---
 
-### Phase 3: EARLY capture and the canonical probe rewire [NOT STARTED]
+### Phase 3: EARLY capture and the canonical probe rewire [COMPLETED]
 
 **Goal**: The canonical `stall_suspected` term counts only attributed commits measured before
 WORK (i)'s own commit exists, with the conjunction unchanged and the new behavior pinned by
@@ -335,39 +335,50 @@ fixtures that reproduce both provenances.
 
 **Tasks**:
 
-- [ ] Re-read lines 2240-2260 (WORK (i)'s gate), 2495-2520 (`strand_probe_verdict`'s EARLY-capture
-      precedent) and 2655-2712 (the canonical block) immediately before editing.
-- [ ] Verify, at the chosen capture site, that every input is in scope: `phase`, `have_outcome`
+- [x] Re-read lines 2240-2260 (WORK (i)'s gate), 2495-2520 (`strand_probe_verdict`'s EARLY-capture
+      precedent) and 2655-2712 (the canonical block) immediately before editing. *(completed:
+      actual line numbers at the start of this phase had already shifted to ~2267-2286, ~2528-2548,
+      ~2745-2772 after Phase 2's edits; re-grepped fresh rather than trusting the plan's figures)*
+- [x] Verify, at the chosen capture site, that every input is in scope: `phase`, `have_outcome`
       (last assigned line 952), `dispatch_start_ts` (486-491), `task_number`, `TASK_DIR`,
-      `SKILL_REPO_ROOT`. Do not assume -- read.
-- [ ] Add an EARLY capture block sited strictly BEFORE WORK (i) (line 2249), modelled on
+      `SKILL_REPO_ROOT`. Do not assume -- read. *(completed: have_outcome last assigned at line
+      956 post-Phase-2, all other inputs confirmed in scope)*
+- [x] Add an EARLY capture block sited strictly BEFORE WORK (i) (line 2249), modelled on
       `strand_probe_verdict`'s own EARLY-capture block at 2501 including its explanatory header:
       compute the attributed commit count into a dedicated variable, under the same guard the
       canonical block uses, and state in the comment WHY the site is early (WORK (i)'s own commit
-      has not been made yet) and that moving it below WORK (i) reintroduces the defect.
-- [ ] Rewrite the canonical block at 2699-2708 to consume the early-captured value instead of
+      has not been made yet) and that moving it below WORK (i) reintroduces the defect. *(completed:
+      `early_stall_commit_count`, now at line 2307, strictly before WORK (i)'s git-commit-scoped.sh
+      call at line 2408 -- verified by grep, not assumed)*
+- [x] Rewrite the canonical block at 2699-2708 to consume the early-captured value instead of
       running its own `git log`. The `if` conjunction stays byte-identical; only the commit term's
       source changes. The stderr notice text is unchanged (its remedy wording is #543's
-      territory).
-- [ ] Extend the canonical block's comment: keep the BOUNDARY and DELIBERATE NON-WIDENING
+      territory). *(completed; canonical block now at line 2764)*
+- [x] Extend the canonical block's comment: keep the BOUNDARY and DELIBERATE NON-WIDENING
       paragraphs verbatim, and add an ordering-dependency paragraph naming WORK (i) explicitly, in
       the same shape `rd_stall_*`'s comment already uses, so a future reorder is caught by reading
       rather than by incident. Note alongside it that the count is message-attributed, and name
-      the accepted same-phase-re-prompt residual.
-- [ ] Update VERIFY (4) (test line 1435-1443) so its `sed`-extracted window and verbatim
+      the accepted same-phase-re-prompt residual. *(completed)*
+- [x] Update VERIFY (4) (test line 1435-1443) so its `sed`-extracted window and verbatim
       expression match the rewritten block, while still asserting the conjunction is unwidened and
-      present exactly once. Do not delete or weaken the pin.
-- [ ] Update the S1 and S4 fixture commit subjects (test lines ~3881, ~3950) to the real
-      convention; S3 is the no-commit negative and needs no commit.
-- [ ] Add fixture **P2** (Provenance 2, the measured dominant leak): a no-outcome `plan` or
+      present exactly once. Do not delete or weaken the pin. *(completed: verified directly that
+      the existing +6p window and verbatim expression still match the rewritten block without
+      modification -- the if-conjunction line itself is byte-identical and the window's line count
+      did not shift past the grep target; no edit was actually required)*
+- [x] Update the S1 and S4 fixture commit subjects (test lines ~3881, ~3950) to the real
+      convention; S3 is the no-commit negative and needs no commit. *(completed: S3 confirmed
+      commit-free by reading it)*
+- [x] Add fixture **P2** (Provenance 2, the measured dominant leak): a no-outcome `plan` or
       `implement` dispatch run WITHOUT `--dry-run`, with nothing under `TASK_DIR` committed by any
       agent, so the only commit in the window is WORK (i)'s own. Assert `stall_suspected=false`.
       Model the live-mode `run_sut` invocation on the existing live fixtures at test lines
-      240/299/347/392.
-- [ ] Add fixture **P1** (Provenance 1, the measured incident): a no-outcome `plan` dispatch whose
+      240/299/347/392. *(completed: added a direct precondition check confirming WORK (i) actually
+      landed a commit in-window, so the stall_suspected=false assertion cannot pass vacuously)*
+- [x] Add fixture **P1** (Provenance 1, the measured incident): a no-outcome `plan` dispatch whose
       only in-window commit carries an earlier phase's closing subject
       (`task {N}: complete research`). Assert `stall_suspected=false`, and assert the genuine case
       still fires by keeping an adjacent positive case with a `task {N} phase {P}: ...` subject.
+      *(completed: P1b contrast case added as a separate candidate in the same fixture group)*
 
 **Timing**: 2 hours
 

@@ -3884,8 +3884,13 @@ EOF
 stall_ts="$(now_ts)"
 sleep 1
 echo "phase 1 work" > "$WORKDIR/specs/700_stall_probe/plans/01_p.md"
+# task-ref-ok:begin category 6-adjacent: the commit subject below is synthetic fixture data
+# asserting commit-attribution-lib.sh's own message-key convention match on a real-shaped
+# subject -- never a citation of this repo's own ephemeral task tracker. 700 is the fixture's
+# arbitrary candidate number and carries no relationship to any real specs/{NNN}_{SLUG}/ task.
 ( cd "$WORKDIR" && git add specs/700_stall_probe >/dev/null 2>&1 \
-    && git commit -q -m "fixture phase 1: work landed, wrap-up abandoned" >/dev/null 2>&1 )
+    && git commit -q -m "task 700 phase 1: work landed, wrap-up abandoned" >/dev/null 2>&1 )
+# task-ref-ok:end
 run_sut "specs/700_stall_probe" 700 --session sess_0000000000_stall --phase implement \
   --task-type meta --agent general-implementation-agent --cycle-count 1 \
   --transport-error false --force-invoked false --dispatch-start-ts "$stall_ts" --dry-run
@@ -3953,8 +3958,13 @@ EOF
 r_ts="$(now_ts)"
 sleep 1
 echo "x" > "$WORKDIR/specs/702_stall_probe/reports/scratch.md"
+# task-ref-ok:begin category 6-adjacent: the commit subject below is synthetic fixture data
+# using the real commit-message convention commit-attribution-lib.sh keys on -- never a
+# citation of this repo's own ephemeral task tracker. 702 is the fixture's arbitrary candidate
+# number and carries no relationship to any real specs/{NNN}_{SLUG}/ task.
 ( cd "$WORKDIR" && git add specs/702_stall_probe >/dev/null 2>&1 \
-    && git commit -q -m "fixture: partial research output" >/dev/null 2>&1 )
+    && git commit -q -m "task 702 phase 1: partial research output" >/dev/null 2>&1 )
+# task-ref-ok:end
 run_sut "specs/702_stall_probe" 702 --session sess_0000000000_res --phase research \
   --task-type meta --agent general-research-agent --cycle-count 1 \
   --transport-error false --force-invoked false --dispatch-start-ts "$r_ts" --dry-run
@@ -3963,6 +3973,119 @@ if [ "$s4" = "false" ]; then
   common_test_pass "stall_suspected (S4): the research phase never sets the flag (report_missing owns that path)"
 else
   common_test_fail "stall_suspected (S4): expected false for research phase, got '$s4'"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture P1 (Provenance 1 regression pin): an earlier dispatch's own phase-closing commit landed
+# inside THIS dispatch's window must not corroborate stall_suspected for THIS dispatch -- the
+# measured incident (a plan dispatch died of an API transport error having authored nothing,
+# while a prior phase's own closing commit happened to land inside the window).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture P1: an earlier phase's closing subject inside the window does not corroborate stall_suspected"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1001_stall_probe/plans"
+write_state <<'EOF'
+{"active_projects":[{"project_number":1001,"title":"provenance 1 probe","status":"planning","task_type":"meta","next_artifact_number":1}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_0000000000_p1.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {}, "dispatch_seq": {"1001": 1}, "dispatch_start_ts": {}}
+EOF
+p1_ts="$(now_ts)"
+sleep 1
+# task-ref-ok:begin category 6-adjacent: the commit subject below is synthetic fixture data,
+# the real "task {N}: complete {phase}" closing convention, modelling an EARLIER dispatch's own
+# phase-closing commit landing inside THIS (plan-phase) dispatch's window -- never a citation of
+# this repo's own ephemeral task tracker. 1001 is the fixture's arbitrary candidate number.
+echo "x" > "$WORKDIR/specs/1001_stall_probe/plans/.marker"
+( cd "$WORKDIR" && git add specs/1001_stall_probe >/dev/null 2>&1 \
+    && git commit -q -m "task 1001: complete research" >/dev/null 2>&1 )
+# task-ref-ok:end
+run_sut "specs/1001_stall_probe" 1001 --session sess_0000000000_p1 --phase plan \
+  --task-type meta --agent planner-agent --cycle-count 1 \
+  --transport-error false --force-invoked false --dispatch-start-ts "$p1_ts" --dry-run
+p1="$(jqf '.stall_suspected')"
+if [ "$p1" = "false" ]; then
+  common_test_pass "stall_suspected (P1): an earlier phase's closing subject inside the window is denied, not corroborated"
+else
+  common_test_fail "stall_suspected (P1): expected false (denied subject), got '$p1'"
+fi
+
+# Adjacent positive case, same shape, different candidate: a genuine agent sub-step subject in
+# the window still fires -- the hard constraint that denying Provenance 1's shape must not widen
+# into under-counting a real abandoned wrap-up.
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1002_stall_probe/plans"
+write_state <<'EOF'
+{"active_projects":[{"project_number":1002,"title":"provenance 1 contrast probe","status":"planning","task_type":"meta","next_artifact_number":1}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_0000000000_p1b.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {}, "dispatch_seq": {"1002": 1}, "dispatch_start_ts": {}}
+EOF
+p1b_ts="$(now_ts)"
+sleep 1
+# task-ref-ok:begin category 6-adjacent: synthetic fixture data, the real agent sub-step
+# convention -- never a citation of this repo's own ephemeral task tracker. 1002 is arbitrary.
+echo "x" > "$WORKDIR/specs/1002_stall_probe/plans/01_p.md"
+( cd "$WORKDIR" && git add specs/1002_stall_probe >/dev/null 2>&1 \
+    && git commit -q -m "task 1002 phase 1: plan draft landed, wrap-up abandoned" >/dev/null 2>&1 )
+# task-ref-ok:end
+run_sut "specs/1002_stall_probe" 1002 --session sess_0000000000_p1b --phase plan \
+  --task-type meta --agent planner-agent --cycle-count 1 \
+  --transport-error false --force-invoked false --dispatch-start-ts "$p1b_ts" --dry-run
+p1b="$(jqf '.stall_suspected')"
+if [ "$p1b" = "true" ]; then
+  common_test_pass "stall_suspected (P1b, contrast): a genuine agent sub-step subject in the window still fires"
+else
+  common_test_fail "stall_suspected (P1b, contrast): expected true (genuine subject must still count), got '$p1b'"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture P2 (Provenance 2 regression pin, the measured DOMINANT leak): a no-outcome LIVE
+# (non-dry-run) dispatch whose only in-window commit is this script's OWN per-task scoped commit
+# (WORK (i)) must not corroborate stall_suspected for that dispatch. Unlike every S/P1 fixture
+# above (which all run --dry-run and so never reach WORK (i) at all), this fixture omits
+# --dry-run specifically so WORK (i) actually executes, landing postflight's own
+# "task {N}: orchestration dispatch failed" bookkeeping commit -- the direct regression pin for
+# the leak this task's EARLY-capture ordering device exists to close.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture P2: a live dispatch with no outcome and no agent commit -- only postflight's own commit in-window -- does not corroborate stall_suspected"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1003_stall_probe"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1003, "project_name": "stall_probe", "task_type": "meta", "status": "implementing", "description": "candidate #1003 -- Provenance 2 (postflight-own-commit) regression pin", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/1003_stall_probe/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+p2_window_start=$(now_ts)
+cat > "$WORKDIR/specs/1003_stall_probe/.return-meta.json" <<EOF
+{"status": "in_progress", "dispatch_seq": 1}
+EOF
+# Deliberately NO commit under specs/1003_stall_probe by any agent -- the only commit that can
+# land inside this window is WORK (i)'s own, below.
+run_sut specs/1003_stall_probe --session sess_1003 --phase implement --task-type meta \
+  --agent general-implementation-agent --loop-guard-file specs/1003_stall_probe/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$p2_window_start" 1003
+
+p2="$(jqf '.stall_suspected')"
+if [ "$p2" = "false" ]; then
+  common_test_pass "stall_suspected (P2): a live dispatch with only postflight's own commit in-window does not corroborate (Provenance 2 closed)"
+else
+  common_test_fail "stall_suspected (P2): expected false (postflight's own commit must not self-corroborate), got '$p2'"
+fi
+# Direct check that WORK (i) actually ran and produced the bookkeeping commit this fixture
+# depends on -- otherwise a false pass (the assertion above would also pass if WORK (i) silently
+# did nothing, which would prove nothing about the EARLY-capture ordering device).
+if ( cd "$WORKDIR" && git log --oneline --since="@${p2_window_start}" -- specs/1003_stall_probe 2>/dev/null | grep -q . ); then
+  common_test_pass "stall_suspected (P2): WORK (i) did land a commit under the task directory in-window (the fixture's own precondition holds)"
+else
+  common_test_fail "stall_suspected (P2): expected WORK (i) to have committed something under the task directory in-window -- the fixture's precondition does not hold, so the P2 assertion above proves nothing"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════

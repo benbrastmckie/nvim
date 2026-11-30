@@ -2274,6 +2274,43 @@ else
   echo "${notice_prefix} [dry-run] would record a dispatch-metrics.sh entry for task ${task_number} — no write performed." >&2
 fi
 
+# ─── EARLY capture: stall_suspected's commit term, captured BEFORE WORK (i)'s own commit ──────
+# WHY this site is early: WORK (i) (immediately below) is this script's own per-task scoped
+# commit via git-commit-scoped.sh. The canonical `stall_suspected` block (further below, beside
+# stranded_suspected) runs AFTER WORK (i) has already landed that commit. A commit count taken
+# AT the canonical site would therefore see WORK (i)'s own commit as if it were the dispatched
+# agent's work -- the measured postflight-own-commit leak (Provenance 2) this field exists to
+# close. Capturing the count HERE, strictly before WORK (i), is the only way the canonical block
+# can avoid counting a commit that is necessarily postflight's own. Moving this capture below
+# WORK (i) reintroduces the defect -- this is the same ordering device the record-time
+# `rd_stall_*` block (above) already gets "free" by simply running earlier in the script, and the
+# same shape `strand_probe_verdict`'s own EARLY-capture block (further below) uses for a
+# different release-ordering hazard.
+#
+# The count is MESSAGE-ATTRIBUTED via commit_attribution_count (lib/commit-attribution-lib.sh),
+# never path-scoped: this also closes the independent blind spot where a repository's `specs/`
+# tree is wholly or partly gitignored, under which a path-scoped probe is structurally zero
+# regardless of what actually happened. The library's own deny-list is the defense against the
+# OTHER measured leak (Provenance 1, an earlier dispatch_seq's own phase-closing commit landing
+# inside this window) -- ordering alone cannot close that one, since it is not postflight's own
+# commit, so the deny-list and this EARLY-capture ordering device are both required, each closing
+# a different provenance.
+#
+# RESIDUAL, accepted and documented rather than silently left unmentioned (see
+# lib/commit-attribution-lib.sh's own header for the full statement): a same-phase re-prompt at a
+# LATER dispatch_seq, whose PRIOR seq produced an identically-shaped subject for the SAME phase,
+# is not distinguishable by message alone. No commit in this codebase carries a dispatch_seq
+# marker today, so closing that residual is a new primitive this task does not introduce.
+#
+# Guard is byte-identical to the canonical block's own guard below, by design: the canonical
+# block consumes this value only when its own guard would have computed it anyway.
+early_stall_commit_count=0
+if { [ "$phase" = "implement" ] || [ "$phase" = "plan" ]; } && [ "$have_outcome" != "true" ] \
+   && [ "$dispatch_start_ts" != "9999999999" ]; then
+  early_stall_commit_count=$(commit_attribution_count "${SKILL_REPO_ROOT:-.}" \
+    "$task_number" "$phase" "$dispatch_start_ts") || early_stall_commit_count=0
+fi
+
 # ─── WORK (i): per-task scoped commit ───────────────────────────────────────────────────────────
 # Skipped entirely when the research report gate refused the transition (research_gate_failed) --
 # nothing legitimately advanced this cycle (no status transition, no artifact link, no round
@@ -2724,11 +2761,24 @@ fi
 # handoff-schema.md's "Readers MUST check freshness" section also names). A stale seq cannot
 # distinguish an abandoned wrap-up from a dispatch that died instantly; ORing it in here would
 # destroy this field's only discrimination, the commit-gated conjunction below.
+#
+# ORDERING DEPENDENCY on WORK (i) (the per-task scoped commit, above): this block consumes
+# `early_stall_commit_count`, captured in the "EARLY capture" block strictly BEFORE WORK (i)'s
+# own commit exists -- see that block's own comment for the full rationale. If WORK (i) is ever
+# reordered to run before that EARLY-capture site, this block would start counting postflight's
+# own commit again, reopening the exact leak this ordering device exists to close; a future
+# reorder must move the EARLY-capture block (or this consumption) along with it, not leave this
+# comment to drift into describing an invariant nothing enforces.
+#
+# MESSAGE-ATTRIBUTED, not path-scoped: the count is `commit_attribution_count`'s result
+# (lib/commit-attribution-lib.sh), so this block's result no longer depends on `specs/` being
+# tracked in this repository -- see that library's header for the full attribution contract and
+# its stated RESIDUAL (a same-phase re-prompt at a later dispatch_seq, indistinguishable from an
+# earlier one by message alone, is not covered -- accepted, not silently dropped).
 stall_suspected=false
 if { [ "$phase" = "implement" ] || [ "$phase" = "plan" ]; } && [ "$have_outcome" != "true" ] \
    && [ "$dispatch_start_ts" != "9999999999" ]; then
-  stall_commit_count=$(git -C "${SKILL_REPO_ROOT:-.}" log --oneline \
-    --since="@${dispatch_start_ts}" -- "$TASK_DIR" 2>/dev/null | grep -c . ) || stall_commit_count=0
+  stall_commit_count="${early_stall_commit_count:-0}"
   if [ "${stall_commit_count:-0}" -gt 0 ]; then
     stall_suspected=true
     echo "${notice_prefix} STALL SUSPECTED for task ${task_number} (${phase}): no usable outcome was recovered, yet ${stall_commit_count} commit(s) for this task landed during this dispatch window. This is the abandoned-wrap-up signature (bounded-build-waiter.md symptom 2): the agent did the work, then ended its turn on an unresolved background wait instead of writing its summary/.return-meta.json/.orchestrator-handoff.json. REMEDY: re-prompt this same dispatch ONCE, instructing it to re-run its verification in the FOREGROUND (bounded timeout, redirect to a file, grep the file -- never await a harness notification), to derive its failure inventory solely from that re-run's own output -- treating any error count or list carried over from the interrupting context as unverified and non-exhaustive, a lower bound at best and never a stopping condition -- and to close every phase and write all three artifacts before returning. Do NOT charge this to failed_tasks without that re-prompt: the committed work is intact and only the wrap-up is missing." >&2
