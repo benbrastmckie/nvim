@@ -2434,29 +2434,41 @@
     {
       "project_number": 338,
       "project_name": "sweep_task_support_file_tracked_or_ignored",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never .claude/**), per rules/source-store-deploy-boundary.md.\n\nSweep every task-support file a producer writes under specs/ and classify each as tracked or ignored, so support artifacts stop dirtying the git tree for no reason\n\n--- WHY ---\n\ncontext/standards/orchestrator-runtime-files.md defines a two-class split (Ephemeral/gitignored vs. Durable provenance/tracked) and scripts/lib/runtime-file-patterns.sh renders the ephemeral half into each repo's specs/.gitignore. The split is sound. The ENUMERATION is not: it was grown file-by-file as each defect surfaced, never swept, so whole artifact families a producer writes today appear in neither class. The consequence is support files showing permanently in `git status` for no reason, which trains a reader to ignore the residue channel entirely.\n\nMEASURED 2026-10-04 across the two consumer repos (~/.config/nvim and ~/Projects/Logos/Verification):\n\n1. `progress/phase-N-progress.json` -- ZERO mentions in the standard, ZERO in runtime-file-patterns.sh, yet roughly 2,000 such files are TRACKED in nvim's history (391 `phase-1-progress.json`, 382 `phase-2`, 367 `phase-3`, 339 `phase-4`, 276 `phase-5`, 196 `phase-6`, 121 `phase-7`, 60 `phase-8`, and more), plus ~580 in Verification. This is the dominant volume in the whole question and is entirely unpoliced. By its own description it is crash-recovery scratch, which would put it in the ephemeral class -- but it is committed thousands of times over. Settle it.\n2. `.blocker-research.json` -- ZERO mentions in the standard, ZERO in the lib, yet FOUR live scripts write or read it (orchestrate-build-aux-dispatch.sh, orchestrate-cycle-plan.sh, orchestrate-cycle-postflight.sh, lib/territory-contention-lib.sh) and three docs describe it. One instance (specs/187_prove_crc8_detection_and_record_limit/) has sat untracked and unignored in Verification across multiple sessions, reported as residue by every run's own end-of-batch check.\n3. `tools/` under a task directory -- ZERO mentions in either. A task wrote specs/193_improve_docs_presentation/tools/{reflow.py,before-after.md,gates-after.txt} and the postflight's own excursion advisory listed them as out-of-scope writes.\n4. Whole UNTRACKED TASK DIRECTORIES: `specs/335_gate_modified_files_excursion_at_staging/` is untracked in nvim right now because its producer never staged it. Adjacent to the existing vacated-source-never-staged task; coordinate rather than duplicate.\n\nAlready correctly covered, as evidence the mechanism works when a name is in it: metrics.jsonl, issues.jsonl, and the 42-pattern enumeration the lib already renders.\n\n--- SCOPE ---\n\n1. ENUMERATE, by grep over the source store rather than from this list, every file and directory any producer writes under `specs/` -- dot-prefixed and plain alike, per-task and specs/-root alike. The deliverable is the inventory itself: producer, reader, lifetime, current git disposition (tracked / ignored / neither).\n2. CLASSIFY each against the two-class split, applying the standard's own freshness-gate test: a file a resume/read site trusts with NO freshness check is ephemeral, because a stale git-restored copy would silently corrupt live state. A per-dispatch audit trail a later reader needs is durable provenance.\n3. RULE EXPLICITLY on the `progress/` family. It is the one case where the current behaviour (thousands of tracked files) and the likely correct class (scratch) disagree at scale, so it needs a stated decision with its reason, not a quiet pattern addition. If it becomes ignored, say what happens to the thousands already in history -- leaving them tracked while ignoring new ones is a legitimate answer, but it must be the recorded answer rather than an accident.\n4. APPLY: add every ephemeral name to runtime-file-patterns.sh's enumeration (the canonical generator; specs/.gitignore is rendered from it by init-specs.sh and must never be hand-edited), and for every durable name confirm its producer actually stages and commits it rather than leaving it untracked.\n5. RECORD the result in context/standards/orchestrator-runtime-files.md's per-file table, including any artifact deliberately left in neither class -- that document already carries two such carve-outs (the deploy ledger, and the stray-handoff/stale-guard trio), so a third is permitted but must be argued, not implied by omission.\n6. Leave a CHECK so the enumeration cannot silently fall behind again: the recurring failure mode is a new producer writing a new artifact name with nothing noticing it belongs in neither class.\n\n--- CONSTRAINTS ---\n\n- Do not collapse the bare-vs-suffixed `.return-meta.json` distinction. The standard states explicitly that it must never be collapsed: bare `.return-meta.json` is tracked durable provenance, `.return-meta-*.json` is ignored.\n- `.orchestrator-handoff.json` and `.return-meta.json` stay tracked. The managed block's own comment names them as deliberate exclusions from the ephemeral class.\n- Verify every claim in the WHY section by grep before acting on it; the counts above were measured on one day in two repos and are a starting point, not the inventory.\n\n--- DEPENDENCY NOTE (added by a sibling task) ---\n\nThis task now depends on an additional, already-completed task (dependency edge added, not scope-merged) that also touched scripts/lib/runtime-file-patterns.sh and context/standards/orchestrator-runtime-files.md this cycle: it added one new ephemeral class member (.plan-revised.json, the 29th) and two new durable-provenance Class Table rows. Re-read both files fresh before re-deriving this task's own enumeration -- the member count and table shape have moved since this task was drafted.",
       "topic": "core-agent-system",
       "file_scope": [
-        "agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/formats/progress-file.md",
         "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
-        "agent-system/extensions/core/scripts/init-specs.sh"
+        "agent-system/extensions/core/context/standards/working-tree-residue-disposition.md",
+        "agent-system/extensions/core/scripts/check-working-tree-residue.sh",
+        "agent-system/extensions/core/scripts/init-specs.sh",
+        "agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh",
+        "agent-system/extensions/core/scripts/tests/test-check-working-tree-residue.sh",
+        "agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh",
+        "specs/.gitignore"
       ],
       "created": "2026-10-04T16:26:53Z",
-      "last_updated": "2026-11-30T21:20:37Z",
+      "last_updated": "2026-11-30T21:35:42Z",
       "dependencies": [
         275,
         618
       ],
       "title": "Classify every task-support file as tracked or ignored",
       "roadmap_annotation": "re-read the ignored-specs scaffolding result before re-sweeping this enumeration; no edge",
-      "session_id": "sess_1796070545_69311b_338",
+      "session_id": "sess_1796070545_69311b",
       "artifacts": [
         {
           "path": "specs/338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md",
           "type": "report",
           "summary": "Enumerates and classifies task-support files under specs/ against the ephemeral/durable-provenance split; recommends adding progress/, .blocker-research.json, and .spawn-return.json as new ephemeral class members, and rules out a runtime-file-patterns.sh entry for the one-off tools/ finding."
+        },
+        {
+          "path": "specs/338_sweep_task_support_file_tracked_or_ignored/plans/01_task-support-file-classification.md",
+          "type": "plan",
+          "summary": "Four-phase plan: three new ephemeral class members, two repaired Check B regexes, the recorded rulings, the committed-artifact blind-spot scan, then deploy + regenerate + untrack + verify."
         }
       ],
       "next_artifact_number": 2

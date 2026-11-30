@@ -1,0 +1,19 @@
+{
+  "status": "planned",
+  "task_number": 338,
+  "phase": "plan",
+  "session_id": "sess_1796070545_69311b_338",
+  "dispatch_seq": 23,
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a four-phase implementation plan from the existing research report, re-deriving every carried figure against live state at starting commit 192535508 (29 lib members, 3,981 tracked progress files, one tracked .blocker-research.json, zero .spawn-return.json). The plan adds progress/, .blocker-research.json and .spawn-return.json as ephemeral class members 30-32, repairs two existing members (gate-cache, gate-lock) whose Check B regexes can never match a real path, records the progress/ already-tracked-history ruling and the tools/ third carve-out, and adds one advisory tracked-shape scan closing the blind spot that let progress/ escape. Phase ordering is forced by a plan-time finding: all three consumers resolve deploy-tree-first, so source-store edits are front-loaded into Phases 1-3 with source-store-scoped verification and the deploy, specs/.gitignore regeneration, 3,982-file untrack sweep and honest verification are concentrated in Phase 4. Baseline measured green: verify-touched.sh over Phase 1's touched set reported 16 passed / 0 failed, so every criterion is phrased absolute rather than baseline-relative.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/338_sweep_task_support_file_tracked_or_ignored/plans/01_task-support-file-classification.md",
+      "summary": "Four-phase plan: three new ephemeral class members, two repaired Check B regexes, the recorded rulings, the committed-artifact blind-spot scan, then deploy + regenerate + untrack + verify."
+    }
+  ],
+  "next_steps": "Run /orchestrate 338 to execute the plan"
+}

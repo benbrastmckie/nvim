@@ -1,39 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796070545_69311b_338",
-  "dispatch_seq": 15,
-  "findings_count": 8,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md",
-      "summary": "Enumerates and classifies task-support files under specs/ against the ephemeral/durable-provenance split; recommends adding progress/, .blocker-research.json, and .spawn-return.json as new ephemeral class members, and rules out a runtime-file-patterns.sh entry for the one-off tools/ finding."
+      "type": "plan",
+      "path": "specs/338_sweep_task_support_file_tracked_or_ignored/plans/01_task-support-file-classification.md",
+      "summary": "Four-phase plan adding progress/, .blocker-research.json and .spawn-return.json as ephemeral class members 30-32, repairing two existing members whose Check B regexes can never match, recording the progress/ history ruling and the tools/ carve-out, closing the committed-artifact blind spot, then deploying, regenerating specs/.gitignore and untracking the 3,982 already-tracked instances."
     }
   ],
-  "next_steps": "Run /orchestrate 338 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796070545_69311b_338",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 6.5,
+    "dependency_waves": 3
+  },
+  "next_steps": "Run /orchestrate 338 to execute the plan",
   "memory_candidates": [
     {
-      "content": "orchestrator-runtime-files.md's Class Table is now 29 members, not the 42 a 57-day-old task record cited -- always re-count RUNTIME_FILE_PATTERNS live before trusting a carried figure in this standard's own history.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["runtime-file-patterns", "orchestrator-runtime-files", "carried-figure", "gitignore", "class-table"]
-    },
-    {
-      "content": "specs/{N}_{SLUG}/progress/phase-{P}-progress.json has no freshness gate at its one documented read site (general-implementation-agent.md: 'the primary resume point') and the codebase's own issue-log.md already describes it as overwritten/transient -- it fits the ephemeral-class test exactly despite being tracked at scale (thousands of files) today. Same shape found for .spawn-return.json (core) and .vet-findings.json (cslib): single-dispatch scratch, consumed once, no freshness gate, currently untracked only by accident of a race against rm -f or no commit yet, not by gitignore coverage.",
+      "content": "Deploy-tree-first resolution makes a source-store edit invisible to its own tests: test-runtime-file-tracking.sh, init-specs.sh and verify-deploy.sh Gate 14 all try $REPO_ROOT/.claude before agent-system/extensions/core, so a freshly-edited source-store lib is NOT what the suite exercises until a redeploy lands -- the suite passes vacuously against the stale deployed copy. Any plan that edits a source-store lib with mechanically-pinned consumers must either verify at the source store explicitly (source the source-store lib, diff its generated block against the source-store doc) or sequence a deploy before claiming suite-level green. Corollary for gitignore-class edits: the moment the new lib IS deployed, Check B goes red on every already-tracked instance until the untrack sweep runs, so the intermediate deploy needs deploy-headless.sh --skip-verify deliberately, with the expected-red window named in the plan rather than discovered.",
       "category": "PATTERN",
-      "source_artifact": "specs/338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["progress-file", "ephemeral", "freshness-gate", "blocker-research", "spawn-return", "vet-findings"]
-    },
-    {
-      "content": "Task numbers are reused across vault operations: a dispatch description citing a specific specs/{N}_{slug}/ path from weeks earlier may now resolve to an entirely different task under that number, or the slug may no longer exist at all. Always verify a cited task path still exists under that exact slug (not just the number) before treating it as live evidence.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["task-number-reuse", "vault-operation", "carried-figure", "state-management"]
+      "source_artifact": "specs/338_sweep_task_support_file_tracked_or_ignored/plans/01_task-support-file-classification.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["deploy-tree-first", "source-store", "vacuous-pass", "gate-14", "runtime-file-patterns", "skip-verify"]
     }
-  ]
+  ],
+  "dispatch_seq": 23
 }
