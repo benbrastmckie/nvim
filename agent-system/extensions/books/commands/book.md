@@ -11,12 +11,12 @@ module scope, run the `book.toml` validator, then the module-grain environment-w
 against the built library directory.
 
 **Out of scope**: full documentation reconciliation (checking a book's rendered docs against its
-current certificate) is NOT performed by this command. It is owned by the already-scoped,
-not-yet-built reconciliation work for the `books` extension (a planned command, a lifecycle
-postflight hook, and a write guard — recorded as a move-vs-stay decision, not built here; no
-definition file exists for it and none should be created to satisfy this mention). If this
-command's output surfaces a drifted-docs signal, it is reported, never silently skipped or
-"fixed" inline.
+current certificate) is NOT performed by this command. It is owned by `/reconcile` and its
+backing `skill-books-reconcile`, which aggregate `books/tool/docs-stage.sh --json` and
+`books/tool/book-health.sh --json` drift into one report and interactively propose follow-up
+tasks. A lifecycle postflight hook and a write guard alongside `/reconcile` remain scoped but not
+yet adjudicated. If this command's output surfaces a drifted-docs signal, it is reported, never
+silently skipped or "fixed" inline.
 
 ## Syntax
 

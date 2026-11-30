@@ -349,22 +349,22 @@ names those real suites, which that one narrowed invocation runs.
 
 ---
 
-### Phase 3: Correct `book.md`'s Stale Out-of-Scope Note [NOT STARTED]
+### Phase 3: Correct `book.md`'s Stale Out-of-Scope Note [COMPLETED]
 
 **Goal**: `book.md` no longer asserts that no definition file exists for the reconciliation
 command.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/books/commands/book.md` lines 13-19 immediately before
-      editing.
-- [ ] Rewrite the **Out of scope** note so it points at the real `/reconcile` command and
+- [x] Re-read `agent-system/extensions/books/commands/book.md` lines 13-19 immediately before
+      editing. *(completed: text was at the same lines)*
+- [x] Rewrite the **Out of scope** note so it points at the real `/reconcile` command and
       `skill-books-reconcile`, replacing the assertion "no definition file exists for it and none
-      should be created to satisfy this mention".
-- [ ] Keep the lifecycle-hook and write-guard half of the sentence, restated as scoped-but-not-
-      yet-adjudicated rather than unbuilt-and-unscoped, and without any task-number reference.
-- [ ] Keep the existing final sentence ("If this command's output surfaces a drifted-docs signal,
-      it is reported, never silently skipped or 'fixed' inline") unchanged.
+      should be created to satisfy this mention". *(completed)*
+- [x] Keep the lifecycle-hook and write-guard half of the sentence, restated as scoped-but-not-
+      yet-adjudicated rather than unbuilt-and-unscoped, and without any task-number reference. *(completed)*
+- [x] Keep the existing final sentence ("If this command's output surfaces a drifted-docs signal,
+      it is reported, never silently skipped or 'fixed' inline") unchanged. *(completed)*
 
 **Timing**: 0.25 hours
 
