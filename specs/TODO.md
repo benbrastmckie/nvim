@@ -130,11 +130,11 @@ next_project_number: 747
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
-609 [NOT STARTED] — Stop a pending user question from charging its own task into...
+609 [RESEARCHED] — Stop a pending user question from charging its own task into...
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
 742 [IMPLEMENTING] — Act on a dispatched agent's idle notice that carries a stale...
-743 [NOT STARTED] — Fix four small defects a consumer-repo batch surfaced: octal...
+743 [RESEARCHING] — Fix four small defects a consumer-repo batch surfaced: octal...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
@@ -305,7 +305,7 @@ VERIFICATION.
 ---
 
 ### 743. Fix four small defects a consumer-repo batch surfaced: octal sequence parse, a wrong lookup comment, empty completion summaries, and the meta task-type anchor
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 740, Task 741
@@ -1896,10 +1896,11 @@ ACCEPTANCE: lint-test-root-resolution.sh reports 0 violations; test-typescript-v
 ---
 
 ### 609. Stop a pending user question from charging its own task into failed_tasks and killing its dependents
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 534, Task 543, Task 547, Task 577
+- **Research**: [609_pending_ask_user_charged_to_failed_tasks/reports/01_ask-user-charge-remaining-gaps.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
