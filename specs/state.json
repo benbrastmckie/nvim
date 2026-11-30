@@ -15193,7 +15193,7 @@
       "project_number": 746,
       "project_name": "conclusion_report_terse_default",
       "title": "Make the orchestration conclusion report readable in one second: landed, errors, next batch",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "high",
       "topic": "orchestrator",
@@ -15209,10 +15209,11 @@
         "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
         "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/orchestrate-conclusion-aggregate.sh",
+        "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh",
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "created": "2026-11-30T02:45:09Z",
-      "last_updated": "2026-11-30T07:53:51Z",
+      "last_updated": "2026-11-30T08:40:03Z",
       "artifacts": [
         {
           "path": "specs/746_conclusion_report_terse_default/reports/01_conclusion-report-terse-default.md",
@@ -15223,6 +15224,11 @@
           "path": "specs/746_conclusion_report_terse_default/plans/01_conclusion-report-terse-default.md",
           "type": "plan",
           "summary": "Four-phase plan, 4 hours, waves 1/{2,3}/4; file_scope harvests five source-store paths plus the __WHOLE_TREE__ sentinel for the redeploy phase."
+        },
+        {
+          "path": "specs/746_conclusion_report_terse_default/summaries/01_conclusion-report-terse-default-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: what changed in all five touched files, the D1-D6 dispositions, plan deviations, and verification results."
         }
       ],
       "roadmap_annotation": "renders what its predecessor settles: terse default report, errors never trimmed",
@@ -15338,7 +15344,8 @@
         }
       },
       "session_id": "sess_1796007250_af0432",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Implemented all 4 plan phases for the terse-default /orchestrate conclusion report: rewrote the batch-results template (13 sections -> 4), amended the conclusion-stage contract and its two descriptive surfaces, fixed two additional dangling references the plan's own research missed, trimmed a context-budget overshoot the work itself introduced, and redeployed clean (42/42 verify-deploy checks)."
     }
   ],
   "completed_projects": [],

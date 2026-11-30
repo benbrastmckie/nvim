@@ -1,7 +1,7 @@
 # Implementation Plan: Task #746
 
 - **Task**: 746 - conclusion_report_terse_default
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: 739 (authored_batch_preempts_next_batch_selection, `completed`), 741 (hung_dispatch_classification_and_failed_task_scope_release, `completed`)
 - **Research Inputs**: specs/746_conclusion_report_terse_default/reports/01_conclusion-report-terse-default.md
