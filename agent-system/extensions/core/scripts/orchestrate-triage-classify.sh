@@ -46,8 +46,10 @@
 # task that fixed this classifier's archive-blindness -- read-only, active-wins, the same kind of
 # read as state.json itself, not a new capability class; sourced via scripts/lib/task-lookup-lib.sh
 # rather than a hand-copied jq), and, for `partial`-status candidates, that candidate's own
-# specs/{NNN}_{SLUG}/.orchestrator-handoff.json — never a plan, report, or summary file (Context
-# Flatness Constraint).
+# specs/{NNN}_{SLUG}/.orchestrator-handoff.json AND, for the SAME candidates, that candidate's own
+# specs/{NNN}_{SLUG}/.plan-revised.json — never a plan, report, or summary file (Context Flatness
+# Constraint; the sentinel is a bounded JSON of the handoff's own genre, not an artifact-prose
+# read, so reading it does not widen the Constraint to a fourth exception).
 #
 # Precedence for `partial` status (transcribed from the single-task Stage 4 handler's explicit
 # reads, which both engines share):
@@ -186,11 +188,24 @@
 #                                 form: nested continuation_context.handoff_path or flat
 #                                 continuation_path; partial status only — blocked candidates never
 #                                 carry a continuation pointer), "blockers" (blockers present, no
-#                                 continuation), "empty" (handoff present, neither continuation nor
-#                                 blockers), or "not_applicable" (status is neither partial nor
-#                                 blocked — no handoff was read).
+#                                 continuation), "superseded" (partial status only: blockers present
+#                                 in the raw handoff, but a fresh reason:"blocker" .plan-revised.json
+#                                 withdrew the one this candidate's partial branch would otherwise
+#                                 escalate on — see blocker_supersession below), "empty" (handoff
+#                                 present, neither continuation nor blockers), or "not_applicable"
+#                                 (status is neither partial nor blocked — no handoff was read).
 #   blocker_count       int    Length of the handoff's blockers array (0 when status is neither
-#                                 partial nor blocked, or no handoff file exists).
+#                                 partial nor blocked, or no handoff file exists). Always the RAW
+#                                 array length, even when blocker_supersession is true — this field
+#                                 never reflects the effective (post-supersession) count; it stays a
+#                                 literal transcription of the handoff's own blockers | length.
+#   blocker_supersession bool   Emitted on every `partial`-status row only (false on every other
+#                                 status). True iff a `.plan-revised.json` sentinel exists, parses,
+#                                 carries reason == "blocker", and its revised_at is an integer
+#                                 strictly greater than the handoff file's own mtime — i.e. the
+#                                 branching effective blocker count used exactly one fewer than
+#                                 blocker_count. See the per-candidate loop below for the full
+#                                 freshness gate.
 #   handoff_age_min     int|null  Handoff file mtime age in minutes; null when no handoff was read.
 #   reason              string  Machine-templated human-readable summary; never the sole carrier
 #                                 of a fact already present as a structured field above.
@@ -319,11 +334,15 @@ if [ "$lookup_exit" -ne 0 ]; then
 fi
 
 # Per-partial-or-blocked-candidate handoff read (Context Flatness Constraint: only for
-# status == "partial" or status == "blocked", and only .orchestrator-handoff.json — never a plan,
-# report, or summary). Widened from "partial"-only so the discriminating `blocked` arm below can
-# read the SAME `blocker_count`/`continuation_ok`/`age_min` extraction for a `blocked` candidate's
-# discharge-blockers check (discriminator 3), reusing this loop verbatim rather than duplicating
-# it.
+# status == "partial" or status == "blocked", and only .orchestrator-handoff.json, plus — for the
+# same candidates — .plan-revised.json, the one additional bounded JSON this loop reads, of the
+# same genre as the handoff itself and never an artifact-prose read. Widened from "partial"-only so
+# the discriminating `blocked` arm below can read the SAME `blocker_count`/`continuation_ok`/
+# `age_min` extraction for a `blocked` candidate's discharge-blockers check (discriminator 3),
+# reusing this loop verbatim rather than duplicating it. The `.plan-revised.json` freshness read
+# (revision_supersedes below) is computed for every such candidate regardless of status, but is
+# consumed only by the `partial` branch below — the `blocked` arm's own `($bc > 0)` discharge test
+# deliberately reads the raw, unsuperseded `$bc`.
 handoff_info_json="{}"
 lookup_count=$(echo "$lookup_json" | jq 'length')
 idx=0
@@ -339,7 +358,7 @@ while [ "$idx" -lt "$lookup_count" ]; do
 
   if [ -z "$row_project" ]; then
     handoff_info_json=$(echo "$handoff_info_json" | jq --argjson t "$row_task" \
-      '. + {($t|tostring): {state: "absent", blocker_count: 0, continuation: false, age_min: null}}')
+      '. + {($t|tostring): {state: "absent", blocker_count: 0, continuation: false, age_min: null, revision_supersedes: false}}')
     continue
   fi
 
@@ -347,11 +366,12 @@ while [ "$idx" -lt "$lookup_count" ]; do
   # candidate is never archived (/todo only archives terminal completed/abandoned/expanded
   # tasks), but this keeps the handoff path correct rather than silently assuming the active
   # path should that ever change.
-  handoff_path="$PROJECT_ROOT/$(task_lookup_dir "$row_task" "$row_project" "$PROJECT_ROOT")/.orchestrator-handoff.json"
+  row_task_dir="$PROJECT_ROOT/$(task_lookup_dir "$row_task" "$row_project" "$PROJECT_ROOT")"
+  handoff_path="$row_task_dir/.orchestrator-handoff.json"
 
   if [ ! -f "$handoff_path" ]; then
     handoff_info_json=$(echo "$handoff_info_json" | jq --argjson t "$row_task" \
-      '. + {($t|tostring): {state: "absent", blocker_count: 0, continuation: false, age_min: null}}')
+      '. + {($t|tostring): {state: "absent", blocker_count: 0, continuation: false, age_min: null, revision_supersedes: false}}')
     continue
   fi
 
@@ -385,9 +405,28 @@ while [ "$idx" -lt "$lookup_count" ]; do
     age_min="null"
   fi
 
+  # Plan-revision sentinel freshness gate (context/patterns/plan-revision-notification.md pins
+  # the field list). Guarded exactly the way the handoff read above is guarded: file exists AND
+  # `jq empty` parses. Fail closed on every doubt -- missing file, unparseable JSON, a reason
+  # other than the literal string "blocker", a non-integer/absent revised_at, or no readable
+  # handoff mtime to compare against (the $mtime variable already in scope above; never a second
+  # timestamp source) -- revision_supersedes defaults to "false" and only flips to "true" when
+  # every one of those checks positively holds.
+  revision_supersedes="false"
+  sentinel_path="$row_task_dir/.plan-revised.json"
+  if [ -f "$sentinel_path" ] && jq empty "$sentinel_path" >/dev/null 2>&1 && [ -n "$mtime" ]; then
+    sentinel_reason=$(jq -r '.reason // ""' "$sentinel_path" 2>/dev/null) || sentinel_reason=""
+    sentinel_revised_at=$(jq -r '.revised_at // ""' "$sentinel_path" 2>/dev/null) || sentinel_revised_at=""
+    case "$sentinel_revised_at" in ''|*[!0-9]*) sentinel_revised_at="" ;; esac
+    if [ "$sentinel_reason" = "blocker" ] && [ -n "$sentinel_revised_at" ] && [ "$sentinel_revised_at" -gt "$mtime" ]; then
+      revision_supersedes="true"
+    fi
+  fi
+
   handoff_info_json=$(echo "$handoff_info_json" | jq \
     --argjson t "$row_task" --argjson bc "$blocker_count" --argjson cont "$continuation_ok" --argjson age "$age_min" \
-    '. + {($t|tostring): {state: "present", blocker_count: $bc, continuation: $cont, age_min: $age}}')
+    --argjson sup "$revision_supersedes" \
+    '. + {($t|tostring): {state: "present", blocker_count: $bc, continuation: $cont, age_min: $age, revision_supersedes: $sup}}')
 done
 
 if verdicts=$(jq -n -c \
@@ -451,17 +490,23 @@ if verdicts=$(jq -n -c \
     (($hinfo.blocker_count // 0)) as $bc |
     (($hinfo.continuation // false)) as $cont |
     (($hinfo.age_min // null)) as $age |
+    (($hinfo.revision_supersedes // false)) as $sup |
+    (if $sup then ([$bc - 1, 0] | max) else $bc end) as $eff_bc |
     if $cont then
       {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"implement",
-       handoff_state:"continuation", blocker_count:$bc, handoff_age_min:$age,
+       handoff_state:"continuation", blocker_count:$bc, blocker_supersession:$sup, handoff_age_min:$age,
        reason:("task #" + ($c|tostring) + " is partial with a valid continuation pointer; routes to implement")}
-    elif ($bc > 0) then
+    elif ($eff_bc > 0) then
       {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"needs_human",
-       handoff_state:"blockers", blocker_count:$bc, handoff_age_min:$age,
-       reason:("task #" + ($c|tostring) + " is partial with " + ($bc|tostring) + " unresolved blocker(s) and no continuation; needs human")}
+       handoff_state:"blockers", blocker_count:$bc, blocker_supersession:$sup, handoff_age_min:$age,
+       reason:("task #" + ($c|tostring) + " is partial with " + ($bc|tostring) + " unresolved blocker(s) and no continuation; needs human (if a handoffs/*.md continuation artifact exists for this task, the cause may be an unpopulated continuation_path on the handoff rather than a genuine dead end -- check the RECOVERABLE line emitted by validate-handoff.sh in the prior cycle output before treating this as human-only)")}
+    elif $sup then
+      {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"implement",
+       handoff_state:"superseded", blocker_count:$bc, blocker_supersession:$sup, handoff_age_min:$age,
+       reason:("task #" + ($c|tostring) + " is partial with " + ($bc|tostring) + " handoff blocker(s), but a fresh plan revision withdrew the one blocking blocker; routes to implement")}
     else
       {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"implement",
-       handoff_state:(if $hstate == "absent" then "absent" else "empty" end), blocker_count:$bc, handoff_age_min:$age,
+       handoff_state:(if $hstate == "absent" then "absent" else "empty" end), blocker_count:$bc, blocker_supersession:$sup, handoff_age_min:$age,
        reason:("task #" + ($c|tostring) + " is partial with neither continuation nor blockers; routes to implement")}
     end
   elif $status == "blocked" then

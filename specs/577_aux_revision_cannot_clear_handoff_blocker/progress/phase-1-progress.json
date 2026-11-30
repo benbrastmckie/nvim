@@ -1,0 +1,23 @@
+{
+  "phase": 1,
+  "phase_name": "Triage-Side Sentinel Supersession",
+  "started_at": "2026-11-30T00:00:00Z",
+  "last_updated": "2026-11-30T00:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read orchestrate-triage-classify.sh before editing", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Read .plan-revised.json sentinel in per-candidate loop", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-triage-classify.sh"]},
+    {"id": 3, "description": "Compute revision_supersedes with freshness gate", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-triage-classify.sh"]},
+    {"id": 4, "description": "Add revision_supersedes to $hinfo shapes", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-triage-classify.sh"]},
+    {"id": 5, "description": "Bind eff_bc and branch partial arm on it", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-triage-classify.sh"]},
+    {"id": 6, "description": "Emit blocker_supersession and handoff_state superseded", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-triage-classify.sh"]},
+    {"id": 7, "description": "Extend header docs", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-triage-classify.sh"]},
+    {"id": 8, "description": "Add six fixtures to test-orchestrate-triage-classify.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-triage-classify.sh"]},
+    {"id": 9, "description": "Mutation-check: run RED case against pre-fix script", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 9,
+  "approaches_tried": [
+    {"approach": "git stash push to get a pristine pre-fix copy for the mutation check", "result": "failed", "reason": "guard-destructive-git.sh's hook blocked the matching 'git stash pop', flagging stash@{0} as a foreign entry (a pre-existing session's stash was already on top of the stack); switched to the sanctioned 'git show HEAD:path > scratch copy' alternative instead, with no stash involved"}
+  ],
+  "handoff_count": 0,
+  "deviations": []
+}

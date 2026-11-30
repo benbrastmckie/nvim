@@ -2,7 +2,7 @@
 
 - **Task**: 577 - Make a blocker-triggered aux plan-revision consumable by triage, and stop the
   same-cycle `failed_tasks` charge from killing dependents
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6 hours
 - **Dependencies**: 543, 547, 551 (all closed/archived; read for prior-art mechanics, not blocking)
 - **Research Inputs**: specs/577_aux_revision_cannot_clear_handoff_blocker/reports/01_aux-revision-handoff-blocker-supersession.md
@@ -182,7 +182,7 @@ task.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Triage-Side Sentinel Supersession [NOT STARTED]
+### Phase 1: Triage-Side Sentinel Supersession [COMPLETED]
 
 **Goal**: `orchestrate-triage-classify.sh`'s `partial` branch stops classifying `needs_human`
 when a fresh `reason: "blocker"` plan revision has withdrawn the one blocker the handoff still
@@ -190,33 +190,34 @@ names.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-triage-classify.sh` immediately
-      before editing (concurrency; see Risks).
-- [ ] In the per-candidate loop (lines ~321-392), after the existing `mtime` computation, read
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-triage-classify.sh` immediately
+      before editing (concurrency; see Risks). *(completed)*
+- [x] In the per-candidate loop (lines ~321-392), after the existing `mtime` computation, read
       `{task_dir}/.plan-revised.json` guarded exactly the way the handoff read is guarded: file
       exists AND `jq empty` parses. Resolve the directory with the same
       `task_lookup_dir`-based expression the handoff path already uses — never a second path
-      idiom.
-- [ ] Compute `revision_supersedes=true` iff all three hold: the sentinel parsed, its `reason`
+      idiom. *(completed: introduced `row_task_dir` once, reused for both the handoff and
+      sentinel paths)*
+- [x] Compute `revision_supersedes=true` iff all three hold: the sentinel parsed, its `reason`
       equals the string `blocker`, and its `revised_at` is an integer strictly greater than the
       handoff file's own `mtime` (reuse the `mtime` variable already in scope; do not introduce
       a second timestamp source). Default `false` on any missing, unparseable, non-integer, or
-      absent-`mtime` case — fail closed, never supersede on a doubt.
-- [ ] Add `revision_supersedes` to both `$hinfo` shapes the loop writes, including the two
+      absent-`mtime` case — fail closed, never supersede on a doubt. *(completed)*
+- [x] Add `revision_supersedes` to both `$hinfo` shapes the loop writes, including the two
       `state: "absent"` early-`continue` writes, so the key is never missing for a candidate the
-      loop touched.
-- [ ] In the `partial` branch only (lines ~449-465), bind
+      loop touched. *(completed)*
+- [x] In the `partial` branch only (lines ~449-465), bind
       `$eff_bc = (if $sup then ([$bc - 1, 0] | max) else $bc end)` and branch the
       `elif ($bc > 0)` test on `$eff_bc`. Leave the `blocked` arm's own `($bc > 0)` test
-      (line ~501) and its `$hstate_out` derivation reading the raw `$bc`, unchanged.
-- [ ] Emit `blocker_supersession` (bool) as a new output field on every row of the `partial`
+      (line ~501) and its `$hstate_out` derivation reading the raw `$bc`, unchanged. *(completed)*
+- [x] Emit `blocker_supersession` (bool) as a new output field on every row of the `partial`
       branch, and emit `handoff_state: "superseded"` on the arm reached when `$bc > 0` but
-      `$eff_bc == 0`. Keep `blocker_count` as the raw `$bc` on every row.
-- [ ] Extend the script's own header: the `handoff_state` enum gains `"superseded"`, the new
+      `$eff_bc == 0`. Keep `blocker_count` as the raw `$bc` on every row. *(completed)*
+- [x] Extend the script's own header: the `handoff_state` enum gains `"superseded"`, the new
       `blocker_supersession` field is documented, and the Context Flatness Constraint comment at
       line 321 is corrected to name `.plan-revised.json`'s freshness fields as the one additional
-      bounded JSON this loop reads for the `partial` branch.
-- [ ] Add to `agent-system/extensions/core/scripts/tests/test-orchestrate-triage-classify.sh`, in
+      bounded JSON this loop reads for the `partial` branch. *(completed)*
+- [x] Add to `agent-system/extensions/core/scripts/tests/test-orchestrate-triage-classify.sh`, in
       the established sibling-fixtures-in-one-state.json style: (1) the RED fixture — `partial`,
       handoff with one `blockers[]` entry, no continuation, sentinel `reason: "blocker"` with
       `revised_at` newer than the handoff mtime -> expect `group: "implement"`,
@@ -229,9 +230,14 @@ names.
       (6) two `blockers[]` entries with one fresh `blocker` sentinel -> still `needs_human`
       (the documented multi-blocker non-goal). Control mtimes with `touch -d` and set
       `revised_at` literally in the fixture JSON — never a `sleep` or a wall-clock read.
-- [ ] Run the suite against the PRE-fix script once (stash the script edit, or run the fixture
+      *(completed: tasks 150-155, project numbers were free; suite now 72 passed, 0 failed)*
+- [x] Run the suite against the PRE-fix script once (stash the script edit, or run the fixture
       block against a pristine copy) and record in the commit body that case (1) FAILED before
-      the fix — the mutation-check evidence `shell-script-testing.md` requires.
+      the fix — the mutation-check evidence `shell-script-testing.md` requires. *(completed: used
+      the pristine-copy alternative, not git stash, per git-workflow.md's stash-identity
+      restrictions — `git show HEAD:...` extracted the pre-fix script into a sandboxed scratch
+      copy; Fixture 1 classified `needs_human`/`blockers` there vs. `implement`/`superseded`
+      post-fix)*
 
 **Timing**: 1.5 hours
 

@@ -589,6 +589,142 @@ else
 fi
 
 # =====================================================================
+# Plan-revision sentinel supersession: a fresh reason:"blocker" .plan-revised.json withdraws
+# exactly the one blocker a partial-status handoff's blockers[] array still names, for
+# triage-classification purposes only -- the handoff file itself is never rewritten by the aux
+# revision path. See context/patterns/plan-revision-notification.md for the sentinel's field
+# list. Fixture 1 below is the RED mutation-check case: demonstrated FAILING against the
+# pre-fix classifier (recorded in that change's own commit body, not re-asserted here). Mtimes
+# are controlled entirely via `touch -d @<epoch>` against literal epoch constants below -- never
+# a `sleep` or a wall-clock read -- and `revised_at` is set literally in each fixture's JSON.
+# =====================================================================
+
+mkdir -p "$WORKDIR/specs/150_fixture_sentinel_red" "$WORKDIR/specs/151_fixture_sentinel_drift" \
+         "$WORKDIR/specs/152_fixture_sentinel_stale" "$WORKDIR/specs/153_fixture_sentinel_absent" \
+         "$WORKDIR/specs/154_fixture_sentinel_continuation" "$WORKDIR/specs/155_fixture_sentinel_two_blockers"
+
+cat > "$WORKDIR/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 150, "project_name": "fixture_sentinel_red", "status": "partial"},
+    {"project_number": 151, "project_name": "fixture_sentinel_drift", "status": "partial"},
+    {"project_number": 152, "project_name": "fixture_sentinel_stale", "status": "partial"},
+    {"project_number": 153, "project_name": "fixture_sentinel_absent", "status": "partial"},
+    {"project_number": 154, "project_name": "fixture_sentinel_continuation", "status": "partial"},
+    {"project_number": 155, "project_name": "fixture_sentinel_two_blockers", "status": "partial"}
+  ]
+}
+EOF
+
+HANDOFF_EPOCH=1700000000
+SENTINEL_NEWER=1700000100
+SENTINEL_OLDER=1699999900
+
+# Fixture 1 (RED mutation-check, load-bearing): one handoff blocker, no continuation, a fresh
+# reason:"blocker" sentinel newer than the handoff -> implement, handoff_state=superseded,
+# blocker_count=1 (raw, unchanged), blocker_supersession=true.
+cat > "$WORKDIR/specs/150_fixture_sentinel_red/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null, "blockers": ["stale blocker"]}
+EOF
+touch -d "@${HANDOFF_EPOCH}" "$WORKDIR/specs/150_fixture_sentinel_red/.orchestrator-handoff.json"
+cat > "$WORKDIR/specs/150_fixture_sentinel_red/.plan-revised.json" <<EOF
+{"revised_at": ${SENTINEL_NEWER}, "dispatch_seq": 1, "reason": "blocker", "plan_path": "specs/150_fixture_sentinel_red/plans/01_x.md", "summary": "withdrew the blocker"}
+EOF
+
+# Fixture 2 (negative: reason=drift): same freshness relationship, wrong reason -> needs_human.
+cat > "$WORKDIR/specs/151_fixture_sentinel_drift/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null, "blockers": ["stale blocker"]}
+EOF
+touch -d "@${HANDOFF_EPOCH}" "$WORKDIR/specs/151_fixture_sentinel_drift/.orchestrator-handoff.json"
+cat > "$WORKDIR/specs/151_fixture_sentinel_drift/.plan-revised.json" <<EOF
+{"revised_at": ${SENTINEL_NEWER}, "dispatch_seq": 1, "reason": "drift", "plan_path": "specs/151_fixture_sentinel_drift/plans/01_x.md", "summary": "drift-only touch-up"}
+EOF
+
+# Fixture 3 (negative: stale sentinel): reason=blocker but revised_at OLDER than the handoff ->
+# needs_human.
+cat > "$WORKDIR/specs/152_fixture_sentinel_stale/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null, "blockers": ["stale blocker"]}
+EOF
+touch -d "@${HANDOFF_EPOCH}" "$WORKDIR/specs/152_fixture_sentinel_stale/.orchestrator-handoff.json"
+cat > "$WORKDIR/specs/152_fixture_sentinel_stale/.plan-revised.json" <<EOF
+{"revised_at": ${SENTINEL_OLDER}, "dispatch_seq": 1, "reason": "blocker", "plan_path": "specs/152_fixture_sentinel_stale/plans/01_x.md", "summary": "an older revision predating the current handoff"}
+EOF
+
+# Fixture 4 (negative: no sentinel file at all) -> needs_human.
+cat > "$WORKDIR/specs/153_fixture_sentinel_absent/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null, "blockers": ["stale blocker"]}
+EOF
+touch -d "@${HANDOFF_EPOCH}" "$WORKDIR/specs/153_fixture_sentinel_absent/.orchestrator-handoff.json"
+
+# Fixture 5 (precedence): a continuation pointer present AND a fresh blocker sentinel ->
+# continuation still outranks everything, exactly as Fixture D above.
+cat > "$WORKDIR/specs/154_fixture_sentinel_continuation/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": "specs/154_fixture_sentinel_continuation/handoffs/phase-1-handoff-TS.md", "blockers": ["stale blocker"]}
+EOF
+touch -d "@${HANDOFF_EPOCH}" "$WORKDIR/specs/154_fixture_sentinel_continuation/.orchestrator-handoff.json"
+cat > "$WORKDIR/specs/154_fixture_sentinel_continuation/.plan-revised.json" <<EOF
+{"revised_at": ${SENTINEL_NEWER}, "dispatch_seq": 1, "reason": "blocker", "plan_path": "specs/154_fixture_sentinel_continuation/plans/01_x.md", "summary": "withdrew the blocker"}
+EOF
+
+# Fixture 6 (documented multi-blocker non-goal): two blockers[] entries, one fresh blocker
+# sentinel -> still needs_human (effective count = max(2-1,0) = 1 > 0).
+cat > "$WORKDIR/specs/155_fixture_sentinel_two_blockers/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null, "blockers": ["blocker one", "blocker two"]}
+EOF
+touch -d "@${HANDOFF_EPOCH}" "$WORKDIR/specs/155_fixture_sentinel_two_blockers/.orchestrator-handoff.json"
+cat > "$WORKDIR/specs/155_fixture_sentinel_two_blockers/.plan-revised.json" <<EOF
+{"revised_at": ${SENTINEL_NEWER}, "dispatch_seq": 1, "reason": "blocker", "plan_path": "specs/155_fixture_sentinel_two_blockers/plans/01_x.md", "summary": "withdrew one of two blockers"}
+EOF
+
+check_fixture_full() {
+  # check_fixture_full <engine> <task> <expected_handoff_state> <expected_group> <expected_bc> <expected_sup> <label>
+  local engine="$1" task="$2" expected_state="$3" expected_group="$4" expected_bc="$5" expected_sup="$6" label="$7"
+  local out
+  out="$(bash "$TOOL" "$engine" "$task" 2>&1)"
+  local got_state got_group got_bc got_sup
+  got_state="$(echo "$out" | jq -r '.handoff_state' 2>/dev/null)"
+  got_group="$(echo "$out" | jq -r '.group' 2>/dev/null)"
+  got_bc="$(echo "$out" | jq -r '.blocker_count' 2>/dev/null)"
+  got_sup="$(echo "$out" | jq -r '.blocker_supersession' 2>/dev/null)"
+  if [ "$got_state" = "$expected_state" ] && [ "$got_group" = "$expected_group" ] && \
+     [ "$got_bc" = "$expected_bc" ] && [ "$got_sup" = "$expected_sup" ]; then
+    common_test_pass "$label (engine=$engine): handoff_state=$got_state group=$got_group blocker_count=$got_bc blocker_supersession=$got_sup"
+  else
+    common_test_fail "$label (engine=$engine): expected handoff_state=$expected_state group=$expected_group blocker_count=$expected_bc blocker_supersession=$expected_sup, got handoff_state=$got_state group=$got_group blocker_count=$got_bc blocker_supersession=$got_sup (raw: $out)"
+  fi
+}
+
+check_fixture_full "single" 150 "superseded" "implement" "1" "true" \
+  "Fixture 1 (RED mutation-check: fresh reason=blocker sentinel withdraws the one handoff blocker)"
+check_fixture_full "mt" 150 "superseded" "implement" "1" "true" \
+  "Fixture 1 (RED mutation-check) cross-engine agreement"
+
+check_fixture_full "single" 151 "blockers" "needs_human" "1" "false" \
+  "Fixture 2 (negative: reason=drift never supersedes)"
+check_fixture_full "mt" 151 "blockers" "needs_human" "1" "false" \
+  "Fixture 2 (negative: reason=drift) cross-engine agreement"
+
+check_fixture_full "single" 152 "blockers" "needs_human" "1" "false" \
+  "Fixture 3 (negative: a reason=blocker sentinel OLDER than the handoff never supersedes)"
+check_fixture_full "mt" 152 "blockers" "needs_human" "1" "false" \
+  "Fixture 3 (negative: stale sentinel) cross-engine agreement"
+
+check_fixture_full "single" 153 "blockers" "needs_human" "1" "false" \
+  "Fixture 4 (negative: no .plan-revised.json at all)"
+check_fixture_full "mt" 153 "blockers" "needs_human" "1" "false" \
+  "Fixture 4 (negative: no sentinel) cross-engine agreement"
+
+check_fixture_full "single" 154 "continuation" "implement" "1" "true" \
+  "Fixture 5 (precedence: a continuation pointer outranks a fresh blocker sentinel too)"
+check_fixture_full "mt" 154 "continuation" "implement" "1" "true" \
+  "Fixture 5 (precedence) cross-engine agreement"
+
+check_fixture_full "single" 155 "blockers" "needs_human" "2" "true" \
+  "Fixture 6 (documented multi-blocker non-goal: one fresh sentinel does not clear a two-blocker handoff)"
+check_fixture_full "mt" 155 "blockers" "needs_human" "2" "true" \
+  "Fixture 6 (multi-blocker non-goal) cross-engine agreement"
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
