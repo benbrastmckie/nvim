@@ -88,6 +88,23 @@ verdict**, so gate 31 has **no plan-time baseline** — stated as the unmeasured
 rather than assumed green. Phase 6's first task measures it under a larger bound before any
 comparison, and until that measurement exists no gate 31 failure may be dismissed as pre-existing.
 
+**Phase 6 gate 31 measurement (post-redeploy, git extension loaded)**: run detached with no fixed
+upper bound (completed in ~560 s, longer than the plan-time attempt's 540 s bound). Verdict:
+**PASS — 1 check, 0 failures**, with a `WARN-FINDING` noting the slow-bucket's own `run-all.sh`
+result (`8 passed, 1 failed (1 expected, 0 NEW), 0 skipped, 9 total`) — the one failure is
+declared-expected, not a new regression from this task's edits.
+
+**Phase 5/6 note on this table's three baseline findings**: the second `deploy-headless.sh` run
+in Phase 5 (after fixing two genuine regressions this task caused — a residual
+`lint-option-rendering.sh` hardcoded path and an eager-load context-budget overage, both
+recorded in Phase 5's own issue log) reported `verify-deploy.sh` **PASS — 42 check(s), 0
+failure(s)**: gate3/gate5 cleared as expected, and gate10's `TODO.md is OUT OF SYNC` baseline
+finding also cleared (not attributed to this task's own edits). Phase 6's own
+`--skip-slow --findings` re-run confirmed the same clean result, with one isolated exception:
+gate6 (`lint-agent-contracts.sh`) hit its 30 s timeout once under a `[CONTENTION]` flag
+(concurrent batch load), re-ran clean immediately after (`PASS — 1 check(s), 0 failure(s)`) —
+an infra flake under host contention, not a content regression.
+
 Because this aggregate gate is not green at the starting commit, every criterion in this plan that
 names `verify-deploy.sh` is phrased **per-check**, never as a bare "exits 0" — see
 `plan-format.md`'s "Baseline-relative criteria for a gate that is not green at the starting
@@ -585,28 +602,28 @@ the deployed tree's own consistency, which only the deploy's own verify pass obs
 
 ---
 
-### Phase 6: Acceptance in the Loaded State [NOT STARTED]
+### Phase 6: Acceptance in the Loaded State [COMPLETED]
 
 **Goal**: Establish that the extraction is correct with the `git` extension loaded: the deploy
 verifies per-check against the recorded baseline, the moved suites pass from their deployed home,
 the push-grant battery passes, and all three commands resolve.
 
 **Tasks**:
-- [ ] Measure gate 31's slow cost-class bucket, which has no plan-time baseline (the plan-time
+- [x] Measure gate 31's slow cost-class bucket, which has no plan-time baseline (the plan-time
       attempt timed out at 540 s with no verdict): run
       `bash .claude/scripts/verify-deploy.sh --only-gate 31 --findings` DETACHED under
       `context/patterns/bounded-build-waiter.md`'s bounded `kill -0` wait with a bound above
       540 s, and record its verdict alongside the plan's Recorded Baseline table. Until that
       verdict exists, no gate 31 failure may be dismissed as pre-existing.
-- [ ] Run `bash .claude/scripts/verify-deploy.sh --findings` and read the result PER CHECK against
+- [x] Run `bash .claude/scripts/verify-deploy.sh --findings` and read the result PER CHECK against
       the Recorded Baseline table above, not by exit code alone.
-- [ ] Run the three moved suites from `.claude/scripts/tests/` and confirm each exits 0.
-- [ ] Run the push-grant battery — `test-guard-git-push.sh` and `test-please-grant.sh` — and
+- [x] Run the three moved suites from `.claude/scripts/tests/` and confirm each exits 0.
+- [x] Run the push-grant battery — `test-guard-git-push.sh` and `test-please-grant.sh` — and
       confirm both exit 0, with `test-guard-git-push.sh` still reaching its grant-consume and
       tamper-guard cases through the core-staying `git-push-granted.sh`.
-- [ ] Confirm `/please`, `/tag` and `/slice` each resolve to a deployed command definition, and
+- [x] Confirm `/please`, `/tag` and `/slice` each resolve to a deployed command definition, and
       that `skill-tag` resolves to a deployed skill.
-- [ ] Run `bash .claude/scripts/check-extension-docs.sh --quiet` and confirm no `[git]` finding —
+- [x] Run `bash .claude/scripts/check-extension-docs.sh --quiet` and confirm no `[git]` finding —
       specifically no undeclared-file finding (Rules A/H/Q), no index `line_count` or schema
       finding (Rules R/T), and no `EXTENSION.md` length finding (Rule U).
 
