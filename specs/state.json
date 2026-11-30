@@ -4978,7 +4978,7 @@
     {
       "project_number": 510,
       "project_name": "predispatch_review_test_temp_lib_incomplete",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "description": "test-orchestrate-predispatch-review.sh scenario 10 (the --repair write path) fails 2 of 34 assertions. The suite builds a throwaway temp .claude/scripts/lib/ holding only common.sh, task-lookup-lib.sh and file-scope-overlap.sh, but state-write.sh also sources lib/project-number-inuse.sh, which the fixture omits. Make the fixture's lib/ set complete, preferably by deriving it from what state-write.sh actually sources so it cannot drift again, and confirm scenario 10 goes green. Prior art: the closed record fix_test_fixtures_missing_task_lookup_lib fixed this same defect class in the same fixture for a different missing lib, so a derive-rather-than-enumerate fix is what stops a third recurrence. Evidence: specs/401_cross_repo_source_store_gate_blindness/issues.jsonl entry iss_1793953314830_G6QG5A, recorded while verifying the parent record's own covering suite; the failure is pre-existing and was not introduced by the parent's edits.",
       "effort": "small",
@@ -4989,8 +4989,14 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh"
       ],
       "created": "2026-11-06T11:32:36Z",
-      "last_updated": "2026-11-30T13:30:58Z",
-      "artifacts": [],
+      "last_updated": "2026-11-30T13:43:16Z",
+      "artifacts": [
+        {
+          "path": "specs/510_predispatch_review_test_temp_lib_incomplete/reports/01_fixture-lib-derive-mechanism.md",
+          "type": "report",
+          "summary": "Confirms the dispatch's cited defect (test-orchestrate-predispatch-review.sh scenario 10 failing on missing lib/project-number-inuse.sh) is already fixed by archived task 569 (48/0 passing live); scopes and validates a derive-based fixture lib-list guard (unanchored regex over the SUT and its three collaborator scripts) as the remaining actionable work, sized to this one suite rather than task 569's deferred repo-wide lint tool."
+        }
+      ],
       "audit_verdict": {
         "proposal": {
           "id": "predispatch_review_test_temp_lib_incomplete",
@@ -5218,7 +5224,8 @@
         "degradations_count": 41
       },
       "title": "Fix a missing lib dependency in the predispatch-review test fixture",
-      "session_id": "sess_1796045385_4bb99d_510"
+      "session_id": "sess_1796045385_4bb99d",
+      "next_artifact_number": 2
     },
     {
       "project_number": 511,
