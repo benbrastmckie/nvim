@@ -27,6 +27,23 @@
 -- make `Global Update` (run FROM this same repo) recurse into itself -- resyncing the repo it is
 -- already running in a second time, redundantly, as part of its own cross-repo loop. Any other
 -- repo, including ones nested under the host repo's own working tree, is registered normally.
+--
+-- ONE-OFF CLEANUP (decided and documented here, run once by an operator against live runtime
+-- state): the registry accumulated ~26K stale test-fixture rows before the TEST-FIXTURE
+-- REFUSAL predicate (below) existed, because `M.prune_unreachable()` previously had no
+-- enumeration-path trigger. `prune_unreachable()` keys purely on `isdirectory()`, never on
+-- `M.is_test_fixture` -- which is exactly why it clears every historical fixture row (none of
+-- those directories ever existed) without the predicate needing to run retroactively. The
+-- one-shot invocation, run from this host repo against the operator's live
+-- `stdpath("data")`-rooted file (never a committed artifact):
+--   nvim --headless -c 'lua print(#require("neotex.plugins.ai.shared.extensions.repo_registry").prune_unreachable())' -c 'qa!'
+-- Run 2026-11-30: printed 26339 (pre-run: 26353 total rows, 26338 `/tmp`-anchored, 15
+-- real-repo rows of which 1 -- a genuinely-deleted real repo -- was also non-existent; 26338 +
+-- 1 = 26339, matching the printed count exactly). Post-run: 14 rows remain, zero `/tmp`-
+-- anchored, every remaining row's directory exists; the genuinely-deleted real-repo row was
+-- also removed, confirming the prune reaches dead real repos and not only fixtures. This
+-- invocation is run by an operator once, never scripted into an automatic startup path, and
+-- never touches a version-controlled file.
 
 local M = {}
 

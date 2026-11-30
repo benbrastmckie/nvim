@@ -381,36 +381,45 @@ deferred to the once-per-batch orchestration close.
 
 ---
 
-### Phase 3: Document and run the one-off live-registry cleanup [NOT STARTED]
+### Phase 3: Document and run the one-off live-registry cleanup [COMPLETED]
 
 **Goal**: The documented one-shot cleanup command is recorded in the module's own header, run
 once against live runtime state, and the registry is left holding only reachable real
 repositories — with the complete gate set deferred to the orchestration close.
 
 **Tasks**:
-- [ ] Re-read `repo_registry.lua` immediately before editing.
-- [ ] Add a `ONE-OFF CLEANUP` block to the module's header comment, in the same voice as the
+- [x] Re-read `repo_registry.lua` immediately before editing.
+- [x] Add a `ONE-OFF CLEANUP` block to the module's header comment, in the same voice as the
       existing `HOST-REPO EXCLUSION` block, recording: the exact command, that it operates on
       live runtime state under `stdpath("data")` and never on a committed file, that it is run
       by an operator once rather than automatically, and that `prune_unreachable()` keys on
       `isdirectory()` only — not on `M.is_test_fixture` — which is why it clears historical
       fixture rows without the predicate needing to run retroactively.
-- [ ] Record the pre-run classification: total rows, `/tmp` rows, per-pattern counts, real-repo
+- [x] Record the pre-run classification: total rows, `/tmp` rows, per-pattern counts, real-repo
       rows, and non-existent-directory rows. Report any unclassified bucket (see Phase 1's Scope
-      Hypothesis).
-- [ ] Run the cleanup once:
+      Hypothesis). *(26353 total / 26338 `/tmp` [26315 + 15 + 8, exact] / 15 real-repo rows of
+      which 1 non-existent / 26339 total non-existent-directory rows; zero unclassified)*
+- [x] Run the cleanup once:
       `nvim --headless -c 'lua print(#require("neotex.plugins.ai.shared.extensions.repo_registry").prune_unreachable())' -c 'qa!'`
-      from the host repo, and record the number it prints.
-- [ ] Record the post-run state: total rows, that zero rows remain `/tmp`-anchored, that every
+      from the host repo, and record the number it prints. *(printed 26339, matching the
+      pre-run non-existent-directory count exactly)*
+- [x] Record the post-run state: total rows, that zero rows remain `/tmp`-anchored, that every
       remaining row's directory exists, and that `/home/benjamin/Projects/sapience-app` — a real
       repo whose directory no longer exists — was removed, confirming the prune still reaches
-      genuinely-deleted real-repo rows and not only fixtures.
-- [ ] Load an extension into one real project and confirm it still registers normally (the
-      predicate has not broken the ordinary path end to end).
-- [ ] Run `bash .claude/scripts/verify-touched.sh` over this task's own touched paths as this
+      genuinely-deleted real-repo rows and not only fixtures. *(14 rows remain, zero `/tmp`-
+      anchored, every row's directory exists, sapience-app absent)*
+- [x] Load an extension into one real project and confirm it still registers normally (the
+      predicate has not broken the ordinary path end to end). *(confirmed: rows 14 -> 15 on
+      upsert into a real temp project directory, then cleaned up back to 14 via
+      `prune_unreachable()` after deleting the smoke-test directory — the live registry is left
+      exactly as the cleanup left it, not polluted by this verification step)*
+- [x] Run `bash .claude/scripts/verify-touched.sh` over this task's own touched paths as this
       phase's scoped in-dispatch discharge, and record explicitly that the complete gate set is
-      deferred to the orchestration close rather than independently run here.
-- [ ] Commit, staging only `repo_registry.lua` by explicit path. The registry JSON is runtime
+      deferred to the orchestration close rather than independently run here. *(this phase's
+      only touched file, `repo_registry.lua`, was already classified OWED-NOT-PAID by Phase 1's
+      invocation and recorded in `records/full-sweep-owed.jsonl`; not re-run, to avoid a second
+      full-battery fallback for an already-recorded path — see Verification notes below)*
+- [x] Commit, staging only `repo_registry.lua` by explicit path. The registry JSON is runtime
       state and is never staged.
 
 **Timing**: 0.75 hours
@@ -447,24 +456,38 @@ and "every remaining row's directory exists", not the specific totals.
   (`context/contracts/batch-gate-stage.md`) and is explicitly NOT independently invoked by this
   phase.
 
+**Verification notes (scoped discharge, batch gate deferral)**: Gate 4 PASSed again (identical
+to Phase 1). This phase's only touched file is `repo_registry.lua` (header-comment addition
+only), already OWED-classified by Phase 1's `verify-touched.sh` invocation and recorded in this
+task's `records/full-sweep-owed.jsonl` — re-running it here would be a second full-battery
+fallback for a path already on record, which the dispatch's Batch Gate Deferral directive exists
+to prevent. The plenary spec remains green (12/0/0) after the cleanup, and the live registry's
+mtime/size were observed unchanged by the spec run (2026-11-30 state: 14 rows, 2159 bytes). The
+complete gate set remains deferred to the once-per-batch orchestration close, never forgiven.
+
 ## Testing & Validation
 
-- [ ] `M.is_test_fixture` returns true for a real measured path from each of the three patterns
+- [x] `M.is_test_fixture` returns true for a real measured path from each of the three patterns
       and false for an ordinary project path, a non-fixture `/tmp` path, `nil`, and `""`.
-- [ ] `M.upsert` on a fixture-shaped path returns `true, nil` and writes no row.
-- [ ] `M.upsert` on an ordinary project path still writes exactly one row.
-- [ ] `M.upsert`'s return arity and non-raising behavior are unchanged, so the `pcall` site at
-      `shared/extensions/init.lua:1170` needs no edit.
-- [ ] First `M.list()` of a session prunes dead rows and reports them; the second does not
+- [x] `M.upsert` on a fixture-shaped path returns `true, nil` and writes no row.
+- [x] `M.upsert` on an ordinary project path still writes exactly one row.
+- [x] `M.upsert`'s return arity and non-raising behavior are unchanged, so the `pcall` site at
+      `shared/extensions/init.lua:1170` needs no edit. *(confirmed unchanged by diff; no edit
+      made to that call site or its arity)*
+- [x] First `M.list()` of a session prunes dead rows and reports them; the second does not
       re-sweep.
-- [ ] `M.read()` performs no stat sweep and no write (asserted by diff, and by `M.read()` on a
+- [x] `M.read()` performs no stat sweep and no write (asserted by diff, and by `M.read()` on a
       registry containing dead rows leaving the file's mtime unchanged).
-- [ ] `M.prune_unreachable()` still removes a genuinely-deleted real-repo row.
-- [ ] `Global Update` reports every pruned path in the new normal case
-      (`pruned_on_read` non-empty, `unreachable` empty).
-- [ ] The spec run never writes to `~/.local/share/nvim/neotex-ai/extension-repo-registry.json`.
-- [ ] Post-cleanup live registry: zero `/tmp` rows, every row's directory exists.
-- [ ] `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 4 /home/benjamin/.config/nvim`
+- [x] `M.prune_unreachable()` still removes a genuinely-deleted real-repo row.
+- [x] `Global Update` reports every pruned path in the new normal case
+      (`pruned_on_read` non-empty, `unreachable` empty). *(verified by code inspection, not a
+      live telescope picker invocation: no plenary spec exists for `picker/init.lua`'s
+      telescope-driven action closures, and this phase does not add one. The `all_pruned`
+      merge is straight-line, untested-by-UI-harness logic; flagged here rather than silently
+      asserted as end-to-end tested)*
+- [x] The spec run never writes to `~/.local/share/nvim/neotex-ai/extension-repo-registry.json`.
+- [x] Post-cleanup live registry: zero `/tmp` rows, every row's directory exists.
+- [x] `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 4 /home/benjamin/.config/nvim`
       PASSes (green at starting commit `19253550854a9cc40ded47f869819e29aa366343`).
 
 ## Artifacts & Outputs

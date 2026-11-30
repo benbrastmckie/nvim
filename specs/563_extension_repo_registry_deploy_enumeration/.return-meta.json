@@ -1,17 +1,65 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-11-30T21:38:48Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "phase_2_completed",
-    "details": "Phase 2 (relocate prune trigger to M.list()) completed: session-gated prune added, M.list() returns rows+pruned, picker/init.lua updated to report pruned_on_read, spec extended to 12/0/0, M.read()/M.prune_unreachable() bodies confirmed unchanged by diff.",
-    "phases_completed": 2,
-    "phases_total": 3
+  "status": "implemented",
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/563_extension_repo_registry_deploy_enumeration/summaries/01_registry-fixture-refusal-cleanup-summary.md",
+      "summary": "Execution summary: write-time fixture refusal in M.upsert(), session-gated prune trigger relocated to M.list(), and the one-off live-registry cleanup, all 3 phases completed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a write-time test-fixture refusal predicate to repo_registry.lua's M.upsert(), relocated the prune trigger to a session-gated M.list() call (with Global Update's reporting preserved), and ran the documented one-off operator cleanup that reduced the live registry from 26,353 rows to 14 reachable real repositories. All three plan phases completed with a 12-case plenary spec green and zero regressions to M.read()/M.prune_unreachable()."
   },
+  "modified_files": [
+    "lua/neotex/plugins/ai/shared/extensions/repo_registry.lua",
+    "lua/neotex/plugins/ai/shared/extensions/repo_registry_spec.lua",
+    "lua/neotex/plugins/ai/claude/commands/picker/init.lua"
+  ],
   "metadata": {
     "session_id": "sess_1796070545_69311b",
     "agent_type": "neovim-implementation-agent",
+    "duration_seconds": 1200,
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"]
-  }
+    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
+  },
+  "sapience_notes": [
+    {
+      "subject": "neotex nvim config: extension-repo-registry.json fixture pollution",
+      "value": "A cross-repo registry that registers every project directory an extension loader touches will accumulate test-fixture rows indefinitely unless a write-time refusal exists: this registry grew from 313 rows (2 real) to 26,353 rows (15 real) in about three weeks purely from agent-scratchpad and mktemp-fixture test runs. The fix is a predicate keyed on the fixture generators' own path-segment markers (mktemp's tmp.XXXXXXXXXX template, an agent session's claude-<digits> segment, Neovim's own nvim.<user> temp dir) rather than a bare /tmp prefix test, because a prefix test both rejects a legitimate /tmp-sited project and misses a fixture rooted under a redirected TMPDIR.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Neovim vim.fn.tempname() is itself test-fixture-shaped",
+      "value": "vim.fn.tempname() returns a path like /tmp/nvim.<user>/XXXXXX/0 -- it is itself shaped like one of the three fixture-generator patterns (the nvim.<user> segment). A plenary spec that uses tempname() to isolate XDG_DATA_HOME and then nests 'ordinary, non-fixture' test project directories under that same tempname()-derived root will unintentionally trigger a fixture-refusal predicate keyed on path segments, silently producing 0 registered rows instead of the expected 1. The isolation root and the test project-directory root must be two separate temp bases when the module under test itself inspects path segments for fixture markers.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "decision: prune-trigger placement on hot vs. cold registry paths",
+      "value": "Chose to relocate a registry's dead-row prune sweep onto the cold enumeration path (M.list(), gated to run once per session via a module-local boolean) rather than the hot per-write path (M.read(), called on every extension load) or a persisted last-pruned timestamp file. Rationale: a stat sweep plus conditional write on every load is a real per-call cost at tens of thousands of rows, while the enumeration path already has exactly one caller and is the path any future enumeration consumer must use anyway, so pruning there means a consumer is never served stale rows without touching the hot path at all.",
+      "predicate": "decision and rationale is",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "verify-touched.sh OWED-NOT-PAID fallback cost on lua/** paths in this repo",
+      "value": "In this Neovim config repo, verify-touched.sh has no shell-suite mapping for lua/** paths, so passing an explicit lua/** touched-path argument triggers its OWED-NOT-PAID fallback, which runs the full cost-class-free battery (~100 shell suites) rather than a narrow suite subset. Re-running the same already-OWED-classified path a second time in the same dispatch is pure waste; the durable records/full-sweep-owed.jsonl entry from the first run already covers later phases that touch the identical file, and should be checked before re-invoking rather than re-paying the full-battery cost.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "concurrent-sibling test contamination via scratch-repo clone fixtures",
+      "value": "A shell test suite (here, test-deploy-orphans.sh) that clones the live working tree into a scratch-repo fixture to exercise deploy verification will pick up a concurrent sibling task's uncommitted, in-flight edits as part of that clone -- producing a suite failure attributable to the sibling's WIP, not to the dispatch under test. The correct diagnostic is git status --porcelain on the suspect gate's declared input files, cross-referenced against the dispatch's own Territory section's concurrent_siblings file_scope list, before concluding a regression in one's own disjoint files.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    }
+  ],
+  "next_steps": "Mark task 563 complete; no further action required for this registry defect. A future differently-named test-fixture generator would need a new pattern added to M.is_test_fixture, but the relocated prune trigger already self-heals whatever gap it leaves in the meantime."
 }
