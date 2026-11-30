@@ -1,15 +1,110 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/summaries/01_hung-dispatch-scope-release-summary.md",
+      "summary": "All 6 plan phases completed: hung-dispatch classification documented, failed-task scope release implemented and wired, convergence-guard attribution added, progress-aware in-batch tie-break implemented, contract documents reconciled, and the final deploy-headless.sh run landed clean (42/42)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented all three loop-control defects: documented the existing stranded_suspected classification for a lead-stopped hang; added a --failed-tasks flag releasing a failed task's file_scope claim plus convergence-guard attribution naming the blocking task and its waiters; and made the in-batch file_scope tie-break progress-aware (in-flight candidates win regardless of task number). +19 new test cases across two suites, all passing; contract docs reconciled; final deploy-headless.sh run landed verify-clean."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/commands/orchestrate.md",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
+    "agent-system/extensions/core/context/patterns/infra-failure-discrimination.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/rules/error-handling.md",
+    "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-admit.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "In orchestrate-batch-admit.sh / orchestrate-cycle-plan.sh, the jq program is embedded as one large bash single-quoted string. A possessive apostrophe (e.g. \"fold_order's\", \"candidate's own\") inside an inline jq-comment or jq-string INSIDE that region silently terminates the bash string early, producing a confusing downstream error (a jq syntax error at an unrelated line, or bash trying to parse jq code as shell). Grep the touched hunk for a bare \"'\" before saving any edit inside this region.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/summaries/01_hung-dispatch-scope-release-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["jq", "bash", "single-quote", "orchestrate-batch-admit", "orchestrate-cycle-plan"]
+    },
+    {
+      "content": "jq's index(f) evaluates its argument filter f against index()'s own LHS input (the array/string being searched), not the outer dot-context at the call site. \"[99] | index(.field)\" inside a map() closure fails with \"Cannot index array with string\" because .field is applied to [99], not to the map's current item. Fix: bind the field to a named variable first (\".field as $v\") and pass $v (a value, not a filter) to index().",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/summaries/01_hung-dispatch-scope-release-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["jq", "index", "gotcha", "filter-scoping"]
+    },
+    {
+      "content": "orchestrate-cycle-plan.sh's --dry-run mode never reads the pre-existing mt_state_file at all (mt_json starts from a fresh {} when dry_run=true), not merely never persists it. A test fixture that pre-seeds mt_state_file (failed_tasks, consecutive_no_dispatch_cycles, aux_pending, etc.) and expects --dry-run to see it will silently fail; use a real (non-dry-run) cycle, stubbing orchestrate-build-dispatch.sh/update-task-status.sh if dispatch would otherwise fire for real.",
+      "category": "PATTERN",
+      "source_artifact": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/summaries/01_hung-dispatch-scope-release-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["orchestrate-cycle-plan", "dry-run", "mt_state_file", "test-fixture"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-plan.sh mt_state_file .cycle_count field",
+      "value": "The mt_state_file's top-level .cycle_count scalar (distinct from the per-task .cycle_counts map and from the per-task .orchestrator-loop-guard file's own cycle_count) is never incremented anywhere in orchestrate-cycle-plan.sh across a session's multiple invocations -- it is initialized to 0 via //= 0 and stays 0 for the life of the session. Any defer_ledger entry's 'cycle' field, stamped from this variable, is therefore always 0 and cannot be used to distinguish one cycle's entries from another's.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh:727"
+    },
+    {
+      "subject": "orchestrate-batch-admit.sh is_in_flight predicate",
+      "value": "is_in_flight checks status in {researching, planning, implementing} only -- NOT 'planned', 'researched', or 'blocked'. A candidate with status 'planned' (completed planning, awaiting implementation) is NOT in flight by this predicate, which matters for any fixture or reasoning about the progress-aware fold order or the cross_batch idle-vs-blocking distinction.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh:822"
+    },
+    {
+      "subject": "orchestrate-batch-admit.sh cross_batch collision blocking threshold",
+      "value": "A cross_batch file_scope collision only becomes a real BLOCKING file_scope_collision/whole_tree_claim verdict when the colliding peer is_in_flight (researching/planning/implementing). Against a peer with no execution evidence (e.g. not_started, blocked), the same collision only produces an idle_overlap_advisory on an ADMITTED verdict -- never a defer. This is load-bearing for any test fixture exercising a cross_batch block.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh:1090"
+    },
+    {
+      "subject": "orchestrator-context-budget.json ceiling-move convention",
+      "value": "This repo's house convention for a deliberate, reviewed per-file eager-context ceiling or eager_load.baseline_bytes move is: measure the actual current byte count, round UP to the next 500 B (per-file ceiling_bytes) or next 100 B (eager_load.baseline_bytes), and append a dated derivation-ledger entry naming the causing decision by date + short descriptive name -- never a bare task number. Historical precedent strongly favors trimming content to stay under an existing ceiling over moving it; a ceiling move is the fallback once redistributable bloat is genuinely exhausted.",
+      "predicate": "finding is",
+      "ko_type": "pattern",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "deploy-headless.sh gate20 vs. ad hoc verify-touched.sh runs",
+      "value": "deploy-headless.sh's own post-deploy verify-deploy.sh run evaluates gate20 (orchestrator context budget) with ORCHESTRATOR_BUDGET_GATE_MODE effectively hard for per-file ceilings, producing a real FAIL -- whereas an ad hoc verify-touched.sh run during mid-task iteration uses the default warn mode for the same check, producing only a [WARN] line. A phase's own verify-touched.sh passing cleanly does NOT guarantee the final deploy-headless.sh run will also pass if that phase's edits grew an eager-loaded file (a rule, or a skill file) past its ceiling.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "orchestrate-batch-admit.sh / orchestrate-cycle-plan.sh jq-in-bash apostrophe hazard",
+      "value": "Both scripts embed their jq program as one large bash single-quoted string spanning hundreds of lines. A possessive apostrophe inside any comment or string written INSIDE that region terminates the bash string early, producing a confusing downstream error (often reported at an unrelated line number). Encountered and fixed three separate times across this task's five phases of edits to these two files.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796007250_af0432",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/context/config/orchestrator-context-budget.json"

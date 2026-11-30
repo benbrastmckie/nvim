@@ -1,17 +1,22 @@
 {
-  "status": "planned",
-  "summary": "Authored a 6-phase implementation plan covering all three loop-control defects in one pass, since they share orchestrate-batch-admit.sh / orchestrate-cycle-plan.sh / skill-orchestrate SKILL.md as a cluster. Defect 1 resolves to documentation only (the stranded_suspected mechanism already exists and already gates correctly); defect 2 takes both remedies (a new --failed-tasks flag releasing the scope claim, plus convergence-guard message attribution); defect 3 reorders the admission fold progress-aware while leaving the self-modification and absent-file_scope tie-breakers structurally untouched. Every description claim of a trigger-class shape was re-validated and recorded, including two that the research report had already corrected.",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "summary": "Implemented all 6 plan phases: documented the existing stranded_suspected classification for a lead-stopped hang; added a --failed-tasks flag and comparison-set exclusion releasing a failed task's file_scope claim, wired it from orchestrate-cycle-plan.sh, and added convergence-guard attribution naming the blocking task and its waiters; made the in-batch file_scope tie-break progress-aware (in-flight candidates win regardless of task number, with the self-modification and absent-file_scope tie-breakers pinned unchanged); and reconciled every contract document. +19 new test cases across the two touched suites, all passing. The final deploy-headless.sh run landed verify-clean (42/42) after a necessary, reviewed ceiling move in orchestrator-context-budget.json.",
+  "phase": "implement",
+  "phases_completed": 6,
   "phases_total": 6,
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/summaries/01_hung-dispatch-scope-release-summary.md",
+      "summary": "Full implementation summary covering all 6 phases, verification results, decisions, and plan deviations."
+    },
+    {
       "type": "plan",
       "path": "specs/741_hung_dispatch_classification_and_failed_task_scope_release/plans/01_hung-dispatch-scope-release.md",
-      "summary": "6-phase, 7-hour plan for hung-dispatch classification, failed-task scope release, and progress-aware in-batch tie-break."
+      "summary": "6-phase plan, all phases now [COMPLETED]."
     }
   ],
-  "next_action_hint": "Run /orchestrate 741 to execute the plan; Phases 1 and 2 are independent and form wave 1.",
-  "dispatch_seq": 4
+  "next_action_hint": "Task complete; postflight should transition status to [COMPLETED].",
+  "dispatch_seq": 6
 }
