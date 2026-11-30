@@ -1,16 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 18,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/746_conclusion_report_terse_default/summaries/01_conclusion-report-terse-default-summary.md",
+      "summary": "Rewrote /orchestrate's batch conclusion report from 13 mostly-unconditional sections to a four-section shape keeping only what landed (1-2 sentences), a conditional Needs Attention bullet list, and the Next Batch recommendation, with every R2 signal preserved and every R3 item moved off-screen but kept computed/carried."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented all 4 plan phases for the terse-default /orchestrate conclusion report: rewrote the batch-results template (13 sections -> 4), amended the conclusion-stage contract and its two descriptive surfaces, fixed two additional dangling references the plan's own research missed, trimmed a context-budget overshoot the work itself introduced, and redeployed clean (42/42 verify-deploy checks)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md",
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+    "agent-system/extensions/core/commands/orchestrate.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "After deleting a markdown section/heading, a dangling-reference sweep anchored on the literal '### Heading Name' prefix string can miss a reference written as plain prose citing the same heading's text without the markdown marker (e.g. inside a shell comment: \"styled on ... 's own 'Admitted (idle overlap advisory)' section\"). A thorough post-deletion sweep should also grep for the bare heading text across the whole source store, not only the prefixed heading form.",
+      "category": "PATTERN",
+      "source_artifact": "specs/746_conclusion_report_terse_default/summaries/01_conclusion-report-terse-default-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["dangling-reference", "heading-deletion", "grep-sweep", "markdown", "refactor-safety"]
+    },
+    {
+      "content": "deploy-headless.sh enforces a hard per-file context-budget ceiling (ORCHESTRATOR_BUDGET_GATE_MODE=hard) on files like commands/orchestrate.md. A small prose edit that looks shorter in substance can still add net bytes and trip an already-thin-headroom ceiling; check `wc -c` against the configured ceiling immediately after editing such a file, before running the full deploy, rather than discovering the overshoot only from the deploy's own battery.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/746_conclusion_report_terse_default/summaries/01_conclusion-report-terse-default-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["context-budget", "deploy-headless", "ceiling", "verify-deploy", "orchestrate.md"]
+    },
+    {
+      "content": "git-commit-phase.sh's Containment Self-Check silently drops a touched path outside the task's declared file_scope from the phase commit (warn + propose_file_scope deposit). The correct remedy is one immediate scoped follow-up commit via git-commit-scoped.sh directly on that one path -- never a second git-commit-phase.sh call for the same path, which re-runs the identical containment check against the same still-unwidened file_scope and drops it again.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/746_conclusion_report_terse_default/summaries/01_conclusion-report-terse-default-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["git-commit-phase", "containment-self-check", "file-scope", "scoped-commit", "out-of-scope"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "/orchestrate conclusion report default shape",
+      "value": "As of this change, the default on-screen /orchestrate conclusion report keeps exactly three elements: a 1-2 sentence why-account of what landed, a conditional '### Needs Attention' bullet list (failed/skipped tasks, deferrals, deploy-verify findings, System Defects, roadmap degrade, two channel-failure carve-outs), and a '### Next Batch' recommendation. Wins, channel outcomes, the unknown-class/implicit-open tallies, and the idle-overlap/defer ledgers are still computed and carried in --aggregate's output and specs/events.jsonl, just no longer rendered on screen.",
+      "predicate": "finding is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md"
+    },
+    {
+      "subject": "commands/orchestrate.md context-budget headroom",
+      "value": "commands/orchestrate.md sits at 21974 B against deploy-headless.sh's hard 22000 B ceiling -- only 26 B of headroom. A future edit to its ## Output section should check byte count early rather than discovering an overshoot from the deploy battery.",
+      "predicate": "finding is",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/commands/orchestrate.md"
+    },
+    {
+      "subject": "Heading-reference sweeps after deleting a markdown section",
+      "value": "A grep anchored on the literal '### Heading' prefix misses a dangling reference to the same heading's bare text written as plain prose elsewhere (found in scripts/orchestrate-predispatch-review.sh's own comment, outside the editing task's declared file_scope). A complete sweep needs both the prefixed and bare-text forms.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh Containment Self-Check remedy",
+      "value": "When git-commit-phase.sh drops an out-of-scope touched path and deposits it into .return-meta.json's proposed_file_scope, the remedy is exactly one scoped follow-up commit via git-commit-scoped.sh directly on that path -- re-invoking git-commit-phase.sh for the same path re-runs the same unwidened containment check and drops it again.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "/orchestrate roadmap-degrade on-screen reporting",
+      "value": "Before this change, the batch template's 'Roadmap: regenerated' line was an unconditional static statement that never actually reflected a degrade verdict (absent/classic/stage/unknown); the degrade arm's new on-screen verdict/remedy text had no prior rendering to repurpose and was composed fresh from conclusion-stage.md's Step 5 description.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/contracts/conclusion-stage.md"
+    },
+    {
+      "subject": "Shared-tree concurrency flakiness in test-backfill-file-scope.sh and test-verify-deploy-context-budget.sh",
+      "value": "Both suites showed exactly one transient NEW failure while a concurrently-dispatched sibling task was actively committing to the same shared working tree, and both passed clean on an immediate re-run -- consistent with a pre/post specs/ or whole-tree stability self-check tripping on an in-flight sibling commit rather than a real regression in either suite.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": ".claude/scripts/tests/test-backfill-file-scope.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796007250_af0432",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
   },
-  "dispatch_seq": 18,
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh"
   ]

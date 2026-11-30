@@ -1,17 +1,22 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 746,
-  "session_id": "sess_1796007250_af0432_746",
-  "dispatch_seq": 16,
-  "phases_completed": 0,
+  "session_id": "sess_1796007250_af0432",
+  "dispatch_seq": 18,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Planned the terse-default conclusion report in four phases: rewrite the batch-results template from 13 sections to four (leading Verdict/why-account block preserved, a new gated Needs Attention bullet list, a newly not-clean-gated Batch Gate Stage Result, and Conclusion renamed to Next Batch), amend conclusion-stage.md's derivation contract and Step 6, reconcile commands/orchestrate.md and the state-machine doc, then redeploy and verify. Each section's fate is decided by whether its signal can force exit_status partial rather than by its heading, which splits two Deferred sections instead of dropping all three; D1-D5 are each settled in writing with reasons. All four gate baselines were measured green at the starting commit bde97f23e, so every cross-scope criterion is phrased absolutely except deploy-headless.sh's verify, which uses the script's own pre/post baseline.",
+  "summary": "Implemented all four plan phases for the terse-default /orchestrate conclusion report: rewrote the batch-results template from 13 sections to four (leading Verdict/why-account block preserved, a new gated Needs Attention bullet list, a newly not-clean-gated Batch Gate Stage Result, Conclusion renamed to Next Batch), amended conclusion-stage.md's Step 6 and D2-D5 standing dispositions, reconciled commands/orchestrate.md and the state-machine doc, fixed two additional dangling references the plan's own research missed (one inside the leading block, one in an out-of-scope script comment), and redeployed clean (RESULT=landed_verify_clean, 42/42) after fixing a context-budget overshoot the work itself introduced in commands/orchestrate.md.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/746_conclusion_report_terse_default/summaries/01_conclusion-report-terse-default-summary.md",
+      "summary": "Full implementation summary: what changed in all five touched files, the D1-D6 dispositions, plan deviations, and verification results."
+    },
+    {
       "type": "plan",
       "path": "specs/746_conclusion_report_terse_default/plans/01_conclusion-report-terse-default.md",
-      "summary": "Four-phase plan, 4 hours, waves 1/{2,3}/4; file_scope harvests five source-store paths plus the __WHOLE_TREE__ sentinel for the redeploy phase."
+      "summary": "Four-phase plan, all phases marked [COMPLETED] with per-task completion notes."
     }
   ]
 }

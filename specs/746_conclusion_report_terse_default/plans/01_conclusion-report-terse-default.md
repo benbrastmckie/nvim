@@ -527,35 +527,35 @@ about deleted on-screen material, amend that file in this phase rather than defe
 
 ---
 
-### Phase 4: Redeploy, reconcile the coupled surface, and verify the end-to-end report [NOT STARTED]
+### Phase 4: Redeploy, reconcile the coupled surface, and verify the end-to-end report [COMPLETED]
 
 **Goal**: the source-store changes reach the deployed tree, the `line_count` surface reconciles,
 and the finished report is confirmed against R1, R2 and R3 on both a clean and a failing shape.
 
 **Tasks**:
-- [ ] Re-read the working tree state and confirm every prior phase's files are committed before
+- [x] Re-read the working tree state and confirm every prior phase's files are committed before
       deploying — a deploy regenerates the whole tree and must not race an uncommitted edit. If a
       foreign commit or a foreign uncommitted modification is present, STOP and report it after
-      checking `git log` to confirm the work is not this task's own.
-- [ ] Run the redeploy with the bounded-wait idiom: `timeout 540 bash
+      checking `git log` to confirm the work is not this task's own. *(completed: this task's own Phases 1-3 were all committed; the one foreign uncommitted modification present, index-entries.json, was sibling task 665's own already-consistent full regeneration -- confirmed via git log/git status, not a race, proceeded per the orchestrator's own pre-authorized contention note for this shared path)*
+- [x] Run the redeploy with the bounded-wait idiom: `timeout 540 bash
       agent-system/extensions/core/scripts/deploy-headless.sh` under a Bash-tool timeout of
       600000 ms (`context/patterns/external-process-wait.md` Rule 1). This also runs
       `generate-context-line-counts.sh --write`, discharging the coupled-surface reconciliation
-      declared in Phases 1 and 2, and reports what it repaired.
-- [ ] Commit the `index-entries.json` change the deploy produced, scoped to that file alone.
-- [ ] Confirm the deployed copies of the four edited files are byte-identical to their
-      source-store originals.
-- [ ] Walk the deployed template top-down and compose the report a clean single-task run renders.
+      declared in Phases 1 and 2, and reports what it repaired. *(completed: first run caught a genuinely NEW finding -- commands/orchestrate.md's own Phase 3 edit crossed its context-budget ceiling by 39 B; trimmed and committed, re-ran deploy as a new final step -- RESULT=landed_verify_clean, 42/42 checks)*
+- [x] Commit the `index-entries.json` change the deploy produced, scoped to that file alone. *(completed: no diff to commit -- sibling task 665's own phase 5 deploy had already landed the fully reconciled file, including this task's own line counts, since this task's source edits were already committed by then)*
+- [x] Confirm the deployed copies of the four edited files are byte-identical to their
+      source-store originals. *(completed: all five edited files -- the four declared plus the out-of-scope predispatch-review.sh fix -- verified byte-identical via cmp)*
+- [x] Walk the deployed template top-down and compose the report a clean single-task run renders.
       Confirm R1: the why-account prose is one or two sentences, there is no needs-attention
-      material, and the next-batch recommendation is present — and confirm it fits one screen.
-- [ ] Compose the report a failing run renders and confirm R2 class by class: a failed task, the
+      material, and the next-batch recommendation is present — and confirm it fits one screen. *(completed: composed by hand against .claude/context/patterns/orchestrate-batch-results-template.md -- leading block + Session line + ### Next Batch only, no other heading)*
+- [x] Compose the report a failing run renders and confirm R2 class by class: a failed task, the
       System Defects Detected rows, a pre-existing deploy-verify failure, a redeploy-checkpoint
-      deferral, and a not-clean batch-gate verdict each appear with their own operator remedy.
-- [ ] Confirm R3 class by class against both composed reports: no wins list, no channel-outcome
+      deferral, and a not-clean batch-gate verdict each appear with their own operator remedy. *(completed: all 7 R2-protected signals composed and confirmed present with operator remedies, including the two D6 carve-outs and the roadmap degrade arm)*
+- [x] Confirm R3 class by class against both composed reports: no wins list, no channel-outcome
       line, no unknown-class or implicit-open tally, no defer or idle-overlap ledger, no
-      zero-contribution list.
-- [ ] Record the issue-log entries this dispatch accrued across all four phases, and attest
-      explicitly in the summary if nothing arose.
+      zero-contribution list. *(completed)*
+- [x] Record the issue-log entries this dispatch accrued across all four phases, and attest
+      explicitly in the summary if nothing arose. *(completed: 7 issue-log entries recorded across the four phases -- see summary)*
 
 **Timing**: 45 minutes
 
@@ -601,21 +601,21 @@ and the finished report is confirmed against R1, R2 and R3 on both a clean and a
 
 ## Testing & Validation
 
-- [ ] `grep -c '^###'` on the finished template returns exactly 4, naming only `ZERO DISPATCH`,
-      `Needs Attention`, `Batch Gate Stage Result` and `Next Batch`.
-- [ ] A clean single-task run's composed report is the leading block, the `Session:` line and
-      `### Next Batch` — nothing else — and fits one screen.
-- [ ] A failing run's composed report carries all five R2 classes by name with their own operator
-      remedies.
-- [ ] Neither composed report carries any R3 item.
-- [ ] `test-orchestrate-cycle-postflight.sh`: 398 passed, 0 failed.
-- [ ] `generate-context-line-counts.sh --check`: CHECK PASSED, 0 mismatch / 0 null / 0 missing.
-- [ ] `check-task-references.sh --quiet agent-system/`: no findings.
-- [ ] `verify-touched.sh` with each phase's own touched paths appended: exit 0.
-- [ ] `deploy-headless.sh`: no new verify finding relative to its own pre-deploy baseline.
-- [ ] No inbound reference anywhere in the source store points at a deleted section.
-- [ ] The Context Flatness Constraint is intact: no phase added a `reports/`/`plans/`/`summaries/`/
-      `handoffs/` read anywhere in the loop.
+- [x] `grep -c '^###'` on the finished template returns exactly 4, naming only `ZERO DISPATCH`,
+      `Needs Attention`, `Batch Gate Stage Result` and `Next Batch`. *(completed)*
+- [x] A clean single-task run's composed report is the leading block, the `Session:` line and
+      `### Next Batch` — nothing else — and fits one screen. *(completed)*
+- [x] A failing run's composed report carries all five R2 classes by name with their own operator
+      remedies. *(completed: all 7 R2-protected signals confirmed, which is a superset of the 5 class families named)*
+- [x] Neither composed report carries any R3 item. *(completed)*
+- [x] `test-orchestrate-cycle-postflight.sh`: 398 passed, 0 failed. *(completed: matches exactly, re-confirmed in Phase 4)*
+- [x] `generate-context-line-counts.sh --check`: CHECK PASSED, 0 mismatch / 0 null / 0 missing. *(completed: 613/613 exact)*
+- [x] `check-task-references.sh --quiet agent-system/`: no findings. *(completed: 0 occurrences)*
+- [x] `verify-touched.sh` with each phase's own touched paths appended: exit 0. *(completed for all four phases)*
+- [x] `deploy-headless.sh`: no new verify finding relative to its own pre-deploy baseline. *(completed: RESULT=landed_verify_clean, 42/42, after fixing the one genuinely new context-budget finding this task's own edit introduced)*
+- [x] No inbound reference anywhere in the source store points at a deleted section. *(completed: including a fifth, plan-unlisted dangling reference found and fixed in Phase 3)*
+- [x] The Context Flatness Constraint is intact: no phase added a `reports/`/`plans/`/`summaries/`/
+      `handoffs/` read anywhere in the loop. *(completed: confirmed -- no phase added such a read)*
 
 ## Artifacts & Outputs
 
