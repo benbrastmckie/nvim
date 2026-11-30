@@ -147,17 +147,18 @@ executable surface, covered by `bash .claude/scripts/validate-artifact.sh specs/
 
 ---
 
-### Phase 2: Point the fixture suite's `require_file` block at its covering lint, and close [NOT STARTED]
+### Phase 2: Point the fixture suite's `require_file` block at its covering lint, and close [COMPLETED]
 
 **Goal**: A future reader of the suite's five hand-maintained `require_file` lines learns that a
 corpus-wide derive-based lint already guards that list, and the record closes with its verification
 evidence captured.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh`
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh`
       lines 36-78 immediately before editing (concurrent-sibling discipline), confirming the
       `require_file` block and `setup_sandbox()` still carry the five libs this plan measured.
-- [ ] Insert one short comment block immediately after the final `require_file` line of that block
+      *(completed: unchanged)*
+- [x] Insert one short comment block immediately after the final `require_file` line of that block
       (currently the `lib/phase-heading-patterns.sh` entry, line 56) stating that this
       hand-maintained list is guarded against omission drift by
       `scripts/lint/lint-fixture-dependency-declaration.sh` (gate 30 of `verify-deploy.sh`), which
@@ -165,14 +166,15 @@ evidence captured.
       floor check (a derived name must be present) and not a completeness proof; and that this
       list has drifted stale twice before, citing the two archived records by NAME
       (`206_fix_test_fixtures_missing_task_lookup_lib`, `569_repair_stale_fixture_lib_dependency_lists`)
-      and the record that built the lint (`604_fixture_dependency_declaration_drift_lint`).
-- [ ] MUST NOT write "task 206", "task 569", "task 604", or any `task N` form in this comment —
+      and the record that built the lint (`604_fixture_dependency_declaration_drift_lint`). *(completed)*
+- [x] MUST NOT write "task 206", "task 569", "task 604", or any `task N` form in this comment —
       the file is outside `specs/**`, where `rules/no-task-references-in-deliverables.md` applies;
       the suite's own header already states this constraint. Cite the archived record names only.
-- [ ] Add nothing executable: no new function, no new `require_file`, no derivation code. The
-      change must be comment-only.
-- [ ] Stage and commit only this one file plus Phase 1's report, by explicit file list — never a
-      directory or glob pathspec.
+      *(completed: verified via check-task-references.sh, 0 occurrences)*
+- [x] Add nothing executable: no new function, no new `require_file`, no derivation code. The
+      change must be comment-only. *(completed: diff is comment lines only)*
+- [x] Stage and commit only this one file plus Phase 1's report, by explicit file list — never a
+      directory or glob pathspec. *(completed)*
 
 **Timing**: 0.5 hours
 

@@ -53,6 +53,14 @@ require_file "$CORE_DIR/lib/project-number-inuse.sh"
 # lib/phase-heading-patterns.sh: NEW as of Class K -- the SUT now sources this library
 # unconditionally, so the sandbox must carry a real copy, not a stub.
 require_file "$CORE_DIR/lib/phase-heading-patterns.sh"
+# Drift guard for the five require_file lines above: this hand-maintained list has gone stale
+# twice before (archived records fix_test_fixtures_missing_task_lookup_lib, then
+# repair_stale_fixture_lib_dependency_lists). scripts/lint/lint-fixture-dependency-declaration.sh
+# (gate 30 of verify-deploy.sh, built by archived record
+# fixture_dependency_declaration_drift_lint) derives this suite's mandatory lib/ set from the
+# scripts it copies and fails the gate on any omission -- a floor check (a derived name must be
+# present), not a completeness proof. Do not hand-add a redundant suite-local derive-and-assert
+# guard here; the lint already covers this suite.
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "ERROR: jq is required and is not on PATH" >&2
