@@ -320,16 +320,16 @@ is the pre-declared expected-red intermediate state the batch carve-out exists f
 
 ---
 
-### Phase 2: Renderer, format contract and renderer regression cases [NOT STARTED]
+### Phase 2: Renderer, format contract and renderer regression cases [COMPLETED]
 
 **Goal**: The generated roadmap renders a `## Previous work` section from
 `roadmap_previous_batch` at R2's position, renders nothing when the record is absent or empty,
 and stays byte-identical across two regenerates.
 
 **Tasks**:
-- [ ] In `scripts/roadmap-integration.sh`, bind `(.roadmap_previous_batch // {}) as $pw` in
-      `MS_RENDER_JQ`'s binding prologue (beside the existing `$c`/`$pg`/`$goals` bindings).
-- [ ] Emit the section in `MS_RENDER_JQ`'s final emission block, positioned immediately after
+- [x] In `scripts/roadmap-integration.sh`, bind `(.roadmap_previous_batch // {}) as $pw` in
+      `MS_RENDER_JQ`'s binding prologue (beside the existing `$c`/`$pg`/`$goals` bindings). *(completed)*
+- [x] Emit the section in `MS_RENDER_JQ`'s final emission block, positioned immediately after
       the milestone summary table's closing `L("")` and before the `### Dispatch order` block,
       guarded by `if (($pw.tasks // []) | length) > 0 then ... else empty end`: a
       `## Previous work` heading; two or three bounded prose lines stating that this is the last
@@ -338,12 +338,12 @@ and stays byte-identical across two regenerates.
       `Recorded {recorded_at} -- session {session_id}` line (both values `clean`ed); then a
       fenced block wrapping `"BS"`, one
       `"X\u001f" + (.number|tostring) + "\u001f" + (.outcome|clean) + "\u001f" + (.title|clean)`
-      per `$pw.tasks[]`, and `"BE"`.
-- [ ] Make NO change to `token_rank` or `format_task_row`. Confirm by inspection that every
+      per `$pw.tasks[]`, and `"BE"`. *(completed: deviation -- rephrased the prose to avoid an apostrophe, which would have terminated the enclosing single-quoted bash string; see progress file)*
+- [x] Make NO change to `token_rank` or `format_task_row`. Confirm by inspection that every
       Ruling-Q2 token lands in `token_rank`'s existing `*) echo 7` default, so `sort -k1,1n
-      -k2,2n` orders the block by ascending task number.
-- [ ] Use only positive jq match forms; no `!=` operator anywhere in the new filter.
-- [ ] Update `context/formats/roadmap-format.md`: extend the Part 1 Intro fenced example with
+      -k2,2n` orders the block by ascending task number. *(completed)*
+- [x] Use only positive jq match forms; no `!=` operator anywhere in the new filter. *(completed)*
+- [x] Update `context/formats/roadmap-format.md`: extend the Part 1 Intro fenced example with
       the new section at its rendered position; add a `**Previous work**` bullet to the Part 1
       bullet list covering the one-record displacement rule, the absent/empty no-section rule,
       the outcome vocabulary and its precedence (Ruling Q2), the ascending-task-number render
@@ -352,8 +352,8 @@ and stays byte-identical across two regenerates.
       render time, and the documented `### Dispatch order` nesting consequence (Ruling R2a);
       state that this is still "exactly three parts" (the section is part of Part 1, not a fourth
       part), mirroring how the `Dispatch order` bullet already handles the same point; and add the
-      `roadmap_previous_batch.*` rows to the **State Fields and Bounds** table.
-- [ ] Add regression cases to `scripts/tests/test-roadmap-generation.sh` (it already resolves
+      `roadmap_previous_batch.*` rows to the **State Fields and Bounds** table. *(completed)*
+- [x] Add regression cases to `scripts/tests/test-roadmap-generation.sh` (it already resolves
       `roadmap-integration.sh` source-store-first, so these are meaningful pre-deploy), in a new
       case group: (a) a record with one task renders the heading, the `Recorded ... session ...`
       line and one correctly formatted row, positioned between the milestone table and the first
@@ -363,12 +363,12 @@ and stays byte-identical across two regenerates.
       rest of the file is byte-identical to the same store rendered before the record existed;
       (d) a record present but with `tasks: []` likewise renders no section; (e) two consecutive
       `--print` runs over the same store are byte-identical; (f) the destructive-overwrite
-      refusal still fires on a hand-authored file with a record present.
-- [ ] Keep the suite's existing fixture convention (fixture entities named "item N", never
+      refusal still fires on a hand-authored file with a record present. *(completed: 91 passed / 0 failed, up from 85 baseline)*
+- [x] Keep the suite's existing fixture convention (fixture entities named "item N", never
       "task N") in every new case, and add no task-number reference to any prose under
-      `agent-system/**`.
-- [ ] Declare the `index-entries.json` `line_count` movement for `formats/roadmap-format.md`
-      (currently 386, exactly in sync); reconciled in Phase 5.
+      `agent-system/**`. *(completed)*
+- [x] Declare the `index-entries.json` `line_count` movement for `formats/roadmap-format.md`
+      (currently 386, exactly in sync); reconciled in Phase 5. *(completed: now 433 lines post-edit; reconciliation deferred to Phase 5 deploy as declared)*
 
 **Timing**: 1.5 hours
 

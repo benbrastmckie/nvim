@@ -1115,6 +1115,128 @@ EOF
   fi
 }
 
+# ─── Case group: "## Previous work" -- the displaced record of the last dispatching
+#     /orchestrate invocation's batch, rendered from the roadmap_previous_batch state key
+#     immediately after the milestone summary table and before the first "## " milestone
+#     heading --────────────────────────────────────────────────────────────────────────────
+
+# --- Case: a record with one task renders the heading, the Recorded/session line and one
+#     correctly formatted row, positioned between the milestone summary table and the first
+#     milestone heading --- (a)
+{
+  scratch_pw_a="$(build_scratch)"
+  write_state_fixture_milestones "$scratch_pw_a"
+  jq '.roadmap_previous_batch = {
+        "session_id": "sess_1700000000_abcdef",
+        "recorded_at": "2026-11-29T12:00:00Z",
+        "tasks": [{"number": 42, "title": "Fixture previous-work item", "outcome": "completed"}]
+      }' "$scratch_pw_a/specs/state.json" >"$scratch_pw_a/specs/state.json.new" \
+    && mv "$scratch_pw_a/specs/state.json.new" "$scratch_pw_a/specs/state.json"
+  run_ri "$scratch_pw_a" --print >"$scratch_pw_a/print.md" 2>/dev/null
+  pw_a_table_line="$(line_of "$scratch_pw_a/print.md" "|---|---|---|---|")"
+  pw_a_heading_line="$(line_of "$scratch_pw_a/print.md" "## Previous work")"
+  pw_a_first_milestone_line="$(grep -n '^## M' "$scratch_pw_a/print.md" | head -1 | cut -d: -f1)"
+  if [[ -n "$pw_a_table_line" && -n "$pw_a_heading_line" && -n "$pw_a_first_milestone_line" \
+        && "$pw_a_table_line" -lt "$pw_a_heading_line" && "$pw_a_heading_line" -lt "$pw_a_first_milestone_line" ]] \
+      && grep -qxF "Recorded 2026-11-29T12:00:00Z -- session sess_1700000000_abcdef" "$scratch_pw_a/print.md" \
+      && grep -qE '^42 completed +Fixture previous-work item$' "$scratch_pw_a/print.md"; then
+    common_test_pass "previous work: single-task record renders heading, Recorded/session line and one row, positioned between the milestone table and the first milestone heading"
+  else
+    common_test_fail "previous work: single-task positioning or content wrong (table=$pw_a_table_line heading=$pw_a_heading_line first_milestone=$pw_a_first_milestone_line)"
+  fi
+}
+
+# --- Case: a record with several tasks and mixed outcomes renders rows in ascending
+#     task-number order regardless of the outcome or the record's own array order --- (b)
+{
+  scratch_pw_b="$(build_scratch)"
+  write_state_fixture_milestones "$scratch_pw_b"
+  jq '.roadmap_previous_batch = {
+        "session_id": "sess_1700000001_fedcba",
+        "recorded_at": "2026-11-29T13:00:00Z",
+        "tasks": [
+          {"number": 99, "title": "Mixed item ninety-nine", "outcome": "failed"},
+          {"number": 10, "title": "Mixed item ten", "outcome": "completed"},
+          {"number": 50, "title": "Mixed item fifty", "outcome": "partial"}
+        ]
+      }' "$scratch_pw_b/specs/state.json" >"$scratch_pw_b/specs/state.json.new" \
+    && mv "$scratch_pw_b/specs/state.json.new" "$scratch_pw_b/specs/state.json"
+  run_ri "$scratch_pw_b" --print >"$scratch_pw_b/print.md" 2>/dev/null
+  pw_b_line10="$(grep -n '^10 completed' "$scratch_pw_b/print.md" | head -1 | cut -d: -f1)"
+  pw_b_line50="$(grep -n '^50 partial' "$scratch_pw_b/print.md" | head -1 | cut -d: -f1)"
+  pw_b_line99="$(grep -n '^99 failed' "$scratch_pw_b/print.md" | head -1 | cut -d: -f1)"
+  if [[ -n "$pw_b_line10" && -n "$pw_b_line50" && -n "$pw_b_line99" \
+        && "$pw_b_line10" -lt "$pw_b_line50" && "$pw_b_line50" -lt "$pw_b_line99" ]]; then
+    common_test_pass "previous work: mixed-outcome record renders rows in ascending task-number order, outcome does not affect order"
+  else
+    common_test_fail "previous work: expected ascending order 10,50,99 (lines $pw_b_line10,$pw_b_line50,$pw_b_line99)"
+  fi
+}
+
+# --- Case: a store with no roadmap_previous_batch key renders neither the heading nor a
+#     placeholder, and the rest of the file is byte-identical to the same store rendered
+#     before the record existed --- (c)
+{
+  scratch_pw_c="$(build_scratch)"
+  write_state_fixture_milestones "$scratch_pw_c"
+  run_ri "$scratch_pw_c" --print >"$scratch_pw_c/print.md" 2>/dev/null
+  if ! grep -qF "## Previous work" "$scratch_pw_c/print.md" \
+      && diff -q "$scratch_pw_c/print.md" "$scratch_ms/print.md" >/dev/null 2>&1; then
+    common_test_pass "previous work: absent key renders no section and stays byte-identical to the pre-feature render"
+  else
+    common_test_fail "previous work: absent key should render no section and match the pre-feature render byte-for-byte"
+  fi
+}
+
+# --- Case: a record present but with tasks: [] likewise renders no section --- (d)
+{
+  scratch_pw_d="$(build_scratch)"
+  write_state_fixture_milestones "$scratch_pw_d"
+  jq '.roadmap_previous_batch = {"session_id": "sess_1700000002_000000", "recorded_at": "2026-11-29T14:00:00Z", "tasks": []}' \
+    "$scratch_pw_d/specs/state.json" >"$scratch_pw_d/specs/state.json.new" \
+    && mv "$scratch_pw_d/specs/state.json.new" "$scratch_pw_d/specs/state.json"
+  run_ri "$scratch_pw_d" --print >"$scratch_pw_d/print.md" 2>/dev/null
+  if ! grep -qF "## Previous work" "$scratch_pw_d/print.md"; then
+    common_test_pass "previous work: a record present with an empty tasks array renders no section"
+  else
+    common_test_fail "previous work: empty tasks array should render no section"
+  fi
+}
+
+# --- Case: two consecutive --print runs over the same store (carrying a record) are
+#     byte-identical --- (e)
+{
+  run_ri "$scratch_pw_a" --print >"$scratch_pw_a/print2.md" 2>/dev/null
+  if diff -q "$scratch_pw_a/print.md" "$scratch_pw_a/print2.md" >/dev/null 2>&1; then
+    common_test_pass "previous work: two consecutive --print runs over the same store are byte-identical"
+  else
+    common_test_fail "previous work: two consecutive --print runs differ"
+  fi
+}
+
+# --- Case: the destructive-overwrite refusal still fires on a hand-authored file even with a
+#     roadmap_previous_batch record present in state --- (f)
+{
+  scratch_pw_f="$(build_scratch)"
+  write_state_fixture_milestones "$scratch_pw_f"
+  jq '.roadmap_previous_batch = {"session_id": "sess_1700000003_refuse", "recorded_at": "2026-11-29T15:00:00Z", "tasks": [{"number": 7, "title": "Refusal fixture item", "outcome": "completed"}]}' \
+    "$scratch_pw_f/specs/state.json" >"$scratch_pw_f/specs/state.json.new" \
+    && mv "$scratch_pw_f/specs/state.json.new" "$scratch_pw_f/specs/state.json"
+  cat >"$scratch_pw_f/specs/ROADMAP.md" <<'EOF'
+# Roadmap
+
+## Status
+Hand-authored content, with a roadmap_previous_batch record present in state.json.
+EOF
+  run_ri "$scratch_pw_f" --regenerate >/dev/null 2>"$scratch_pw_f/stderr-refuse-pw.txt"
+  pw_f_rc=$?
+  if [[ "$pw_f_rc" -ne 0 ]] && grep -q 'ERROR: --regenerate refuses' "$scratch_pw_f/stderr-refuse-pw.txt"; then
+    common_test_pass "previous work: destructive-overwrite refusal still fires on a hand-authored file with a record present"
+  else
+    common_test_fail "previous work: destructive-overwrite refusal regressed with a record present (rc=$pw_f_rc: $(cat "$scratch_pw_f/stderr-refuse-pw.txt"))"
+  fi
+}
+
 # ─── Live-tree isolation guard ─────────────────────────────────────────────────────────────
 
 REAL_ROADMAP_SUM_AFTER=""

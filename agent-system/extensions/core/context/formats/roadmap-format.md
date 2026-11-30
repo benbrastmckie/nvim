@@ -30,7 +30,7 @@ Exactly three parts, in this order:
 
 | # | Part | Source |
 |---|------|--------|
-| 1 | Intro: `# Roadmap`, the primary goals, a milestone status table, a derived cross-milestone dispatch order, a link to the last part | `primary_goals` (else `active_goal`), `roadmap_milestones[]`, `generate-task-order.sh --dispatch-queue` (derived; not a state field) |
+| 1 | Intro: `# Roadmap`, the primary goals, a milestone status table, a displaced previous-work record, a derived cross-milestone dispatch order, a link to the last part | `primary_goals` (else `active_goal`), `roadmap_milestones[]`, `roadmap_previous_batch` (documented-optional), `generate-task-order.sh --dispatch-queue` (derived; not a state field) |
 | 2 | One section per milestone, in array order | `roadmap_milestones[]`, its nested `batches[]`, `active_projects[]`, the archive |
 | 3 | `## Rules, conventions and repo context` | `roadmap_context`, `active_projects[]` |
 
@@ -49,6 +49,18 @@ exists at either level.
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [{id}: {title}](#milestone-{id lowercased}) | {status} | {done}/{total} | {review state} |
+
+## Previous work
+
+The last dispatching `/orchestrate` invocation and its batch. Exactly one batch is
+kept at a time -- each dispatching invocation replaces it entirely, never appends.
+Titles below are a write-time snapshot and do not track a later retitle.
+
+Recorded {recorded_at} -- session {session_id}
+
+```
+{number} {outcome}  {title}
+```
 
 ### Dispatch order
 
@@ -81,6 +93,36 @@ See also: [Rules, conventions and repo context](#roadmap-context)
   with no open (non-terminal) task omits this section entirely rather than rendering an empty
   one. This is still "exactly three parts" (see Section Order above): the section is part of
   Part 1's intro, not a fourth part.
+- **Previous work** (added to close the gap where a succeeding dispatching invocation left no
+  trace of itself in the file): renders from the top-level `roadmap_previous_batch` state key,
+  immediately after the milestone summary table and BEFORE `### Dispatch order`. Exactly one
+  record is kept at any time -- each DISPATCHING `/orchestrate` invocation (one whose own
+  multi-state file carries at least one non-empty `.dispatch_start_ts` entry) REPLACES the prior
+  record wholly, never appends to it; an invocation that dispatches nothing leaves the prior
+  record untouched. An absent key, or a present record whose `tasks` array is empty, renders no
+  section at all -- not an empty heading, not a placeholder. **Membership**: only the tasks that
+  actually received a dispatch in that invocation; a candidate admitted but then refused at
+  eligibility is not a member. **Outcome vocabulary**, first match wins: `completed` (member of
+  that invocation's completed set), `failed` (member of its failed set), otherwise the task's
+  ending status for the invocation, lowercased with inner whitespace collapsed to `-`
+  (`partial`, `blocked`, or any other status reached, e.g. a `max_cycles` stop leaving a task
+  still `implementing`), or `unknown` when no ending status was recorded at all. These lowercase
+  outcome tokens are a DELIBERATELY DISTINCT vocabulary from the uppercase task-status tokens
+  (`HOLD`, `BLOCKED`, `PARTIAL`, ...) rendered in the per-milestone and per-batch blocks
+  elsewhere in this file -- the case difference is the signal that one reports an invocation's
+  outcome and the other a task's current status. **Render order**: rows sort by ascending task
+  number; the outcome token never affects order (every outcome token falls through the same
+  unranked default every other row-level token not in the closed status vocabulary already
+  falls through, so the row protocol's own number-secondary sort key decides). `title` is a
+  point-in-time snapshot taken at write time and intentionally does not track a later retitle --
+  stored so a task that later migrates to the archive, or is renumbered by a vault operation,
+  still renders a readable row. `recorded_at` is stamped at WRITE time, never computed at render
+  time, which is what keeps two consecutive regenerates from unchanged state byte-identical.
+  **Documented consequence of this placement**: because this section is a `##` heading and
+  `### Dispatch order` is a nested `###` heading, `Dispatch order` now renders beneath
+  `## Previous work` in a table-of-contents view -- a presentation consequence of where this
+  section is required to sit, not a reason to move it. This is still "exactly three parts" (see
+  Section Order above): the section is part of Part 1's intro, not a fourth part.
 
 ### Part 2: Milestone sections
 
@@ -176,6 +218,11 @@ and the milestones.
 | `roadmap_milestones[].batches[].rationale` | unbounded | **not rendered** (kept for the next judgment pass) |
 | `roadmap_context.overview[]`, `.rules[]`, `.conventions[]` | 300 per entry | last part |
 | `roadmap_context.output_path` | repository-relative; absolute and `..` refused | where the file is written |
+| `roadmap_previous_batch.session_id` | 120, required when the key is present | `Recorded ... -- session ...` line |
+| `roadmap_previous_batch.recorded_at` | ISO-8601 UTC, required, stamped at WRITE time | `Recorded ...` line |
+| `roadmap_previous_batch.tasks[].number` | required | member-line number |
+| `roadmap_previous_batch.tasks[].title` | 200, required, write-time snapshot | member-line title |
+| `roadmap_previous_batch.tasks[].outcome` | 40, required, lowercase | member-line outcome token |
 | `active_projects[].roadmap_annotation`, `.roadmap_ext_blocked` | per the schema | member-line suffix, `EXT-BLOCKED` token |
 
 `context/formats/roadmap-entry-template.md` holds the entry templates and the worked examples for

@@ -361,6 +361,7 @@ def msection($titles):
 | ( if ($pg | length) > 0 then $pg
     else [(.active_goal // "") | select(type == "string" and length > 0)] end ) as $goals
 | (.roadmap_context // {}) as $c
+| (.roadmap_previous_batch // {}) as $pw
 | ( $open - [$ms[] | select(.status == "closed" | not) | .batches[].ids[]] | sort ) as $unscheduled
 | ( L($sentinel), L("# Roadmap"), L(""),
     ($goals[] | L("- " + clean)),
@@ -379,6 +380,18 @@ def msection($titles):
               + " |") ),
         L("")
       else L("_No milestones recorded._"), L("") end ),
+    ( if (($pw.tasks // []) | length) > 0 then
+        L("## Previous work"), L(""),
+        L("The last dispatching `/orchestrate` invocation and its batch. Exactly one batch is"),
+        L("kept at a time -- each dispatching invocation replaces it entirely, never appends."),
+        L("Titles below are a write-time snapshot and do not track a later retitle."), L(""),
+        L("Recorded " + ($pw.recorded_at | clean) + " -- session " + ($pw.session_id | clean)),
+        L(""), L("```"),
+        "BS",
+        ( $pw.tasks[]
+          | "X\u001f" + (.number | tostring) + "\u001f" + (.outcome | clean) + "\u001f" + (.title | clean) ),
+        "BE", L("```"), L("")
+      else empty end ),
     ( if ($dispatch_queue | length) > 0 then
         L("### Dispatch order"), L(""),
         L("The real cross-milestone run order, computed over the whole open dependency graph."),
