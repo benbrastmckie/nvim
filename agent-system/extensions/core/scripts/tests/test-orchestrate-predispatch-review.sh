@@ -496,6 +496,161 @@ else
   common_test_pass "scenario 11: the zero-count line correctly does not appear"
 fi
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Scenario 12: Class K firing case -- a candidate whose newest plan artifact carries 11 conforming
+# phase headings, exceeding PHASE_COUNT_ADVISORY_THRESHOLD(=10). No stub_admit call needed: Class
+# K never consults orchestrate-batch-admit.sh, and its absence just drives Classes C/D/E/H/I/J to
+# their own graceful SKIPPED degradation (same shape Scenarios 5/6/7/10 already rely on).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Scenario 12: Class K fires for an 11-phase plan, naming the candidate, the count, and /task --expand"
+setup_sandbox
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 4001, "project_name": "k_fires", "task_type": "general", "status": "implementing", "description": "candidate #4001", "dependencies": [], "file_scope": ["lua/k1.lua"]}]}
+EOF
+mkdir -p "$WORKDIR/specs/4001_k_fires/plans"
+cat > "$WORKDIR/specs/4001_k_fires/plans/01_plan.md" <<'EOF'
+# Plan
+
+### Phase 1: One [NOT STARTED]
+### Phase 2: Two [NOT STARTED]
+### Phase 3: Three [NOT STARTED]
+### Phase 4: Four [NOT STARTED]
+### Phase 5: Five [NOT STARTED]
+### Phase 6: Six [NOT STARTED]
+### Phase 7: Seven [NOT STARTED]
+### Phase 8: Eight [NOT STARTED]
+### Phase 9: Nine [NOT STARTED]
+### Phase 10: Ten [NOT STARTED]
+### Phase 11: Eleven [NOT STARTED]
+EOF
+run_sut -- 4001
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "scenario 12: SUT exits 0"
+else
+  common_test_fail "scenario 12: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+if echo "$LAST_STDOUT" | grep -qF "#4001: plan has 11 phase(s), exceeding the advisory threshold of 10"; then
+  common_test_pass "scenario 12: the Class K finding line names candidate #4001 and the count 11"
+else
+  common_test_fail "scenario 12: expected a Class K finding line for #4001/11; got: $LAST_STDOUT"
+fi
+if echo "$LAST_STDOUT" | grep -qF "/task --expand 4001"; then
+  common_test_pass "scenario 12: the Class K finding line names /task --expand as the remedy"
+else
+  common_test_fail "scenario 12: expected /task --expand 4001 in the Class K finding; got: $LAST_STDOUT"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Scenario 13: Class K at-threshold silent case -- exactly 10 conforming phase headings (the
+# measured boundary itself, not an arbitrarily small number) produces no finding.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Scenario 13: Class K does not fire for a plan at exactly the threshold (10 phases)"
+setup_sandbox
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 4002, "project_name": "k_at_threshold", "task_type": "general", "status": "implementing", "description": "candidate #4002", "dependencies": [], "file_scope": ["lua/k2.lua"]}]}
+EOF
+mkdir -p "$WORKDIR/specs/4002_k_at_threshold/plans"
+cat > "$WORKDIR/specs/4002_k_at_threshold/plans/01_plan.md" <<'EOF'
+# Plan
+
+### Phase 1: One [NOT STARTED]
+### Phase 2: Two [NOT STARTED]
+### Phase 3: Three [NOT STARTED]
+### Phase 4: Four [NOT STARTED]
+### Phase 5: Five [NOT STARTED]
+### Phase 6: Six [NOT STARTED]
+### Phase 7: Seven [NOT STARTED]
+### Phase 8: Eight [NOT STARTED]
+### Phase 9: Nine [NOT STARTED]
+### Phase 10: Ten [NOT STARTED]
+EOF
+run_sut -- 4002
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "scenario 13: SUT exits 0"
+else
+  common_test_fail "scenario 13: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+if echo "$LAST_STDOUT" | grep -qF "0 findings (no candidate's newest plan artifact exceeds 10 conforming phase headings)."; then
+  common_test_pass "scenario 13: Class K's explicit negative line fires at exactly the threshold"
+else
+  common_test_fail "scenario 13: expected Class K's negative line; got: $LAST_STDOUT"
+fi
+if echo "$LAST_STDOUT" | grep -qF "#4002: plan has"; then
+  common_test_fail "scenario 13: expected NO Class K finding line for candidate #4002; got: $LAST_STDOUT"
+else
+  common_test_pass "scenario 13: no Class K finding line names candidate #4002"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Scenario 14: Class K no-plan-artifact case -- a candidate with no plans/ directory at all. A
+# research/plan-phase candidate's absent plan is not a defect.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Scenario 14: Class K does not fire, and does not error, for a candidate with no plan artifact"
+setup_sandbox
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 4003, "project_name": "k_no_plan", "task_type": "general", "status": "not_started", "description": "candidate #4003", "dependencies": [], "file_scope": ["lua/k3.lua"]}]}
+EOF
+run_sut -- 4003
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "scenario 14: SUT exits 0"
+else
+  common_test_fail "scenario 14: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+if echo "$LAST_STDOUT" | grep -qF "0 findings (no candidate's newest plan artifact exceeds 10 conforming phase headings)."; then
+  common_test_pass "scenario 14: Class K's explicit negative line fires with no plan artifact present"
+else
+  common_test_fail "scenario 14: expected Class K's negative line; got: $LAST_STDOUT"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Scenario 15: Class K non-conforming-heading suppression case -- a plan whose conforming heading
+# count alone would already exceed the threshold, but which also carries one non-conforming
+# `### Phase` heading. The whole-file conformance gate must suppress the finding (INCONCLUSIVE)
+# rather than warn on a possibly-undercounted total, and must warn on stderr instead.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Scenario 15: Class K suppresses the finding for a plan containing a non-conforming phase heading, and warns on stderr"
+setup_sandbox
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 4004, "project_name": "k_nonconforming", "task_type": "general", "status": "implementing", "description": "candidate #4004", "dependencies": [], "file_scope": ["lua/k4.lua"]}]}
+EOF
+mkdir -p "$WORKDIR/specs/4004_k_nonconforming/plans"
+cat > "$WORKDIR/specs/4004_k_nonconforming/plans/01_plan.md" <<'EOF'
+# Plan
+
+### Phase 1: One [NOT STARTED]
+### Phase 2: Two [NOT STARTED]
+### Phase 3: Three [NOT STARTED]
+### Phase 4: Four [NOT STARTED]
+### Phase 5: Five [NOT STARTED]
+### Phase 6: Six [NOT STARTED]
+### Phase 7: Seven [NOT STARTED]
+### Phase 8: Eight [NOT STARTED]
+### Phase 9: Nine [NOT STARTED]
+### Phase 10: Ten [NOT STARTED]
+### Phase 11: Eleven [NOT STARTED]
+### Phase 12a: Bad heading [NOT STARTED]
+EOF
+run_sut -- 4004
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "scenario 15: SUT exits 0"
+else
+  common_test_fail "scenario 15: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+if echo "$LAST_STDOUT" | grep -qF "#4004: plan has"; then
+  common_test_fail "scenario 15: expected NO Class K finding line for candidate #4004 (non-conforming heading must suppress, not warn); got: $LAST_STDOUT"
+else
+  common_test_pass "scenario 15: Class K suppresses the finding for candidate #4004's non-conforming plan"
+fi
+if echo "$LAST_STDERR" | grep -qF "non-conforming"; then
+  common_test_pass "scenario 15: the non-conformance warning reaches stderr"
+else
+  common_test_fail "scenario 15: expected a non-conforming-heading warning on stderr; got: $LAST_STDERR"
+fi
+
 echo ""
 echo "==================================================================="
 echo "Results: $PASSED passed, $FAILED failed"

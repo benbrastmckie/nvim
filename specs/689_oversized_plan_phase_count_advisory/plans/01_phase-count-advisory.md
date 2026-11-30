@@ -281,38 +281,45 @@ respectively, both under the threshold. Exit code: 0.
 
 ---
 
-### Phase 3: Fixture Coverage for the Firing, Silent, and Exit-Code Cases [NOT STARTED]
+### Phase 3: Fixture Coverage for the Firing, Silent, and Exit-Code Cases [COMPLETED]
 
 **Goal**: The required fixture pair, plus the skip cases and the exit-code-unchanged assertion, are
 pinned in `test-orchestrate-predispatch-review.sh`.
 
 **Tasks**:
-- [ ] Re-read the test file immediately before editing (it is also Phase 1's edit target; confirm
+- [x] Re-read the test file immediately before editing (it is also Phase 1's edit target; confirm
       Phase 1's `require_file`/`cp` lines are present before adding scenarios).
-- [ ] Add a scenario for the firing case: `write_state` with one candidate, then
+- [x] Add a scenario for the firing case: `write_state` with one candidate, then
       `mkdir -p "$WORKDIR/specs/{NNN}_{slug}/plans"` and a heredoc'd `plans/01_plan.md` containing
       eleven literal `### Phase k: Name [NOT STARTED]` headings (the shape
       `test-orchestrate-cycle-plan.sh`'s Group 36 Case 1 already uses). Assert the Class K finding
       line is present, names the candidate's number, names the count 11, and names `/task --expand`;
       assert `$LAST_EXIT -eq 0`.
-- [ ] Add a scenario for the silent case: a second candidate whose plan carries a count at or below
+- [x] Add a scenario for the silent case: a second candidate whose plan carries a count at or below
       the threshold (use exactly 10 to pin the boundary the measured sample names, not an
       arbitrarily small number). Assert Class K's explicit "0 findings" negative line is present,
       assert no finding line names that candidate, and assert `$LAST_EXIT -eq 0` — the same
       assertion string as the firing scenario, so the "warning changes no exit code" requirement is
       pinned by identical assertions on both sides.
-- [ ] Add a scenario for the no-plan-artifact case: a candidate with no `plans/` directory at all.
+- [x] Add a scenario for the no-plan-artifact case: a candidate with no `plans/` directory at all.
       Assert Class K prints its negative and does not fire, and that the SUT exits 0 — a
       research/plan-phase candidate's absent plan is not a defect.
-- [ ] Add a scenario for the non-conforming-heading case: a plan whose heading count would exceed
+- [x] Add a scenario for the non-conforming-heading case: a plan whose heading count would exceed
       the threshold but which contains one non-conforming `### Phase` heading. Assert Class K
       suppresses the finding for that candidate (the INCONCLUSIVE branch) rather than warning on a
       possibly-undercounted total, that the non-conformance warning reaches stderr, and that the SUT
       still exits 0.
-- [ ] Number the new scenarios continuing from Scenario 11 and follow the suite's existing
+- [x] Number the new scenarios continuing from Scenario 11 and follow the suite's existing
       `common_test_info` / `setup_sandbox` / `write_state` / `run_sut` idiom exactly; no
       `stub_admit` is needed for any of them, since Class K never consults
       `orchestrate-batch-admit.sh`.
+
+**Verification Notes**: Four scenarios (12-15) added, carrying 11 new assertions on top of the
+baseline 37 (`Results: 48 passed, 0 failed`). While authoring Scenario 12 (firing case), found and
+fixed a real defect in Phase 2's project_name-resolution jq call: it was missing the `-n` flag
+every other jq call in this script uses, so with no stdin content it silently produced zero rows,
+leaving Class K's project-name map empty and masking every firing case. Fixed (`jq -n -r ...`)
+and reverified; see the issue log for the full account.
 
 **Timing**: 0.7 hours
 
