@@ -192,6 +192,8 @@ Record positioning dimensions for research report.
 
 Create research report at `specs/{NNN}_{SLUG}/reports/01_{short-slug}.md`:
 
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Research Report: Task #{N}
 
@@ -200,9 +202,13 @@ Create research report at `specs/{NNN}_{SLUG}/reports/01_{short-slug}.md`:
 **Mode**: {selected_mode}
 **Focus**: Competitive Landscape Research
 
-## Summary
+## Executive Summary
 
 Competitive analysis research for {topic} completed. Identified {N} direct competitors, {M} indirect competitors, and {P} potential entrants. Gathered positioning data and differentiation insights.
+
+## Context & Scope
+
+{The market, product, and competitor set in scope for this analysis, plus any constraint on source data such as public-only information}
 
 ## Findings
 
@@ -248,6 +254,10 @@ Apply inversion pattern - consider both perspectives:
 
 ### Vulnerabilities Identified
 {Honest self-assessment}
+
+## Decisions
+
+- {A methodology or source-selection decision made during the analysis, e.g. which competitors were scoped as direct vs. indirect}
 
 ## Recommendations
 

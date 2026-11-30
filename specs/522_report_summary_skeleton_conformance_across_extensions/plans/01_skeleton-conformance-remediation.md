@@ -224,17 +224,17 @@ purpose-built section preserved.
 
 ---
 
-### Phase 4: Founder report agents with Summary, Findings and Recommendations present [NOT STARTED]
+### Phase 4: Founder report agents with Summary, Findings and Recommendations present [COMPLETED]
 
 **Goal**: Four founder report skeletons that already carry `## Findings` and `## Recommendations`
 gain the three headings they are missing, under one uniform treatment.
 
 **Tasks**:
 
-- [ ] For each of `analyze-agent.md` (classified fence 195-268), `finance-agent.md` (359-446), `legal-council-agent.md` (200-272), `market-agent.md` (196-262): rename `## Summary` to `## Executive Summary` (wholly subsumed in all four — each file's `## Summary` is the report's opening precis and there is no separate executive-level section it would collide with), insert `## Context & Scope` immediately after it, and insert `## Decisions` after `## Findings` and before `## Recommendations`, matching the canonical contract order.
-- [ ] Give each new `## Context & Scope` and `## Decisions` one real founder-flavored example line (scope boundary of the analysis; a methodology or source-selection decision made during the pass). Do not leave either as a stub.
-- [ ] Leave every domain section intact: `## Strategic Observations` / `## Inversion Analysis` (analyze), `## Mode-Specific Analysis` / `## Artifacts Generated` (finance), `## Mode-Specific Guidance` / `## Escalation Assessment` / `## Red Flags to Investigate` (legal-council), `## Methodology Recommendation` (market — note it does **not** satisfy `## Recommendations`, which already exists separately at 245), plus each file's `## Data Quality Assessment` and `## Next Steps`.
-- [ ] Add the report "Copy source" pointer line above each of the four skeletons' opening fences.
+- [x] For each of `analyze-agent.md` (classified fence 195-268), `finance-agent.md` (359-446), `legal-council-agent.md` (200-272), `market-agent.md` (196-262): rename `## Summary` to `## Executive Summary` (wholly subsumed in all four — each file's `## Summary` is the report's opening precis and there is no separate executive-level section it would collide with), insert `## Context & Scope` immediately after it, and insert `## Decisions` after `## Findings` and before `## Recommendations`, matching the canonical contract order. *(completed for all four)*
+- [x] Give each new `## Context & Scope` and `## Decisions` one real founder-flavored example line (scope boundary of the analysis; a methodology or source-selection decision made during the pass). Do not leave either as a stub. *(completed)*
+- [x] Leave every domain section intact: `## Strategic Observations` / `## Inversion Analysis` (analyze), `## Mode-Specific Analysis` / `## Artifacts Generated` (finance), `## Mode-Specific Guidance` / `## Escalation Assessment` / `## Red Flags to Investigate` (legal-council), `## Methodology Recommendation` (market — note it does **not** satisfy `## Recommendations`, which already exists separately at 245), plus each file's `## Data Quality Assessment` and `## Next Steps`. *(completed: all domain sections preserved, none renamed)*
+- [x] Add the report "Copy source" pointer line above each of the four skeletons' opening fences. *(completed)*
 
 **Timing**: 1 hour
 

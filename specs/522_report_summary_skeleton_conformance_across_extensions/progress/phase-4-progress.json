@@ -1,0 +1,16 @@
+{
+  "phase": 4,
+  "phase_name": "Founder report agents with Summary, Findings and Recommendations present",
+  "started_at": "2026-11-30T14:35:00Z",
+  "last_updated": "2026-11-30T14:50:00Z",
+  "objectives": [
+    {"id": 1, "description": "analyze-agent.md: rename Summary, add Context & Scope and Decisions, pointer", "status": "done", "files_touched": ["agent-system/extensions/founder/agents/analyze-agent.md"]},
+    {"id": 2, "description": "finance-agent.md: same treatment", "status": "done", "files_touched": ["agent-system/extensions/founder/agents/finance-agent.md"]},
+    {"id": 3, "description": "legal-council-agent.md: same treatment", "status": "done", "files_touched": ["agent-system/extensions/founder/agents/legal-council-agent.md"]},
+    {"id": 4, "description": "market-agent.md: same treatment", "status": "done", "files_touched": ["agent-system/extensions/founder/agents/market-agent.md"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

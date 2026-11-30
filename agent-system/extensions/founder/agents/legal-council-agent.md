@@ -197,6 +197,8 @@ Record all answers for inclusion in research report.
 
 Create research report at `specs/{NNN}_{SLUG}/reports/01_{short-slug}.md`:
 
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Research Report: Task #{N}
 
@@ -205,9 +207,13 @@ Create research report at `specs/{NNN}_{SLUG}/reports/01_{short-slug}.md`:
 **Mode**: {selected_mode}
 **Focus**: Contract Analysis Research
 
-## Summary
+## Executive Summary
 
 Contract review research for {contract_type} completed. Gathered {N} data points through forcing questions session covering contract context, negotiating position, financial exposure, and walk-away conditions.
+
+## Context & Scope
+
+{The contract type, parties, and mode in scope for this review, plus any constraint on available documentation}
 
 ## Findings
 
@@ -251,6 +257,10 @@ Based on contract type and concerns:
 1. {Red flag based on contract type}
 2. {Red flag based on stated concerns}
 3. {Red flag based on industry patterns}
+
+## Decisions
+
+- {An escalation or risk-rating decision made during the review, e.g. the recommended escalation tier and why}
 
 ## Recommendations
 

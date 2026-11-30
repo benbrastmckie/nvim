@@ -193,6 +193,8 @@ Record all competitive context for research report.
 
 Create research report at `specs/{NNN}_{SLUG}/reports/01_{short-slug}.md`:
 
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Research Report: Task #{N}
 
@@ -201,9 +203,13 @@ Create research report at `specs/{NNN}_{SLUG}/reports/01_{short-slug}.md`:
 **Mode**: {selected_mode}
 **Focus**: TAM/SAM/SOM Research
 
-## Summary
+## Executive Summary
 
 Market sizing research for {topic} completed. Gathered {N} data points through forcing questions session covering problem definition, market scope, geographic constraints, and competitive landscape.
+
+## Context & Scope
+
+{The market, geography, and mode in scope for this sizing exercise, plus any constraint on available data sources}
 
 ## Findings
 
@@ -241,6 +247,10 @@ Based on mode ({mode}) and available data, recommend using:
 | SIZE | All three, compare results |
 | SEGMENT | Bottom-Up per segment |
 | DEFEND | Bottom-Up (VCs prefer) |
+
+## Decisions
+
+- {A sizing-methodology decision made during the research, e.g. why the primary methodology above was chosen over the alternatives}
 
 ## Recommendations
 

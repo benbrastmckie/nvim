@@ -356,6 +356,8 @@ Write to `specs/{NNN}_{SLUG}/financial-metrics.json`
 
 Create research report at `specs/{NNN}_{SLUG}/reports/01_{short-slug}.md`:
 
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Research Report: Task #{N}
 
@@ -364,9 +366,13 @@ Create research report at `specs/{NNN}_{SLUG}/reports/01_{short-slug}.md`:
 **Mode**: {selected_mode}
 **Focus**: Financial Verification and Analysis
 
-## Summary
+## Executive Summary
 
 Financial analysis research for {topic} completed. Analyzed {N} line items, performed {M} verification checks, flagged {K} items for review.
+
+## Context & Scope
+
+{The source document, time horizon, and mode in scope for this financial analysis, plus any constraint on data access}
 
 ## Findings
 
@@ -433,6 +439,10 @@ Financial analysis research for {topic} completed. Analyzed {N} line items, perf
 
 - **Verification Spreadsheet**: specs/{NNN}_{SLUG}/financial-verification.xlsx
 - **JSON Metrics**: specs/{NNN}_{SLUG}/financial-metrics.json
+
+## Decisions
+
+- {A verification-methodology decision made during the analysis, e.g. which benchmark source was used for a given metric}
 
 ## Recommendations
 
