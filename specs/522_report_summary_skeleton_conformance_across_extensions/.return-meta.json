@@ -1,10 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 26,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/522_report_summary_skeleton_conformance_across_extensions/summaries/01_skeleton-conformance-remediation-summary.md",
+      "summary": "Remediated all nineteen nonconformant report/summary heading skeletons across six extensions (nix, nvim, web, epidemiology, present, founder) via the additive pointer-not-copy pattern; harness confirms 0 FAIL / 30 PASS / 46 skeleton-less, up from 19 FAIL / 11 PASS."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed all nineteen nonconformant agent report/summary heading skeletons across six extensions using the shipped additive pointer-not-copy pattern, confirmed by a full-corpus harness run showing exactly the 19 predicted FAIL->PASS transitions and no other verdict change."
+  },
+  "modified_files": [
+    "specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/baseline-pre-edit.txt",
+    "specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/baseline-post-edit.txt",
+    "specs/522_report_summary_skeleton_conformance_across_extensions/summaries/01_skeleton-conformance-remediation-summary.md",
+    "agent-system/extensions/nix/agents/nix-implementation-agent.md",
+    "agent-system/extensions/nvim/agents/neovim-implementation-agent.md",
+    "agent-system/extensions/web/agents/web-implementation-agent.md",
+    "agent-system/extensions/web/agents/web-research-agent.md",
+    "agent-system/extensions/epidemiology/agents/epi-implement-agent.md",
+    "agent-system/extensions/epidemiology/agents/epi-research-agent.md",
+    "agent-system/extensions/present/agents/budget-agent.md",
+    "agent-system/extensions/present/agents/slide-critic-agent.md",
+    "agent-system/extensions/present/agents/slides-research-agent.md",
+    "agent-system/extensions/founder/agents/analyze-agent.md",
+    "agent-system/extensions/founder/agents/finance-agent.md",
+    "agent-system/extensions/founder/agents/legal-council-agent.md",
+    "agent-system/extensions/founder/agents/market-agent.md",
+    "agent-system/extensions/founder/agents/founder-spreadsheet-agent.md",
+    "agent-system/extensions/founder/agents/strategy-agent.md",
+    "agent-system/extensions/founder/agents/deck-research-agent.md",
+    "agent-system/extensions/founder/agents/project-agent.md",
+    "agent-system/extensions/founder/agents/deck-builder-agent.md",
+    "agent-system/extensions/founder/agents/founder-implement-agent.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "sweep-skeletons.sh (and any similarly-written fence-sweep harness built on Python's glob module) cannot be scoped to a cluster of extensions via a brace-expanded glob argument like 'agent-system/extensions/{a,b,c}/agents/*.md' -- Python's glob.glob has no brace-expansion support, unlike a bash glob. Additionally, if the harness carries a hardcoded sanity check requiring a specific subdirectory's files present in the matched set (to catch a broken invocation), ANY narrower glob that excludes that subdirectory trips the sanity check and exits non-zero, even a single-extension glob. Workaround: run the harness with its full default argument (which satisfies the sanity check) and grep the harness's OWN printed per-file verdict lines for the files under test -- this still reads the harness verdict rather than source text.",
+      "category": "PATTERN",
+      "source_artifact": "specs/522_report_summary_skeleton_conformance_across_extensions/summaries/01_skeleton-conformance-remediation-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["sweep-harness", "python-glob", "brace-expansion", "sanity-check", "fence-classification"]
+    },
+    {
+      "content": "A fence-classification harness that toggles fence state on ANY line matching a bare triple-backtick regex (tagged or not) will mis-pair a markdown skeleton fence that contains a nested example block delimited by its own bare backtick fence -- the nested fence's open/close lines are read as closing then reopening the OUTER fence, splitting one logical skeleton into two separate blocks, with everything after the split invisible to a classifier that only looks at the first block. Fix: convert the nested example's delimiters to a different fence style the harness's regex does not match (e.g. ~~~ tildes when the harness only matches backtick fences), which merges the two blocks back into one continuous classified block without touching the nested example's rendered appearance.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/522_report_summary_skeleton_conformance_across_extensions/summaries/01_skeleton-conformance-remediation-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["fence-parsing", "nested-code-block", "markdown-skeleton", "harness-mis-pairing", "tilde-fence"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "sweep-skeletons.sh glob-argument scoping",
+      "value": "Python's glob.glob has no brace-expansion support, and this harness hardcodes a sanity check requiring at least one agent-system/extensions/formal/agents/*.md file in the matched set -- so any cluster-scoped glob argument that excludes formal/ (including a single-extension glob) exits 1 with a false 'harness invocation is broken' error. The sanctioned workaround is running the harness with no argument and grepping its own printed verdict lines for the files under test.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/sweep-skeletons.sh"
+    },
+    {
+      "subject": "fence-classification harness and nested bare-backtick example blocks",
+      "value": "A flat fence-toggle parser (any line starting with triple backticks toggles state, regardless of language tag) mis-pairs a markdown skeleton fence containing a nested example delimited by its own bare backtick fence, splitting one logical skeleton into two blocks and hiding everything after the split from the classifier. Converting the nested example's delimiters to ~~~ (a fence style the harness's backtick-only regex does not match) merges the blocks back into one, with no change to the nested example's rendered appearance.",
+      "predicate": "finding is",
+      "ko_type": "technique",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/founder/agents/strategy-agent.md"
+    },
+    {
+      "subject": "task 522 decision: rename-vs-add-alongside for a domain heading colliding with a generic contract heading",
+      "value": "When a domain-shaped report/summary skeleton has an existing heading that COULD collide with a required generic heading (e.g. '## Executive Assessment' vs the required '## Executive Summary'), the correct test is whether the existing section's content is wholly subsumed by the generic heading's intended meaning, not merely whether the names are similar. project-agent.md's '## Executive Assessment' (a health/confidence/action dashboard) was judged NOT wholly subsumed by a narrative executive summary and was kept, with '## Executive Summary' added as a separate new section -- versus budget-agent.md's and seven other founder/present files' '## Summary', which WAS judged wholly subsumed and renamed outright.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "specs/522_report_summary_skeleton_conformance_across_extensions/plans/01_skeleton-conformance-remediation.md"
+    },
+    {
+      "subject": "concurrent multi-task /orchestrate batch and verify-deploy.sh gate 3 (doc-lint)",
+      "value": "During a concurrent multi-task /orchestrate batch on a shared working tree, a sibling task's in-flight UNCOMMITTED edits to agent-system/extensions/core/** can make gate 3 (doc-lint's deployed-script-content-drift and runtime-file-tracking checks) transiently FAIL for files entirely outside the checking task's own declared file_scope. The fix is not to touch the sibling's files; confirm via git status that the FAIL-named paths match a declared sibling's concurrent_siblings file_scope, record it as a non-blocking issue, and move on -- running deploy-headless.sh later in the same session can incidentally resolve the drift (it deploys from the live working tree, including the sibling's still-uncommitted source), but that is not something to rely on or wait for.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/522_report_summary_skeleton_conformance_across_extensions/.dispatch/26.md"
+    },
+    {
+      "subject": "deploy-headless.sh side effect: index-entries.json line-count auto-fix can touch a file outside the running task's own scope",
+      "value": "deploy-headless.sh automatically runs generate-context-line-counts.sh --write before every deploy, which can rewrite a line-count entry in agent-system/extensions/core/index-entries.json for a context file that a DIFFERENT, concurrently-dispatched task has edited (not the file of the task that happened to trigger the deploy). This is a legitimate side effect of the deploy step, but the resulting index-entries.json diff must not be committed by the triggering task if the underlying file belongs to a sibling's declared file_scope -- it is the sibling's own hunk to land.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/index-entries.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796070545_69311b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 7,
+    "phases_total": 7
   }
 }
