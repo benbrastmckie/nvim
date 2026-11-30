@@ -689,7 +689,26 @@ and, identically, at implement postflight (`operation == postflight && target_st
 implement`), the latter via `skill-base.sh`'s `skill_postflight_update()`. Both paths merge
 inside that script's one existing single mutex-guarded `state-write.sh` write — see Component
 4a's "Unknown-Footprint Convention" subsection (cross-referenced above) for the full
-producer/consumer narrative. No second state.json writer exists for either operation.
+producer/consumer narrative.
+
+For the `implement` operation specifically, a THIRD, mid-dispatch consumer point is
+complementary to the end-of-task implement-postflight path above, not a second independent
+writer of the field's semantics: the same `--file-scope-add` flag is also accepted on
+`operation == preflight && target_status == implement`, letting the dispatched implementer
+consume its own `git-commit-phase.sh`-deposited `proposed_file_scope` entry directly, in the
+same dispatch, before the task ever reaches postflight:
+`bash .claude/scripts/update-task-status.sh preflight <N> implement <session_id> --file-scope-add='["<path>"]'`.
+On a task already at `implementing`
+this call resolves to the script's own status-no-op branch and performs ONLY the `file_scope`
+union-merge — no status, `last_updated`/`session_id`, plan-file, or PHASE 0.5/0.6 gate side
+effects ride along. Both the mid-dispatch and the end-of-task paths still merge inside the
+same single mutex-guarded `state-write.sh` write per invocation; the field still has only one
+write SHAPE (additive union-merge via `--file-scope-add`), never two. This mid-dispatch path
+exists because `git-commit-scoped.sh`'s own V10 containment guard reads the task's
+currently-declared `file_scope`, so a scoped follow-up commit of the dropped path is itself
+vetoed until the widening lands — see `context/standards/git-staging-scope.md`'s site-2
+narrative and `agents/general-implementation-agent.md`'s Mechanical follow-up-commit trigger
+for the full two-step remedy this consumer point enables.
 
 **Producer, per operation**: consistent with the "Multiple Sequential Writers" section above,
 `proposed_file_scope` is producer-owned by whichever process discovers the paths for a given

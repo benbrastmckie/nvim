@@ -394,41 +394,42 @@ out to need a second insertion point (e.g. a separate `--dry-run` path), record 
 
 ---
 
-### Phase 4: Contract and Standards Updates [NOT STARTED]
+### Phase 4: Contract and Standards Updates [COMPLETED]
 
 **Goal**: the implementation-agent contract and the standards files carrying the containment
 narrative name the scope-widening call as the sanctioned mid-dispatch remedy and state the
 postflight prohibition.
 
 **Tasks**:
-- [ ] Re-read each target file immediately before editing it.
-- [ ] `agents/general-implementation-agent.md` — in the Containment Self-Check block (around lines
+- [x] Re-read each target file immediately before editing it. *(completed)*
+- [x] `agents/general-implementation-agent.md` — in the Containment Self-Check block (around lines
       428-500) and the "Mechanical follow-up-commit trigger" paragraph, repair the currently
       incomplete remedy: a scoped follow-up `git-commit-scoped.sh` call with `--task <N>` is itself
       vetoed by that script's own V10 guard against the still-unwidened `file_scope`. State the
       two-step remedy instead — first widen with `bash .claude/scripts/update-task-status.sh
       preflight <N> implement <session_id> --file-scope-add='["<path>"]'`, then issue the scoped
-      follow-up commit — and name it as the sanctioned call the agent may make.
-- [ ] Same file — add an explicit prohibition in the agent's MUST NOT list: never invoke
+      follow-up commit — and name it as the sanctioned call the agent may make. *(completed: both
+      occurrences repaired, per-objective and per-phase sites)*
+- [x] Same file — add an explicit prohibition in the agent's MUST NOT list: never invoke
       `update-task-status.sh postflight <N> implement` (or any other postflight status write); that
       write is the lead's, it now refuses with a named exit code, and the refusal is recorded as a
       system defect. Name the scope-widening call as what the agent reaches for instead, and state
-      that `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` is operator-only and must not be used by an agent.
-- [ ] `context/standards/git-staging-scope.md` — in the site-2 / `proposed_file_scope` narrative,
+      that `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` is operator-only and must not be used by an agent. *(completed: new MUST NOT item 17)*
+- [x] `context/standards/git-staging-scope.md` — in the site-2 / `proposed_file_scope` narrative,
       add the mid-dispatch consumer point alongside the existing end-of-task one, and record that
-      the V10 veto is why the widening call precedes the follow-up commit rather than replacing it.
-- [ ] `context/formats/return-metadata-file.md` — update the `proposed_file_scope` field spec so
+      the V10 veto is why the widening call precedes the follow-up commit rather than replacing it. *(completed)*
+- [x] `context/formats/return-metadata-file.md` — update the `proposed_file_scope` field spec so
       its "No second state.json writer exists for either operation" statement is corrected to
       describe the new mid-dispatch, agent-initiated widening path, and state that the deposit
       channel and the widening call are complementary (the deposit remains the mechanical record;
       the call is what makes the next commit land).
-- [ ] `context/standards/postflight-tool-restrictions.md` — record that the finalizing
+- [x] `context/standards/postflight-tool-restrictions.md` — record that the finalizing
       `postflight:implement` write is now mechanically lead-only, naming the signal, the exit code,
       and the defect class, so the document's existing prose boundary has its enforcement point
-      named.
-- [ ] Check each edited file against `rules/no-task-references-in-deliverables.md` and
+      named. *(completed: new "Mechanical Enforcement" subsection)*
+- [x] Check each edited file against `rules/no-task-references-in-deliverables.md` and
       `rules/no-record-versioning-in-deliverables.md`: these are source-store deliverables, so no
-      task-number citations and no draft-history framing ("previously", "no longer", "supersedes").
+      task-number citations and no draft-history framing ("previously", "no longer", "supersedes"). *(completed: check-task-references.sh and check-record-versioning.sh both clean -- 0 new occurrences from this phase's edits)*
 
 **Timing**: 1.5 hours
 

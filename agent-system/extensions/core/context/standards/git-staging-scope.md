@@ -627,6 +627,24 @@ different points in its lifecycle, not evidence that the fail-open guard failed 
 fail-open posture itself — an absent, empty, or malformed `file_scope` skips the Containment
 Self-Check entirely — is unchanged and remains deliberate.
 
+**A second, mid-dispatch consumer point exists alongside the end-of-task postflight one named
+above.** The implement-postflight write-back is not the only way a deposited
+`proposed_file_scope` entry reaches `file_scope`: the dispatched agent itself may consume its own
+drop-time deposit directly, in the same dispatch, via
+`update-task-status.sh preflight <N> implement <session_id> --file-scope-add='["<path>"]'` — a
+no-status-transition, additive-only call that, on a task already at `implementing`, resolves to
+the script's own status-no-op branch and performs ONLY the `file_scope` union-merge (see
+`context/formats/return-metadata-file.md`'s `proposed_file_scope` field specification for the
+full per-operation producer/consumer table). This is WHY the widening call precedes the scoped
+follow-up commit in the Mechanical follow-up-commit trigger (`agents/general-implementation-agent.md`)
+rather than being a substitute for it: `git-commit-scoped.sh`'s own V10 containment guard reads
+the task's CURRENTLY-DECLARED `file_scope`, and a follow-up commit issued before the widening
+call lands is vetoed by that same guard against the still-unwidened scope. The two consumer
+points are complementary, never redundant — the mid-dispatch call is what makes the very next
+commit for that path succeed; the end-of-task postflight write-back is what makes the task's
+own declared `file_scope` durable for any later dispatch, whether or not the mid-dispatch call
+was ever reached.
+
 **The engine-written-state allowlist is one shared, canonical definition.** All three
 Containment sites widen their own effective scope with the same fixed path set before testing a
 candidate path, sourced from `scripts/lib/engine-written-state-paths-lib.sh` rather than each

@@ -56,6 +56,24 @@ loop-level branch-move action (`skill-orchestrate/SKILL.md`'s Move 4, beside its
 per-dispatch postflight invocation (`orchestrate-cycle-postflight.sh`) MUST NOT issue a dispatch
 under any circumstance, including on its own computed signal — it emits the signal and returns.
 
+### Mechanical Enforcement: the Finalizing `postflight:implement` Write Is Lead-Only
+
+This document's prose boundary above ("the postflight phase exists solely for...") has a
+mechanical enforcement point for its single most consequential write:
+`update-task-status.sh postflight <N> implement` (the call that finalizes an implement-phase
+task to `completed`) refuses that write — with a distinct exit code and a non-blocking
+`STATE_SYNC_DIVERGENCE` system-defect record — unless the caller carries the cooperative
+`UPDATE_TASK_STATUS_LEAD_CALL=1` signal every legitimate lead-side issuer (`skill-base.sh`'s
+`skill_postflight_update()`, `command-gate-out.sh`, `reconcile-task-status.sh`, and
+`orchestrator-postflight.sh`) now exports as a prefix assignment, or the operator-only
+`UPDATE_TASK_STATUS_ALLOW_DIRECT=1` escape hatch. A dispatched agent that calls this write
+directly — the exact violation this standard's prose already prohibited — is now refused
+mechanically rather than relying on the agent's own compliance. The agent's sanctioned,
+no-status-transition remedy for a mid-dispatch scope gap is
+`preflight <N> implement <session_id> --file-scope-add='["<path>"]'` instead — see
+`agents/general-implementation-agent.md`'s MUST NOT list and
+`context/standards/git-staging-scope.md`'s site-2 narrative.
+
 ### Edit Operations
 
 | Target Pattern | Purpose |

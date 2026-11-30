@@ -487,10 +487,22 @@ array against its value from BEFORE this `git-commit-phase.sh` call. A newly-app
 means a path was just dropped from the commit the call above made. This is a comparison of two
 OBSERVED VALUES, not a reminder to read stdout: the drop-and-warn guard's `WARNING:` line is
 easy to miss across a long run, but a before/after array diff is not. On a newly-appeared entry,
-immediately issue a scoped follow-up commit of that one specific path — never a widened
-pathspec, never a directory or glob `git add` — landing it via `.claude/scripts/git-commit-scoped.sh`
-directly (not a second `git-commit-phase.sh` call for the same path: that would re-run the SAME
-Containment Self-Check against the SAME still-unwidened declared `file_scope` and drop it again).
+the remedy is TWO STEPS, in order — a bare scoped follow-up commit alone is incomplete, because
+`git-commit-scoped.sh`'s own, separate, un-patched V10 containment guard independently vetoes a
+`--task`-scoped commit of a path against the SAME still-unwidened declared `file_scope`, so
+landing the follow-up commit without widening first would itself be vetoed:
+1. First widen `file_scope` with the sanctioned, no-status-transition, agent-initiated call:
+   `bash .claude/scripts/update-task-status.sh preflight <N> implement <session_id> --file-scope-add='["<path>"]'`
+   — on a task already at `implementing` this resolves to the
+   script's existing status-no-op branch and performs ONLY the `file_scope` union-merge (see
+   `context/formats/return-metadata-file.md`'s `proposed_file_scope` field specification for the
+   full contract this call closes).
+2. Then immediately issue a scoped follow-up commit of that one specific path — never a widened
+   pathspec, never a directory or glob `git add` — landing it via
+   `.claude/scripts/git-commit-scoped.sh` directly (not a second `git-commit-phase.sh` call for
+   the same path: that would re-run the SAME Containment Self-Check against the SAME
+   now-widened declared `file_scope`, which is unnecessary ceremony for a path this step's own
+   widening already admitted).
 This trigger is mechanical and additive: the `WARNING:` and the `issue-record.sh` scope-excursion
 row from the Containment Self-Check still fire unconditionally on every drop, exactly as before —
 the follow-up commit is what closes the loop the warning only reports. A path ALREADY present in
@@ -1055,17 +1067,22 @@ For each phase in the implementation plan:
    `handoffs/` — this is the ONLY commit this phase produces. No second, provenance-only commit
    follows it.
 
-   **Mechanical follow-up-commit trigger**: the SAME trigger documented at the per-objective
-   green-substep site above (Phase-Commit Containment Self-Check's "Mechanical follow-up-commit
-   trigger" paragraph) applies here too, since both sites invoke the same `git-commit-phase.sh`
-   wrapper and both can drop a path. Immediately after the `case "$rc"` block above, compare this
-   task's `.return-meta.json` `proposed_file_scope` array against its value from before this
-   call; a newly-appeared entry means a path was just dropped from the commit just made, and the
-   agent immediately issues a scoped follow-up commit of that specific path via
-   `.claude/scripts/git-commit-scoped.sh` directly — never a widened pathspec, never a directory
-   or glob `git add`, and never a second `git-commit-phase.sh` call for the same path (that would
-   re-run the same Containment Self-Check against the same still-unwidened declared `file_scope`
-   and drop it again).
+   **Mechanical follow-up-commit trigger**: the SAME two-step trigger documented at the
+   per-objective green-substep site above (Phase-Commit Containment Self-Check's "Mechanical
+   follow-up-commit trigger" paragraph) applies here too, since both sites invoke the same
+   `git-commit-phase.sh` wrapper and both can drop a path. Immediately after the `case "$rc"`
+   block above, compare this task's `.return-meta.json` `proposed_file_scope` array against its
+   value from before this call; a newly-appeared entry means a path was just dropped from the
+   commit just made, and the remedy is the SAME two steps: first widen `file_scope` with
+   `bash .claude/scripts/update-task-status.sh preflight <N> implement <session_id> --file-scope-add='["<path>"]'`
+   (the no-status-transition widening call — a bare follow-up
+   commit alone is vetoed by `git-commit-scoped.sh`'s own V10 containment guard against the
+   still-unwidened `file_scope`), THEN the agent immediately issues a scoped follow-up commit of
+   that specific path via `.claude/scripts/git-commit-scoped.sh` directly — never a widened
+   pathspec, never a directory or glob `git add`, and never a second `git-commit-phase.sh` call
+   for the same path (that would re-run the same Containment Self-Check against the same
+   now-widened declared `file_scope`, which is unnecessary ceremony for a path this step's own
+   widening already admitted).
 6. **Proceed to next phase** or return if blocked
 
 **This ensures**:
@@ -1144,5 +1161,15 @@ See `rules/error-handling.md` for general error patterns. Agent-specific behavio
     `git show HEAD:path` or `git show <ref>:path`, read differences with
     `git diff HEAD -- path`, and copy to the session scratchpad when an experiment needs a
     mutable file -- see `context/standards/shared-worktree-discipline.md`.
+17. Invoke `update-task-status.sh postflight <N> implement` (or any other postflight status
+    write) directly. That write is the lead's: it finalizes an implement-phase task, and it
+    refuses a call that does not carry the lead-side signal, with a named exit code and a
+    recorded system defect. When this dispatch needs to widen `file_scope` mid-flight (admit a
+    path its plan did not name, so a scoped follow-up commit will stage it), use
+    `bash .claude/scripts/update-task-status.sh preflight <N> implement <session_id> --file-scope-add='["<path>"]'`
+    instead -- the sanctioned, no-status-transition remedy (see
+    the Mechanical follow-up-commit trigger paragraphs above). `UPDATE_TASK_STATUS_ALLOW_DIRECT=1`
+    is an OPERATOR-ONLY escape hatch for a genuinely deliberate manual invocation; this agent
+    MUST NOT set it.
 
 **Partial Results**: Return `status: "partial"` with `partial_progress` when work cannot be completed within timeout or after unrecoverable errors. Partial results with accurate metadata are preferred over forced or incomplete completion. The caller (skill-orchestrate) will report partial status to the user, who can re-run `/orchestrate` to resume.
