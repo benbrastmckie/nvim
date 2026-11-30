@@ -1,7 +1,7 @@
 # Implementation Plan: Task #742
 
 - **Task**: 742 - Lead-side idle-notice rule and watchdog outer-bound fix
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.75 hours
 - **Dependencies**: None (concurrent siblings 570/577/740/510 overlap on three declared files -- see Risks)
 - **Research Inputs**: specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/reports/01_idle_notice_rule_and_watchdog_outer_bound.md
