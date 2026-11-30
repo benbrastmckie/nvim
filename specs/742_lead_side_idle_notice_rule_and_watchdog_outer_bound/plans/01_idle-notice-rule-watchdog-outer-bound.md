@@ -466,32 +466,42 @@ test-routing-resolution.sh, and test-session-runtime-files.sh, plus the two repo
 
 ---
 
-### Phase 4: Close -- scoped verification, summary, deferral to the orchestration close [NOT STARTED]
+### Phase 4: Close -- scoped verification, summary, deferral to the orchestration close [COMPLETED]
 
 **Goal**: every touched path is verified together, the outcome is recorded honestly, and the
 complete gate battery is explicitly deferred to the orchestration close rather than re-run here.
 
 **Tasks**:
-- [ ] Run the two suites and the five lints named across Phases 1-3 in one pass over the final
-      tree, recording each result verbatim (counts, not impressions).
-- [ ] Re-measure SKILL.md's byte count against the recorded ceiling and confirm
-      `orchestrator-context-budget.json` reflects the final figure.
-- [ ] Confirm the eager-load figure is untouched by this task (none of its files are
+- [x] Run the two suites and the five lints named across Phases 1-3 in one pass over the final
+      tree, recording each result verbatim (counts, not impressions). *(completed: watchdog
+      13/13, wiring 24/24, scoped run-all.sh --only 2/2 0 NEW; lint-shellcheck 547 files/0
+      findings, lint-fixture-dependency-declaration 191 files/16 suites/0 violations,
+      lint-task-lookup-adoption 488 files/315 candidates/0 violations, lint-postflight-boundary
+      0/0, lint-state-writer-boundary 1546 files/0 violations)*
+- [x] Re-measure SKILL.md's byte count against the recorded ceiling and confirm
+      `orchestrator-context-budget.json` reflects the final figure. *(completed: 28,415 B live,
+      matches recorded measured_bytes, within the 28,500 B ceiling)*
+- [x] Confirm the eager-load figure is untouched by this task (none of its files are
       eager-loaded) rather than assuming it: `.eager_load.measured_bytes` needs no change, and
-      no edit was made to it.
-- [ ] Re-read `git status --short` and `git diff --staged` and confirm every modified path is in
+      no edit was made to it. *(completed: 72,664 B / 72,700 B baseline, unchanged, no edit made)*
+- [x] Re-read `git status --short` and `git diff --staged` and confirm every modified path is in
       this plan's declared file list and nothing foreign is staged; report any foreign
-      modification rather than committing around it.
-- [ ] Write the completion summary artifact under
+      modification rather than committing around it. *(completed: only sibling tasks' in-flight
+      work and shared append-only logs present outside this task's own directory; nothing
+      foreign staged)*
+- [x] Write the completion summary artifact under
       `specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/summaries/` per
       `summary-format.md`, naming both landed changes, the Gate-20 outcome (fit or reviewed
-      move), and anything excluded.
-- [ ] Record any remaining issue or win in `issues.jsonl` via `issue-record.sh`, or attest
-      explicitly in the summary that there was nothing to record.
-- [ ] Defer the complete gate set (`run-all.sh` unfiltered, `verify-deploy.sh`, and the stale
+      move), and anything excluded. *(completed:
+      summaries/01_idle-notice-rule-watchdog-outer-bound-summary.md)*
+- [x] Record any remaining issue or win in `issues.jsonl` via `issue-record.sh`, or attest
+      explicitly in the summary that there was nothing to record. *(completed: a `win` entry
+      recorded for the clean four-phase run)*
+- [x] Defer the complete gate set (`run-all.sh` unfiltered, `verify-deploy.sh`, and the stale
       core redeploy) to the orchestration close. Do NOT invoke the full battery as this phase's
       own criterion, and do NOT hand-patch anything under `.claude/**` to paper over the stale
-      deploy.
+      deploy. *(completed: deferred, stated in the summary's Follow-ups section; no full battery
+      or redeploy invoked by this task)*
 
 **Timing**: 0.5 hours
 
