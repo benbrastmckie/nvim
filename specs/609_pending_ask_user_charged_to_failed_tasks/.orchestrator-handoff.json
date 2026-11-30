@@ -1,0 +1,19 @@
+{
+  "task_number": 609,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1796045385_4bb99d_609",
+  "dispatch_seq": 19,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a 5-phase plan for the remaining ask_user hardening. Re-derived every flagged dispatch claim against live state at commit 1f35d1bbf: remedy (i) is already implemented at the postflight charge site and remedy (iii)'s needs_human safety net is live, so the plan does no work at either site. The two real deliverables are the untested second Acceptance clause (a new regression group in test-orchestrate-cycle-plan.sh proving a blocked, non-charged predecessor does not make its dependent unreachable, with a negative control) and the never-decided phase-marker half, decided here: a new orchestrate-retract-blocked-phase.sh called from Move 4 retracts the [BLOCKED] heading to [NOT STARTED] via the existing update-phase-status.sh writer. Baseline measured: test-orchestrate-cycle-plan.sh is green at 541 passed / 0 failed at the starting commit.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/609_pending_ask_user_charged_to_failed_tasks/plans/01_ask-user-charge-remaining-hardening.md",
+      "summary": "5-phase plan: premise re-validation gate, dependent-propagation regression group, new phase-marker retraction script plus suite, Move 4 wiring and documented rule, redeploy and close."
+    }
+  ],
+  "next_steps": "Run /orchestrate 609 to execute the plan"
+}

@@ -1,39 +1,30 @@
 {
-  "status": "researched",
-  "dispatch_seq": 16,
-  "summary": "Re-derivation found remedies (i) and (iii) already implemented (task 609's own earlier round, commit 9be017d79, plus task 577's aux-remedy-withhold hardening), and both Acceptance documentation sites already state the chosen rule. The first regression-test clause is already covered. The two genuine remaining gaps: (1) no test proves a dependent is not declared unreachable while its predecessor's ask_user question is pending (belongs in orchestrate-cycle-plan.sh's test file, outside this task's declared file_scope), and (2) the phase-marker [BLOCKED] retraction question is unaddressed anywhere in the codebase.",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/609_pending_ask_user_charged_to_failed_tasks/reports/01_ask-user-charge-remaining-gaps.md",
-      "summary": "Re-derives the current state of the failed_tasks charge site end to end; finds remedies (i) and (iii) and both documentation sites already done, identifies the two remaining gaps (dependency-propagation regression test, phase-marker retraction decision), and flags a file_scope mismatch for the plan phase."
+      "type": "plan",
+      "path": "specs/609_pending_ask_user_charged_to_failed_tasks/plans/01_ask-user-charge-remaining-hardening.md",
+      "summary": "5-phase plan for the remaining ask_user hardening: premise re-validation gate, dependent-propagation regression group, phase-marker retraction script plus suite, Move 4 wiring and documented rule, redeploy and close."
     }
   ],
   "metadata": {
     "session_id": "sess_1796045385_4bb99d_609",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 8
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 6,
+    "dependency_waves": 4
   },
   "memory_candidates": [
     {
-      "content": "When a dispatch's own description instructs 're-derive rather than trust this snapshot' on a defect-fix task, check git log -L on the named charge site and git log --all | grep 'task {N}' before assuming the narrative describes unfixed code. Task numbers are recycled across vault operations and a task's own EARLIER round (same number, different session) can already contain the exact fix the current round's dispatch was written against — the dispatch file itself may predate knowledge of that earlier round's completion.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/609_pending_ask_user_charged_to_failed_tasks/reports/01_ask-user-charge-remaining-gaps.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["re-derive", "task-number-recycling", "git-log", "duplicate-task", "orchestrate"]
-    },
-    {
-      "content": "In this orchestrate engine, failed_tasks has exactly five write sites, four of which are permanent-for-the-session judgments about dispatch history (off-schema/failed/blocked charge in orchestrate-cycle-postflight.sh, needs_human charge in orchestrate-cycle-plan.sh, MAX_INFRA_FAILURES cap and generic verdict==failed charge both in skill-orchestrate/SKILL.md) and one is a pure function of repository state re-derived every cycle (the dependency-verdict charge, tagged failed_tasks_cause[task]='dependency'). A pending user question (verdict=ask_user) and an in-flight aux remedy (aux_emit_kind[t] non-empty) both use the SAME non-charge/one-cycle-withhold reasoning rather than extending the single-responsibility decision-recorder script to retract entries after the fact.",
+      "content": "A plan's per-phase `Files to modify` blocks ARE the sanctioned file_scope amendment mechanism, not a separate request: update-task-status.sh's --file-scope-add has a documented `postflight ... plan` consumer point fed by scripts/plan-file-scope-harvest.sh, which harvests exactly those blocks and union-merges them onto the task's file_scope. A planner that discovers the task's creation-time file_scope is too narrow should therefore declare the new paths in the relevant phases and verify the widening landed, rather than authoring an explicit amendment phase that calls update-task-status.sh by hand. The explicit `preflight <N> implement <session_id> --file-scope-add=[...]` call remains the correct in-flight fallback for a gap discovered mid-implementation, after the harvest has already run.",
       "category": "PATTERN",
-      "source_artifact": "specs/609_pending_ask_user_charged_to_failed_tasks/reports/01_ask-user-charge-remaining-gaps.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["failed_tasks", "charge-site-taxonomy", "ask_user", "needs_human", "orchestrate-state-machine"]
+      "source_artifact": "specs/609_pending_ask_user_charged_to_failed_tasks/plans/01_ask-user-charge-remaining-hardening.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["file_scope", "plan-file-scope-harvest", "update-task-status", "plan-postflight", "scope-amendment"]
     }
   ],
-  "modified_files": [
-    "specs/609_pending_ask_user_charged_to_failed_tasks/reports/01_ask-user-charge-remaining-gaps.md"
-  ],
-  "next_steps": "Run /orchestrate 609 to create implementation plan"
+  "next_steps": "Run /orchestrate 609 to execute the plan",
+  "dispatch_seq": 19
 }
