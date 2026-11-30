@@ -1,0 +1,53 @@
+# Git Extension
+
+User-only git surfaces extracted from core: `/slice`, `/please`, and `/tag`, their scripts and
+test suites, the `/please` mint hook, the `skill-tag` skill, and the one `/slice`-only contract
+document. This extension holds exactly the **exception-granting mint path** for the agent
+system's "no agent ever pushes" prohibition; the enforcement of that prohibition stays in core
+and is unconditionally registered, independent of whether this extension is loaded.
+
+## Membership
+
+- `commands/slice.md`, `commands/please.md`, `commands/tag.md`
+- `scripts/slice-series.sh`, `scripts/slice-greenness.sh`
+- `scripts/tests/test-slice-series.sh`, `scripts/tests/test-slice-greenness.sh`,
+  `scripts/tests/test-please-grant.sh`
+- `hooks/please-grant.sh` (the sole mint path for every grant type `/please` and `/tag` issue)
+- `skills/skill-tag/SKILL.md`
+- `context/contracts/slice-greenness-check.md`
+
+Every moved surface keeps the flat deployed path it had in core: no consumer reference was
+rewritten.
+
+## Reference Direction
+
+1. **Core never hard-paths an extension file.** Every reference from a core-owned file into a
+   moved surface is either removed or converted to an existence-guarded, deployed-path-first
+   resolution that degrades to a skip (never a failure) when this extension is absent. Core's own
+   regression coverage for the surfaces that stay (`guard-git-push.sh`,
+   `guard-destructive-git.sh`, `push-grant-lib.sh`, `git-push-granted.sh`) holds no reference into
+   this extension.
+2. **An extension may reference core at the flat deployed path** (`.claude/scripts/...`,
+   `.claude/hooks/...`), and, in a source-store-only checkout, through a deployed-path-first
+   two-candidate resolution with an `$EXT_ROOT/core/...` fallback. This direction is allowed and
+   is how the moved test suites reach `guard-git-push.sh`, `push-grant-lib.sh`, and
+   `lib/common.sh`.
+3. **A core-owned data row naming an extension suite is not a dependency.**
+   `scripts/tests/suite-classification.data` is core-owned but covers every extension's suites
+   once they land in the merged deployed tests directory; the three rows for the suites this
+   extension owns stay in core unchanged.
+
+## Unloading This Extension
+
+Unloading removes the `/slice`, `/please`, and `/tag` commands, the `skill-tag` skill, and the
+`please-grant.sh` hook registration. The push-prohibition enforcement
+(`guard-git-push.sh`/`guard-destructive-git.sh`/`push-grant-lib.sh`/`git-push-granted.sh`) stays
+present and registered in core regardless of this extension's load state — the block never
+depends on the mint path being available.
+
+The honest second consequence, stated here rather than left implicit: `please-grant.sh` is the
+**sole mint path for every grant type**, not only `/please`'s push exception and `/tag`'s release
+path. Unloading this extension also removes the `/please`-mediated exemption for
+`guard-destructive-git.sh`'s narrower classes — a foreign `stash pop`/`apply`, or an
+operator-requested `reset --hard`/`clean -fd` override. This is the correct trade: unloading the
+extension makes the posture strictly more conservative, never less.

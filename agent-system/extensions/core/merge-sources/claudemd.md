@@ -110,11 +110,8 @@ All commands use checkpoint-based execution: GATE IN (preflight) -> DELEGATE (sk
 | `/fix-it` | `/fix-it [PATH...]` | Scan for FIX:/NOTE:/TODO:/QUESTION: tags |
 | `/zulip` | `/zulip <zulip-url> [output-path]` | Fetch a Zulip thread via API and write formatted JSON to a file |
 | `/refresh` | `/refresh [--dry-run] [--force]` | Clean orphaned processes and old files |
-| `/tag` | `/tag [--patch|--minor|--major]` | Create semantic version tag (user-only) |
 | `/orchestrate` | `/orchestrate N[,N-N] [--lit] [--research] [--plan] [--implement]` | Drive task(s) autonomously through full lifecycle (no confirmation gates). See `.claude/docs/architecture/orchestrate-state-machine.md` for forcing-flag and cycle-budget semantics. |
 | `/spawn` | `/spawn N [blocker description]` | Spawn new tasks to unblock a blocked task |
-| `/slice` | `/slice [description]` | Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only) |
-| `/please` | `/please push origin feature-x` | Authorize one blocked push (user-only) |
 | `/telemetry` | `/telemetry --meta\|--review "<question>"\|--dream` | Cross-repo agent-system improvement proposals, read-only ad hoc telemetry inquiry, and speculative prompt-history theme surfacing |
 | `/roadmap` | `/roadmap [instruction]` | Maintain the `roadmap_milestones`/`primary_goals`/`roadmap_context` entries `specs/ROADMAP.md` renders from -- full pass with no argument, scoped to a quoted instruction otherwise |
 | `/recap` | `/recap` | Speak the latest `/orchestrate` run's recap through piper, or print it (user-only) |
@@ -161,7 +158,6 @@ keeps only the Skill -> Agent pairing, which the harness does not provide.
 | skill-meta | meta-builder-agent |
 | skill-status-sync | (direct execution) |
 | skill-refresh | (direct execution) |
-| skill-tag | (user-only) |
 | skill-reviser | reviser-agent |
 | skill-spawn | spawn-agent |
 | skill-roadmap | roadmap-agent |
@@ -175,7 +171,7 @@ keeps only the Skill -> Agent pairing, which the harness does not provide.
 
 **Model Enforcement**: Agents declare preferred models via `model:` frontmatter using a tiered policy (Opus for deep-reasoning agents, Sonnet for workers), overridable per-invocation by independent effort (`--fast`, `--hard`) and model (`--haiku`, `--sonnet`, `--opus`, `--fable`) flags. See `.claude/docs/reference/standards/agent-frontmatter-standard.md` for the full tier table and flag semantics.
 
-**User-Only Skills**: Skills marked as "user-only" cannot be invoked by agents. These are for human-controlled operations like deployment (`skill-tag`).
+**User-Only Skills**: Skills marked as "user-only" cannot be invoked by agents. These are for human-controlled operations like deployment.
 
 **Extension Skills**: When extensions are loaded, additional skill-to-agent mappings are added (e.g., skill-{domain}-research -> {domain}-research-agent). Extension task types use bare values (e.g., `python`) or compound values (e.g., `present:grant`) for sub-routing.
 

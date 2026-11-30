@@ -1,0 +1,1751 @@
+#!/usr/bin/env bash
+# test-slice-series.sh - Fixture-driven regression suite for slice-series.sh. Phase 1 covers
+# the static no-push/no-forge assertion (written and passing before any other case, per this
+# task's own Decision record) and every `check` refusal class plus its passing path. Phase 2
+# adds `build` cases and the untouched-HEAD/index/worktree assertion. Phase 3 adds `status`
+# cases, the union check, and two further static assertions (repo-agnosticism; no dependency on
+# review-stack-prepare.sh).
+#
+# Follows the deployed-shape sandbox convention established by test-milestone-review-handoff.sh
+# / test-review-stack-prepare.sh (deploy-root-guard.sh's default structural check requires the
+# script's own directory to end in /.claude or /.opencode). Roots are resolved via
+# common_test_repo_root / common_test_ext_root rather than a fixed-depth parent walk, so this
+# suite runs correctly from both the source store and the deployed tree.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../lib/common.sh"
+
+REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
+EXT_ROOT="$(common_test_ext_root "$REPO_ROOT")" || EXT_ROOT="$REPO_ROOT/agent-system/extensions"
+SS="$(common_test_resolve_subject "slice-series.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/slice-series.sh" \
+  "$EXT_ROOT/core/scripts/slice-series.sh")" || exit 2
+GUARD="$(common_test_resolve_subject "deploy-root-guard.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/deploy-root-guard.sh" \
+  "$EXT_ROOT/core/scripts/deploy-root-guard.sh")" || exit 2
+LIBDIR="$(dirname "$GUARD")/lib"
+# CMD -- commands/slice.md, resolved the same deploy-tree-first way as SS/GUARD above, for the
+# static assertion over its forge lines and allowed-tools (added alongside the defer
+# subcommand's own static re-assertion).
+CMD="$(common_test_resolve_subject "commands/slice.md" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/commands/slice.md" \
+  "$EXT_ROOT/core/commands/slice.md")" || exit 2
+common_test_declare_subject "$SS"
+common_test_declare_subject "$GUARD"
+common_test_declare_subject "$CMD"
+
+PASSED=0
+FAILED=0
+
+if ! command -v jq >/dev/null 2>&1; then
+  echo "ERROR: jq is required and is not on PATH" >&2
+  exit 1
+fi
+
+common_test_workdir_init
+
+BRANCH_TARGET="basework"
+BRANCH_WORK="featwork"
+
+# install_scripts <repo> -- the deployed-shape copies the script under test needs.
+install_scripts() {
+  local d="$1"
+  mkdir -p "$d/.claude/scripts/lib"
+  cp -r "$LIBDIR/." "$d/.claude/scripts/lib/"
+  cp "$GUARD" "$d/.claude/scripts/deploy-root-guard.sh"
+  cp "$SS" "$d/.claude/scripts/slice-series.sh"
+  chmod +x "$d"/.claude/scripts/*.sh
+}
+
+# make_repo -- a sandbox on $BRANCH_TARGET with a sibling $BRANCH_WORK carrying one commit that
+# adds sliceA/*, sliceB/*, and notland/* paths. Branch names are neither "main" nor "master", so
+# a hardcoded assumption of either would fail this fixture rather than pass by accident.
+make_repo() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  git -C "$d" add README.md >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA" "$d/sliceB" "$d/notland"
+  echo one >"$d/sliceA/f1.txt"
+  echo one >"$d/sliceA/f2.txt"
+  echo one >"$d/sliceB/f1.txt"
+  echo one >"$d/notland/ignored.txt"
+  git -C "$d" add sliceA sliceB notland >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+# base_doc -- the happy-path series document: sliceA and sliceB each under the default bar,
+# sliceB depends_on sliceA (a valid, acyclic edge), notland/* excluded via not_landing.
+base_doc() {
+  cat <<EOF
+{
+  "series_id": "s1",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": ["notland/*"],
+  "slices": [
+    {"id": "sliceA", "title": "A", "paths": ["sliceA/*"], "depends_on": [], "over_bar_reason": "", "state": "proposed"},
+    {"id": "sliceB", "title": "B", "paths": ["sliceB/*"], "depends_on": ["sliceA"], "over_bar_reason": "", "state": "proposed"}
+  ]
+}
+EOF
+}
+
+# install_milestone_fixture <repo> -- seeds <repo>/specs/state.json with one roadmap_milestones
+# entry (id "bodytest") carrying a distinctive title, aim, and gate, plus two declared members
+# in batches[].task_ids order (501, 502); seeds active_projects with member 501's title only, and
+# <repo>/specs/archive/state.json with member 502's title under archived_projects -- so a build
+# against this fixture exercises both the active and the archived member-title lookup source in
+# one pass. No file here mentions "bodytest", "s1", or any task-number-shaped substring, so a
+# content assertion against these strings cannot be satisfied by the stub or by the ids alone.
+install_milestone_fixture() {
+  local d="$1"
+  mkdir -p "$d/specs" "$d/specs/archive"
+  cat >"$d/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 501, "title": "Active fixture member handles the active half", "status": "completed"}
+  ],
+  "roadmap_milestones": [
+    {
+      "id": "bodytest",
+      "title": "Fixture Milestone Title For Body Generation",
+      "aim": "Prove the generated request body carries this milestone's own declared aim text.",
+      "gate": "The fixture gate text must appear verbatim in the rendered request body.",
+      "batches": [
+        {"task_ids": [501, 502]}
+      ]
+    }
+  ]
+}
+EOF
+  cat >"$d/specs/archive/state.json" <<'EOF'
+{
+  "archived_projects": [
+    {"project_number": 502, "title": "Archived fixture member handles the archived half"}
+  ]
+}
+EOF
+}
+
+# milestone_doc -- base_doc's one-slice shape (the same shape the existing "one-slice build"
+# case above uses), with the slice id set to install_milestone_fixture's milestone id so
+# ss_write_pr_body_if_absent's milestone lookup resolves it.
+milestone_doc() {
+  base_doc | jq '
+    .slices[0].id = "bodytest"
+    | del(.slices[1])
+    | .not_landing += ["sliceB/*"]
+  '
+}
+
+run_ss() {
+  local repo="$1"
+  shift
+  LAST_OUT="$(cd "$repo" && bash .claude/scripts/slice-series.sh "$@" 2>&1)"
+  LAST_CODE=$?
+}
+
+run_ss_stdin() {
+  local repo="$1" doc="$2"
+  shift 2
+  LAST_OUT="$(cd "$repo" && printf '%s' "$doc" | bash .claude/scripts/slice-series.sh "$@" - 2>&1)"
+  LAST_CODE=$?
+}
+
+assert_refusal() {
+  local label="$1" expected_code="$2" expected_reason="$3"
+  if [ "$LAST_CODE" -eq "$expected_code" ] && printf '%s' "$LAST_OUT" | grep -q "REFUSED: slice-series.sh: ${expected_reason}:"; then
+    common_test_pass "$label"
+  else
+    common_test_fail "$label" "expected exit ${expected_code} with reason ${expected_reason}, got exit ${LAST_CODE}: ${LAST_OUT}"
+  fi
+}
+
+# =====================================================================
+# Static assertion FIRST: no push/checkout/switch/merge/rebase/replay/gh/glab invocation.
+# This case must be written and passing before any later case is added (Decision record).
+# =====================================================================
+forbidden_hits="$(grep -nE '\bgit[[:space:]]+(push|checkout|switch|rebase)\b|\bgit[[:space:]]+merge([[:space:]]|$)|git-replay|\bgh[[:space:]]+(pr|api)\b|\bglab[[:space:]]+mr\b' "$SS" | grep -v '^[0-9]*:#' | grep -v "NEVER CALLS" || true)"
+if [ -z "$forbidden_hits" ]; then
+  common_test_pass "static check: slice-series.sh contains no push/checkout/switch/merge/rebase/replay/gh/glab invocation"
+else
+  common_test_fail "static check: found forbidden invocation(s)" "$forbidden_hits"
+fi
+
+# =====================================================================
+# Usage errors (exit 2)
+# =====================================================================
+repo="$(make_repo)"
+run_ss "$repo"
+assert_refusal "no subcommand refuses with usage_error, exit 2" 2 usage_error
+rm -rf "$repo"
+
+repo="$(make_repo)"
+run_ss "$repo" bogus
+assert_refusal "an unknown subcommand refuses with usage_error, exit 2" 2 usage_error
+rm -rf "$repo"
+
+repo="$(make_repo)"
+run_ss "$repo" check
+if [ "$LAST_CODE" -eq 2 ]; then
+  common_test_pass "check with no document argument exits 2 (usage) rather than defaulting"
+else
+  common_test_fail "check with no document argument" "expected exit 2, got ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# =====================================================================
+# document_unreadable / document_invalid
+# =====================================================================
+repo="$(make_repo)"
+run_ss "$repo" check /no/such/document.json
+assert_refusal "check on a missing document path refuses with document_unreadable, exit 11" 11 document_unreadable
+rm -rf "$repo"
+
+repo="$(make_repo)"
+run_ss_stdin "$repo" 'not json at all' check
+assert_refusal "check on malformed JSON refuses with document_invalid, exit 10" 10 document_invalid
+rm -rf "$repo"
+
+repo="$(make_repo)"
+run_ss_stdin "$repo" '{"series_id":"s1"}' check
+assert_refusal "check on a document missing required keys refuses with document_invalid, exit 10" 10 document_invalid
+rm -rf "$repo"
+
+# =====================================================================
+# target_unresolvable / work_ref_unresolvable
+# =====================================================================
+repo="$(make_repo)"
+doc="$(base_doc | jq '.target.branch = "no-such-branch-anywhere"')"
+run_ss_stdin "$repo" "$doc" check
+assert_refusal "an unresolvable target refuses with target_unresolvable, exit 20" 20 target_unresolvable
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc | jq '.work_ref.name = "no-such-ref-anywhere"')"
+run_ss_stdin "$repo" "$doc" check
+assert_refusal "an unresolvable work_ref refuses with work_ref_unresolvable, exit 21" 21 work_ref_unresolvable
+rm -rf "$repo"
+
+# =====================================================================
+# target_not_ancestor
+# =====================================================================
+repo="$(make_repo)"
+git -C "$repo" checkout -q -b "diverged" "$BRANCH_TARGET"
+echo diverged >"$repo/diverge.txt"
+git -C "$repo" add diverge.txt >/dev/null 2>&1
+git -C "$repo" commit -q -m diverge >/dev/null 2>&1
+git -C "$repo" checkout -q "$BRANCH_TARGET"
+doc="$(base_doc | jq '.target.branch = "diverged"')"
+run_ss_stdin "$repo" "$doc" check
+assert_refusal "a target that is not an ancestor of work_ref refuses with target_not_ancestor, exit 22" 22 target_not_ancestor
+rm -rf "$repo"
+
+# =====================================================================
+# path_unassigned
+# =====================================================================
+repo="$(make_repo)"
+doc="$(base_doc | jq 'del(.slices[1])')" # drop sliceB; its paths become unassigned
+run_ss_stdin "$repo" "$doc" check
+assert_refusal "a difference path assigned to no slice and not matched by not_landing refuses with path_unassigned, exit 23" 23 path_unassigned
+rm -rf "$repo"
+
+# =====================================================================
+# path_in_two_slices
+# =====================================================================
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].paths = ["sliceA/*"]')" # sliceB now also claims sliceA's paths
+run_ss_stdin "$repo" "$doc" check
+assert_refusal "a difference path matching two slices' paths refuses with path_in_two_slices, exit 24" 24 path_in_two_slices
+rm -rf "$repo"
+
+# =====================================================================
+# glob_empty
+# =====================================================================
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[0].paths = ["sliceA/*", "nowhere/*"]')"
+run_ss_stdin "$repo" "$doc" check
+assert_refusal "a declared glob matching zero difference paths refuses with glob_empty, exit 25" 25 glob_empty
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc | jq '.not_landing = ["notland/*", "nowhere/*"]')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_degraded=nowhere/* (no matching difference path; zero matches treated as a no-op)'; then
+  common_test_pass "a not_landing glob matching zero difference paths degrades to a reported no-op, exit 0, under check"
+else
+  common_test_fail "not_landing zero-hit degrade case" "expected exit 0, OK, and a not_landing_degraded= note, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# The degrade also fires under `build`, not only `check` -- the shared-validation claim
+# (ss_cmd_build routes through the same ss_check_assignment_and_globs / ss_print_degraded_notes
+# pair) is tested rather than assumed.
+repo="$(make_repo)"
+doc="$(base_doc | jq '.not_landing = ["notland/*", "nowhere/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_degraded=nowhere/* (no matching difference path; zero matches treated as a no-op)'; then
+  common_test_pass "a not_landing glob matching zero difference paths degrades to a reported no-op under build too"
+else
+  common_test_fail "not_landing zero-hit degrade case under build" "expected exit 0 and a not_landing_degraded= note, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# make_repo_gitignored -- same shape as make_repo, but the base (common-ancestor) commit also
+# carries a .gitignore ignoring "ignoredglob/". Placed in the BASE commit (not a later one on
+# either branch) so it never appears in the target->work_ref difference itself -- the case below
+# exercises only the NOTE's classification, never an extra diff path.
+make_repo_gitignored() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  printf '/ignoredglob/\n' >"$d/.gitignore"
+  git -C "$d" add README.md .gitignore >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA" "$d/sliceB" "$d/notland"
+  echo one >"$d/sliceA/f1.txt"
+  echo one >"$d/sliceA/f2.txt"
+  echo one >"$d/sliceB/f1.txt"
+  echo one >"$d/notland/ignored.txt"
+  git -C "$d" add sliceA sliceB notland >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+# The degrade's reason is "gitignored" (rather than "no matching difference path") when the
+# zero-hit not_landing pattern names a path this repository's own .gitignore actually ignores --
+# the case exercising specs-ignore-lib.sh's classification branch (never its decision to
+# degrade, which is unconditional for not_landing-kind globs).
+repo="$(make_repo_gitignored)"
+doc="$(base_doc | jq '.not_landing += ["ignoredglob/*"]')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_degraded=ignoredglob/* (gitignored; zero matches treated as a no-op)'; then
+  common_test_pass "a zero-hit not_landing glob naming a gitignored path degrades with reason=gitignored"
+else
+  common_test_fail "gitignored-reason degrade case" "expected exit 0 and a 'gitignored' not_landing_degraded= note, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# =====================================================================
+# depends_on_unknown / depends_on_cycle
+# =====================================================================
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = ["no-such-slice"]')"
+run_ss_stdin "$repo" "$doc" check
+assert_refusal "depends_on naming an undeclared slice refuses with depends_on_unknown, exit 26" 26 depends_on_unknown
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[0].depends_on = ["sliceB"]')" # sliceA<->sliceB cycle
+run_ss_stdin "$repo" "$doc" check
+assert_refusal "a depends_on cycle refuses with depends_on_cycle, exit 27" 27 depends_on_cycle
+rm -rf "$repo"
+
+# =====================================================================
+# over_bar_no_reason is now advisory (exit 28 retained, emitted by nothing) / accepted reasons
+# =====================================================================
+repo="$(make_repo)"
+# push sliceA and sliceB over a tiny bar with no reason -- advisory, not a refusal.
+doc="$(base_doc | jq '.bar.lines = 0 | .bar.files = 0')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA .*over=yes reason=-$'; then
+  common_test_pass "a slice over the bar with no over_bar_reason is advisory: exit 0, OK, and an over=yes reason=- SLICE line"
+else
+  common_test_fail "advisory over-bar-no-reason case" "expected exit 0, OK, and a 'SLICE sliceA ... over=yes reason=-' line, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc | jq '.bar.lines = 0 | .bar.files = 0 | .slices[0].over_bar_reason = "single_file" | .slices[1].over_bar_reason = "single_file"')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^OK$'; then
+  common_test_pass "a slice over the bar with an accepted over_bar_reason (single_file) is not refused"
+else
+  common_test_fail "accepted over_bar_reason case" "expected exit 0 with OK, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# build also proceeds (not just check) for a document whose over-bar slice declares no reason --
+# there is no longer a build-everything-else-anyway gap. Inlined field reads here (rather than
+# the doc_field helper) because that helper is defined later in this file, after Phase 2's build
+# cases.
+repo="$(make_repo)"
+doc="$(base_doc | jq '.bar.lines = 0 | .bar.files = 0')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+sliceA_state="$(jq -r '.slices[] | select(.id == "sliceA") | .state // ""' "$repo/candidate.json")"
+sliceB_state="$(jq -r '.slices[] | select(.id == "sliceB") | .state // ""' "$repo/candidate.json")"
+if [ "$LAST_CODE" -eq 0 ] && [ "$sliceA_state" = "built" ] && [ "$sliceB_state" = "built" ]; then
+  common_test_pass "build completes (not only check) for a document whose over-bar slice declares no over_bar_reason"
+else
+  common_test_fail "build with advisory over-bar-no-reason" "expected exit 0 with both slices built, got exit ${LAST_CODE} sliceA=${sliceA_state} sliceB=${sliceB_state}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc | jq '.bar.lines = 0 | .bar.files = 0 | .slices[0].over_bar_reason = "generated_tree" | .slices[1].over_bar_reason = "generated_tree"')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ]; then
+  common_test_pass "a slice over the bar with the other accepted over_bar_reason (generated_tree) is not refused"
+else
+  common_test_fail "accepted over_bar_reason (generated_tree) case" "expected exit 0, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc | jq '.bar.lines = 0 | .bar.files = 0 | .slices[0].over_bar_reason = "because i said so" | .slices[1].over_bar_reason = "single_file"')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA .*over=yes reason=because i said so$'; then
+  common_test_pass "an over_bar_reason outside the two accepted values is advisory too: carried through verbatim on the SLICE line, refusing nothing"
+else
+  common_test_fail "unrecognized over_bar_reason case" "expected exit 0, OK, and a 'SLICE sliceA ... over=yes reason=because i said so' line, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# =====================================================================
+# Passing path: counts, via a file argument (not stdin) and via '-' stdin
+# =====================================================================
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^diff_total=4$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^assigned=3 unassigned=0 in_two_slices=0 not_landing=1$' \
+  && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_standing=specs/** hits=0 (standing exclusion; task artifacts never land in a slice)' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA files=2 lines=2 ' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceB files=1 lines=1 '; then
+  common_test_pass "check on a valid candidate-document PATH prints the counts prompt 2 needs, plus the standing line with hits=0 (no specs/ paths present)"
+else
+  common_test_fail "valid candidate-document path case" "$LAST_OUT"
+fi
+rm -rf "$repo"
+
+# =====================================================================
+# Standing specs/** holdback: a specs/ difference path claimed by no slice and declared in no
+# not_landing entry is held back (not_landing++, standing hits++), never refused; a slice's own
+# claim on such a path still wins over the standing set. The pre-existing path_unassigned case
+# above already pins that a non-specs/ unassigned path still refuses with exit 23 unchanged --
+# the standing set is specs/**-scoped only, so it is not re-asserted here.
+# =====================================================================
+
+# make_repo_with_specs -- same shape as make_repo, plus one specs/ path in the work commit (no
+# slice declares it, no not_landing entry declares it), so the standing holdback is exercised
+# without touching the shared make_repo fixture or its own pinned happy-path counts.
+make_repo_with_specs() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  git -C "$d" add README.md >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA" "$d/sliceB" "$d/notland" "$d/specs/716_x"
+  echo one >"$d/sliceA/f1.txt"
+  echo one >"$d/sliceA/f2.txt"
+  echo one >"$d/sliceB/f1.txt"
+  echo one >"$d/notland/ignored.txt"
+  echo one >"$d/specs/716_x/plan.md"
+  git -C "$d" add sliceA sliceB notland specs >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+repo="$(make_repo_with_specs)"
+doc="$(base_doc)"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^assigned=3 unassigned=0 in_two_slices=0 not_landing=2$' \
+  && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_standing=specs/** hits=1 (standing exclusion; task artifacts never land in a slice)'; then
+  common_test_pass "a specs/ difference path claimed by no slice and declared in no not_landing entry is held back by the standing set, exit 0, not refused"
+else
+  common_test_fail "standing specs/** holdback case" "expected exit 0, not_landing=2, and standing hits=1, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo_with_specs)"
+doc="$(base_doc | jq '.slices[0].paths += ["specs/**"]')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^assigned=4 unassigned=0 in_two_slices=0 not_landing=1$' \
+  && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_standing=specs/** hits=0 (standing exclusion; task artifacts never land in a slice)'; then
+  common_test_pass "a slice whose own paths claims a specs/ path wins over the standing holdback: assigned, standing hits=0"
+else
+  common_test_fail "slice-claims-specs/ precedence case" "expected exit 0, assigned=4, and standing hits=0, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc)"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^OK$'; then
+  common_test_pass "check on a valid candidate document read from stdin ('-') succeeds and writes nothing durable"
+else
+  common_test_fail "valid candidate-document stdin case" "$LAST_OUT"
+fi
+if [ ! -e "$repo/specs/.orchestration/slices" ]; then
+  common_test_pass "a validation-only check run writes no durable series state"
+else
+  common_test_fail "validation-only check run wrote durable state" "specs/.orchestration/slices exists"
+fi
+rm -rf "$repo"
+
+# =====================================================================
+# Phase 2: build -- private index, overlay, write-tree, commit-tree, compare-and-swap.
+# =====================================================================
+
+# snapshot_repo <repo> -- captures HEAD, the shared index's tracked content, and the unstaged
+# diff over tracked files, so a post-build assertion can prove none of the three is disturbed.
+# `build` deliberately creates new, not-yet-existing files (the series document it updates in
+# place, a slice's pull-request body) -- that is its entire job, and naming those as a "working
+# tree" violation would contradict the record's own Phase 2 task list. What "untouched" means
+# here is the pre-existing TRACKED state: HEAD does not move, nothing new is staged
+# (`ls-files -s` over the shared index is byte-identical), and no already-tracked file's content
+# changes (`git diff` over tracked paths, unstaged, stays empty both before and after).
+snapshot_repo() {
+  local repo="$1"
+  SNAP_HEAD="$(git -C "$repo" rev-parse HEAD)"
+  SNAP_IDX="$(git -C "$repo" ls-files -s | md5sum)"
+  SNAP_DIFF="$(git -C "$repo" diff)"
+}
+
+assert_untouched() {
+  local repo="$1" label="$2"
+  local head_after idx_after diff_after
+  head_after="$(git -C "$repo" rev-parse HEAD)"
+  idx_after="$(git -C "$repo" ls-files -s | md5sum)"
+  diff_after="$(git -C "$repo" diff)"
+  if [ "$head_after" = "$SNAP_HEAD" ] && [ "$idx_after" = "$SNAP_IDX" ] && [ "$diff_after" = "$SNAP_DIFF" ]; then
+    common_test_pass "$label"
+  else
+    common_test_fail "$label" "HEAD before=${SNAP_HEAD} after=${head_after}; index match=$([ "$idx_after" = "$SNAP_IDX" ] && echo yes || echo no); tracked-diff before=[${SNAP_DIFF}] after=[${diff_after}]"
+  fi
+}
+
+doc_field() {
+  local path="$1" id="$2" field="$3"
+  jq -r --arg id "$id" --arg f "$field" '.slices[] | select(.id == $id) | .[$f] // ""' "$path"
+}
+
+# status_field is defined here (ahead of Phase 3's own section below, where it is used most)
+# because a resolvable-linear-chain and a genuine-diamond build case, both earlier in this
+# file, also assert on a `status` line's fields.
+status_field() {
+  local out="$1" id="$2" field="$3"
+  printf '%s\n' "$out" | grep "^STATUS ${id} " | grep -oE "${field}=[^ ]*" | cut -d= -f2-
+}
+
+# -----------------------------------------------------------------------
+# one-slice build (sliceB routed to not_landing so only sliceA is declared)
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+snapshot_repo "$repo"
+run_ss "$repo" build candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA built commit=' \
+  && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "built" ] \
+  && [ -n "$(doc_field "$repo/candidate.json" sliceA commit)" ] \
+  && [ -f "$repo/specs/.orchestration/slices/s1/sliceA.md" ]; then
+  common_test_pass "a one-slice build: sliceA built, ref/body recorded, series document updated in place"
+else
+  common_test_fail "one-slice build" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+assert_untouched "$repo" "one-slice build leaves HEAD, the shared index, and the working tree unchanged"
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# independent two-slice build (no depends_on edge between sliceA and sliceB)
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+target_tip="$(git -C "$repo" rev-parse "$BRANCH_TARGET")"
+snapshot_repo "$repo"
+run_ss "$repo" build candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "built" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceB state)" = "built" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA base_commit)" = "$target_tip" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceB base_commit)" = "$target_tip" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA base_slice)" = "" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceB base_slice)" = "" ]; then
+  common_test_pass "an independent two-slice build: both slices built on the target's tip, base_slice empty"
+else
+  common_test_fail "independent two-slice build" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+assert_untouched "$repo" "independent two-slice build leaves HEAD, the shared index, and the working tree unchanged"
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# build refuses every slice check refuses, via the same validation functions (no duplicated
+# reimplementation) -- one representative refusal class is enough to pin the routing, since
+# Phase 1's own cases already pin every refusal class's reason/exit code for `check` itself.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[0].depends_on = ["sliceB"]')" # sliceA<->sliceB cycle
+run_ss_stdin "$repo" "$doc" build
+assert_refusal "build refuses a depends_on cycle exactly as check does, exit 27" 27 depends_on_cycle
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a dependent slice built on its one unmerged dependency's commit
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc)" # sliceB depends_on sliceA, both proposed
+printf '%s' "$doc" >"$repo/candidate.json"
+snapshot_repo "$repo"
+run_ss "$repo" build candidate.json
+sliceA_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+sliceB_base="$(doc_field "$repo/candidate.json" sliceB base_commit)"
+sliceB_base_slice="$(doc_field "$repo/candidate.json" sliceB base_slice)"
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ -n "$sliceA_commit" ] \
+  && [ "$sliceB_base" = "$sliceA_commit" ] \
+  && [ "$sliceB_base_slice" = "sliceA" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceB state)" = "built" ] \
+  && git -C "$repo" cat-file -e "${sliceA_commit}:sliceA/f1.txt" 2>/dev/null; then
+  common_test_pass "a dependent slice is built on its one unmerged dependency's freshly built commit, recorded as base_slice"
+else
+  common_test_fail "dependent slice build" "exit=${LAST_CODE} sliceA_commit=${sliceA_commit} sliceB_base=${sliceB_base} out=${LAST_OUT}"
+fi
+assert_untouched "$repo" "dependent two-slice build leaves HEAD, the shared index, and the working tree unchanged"
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a genuine diamond: two unmerged dependencies with no single commit among them that is an
+# ancestor of the other refuses with a distinct, named ambiguous-base outcome -- never built.
+# -----------------------------------------------------------------------
+make_repo3() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  git -C "$d" add README.md >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA" "$d/sliceB" "$d/sliceC"
+  echo one >"$d/sliceA/f1.txt"
+  echo one >"$d/sliceB/f1.txt"
+  echo one >"$d/sliceC/f1.txt"
+  git -C "$d" add sliceA sliceB sliceC >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+three_slice_doc() {
+  cat <<EOF
+{
+  "series_id": "s1",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "sliceA", "title": "A", "paths": ["sliceA/*"], "depends_on": [], "over_bar_reason": "", "state": "proposed"},
+    {"id": "sliceB", "title": "B", "paths": ["sliceB/*"], "depends_on": [], "over_bar_reason": "", "state": "proposed"},
+    {"id": "sliceC", "title": "C", "paths": ["sliceC/*"], "depends_on": ["sliceA", "sliceB"], "over_bar_reason": "", "state": "proposed"}
+  ]
+}
+EOF
+}
+
+repo="$(make_repo3)"
+doc="$(three_slice_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+snapshot_repo "$repo"
+run_ss "$repo" build candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceC blocked ambiguous_base=sliceA,sliceB$' \
+  && [ "$(doc_field "$repo/candidate.json" sliceC state)" = "proposed" ] \
+  && [ -z "$(doc_field "$repo/candidate.json" sliceC commit)" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "built" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceB state)" = "built" ]; then
+  common_test_pass "a genuine diamond (two unmerged dependencies, neither an ancestor of the other) is reported blocked with a distinct ambiguous_base, and not built"
+else
+  common_test_fail "genuine-diamond ambiguous-base case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+run_ss "$repo" status candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$(status_field "$LAST_OUT" sliceC base_state)" = "ambiguous" ]; then
+  common_test_pass "status reports base_state=ambiguous for the genuine-diamond slice"
+else
+  common_test_fail "status base_state=ambiguous for the diamond slice" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+assert_untouched "$repo" "the genuine-diamond build leaves HEAD, the shared index, and the working tree unchanged"
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a resolvable linear chain: a <- b, and c depends on both a and b. b's commit already contains
+# a's, so b is the unambiguous base and c builds onto it -- this is NOT a diamond even though c
+# declares two unmerged dependencies.
+# -----------------------------------------------------------------------
+make_repo4() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  git -C "$d" add README.md >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA" "$d/sliceB" "$d/sliceC"
+  echo one >"$d/sliceA/f1.txt"
+  echo one >"$d/sliceB/f1.txt"
+  echo one >"$d/sliceC/f1.txt"
+  git -C "$d" add sliceA sliceB sliceC >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+chain_doc() {
+  cat <<EOF
+{
+  "series_id": "s1",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "sliceA", "title": "A", "paths": ["sliceA/*"], "depends_on": [], "over_bar_reason": "", "state": "proposed"},
+    {"id": "sliceB", "title": "B", "paths": ["sliceB/*"], "depends_on": ["sliceA"], "over_bar_reason": "", "state": "proposed"},
+    {"id": "sliceC", "title": "C", "paths": ["sliceC/*"], "depends_on": ["sliceA", "sliceB"], "over_bar_reason": "", "state": "proposed"}
+  ]
+}
+EOF
+}
+
+repo="$(make_repo4)"
+doc="$(chain_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+snapshot_repo "$repo"
+run_ss "$repo" build candidate.json
+sliceB_commit="$(doc_field "$repo/candidate.json" sliceB commit)"
+sliceC_base="$(doc_field "$repo/candidate.json" sliceC base_commit)"
+sliceC_base_slice="$(doc_field "$repo/candidate.json" sliceC base_slice)"
+sliceC_commit="$(doc_field "$repo/candidate.json" sliceC commit)"
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ -n "$sliceB_commit" ] \
+  && [ "$sliceC_base" = "$sliceB_commit" ] \
+  && [ "$sliceC_base_slice" = "sliceB" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceC state)" = "built" ] \
+  && [ -n "$sliceC_commit" ] \
+  && ! printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceC waiting' \
+  && ! printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceC blocked'; then
+  common_test_pass "a resolvable linear chain (a <- b, c depends on both) builds c onto b, the unambiguous descendant-most tip"
+else
+  common_test_fail "resolvable linear chain case" "exit=${LAST_CODE} sliceB_commit=${sliceB_commit} sliceC_base=${sliceC_base} sliceC_base_slice=${sliceC_base_slice} out=${LAST_OUT}"
+fi
+run_ss "$repo" status candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(status_field "$LAST_OUT" sliceC base_state)" = "resolved" ] \
+  && [ "$(status_field "$LAST_OUT" sliceC base_slice)" = "sliceB" ]; then
+  common_test_pass "status reports base_state=resolved base_slice=sliceB for the chained slice"
+else
+  common_test_fail "status base_state/base_slice for the linear-chain slice" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+assert_untouched "$repo" "the resolvable linear-chain build leaves HEAD, the shared index, and the working tree unchanged"
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a path the work ref deletes
+# -----------------------------------------------------------------------
+make_repo_delete() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  mkdir -p "$d/sliceA"
+  echo one >"$d/sliceA/f1.txt"
+  echo two >"$d/sliceA/f2.txt"
+  echo base >"$d/README.md"
+  git -C "$d" add README.md sliceA >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  git -C "$d" rm -q sliceA/f1.txt >/dev/null 2>&1
+  echo changed >"$d/sliceA/f2.txt"
+  git -C "$d" add sliceA/f2.txt >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+one_slice_doc() {
+  cat <<EOF
+{
+  "series_id": "s1",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "sliceA", "title": "A", "paths": ["sliceA/*"], "depends_on": [], "over_bar_reason": "", "state": "proposed"}
+  ]
+}
+EOF
+}
+
+repo="$(make_repo_delete)"
+doc="$(one_slice_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+snapshot_repo "$repo"
+run_ss "$repo" build candidate.json
+built_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$built_commit" ] \
+  && ! git -C "$repo" cat-file -e "${built_commit}:sliceA/f1.txt" 2>/dev/null \
+  && git -C "$repo" cat-file -e "${built_commit}:sliceA/f2.txt" 2>/dev/null \
+  && git -C "$repo" cat-file -e "${built_commit}:README.md" 2>/dev/null; then
+  common_test_pass "a path the work ref deletes is force-removed from the slice's overlaid tree"
+else
+  common_test_fail "deleted-path overlay case" "exit=${LAST_CODE} commit=${built_commit} out=${LAST_OUT}"
+fi
+assert_untouched "$repo" "the deleted-path build leaves HEAD, the shared index, and the working tree unchanged"
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# compare-and-swap refusal when the ref moved between read and write
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json # first build: creates the ref
+if [ "$LAST_CODE" -ne 0 ]; then
+  common_test_fail "compare-and-swap fixture setup" "first build did not succeed: exit=${LAST_CODE} out=${LAST_OUT}"
+  rm -rf "$repo"
+else
+  race_hook="$(mktemp -p "$WORKDIR")"
+  cat >"$race_hook" <<'HOOK'
+#!/usr/bin/env bash
+# Test-only race simulator: moves the named ref to an unrelated commit right before the
+# script's own compare-and-swap attempt, so the swap's captured "old" value is stale.
+ref="$1"
+git update-ref "$ref" "$(git rev-parse HEAD)"
+HOOK
+  chmod +x "$race_hook"
+  snapshot_repo "$repo"
+  LAST_OUT="$(cd "$repo" && SS_TEST_PRE_SWAP_HOOK="$race_hook" bash .claude/scripts/slice-series.sh build candidate.json 2>&1)"
+  LAST_CODE=$?
+  assert_refusal "a compare-and-swap refusal when the ref moved concurrently, exit 30" 30 ref_compare_and_swap_conflict
+  assert_untouched "$repo" "a compare-and-swap refusal leaves HEAD, the shared index, and the working tree unchanged"
+  rm -f "$race_hook"
+  rm -rf "$repo"
+fi
+
+# =====================================================================
+# Phase 3: status, the union check, and the repo-agnosticism assertion.
+# =====================================================================
+
+# REMOTE_NAME is neither a default remote name ("origin") nor a default branch name, per the
+# same fixture-naming convention BRANCH_TARGET/BRANCH_WORK already follow.
+REMOTE_NAME="forgehub"
+
+doc_with_remote() {
+  base_doc | jq --arg r "$REMOTE_NAME" '.target.remote = $r'
+}
+
+# -----------------------------------------------------------------------
+# a built-but-unpushed slice
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(doc_with_remote | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+run_ss "$repo" status candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(status_field "$LAST_OUT" sliceA local_ref)" = "exists" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA local_matches_recorded)" = "yes" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA remote_ref)" = "absent" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA remote_matches_recorded)" = "n/a" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA merged)" = "no" ]; then
+  common_test_pass "status on a built-but-unpushed slice reports local=exists, remote=absent"
+else
+  common_test_fail "built-but-unpushed status case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a pushed slice whose remote ref matches
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(doc_with_remote | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+built_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+# Simulate a completed push's resulting remote-tracking ref directly (never via `git push`,
+# which this suite never invokes -- the operator's push is out of scope for this script).
+git -C "$repo" update-ref "refs/remotes/${REMOTE_NAME}/slice/s1/sliceA" "$built_commit"
+run_ss "$repo" status candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(status_field "$LAST_OUT" sliceA remote_ref)" = "exists" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA remote_matches_recorded)" = "yes" ]; then
+  common_test_pass "status on a pushed slice whose remote ref matches the recorded commit"
+else
+  common_test_fail "pushed-and-matching status case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a pushed slice whose remote ref diverges from the recorded commit
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(doc_with_remote | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+target_tip="$(git -C "$repo" rev-parse "$BRANCH_TARGET")"
+# An unrelated commit stands in for a remote ref that has diverged from what this document
+# recorded (e.g. someone else pushed over it).
+git -C "$repo" update-ref "refs/remotes/${REMOTE_NAME}/slice/s1/sliceA" "$target_tip"
+run_ss "$repo" status candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(status_field "$LAST_OUT" sliceA remote_ref)" = "exists" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA remote_matches_recorded)" = "no" ]; then
+  common_test_pass "status on a pushed slice whose remote ref diverges from the recorded commit"
+else
+  common_test_fail "pushed-and-diverging status case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a slice merged by squash (recognised by content, never by commit ancestry)
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(doc_with_remote | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+# Land sliceA's own content directly on the target branch with a fresh, unrelated commit --
+# a squash merge has no shared history with the slice's own commit, only identical content.
+( cd "$repo" && git checkout -q "$BRANCH_TARGET" \
+  && mkdir -p sliceA && echo one >sliceA/f1.txt && echo one >sliceA/f2.txt \
+  && git add sliceA/f1.txt sliceA/f2.txt >/dev/null 2>&1 \
+  && git commit -q -m "squash merge sliceA" >/dev/null 2>&1 )
+run_ss "$repo" status candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$(status_field "$LAST_OUT" sliceA merged)" = "yes" ]; then
+  common_test_pass "status recognises a squash-merged slice by content, with no shared commit history"
+else
+  common_test_fail "squash-merge content recognition" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# an unmerged slice whose base has moved: status names a rebuild as due
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(doc_with_remote | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+run_ss "$repo" status candidate.json
+rebuild_due_before="$(status_field "$LAST_OUT" sliceA rebuild_due)"
+( cd "$repo" && git checkout -q "$BRANCH_TARGET" \
+  && echo unrelated >unrelated.txt && git add unrelated.txt >/dev/null 2>&1 \
+  && git commit -q -m "unrelated target progress" >/dev/null 2>&1 )
+run_ss "$repo" status candidate.json
+if [ "$rebuild_due_before" = "no" ] \
+  && [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(status_field "$LAST_OUT" sliceA rebuild_due)" = "yes" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA merged)" = "no" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA own_path_drift)" = "no" ]; then
+  common_test_pass "status names a rebuild due for an unmerged slice whose base has moved, writing and merging nothing, and does NOT report own-path drift for a base-only move"
+else
+  common_test_fail "rebuild-due-on-moved-base case" "before=${rebuild_due_before} exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# own-path drift: a built slice whose own declared paths change on the work ref must report
+# rebuild_due=yes and own_path_drift=yes, even though its base never moved.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(doc_with_remote | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+run_ss "$repo" status candidate.json
+drift_before="$(status_field "$LAST_OUT" sliceA own_path_drift)"
+rebuild_due_before2="$(status_field "$LAST_OUT" sliceA rebuild_due)"
+( cd "$repo" && git checkout -q "$BRANCH_WORK" \
+  && echo two >sliceA/f3.txt && git add sliceA/f3.txt >/dev/null 2>&1 \
+  && git commit -q -m "own-path drift on the work ref" >/dev/null 2>&1 \
+  && git checkout -q "$BRANCH_TARGET" )
+snapshot_repo "$repo"
+run_ss "$repo" status candidate.json
+if [ "$drift_before" = "no" ] && [ "$rebuild_due_before2" = "no" ] \
+  && [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(status_field "$LAST_OUT" sliceA own_path_drift)" = "yes" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA rebuild_due)" = "yes" ] \
+  && [ "$(status_field "$LAST_OUT" sliceA merged)" = "no" ]; then
+  common_test_pass "status reports own-path drift (and a resulting rebuild_due) when a slice's own declared paths change on the work ref, writing nothing durable"
+else
+  common_test_fail "own-path-drift case" "before=${drift_before}/${rebuild_due_before2} exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+assert_untouched "$repo" "the own-path-drift status call writes nothing durable (HEAD, the shared index, and the working tree unchanged)"
+rm -rf "$repo"
+
+# =====================================================================
+# abandon: deletes a discarded series' document plus every local ref it records, printing each
+# removal; refuses and deletes nothing at all when a slice is not purely local. The per-slice
+# body files under specs/.orchestration/slices/<series_id>/ are deliberately left in place by
+# abandon -- their survival here is not a bug, just outside this record's scope.
+# =====================================================================
+
+# -----------------------------------------------------------------------
+# a built, local-only two-slice series: every ref plus the document are removed
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+run_ss "$repo" abandon candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q "removed ref=refs/heads/slice/s1/sliceA" \
+  && printf '%s' "$LAST_OUT" | grep -q "removed ref=refs/heads/slice/s1/sliceB" \
+  && printf '%s' "$LAST_OUT" | grep -q "ABANDON document removed path=candidate.json" \
+  && ! git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceA >/dev/null 2>&1 \
+  && ! git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceB >/dev/null 2>&1 \
+  && [ ! -f "$repo/candidate.json" ]; then
+  common_test_pass "abandon on a built local-only series removes every ref plus the document, printing each removal"
+else
+  common_test_fail "built local-only abandon case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a never-built series: each slice is reported "no local ref to remove", not silently skipped
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" abandon candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q "ABANDON sliceA no local ref to remove" \
+  && printf '%s' "$LAST_OUT" | grep -q "ABANDON sliceB no local ref to remove" \
+  && [ ! -f "$repo/candidate.json" ]; then
+  common_test_pass "abandon on a never-built series reports 'no local ref to remove' per slice and still removes the document"
+else
+  common_test_fail "never-built abandon case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a recorded request_url on the SECOND slice refuses and deletes nothing at all -- proving the
+# two-pass discipline rather than a lucky ordering (the first slice's ref must survive a
+# refusal discovered after it).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+jq '.slices |= map(if .id == "sliceB" then .request_url = "https://forge.example/pr/1" else . end)' \
+  "$repo/candidate.json" >"$repo/candidate.json.tmp"
+mv "$repo/candidate.json.tmp" "$repo/candidate.json"
+run_ss "$repo" abandon candidate.json
+assert_refusal "a recorded request_url on the second slice refuses abandon_open_request (33)" 33 abandon_open_request
+if printf '%s' "$LAST_OUT" | grep -q "sliceB" \
+  && git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceA >/dev/null 2>&1 \
+  && git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceB >/dev/null 2>&1 \
+  && [ -f "$repo/candidate.json" ]; then
+  common_test_pass "the request_url refusal names sliceB and leaves both refs plus the document intact"
+else
+  common_test_fail "request_url refusal survival case" "out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# a remote ref in the local ref database refuses and deletes nothing at all (no network, no
+# push -- the remote-tracking ref is seeded directly, as the status cases above do).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(doc_with_remote)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+built_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+git -C "$repo" update-ref "refs/remotes/${REMOTE_NAME}/slice/s1/sliceA" "$built_commit"
+run_ss "$repo" abandon candidate.json
+assert_refusal "a remote ref in the local ref database refuses abandon_open_request (33)" 33 abandon_open_request
+if printf '%s' "$LAST_OUT" | grep -q "sliceA" \
+  && printf '%s' "$LAST_OUT" | grep -q "refs/remotes/${REMOTE_NAME}/slice/s1/sliceA" \
+  && git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceA >/dev/null 2>&1 \
+  && git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceB >/dev/null 2>&1 \
+  && [ -f "$repo/candidate.json" ]; then
+  common_test_pass "the remote-ref refusal names sliceA and the ref, leaving both local refs plus the document intact"
+else
+  common_test_fail "remote-ref refusal survival case" "out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# abandon - refuses before loading anything; no document argument is a usage error; a missing
+# document path refuses document_unreadable (the reused ss_load_document path).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+run_ss_stdin "$repo" "$(base_doc)" abandon
+assert_refusal "abandon - refuses abandon_stdin_unsupported (32) before loading anything" 32 abandon_stdin_unsupported
+rm -rf "$repo"
+
+repo="$(make_repo)"
+run_ss "$repo" abandon
+if [ "$LAST_CODE" -eq 2 ]; then
+  common_test_pass "abandon with no document argument exits 2 (usage) rather than defaulting"
+else
+  common_test_fail "abandon with no document argument" "expected exit 2, got ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo)"
+run_ss "$repo" abandon /no/such/document.json
+assert_refusal "abandon /no/such/document.json refuses document_unreadable (11)" 11 document_unreadable
+rm -rf "$repo"
+
+# =====================================================================
+# Static assertion: no literal default remote name and no literal default branch name.
+# =====================================================================
+default_name_hits="$(grep -nE '\borigin\b|\bmain\b|\bmaster\b' "$SS" || true)"
+if [ -z "$default_name_hits" ]; then
+  common_test_pass "static check: slice-series.sh names no default remote or branch name"
+else
+  common_test_fail "static check: found a literal default remote/branch name" "$default_name_hits"
+fi
+
+# =====================================================================
+# Static assertion: no source of, or invocation of, review-stack-prepare.sh or any script
+# outside lib/ and deploy-root-guard.sh.
+# =====================================================================
+dep_hits="$(grep -nE 'review-stack-prepare' "$SS" | grep -v '^[0-9]*:#' || true)"
+if [ -z "$dep_hits" ]; then
+  common_test_pass "static check: slice-series.sh neither sources nor invokes review-stack-prepare.sh"
+else
+  common_test_fail "static check: found a review-stack-prepare.sh reference" "$dep_hits"
+fi
+
+other_source_hits="$(grep -nE '^\s*(source|\.)\s+"?\$\{?SCRIPT_DIR\}?/' "$SS" | grep -v 'lib/common\.sh' | grep -v 'deploy-root-guard\.sh' || true)"
+if [ -z "$other_source_hits" ]; then
+  common_test_pass "static check: slice-series.sh sources nothing outside lib/ and deploy-root-guard.sh"
+else
+  common_test_fail "static check: found an unexpected source/invocation" "$other_source_hits"
+fi
+
+# =====================================================================
+# The union check: the target's tree overlaid with every built slice equals the work ref's
+# tree on every assigned path. Compared over resolved tree content, never a commit range.
+# =====================================================================
+assert_union_property() {
+  local repo="$1" doc_path="$2" label="$3"
+  local work_ref_commit
+  work_ref_commit="$(git -C "$repo" rev-parse "$BRANCH_WORK")"
+  local -a ids
+  mapfile -d '' -t ids < <(jq -j '.slices[].id | . + "\u0000"' "$doc_path")
+  local mismatch="" id
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    local commit
+    commit="$(jq -r --arg id "$id" '.slices[] | select(.id == $id) | .commit // ""' "$doc_path")"
+    [ -n "$commit" ] || continue
+    local -a globs pathspecs
+    mapfile -d '' -t globs < <(jq -j --arg id "$id" '
+      .slices[] | select(.id == $id) | (.paths // [])[] | . + "\u0000"' "$doc_path")
+    pathspecs=()
+    local g
+    for g in "${globs[@]}"; do
+      [ -n "$g" ] || continue
+      pathspecs+=(":(glob)${g}")
+    done
+    [ "${#pathspecs[@]}" -gt 0 ] || continue
+    local diff_out
+    diff_out="$(git -C "$repo" diff --name-only "$commit" "$work_ref_commit" -- "${pathspecs[@]}" 2>/dev/null)"
+    if [ -n "$diff_out" ]; then
+      mismatch="${mismatch}slice ${id}: ${diff_out}; "
+    fi
+  done
+  if [ -z "$mismatch" ]; then
+    common_test_pass "$label"
+  else
+    common_test_fail "$label" "$mismatch"
+  fi
+}
+
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')" # sliceA and sliceB, independent, both assigned
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+assert_union_property "$repo" "$repo/candidate.json" "the union check: target overlaid with every built slice equals the work ref on every assigned path"
+rm -rf "$repo"
+
+# =====================================================================
+# Phase 2 (build --only): the per-slice build selector.
+# =====================================================================
+
+# -----------------------------------------------------------------------
+# (1) build --only <id> creates exactly one ref and every other slice's commit/ref/base_commit/
+# state in the rewritten document are byte-identical to their pre-run values.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')" # sliceA and sliceB, independent, both assigned
+printf '%s' "$doc" >"$repo/candidate.json"
+sliceB_before="$(jq -c '.slices[] | select(.id == "sliceB")' "$repo/candidate.json")"
+run_ss "$repo" build --only sliceA candidate.json
+sliceB_after="$(jq -c '.slices[] | select(.id == "sliceB")' "$repo/candidate.json")"
+sliceA_ref_count="$(git -C "$repo" for-each-ref 'refs/heads/slice/s1/*' | wc -l | tr -d ' ')"
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA built commit=' \
+  && ! printf '%s' "$LAST_OUT" | grep -qE '^SLICE sliceB (built|waiting|already merged)' \
+  && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "built" ] \
+  && [ "$sliceB_before" = "$sliceB_after" ] \
+  && [ "$sliceA_ref_count" = "1" ]; then
+  common_test_pass "build --only <id> creates exactly one ref; every other slice's recorded fields are byte-identical"
+else
+  common_test_fail "build --only <id> single-ref isolation" "exit=${LAST_CODE} out=${LAST_OUT} sliceB_before=${sliceB_before} sliceB_after=${sliceB_after} ref_count=${sliceA_ref_count}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (2) build --only <unknown-id> refuses with exit 31 and the document is byte-identical
+# afterward.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+doc_before="$(cat "$repo/candidate.json")"
+run_ss "$repo" build --only no-such-slice candidate.json
+doc_after="$(cat "$repo/candidate.json")"
+if [ "$LAST_CODE" -eq 31 ] \
+  && printf '%s' "$LAST_OUT" | grep -q "REFUSED: slice-series.sh: only_slice_unknown:" \
+  && [ "$doc_before" = "$doc_after" ]; then
+  common_test_pass "build --only <unknown-id> refuses with exit 31 only_slice_unknown, writing nothing"
+else
+  common_test_fail "build --only <unknown-id>" "exit=${LAST_CODE} out=${LAST_OUT} doc_changed=$([ "$doc_before" = "$doc_after" ] && echo no || echo yes)"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (3) build --only <already-merged-id> prints the merged-skip line and exits 0 with the
+# document unchanged.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "merged"')"
+printf '%s' "$doc" >"$repo/candidate.json"
+doc_before="$(cat "$repo/candidate.json")"
+run_ss "$repo" build --only sliceA candidate.json
+doc_after="$(cat "$repo/candidate.json")"
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -qF 'SLICE sliceA already merged; skipped' \
+  && [ "$doc_before" = "$doc_after" ]; then
+  common_test_pass "build --only <already-merged-id> prints the merged-skip line, exit 0, document unchanged"
+else
+  common_test_fail "build --only <already-merged-id>" "exit=${LAST_CODE} out=${LAST_OUT} doc_changed=$([ "$doc_before" = "$doc_after" ] && echo no || echo yes)"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (4) plain build with no --only still builds every buildable slice (regression against the
+# existing independent two-slice and dependent-slice cases).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "built" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceB state)" = "built" ]; then
+  common_test_pass "plain build with no --only still builds every buildable slice (regression)"
+else
+  common_test_fail "plain build regression" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc)" # sliceB depends_on sliceA, both proposed
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "built" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceB state)" = "built" ]; then
+  common_test_pass "plain build with no --only still builds a dependent slice chain (regression)"
+else
+  common_test_fail "plain build dependent-chain regression" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (5) build --only with no id value exits 2 (usage_error).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build --only
+if [ "$LAST_CODE" -eq 2 ]; then
+  common_test_pass "build --only with no id value exits 2 (usage_error)"
+else
+  common_test_fail "build --only with no id value" "expected exit 2, got ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# =====================================================================
+# Phase 1 (next): the `next` subcommand and its coverage read.
+# =====================================================================
+
+# write_state_json <repo> <milestones-json-array> -- writes a specs/state.json carrying the
+# given roadmap_milestones array into the sandbox repo. make_repo itself writes none, so every
+# `next` case supplies its own.
+write_state_json() {
+  local repo="$1" milestones="$2"
+  mkdir -p "$repo/specs"
+  jq -n --argjson m "$milestones" '{roadmap_milestones: $m}' >"$repo/specs/state.json"
+}
+
+# -----------------------------------------------------------------------
+# (1) next with no document argument exits 2 (usage_error).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+run_ss "$repo" next
+if [ "$LAST_CODE" -eq 2 ]; then
+  common_test_pass "next with no document argument exits 2 (usage_error)"
+else
+  common_test_fail "next with no document argument" "expected exit 2, got ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (2) next returns the first non-closed milestone with no merged slice, in array order; also
+# covers (7) a milestone with no slice in the document reports declared=no, since sliceA is the
+# only declared id here and milestone m0 (declared=no) sorts before it in array order.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "m0", "progress": {"status": "open"}},
+  {"id": "sliceA", "progress": {"status": "open"}},
+  {"id": "sliceB", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT m0 declared=no state=-" ]; then
+  common_test_pass "next returns the first non-closed milestone in array order, declared=no when no matching slice exists"
+else
+  common_test_fail "next array-order / declared=no" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (3) a closed milestone is skipped.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "m0", "progress": {"status": "closed"}},
+  {"id": "sliceA", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT sliceA declared=yes state=proposed" ]; then
+  common_test_pass "a closed milestone is skipped by next"
+else
+  common_test_fail "closed milestone skipped" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (4) a milestone whose matching slice is merged is skipped and the next one returned.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "merged"')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "sliceA", "progress": {"status": "open"}},
+  {"id": "sliceB", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT sliceB declared=yes state=proposed" ]; then
+  common_test_pass "a milestone whose matching slice is merged is skipped; the next one is returned"
+else
+  common_test_fail "merged milestone skipped" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (5) reordering roadmap_milestones changes next's answer with no other input changed -- the
+# record's own VERIFY BY clause.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "sliceA", "progress": {"status": "open"}},
+  {"id": "sliceB", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+first_answer="$LAST_OUT"
+write_state_json "$repo" '[
+  {"id": "sliceB", "progress": {"status": "open"}},
+  {"id": "sliceA", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+second_answer="$LAST_OUT"
+if [ "$first_answer" = "NEXT sliceA declared=yes state=proposed" ] \
+  && [ "$second_answer" = "NEXT sliceB declared=yes state=proposed" ]; then
+  common_test_pass "reordering roadmap_milestones changes next's answer with no other input changed"
+else
+  common_test_fail "reordering changes next's answer" "first=${first_answer} second=${second_answer}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (6) exhaustion (every milestone closed or covered) prints nothing and exits 0.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "merged" | .slices[1].state = "merged"')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "sliceA", "progress": {"status": "open"}},
+  {"id": "sliceB", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ -z "$LAST_OUT" ]; then
+  common_test_pass "exhaustion (every milestone closed or covered) prints nothing and exits 0"
+else
+  common_test_fail "exhaustion prints nothing" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# missing specs/state.json, and an absent/empty roadmap_milestones, both print nothing and
+# exit 0 (same D5 convention as exhaustion above).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ -z "$LAST_OUT" ]; then
+  common_test_pass "a missing specs/state.json prints nothing and exits 0"
+else
+  common_test_fail "missing specs/state.json" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+write_state_json "$repo" '[]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ -z "$LAST_OUT" ]; then
+  common_test_pass "an empty roadmap_milestones array prints nothing and exits 0"
+else
+  common_test_fail "empty roadmap_milestones" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (8) a slice with a request_url but state: "open" is NOT treated as covered (D4).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "open" | .slices[0].request_url = "https://example.invalid/pr/1"')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "sliceA", "progress": {"status": "open"}},
+  {"id": "sliceB", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT sliceA declared=yes state=open" ]; then
+  common_test_pass "a slice with a request_url but state=open is NOT treated as covered"
+else
+  common_test_fail "request_url without merged state is not covered" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (9) a next run writes nothing durable: the candidate document and specs/state.json are
+# byte-identical before and after, and no new file appears in the repo.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "sliceA", "progress": {"status": "open"}},
+  {"id": "sliceB", "progress": {"status": "open"}}
+]'
+doc_before="$(cat "$repo/candidate.json")"
+state_before="$(cat "$repo/specs/state.json")"
+snapshot_repo "$repo"
+run_ss "$repo" next candidate.json
+doc_after="$(cat "$repo/candidate.json")"
+state_after="$(cat "$repo/specs/state.json")"
+if [ "$doc_before" = "$doc_after" ] && [ "$state_before" = "$state_after" ]; then
+  common_test_pass "a next run writes nothing durable: candidate document and specs/state.json unchanged"
+else
+  common_test_fail "next writes nothing durable" "doc changed=$([ "$doc_before" = "$doc_after" ] && echo no || echo yes); state changed=$([ "$state_before" = "$state_after" ] && echo no || echo yes)"
+fi
+assert_untouched "$repo" "a next run leaves HEAD, the shared index, and the working tree unchanged"
+rm -rf "$repo"
+
+# =====================================================================
+# Static assertion: no scoring, weighting, ranking, fan-out-counting, or topological-sort code
+# was introduced. The array order already carries the priority signal (record's own exclusion).
+# =====================================================================
+ranker_hits="$(grep -nEi 'score|weight|rank|fan.?out|topolog' "$SS" | grep -v '^[0-9]*:#' || true)"
+if [ -z "$ranker_hits" ]; then
+  common_test_pass "static check: slice-series.sh contains no scoring, weighting, ranking, fan-out-counting, or topological-sort code"
+else
+  common_test_fail "static check: found scoring/weighting/ranking/fan-out/topological code" "$ranker_hits"
+fi
+
+# =====================================================================
+# Milestone-derived request body: content, no-task-reference, no-bare-id, write-once, and
+# degrade-path coverage. New cases only -- every existing assertion above stays unmodified.
+# =====================================================================
+
+# shellcheck source=../lib/task-reference-patterns.sh disable=SC1091
+source "$LIBDIR/task-reference-patterns.sh"
+
+repo="$(make_repo)"
+install_milestone_fixture "$repo"
+doc="$(milestone_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+body_path="$repo/specs/.orchestration/slices/s1/bodytest.md"
+if [ "$LAST_CODE" -eq 0 ] && [ -f "$body_path" ]; then
+  body="$(cat "$body_path")"
+else
+  body=""
+fi
+
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$body" | grep -qF "Fixture Milestone Title For Body Generation" \
+  && printf '%s' "$body" | grep -qF "Prove the generated request body carries this milestone's own declared aim text." \
+  && printf '%s' "$body" | grep -qF "The fixture gate text must appear verbatim in the rendered request body."; then
+  common_test_pass "a milestone-derived build's body contains the milestone's title, aim, and gate"
+else
+  common_test_fail "milestone-derived body content (title/aim/gate)" "exit=${LAST_CODE} body=[${body}]"
+fi
+
+if printf '%s' "$body" | grep -qF "Active fixture member handles the active half" \
+  && printf '%s' "$body" | grep -qF "Archived fixture member handles the archived half"; then
+  common_test_pass "the body contains one entry per member title, including the archive-resolved member"
+else
+  common_test_fail "milestone-derived body member entries" "body=[${body}]"
+fi
+
+if printf '%s' "$body" | grep -iqE "$TASK_PATTERN"; then
+  common_test_fail "the rendered body matches no task-number reference pattern" "body=[${body}]"
+else
+  common_test_pass "the rendered body matches no task-number reference pattern (scripts/lib/task-reference-patterns.sh)"
+fi
+
+above_provenance="$(printf '%s' "$body" | awk '/^---$/{exit} {print}')"
+if printf '%s' "$above_provenance" | grep -qE '\b(bodytest|s1)\b'; then
+  common_test_fail "no bare slice id and no bare series id above the trailing provenance line" "above=[${above_provenance}]"
+else
+  common_test_pass "no bare slice id and no bare series id appears above the trailing provenance line"
+fi
+
+if printf '%s' "$body" | tail -2 | grep -qF "Slice bodytest of series s1"; then
+  common_test_pass "the trailing provenance line names the slice id and the series id"
+else
+  common_test_fail "trailing provenance line" "body=[${body}]"
+fi
+
+if printf '%s' "$body" | grep -qF 'bash .claude/scripts/verify-deploy.sh' \
+  && printf '%s' "$body" | grep -qF 'own close asserts over the merged result.' \
+  && printf '%s' "$body" | grep -qF 'No per-slice check ran:' \
+  && printf '%s' "$body" | grep -qF 'was not built or tested in isolation.'; then
+  common_test_pass "the how-to-check line names D4's resolved gate command, fallback path (no verification_scope declared)"
+else
+  common_test_fail "how-to-check line" "body=[${body}]"
+fi
+rm -rf "$repo"
+
+# write-once contract: a pre-seeded hand-written body survives a rebuild byte-for-byte.
+repo="$(make_repo)"
+install_milestone_fixture "$repo"
+doc="$(milestone_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+mkdir -p "$repo/specs/.orchestration/slices/s1"
+printf 'HAND-WRITTEN BODY, NOT GENERATED\n' >"$repo/specs/.orchestration/slices/s1/bodytest.md"
+pre_body="$(cat "$repo/specs/.orchestration/slices/s1/bodytest.md")"
+run_ss "$repo" build candidate.json
+post_body="$(cat "$repo/specs/.orchestration/slices/s1/bodytest.md" 2>/dev/null)"
+if [ "$LAST_CODE" -eq 0 ] && [ "$pre_body" = "$post_body" ]; then
+  common_test_pass "an existing hand-edited body survives a rebuild byte-for-byte (write-once contract)"
+else
+  common_test_fail "write-once contract" "exit=${LAST_CODE} pre=[${pre_body}] post=[${post_body}]"
+fi
+rm -rf "$repo"
+
+# D5 degrade path: no specs/state.json at all (the existing fixture's default shape) produces
+# the exact three-line stub, compared against a literal expected string.
+repo="$(make_repo)"
+doc="$(base_doc | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+expected_stub=$'# A\n\nSlice: sliceA\nSeries: s1'
+actual_stub="$(cat "$repo/specs/.orchestration/slices/s1/sliceA.md" 2>/dev/null)"
+if [ "$LAST_CODE" -eq 0 ] && [ "$actual_stub" = "$expected_stub" ]; then
+  common_test_pass "D5: a build with no resolvable milestone produces the exact three-line stub, compared literally"
+else
+  common_test_fail "D5 degrade-path literal stub" "exit=${LAST_CODE} actual=[${actual_stub}] expected=[${expected_stub}]"
+fi
+rm -rf "$repo"
+
+# =====================================================================
+# defer subcommand -- an operator-intent axis orthogonal to state (Decision: a sibling field,
+# not a sixth state value)
+# =====================================================================
+
+# defer sets both open_deferred and open_deferred_at on exactly the named slice.
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" defer candidate.json sliceA
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^DEFER sliceA open_deferred=true open_deferred_at=' \
+  && [ "$(doc_field "$repo/candidate.json" sliceA open_deferred)" = "true" ] \
+  && [ -n "$(doc_field "$repo/candidate.json" sliceA open_deferred_at)" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceB open_deferred)" = "" ]; then
+  common_test_pass "defer: sets open_deferred/open_deferred_at on exactly the named slice, touching no other slice"
+else
+  common_test_fail "defer: set both fields on exactly the named slice" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+# state is untouched by defer (still "proposed" from base_doc).
+if [ "$(doc_field "$repo/candidate.json" sliceA state)" = "proposed" ]; then
+  common_test_pass "defer: state is untouched (deferral is an orthogonal axis, not a state transition)"
+else
+  common_test_fail "defer: state should stay 'proposed'" "got '$(doc_field "$repo/candidate.json" sliceA state)'"
+fi
+
+# status surfaces both fields, appended after the existing fields.
+run_ss "$repo" status candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(status_field "$LAST_OUT" sliceA open_deferred)" = "true" ] \
+  && [ -n "$(status_field "$LAST_OUT" sliceA open_deferred_at)" ] \
+  && [ "$(status_field "$LAST_OUT" sliceB open_deferred)" = "false" ]; then
+  common_test_pass "status: surfaces open_deferred/open_deferred_at per slice"
+else
+  common_test_fail "status: expected open_deferred=true on sliceA and false on sliceB" "out=${LAST_OUT}"
+fi
+
+# defer --clear removes both fields, and the round trip leaves state byte-identical.
+state_before_clear="$(doc_field "$repo/candidate.json" sliceA state)"
+run_ss "$repo" defer candidate.json sliceA --clear
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^DEFER sliceA cleared' \
+  && [ "$(doc_field "$repo/candidate.json" sliceA open_deferred)" = "" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA open_deferred_at)" = "" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "$state_before_clear" ]; then
+  common_test_pass "defer --clear: removes both fields and leaves state byte-identical across the defer/clear round trip"
+else
+  common_test_fail "defer --clear: expected both fields removed, state unchanged" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# defer on an unknown id refuses with the documented exit code, writing nothing.
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+before_defer_unknown="$(cat "$repo/candidate.json")"
+run_ss "$repo" defer candidate.json no-such-slice
+assert_refusal "defer: an unknown id refuses defer_slice_unknown, exit 35" 35 defer_slice_unknown
+after_defer_unknown="$(cat "$repo/candidate.json")"
+if [ "$before_defer_unknown" = "$after_defer_unknown" ]; then
+  common_test_pass "defer: an unknown id writes nothing to the document"
+else
+  common_test_fail "defer: an unknown id should write nothing" "before=[${before_defer_unknown}] after=[${after_defer_unknown}]"
+fi
+rm -rf "$repo"
+
+# defer refuses stdin (34), the same rationale abandon already applies to itself. The refusal
+# fires before the document is ever loaded, so no stdin content needs to be piped at all.
+repo="$(make_repo)"
+run_ss "$repo" defer - sliceA
+assert_refusal "defer: stdin ('-') refuses defer_stdin_unsupported, exit 34" 34 defer_stdin_unsupported
+rm -rf "$repo"
+
+# =====================================================================
+# Static assertion, RE-ASSERTED over the extended script: no push/checkout/switch/merge/
+# rebase/replay/gh/glab invocation still holds after the defer subcommand and the open-prompt
+# selection/revise edits landed.
+# =====================================================================
+forbidden_hits_final="$(grep -nE '\bgit[[:space:]]+(push|checkout|switch|rebase)\b|\bgit[[:space:]]+merge([[:space:]]|$)|git-replay|\bgh[[:space:]]+(pr|api)\b|\bglab[[:space:]]+mr\b' "$SS" | grep -v '^[0-9]*:#' | grep -v "NEVER CALLS" || true)"
+if [ -z "$forbidden_hits_final" ]; then
+  common_test_pass "static check (re-asserted): slice-series.sh still contains no push/checkout/switch/merge/rebase/replay/gh/glab invocation"
+else
+  common_test_fail "static check (re-asserted): found forbidden invocation(s)" "$forbidden_hits_final"
+fi
+
+# =====================================================================
+# Static assertion over commands/slice.md: every forge invocation that carries a body
+# references the body path via --body-file or $(cat ...), never an inline literal body; and
+# the command's allowed-tools frontmatter line gains neither Agent nor Skill (the body-visible
+# open prompt and the revise/defer additions need no new tool grant).
+# =====================================================================
+forge_create_lines="$(grep -nE 'gh pr create|glab mr create' "$CMD" || true)"
+bad_create_lines="$(printf '%s\n' "$forge_create_lines" | grep -vE -- '--body-file |\$\(cat ' || true)"
+if [ -n "$forge_create_lines" ] && [ -z "$bad_create_lines" ]; then
+  common_test_pass "static check: commands/slice.md's forge create lines (gh pr create / glab mr create) all reference the body path via --body-file or \$(cat ...)"
+else
+  common_test_fail "static check: a forge create line is missing a body-path reference, or no forge create line was found" "forge_create_lines=[${forge_create_lines}] bad=[${bad_create_lines}]"
+fi
+
+inline_body_hits="$(grep -nE -- '--body "|--description "[^$]' "$CMD" || true)"
+if [ -z "$inline_body_hits" ]; then
+  common_test_pass "static check: commands/slice.md passes no inline --body/--description literal on any forge line"
+else
+  common_test_fail "static check: found an inline literal body argument" "$inline_body_hits"
+fi
+
+allowed_tools_line="$(grep -n '^allowed-tools:' "$CMD" || true)"
+if [ -n "$allowed_tools_line" ] \
+  && ! printf '%s' "$allowed_tools_line" | grep -qE '\bAgent\b' \
+  && ! printf '%s' "$allowed_tools_line" | grep -qE '\bSkill\b'; then
+  common_test_pass "static check: commands/slice.md's allowed-tools line contains neither Agent nor Skill"
+else
+  common_test_fail "static check: allowed-tools line missing, or names Agent or Skill" "$allowed_tools_line"
+fi
+
+echo ""
+echo "Results: ${PASSED} passed, ${FAILED} failed"
+
+if [ "$FAILED" -gt 0 ]; then
+  exit 1
+fi
+exit 0

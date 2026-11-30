@@ -1,30 +1,15 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/727_git_extension_extraction/plans/01_git-extension-extraction.md",
-      "summary": "Seven-phase plan extracting 11 git surfaces into a new git extension, keeping every default-deny enforcement surface in core, with loaded-state and unloaded-state acceptance phases."
-    }
-  ],
+  "status": "in_progress",
+  "agent_type": "general-implementation-agent",
+  "delegation_depth": 2,
+  "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+  "dispatch_seq": 3,
   "metadata": {
-    "session_id": "sess_1795995941_e34564_727",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 7,
-    "estimated_hours": 7.5,
-    "dependency_waves": [[1], [2, 3, 4], [5], [6], [7]]
-  },
-  "memory_candidates": [
-    {
-      "content": "Extension-boundary extraction in this agent system splits on enforcement vs. exception-granting, not on topic: the hook that BLOCKS an action and the lib it sources stay in core and stay unconditionally registered, while only the mint/grant UI moves to the extension. The decisive test is fail-direction on a missing dependency -- guard-git-push.sh's prologue is `[ -r \"$LIB\" ] || exit 0` / `source \"$LIB\" || exit 0`, which fails OPEN, so moving its lib to an extension would silently disable the block on unload. The grant-CONSUME side belongs on the core side too, not the extension side: a consumer reads a grant and never mints one, so with the extension unloaded it is present and refuses -- the safe direction -- and core's own regression suite for the staying guard keeps its consume-side coverage without acquiring a core-to-extension dependency.",
-      "category": "PATTERN",
-      "source_artifact": "specs/727_git_extension_extraction/plans/01_git-extension-extraction.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["extension-boundary", "fail-open", "default-deny", "enforcement-vs-exception", "hook-registration", "unload-test"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 727 to execute the plan",
-  "dispatch_seq": 2
+    "session_id": "sess_1795995941_e34564",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 7
+  }
 }

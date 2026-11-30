@@ -1,0 +1,1280 @@
+#!/usr/bin/env bash
+# slice-series.sh - the one script /slice drives: check, build, status over a single series
+# document. Pure git plumbing. Never touches HEAD, the shared index, or the working tree.
+#
+# THIS SCRIPT NEVER CALLS: git push, git checkout, git switch, git merge, git rebase, git
+# replay, gh, or glab. Grepping this file for any of those strings (outside this header)
+# returns nothing; the test suite asserts it over the script's non-comment lines.
+#
+# SUBCOMMANDS (exactly six; any other argument, including none, is a named refusal)
+# -------------------------------------------------------------------------------------
+#   check <document-path|->    Validates a series document without writing anything:
+#                               (a) the target is an ancestor of the work ref; (b) every path
+#                               in the target->work-ref difference is in exactly one slice,
+#                               matched by not_landing, or matched by the standing
+#                               SS_STANDING_NOT_LANDING set (held back rather than refused; see
+#                               the not_landing schema key below); (c) no declared SLICE glob matches zero
+#                               paths of the difference (a zero-hit not_landing glob is a
+#                               reported no-op instead -- see ss_print_degraded_notes and the
+#                               not_landing schema key below); (d) every depends_on entry names a declared
+#                               slice and the edge set has no cycle (bounded DFS, no persisted
+#                               order); (e) every slice is at or under the bar or carries one of
+#                               the two accepted over_bar_reason values. Prints the counts a
+#                               caller's proposal table needs.
+#   build [--only <id>] <document-path|->   Turns an approved series document into one commit
+#                               per buildable slice (private index overlay, write-tree,
+#                               commit-tree) and moves each slice's ref by compare-and-swap.
+#                               Refuses whatever `check` refuses by routing through the same
+#                               validation entry point. With `--only <id>`, materializes exactly
+#                               that one slice and leaves every other slice's recorded fields
+#                               byte-identical; an id not declared in the document is a named
+#                               refusal (31) that writes nothing.
+#   status <document-path|->   Reports, per slice, the local ref and the remote tracking ref
+#                               against the recorded commit, plus the content-based merged test.
+#   next <document-path|->     Reports the single next uncovered slice, selected by
+#                               specs/state.json's roadmap_milestones array order (the declared
+#                               priority signal; no separate ranking heuristic exists or is
+#                               computed here). Coverage is read from the given document's own
+#                               slices[].state: "merged" means covered, nothing else does. Prints
+#                               one line and performs no git resolution and no write -- a pure
+#                               read-only report, like `status`.
+#   abandon <document-path>    Deletes the series document and every local ref it records,
+#                               printing one line per removal (each ref name, then the document
+#                               path). Refuses (33) and deletes nothing at all if any slice has a
+#                               remote ref in the local ref database or a recorded request_url --
+#                               that case is not purely local, and closing the open request is the
+#                               operator's job, never this script's. Does not accept `-` (32):
+#                               there is no durable path to delete for a document that only ever
+#                               existed on stdin.
+#   defer <document-path> <id> [--clear]   A jq read-modify-write over the named slice only:
+#                               sets `open_deferred` (true) and `open_deferred_at` (an ISO-8601
+#                               timestamp), or removes both under `--clear`. This is an
+#                               orthogonal operator-intent axis, not a `state` transition -- it
+#                               reads and writes no field but these two, touches no other slice,
+#                               and performs no git ref operation. An id not declared in the
+#                               document is a named refusal (35) that writes nothing. Does not
+#                               accept `-` (34): the whole point of `defer` is a mutation the
+#                               next invocation can see, which a document that only ever existed
+#                               on stdin cannot provide -- the same rationale `abandon` already
+#                               applies to itself.
+#
+# Every subcommand takes a CANDIDATE-DOCUMENT input: a positional path, or `-` to read the
+# series document from stdin. This is deliberately NOT the durable series path
+# (specs/.orchestration/slices/<series id>.json) -- the script has no notion of a "durable"
+# path at all. A caller validating a not-yet-approved proposal passes a throwaway candidate
+# document (or feeds it on stdin); only once a caller has decided to persist it does it pass
+# the durable path itself. This is how a validation run can produce the counts a proposal
+# prompt needs without writing anything.
+#
+# THE SERIES-DOCUMENT SCHEMA
+# ----------------------------
+# A series document is one JSON object:
+#   series_id           string, stable identifier for this series.
+#   target: {
+#     remote             string, the remote this series targets (may be "").
+#     branch             string, the branch on that remote (may be "").
+#     commit             string, the target's resolved commit as of the last build (may be "");
+#                         used as a fallback when remote/branch do not resolve live.
+#   }
+#   work_ref: {
+#     name               string, a ref name resolved live when non-empty (e.g. a branch, or
+#                         "HEAD"); may be "".
+#     commit             string, the work ref's resolved commit as of the last build (may be
+#                         ""); used as a fallback when name does not resolve live.
+#   }
+#   bar: {
+#     lines              number, the lines-added threshold.
+#     files              number, the files-changed threshold.
+#     source             one of: "declared" | "measured" | "default" | "chosen at prompt".
+#     n                  number, optional; the sample size backing a "measured" source.
+#   }
+#   not_landing          array of path globs (shell-style wildcards); a diff path matching one
+#                         of these, and no slice's paths, does not land in this series. A
+#                         declared not_landing glob matching zero difference paths is a reported
+#                         no-op (ss_print_degraded_notes' not_landing_degraded= line), never a
+#                         refusal -- any path it fails to hold back still trips the
+#                         path_unassigned backstop (23), which is a more specific diagnosis than
+#                         a zero-hit refusal would have been. SS_STANDING_NOT_LANDING (currently
+#                         just "specs/**") augments whatever this document declares: a path
+#                         matching neither a slice's own paths nor a declared not_landing glob is
+#                         still held back, not refused, when it matches the standing set --
+#                         disclosed on every run via the always-present not_landing_standing=
+#                         line (ss_print_standing_line), zeros shown as zeros. A slice's own
+#                         glob always wins first; the standing set is consulted only in the
+#                         per-path classification's final else branch, after both a slice hit and
+#                         a declared not_landing hit have already been ruled out.
+#   slices               array of objects, each:
+#     id                 string, unique within this document.
+#     title              string.
+#     paths              array of path globs (shell-style wildcards) this slice's commit
+#                         carries.
+#     depends_on         array of other slice ids this slice is built on top of.
+#     over_bar_reason     one of "single_file" | "generated_tree" | "" (unset); the only two
+#                         accepted escapes from the size bar (a single file that cannot be
+#                         divided, and a declared generated or mechanical tree landing alone).
+#     state              one of: "proposed" | "built" | "pushed" | "open" | "merged".
+#     ref                string, the slice's branch ref once built
+#                         (refs/heads/slice/<series id>/<id>).
+#     commit             string, the slice's built commit.
+#     base_commit        string, the commit the slice's tree was overlaid onto.
+#     base_slice         string, the id of the slice whose commit this slice's tree was
+#                         overlaid onto, empty when that was the target.
+#     request_url        string, the pull request URL once opened.
+#     reviewer           string, optional, the attached reviewer's login once one has been
+#                         requested. Written only by the command's own forge step, on reviewer
+#                         attach success -- never read or written by `check`/`build`/`status`/
+#                         `next`/`abandon`/`defer`.
+#     open_deferred      boolean, optional (default absent/false), written only by the `defer`
+#                         subcommand. An operator-intent axis orthogonal to `state`: a slice can
+#                         be `built` (or `pushed`) and still carry `open_deferred=true`,
+#                         distinguishing "built and deliberately held back" from "built and not
+#                         yet considered" (the latter is the absence of this field, not a
+#                         distinct value). Never read or written by `check`/`build`/`status`/
+#                         `next`/`abandon`.
+#     open_deferred_at   string, optional, an ISO-8601 timestamp set alongside `open_deferred`
+#                         and cleared alongside it by `defer --clear`.
+#
+# The pull-request body for slice <id> of series <series id> lives beside the series document
+# at specs/.orchestration/slices/<series id>/<id>.md -- this script never writes outside that
+# directory and the durable series-document path a caller gives it, and the only deletion it
+# ever performs (abandon) is confined to that same document path plus the local refs it records.
+#
+# USAGE
+# -----
+#   slice-series.sh check <document-path|->
+#   slice-series.sh build [--only <id>] <document-path|->
+#   slice-series.sh status <document-path|->
+#   slice-series.sh next <document-path|->
+#   slice-series.sh defer <document-path> <id> [--clear]
+#   slice-series.sh abandon <document-path>
+#
+# EXIT CODES
+# ----------
+#   0   success
+#   2   usage_error                no subcommand, an unknown subcommand, or a missing document
+#                                   argument
+#  10   document_invalid            the candidate document is not a JSON object, or is missing
+#                                   a required top-level key
+#  11   document_unreadable         the candidate document path does not exist (or stdin could
+#                                   not be read)
+#  20   target_unresolvable         target.remote/target.branch/target.commit resolve to no
+#                                   commit
+#  21   work_ref_unresolvable       work_ref.name/work_ref.commit resolve to no commit
+#  22   target_not_ancestor        the resolved target is not an ancestor of the resolved work
+#                                   ref
+#  23   path_unassigned             a difference path matches no slice's paths and no
+#                                   not_landing glob
+#  24   path_in_two_slices          a difference path matches more than one slice's paths
+#  25   glob_empty                  a declared SLICE glob matches zero paths of the difference.
+#                                   (A zero-hit not_landing glob is no longer a refusal -- it is
+#                                   a reported no-op; see the not_landing_degraded= line below.)
+#  26   depends_on_unknown          a depends_on entry names a slice id that is not declared
+#  27   depends_on_cycle            the depends_on edge set contains a cycle
+#  28   over_bar_no_reason         RETAINED, EMITTED BY NOTHING. A slice over the bar with no
+#                                   accepted over_bar_reason is reported per-row (see
+#                                   ss_check_bar's own doc comment) rather than refusing. The code
+#                                   and identifier are kept at this number, unrenumbered, so this
+#                                   table and any caller matching on it stay valid.
+#  30   ref_compare_and_swap_conflict   build's three-argument `git update-ref` found the ref
+#                                   had moved since it was read
+#  31   only_slice_unknown         `build --only <id>` named an id not declared in the given
+#                                   document; writes nothing
+#  32   abandon_stdin_unsupported  abandon was given `-`; stdin has nothing on disk to delete
+#  33   abandon_open_request       a slice has a remote ref in the local ref database or a
+#                                   recorded request_url; abandon refuses and deletes nothing
+#  34   defer_stdin_unsupported    defer was given `-`; stdin has nothing on disk to update
+#  35   defer_slice_unknown        `defer <id>` named an id not declared in the given document;
+#                                   writes nothing
+#
+# REFUSAL CONVENTION (decision: one named reason, one exit code, per class above)
+# -----------------------------------------------------------------------------------
+#   REFUSED: slice-series.sh: <reason>: <message>
+# printed to stderr, followed by `exit <code>`. Every resolver below is called as a plain
+# statement, never wrapped in "$(...)" -- exit inside a command-substitution subshell would
+# only terminate that subshell, silently losing the refusal's exit code.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh disable=SC1091
+source "${SCRIPT_DIR}/lib/common.sh"
+
+# Guarded source of the shared gitignore predicate (same pattern as git-commit-scoped.sh's own
+# V13 classification gate: a guarded `source ... 2>/dev/null`, an availability flag, and a
+# `declare -F` check on the function actually landing). Used ONLY to classify a degraded
+# not_landing note's reason below (never to decide whether the degrade happens -- see
+# ss_print_degraded_notes). A failed source, or a missing path_is_gitignored even after a
+# successful one, leaves SS_SPECS_IGNORE_LIB_AVAILABLE empty and every classification below
+# falls through to "no matching difference path" unchanged -- fail-open on the note's wording
+# only, never on the script's behavior.
+SS_SPECS_IGNORE_LIB_AVAILABLE=""
+# shellcheck disable=SC1091
+if source "${SCRIPT_DIR}/lib/specs-ignore-lib.sh" 2>/dev/null && declare -F path_is_gitignored >/dev/null 2>&1; then
+  SS_SPECS_IGNORE_LIB_AVAILABLE="1"
+fi
+
+PROJECT_ROOT="$(common_repo_root "$SCRIPT_DIR" 2)"
+# shellcheck source=deploy-root-guard.sh disable=SC1091
+. "${SCRIPT_DIR}/deploy-root-guard.sh" || exit 1
+[ -n "${REPO_ROOT:-}" ] && PROJECT_ROOT="$REPO_ROOT"
+cd "$PROJECT_ROOT" || exit 1
+
+ss_usage() {
+  echo "Usage: $0 {check|status|next} <document-path|->" >&2
+  echo "       $0 build [--only <id>] <document-path|->" >&2
+  echo "       $0 defer <document-path> <id> [--clear]" >&2
+  echo "       $0 abandon <document-path>" >&2
+  exit 2
+}
+
+# ss_refuse <exit_code> <reason> <message> -- the one refusal path every check below uses.
+# Never call this inside "$(...)"; see the header note above.
+ss_refuse() {
+  local code="$1" reason="$2" message="$3"
+  echo "REFUSED: slice-series.sh: ${reason}: ${message}" >&2
+  exit "$code"
+}
+
+SS_DOC=""
+SS_OUT_DOC=""
+
+# SS_STANDING_NOT_LANDING -- the patterns held back from every slice of every series whether or
+# not a document declares them. `specs/**` is on this list because task-management artifacts are
+# never part of a reviewable slice, under either a tracked or an untracked `specs/` posture. The
+# sanctioned override is a slice claiming the path in its own `paths`: a slice's own glob is
+# tested first in ss_check_assignment_and_globs's per-path loop and always wins before this
+# standing set is ever consulted. Not configurable (no env override, no per-document opt-out) --
+# see the script's own header for the full rationale.
+SS_STANDING_NOT_LANDING=("specs/**")
+
+# ss_load_document <path|-> -- sets SS_DOC to the document's raw JSON text, or refuses.
+ss_load_document() {
+  local path="$1"
+  if [ "$path" = "-" ]; then
+    SS_DOC="$(cat)"
+  else
+    if [ ! -f "$path" ]; then
+      ss_refuse 11 document_unreadable "no such file: ${path}"
+    fi
+    SS_DOC="$(cat "$path")"
+  fi
+  if ! printf '%s' "$SS_DOC" | jq -e 'type == "object"' >/dev/null 2>&1; then
+    ss_refuse 10 document_invalid "candidate document is not a JSON object"
+  fi
+  local missing
+  missing="$(printf '%s' "$SS_DOC" | jq -r '
+    ["series_id","target","work_ref","bar","not_landing","slices"] - keys | .[]' 2>/dev/null)"
+  if [ -n "$missing" ]; then
+    ss_refuse 10 document_invalid "missing required key(s): $(printf '%s' "$missing" | tr '\n' ' ')"
+  fi
+}
+
+# ss_resolve_target_commit -- echoes the target's resolved commit, or empty. Never refuses;
+# the caller checks for an empty result and refuses with the right exit code for its subcommand.
+ss_resolve_target_commit() {
+  local remote branch commit resolved=""
+  remote="$(printf '%s' "$SS_DOC" | jq -r '.target.remote // empty')"
+  branch="$(printf '%s' "$SS_DOC" | jq -r '.target.branch // empty')"
+  commit="$(printf '%s' "$SS_DOC" | jq -r '.target.commit // empty')"
+  if [ -n "$remote" ] && [ -n "$branch" ]; then
+    resolved="$(git rev-parse -q --verify "refs/remotes/${remote}/${branch}" 2>/dev/null || true)"
+  fi
+  if [ -z "$resolved" ] && [ -n "$branch" ]; then
+    resolved="$(git rev-parse -q --verify "${branch}^{commit}" 2>/dev/null || true)"
+  fi
+  if [ -z "$resolved" ] && [ -n "$commit" ]; then
+    resolved="$(git rev-parse -q --verify "${commit}^{commit}" 2>/dev/null || true)"
+  fi
+  printf '%s' "$resolved"
+}
+
+# ss_resolve_work_ref_commit -- echoes the work ref's resolved commit, or empty.
+ss_resolve_work_ref_commit() {
+  local name commit resolved=""
+  name="$(printf '%s' "$SS_DOC" | jq -r '.work_ref.name // empty')"
+  commit="$(printf '%s' "$SS_DOC" | jq -r '.work_ref.commit // empty')"
+  if [ -n "$name" ]; then
+    resolved="$(git rev-parse -q --verify "${name}^{commit}" 2>/dev/null || true)"
+  fi
+  if [ -z "$resolved" ] && [ -n "$commit" ]; then
+    resolved="$(git rev-parse -q --verify "${commit}^{commit}" 2>/dev/null || true)"
+  fi
+  printf '%s' "$resolved"
+}
+
+# ss_resolve_commits -- sets SS_TARGET_COMMIT / SS_WORK_COMMIT, or refuses with 20/21.
+SS_TARGET_COMMIT=""
+SS_WORK_COMMIT=""
+ss_resolve_commits() {
+  SS_TARGET_COMMIT="$(ss_resolve_target_commit)"
+  [ -n "$SS_TARGET_COMMIT" ] || ss_refuse 20 target_unresolvable "target.remote/target.branch/target.commit did not resolve to a commit"
+  SS_WORK_COMMIT="$(ss_resolve_work_ref_commit)"
+  [ -n "$SS_WORK_COMMIT" ] || ss_refuse 21 work_ref_unresolvable "work_ref.name/work_ref.commit did not resolve to a commit"
+}
+
+# ss_check_ancestor -- refuses 22 unless SS_TARGET_COMMIT is an ancestor of SS_WORK_COMMIT.
+ss_check_ancestor() {
+  if ! git merge-base --is-ancestor "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT" 2>/dev/null; then
+    ss_refuse 22 target_not_ancestor "target ${SS_TARGET_COMMIT} is not an ancestor of work_ref ${SS_WORK_COMMIT}"
+  fi
+}
+
+# ss_check_assignment_and_globs -- validates (b) and (c) together: every difference path is in
+# exactly one slice's paths or matched by not_landing, and no declared glob (a slice's own, or
+# not_landing) matches zero difference paths. Sets SS_ASSIGNED / SS_UNASSIGNED / SS_TWO /
+# SS_NOTLAND / SS_DIFF_TOTAL on success; refuses (23, 24, 25) otherwise.
+SS_ASSIGNED=0
+SS_UNASSIGNED=0
+SS_TWO=0
+SS_NOTLAND=0
+SS_DIFF_TOTAL=0
+# SS_STANDING_HITS -- count of difference paths held back by SS_STANDING_NOT_LANDING alone (no
+# slice claimed them, no document not_landing entry declared them). Included in SS_NOTLAND too;
+# tracked separately only so the always-printed not_landing_standing= line can report its own
+# count, with zeros shown as zeros.
+SS_STANDING_HITS=0
+# SS_NOTLAND_DEGRADED -- one entry per not_landing glob matching zero difference paths this
+# invocation, formatted "<pattern>\x1f<reason>" (reason: "gitignored" or "no matching difference
+# path"). Populated here, printed by ss_print_degraded_notes. A slice's own glob matching zero
+# difference paths is unaffected by this array -- it still refuses with glob_empty (25).
+SS_NOTLAND_DEGRADED=()
+ss_check_assignment_and_globs() {
+  local -a diff_paths
+  mapfile -d '' -t diff_paths < <(git diff --name-only -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT")
+  SS_DIFF_TOTAL="${#diff_paths[@]}"
+
+  local -a g_kind g_owner g_pattern g_hits
+  local entry
+  while IFS= read -r -d '' entry; do
+    [ -n "$entry" ] || continue
+    local k o pat
+    IFS=$'\x1f' read -r k o pat <<<"$entry"
+    g_kind+=("$k")
+    g_owner+=("$o")
+    g_pattern+=("$pat")
+    g_hits+=(0)
+  done < <(printf '%s' "$SS_DOC" | jq -j '
+    def sep: "\u001f";
+    (.slices[] | .id as $id | (.paths // [])[] | "slice" + sep + $id + sep + .),
+    ((.not_landing // [])[] | "notland" + sep + "" + sep + .)
+    | . + "\u0000"
+  ')
+
+  local n="${#g_pattern[@]}"
+  local p
+  for p in "${diff_paths[@]}"; do
+    [ -n "$p" ] || continue
+    local slice_hits=0 nl_hit=0
+    local j
+    for ((j = 0; j < n; j++)); do
+      # shellcheck disable=SC2053 # intentional unquoted RHS: shell glob match, not literal
+      if [[ "$p" == ${g_pattern[j]} ]]; then
+        g_hits[j]=$((g_hits[j] + 1))
+        if [ "${g_kind[j]}" = "slice" ]; then
+          slice_hits=$((slice_hits + 1))
+        else
+          nl_hit=1
+        fi
+      fi
+    done
+    if [ "$slice_hits" -ge 2 ]; then
+      ss_refuse 24 path_in_two_slices "path '${p}' matches more than one slice's paths"
+    elif [ "$slice_hits" -eq 1 ]; then
+      SS_ASSIGNED=$((SS_ASSIGNED + 1))
+    elif [ "$nl_hit" -eq 1 ]; then
+      SS_NOTLAND=$((SS_NOTLAND + 1))
+    else
+      local standing_hit=0
+      local standing_pattern
+      for standing_pattern in "${SS_STANDING_NOT_LANDING[@]}"; do
+        # shellcheck disable=SC2053 # intentional unquoted RHS: shell glob match, not literal
+        if [[ "$p" == $standing_pattern ]]; then
+          standing_hit=1
+          break
+        fi
+      done
+      if [ "$standing_hit" -eq 1 ]; then
+        SS_NOTLAND=$((SS_NOTLAND + 1))
+        SS_STANDING_HITS=$((SS_STANDING_HITS + 1))
+      else
+        SS_UNASSIGNED=$((SS_UNASSIGNED + 1))
+        ss_refuse 23 path_unassigned "path '${p}' is not assigned to any slice and does not match not_landing"
+      fi
+    fi
+  done
+
+  for ((j = 0; j < n; j++)); do
+    if [ "${g_hits[j]}" -eq 0 ]; then
+      if [ "${g_kind[j]}" = "slice" ]; then
+        ss_refuse 25 glob_empty "slice '${g_owner[j]}' glob '${g_pattern[j]}' matches zero paths of the difference"
+      else
+        local nl_reason="no matching difference path"
+        if [ -n "$SS_SPECS_IGNORE_LIB_AVAILABLE" ] && path_is_gitignored "$PROJECT_ROOT" "${g_pattern[j]}"; then
+          nl_reason="gitignored"
+        fi
+        SS_NOTLAND_DEGRADED+=("${g_pattern[j]}"$'\x1f'"${nl_reason}")
+      fi
+    fi
+  done
+}
+
+# ss_print_degraded_notes -- prints one line per SS_NOTLAND_DEGRADED entry (populated by
+# ss_check_assignment_and_globs above): a declared not_landing glob matching zero difference
+# paths is a reported no-op, never a refusal -- any path the glob failed to hold back still
+# trips the path_unassigned backstop (23). Called from both ss_cmd_check and ss_cmd_build so the
+# note is disclosed on every run that reaches validation. Prints nothing when the array is empty.
+ss_print_degraded_notes() {
+  local entry pattern reason
+  for entry in "${SS_NOTLAND_DEGRADED[@]:-}"; do
+    [ -n "$entry" ] || continue
+    IFS=$'\x1f' read -r pattern reason <<<"$entry"
+    echo "not_landing_degraded=${pattern} (${reason}; zero matches treated as a no-op)"
+  done
+}
+
+# ss_print_standing_line -- always-present disclosure of the SS_STANDING_NOT_LANDING holdback's
+# hit count (SS_STANDING_HITS, set by ss_check_assignment_and_globs above), zeros shown as zeros
+# so an operator reading the proposal table sees the standing exclusion is in force even when it
+# held nothing back this run. Called from both ss_cmd_check and ss_cmd_build.
+ss_print_standing_line() {
+  echo "not_landing_standing=specs/** hits=${SS_STANDING_HITS} (standing exclusion; task artifacts never land in a slice)"
+}
+
+# ss_check_depends_on -- validates (d): every depends_on entry names a declared slice id, and
+# the edge set has no cycle. Bounded DFS with a visited/in-progress marker; no persisted order,
+# no component analysis. Refuses 26/27.
+ss_check_depends_on() {
+  local -a ids
+  mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
+
+  local -A ss_state=()
+  local id
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] && ss_state["$id"]=0
+  done
+
+  ss_depends_on_dfs() {
+    local node="$1"
+    case "${ss_state[$node]:-0}" in
+      1) ss_refuse 27 depends_on_cycle "a cycle exists in depends_on involving slice '${node}'" ;;
+      2) return 0 ;;
+    esac
+    ss_state["$node"]=1
+    local -a deps
+    mapfile -d '' -t deps < <(printf '%s' "$SS_DOC" | jq -j --arg id "$node" '
+      .slices[] | select(.id == $id) | (.depends_on // [])[] | . + "\u0000"')
+    local dep
+    for dep in "${deps[@]}"; do
+      [ -n "$dep" ] || continue
+      if [ -z "${ss_state[$dep]+x}" ]; then
+        ss_refuse 26 depends_on_unknown "slice '${node}' depends_on unknown slice '${dep}'"
+      fi
+      ss_depends_on_dfs "$dep"
+    done
+    ss_state["$node"]=2
+  }
+
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    if [ "${ss_state[$id]}" = 0 ]; then
+      ss_depends_on_dfs "$id"
+    fi
+  done
+}
+
+# ss_check_bar -- measures (e): whether every slice is at or under the bar. Refuses nothing: an
+# over-bar slice is reported per-row via the printed "SLICE ..." line (over=yes), carrying any
+# declared over_bar_reason ("single_file" | "generated_tree") through unchanged, and both check
+# and build proceed past it. The proposal prompt is where an unannotated over-bar row is signed
+# off, not here.
+ss_check_bar() {
+  local bar_lines bar_files
+  bar_lines="$(printf '%s' "$SS_DOC" | jq -r '.bar.lines // 0')"
+  bar_files="$(printf '%s' "$SS_DOC" | jq -r '.bar.files // 0')"
+
+  local -a ids
+  mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
+
+  local id
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    local -a globs pathspecs
+    mapfile -d '' -t globs < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
+      .slices[] | select(.id == $id) | (.paths // [])[] | . + "\u0000"')
+    pathspecs=()
+    local g
+    for g in "${globs[@]}"; do
+      [ -n "$g" ] || continue
+      pathspecs+=(":(glob)${g}")
+    done
+
+    local files=0 lines=0 numstat
+    if [ "${#pathspecs[@]}" -gt 0 ]; then
+      numstat="$(git diff --numstat "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT" -- "${pathspecs[@]}" 2>/dev/null || true)"
+      if [ -n "$numstat" ]; then
+        files="$(printf '%s\n' "$numstat" | grep -c '.')"
+        lines="$(printf '%s\n' "$numstat" | awk '{ if ($1 ~ /^[0-9]+$/) s += $1 } END { print s + 0 }')"
+      fi
+    fi
+
+    local reason over="no"
+    reason="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '
+      .slices[] | select(.id == $id) | (.over_bar_reason // "")')"
+    if [ "$files" -gt "$bar_files" ] || [ "$lines" -gt "$bar_lines" ]; then
+      over="yes"
+    fi
+    echo "SLICE ${id} files=${files} lines=${lines} bar_files=${bar_files} bar_lines=${bar_lines} over=${over} reason=${reason:--}"
+  done
+}
+
+# ss_cmd_check <document-path|-> -- the full validation entry point (a)-(e), plus the counts a
+# proposal prompt needs. `build` routes through this same function rather than duplicating it.
+ss_cmd_check() {
+  ss_load_document "$1"
+  ss_resolve_commits
+  ss_check_ancestor
+  ss_check_assignment_and_globs
+  ss_check_depends_on
+  echo "OK"
+  echo "target=${SS_TARGET_COMMIT} work_ref=${SS_WORK_COMMIT}"
+  echo "diff_total=${SS_DIFF_TOTAL}"
+  echo "assigned=${SS_ASSIGNED} unassigned=${SS_UNASSIGNED} in_two_slices=${SS_TWO} not_landing=${SS_NOTLAND}"
+  ss_print_degraded_notes
+  ss_print_standing_line
+  echo "not_landing_generated=none declared; every path counts toward the bar"
+  ss_check_bar
+}
+
+# ss_slice_diff_entries <id> -- NUL-delimited "<status>\0<path>\0..." pairs: this slice's own
+# subset of the target->work_ref difference (git diff --name-status over the slice's own
+# glob pathspecs). Caller reads two NUL-delimited tokens at a time.
+ss_slice_diff_entries() {
+  local id="$1"
+  local -a globs pathspecs
+  mapfile -d '' -t globs < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
+    .slices[] | select(.id == $id) | (.paths // [])[] | . + "\u0000"')
+  pathspecs=()
+  local g
+  for g in "${globs[@]}"; do
+    [ -n "$g" ] || continue
+    pathspecs+=(":(glob)${g}")
+  done
+  [ "${#pathspecs[@]}" -gt 0 ] || return 0
+  git diff --name-status -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT" -- "${pathspecs[@]}" 2>/dev/null
+}
+
+# ss_overlay_slice_tree <id> <base-treeish> -- the overlay primitive, written fresh and
+# self-contained (no `source` of, no extraction from, scripts/review-stack-prepare.sh): a
+# private GIT_INDEX_FILE (a mktemp file removed immediately after write-tree), `read-tree` of
+# the base tree, then per this slice's own difference path either `update-index --cacheinfo`
+# with that path's mode and object id at the work ref, or `update-index --force-remove` for a
+# path the work ref deletes. Echoes the resulting tree object id. Touches no real repo state:
+# HEAD, the shared index, and the working tree are untouched by every command here.
+ss_overlay_slice_tree() {
+  local id="$1" base_treeish="$2"
+  local idx
+  idx="$(mktemp)"
+  GIT_INDEX_FILE="$idx" git read-tree "$base_treeish" >/dev/null
+  local status path
+  while IFS= read -r -d '' status && IFS= read -r -d '' path; do
+    [ -n "$path" ] || continue
+    if [ "$status" = "D" ]; then
+      GIT_INDEX_FILE="$idx" git update-index --force-remove -- "$path" >/dev/null
+    else
+      local line mode oid
+      line="$(git ls-tree "$SS_WORK_COMMIT" -- "$path")"
+      mode="$(printf '%s' "$line" | awk '{print $1}')"
+      oid="$(printf '%s' "$line" | awk '{print $3}')"
+      if [ -n "$mode" ] && [ -n "$oid" ]; then
+        GIT_INDEX_FILE="$idx" git update-index --add --cacheinfo "${mode},${oid},${path}" >/dev/null
+      fi
+    fi
+  done < <(ss_slice_diff_entries "$id")
+  local tree
+  tree="$(GIT_INDEX_FILE="$idx" git write-tree)"
+  rm -f "$idx"
+  printf '%s' "$tree"
+}
+
+# ss_write_pr_body_if_absent <series-id> <slice-id> <title> -- writes the pull-request body
+# beside the series document at specs/.orchestration/slices/<series-id>/<slice-id>.md, only if
+# the file is absent. An existing body is left untouched (it is editable until the request is
+# opened) -- that write-once guard is unchanged by anything below.
+#
+# The body is assembled mechanically (jq reads plus printf; no agent dispatch, no model call, no
+# summarization) from the roadmap milestone the slice id names in specs/state.json: the
+# milestone's own title, aim, and gate; one entry per member task's own title (title, not
+# description -- description is long unfiltered prose that is not safe to quote into a
+# deliverable read outside specs/**); and the repository's declared closing-gate command. The
+# slice id and series id collapse to a single trailing provenance line rather than being the
+# body's only content. $title is read only on the degrade path below; the derived body never
+# uses it, since the milestone carries its own richer title.
+#
+# Degrades to the original three-line stub, byte-identical, when no milestone resolves for this
+# slice id: a missing/unparseable specs/state.json, no roadmap_milestones entry matching the id,
+# or a matched milestone with no resolvable members. This keeps a legacy letter-id series (and
+# the suite's own base fixture, whose ids can never match a milestone) working unchanged.
+ss_write_pr_body_if_absent() {
+  local series_id="$1" id="$2" title="$3"
+  local dir="specs/.orchestration/slices/${series_id}"
+  local path="${dir}/${id}.md"
+  [ -f "$path" ] && return 0
+  mkdir -p "$dir"
+
+  local state_file="specs/state.json"
+  local archive_file="specs/archive/state.json"
+  local m_title="" m_aim="" m_gate=""
+
+  if [ -f "$state_file" ] && jq -e 'type == "object"' "$state_file" >/dev/null 2>&1; then
+    # The un-headed twin of milestone_maturity_candidate's milestone-by-id lookup in
+    # lib/milestone-maturity-lib.sh -- inlined rather than sourced because sourcing that library
+    # would trip this suite's own static source assertion (Decision D7, same precedent as
+    # ss_cmd_next's own inlined milestone read above).
+    m_title="$(jq -r --arg id "$id" '(.roadmap_milestones // [])[] | select((.id | tostring) == $id) | .title // ""' "$state_file" 2>/dev/null)"
+  fi
+
+  local -a member_titles=()
+  if [ -n "$m_title" ]; then
+    m_aim="$(jq -r --arg id "$id" '(.roadmap_milestones // [])[] | select((.id | tostring) == $id) | .aim // ""' "$state_file" 2>/dev/null)"
+    m_gate="$(jq -r --arg id "$id" '(.roadmap_milestones // [])[] | select((.id | tostring) == $id) | .gate // ""' "$state_file" 2>/dev/null)"
+
+    local arch_arg="/dev/null"
+    if [ -f "$archive_file" ] && jq -e 'type == "object"' "$archive_file" >/dev/null 2>&1; then
+      arch_arg="$archive_file"
+    fi
+
+    # Member titles, in the milestone's own declared batches[].task_ids order, de-duplicated
+    # without re-sorting -- unlike milestone_maturity_member_file_scope's `unique | sort`, member
+    # order here is the milestone's declared order, not an alphabetized union. Each id is
+    # resolved from active_projects first and the flattened archive second, mirroring
+    # milestone_maturity_member_file_scope's own two-source shape with .title in place of
+    # .file_scope[]; an id resolving to nothing is skipped rather than rendered as a bare number.
+    mapfile -d '' -t member_titles < <(jq -j --arg id "$id" --slurpfile arch "$arch_arg" '
+      ($arch[0] // {}) as $a
+      | [ ($a.archived_projects // [])[], ($a.completed_projects // [])[], ($a.abandoned_projects // [])[] ] as $archived
+      | (.active_projects // []) as $ap
+      | ( (.roadmap_milestones // []) | map(select((.id | tostring) == $id)) | .[0] ) as $m
+      | ( [ ($m.batches // [])[] | (.task_ids // [])[] ] ) as $mids
+      | ( reduce $mids[] as $mid ([]; if any(.[]; . == $mid) then . else . + [$mid] end) ) as $ordered
+      | $ordered[] as $mid
+      | first( ($ap[] | select(.project_number == $mid) | .title),
+               ($archived[] | select(.project_number == $mid) | .title) )
+      | . + "\u0000"
+    ' "$state_file" 2>/dev/null)
+  fi
+
+  if [ -z "$m_title" ] || [ "${#member_titles[@]}" -eq 0 ]; then
+    printf '# %s\n\nSlice: %s\nSeries: %s\n' "$title" "$id" "$series_id" >"$path"
+    return 0
+  fi
+
+  # D4: the repository's declared closing-gate command, read the same way
+  # verification_scope_closing_gate (lib/verification-scope-lib.sh) reads it -- inlined for the
+  # same static-source-assertion reason as the lookups above -- falling back to that function's
+  # own documented default when the declaration is absent, empty, or not a string.
+  local ext_file=".claude-extensions.json"
+  local gate_cmd=""
+  if [ -f "$ext_file" ]; then
+    gate_cmd="$(jq -r 'if (.verification_scope.closing_gate | type) == "string" then .verification_scope.closing_gate else "" end' "$ext_file" 2>/dev/null)"
+  fi
+  [ -n "$gate_cmd" ] || gate_cmd="bash .claude/scripts/verify-deploy.sh"
+
+  local -a lines=(
+    "# ${m_title}"
+    ""
+    "${m_aim}"
+    ""
+    "**Gate this request claims to satisfy**: ${m_gate}"
+    ""
+    "## What this request carries"
+    ""
+  )
+  local mt
+  for mt in "${member_titles[@]}"; do
+    lines+=("- ${mt}")
+  done
+  lines+=(
+    ""
+    "## How to check it"
+    ""
+    "\`${gate_cmd}\` is what this repository's own close asserts over the merged result."
+    "No per-slice check ran: this request's commit was not built or tested in isolation."
+    ""
+    "---"
+    "Slice ${id} of series ${series_id}"
+  )
+  printf '%s\n' "${lines[@]}" >"$path"
+}
+
+# ss_resolve_unmerged_base <id> <commit-map-name> <dep...> -- resolves the base among a
+# non-empty set of unmerged dependency ids declared by slice <id>. Each dependency's commit is
+# looked up first in the associative array named by <commit-map-name> (a live map the caller
+# has been building this invocation, e.g. `build`'s own `commit_for`; pass "-" when the caller
+# has no such map, e.g. `status`, which never builds anything), falling back to the document's
+# own recorded `.commit` field for any id not found there -- the same two-step lookup the
+# single-dependency arm already used. Exactly one candidate short-circuits to `resolved` without
+# any ancestor test. Two or more candidates are tested with `git merge-base --is-ancestor`: the
+# one candidate whose commit has every other candidate's commit as an ancestor is the resolved
+# base (the first such candidate in <dep...> order wins a tie where two candidates share a
+# commit); no such candidate is a genuine diamond, reported as `ambiguous`. Performs no write
+# and no forge call -- pure resolution over commits already known.
+#
+# Echoes exactly one line, three space-separated fields (an echoed commit is a hex string and an
+# echoed id/id-list is never space-containing, so a plain `read` on the result is safe):
+#   resolved <commit> <owning-dependency-id>
+#   waiting  -        <first-unresolvable-dependency-id>
+#   ambiguous -       <candidate-ids, comma-joined, in <dep...> order>
+ss_resolve_unmerged_base() {
+  local id="$1" map_name="$2"
+  shift 2
+  local -a deps=("$@")
+  local -a candidate_ids=() candidate_commits=()
+  local d c
+  for d in "${deps[@]}"; do
+    c=""
+    if [ "$map_name" != "-" ]; then
+      local -n _ss_commit_map="$map_name"
+      c="${_ss_commit_map[$d]:-}"
+      unset -n _ss_commit_map
+    fi
+    if [ -z "$c" ]; then
+      c="$(printf '%s' "$SS_DOC" | jq -r --arg id "$d" '.slices[] | select(.id == $id) | .commit // ""')"
+    fi
+    if [ -z "$c" ]; then
+      echo "waiting - ${d}"
+      return 0
+    fi
+    candidate_ids+=("$d")
+    candidate_commits+=("$c")
+  done
+
+  if [ "${#candidate_ids[@]}" -eq 1 ]; then
+    echo "resolved ${candidate_commits[0]} ${candidate_ids[0]}"
+    return 0
+  fi
+
+  local i j is_tip tip_idx=-1
+  for ((i = 0; i < ${#candidate_ids[@]}; i++)); do
+    is_tip=1
+    for ((j = 0; j < ${#candidate_ids[@]}; j++)); do
+      [ "$i" -eq "$j" ] && continue
+      if ! git merge-base --is-ancestor "${candidate_commits[$j]}" "${candidate_commits[$i]}" 2>/dev/null; then
+        is_tip=0
+        break
+      fi
+    done
+    if [ "$is_tip" -eq 1 ]; then
+      tip_idx="$i"
+      break
+    fi
+  done
+
+  if [ "$tip_idx" -ge 0 ]; then
+    echo "resolved ${candidate_commits[$tip_idx]} ${candidate_ids[$tip_idx]}"
+  else
+    local joined
+    joined="$(
+      IFS=,
+      echo "${candidate_ids[*]}"
+    )"
+    echo "ambiguous - ${joined}"
+  fi
+}
+
+# ss_cmd_build <document-path|-> [only-id] -- turns an approved series document into one commit
+# per buildable slice and moves each slice's ref by compare-and-swap. Refuses whatever `check`
+# refuses by calling the exact same validation functions `check` uses, never a duplicated
+# reimplementation. Processes slices in document order; "re-derive, never rebase" means every
+# non-merged slice is freshly overlaid every invocation, with no three-way merge anywhere.
+#
+# With a non-empty [only-id] (the `--only <id>` selector), materializes exactly that one slice:
+# every other slice is skipped by one early `continue` inside the loop below, so parent
+# resolution, the overlay, compare-and-swap, the per-slice jq document update, and
+# ss_write_pr_body_if_absent are all untouched for them -- their recorded fields stay
+# byte-identical. An [only-id] not declared in the document is a named refusal (31,
+# only_slice_unknown) before the loop runs, writing nothing (D3).
+#
+# TEST HOOK (used only by the suite): if SS_TEST_PRE_SWAP_HOOK names an executable, it is run
+# with the ref name as its one argument immediately after the compare-and-swap "old" value is
+# captured and immediately before the swap is attempted -- the seam a synchronous test needs to
+# simulate a ref moved concurrently between read and write. Unset in ordinary use.
+ss_cmd_build() {
+  local input_path="$1"
+  local only_id="${2:-}"
+  ss_load_document "$input_path"
+  ss_resolve_commits
+  ss_check_ancestor
+  ss_check_assignment_and_globs
+  ss_print_degraded_notes
+  ss_print_standing_line
+  ss_check_depends_on
+  ss_check_bar
+
+  local series_id
+  series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id')"
+
+  if [ -n "$only_id" ]; then
+    if ! printf '%s' "$SS_DOC" | jq -e --arg id "$only_id" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
+      ss_refuse 31 only_slice_unknown "--only '${only_id}' is not declared in the given document"
+    fi
+  fi
+
+  SS_OUT_DOC="$SS_DOC"
+
+  local -a ids
+  mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
+
+  local -A commit_for=()
+
+  local id
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    if [ -n "$only_id" ] && [ "$id" != "$only_id" ]; then
+      continue
+    fi
+    local state
+    state="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .state // ""')"
+    if [ "$state" = "merged" ]; then
+      echo "SLICE ${id} already merged; skipped"
+      continue
+    fi
+
+    local -a deps
+    mapfile -d '' -t deps < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
+      .slices[] | select(.id == $id) | (.depends_on // [])[] | . + "\u0000"')
+
+    local -a unmerged_deps=()
+    local d dstate
+    for d in "${deps[@]}"; do
+      [ -n "$d" ] || continue
+      dstate="$(printf '%s' "$SS_DOC" | jq -r --arg id "$d" '.slices[] | select(.id == $id) | .state // ""')"
+      [ "$dstate" = "merged" ] || unmerged_deps+=("$d")
+    done
+
+    local parent="" base_slice=""
+    if [ "${#unmerged_deps[@]}" -gt 0 ]; then
+      local resolution outcome rcommit rowner
+      resolution="$(ss_resolve_unmerged_base "$id" commit_for "${unmerged_deps[@]}")"
+      read -r outcome rcommit rowner <<<"$resolution"
+      case "$outcome" in
+      waiting)
+        echo "SLICE ${id} waiting unmerged_depends_on=${rowner}"
+        continue
+        ;;
+      ambiguous)
+        echo "SLICE ${id} blocked ambiguous_base=${rowner}"
+        continue
+        ;;
+      *)
+        parent="$rcommit"
+        base_slice="$rowner"
+        ;;
+      esac
+    else
+      parent="$SS_TARGET_COMMIT"
+    fi
+
+    local tree
+    tree="$(ss_overlay_slice_tree "$id" "$parent")"
+    local title
+    title="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .title // ""')"
+    local new_commit
+    new_commit="$(printf '%s\n' "$title" | git commit-tree "$tree" -p "$parent")"
+
+    local ref="refs/heads/slice/${series_id}/${id}"
+    local old
+    old="$(git rev-parse -q --verify "$ref" 2>/dev/null || true)"
+    if [ -z "$old" ]; then
+      old="$(printf '0%.0s' $(seq 1 "${#SS_TARGET_COMMIT}"))"
+    fi
+
+    if [ -n "${SS_TEST_PRE_SWAP_HOOK:-}" ] && [ -x "${SS_TEST_PRE_SWAP_HOOK}" ]; then
+      "${SS_TEST_PRE_SWAP_HOOK}" "$ref" || true
+    fi
+
+    local caserr
+    caserr="$(mktemp)"
+    if ! git update-ref "$ref" "$new_commit" "$old" 2>"$caserr"; then
+      local errmsg
+      errmsg="$(cat "$caserr" 2>/dev/null)"
+      rm -f "$caserr"
+      ss_refuse 30 ref_compare_and_swap_conflict "ref '${ref}' moved concurrently since it was read: ${errmsg}"
+    fi
+    rm -f "$caserr"
+
+    # shellcheck disable=SC2034 # read via ss_resolve_unmerged_base's nameref indirection, not directly
+    commit_for["$id"]="$new_commit"
+
+    local new_state="$state"
+    [ "$new_state" = "proposed" ] && new_state="built"
+
+    SS_OUT_DOC="$(printf '%s' "$SS_OUT_DOC" | jq --arg id "$id" --arg commit "$new_commit" \
+      --arg base "$parent" --arg base_slice "$base_slice" --arg ref "$ref" --arg state "$new_state" '
+      .slices |= map(if .id == $id then
+        .commit = $commit | .base_commit = $base | .base_slice = $base_slice | .ref = $ref | .state = $state
+      else . end)')"
+
+    ss_write_pr_body_if_absent "$series_id" "$id" "$title"
+
+    echo "SLICE ${id} built commit=${new_commit} ref=${ref} base_commit=${parent} base_slice=${base_slice:--}"
+  done
+
+  if [ "$input_path" != "-" ]; then
+    printf '%s\n' "$SS_OUT_DOC" >"$input_path"
+  else
+    echo "document_not_persisted=stdin candidate document has no durable path; updated document follows"
+    printf '%s\n' "$SS_OUT_DOC"
+  fi
+}
+
+# ss_slice_content_matches_target <id> <slice-commit> -- the content-based merged test: true
+# (exit 0) when this slice's own declared paths are byte-identical at the slice's own built
+# commit and at the target's current tip. A content test, never a commit-ancestry test, so a
+# squash merge (no shared history, identical resulting content) is recognised.
+ss_slice_content_matches_target() {
+  local id="$1" slice_commit="$2"
+  local -a globs pathspecs
+  mapfile -d '' -t globs < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
+    .slices[] | select(.id == $id) | (.paths // [])[] | . + "\u0000"')
+  pathspecs=()
+  local g
+  for g in "${globs[@]}"; do
+    [ -n "$g" ] || continue
+    pathspecs+=(":(glob)${g}")
+  done
+  [ "${#pathspecs[@]}" -gt 0 ] || return 1
+  local diff_out
+  diff_out="$(git diff --name-only "$slice_commit" "$SS_TARGET_COMMIT" -- "${pathspecs[@]}" 2>/dev/null)"
+  [ -z "$diff_out" ]
+}
+
+# ss_slice_content_matches_work_ref <id> <slice-commit> -- the own-path drift test: true (exit
+# 0) when this slice's own declared paths are byte-identical at the slice's own built commit and
+# at the current WORK REF (never the target -- that is ss_slice_content_matches_target's job).
+# Structurally identical to that function, differing only in which commit it diffs against;
+# false means the slice's own declared paths have drifted on the work ref since it was built.
+ss_slice_content_matches_work_ref() {
+  local id="$1" slice_commit="$2"
+  local -a globs pathspecs
+  mapfile -d '' -t globs < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
+    .slices[] | select(.id == $id) | (.paths // [])[] | . + "\u0000"')
+  pathspecs=()
+  local g
+  for g in "${globs[@]}"; do
+    [ -n "$g" ] || continue
+    pathspecs+=(":(glob)${g}")
+  done
+  [ "${#pathspecs[@]}" -gt 0 ] || return 1
+  local diff_out
+  diff_out="$(git diff --name-only "$slice_commit" "$SS_WORK_COMMIT" -- "${pathspecs[@]}" 2>/dev/null)"
+  [ -z "$diff_out" ]
+}
+
+# ss_cmd_status <document-path|-> -- per slice: the local ref and the remote tracking ref
+# against the recorded commit, plus the content-based merged test. Purely a report: never
+# writes to the document, never refuses on a condition `build`/`check` would refuse on (e.g.
+# target not an ancestor of work_ref), since the whole point of `status` is to inform the
+# caller about current reality -- including a reality `commands/slice.md`'s continue step must
+# react to -- without blocking on it. No push, no merge, ever performed here.
+ss_cmd_status() {
+  ss_load_document "$1"
+  ss_resolve_commits
+
+  local series_id remote
+  series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id')"
+  remote="$(printf '%s' "$SS_DOC" | jq -r '.target.remote // empty')"
+
+  local -a ids
+  mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
+
+  local id
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    local state ref rec_commit rec_base open_deferred open_deferred_at
+    state="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .state // ""')"
+    ref="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .ref // ""')"
+    [ -n "$ref" ] || ref="refs/heads/slice/${series_id}/${id}"
+    rec_commit="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .commit // ""')"
+    rec_base="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .base_commit // ""')"
+    open_deferred="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | (.open_deferred // false)')"
+    open_deferred_at="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | (.open_deferred_at // "")')"
+
+    local local_ref_state="absent" local_commit="" local_match="n/a"
+    local_commit="$(git rev-parse -q --verify "$ref" 2>/dev/null || true)"
+    if [ -n "$local_commit" ]; then
+      local_ref_state="exists"
+      if [ -n "$rec_commit" ]; then
+        if [ "$local_commit" = "$rec_commit" ]; then
+          local_match="yes"
+        else
+          local_match="no"
+        fi
+      fi
+    fi
+
+    local remote_ref_state="no_remote" remote_commit="" remote_match="n/a"
+    if [ -n "$remote" ]; then
+      remote_ref_state="absent"
+      remote_commit="$(git rev-parse -q --verify "refs/remotes/${remote}/slice/${series_id}/${id}" 2>/dev/null || true)"
+      if [ -n "$remote_commit" ]; then
+        remote_ref_state="exists"
+        if [ -n "$rec_commit" ]; then
+          if [ "$remote_commit" = "$rec_commit" ]; then
+            remote_match="yes"
+          else
+            remote_match="no"
+          fi
+        fi
+      fi
+    fi
+
+    local merged="no"
+    if [ -n "$local_commit" ] && ss_slice_content_matches_target "$id" "$local_commit"; then
+      merged="yes"
+    fi
+
+    # Base resolution: shared with `build` via Phase 1's ss_resolve_unmerged_base, passed "-"
+    # (no live commit map here -- status never builds anything this invocation) so it falls
+    # back to the document's own recorded .commit for every candidate, exactly as the old
+    # single-dependency-only branch did. Computed regardless of `merged`, so base_state/
+    # base_slice always carry a real value on the STATUS line (D5); only rebuild_due itself is
+    # gated on `merged != yes` (D7), unchanged below.
+    local -a deps
+    mapfile -d '' -t deps < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
+      .slices[] | select(.id == $id) | (.depends_on // [])[] | . + "\u0000"')
+    local -a unmerged_deps=()
+    local d dstate
+    for d in "${deps[@]}"; do
+      [ -n "$d" ] || continue
+      dstate="$(printf '%s' "$SS_DOC" | jq -r --arg id "$d" '.slices[] | select(.id == $id) | .state // ""')"
+      [ "$dstate" = "merged" ] || unmerged_deps+=("$d")
+    done
+
+    local current_base="" base_state="resolved" base_slice="-"
+    if [ "${#unmerged_deps[@]}" -eq 0 ]; then
+      current_base="$SS_TARGET_COMMIT"
+    else
+      local resolution outcome rcommit rowner
+      resolution="$(ss_resolve_unmerged_base "$id" - "${unmerged_deps[@]}")"
+      read -r outcome rcommit rowner <<<"$resolution"
+      case "$outcome" in
+      waiting)
+        base_state="waiting"
+        ;;
+      ambiguous)
+        base_state="ambiguous"
+        ;;
+      *)
+        current_base="$rcommit"
+        base_slice="$rowner"
+        ;;
+      esac
+    fi
+
+    # Own-path drift (D2/D3/D7): a built slice whose own declared paths have changed on the
+    # work ref since it was built, compared by content over the identical glob-to-pathspec
+    # construction the builder itself uses -- never when merged (nothing left to re-derive) and
+    # never when there is no local commit to diff from.
+    local own_path_drift="no"
+    if [ "$merged" != "yes" ] && [ -n "$local_commit" ] \
+      && ! ss_slice_content_matches_work_ref "$id" "$local_commit"; then
+      own_path_drift="yes"
+    fi
+
+    local rebuild_due="no"
+    if [ "$merged" != "yes" ]; then
+      if { [ -n "$current_base" ] && [ -n "$rec_base" ] && [ "$current_base" != "$rec_base" ]; } \
+        || [ "$own_path_drift" = "yes" ]; then
+        rebuild_due="yes"
+      fi
+    fi
+
+    echo "STATUS ${id} state=${state} local_ref=${local_ref_state} local_commit=${local_commit:--} local_matches_recorded=${local_match} remote_ref=${remote_ref_state} remote_commit=${remote_commit:--} remote_matches_recorded=${remote_match} merged=${merged} rebuild_due=${rebuild_due} own_path_drift=${own_path_drift} base_slice=${base_slice} base_state=${base_state} open_deferred=${open_deferred} open_deferred_at=${open_deferred_at:--}"
+  done
+}
+
+# ss_cmd_next <document-path|-> -- reports the single next uncovered slice, selected by
+# specs/state.json's roadmap_milestones array order and nothing else (no ranking heuristic is
+# computed anywhere in this function). Coverage is read from the given document's own
+# slices[].state: "merged" means covered, nothing else does (D4) -- a stale request_url on an
+# "open" slice is deliberately not treated as coverage. Performs no git resolution (D8: no
+# ss_resolve_commits, no ss_check_ancestor, no ss_check_*) and writes nothing, exactly like
+# ss_cmd_status's own read-only discipline.
+ss_cmd_next() {
+  ss_load_document "$1"
+
+  local state_file="specs/state.json"
+  [ -f "$state_file" ] || return 0
+
+  # The un-head-ed twin of milestone_maturity_candidate in
+  # lib/milestone-maturity-lib.sh -- that function is the single other place this status
+  # literal ("closed") is also spelled. Inlined rather than sourced: sourcing that library
+  # would trip this suite's own static source assertion (Decision D7).
+  local -a milestone_ids
+  mapfile -d '' -t milestone_ids < <(jq -j '
+    (.roadmap_milestones // [])[] | select((.progress.status // "") != "closed") | (.id | tostring) + "\u0000"
+  ' "$state_file" 2>/dev/null)
+
+  local mid
+  for mid in "${milestone_ids[@]}"; do
+    [ -n "$mid" ] || continue
+    local declared slice_state
+    if printf '%s' "$SS_DOC" | jq -e --arg id "$mid" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
+      declared="yes"
+      slice_state="$(printf '%s' "$SS_DOC" | jq -r --arg id "$mid" '.slices[] | select(.id == $id) | .state // ""')"
+    else
+      declared="no"
+      slice_state=""
+    fi
+    if [ "$declared" = "yes" ] && [ "$slice_state" = "merged" ]; then
+      continue
+    fi
+    echo "NEXT ${mid} declared=${declared} state=${slice_state:--}"
+    return 0
+  done
+  return 0
+}
+
+# ss_cmd_abandon <document-path> -- deletes a discarded series: every local ref the document
+# records, then the document itself, printing one line per removal. Two explicit passes over
+# the same slice-id list, not one combined check-and-delete loop: pass 1 is read-only and
+# refuses on the first slice carrying an open request (a resolvable remote ref, or a recorded
+# request_url); pass 2 runs only if pass 1 completed clean, so a refusal never leaves an earlier
+# slice's ref deleted out from under a request that is still open. `-` is rejected before
+# anything is loaded -- there is no durable path to delete for a document that only ever existed
+# on stdin. Closing an open request is the operator's job; this script only refuses and names
+# the offending slice, never calls out to a forge.
+ss_cmd_abandon() {
+  local input_path="$1"
+  [ "$input_path" != "-" ] || ss_refuse 32 abandon_stdin_unsupported "abandon requires a document path on disk, not stdin"
+
+  ss_load_document "$input_path"
+
+  local series_id remote
+  series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id')"
+  remote="$(printf '%s' "$SS_DOC" | jq -r '.target.remote // empty')"
+
+  local -a ids
+  mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
+
+  # Pass 1: read-only. Refuses on the first slice that is not purely local.
+  local id
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    local request_url
+    request_url="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .request_url // ""')"
+    if [ -n "$request_url" ]; then
+      ss_refuse 33 abandon_open_request "slice '${id}' has a recorded request_url (${request_url}); close the request before abandoning"
+    fi
+    if [ -n "$remote" ] && git rev-parse -q --verify "refs/remotes/${remote}/slice/${series_id}/${id}" >/dev/null 2>&1; then
+      ss_refuse 33 abandon_open_request "slice '${id}' has a remote ref refs/remotes/${remote}/slice/${series_id}/${id}; close the request before abandoning"
+    fi
+  done
+
+  # Pass 2: every slice cleared pass 1 -- safe to delete.
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    local ref
+    ref="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .ref // ""')"
+    [ -n "$ref" ] || ref="refs/heads/slice/${series_id}/${id}"
+    if git rev-parse -q --verify "$ref" >/dev/null 2>&1; then
+      git update-ref -d "$ref"
+      echo "ABANDON ${id} removed ref=${ref}"
+    else
+      echo "ABANDON ${id} no local ref to remove (${ref})"
+    fi
+  done
+
+  rm -f "$input_path"
+  echo "ABANDON document removed path=${input_path}"
+}
+
+# ss_cmd_defer <document-path> <id> [--clear] -- a jq read-modify-write over the named slice
+# only, setting (or, under --clear, removing) open_deferred/open_deferred_at. Reads and writes
+# no field but these two, touches no other slice, reads and writes no other document (never
+# specs/state.json), and performs no git ref operation -- unlike every other subcommand in this
+# script, it resolves no commit and runs no ancestry check. Does not accept `-` (34): the whole
+# point of `defer` is a mutation a later invocation reads back, which a document that only ever
+# existed on stdin cannot provide -- the same rationale ss_cmd_abandon already applies to itself.
+ss_cmd_defer() {
+  local input_path="$1" id="$2" clear_flag="${3:-}"
+  [ "$input_path" != "-" ] || ss_refuse 34 defer_stdin_unsupported "defer requires a document path on disk, not stdin"
+
+  ss_load_document "$input_path"
+
+  if ! printf '%s' "$SS_DOC" | jq -e --arg id "$id" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
+    ss_refuse 35 defer_slice_unknown "'${id}' is not declared in the given document"
+  fi
+
+  if [ "$clear_flag" = "--clear" ]; then
+    SS_OUT_DOC="$(printf '%s' "$SS_DOC" | jq --arg id "$id" '
+      .slices |= map(if .id == $id then del(.open_deferred, .open_deferred_at) else . end)')"
+    printf '%s\n' "$SS_OUT_DOC" >"$input_path"
+    echo "DEFER ${id} cleared"
+  else
+    local now
+    now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    SS_OUT_DOC="$(printf '%s' "$SS_DOC" | jq --arg id "$id" --arg at "$now" '
+      .slices |= map(if .id == $id then .open_deferred = true | .open_deferred_at = $at else . end)')"
+    printf '%s\n' "$SS_OUT_DOC" >"$input_path"
+    echo "DEFER ${id} open_deferred=true open_deferred_at=${now}"
+  fi
+}
+
+ss_main() {
+  local sub="${1:-}"
+  case "$sub" in
+    check)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      ss_cmd_check "$1"
+      ;;
+    build)
+      shift
+      local only_id=""
+      if [ "${1:-}" = "--only" ]; then
+        shift
+        [ "$#" -ge 1 ] || ss_usage
+        only_id="$1"
+        shift
+      fi
+      [ "$#" -ge 1 ] || ss_usage
+      ss_cmd_build "$1" "$only_id"
+      ;;
+    status)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      ss_cmd_status "$1"
+      ;;
+    next)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      ss_cmd_next "$1"
+      ;;
+    defer)
+      shift
+      [ "$#" -ge 2 ] || ss_usage
+      local defer_doc="$1" defer_id="$2"
+      shift 2
+      local defer_clear=""
+      if [ "${1:-}" = "--clear" ]; then
+        defer_clear="--clear"
+        shift
+      fi
+      ss_cmd_defer "$defer_doc" "$defer_id" "$defer_clear"
+      ;;
+    abandon)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      ss_cmd_abandon "$1"
+      ;;
+    "")
+      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next, defer, abandon"
+      ;;
+    *)
+      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next, defer, abandon"
+      ;;
+  esac
+}
+
+ss_main "$@"

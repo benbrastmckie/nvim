@@ -1,0 +1,793 @@
+---
+description: Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only)
+allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), AskUserQuestion, Read, Write, Glob
+argument-hint: "[--plan] [free-text description of what to slice]"
+model: sonnet
+---
+
+# Command: /slice
+
+**Purpose**: Cuts the difference between the current work ref and a chosen target branch into a
+stack of reviewable slices, builds each one by plumbing (no checkout, no merge), and tracks a
+series through push and pull-request open across repeated invocations.
+**User Only**: YES — Agents, skills, and lifecycle scripts MUST NOT invoke this command. It
+appears in no skill-to-agent mapping and no lifecycle script calls it; see
+`rules/pr-prohibition.md`, which this command's own design observes directly: it never pushes
+and it opens a pull request only in its own "open" step, on the operator's explicit "yes" inside
+this same user-typed invocation.
+**Layer**: 1 (Direct execution)
+**Delegates To**: none — this command performs its own resolution, proposal, and build steps
+directly, driving `scripts/slice-series.sh` for every validated/built/reported fact and the
+forge CLI for the one call that opens a pull request.
+
+---
+
+## Vocabulary
+
+- **Work ref**: where content is read from — the currently checked-out branch (or `HEAD`).
+- **Target**: the remote branch slices are based on and pull requests are opened against.
+- **Series**: one work ref cut into slices for one target, recorded at
+  `specs/.orchestration/slices/<series id>.json`.
+- **Slice**: one path set, cut from the work ref's tip, built as one commit on the target.
+- **Plan**: a durable, revisable candidate division for one (work ref, target) pair, recorded
+  under the declared or default plan directory (see "The plan directory" below) — a series
+  document at the proposed stage (every slice `state: "proposed"`), with no series in flight, no
+  refs built, and no push line printed.
+
+---
+
+## Usage
+
+```
+/slice [--plan] [free-text description of what to slice]
+```
+
+A description is optional and never required. When given, it steers both prompts: if it names
+exactly one candidate target unambiguously, that answers prompt 1 (printed, not asked); it never
+answers prompt 2 — the proposal is always shown and always needs an explicit "approve".
+
+`--plan` and a free-text description compose: the description still steers prompt 1 exactly as
+without `--plan`, and still never answers prompt 2. With `--plan`, STEP 1 through STEP 4 run
+exactly as without it; only the terminal step differs — see "STEP 4a: the `--plan` terminal
+step" below. Without `--plan`, a plan present for the current work-ref/target pair is used as
+STEP 4's proposal source instead of being re-derived from milestones; with no plan present,
+behaviour is exactly as if `--plan` had never been added to this command.
+
+---
+
+## Execution
+
+**EXECUTE NOW**: Follow these steps in sequence. Do not just describe what should happen —
+actually perform each step.
+
+**Argument parsing (before STEP 1)**: if the invocation's argument text contains a `--plan`
+token as its own word, this is a `--plan` invocation; strip that token from the argument text.
+Whatever free text remains, if any, is still the optional description that steers STEP 2's
+prompt 1, exactly as without `--plan`.
+
+### STEP 1: Resolution (printed, no question)
+
+**EXECUTE NOW, before anything else in this step**: the admission check. A work branch that is
+not declared mature, or that is not even the declared `integration_branch`, is refused here,
+before any target is resolved or any proposal is shown.
+
+```bash
+source .claude/scripts/lib/batch-admission-lib.sh
+source .claude/scripts/lib/milestone-maturity-lib.sh
+declared_branch="$(batch_admission_integration_branch .)"
+current_branch="$(git symbolic-ref -q --short HEAD 2>/dev/null || true)"
+state_file="specs/state.json"
+archive_file="specs/archive/state.json"
+[ -f "$archive_file" ] || archive_file="/dev/null"
+candidate="$(milestone_maturity_candidate "$state_file")"
+plan_dir="$(batch_admission_slice_plan_dir .)"
+```
+
+**The plan directory.** `plan_dir`, resolved above, is the declared `slice_plan_dir` or the
+documented default `.slice-plans` (see `context/standards/repo-level-declarations.md`'s "The
+`slice_plan_dir` Declaration" section) — a tracked, repo-root-relative directory, never under
+`specs/.orchestration/`. It is printed below so the operator can see where a plan would be
+written to or read from, and it is used by both the `--plan` path and the no-flag plan lookup
+(STEP 4).
+
+- **Integration-branch half**: if `declared_branch` is non-empty and differs from
+  `current_branch` (including a detached HEAD, which reads as empty), print one line naming
+  both — `Refused: the work tree is on '<current_branch or "a detached HEAD">', but
+  .claude-extensions.json declares integration_branch '<declared_branch>'. Switch to
+  '<declared_branch>' before running /slice.` — and **STOP**. If `declared_branch` is empty
+  (undeclared), this half stays fail-open: print one advisory line (`ADVISORY: integration_branch
+  is not declared; the branch half of admission is not tested.`) and continue — matching the
+  declaration's own documented undeclared-fallback guarantee.
+- **No candidate at all**: if `candidate` is empty (every `roadmap_milestones` entry is `closed`,
+  or no milestone layer exists), print one line — `No open milestone to resolve as the cut
+  candidate; nothing is ready to propose.` — and **STOP**.
+- **Maturity half**: otherwise, run `milestone_maturity_evaluate "$state_file" "$archive_file"
+  "$candidate"`.
+  - On `refuse`: print `$MILESTONE_MATURITY_MESSAGE` as the headline line (unchanged text), then
+    the per-member report from `milestone_maturity_member_report "$state_file" "$archive_file"
+    "$candidate"`, printing each returned line verbatim, then exactly one route line selected by
+    `$MILESTONE_MATURITY_CLAUSE`:
+    - `member_partial_or_blocked` — `route: decompose the obstructing member with /spawn before
+      retrying.`
+    - `member_not_done` — `route: continue that member's own lifecycle (research, plan, or
+      implement) before retrying.`
+    - `milestone_not_dispatched` or `no_declared_members` — `route: use /roadmap to dispatch or
+      populate this milestone before retrying.`
+    - `milestone_not_found` — `route: this names a data error in the state layer; resolve the
+      milestone id before retrying.`
+    Still **STOP** — no partial proposal, no continuation to STEP 2.
+  - On `ready`: print one resolution line — `milestone   <candidate> is ready to cut` — and
+    **IMMEDIATELY CONTINUE** into the rest of this step below.
+
+```bash
+work_ref="$(git branch --show-current)"
+[ -n "$work_ref" ] || work_ref="HEAD"
+work_sha="$(git rev-parse --short HEAD)"
+configured_remote="$(git config --get "branch.${work_ref}.remote" 2>/dev/null || true)"
+remote_count="$(git remote | wc -l | tr -d ' ')"
+dirty_paths="$(git status --porcelain | wc -l | tr -d ' ')"
+```
+
+Determine the remote:
+- If `configured_remote` is non-empty, use it.
+- Else, if exactly one remote exists (`git remote`), use that one.
+- Else, if more than one remote exists and none is configured for this branch, ask the user
+  which remote to use via `AskUserQuestion` before continuing (this is the only question in
+  resolution; everything else here is printed, not asked).
+- Else (no remote at all): print one line — `No remote is configured; there is nothing to open
+  a pull request against.` — and **STOP**. Nothing below this point can run without a remote.
+
+Attempt a fetch of the chosen remote (`git fetch "$remote" --quiet 2>&1`); on success, print
+`fetched <remote> just now`; on failure, print `fetch failed, figures are against the last
+fetch` and proceed — a stale fetch degrades the precision of the measured differences shown
+below but never blocks the command.
+
+Print:
+```
+work ref   <work_ref> at <work_sha>
+remote     <remote>
+fetched    <remote> just now   (or: fetch failed, figures are against the last fetch)
+tree       <dirty_paths> uncommitted paths are not sliced   (only when dirty_paths > 0)
+plan dir   <plan_dir>
+```
+
+**IMMEDIATELY CONTINUE** to STEP 2.
+
+---
+
+### STEP 2: Prompt 1 — the target
+
+**EXECUTE NOW**: Build the candidate set from exactly three live sources and free entry — never
+a declaration file for this step:
+
+1. **An in-flight series for this work ref.** List
+   `specs/.orchestration/slices/*.json`; for each, check whether `.work_ref.name` matches
+   `work_ref` (live `git rev-parse` comparison, not a string match alone, since a renamed branch
+   can still be the same ref) and the series is not fully `merged`/closed. If found, it is shown
+   **first**, labelled `continue <series_id>: <n> of <m> merged` (counts from `.slices[].state`).
+   Choosing it skips straight to STEP 6 (the continue step) using that series' own recorded
+   target — it is not a new target choice.
+2. **The remote's default branch**: `git symbolic-ref "refs/remotes/${remote}/HEAD" 2>/dev/null`
+   (or `git remote show "$remote" | grep 'HEAD branch'` as a fallback), shown as
+   `<remote>/<default branch>`.
+3. **The bases of the user's own open pull requests on that remote, where they differ** from
+   the default branch above. Detect the forge platform from the remote URL's host — `github.com`
+   or a `github:` form means GitHub, `gitlab.com` or a `gitlab:` form means GitLab — falling back
+   to whichever of `gh auth status` / `glab auth status` succeeds if the URL is inconclusive, and
+   stopping to report that the platform cannot be determined if neither resolves. Then list open
+   requests authored by the current user (`gh pr list --author @me --json baseRefName,number,url`
+   or `glab mr list --author=@me`), and show each distinct base not already listed, labelled
+   `<remote>/<base> — base of your open pull request #<n>`.
+4. **Free entry, always last** — the user may type any other branch name or ref.
+
+For every candidate except free entry, compute and show its measured difference from the work
+ref:
+```bash
+git merge-base --is-ancestor "<candidate>" "$work_ref"   # ancestor test
+git rev-list --count "<candidate>..${work_ref}"          # commits ahead
+git diff --shortstat "<candidate>" "$work_ref"            # files / lines
+```
+- A candidate that is **not** an ancestor of the work ref is still shown, but cannot be chosen;
+  name the merge-up needed (`needs a merge-up first: <n> commits on it are not in the work ref`)
+  and never offer it as a selectable option. `/slice` never merges.
+- A candidate whose difference is empty is shown as `nothing to slice`.
+- A candidate sharing the work ref's own name is never, by itself, a reason to exclude it — only
+  an empty difference or a non-ancestor relationship disqualifies a candidate.
+
+Ask via `AskUserQuestion`:
+```json
+{
+  "question": "Slice <work_ref> for review against which branch?",
+  "header": "Choose Target",
+  "multiSelect": false,
+  "options": [
+    {"label": "continue <series_id>", "description": "<n> of <m> merged; resumes tracking the in-flight series"},
+    {"label": "<remote>/<default branch>", "description": "<n> commits ahead, <files> files, <lines> added lines"},
+    {"label": "<remote>/<base>", "description": "base of your open pull request #<n>; <n> commits ahead, <files> files"},
+    {"label": "another branch", "description": "type its name"}
+  ]
+}
+```
+(Omit the `continue` option when no in-flight series exists for this work ref. Omit a
+non-ancestor candidate from the selectable list entirely, printing its merge-up line above the
+question instead.)
+
+If a free-text description was given and it names exactly one candidate unambiguously, print
+the resolved target line directly and skip the question.
+
+**If "continue ..." was chosen**: **IMMEDIATELY CONTINUE** to STEP 6.
+**Otherwise**: record the chosen target, **IMMEDIATELY CONTINUE** to STEP 3.
+
+---
+
+### STEP 3: The bar line (printed, no question)
+
+**EXECUTE NOW**: This record ships only the shipped default — `1,500` added lines and `30`
+files — printed as `default`. (The series schema also accepts `declared` and
+`measured` sources for a future successor that populates them; this command never produces
+either.)
+
+Print:
+```
+bar        1,500 added lines / 30 files   default
+```
+
+**IMMEDIATELY CONTINUE** to STEP 4.
+
+---
+
+### STEP 4: Prompt 2 — the proposal
+
+**EXECUTE NOW, before drafting anything**: the plan lookup (Decision D4). List `<plan_dir>/*.json`
+(the directory `plan_dir` resolved in STEP 1); for each document found, select it when **both**:
+- its `work_ref.name` resolves to the current work ref by a live `git rev-parse` comparison
+  (mirroring STEP 2's own in-flight-series detection, so a renamed branch still matches), **and**
+- its `target.remote` and `target.branch` equal the target resolved in STEP 2.
+
+Three outcomes:
+- **Zero matches**: no plan is present for this work-ref/target pair. Proceed to "Draft a
+  candidate series document" below, exactly as if `--plan` had never been added to this command.
+- **Exactly one match**: the matched document **is** the candidate document — do **not**
+  re-derive from `roadmap_milestones`. Skip the drafting paragraph below entirely and go straight
+  to "Validate the candidate document", with that document in hand. A hand-authored plan whose
+  slices are not one-per-milestone is admissible here whenever `check` passes (record item (c));
+  the milestone-derivation drafter below stays the default, never a requirement.
+- **More than one match**: refuse by name — print every matching path — and **STOP**. Write
+  nothing, and never fall back to picking one or to re-deriving from milestones; silently picking
+  one is the exact failure mode this plan exists to close.
+
+Whichever branch supplies the candidate document (plan-sourced or freshly drafted below),
+declare `<plan_dir>/**` on it as an entry in its own, already-existing `not_landing` array
+(Decision D3) before validating: a tracked plan file is otherwise a `path_unassigned` refusal
+against its own series, and a zero-hit `not_landing` glob is a reported no-op, never a refusal
+(`glob_empty` was narrowed to slice globs only — see the validation bullets below). Exclude the
+plan directory from the printed `defect` count the same way: it is never work attributable to no
+task.
+
+**EXECUTE NOW**: Draft a candidate series document (never the durable path yet — a throwaway
+file under your own scratch area, or piped on stdin to `check`) from the declared roadmap
+milestones, never from the diff or the directory structure of the changed paths:
+
+- Enumerate `roadmap_milestones` in array order (the declared series order), skipping every
+  entry whose `progress.status` is `closed`. Starting at `candidate` (STEP 1's own already
+  resolved value), include the contiguous run of entries
+  `milestone_maturity_evaluate "$state_file" "$archive_file" "<id>"` returns `ready` for,
+  stopping at the first `refuse`. A single ready milestone yields a single slice — the common
+  case, not a special case — though a mature branch can carry several in a row.
+- Declare exactly one slice per included milestone: `id` derived from the milestone `id`,
+  `title` from the milestone `title`, `paths` from
+  `milestone_maturity_member_file_scope "$state_file" "$archive_file" "<milestone id>"` (the
+  deduplicated, sorted union of its member tasks' recorded `file_scope` — the authoritative
+  source of a slice's file set, never `modified_files`, which lives only in a task's own
+  `.return-meta.json` and is deleted along with the task directory at archival), and
+  `depends_on` naming only the slice immediately before it in this series order (none for the
+  first included slice).
+- Leave every other declared field (`over_bar_reason`, `state: "proposed"`, etc.) at its default.
+
+The grouping is declared by the milestone, not judged at draft time: no directory-structure
+heuristic, no `modified_files`-as-hint, and no regrouping by what "reviews well together".
+
+**The diff is a defect detector, never a partition source.** Run
+`git diff --name-status <target> ${work_ref}` and compute every diff path matched by no included
+slice's `paths`. Declare those paths on the candidate document's existing top-level `not_landing`
+array. Such a path is work done outside the task system — it is reported to the operator, never
+silently regrouped into a synthetic slice, and never a reason to invent one for it. `specs/**` is
+held back from this union automatically by `slice-series.sh`'s own standing exclusion (task
+artifacts are never part of a reviewable slice) — it must therefore be neither enumerated into
+`not_landing` by this draft step nor reported as a defect; the sanctioned way to land a `specs/`
+path in a slice regardless is to declare it in that slice's own `paths`, which always wins over
+the standing holdback.
+
+Validate the candidate document:
+```bash
+bash .claude/scripts/slice-series.sh check <candidate-path-or- "-" with the document piped>
+```
+This is the validation-only run the schema's candidate-document input exists for: it writes
+nothing durable and produces exactly the counts this prompt needs. If `check` refuses, the
+reason tells you what to fix before a table can even be shown:
+- `path_unassigned` / `path_in_two_slices` — regroup the paths.
+- `glob_empty` — now names a declared **slice** glob only: a zero-hit `not_landing` glob no
+  longer refuses here, it prints a `not_landing_degraded=` note and the run continues.
+- `depends_on_unknown` / `depends_on_cycle` — fix the declared edges.
+
+**On the plan-source branch specifically** (STEP 4's plan lookup matched exactly one document): a
+refusal here is staleness, not a defect to regroup by hand. What happens next depends on whether
+this invocation itself carries `--plan`:
+- **No `--plan` on this invocation** (record item (d)): print `check`'s own refusal verbatim,
+  then one line — `Stale plan: re-run /slice --plan to update it before continuing.` — and
+  **STOP**. Never fall back to milestone-derivation here: that would silently discard the
+  operator's declared division, the exact defect this plan exists to close.
+- **`--plan` on this invocation** (a re-run, Decision D5): a refusing `check` is the reason the
+  operator ran `--plan` — not a stop. Print the refusal, print the moved block exactly as
+  specified below the proposal table, and offer the same adjust-bar / revise / approve / cancel
+  loop STEP 4's response handling already offers on an unmatched proposal.
+
+An over-bar slice is never a reason `check` (or `build`) refuses: `ss_check_bar` reports it
+per-row — an `over=yes` marker on its printed `SLICE ...` line, carrying any declared
+`over_bar_reason` (`single_file` or `generated_tree`) through unchanged — and both commands
+proceed past it. Show such a row's measured figures with an explicit over-bar marker (`OVER` when
+no reason is declared, `OVER: <reason>` when one is) and sign it off at the same "approve"
+question below: no second question, and "approve" is always offered.
+
+Once `check` succeeds, print the proposal:
+```
+ id  title                          files   lines / bar     depends on   opens against
+ a   <title>                           9     1,204 / 1,500   -            <target>
+ b   <title>                          12     1,610 / 1,500   a            slice/<series_id>/a
+ c   <title>                           1     3,300 / 1,500   -            <target>   OVER: single_file
+
+ assigned     <assigned> of <diff_total> changed paths      unassigned <unassigned>   in two slices <in_two_slices>
+ not landing  <not_landing> paths                            (listed on request)
+ specs excluded  <standing_hits> paths (standing; task artifacts never land in a slice)
+ defect       <defect> paths attributable to no task          (listed on request)
+ generated    none declared; every path counts toward the bar
+ cost         <n> slices: <n> typed pushes and <n> /slice invocations, one slice at a time
+
+ approve / adjust bar / revise (say what to change) / cancel
+```
+Every one of the six fixed lines (`assigned`, `not landing`, `specs excluded`, `defect`,
+`generated`, `cost`) is always printed, with zeros shown as zeros — never omitted for a zero
+count. `specs excluded` is `slice-series.sh`'s own standing `not_landing_standing=` count,
+reported here even when `<standing_hits>` is `0`. State explicitly, once, beneath the table: "No
+per-slice check ran; nothing here proves slice `b` builds or passes without slice `c`. STEP 5
+runs `slice-greenness.sh` after each build to answer that for the slice just built."
+**Nothing is written before approve.**
+
+**With `--plan` on this invocation and a plan already matched** (a re-run of an existing plan,
+Decision D5): print, immediately below the table and above the approve question, a moved block
+naming what `check` reports has changed since the plan was last written — there is no recorded
+prior count to diff against (the schema carries none, and adding one would be the second schema
+item 2 of this record's description forbids), so this states `check`'s own current figures, never
+a delta against a stored count:
+```
+ moved      <n> paths now unassigned (not covered by any declared slice)
+            <n> slice glob(s) now match zero difference paths: <id>, ...
+```
+Omit either line when its count is zero. This block is shown on both a succeeding and a refusing
+`check` (see the staleness bullets above) — on a refusing `check` it accompanies the refusal
+itself, not the table.
+
+Ask via `AskUserQuestion`:
+```json
+{
+  "question": "Approve this proposal?",
+  "header": "Confirm Slices",
+  "multiSelect": false,
+  "options": [
+    {"label": "approve", "description": "Write the series file and build the next slice"},
+    {"label": "adjust bar", "description": "Set a different lines/files bar and redraw the table"},
+    {"label": "revise", "description": "Say what to change (regrouping, a different bar, dependencies, over_bar_reason)"},
+    {"label": "cancel", "description": "Abort. Nothing is written."}
+  ]
+}
+```
+
+**Response handling**:
+- **"approve"**: with `--plan` on this invocation, **IMMEDIATELY CONTINUE** to STEP 4a.
+  Otherwise, **IMMEDIATELY CONTINUE** to STEP 5.
+- **"adjust bar"**: ask for the new lines/files pair as free text, substitute `lines` and `files`
+  into the candidate document's `bar` object with `source` recorded as `chosen at prompt`,
+  re-run `bash .claude/scripts/slice-series.sh check` against the candidate document, and return
+  to the top of this step. This records the identical `chosen at prompt` outcome the `revise`
+  path already records — a more discoverable route to the same outcome, not a new schema value.
+  Writes nothing, matching `revise`.
+- **"revise"**: ask what to change (free text — e.g. "split c by directory", "bar 2,000 / 40",
+  "c over_bar_reason single_file"), re-draft the candidate document accordingly, and return to
+  the top of this step. The bar, if replaced here, is recorded as `chosen at prompt` in the
+  series document once written. Revise never writes anything either.
+- **"cancel"**: print "Cancelled. Nothing was written." and **STOP**.
+
+---
+
+### STEP 4a: The `--plan` terminal step
+
+**EXECUTE NOW** (reached only when this invocation carries `--plan` and STEP 4's response
+handling reached "approve"):
+
+1. Allocate a `series_id` by the same work-ref-and-target derivation STEP 5 uses below — never a
+   task number — so the plan and the series it may later become share one identity.
+2. Create `plan_dir` if it does not already exist, and write the approved candidate document to
+   `<plan_dir>/<series_id>.json`. On a re-run of an already-matched plan, this overwrites the
+   same path it was read from; on a fresh plan, this is a new file.
+3. **STOP.** This path writes no document under `specs/.orchestration/slices/`, calls neither
+   `next` nor `build`, creates no refs, and prints no `/please push` line. Print instead:
+   ```
+   plan written   <plan_dir>/<series_id>.json
+   next:  commit and review the plan, or edit it and re-run /slice --plan
+          when ready to put it in flight, run /slice (no flag)
+   ```
+
+---
+
+### STEP 5: On approval
+
+**EXECUTE NOW** (reached only when this invocation does **not** carry `--plan`):
+
+1. Allocate a `series_id` (short, stable, derived from the work ref and target — never a task
+   number). **Before writing anything** (Decision D8): check whether
+   `specs/.orchestration/slices/<series_id>.json` already exists. If it does, refuse by name —
+   print that path and its current slice states (`bash .claude/scripts/slice-series.sh status
+   specs/.orchestration/slices/<series_id>.json`) — and direct the operator to STEP 6's `abandon`
+   subcommand on it. Write nothing; this is a pure read-then-stop, never a deletion — `abandon`
+   remains the only code path that ever deletes a series document. Otherwise, write the approved
+   candidate document to that durable path. This is the first durable write of this invocation.
+2. Ask which slice is next:
+   ```bash
+   bash .claude/scripts/slice-series.sh next specs/.orchestration/slices/<series_id>.json
+   ```
+   This is a pure read: it selects the single next uncovered slice by
+   `roadmap_milestones` array order and reads coverage from the document's own `slices[].state`
+   — no ranking, no second input. Branch on its output:
+   - **`declared=yes`**: build exactly that one slice —
+     ```bash
+     bash .claude/scripts/slice-series.sh build --only <id> specs/.orchestration/slices/<series_id>.json
+     ```
+     Because `check` already succeeded against this exact document in STEP 4 and nothing about
+     the repository changed since, `build --only` refuses nothing structural here for a
+     declared id; it cannot report **waiting** either, since a milestone `next` names is only
+     ever the series' own next-in-order slice, never one still blocked on an unmerged
+     predecessor two or more deep.
+   - **`declared=no`**: print one line naming the milestone `next` reported with no matching
+     slice in this series, and **stop without building** — this series has run out of declared
+     slices for the roadmap's current order; a fresh STEP 4 draft is what continuing needs.
+   - **`next` prints nothing** (every milestone closed or covered): print one line stating
+     nothing is left to cut, and **stop**.
+3. The union — the target's tree overlaid with every built slice equals the work ref's tree on
+   every assigned path — needs no separate runtime check here: STEP 4's `check` already proved
+   every difference path is assigned to exactly one slice, and the overlay primitive `build`
+   uses is the same one the script's own suite statically proves preserves that assignment.
+4. **On the `declared=yes` path**, immediately after the `build --only` success and before the
+   always-printed `/please push` line (item 5 below): run
+   ```bash
+   bash .claude/scripts/slice-greenness.sh check --only <id> specs/.orchestration/slices/<series_id>.json
+   ```
+   and print its per-slice line verbatim. Three printed outcomes, each named:
+   - **A clean verdict** (exit `0`): print the line as-is.
+   - **A new-regression or undeclared-dependency verdict** (exit `30` or `31`): print the
+     line(s) as-is, which already name the finding class (`[UNDECLARED-DEPENDENCY: ...]` for the
+     latter).
+   - **A skipped-no-command report** (exit `20`, no `verification_scope.closing_gate` declared
+     in this repository): print the report verbatim and state explicitly that **no greenness
+     claim was made** for this slice — never let the absence of a verdict read as green.
+   This call performs no push, no forge call, and no write outside its own cache directory under
+   `specs/.orchestration/slices/<series_id>/greenness/` — it is read-only with respect to the
+   series document and the working tree, so it introduces no new mutation surface to this step.
+   The verdict is **printed, never gating**: the `/please push` line in item 5 below is still
+   printed on every outcome, including a red one — the operator decides whether to push a slice
+   with a known new regression, now knowing rather than not knowing.
+5. On the `declared=yes` path, print exactly one line, from `build --only`'s own output,
+   followed by the always-printed closing line:
+   ```
+   a  built  <short sha>   /please push <remote> slice/<series_id>/a
+   then: /slice
+   ```
+   `<short sha>` is the first 7-12 characters of the slice's built commit. The exact
+   `/please push <remote> slice/<series_id>/<id>` line is what the operator types next — this
+   command never pushes it itself. There is never a second slice to report in the same
+   invocation under `--only`, so no `waits on` line is ever printed here. The closing
+   `then: /slice` line is always printed, on every one of the three branches in item 2.
+6. **Do not push. Do not invoke the forge CLI here. Do not create a pull request.** This step
+   ends with the operator holding one typed line, not with anything sent anywhere.
+
+**STOP** here for this invocation. On the `declared=yes` path, the operator now runs the one
+printed `/please push ...` line (only one push grant is live at once) and returns later with
+`/slice` to continue. On `declared=no` or exhaustion, there is nothing to push yet; the operator
+acts on the printed line instead (drafting the next STEP 4 proposal, or nothing further).
+
+---
+
+### STEP 6: The continue step (a later `/slice` while a series is in flight)
+
+**EXECUTE NOW** (reached either from STEP 2's `continue` choice or because exactly one in-flight
+series exists and resolution found it unambiguous):
+
+1. Run the report:
+   ```bash
+   bash .claude/scripts/slice-series.sh status specs/.orchestration/slices/<series_id>.json
+   ```
+2. Print one state line per slice from that output (local/remote ref state, `merged`,
+   `rebuild_due`, `own_path_drift`, `base_slice`, `base_state`).
+
+   To discard this series entirely instead of continuing it, run
+   `bash .claude/scripts/slice-series.sh abandon specs/.orchestration/slices/<series_id>.json`:
+   it deletes the series document and every local ref it records, reporting exactly what it
+   removed, and refuses — deleting nothing at all — if any slice has a pushed remote ref or a
+   recorded `request_url`.
+3. Ask, via `AskUserQuestion`, **only what is due** — omit any bullet below with nothing to act
+   on:
+   - **A selection over slices eligible to open**: build the eligible set — every slice whose
+     remote ref equals its recorded commit (`remote_matches_recorded=yes`, from this step's own
+     `status` run above) and that has no `request_url` yet. Print the full eligible set first,
+     one line per slice, naming its id, title, derived base (its unmerged dependency's branch, or
+     the target when it has none), head, and whether `status`'s own `open_deferred` field reports
+     `true` (`deferred last round`) or not (`not yet considered`) — the operator sees the whole
+     picture before any question is asked, regardless of how many chunks the question below is
+     split into. Then ask, via `AskUserQuestion` with `multiSelect: true`, chunked to at most 4
+     options per question (the documented 2-4 ceiling), until every eligible slice has been
+     offered exactly once:
+     ```json
+     {
+       "question": "Which of these slices should open now?",
+       "header": "Select To Open",
+       "multiSelect": true,
+       "options": [
+         {"label": "<id>: <title>", "description": "base <derived-base>, head slice/<series_id>/<id> — deferred last round | not yet considered"}
+       ]
+     }
+     ```
+     **Disposition, for every eligible slice, whether selected or not**:
+     - **Not selected**: run
+       `bash .claude/scripts/slice-series.sh defer specs/.orchestration/slices/<series_id>.json <id>`
+       so the deferral is durable, and print one line per deferred slice stating it stays built
+       and held back — this is how a later invocation tells a deliberate deferral from a slice
+       that was simply never considered.
+     - **Selected**: if it already carries `open_deferred` from a previous round, first run
+       `bash .claude/scripts/slice-series.sh defer specs/.orchestration/slices/<series_id>.json <id> --clear`;
+       then proceed, in order, to the per-slice body gate below.
+   - **The reviewer candidate pool** (assembled ONCE per invocation, before the first slice's
+     body gate below runs — never reassembled per slice): detect the platform exactly as STEP 2's
+     candidate-set step above (remote URL host, falling back to `gh auth status` / `glab auth
+     status`). If neither resolves, record the pool as empty, print one line stating no
+     candidate set could be assembled and that a reviewer can be attached by hand, and skip the
+     reviewer question below for every slice this invocation — the question is never retried.
+     Otherwise, collect three sources and union them by login/username, dropping the invoking
+     user's own login (`gh api user --jq '.login'`, or `glab api user 2>/dev/null | jq -r
+     '.username'` — `glab api` has no `--jq`; pipe through `jq` instead):
+     - **Collaborators/members** — GitHub: `gh api repos/{owner}/{repo}/collaborators --jq
+       '.[].login' 2>/dev/null` (the literal `{owner}/{repo}` placeholders are substituted by
+       `gh` from the current repository; a 403, which this call returns whenever the invoking
+       user lacks push access, contributes no candidates from this source rather than failing the
+       assembly). GitLab: `glab api :fullpath/members/all 2>/dev/null | jq -r '.[].username'`
+       (`:fullpath` is substituted by `glab` from the current repository).
+     - **Recent request authors** on the derived base/target — GitHub: `gh pr list --base
+       <derived-base-or-target> --state all --limit 30 --json author --jq '.[].author.login'`.
+       GitLab: `glab mr list --target-branch <derived-base-or-target> --per-page 30 -F json
+       2>/dev/null | jq -r '.[].author.username'` (`glab mr list` has no `--state`/`--json`
+       flag; `-F json` plus `jq` is the equivalent).
+     - **Recent commit authorship** on the target branch, from the forge's own commits endpoint —
+       never `git log`, which yields a name and email with no guaranteed forge login. GitHub:
+       `gh api repos/{owner}/{repo}/commits -X GET -F sha=<target> -F per_page=30 --jq
+       '.[].author.login'`, dropping any entry whose `login` is `null` (no linked GitHub
+       account). GitLab's commits endpoint (`glab api :fullpath/repository/commits?ref_name=
+       <target>&per_page=30`) carries only `author_name`/`author_email`, never a username — a
+       confirmed asymmetry with GitHub's endpoint, not an oversight. Resolve it by matching each
+       commit's `author_email` against the `public_email` field already returned by the
+       collaborators/members call above; drop any commit author whose email matches no member
+       rather than guessing a username from a name.
+     - De-duplicate the union by login. Rank per `context/standards/interactive-selection.md`'s
+       `### Single-Pick From an Open-Ended Candidate Set`: most-corroborated first (attested by
+       more than one source outranks a single-source candidate), with each candidate's most
+       recent attesting date (its latest PR or commit) as the tie-break among equally-corroborated
+       candidates.
+   - **The per-slice body gate** (for each selected slice, in order): `Read` the body file at
+     `specs/.orchestration/slices/<series_id>/<id>.md` and print it in full — the operator sees
+     the exact bytes STEP 7 would publish, before any forge call. Ask approve / revise / skip:
+     - **"approve"**: proceed to STEP 7's open action for this slice; the URL is recorded in the
+       series file afterward.
+     - **"skip"**: defer this slice exactly as "not selected" above.
+     - **"revise"**: offer two named arms rather than a free-text prompt that could be read as
+       asking for a rewritten body:
+       - **(a) edit on disk**: print the body's own path and state that an edit made there
+         survives every subsequent rebuild — `slice-series.sh build` only writes a slice's body
+         file when one is not already present — then stop for this slice without deferring or
+         opening it; a later `/slice` picks it up as still eligible.
+       - **(b) replace here**: accept the operator's literal replacement text as a single typed
+         block and transcribe it byte-for-byte to the body path with `Write`. No paraphrasing, no
+         summarizing, no re-wording, no re-formatting, and no model-authored filling-in of the
+         operator's text is permitted on this arm, and STEP 4's free-text `revise` (over the
+         candidate document, never the body) is never reused for it. Then `Read` the file back
+         from disk and print it in full, and ask approve-or-cancel a second time before any forge
+         call: "cancel" returns to this slice's body gate; "approve" proceeds to STEP 7.
+     **The reviewer question** (immediately after this slice's body-gate approval above, before
+     STEP 7's open call): print the whole candidate pool assembled above in full, one line per
+     candidate naming its login, source tag(s) (`collaborator`, `author`, `committer` — joined
+     when more than one), and its most recent attesting date — the operator sees every candidate
+     the question's own slots cannot show. Then ask, per
+     `context/standards/interactive-selection.md`'s `## Option Rendering Helper` and its
+     `### Single-Pick From an Open-Ended Candidate Set` subsection:
+     - **Pool non-empty**: single-select, the top 3 ranked candidates (fewer if the pool has
+       fewer than 3) plus exactly one decline option, never more than 4 options. State the
+       omitted count in the question text when the pool has more than 3 candidates
+       (`"<shown> of <total> shown, most-corroborated first"`). No free-entry option is
+       authored — the question text names free entry as the route for a login not listed, since
+       the tool supplies its own "Other" option automatically:
+       ```json
+       {
+         "question": "Who should review slice <id>: <title>? (not listed? type a login)",
+         "header": "Pick Reviewer",
+         "multiSelect": false,
+         "options": [
+           {"label": "<login>", "description": "<source tag(s)> · last seen <date>"},
+           {"label": "Skip", "description": "open with no reviewer requested"}
+         ]
+       }
+       ```
+     - **Pool empty**: the schema's two-option minimum, relying on the tool's own free entry for
+       a typed login instead of a third authored option:
+       ```json
+       {
+         "question": "No reviewer candidate was found for slice <id>: <title> — attach one now?",
+         "header": "Pick Reviewer",
+         "multiSelect": false,
+         "options": [
+           {"label": "Skip", "description": "open with no reviewer requested"},
+           {"label": "Attach later by hand", "description": "print the typed attach line instead"}
+         ]
+       }
+       ```
+     Carry the chosen login (an explicit "none" for "Skip"/"Attach later by hand", or the typed
+     free-entry value) into STEP 7's Open action as that slice's named reviewer parameter. When
+     the candidate-pool assembly above found the forge CLI unavailable or unauthenticated, this
+     question is skipped entirely for every slice this invocation — not asked, not retried — per
+     that assembly step's own degrade line.
+   - **A merged marking**: for each slice `status` reports `merged=yes`, mark its `state` as
+     `merged` in the series document (a content test result, so a squash merge is recognised —
+     no question needed, this is a factual update).
+   - **A rebuild due**: for each slice `status` reports `rebuild_due=yes`, re-run
+     `build --only <id>` for that one slice (re-derive, never rebase — a fresh overlay against
+     the current base, never a restack or a three-way merge) and print the push line again: a
+     plain `/please push <remote> slice/<series_id>/<id>` if it was never pushed, or
+     `/please push <remote> slice/<series_id>/<id> --force-with-lease` if it was. `rebuild_due`
+     now covers two distinct causes — the base moved, or the slice's own declared paths drifted
+     on the work ref — and `status`'s `own_path_drift` field names which; the remedy is the same
+     `build --only <id>` re-derive either way.
+   - **Per-slice greenness** (only when at least one slice in this series has a current, built
+     `commit` — omit this bullet entirely otherwise): run ONE
+     `bash .claude/scripts/slice-greenness.sh check specs/.orchestration/slices/<series_id>.json`
+     over the whole series — a single invocation, memoized per distinct commit internally, never
+     one invocation per slice, which would re-pay every shared base's capture — and print each
+     returned per-slice line. A skipped-no-command report (no declared
+     `verification_scope.closing_gate` in this repository) prints verbatim with the same
+     explicit "no greenness claim was made" statement STEP 5 uses, once for the whole series
+     rather than once per slice. An undeclared-cross-slice-dependency verdict (a slice's
+     non-baseline findings are reclassified `[UNDECLARED-DEPENDENCY]`) prints as its own named
+     line, distinct from a plain red: the operator action it calls for is to amend the series
+     document's `depends_on` and re-run `/slice` — `/slice` never makes that amendment itself.
+   - **A base retarget due**: for each slice that has a `request_url` and whose `status` line's
+     `base_slice` differs from its own recorded `base_slice` in the series document (its
+     dependency has since merged, so the derived base is now the target), print the old and new
+     base and offer to retarget. "Yes" runs STEP 7's retarget action for that slice. This bullet
+     only prints and asks — the retarget itself is a forge call and happens only in STEP 7.
+   - **A stale target**: if the target is no longer an ancestor of the work ref, print one line
+     naming the merge-up needed and nothing else — `/slice` never merges and performs no further
+     action in this series until the operator (or an ordinary task, in a repository that
+     declares `integration_branch`) makes that merge on the work branch.
+
+**STOP** after printing what is due; nothing here pushes or opens anything the operator did not
+just say "yes" to.
+
+---
+
+### STEP 7: The open and retarget step — the only place a forge call appears
+
+**EXECUTE NOW**, only for a slice the operator just said "yes" to (opening, from STEP 6's
+per-slice body gate's "approve" arm or immediately after a STEP 5 build if the operator says so
+in the same invocation; or retargeting, from STEP 6's "A base retarget due" bullet — never
+automatically):
+
+1. Detect the platform as in STEP 2's candidate list above (remote URL host, falling back to
+   `gh auth status` / `glab auth status`).
+2. **Derive the base.** Read the slice's `base_slice` field from the series document (written by
+   `slice-series.sh build`, never recomputed here from `depends_on`): empty means the base is
+   `<target>`, as now; a dependency id means the base is `slice/<series_id>/<base_slice>`. This
+   one derivation feeds both actions below and both forge arms.
+3. **Open** (for a slice the operator said "yes" to opening):
+   - **Immediately before the forge call**: re-`Read` the body file at
+     `specs/.orchestration/slices/<series_id>/<id>.md` from disk and print it in full. This
+     mandatory re-read-and-display runs regardless of which call site reached this step — STEP
+     6's body gate above, or immediately after a STEP 5 build — so the operator always sees the
+     exact bytes about to be sent, from the file that will actually be read, immediately before
+     it is sent.
+   - For GitHub: `gh pr create --base <derived-base> --head slice/<series_id>/<id> --title "<title>" --body-file specs/.orchestration/slices/<series_id>/<id>.md`.
+   - For GitLab: `glab mr create --target-branch <derived-base> --source-branch slice/<series_id>/<id> --title "<title>" --description "$(cat specs/.orchestration/slices/<series_id>/<id>.md)"`.
+   - On success, extract the URL and record it as that slice's `request_url` in the series
+     document, and set its `state` to `open`.
+   - On failure, print the CLI's error verbatim and leave the series document untouched for that
+     slice — the operator can retry `/slice` once the underlying problem (auth, an unpushed ref,
+     an existing request) is fixed.
+   - **Reviewer attach** (only when a reviewer login was chosen at STEP 6's reviewer question for
+     this slice, and only after the create call above has already succeeded — never attempted for
+     a slice that was never opened or whose open just failed): using the same `request_url` just
+     recorded above and the same platform detected at point 1 —
+     - For GitHub: `gh pr edit <request_url> --add-reviewer <login>`.
+     - For GitLab: `glab mr update <request_url> --reviewer "+<login>"` (the leading `+` is
+       required — a bare `--reviewer <login>` replaces the request's existing reviewers rather
+       than adding to them).
+     - On success: record `<login>` as that slice's `reviewer` in the series document, and print
+       one line naming who was requested.
+     - On failure — any non-zero exit, including an unavailable or unauthenticated CLI: print the
+       CLI's error verbatim, print the exact typed attach line above for the operator to run by
+       hand, and leave `reviewer` unset for that slice. The open itself is **not** affected: it
+       already succeeded and is reported as open, not rolled back and not reported as failed —
+       an attach failure is a strictly separate outcome from an open failure.
+4. **Retarget** (for a slice the operator said "yes" to retargeting — an already-open request
+   whose dependency has since merged, so its derived base is now `<target>` instead of the
+   dependency's branch it was opened against):
+   - For GitHub: `gh pr edit <request_url> --base <derived-base>`.
+   - For GitLab: `glab mr update <request_url> --target-branch <derived-base>`.
+   - On success, record nothing new: `request_url` and `state` stay exactly as they are — the
+     base itself lives on the forge, not in the series document.
+   - On failure, print the CLI's error verbatim and leave the series document untouched for that
+     slice, matching the open action's own failure handling.
+
+This is the **only** step in this command, the script, or anywhere else in this record that
+calls a forge CLI — covering all three of this step's forge actions, open (including its
+reviewer attach) and retarget. Nothing upstream of here ever calls one.
+
+---
+
+## The visible stack and re-derive, never rebase
+
+The default order of opening builds and opens a dependent slice only after its one dependency
+has merged — under this default every slice is one commit on the target's tip, pushed once, and
+never force-pushed. A **visible stack** (opening a dependent slice early, against its one
+unmerged dependency's own branch) is allowed only when asked for in "revise" at STEP 4; its cost
+is stated in the cost line before approval — after the dependency merges, every already-pushed
+dependent is rebuilt on the new base and needs one further typed `--force-with-lease` push
+(STEP 6's rebuild-due handling). A dependent slice opened early additionally has its
+already-open request's own base retargeted to the target once its dependency merges — offered
+as STEP 6's "A base retarget due" bullet and performed only from STEP 7's retarget action, on an
+explicit "yes", never automatically.
+
+**Re-derive, never rebase.** Every rebuild in this command (STEP 6) is a fresh overlay against
+the then-current base. There is no restack operation, no three-way merge of slice commits, and
+no conflict resolution performed anywhere in this command. A conflict between the target and the
+work ref is resolved once, by an ordinary merge of the target into the work branch, which this
+command waits for and never performs itself.
+
+## One invocation, one target
+
+A series never spans two targets, because the bar, the ancestry test, and the exhaustiveness
+check (STEP 4's `check` run) are all facts about one target. Work bound for a second target is a
+second series, started by a second `/slice` invocation choosing a different target at STEP 2.
+
+---
+
+## Hand-authored and declared plans
+
+A plan is a series document at the proposed stage — `series_id`, `target`, `work_ref`, `bar`,
+`not_landing`, `slices`, every slice `state: "proposed"` — nothing more; this is exactly what
+```bash
+bash .claude/scripts/slice-series.sh check <document-path-or- "-" for stdin>
+```
+already validates for any path, writing nothing. An operator may author a plan by hand at this
+path directly (under the directory STEP 1 resolves and prints), validating it with the command
+above before ever running `/slice --plan` or `/slice` against it. A hand-authored plan whose
+slices are not one-per-milestone is admissible whenever `check` passes — the milestone-derivation
+drafter in STEP 4 stays the default source of a plan, never the only admissible one, and no
+diff-shaped or directory-structure-shaped heuristic is reintroduced by this.
+
+---
+
+## Agent Restrictions
+
+This command MUST NOT be invoked by any agent, skill, or lifecycle script. It appears in no
+skill-to-agent mapping, and no automated dispatch path names it. `scripts/slice-series.sh`
+itself contains no push, checkout, merge, or forge invocation (its own suite asserts this
+statically) — every irreversible or outward-facing action in this whole mechanism (the push the
+operator types via `/please`, and the forge call in STEP 7) happens only on this command's own,
+user-typed invocation, never autonomously.
+
+## Related Commands
+
+- `/please` — authorizes the one push each built slice needs, one typed line at a time.

@@ -1,0 +1,123 @@
+{
+  "phase": 1,
+  "phase_name": "Relocate the Git Surfaces and Rewire Both Extensions' Declarations",
+  "started_at": "2026-11-30T00:20:17Z",
+  "last_updated": "2026-11-30T00:40:00Z",
+  "objectives": [
+    {
+      "id": 1,
+      "description": "git mv 11 surfaces to agent-system/extensions/git/",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/git/commands/slice.md",
+        "agent-system/extensions/git/commands/please.md",
+        "agent-system/extensions/git/commands/tag.md",
+        "agent-system/extensions/git/scripts/slice-series.sh",
+        "agent-system/extensions/git/scripts/slice-greenness.sh",
+        "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+        "agent-system/extensions/git/scripts/tests/test-slice-greenness.sh",
+        "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
+        "agent-system/extensions/git/hooks/please-grant.sh",
+        "agent-system/extensions/git/skills/skill-tag/SKILL.md",
+        "agent-system/extensions/git/context/contracts/slice-greenness-check.md"
+      ]
+    },
+    {
+      "id": 2,
+      "description": "Write git/manifest.json",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/git/manifest.json"
+      ]
+    },
+    {
+      "id": 3,
+      "description": "Write git/settings-hooks.json",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/git/settings-hooks.json"
+      ]
+    },
+    {
+      "id": 4,
+      "description": "Write git/EXTENSION.md",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/git/EXTENSION.md"
+      ]
+    },
+    {
+      "id": 5,
+      "description": "Write git/README.md",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/git/README.md"
+      ]
+    },
+    {
+      "id": 6,
+      "description": "Write git/index-entries.json",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/git/index-entries.json"
+      ]
+    },
+    {
+      "id": 7,
+      "description": "Remove moved entries from core manifest.json",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/manifest.json"
+      ]
+    },
+    {
+      "id": 8,
+      "description": "Remove moved entry from core index-entries.json",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/index-entries.json"
+      ]
+    },
+    {
+      "id": 9,
+      "description": "Remove moved rows from core merge-sources/claudemd.md",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/merge-sources/claudemd.md"
+      ]
+    },
+    {
+      "id": 10,
+      "description": "Remove please-grant block from core merge-sources/settings-hooks.json",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/merge-sources/settings-hooks.json"
+      ]
+    },
+    {
+      "id": 11,
+      "description": "Remove please-grant block from core root-files/settings.json",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/core/root-files/settings.json"
+      ]
+    },
+    {
+      "id": 12,
+      "description": "Add git row to extensions/README.md table",
+      "status": "done",
+      "files_touched": [
+        "agent-system/extensions/README.md"
+      ]
+    },
+    {
+      "id": 13,
+      "description": "Static consistency check: provides entries resolve, jq empty on JSON files",
+      "status": "done",
+      "files_touched": []
+    }
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0
+}

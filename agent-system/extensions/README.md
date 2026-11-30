@@ -43,6 +43,7 @@ Extensions add domain-specific elements:
 | slidev | - | Shared Slidev animation patterns and CSS style presets | [README](slidev/README.md) |
 | approvals | - | Owner-labeled, agent-assisted specification approval via /approve | [README](approvals/README.md) |
 | sapience | - | Permission grants, orientation docs, and the `/sapience` draft-update-and-approval-picker command for the hosted Sapience knowledge vault (app.spnc.ai) | [README](sapience/README.md) |
+| git | - | User-only git surfaces (`/slice`, `/please`, `/tag`): the exception-granting mint path only; enforcement stays in core | [README](git/README.md) |
 
 ## Loading Extensions
 

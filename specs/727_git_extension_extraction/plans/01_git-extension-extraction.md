@@ -1,7 +1,7 @@
 # Implementation Plan: Task #727
 
 - **Task**: 727 - Extract the agent system's git surfaces into a git extension
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.5 hours
 - **Dependencies**: 723, 724, 725, 732, 733 (all `completed`; re-verified in the research pass)
 - **Research Inputs**: specs/727_git_extension_extraction/reports/01_git-extension-extraction-boundary.md
@@ -239,7 +239,7 @@ commit".
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Relocate the Git Surfaces and Rewire Both Extensions' Declarations [NOT STARTED]
+### Phase 1: Relocate the Git Surfaces and Rewire Both Extensions' Declarations [COMPLETED]
 
 **Goal**: Move all 11 ruled surfaces from core into a new `agent-system/extensions/git/`, and
 move every declaration that names them — both manifests, both index files, core's CLAUDE.md merge
@@ -247,12 +247,12 @@ source, both core settings surfaces, and the extensions README table — so the 
 consistent again at the end of the phase.
 
 **Tasks**:
-- [ ] Create `agent-system/extensions/git/` and `git mv` each surface to its mirrored sub-path:
+- [x] Create `agent-system/extensions/git/` and `git mv` each surface to its mirrored sub-path:
       `commands/{slice,please,tag}.md`, `scripts/{slice-series,slice-greenness}.sh`,
       `scripts/tests/{test-slice-series,test-slice-greenness,test-please-grant}.sh`,
       `hooks/please-grant.sh`, `skills/skill-tag/` (whole directory), and
       `context/contracts/slice-greenness-check.md`.
-- [ ] Write `agent-system/extensions/git/manifest.json` using `agent-system/extensions/books/manifest.json`
+- [x] Write `agent-system/extensions/git/manifest.json` using `agent-system/extensions/books/manifest.json`
       as the template: `name: "git"`, `dependencies: ["core"]`, `routing_exempt: true` (the
       extension adds no `task_type`), `provides.commands` (3 entries), `provides.hooks`
       (`please-grant.sh`), `provides.skills` (`skill-tag`), `provides.scripts` (5 entries:
@@ -261,42 +261,42 @@ consistent again at the end of the phase.
       `provides.rules`, and `merge_targets` for `claudemd` (source `EXTENSION.md`, target
       `.claude/CLAUDE.md`, `section_id: "extension_git"`), `index` and `settings` (source
       `settings-hooks.json`, target `.claude/settings.json`).
-- [ ] Write `agent-system/extensions/git/settings-hooks.json` carrying ONLY the one
+- [x] Write `agent-system/extensions/git/settings-hooks.json` carrying ONLY the one
       `UserPromptSubmit` block for `please-grant.sh`, matcher `"*"` byte-identical to core's, and
       the registration bare (no `2>/dev/null || echo '{}'` suffix). Carry a manifest `_comment`
       on the `settings` merge target recording both constraints, mirroring the `books` precedent.
-- [ ] Write `agent-system/extensions/git/EXTENSION.md` with an `## Git Extension` H2, holding the
+- [x] Write `agent-system/extensions/git/EXTENSION.md` with an `## Git Extension` H2, holding the
       `/slice`, `/please` and `/tag` rows lifted from core's Command Reference table, a
       `skill-tag | (user-only)` skill row, and a one-line statement that the extension provides
       the grant-mint path only and that core keeps the enforcement. Keep it at or under 60 lines
       (doc-lint Rule U).
-- [ ] Write `agent-system/extensions/git/README.md`: membership, the reference-direction rules
+- [x] Write `agent-system/extensions/git/README.md`: membership, the reference-direction rules
       from `## Decisions`, and the full unload consequence (including the destructive-action
       grant classes that lose their exemption).
-- [ ] Write `agent-system/extensions/git/index-entries.json` with the
+- [x] Write `agent-system/extensions/git/index-entries.json` with the
       `contracts/slice-greenness-check.md` entry copied verbatim from core's `index-entries.json`
       (same `path`, `domain`, `subdomain`, `summary`, `keywords`, `topics`, `load_when`,
       `on_demand`; `line_count` reconciled in Phase 5).
-- [ ] Remove the moved entries from `agent-system/extensions/core/manifest.json`'s
+- [x] Remove the moved entries from `agent-system/extensions/core/manifest.json`'s
       `provides.{commands,hooks,skills,scripts}`. Leave `provides.context`'s `contracts` entry in
       place — core still provides other contracts.
-- [ ] Remove the `contracts/slice-greenness-check.md` entry from
+- [x] Remove the `contracts/slice-greenness-check.md` entry from
       `agent-system/extensions/core/index-entries.json`.
-- [ ] Remove the `/slice`, `/please` and `/tag` rows from
+- [x] Remove the `/slice`, `/please` and `/tag` rows from
       `agent-system/extensions/core/merge-sources/claudemd.md`'s Command Reference table, the
       `skill-tag | (user-only)` row from its Skill-to-Agent Mapping table, and the `(skill-tag)`
       example from its User-Only Skills bullet (reword the bullet to keep its general statement
       without naming a skill the extension now owns). Leave `## Git Commit Conventions` and every
       other git-related core section untouched.
-- [ ] Remove the second `UserPromptSubmit` `"*"` block (the `please-grant.sh` one) from
+- [x] Remove the second `UserPromptSubmit` `"*"` block (the `please-grant.sh` one) from
       `agent-system/extensions/core/merge-sources/settings-hooks.json`, leaving the first
       (`wezterm-*`) block byte-identical.
-- [ ] Remove the same block from `agent-system/extensions/core/root-files/settings.json`.
-- [ ] Add a `git` row to `agent-system/extensions/README.md`'s `## Available Extensions` table
+- [x] Remove the same block from `agent-system/extensions/core/root-files/settings.json`.
+- [x] Add a `git` row to `agent-system/extensions/README.md`'s `## Available Extensions` table
       (first column `git`, `Task Type: -`), matching the surrounding rows' shape.
-- [ ] Confirm no file landing under `agent-system/**` in this phase carries a task-number
+- [x] Confirm no file landing under `agent-system/**` in this phase carries a task-number
       reference or record-versioning language.
-- [ ] Static consistency check before committing: every `provides` entry in both manifests
+- [x] Static consistency check before committing: every `provides` entry in both manifests
       resolves to a file on disk, and both `index-entries.json` files plus both settings JSON
       files parse under `jq empty`.
 

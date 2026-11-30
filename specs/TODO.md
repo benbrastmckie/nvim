@@ -47,7 +47,7 @@ next_project_number: 746
 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-727 [PLANNED] — Extract the agent system's git surfaces into a git extension
+727 [IMPLEMENTING] — Extract the agent system's git surfaces into a git extension
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
@@ -612,7 +612,7 @@ Four files (plus the partial fifth) are live under agent-system/extensions/lean/
 ---
 
 ### 727. Extract the agent system's git surfaces into a git extension
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 723, Task 724, Task 725, Task 732, Task 733
