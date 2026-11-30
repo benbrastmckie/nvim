@@ -2484,7 +2484,7 @@
     {
       "project_number": 383,
       "project_name": "add_reconcile_command_to_books_extension",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Add a /reconcile command to the books extension: aggregate docs-stage.sh and book-health.sh --json drift into one report, then propose follow-up tasks",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/books/** (never a deployed .claude/** tree -- see rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md).\n\nGOAL. Add a /reconcile command to the books extension that aggregates the two as-built read-only reconciliation probes into a single report, then interactively proposes follow-up tasks for the drift it finds.\n\nVERIFIED STARTING FACTS (2026-10-10).\n- agent-system/extensions/books/commands/ contains exactly book.md, books.md, certify.md -- there is no reconcile.md.\n- agent-system/extensions/books/skills/ contains skill-books-build, skill-books-certify, skill-books-implementation, skill-books-implementation-hard, skill-books-research, skill-books-research-hard, skill-books-review -- there is no reconcile skill.\n- books/tool/book-health.sh header states: \"READ-ONLY, STDOUT-ONLY, BUILD-FREE. This script writes nothing anywhere -- no file, no certificate, no evidence log -- and triggers no build, no certifier run and no docs-stage.sh invocation.\" It implements the twelve enumerated signals of the book convention's Decision 17 clause 10, and has a --json mode.\n- books/tool/docs-stage.sh header states its report \"is stdout, NEVER committed -- the same posture as typst/scripts/chapter-drift.sh --json\", implementing Decision 17 clauses 6 and 8. It also has a --json mode.\n- The design record that defines reconciliation is Decision 17 in the book convention. That record predates the 2026-10-08 books relocation and still cites docs/book-convention.md; the live location is books/convention.md.\n\nCONFIRMED BEHAVIOR DECISION (settled with the user at creation time; do not re-litigate). /reconcile reads `books/tool/docs-stage.sh --json` and `books/tool/book-health.sh --json`, aggregates their output into one reconciliation report, and then interactively proposes follow-up tasks for the drift it finds -- the same shape /books --revise and /fix-it already use. It is NOT a pure read-only passthrough (that role is already filled by /certify), and it does NOT write a committed reconciled record. Both underlying tools are strictly read-only/stdout-only and MUST stay that way: /reconcile adds no write path to either, and must trigger no build and no certifier run.\n\nSCOPE.\n1. Author agent-system/extensions/books/commands/reconcile.md per the command-definition conventions in docs/guides/creating-commands.md, modeled on the existing books.md two-mode (--review / --revise) command shape.\n2. Author agent-system/extensions/books/skills/skill-books-reconcile/SKILL.md as a direct-execution skill. No new agent: skill-books-review is the in-extension precedent for an interactive, direct-execution review-and-propose skill.\n3. Register both the command and the skill in agent-system/extensions/books/manifest.json (provides.commands, provides.skills).\n4. Add the command row to the Commands table and the skill row to the Skill-Agent Mapping table in agent-system/extensions/books/merge-sources/claudemd.md.\n\nACCEPTANCE. Deploy succeeds; /reconcile appears in the generated CLAUDE.md Commands table and the skill is listed by the harness; a run against a book with known drift produces one aggregated report plus an interactive task proposal; neither underlying tool writes any file during the run.\n",
@@ -2503,7 +2503,7 @@
         "agent-system/extensions/books/skills/skill-books-reconcile/SKILL.md"
       ],
       "created": "2026-10-10T15:06:29Z",
-      "last_updated": "2026-11-30T22:36:21Z",
+      "last_updated": "2026-11-30T23:49:29Z",
       "artifacts": [
         {
           "path": "specs/383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md",
@@ -2513,11 +2513,12 @@
         {
           "path": "specs/383_add_reconcile_command_to_books_extension/plans/01_reconcile-command-books-extension.md",
           "type": "plan",
-          "summary": "4-phase sequential plan: author+register skill, author+register command, correct book.md stale note, redeploy and acceptance run."
+          "summary": "4-phase sequential plan: author+register skill, author+register command, correct book.md stale note, redeploy and acceptance run. All 4 phases [COMPLETED]."
         }
       ],
       "session_id": "sess_1796070545_69311b",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added /reconcile and skill-books-reconcile to the books extension, registered both across manifest.json/EXTENSION.md/README.md, corrected book.md's stale out-of-scope note, redeployed into Logos/Verification, and ran a real acceptance pass against its 33-book corpus confirming the write boundary and surfacing genuine drift (8 books with no documentation file)."
     },
     {
       "project_number": 384,

@@ -13,8 +13,8 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,383,390,399,410,437,439,453,457,462,474,475,480,498,502,506,508,509,511,513,516,521,525,529,530,539,542,545,550,556,559,566,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,454,472,481,523,533,540,544,546,552,588,594,605,674,719,728,731 | 383,390,399,410,439,453,506,509,511,530,539,542,556,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,390,399,410,437,439,453,457,462,474,475,480,498,502,506,508,509,511,513,516,521,525,529,530,539,542,545,550,556,559,566,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 454,472,481,523,533,540,544,546,552,588,594,605,674,719,728,731 | 390,399,410,439,453,506,509,511,530,539,542,556,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
 | 3 | 473,501,518,561,576,595,720,729 | 472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
@@ -55,8 +55,7 @@ next_project_number: 747
 ### Extensions
 
 342 [HOLD] — Refactor the books extension's context corpus against the...
-383 [IMPLEMENTING] — Add a /reconcile command to the books extension: aggregate...
-  └─ 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
+384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 457 [PLANNED] — Repo-specific content has leaked into the shared agent-system...
 498 [HOLD] — Replace the email preference harvest tally substrate
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
@@ -8154,7 +8153,7 @@ ACCEPTANCE. A written ruling with reasoning grounded in the verified facts above
 ---
 
 ### 383. Add a /reconcile command to the books extension: aggregate docs-stage.sh and book-health.sh --json drift into one report, then propose follow-up tasks
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None

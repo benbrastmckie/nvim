@@ -30,21 +30,39 @@
       "category": "CONSTRAINT",
       "source_artifact": "specs/383_add_reconcile_command_to_books_extension/summaries/01_reconcile-command-books-extension-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["check-extension-docs", "external_scripts", "Rule E", "provides.scripts", "consumer-repository-script"]
+      "suggested_keywords": [
+        "check-extension-docs",
+        "external_scripts",
+        "Rule E",
+        "provides.scripts",
+        "consumer-repository-script"
+      ]
     },
     {
       "content": "verify-deploy.sh's gate 24 (lint-dead-command-recommendations.sh) fails for real (not just in a fixture) when a command is mentioned by name (e.g. '/reconcile') in any skill/command/README/EXTENSION.md prose before that command's own definition file exists on disk. A plan that splits 'author the skill that documents/mentions a new command' and 'author the command itself' into two separate phases leaves the tree gate-24-red in between, even though each phase's own narrower verification tier (gates 3/4) does not catch it. A verify-touched.sh-resolved suite battery can surface this transitively via test-verify-deploy-context-budget.sh, which runs a full verify-deploy.sh sweep as a fixture side effect over a real copy of the tree.",
       "category": "CONSTRAINT",
       "source_artifact": "specs/383_add_reconcile_command_to_books_extension/summaries/01_reconcile-command-books-extension-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["gate24", "lint-dead-command-recommendations", "phase-ordering", "verify-touched", "dead-command"]
+      "suggested_keywords": [
+        "gate24",
+        "lint-dead-command-recommendations",
+        "phase-ordering",
+        "verify-touched",
+        "dead-command"
+      ]
     },
     {
       "content": "verify-touched.sh's resolved suite batteries genuinely take 10-15 minutes under a multi-task /orchestrate batch (74 and 57 suites observed), reliably exceeding the Bash tool's default 120s and even a 540-600s foreground timeout, auto-backgrounding the call. The working pattern: nohup the command with output redirected to a scratch log, disown it, save the PID to a file, then bound-wait in a separate Bash call using a kill -0 loop under an outer `timeout N` -- this survives across separate Bash tool invocations since the process is disowned, unlike relying on the harness's own auto-background notification (which does not reliably reach a dispatched subagent).",
       "category": "TECHNIQUE",
       "source_artifact": "specs/383_add_reconcile_command_to_books_extension/summaries/01_reconcile-command-books-extension-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verify-touched", "bounded-build-waiter", "nohup", "kill -0", "background-wait"]
+      "suggested_keywords": [
+        "verify-touched",
+        "bounded-build-waiter",
+        "nohup",
+        "kill -0",
+        "background-wait"
+      ]
     }
   ],
   "sapience_notes": [
@@ -93,7 +111,11 @@
     "session_id": "sess_1796070545_69311b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }

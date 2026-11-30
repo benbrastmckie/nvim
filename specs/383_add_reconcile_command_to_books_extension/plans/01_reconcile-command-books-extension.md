@@ -1,7 +1,7 @@
 # Implementation Plan: Add /reconcile Command to the Books Extension
 
 - **Task**: 383 - Add /reconcile command to books extension
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.75 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md
