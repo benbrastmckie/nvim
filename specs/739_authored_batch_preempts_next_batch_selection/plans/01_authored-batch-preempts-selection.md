@@ -1,7 +1,7 @@
 # Implementation Plan: Task #739
 
 - **Task**: 739 - authored_batch_preempts_next_batch_selection
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 13 hours
 - **Dependencies**: None (adjacent to, not blocked by, `previous_work_section_in_generated_roadmap`)
 - **Research Inputs**: specs/739_authored_batch_preempts_next_batch_selection/reports/01_authored-batch-preempts-selection.md

@@ -143,7 +143,5 @@
     "phases_completed": 8,
     "phases_total": 8
   },
-  "deploy_pending": true,
-  "deploy_pending_resolution": "Redeployed via deploy-headless.sh after both fixes landed; verify-deploy.sh's full battery reports PASS -- 42 check(s), 0 failure(s) (RESULT=landed_verify_clean). The prior dispatch's proposed_file_scope entry (test-orchestrate-conclusion-roadmap.sh) is resolved -- it is already committed (22cb42cfc) and already present in this task's declared file_scope in specs/state.json, so it is cleared here rather than carried forward.",
-  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
+  "deploy_pending_resolution": "Redeployed via deploy-headless.sh after both fixes landed; verify-deploy.sh's full battery reports PASS -- 42 check(s), 0 failure(s) (RESULT=landed_verify_clean). The prior dispatch's proposed_file_scope entry (test-orchestrate-conclusion-roadmap.sh) is resolved -- it is already committed (22cb42cfc) and already present in this task's declared file_scope in specs/state.json, so it is cleared here rather than carried forward."
 }
