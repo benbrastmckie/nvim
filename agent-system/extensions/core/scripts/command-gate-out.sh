@@ -200,7 +200,7 @@ if [ -n "$expected_status" ] && { [ "$skill_status" = "implemented" ] || \
       fi
     fi
     gate_out_rc=0
-    bash .claude/scripts/update-task-status.sh postflight "$task_number" "$status_token" "$session_id" ${gate_out_phase_check} ${gate_out_fsa} || gate_out_rc=$?
+    UPDATE_TASK_STATUS_LEAD_CALL=1 bash .claude/scripts/update-task-status.sh postflight "$task_number" "$status_token" "$session_id" ${gate_out_phase_check} ${gate_out_fsa} || gate_out_rc=$?
     if [ "$gate_out_rc" -eq 4 ]; then
       echo "[gate-out] Phase-accounting backstop refused the defensive correction for task $task_number (plan file shows incomplete phases). Leaving status as '$current_status'." >&2
     elif [ "$gate_out_rc" -eq 6 ]; then
@@ -302,7 +302,7 @@ if [ -n "$expected_status" ] && { [ "$skill_status" = "implemented" ] || \
             echo "[PRE-EXISTING VERIFY-DEPLOY FAILURE] task $task_number: redeploy landed (${gate_out_deployed_count:-unknown} extension(s) deployed); post-deploy findings (${gate_out_post_count}) are all pre-existing (pre-deploy: ${gate_out_pre_count} findings); deploy-headless.sh exit ${gate_out_deploy_rc}. Proceeding." >&2
             echo "[gate-out] Re-attempting postflight for task $task_number after a successful redeploy." >&2
             gate_out_retry_rc=0
-            bash .claude/scripts/update-task-status.sh postflight "$task_number" "$status_token" "$session_id" || gate_out_retry_rc=$?
+            UPDATE_TASK_STATUS_LEAD_CALL=1 bash .claude/scripts/update-task-status.sh postflight "$task_number" "$status_token" "$session_id" || gate_out_retry_rc=$?
             if [ "$gate_out_retry_rc" -eq 0 ]; then
               echo "[gate-out] Task $task_number transition succeeded after redeploy (${gate_out_deployed_count:-unknown} extension(s) deployed, verify-deploy: ${gate_out_post_count} pre-existing finding(s), no new)." >&2
             elif [ "$gate_out_retry_rc" -eq 6 ]; then

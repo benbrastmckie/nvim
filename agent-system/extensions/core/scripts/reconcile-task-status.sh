@@ -520,7 +520,7 @@ record_refused_promotion() {
       if [[ "$DRY_RUN" == "true" ]]; then
         dry_run_flag=(--dry-run)
       fi
-      "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "$handoff_status" "$session_id" "${dry_run_flag[@]}"
+      UPDATE_TASK_STATUS_LEAD_CALL=1 "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "$handoff_status" "$session_id" "${dry_run_flag[@]}"
       ;;
     *)
       : # ambiguous mapping — no recording, the refusal line above is the whole report
@@ -609,7 +609,7 @@ case "$current_status" in
     else
       echo "[reconcile] Task $task_number: status=researching but report exists ($report_basename) — replaying postflight"
       link_artifact "$report_file" "report" "Research report: $report_basename"
-      "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "research" "$session_id"
+      UPDATE_TASK_STATUS_LEAD_CALL=1 "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "research" "$session_id"
       echo "[reconcile] Task $task_number: promoted researching -> researched"
     fi
     ;;
@@ -648,7 +648,7 @@ case "$current_status" in
       fsa_args=()
       harvested_flag="$(harvest_file_scope_args "$plan_file")"
       [[ -n "$harvested_flag" ]] && fsa_args=("$harvested_flag")
-      "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "plan" "$session_id" "${fsa_args[@]}"
+      UPDATE_TASK_STATUS_LEAD_CALL=1 "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "plan" "$session_id" "${fsa_args[@]}"
       echo "[reconcile] Task $task_number: promoted planning -> planned"
     fi
     ;;
@@ -682,7 +682,7 @@ case "$current_status" in
       echo "[reconcile] Task $task_number: status=implementing but summary exists ($summary_basename) — replaying postflight"
       link_artifact "$summary_file" "summary" "Implementation summary: $summary_basename"
       reconcile_rc=0
-      "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "implement" "$session_id" --phase-check=refuse || reconcile_rc=$?
+      UPDATE_TASK_STATUS_LEAD_CALL=1 "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "implement" "$session_id" --phase-check=refuse || reconcile_rc=$?
       if [[ "$reconcile_rc" -eq 4 ]]; then
         # A repair attempt can itself be refused. That is the intended, accepted failure mode: a
         # stuck-but-honestly-labeled task is strictly safer than a silently-wrong [COMPLETED]
@@ -742,7 +742,7 @@ case "$current_status" in
       echo "[reconcile] Task $task_number: status=partial but summary exists ($summary_basename), handoff permits promotion — replaying postflight"
       link_artifact "$summary_file" "summary" "Implementation summary: $summary_basename"
       reconcile_rc=0
-      "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "implement" "$session_id" --phase-check=refuse || reconcile_rc=$?
+      UPDATE_TASK_STATUS_LEAD_CALL=1 "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "implement" "$session_id" --phase-check=refuse || reconcile_rc=$?
       if [[ "$reconcile_rc" -eq 4 ]]; then
         echo "[reconcile] Task $task_number: phase-accounting backstop refused the partial -> completed promotion (plan file shows incomplete phases) — leaving status=partial"
         exit 0
@@ -788,7 +788,7 @@ case "$current_status" in
         fsa_args=()
         harvested_flag="$(harvest_file_scope_args "$plan_file")"
         [[ -n "$harvested_flag" ]] && fsa_args=("$harvested_flag")
-        "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "plan" "$session_id" "${fsa_args[@]}"
+        UPDATE_TASK_STATUS_LEAD_CALL=1 "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "plan" "$session_id" "${fsa_args[@]}"
         echo "[reconcile] Task $task_number: promoted not_started -> planned"
       fi
       exit 0
@@ -822,7 +822,7 @@ case "$current_status" in
           echo "[reconcile] Would promote: not_started -> partial via postflight partial"
         else
           echo "[reconcile] Task $task_number: status=not_started but phase handoff exists ($handoff_basename) — replaying postflight"
-          "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "partial" "$session_id"
+          UPDATE_TASK_STATUS_LEAD_CALL=1 "$SCRIPT_DIR/update-task-status.sh" postflight "$task_number" "partial" "$session_id"
           echo "[reconcile] Task $task_number: promoted not_started -> partial"
         fi
         exit 0

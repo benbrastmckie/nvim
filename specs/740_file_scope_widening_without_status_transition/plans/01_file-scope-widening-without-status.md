@@ -243,7 +243,7 @@ out to be required, record it via `issue-record.sh` before proceeding.
 
 ---
 
-### Phase 2: Export the Lead-Call Signal at Every Legitimate Issuer [NOT STARTED]
+### Phase 2: Export the Lead-Call Signal at Every Legitimate Issuer [COMPLETED]
 
 **Goal**: every lead-side call site that issues `update-task-status.sh postflight <N> implement`
 exports `UPDATE_TASK_STATUS_LEAD_CALL=1` scoped to that one invocation. No behavior changes yet —
@@ -251,25 +251,26 @@ this phase is deliberately a pure additive export so the Phase 3 refusal never l
 tree.
 
 **Tasks**:
-- [ ] Re-read each target file immediately before editing it.
-- [ ] `scripts/skill-base.sh:1124` — set the variable on the invocation itself (prefix-assignment
+- [x] Re-read each target file immediately before editing it. *(completed)*
+- [x] `scripts/skill-base.sh:1124` — set the variable on the invocation itself (prefix-assignment
       form, `UPDATE_TASK_STATUS_LEAD_CALL=1 bash .claude/scripts/update-task-status.sh ...`), never
-      a bare `export` that would leak into every later child of the function.
-- [ ] `scripts/command-gate-out.sh:203` and `:305` — same prefix-assignment form on both
+      a bare `export` that would leak into every later child of the function. *(completed)*
+- [x] `scripts/command-gate-out.sh:203` and `:305` — same prefix-assignment form on both
       invocations (`:203` passes `$status_token`, which can be `implement`; `:305` is the retry of
-      the same write).
-- [ ] `scripts/reconcile-task-status.sh:685` and `:745` — same form on both `implement` arms. Also
+      the same write). *(completed)*
+- [x] `scripts/reconcile-task-status.sh:685` and `:745` — same form on both `implement` arms. Also
       apply it to `:523`, `:612`, `:651`, `:791`, and `:825` so the signal is uniform across this
       script's issuers rather than selectively present, even though only the two `implement` arms
-      are gate-relevant.
-- [ ] `scripts/orchestrator-postflight.sh:339` — same form, applied defensively: this script's own
+      are gate-relevant. *(completed: a fresh grep found 7 invocation lines here, not the
+      hypothesized 6 -- all 7 wired; see issue log)*
+- [x] `scripts/orchestrator-postflight.sh:339` — same form, applied defensively: this script's own
       Stage 7 header records that it has no current caller and that `implement` did its write
       inline, so the site is historical, but the export costs nothing and removes it as a future
-      trap.
-- [ ] Confirm by grep that every `update-task-status.sh postflight` invocation in non-test
-      source now carries the prefix assignment, and that no invocation acquired a bare `export`.
-- [ ] Run the three affected suites and confirm they are green (no behavior change is expected,
-      so any failure here is a real regression in the edit).
+      trap. *(completed)*
+- [x] Confirm by grep that every `update-task-status.sh postflight` invocation in non-test
+      source now carries the prefix assignment, and that no invocation acquired a bare `export`. *(completed)*
+- [x] Run the three affected suites and confirm they are green (no behavior change is expected,
+      so any failure here is a real regression in the edit). *(completed: 72/0, 20/0, 11/0 -- unchanged from baselines)*
 
 **Timing**: 1 hour
 

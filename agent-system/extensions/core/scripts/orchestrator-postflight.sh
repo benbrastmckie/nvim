@@ -336,7 +336,7 @@ if [ "$do_status_update" = "true" ] && [ "$status" = "$success_status" ]; then
       fsa_args=(--file-scope-add="$harvested_file_scope")
     fi
   fi
-  bash .claude/scripts/update-task-status.sh postflight "$task_number" "$operation_type" "$session_id" \
+  UPDATE_TASK_STATUS_LEAD_CALL=1 bash .claude/scripts/update-task-status.sh postflight "$task_number" "$operation_type" "$session_id" \
     "${fsa_args[@]}" \
     || echo "[postflight] WARNING: update-task-status.sh failed (non-blocking)" >&2
 fi

@@ -1121,7 +1121,7 @@ skill_postflight_update() {
             _fsa_args=(--file-scope-add="$_proposed_fs_impl")
           fi
         fi
-        bash .claude/scripts/update-task-status.sh postflight "$task_number" "$operation" "$session_id" "${phase_check_args[@]}" "${_fsa_args[@]}" || _postflight_rc=$?
+        UPDATE_TASK_STATUS_LEAD_CALL=1 bash .claude/scripts/update-task-status.sh postflight "$task_number" "$operation" "$session_id" "${phase_check_args[@]}" "${_fsa_args[@]}" || _postflight_rc=$?
       fi
       ;;
     partial)
