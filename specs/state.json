@@ -11876,6 +11876,11 @@
           "path": "specs/609_pending_ask_user_charged_to_failed_tasks/plans/01_ask-user-charge-remaining-hardening.md",
           "type": "plan",
           "summary": "5-phase plan: premise re-validation gate, dependent-propagation regression group, new phase-marker retraction script plus suite, Move 4 wiring and documented rule, redeploy and close."
+        },
+        {
+          "path": "specs/609_pending_ask_user_charged_to_failed_tasks/summaries/01_ask-user-charge-remaining-hardening-summary.md",
+          "type": "summary",
+          "summary": "Closes the remaining ask-user/failed_tasks hardening: a dependency-propagation regression group, a new phase-marker retraction script and suite, Move 4 wiring, documented rules in both named sites, and a clean redeploy."
         }
       ],
       "audit_verdict": {
@@ -12121,7 +12126,8 @@
       },
       "last_updated": "2026-11-30T16:36:43Z",
       "session_id": "sess_1796045385_4bb99d",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Closed the remaining hardening for the ask-user/failed_tasks charge-site record: added a 3-case dependency-propagation regression group to test-orchestrate-cycle-plan.sh, wrote orchestrate-retract-blocked-phase.sh plus its 6-case suite to retract an escalation-written [BLOCKED] phase marker on answer, wired the retraction into Move 4, documented both the complement rule and the retraction rule in orchestrate-state-machine.md, and redeployed clean (deploy-headless.sh RESULT=landed_verify_clean)."
     },
     {
       "project_number": 655,

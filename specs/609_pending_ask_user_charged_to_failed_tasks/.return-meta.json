@@ -29,21 +29,38 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/609_pending_ask_user_charged_to_failed_tasks/summaries/01_ask-user-charge-remaining-hardening-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["pipefail", "SIGPIPE", "grep -q", "bash pipeline race", "shell-script-testing"]
+      "suggested_keywords": [
+        "pipefail",
+        "SIGPIPE",
+        "grep -q",
+        "bash pipeline race",
+        "shell-script-testing"
+      ]
     },
     {
       "content": "When a verify-deploy.sh-style gate runner accidentally acquires a batch-wide mutex (e.g. specs/.gate-lock) and begins an unwanted full/slow battery, recover by killing the process tree, then releasing the lock through its own sanctioned release subcommand (e.g. `task-lock.sh gate-release <token>`) using the token read from the lock's own owner/metadata file -- never a raw `rm -rf` of the lock directory, which bypasses whatever bookkeeping the release subcommand performs and can leave the mutex's other state inconsistent for the next claimant.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/609_pending_ask_user_charged_to_failed_tasks/summaries/01_ask-user-charge-remaining-hardening-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["gate-lock", "mutex recovery", "task-lock.sh", "batch gate deferral", "verify-deploy.sh"]
+      "suggested_keywords": [
+        "gate-lock",
+        "mutex recovery",
+        "task-lock.sh",
+        "batch gate deferral",
+        "verify-deploy.sh"
+      ]
     },
     {
       "content": "sync-manifest-scripts.sh (and similar git-ls-files-driven curation scripts) derive their 'on disk' set from `git ls-files`, not a raw filesystem walk -- a newly-written, not-yet-`git add`ed script is invisible to it. `--write` will report '0 missing' even though the new file genuinely exists on disk, until the file is staged. Always `git add` a new script before running a `git ls-files`-based sync/check tool against it.",
       "category": "INSIGHT",
       "source_artifact": "specs/609_pending_ask_user_charged_to_failed_tasks/summaries/01_ask-user-charge-remaining-hardening-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["sync-manifest-scripts.sh", "git ls-files", "untracked file", "manifest curation"]
+      "suggested_keywords": [
+        "sync-manifest-scripts.sh",
+        "git ls-files",
+        "untracked file",
+        "manifest curation"
+      ]
     }
   ],
   "sapience_notes": [
@@ -87,8 +104,14 @@
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 5,
     "phases_total": 5
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

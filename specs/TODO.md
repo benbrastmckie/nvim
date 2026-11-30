@@ -1903,6 +1903,7 @@ ACCEPTANCE: lint-test-root-resolution.sh reports 0 violations; test-typescript-v
 - **Dependencies**: Task 534, Task 543, Task 547, Task 577
 - **Research**: [609_pending_ask_user_charged_to_failed_tasks/reports/01_ask-user-charge-remaining-gaps.md]
 - **Plan**: [609_pending_ask_user_charged_to_failed_tasks/plans/01_ask-user-charge-remaining-hardening.md]
+- **Summary**: [609_pending_ask_user_charged_to_failed_tasks/summaries/01_ask-user-charge-remaining-hardening-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
