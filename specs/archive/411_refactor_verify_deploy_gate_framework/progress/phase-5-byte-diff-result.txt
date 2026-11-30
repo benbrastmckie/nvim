@@ -1,1 +1,0 @@
-byte-identical confirmed (gates 9-23 scoped, excluding unaffected gates 1-8)

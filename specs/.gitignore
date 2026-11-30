@@ -37,4 +37,7 @@
 **/.gate-lock/
 **/untracked-backup-*/
 **/.plan-revised.json
+**/progress/
+**/.blocker-research.json
+**/.spawn-return.json
 # END managed block: runtime-file-patterns.sh
