@@ -1,7 +1,7 @@
 {
   "status": "implemented",
   "phase": "implement",
-  "summary": "All 5 plan phases were already [COMPLETED]/[COMPLETED WITH EXCLUSIONS] and committed from a prior implement dispatch, which returned status=implemented but was deferred by postflight's completion-deploy gate (exit 6: modified_files overlapped agent-system/extensions/** while the deployed tree was stale, due to a concurrent sibling task's in-flight edits). This dispatch (seq 7) re-verified: check-deploy-freshness.sh now exits 0 (fresh) -- resolved by that sibling's own later completion-cycle redeploy, which regenerated the deployed tree from the now-current source store, already carrying Class K (confirmed present in the deployed script). No new source edit was needed. verify-touched.sh over this task's 4 touched paths reports 5/5 suites passing, 0 owed, exit 0. Working tree clean against this task's own scope.",
+  "summary": "All 5 plan phases were already [COMPLETED]/[COMPLETED WITH EXCLUSIONS] and committed. The prior dispatch (seq 7) resolved an earlier deploy-staleness deferral and returned implemented, but postflight's landing verification (task-landing-verify.sh V4 blob equality) then refused: a concurrently-dispatched sibling task's purely additive commit (a2aa4e7c7, task 741 phase 6) had landed in a file this task also touched (batch-orchestration-guardrails.md) after this task's own end commit. This dispatch (seq 9) confirmed nothing of this task's own work was lost or overwritten, then reconciled: generalized the existing V4 non-defect guidance in system-defect-discrimination.md to cover shared hand-authored prose (not only generated metadata), fixed the resulting stale index-entries.json line_count, redeployed (RESULT=landed_verify_clean), and committed under this task's own subject convention. task-landing-verify.sh now reports LANDING-VERIFIED and a landing proof was recorded in the batch record.",
   "artifacts": [
     {
       "type": "summary",
@@ -13,6 +13,6 @@
   "phases_total": 5,
   "blockers": [],
   "plan_markers_verified": true,
-  "next_action_hint": "Implementation-complete and the deploy-staleness deferral that blocked the prior completion attempt is now resolved (deploy fresh). Proceed to the standard postflight completion transition.",
-  "dispatch_seq": 7
+  "next_action_hint": "Landing is now verified and a landing proof is recorded (specs/.orchestration/batch/sess_1796007250_af0432.json). Proceed to the standard postflight completion transition.",
+  "dispatch_seq": 9
 }
