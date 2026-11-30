@@ -1,7 +1,7 @@
 # Implementation Plan: Task #741
 
 - **Task**: 741 - Hung dispatch classification and failed-task scope release
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/741_hung_dispatch_classification_and_failed_task_scope_release/reports/01_hung-dispatch-and-scope-release.md

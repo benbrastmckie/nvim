@@ -13,9 +13,9 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,631,640,663,664,671,679,686,689,706,717,718,730,740,741,745 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,609,674,719,728,731,739,742,743 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,570,577,586,593,664,718,730,740,741 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,473,501,518,561,576,595,665,720,729,746 | 439,472,533,539,552,594,719,728,739 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,631,640,663,664,671,679,686,689,706,717,718,730,739,740,742,745 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,609,665,674,719,728,731,743,746 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,570,577,586,593,664,718,730,739,740 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,473,501,518,561,576,595,720,729 | 439,472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,577,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
 | 6 | 548 | 536 | agent-system |
@@ -139,12 +139,10 @@ next_project_number: 747
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
+739 [NOT STARTED] — Stop a stale authored roadmap batch from pre-empting the...
 740 [NOT STARTED] — Give file\_scope widening a path with no status transition,...
   └─ 743 [NOT STARTED] — Fix four small defects a consumer-repo batch surfaced: octal...
-741 [IMPLEMENTING] — Classify a lead-stopped hung dispatch, stop a failed task...
-  └─ 739 [NOT STARTED] — Stop a stale authored roadmap batch from pre-empting the...
-  └─ 742 [NOT STARTED] — Act on a dispatched agent's idle notice that carries a stale...
-  └─ 743 [NOT STARTED] — Fix four small defects a consumer-repo batch surfaced: octal... (see above)
+742 [NOT STARTED] — Act on a dispatched agent's idle notice that carries a stale...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
@@ -332,7 +330,7 @@ VERIFICATION.
 ---
 
 ### 741. Classify a lead-stopped hung dispatch, stop a failed task from blocking its siblings through file scope, and prefer the in-flight task in an in-batch overlap
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
