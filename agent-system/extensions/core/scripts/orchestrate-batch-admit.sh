@@ -466,9 +466,14 @@
 # candidate itself, per rules/state-management.md's terminal-state list (Terminal states:
 # [COMPLETED], [ABANDONED], [EXPANDED]) — every other status (not_started, researching,
 # researched, planning, planned, implementing, partial, pr_ready/"PR READY", blocked) is
-# compared. Any task connected to the candidate by a dependencies[] edge in EITHER direction
-# (candidate depends on it, or it depends on candidate) is excluded from the comparison set
-# entirely — an explicit dependency edge already serializes that pair.
+# compared. Any task connected to the candidate by a dependencies[] chain of ANY length, in
+# EITHER direction, is excluded from the comparison set entirely (Phase 2 of the authored-batch
+# width work, dep_closure() below — NOT direct-edge-only, as an earlier revision of this
+# paragraph stated: a transitive chain serializes a pair just as truly as a direct edge would. If
+# A depends on B and B depends on C, A can never dispatch before C regardless of whether any edge
+# names C directly, so a shared file_scope path between A and C must not defer either one. A
+# direct edge is simply the length-1 case of this same closure test, so the pre-existing
+# direct-only behavior is subsumed, never narrowed.
 #
 # Deferral-direction rule for file_scope_collision (this is the load-bearing semantic, read
 # carefully):
@@ -827,6 +832,36 @@ if verdicts=$(jq -n -c \
   def is_terminal: ascii_downcase as $s | ($s == "completed" or $s == "abandoned" or $s == "expanded");
   def is_in_flight: ascii_downcase as $s | ($s == "researching" or $s == "planning" or $s == "implementing");
 
+  # dep_closure($all; $n): the set of every project_number TRANSITIVELY reachable from $n by
+  # following dependencies[] edges through $all -- i.e. the full set of (in)direct predecessors
+  # of $n, not only its direct dependencies[] entries. Used by the comparison-set exclusion below
+  # to close the collision exemption over the whole dependency graph (Phase 2 of the
+  # authored-batch width work): if A depends on B and B on C, A and C are already
+  # serialized just as truly as a direct A-depends-on-C edge would serialize them, so a shared
+  # file_scope path between A and C must not defer either one.
+  #
+  # The graph is a DAG by construction -- update-task-status.sh refuses a --depends-on-add that
+  # would introduce a cycle, at write time -- but this walk still carries its own $visited set so
+  # a malformed store
+  # (hand-edited state.json, a fixture, or a future bug) cannot hang it: a node already visited
+  # is never re-expanded, so the walk always terminates in at most (number of distinct
+  # project_numbers in $all) steps regardless of what the dependencies[] data actually says.
+  def dep_closure($all; $n):
+    def expand($frontier; $visited):
+      if ($frontier | length) == 0 then $visited
+      else
+        ($frontier[0]) as $cur |
+        if ($visited | index($cur)) != null then
+          expand($frontier[1:]; $visited)
+        else
+          ($visited + [$cur]) as $visited2 |
+          (([$all[] | select(.project_number == $cur)] | first).dependencies // []) as $deps |
+          expand(($frontier[1:] + $deps); $visited2)
+        end
+      end;
+    (([$all[] | select(.project_number == $n)] | first).dependencies // []) as $start_deps |
+    expand($start_deps; []);
+
   ($state_arr[0].active_projects // []) as $all |
   $candidates as $cands |
   $critical_expanded as $crit |
@@ -1068,6 +1103,7 @@ if verdicts=$(jq -n -c \
           } + $cross_session_hazard_frag + $whole_tree_claim_frag + $dirty_scope_frag
         end
       else
+        (dep_closure($all; $c)) as $c_closure |
         (
           [
             $all[] | . as $t | select(
@@ -1081,8 +1117,15 @@ if verdicts=$(jq -n -c \
               # of this invocation -- without this exclusion it would keep claiming its declared
               # file_scope and stranding every sibling that overlaps it.
               (($failed | index($t.project_number)) == null) and
-              (($c_deps | index($t.project_number)) == null) and
-              ((($t.dependencies // []) | index($c)) == null)
+              # TRANSITIVE closure exclusion (Phase 2, authored-batch width work): excludes $t
+              # when $c and $t are connected by a dependencies[] chain of ANY length in EITHER
+              # direction, not only a direct edge. $c_closure (computed once per candidate,
+              # above) is the full transitive-predecessor set of $c; dep_closure($all;
+              # $t.project_number) is the same for $t. A direct edge is the length-1 case of this
+              # closure test, so this subsumes (never narrows) the pre-existing direct-only
+              # behavior.
+              (($c_closure | index($t.project_number)) == null) and
+              ((dep_closure($all; $t.project_number) | index($c)) == null)
             )
           ] | sort_by(.project_number)
         ) as $comparison_set |

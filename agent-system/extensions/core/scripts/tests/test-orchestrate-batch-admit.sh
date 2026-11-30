@@ -1053,6 +1053,153 @@ jq --argjson n1 "$NUM_PF1" --argjson n2 "$NUM_PF2" \
   "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
 
 # =============================================================================
+# TRANSITIVE-2HOP (Phase 2, authored-batch width work): a two-hop dependencies[] chain --
+# NUM_T2C depends on NUM_T2B, which depends on NUM_T2A -- with the two chain ENDPOINTS (A and C)
+# sharing a file_scope path and NO direct edge between them (only the two-hop indirect one via
+# B). Pre-fix, the direct-only index() exclusion would defer this pair (no direct edge between A
+# and C); the transitive closure now admits it, because A and C are already ordered by the
+# A<-B<-C chain -- if C depends on B and B depends on A, C can never dispatch before A regardless
+# of whether an edge names A directly. Must ADMIT.
+# =============================================================================
+NUM_T2A=601
+NUM_T2B=602
+NUM_T2C=603
+
+t2_json=$(jq --argjson a "$NUM_T2A" --argjson b "$NUM_T2B" --argjson c "$NUM_T2C" \
+  '.active_projects += [
+    {"project_number": $a, "project_name": "t2_chain_a", "status": "not_started", "task_type": "general", "file_scope": ["scope/t2shared"], "dependencies": []},
+    {"project_number": $b, "project_name": "t2_chain_b", "status": "not_started", "task_type": "general", "file_scope": ["scope/t2b"], "dependencies": [$a]},
+    {"project_number": $c, "project_name": "t2_chain_c", "status": "not_started", "task_type": "general", "file_scope": ["scope/t2shared"], "dependencies": [$b]}
+  ]' "$STATE_FILE")
+echo "$t2_json" > "$STATE_FILE"
+
+out_t2=$("$BA" --invocation-count 3 "$NUM_T2A" "$NUM_T2B" "$NUM_T2C" 2>/dev/null)
+v_t2a=$(echo "$out_t2" | jq -c "select(.task_number == $NUM_T2A)")
+v_t2c=$(echo "$out_t2" | jq -c "select(.task_number == $NUM_T2C)")
+
+t2_ok=true
+[ "$(echo "$v_t2a" | jq -r '.decision')" = "admit" ] || { t2_ok=false; common_test_info "TRANSITIVE-2HOP: A did not admit: $v_t2a"; }
+[ "$(echo "$v_t2c" | jq -r '.decision')" = "admit" ] || { t2_ok=false; common_test_info "TRANSITIVE-2HOP: C did not admit despite sharing a path with A, a two-hop transitive predecessor via B: $v_t2c"; }
+if [ "$t2_ok" = true ]; then
+  common_test_pass "TRANSITIVE-2HOP: a two-hop transitively-ordered pair (C depends on B depends on A) admits on a shared file_scope path between the two chain endpoints"
+else
+  common_test_fail "TRANSITIVE-2HOP: two-hop transitive-closure case failed (see INFO lines above)"
+fi
+
+jq --argjson a "$NUM_T2A" --argjson b "$NUM_T2B" --argjson c "$NUM_T2C" \
+  '.active_projects |= map(select(.project_number != $a and .project_number != $b and .project_number != $c))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
+# TRANSITIVE-3HOP: a three-hop chain -- D depends on C depends on B depends on A -- with the two
+# endpoints (A and D) sharing a file_scope path and no direct edge between them. Must ADMIT.
+# =============================================================================
+NUM_T3A=605
+NUM_T3B=606
+NUM_T3C=607
+NUM_T3D=608
+
+t3_json=$(jq --argjson a "$NUM_T3A" --argjson b "$NUM_T3B" --argjson c "$NUM_T3C" --argjson d "$NUM_T3D" \
+  '.active_projects += [
+    {"project_number": $a, "project_name": "t3_chain_a", "status": "not_started", "task_type": "general", "file_scope": ["scope/t3shared"], "dependencies": []},
+    {"project_number": $b, "project_name": "t3_chain_b", "status": "not_started", "task_type": "general", "file_scope": ["scope/t3b"], "dependencies": [$a]},
+    {"project_number": $c, "project_name": "t3_chain_c", "status": "not_started", "task_type": "general", "file_scope": ["scope/t3c"], "dependencies": [$b]},
+    {"project_number": $d, "project_name": "t3_chain_d", "status": "not_started", "task_type": "general", "file_scope": ["scope/t3shared"], "dependencies": [$c]}
+  ]' "$STATE_FILE")
+echo "$t3_json" > "$STATE_FILE"
+
+out_t3=$("$BA" --invocation-count 4 "$NUM_T3A" "$NUM_T3B" "$NUM_T3C" "$NUM_T3D" 2>/dev/null)
+v_t3a=$(echo "$out_t3" | jq -c "select(.task_number == $NUM_T3A)")
+v_t3d=$(echo "$out_t3" | jq -c "select(.task_number == $NUM_T3D)")
+
+t3_ok=true
+[ "$(echo "$v_t3a" | jq -r '.decision')" = "admit" ] || { t3_ok=false; common_test_info "TRANSITIVE-3HOP: A did not admit: $v_t3a"; }
+[ "$(echo "$v_t3d" | jq -r '.decision')" = "admit" ] || { t3_ok=false; common_test_info "TRANSITIVE-3HOP: D did not admit despite sharing a path with A, a three-hop transitive predecessor via C and B: $v_t3d"; }
+if [ "$t3_ok" = true ]; then
+  common_test_pass "TRANSITIVE-3HOP: a three-hop transitively-ordered pair (D<-C<-B<-A) admits on a shared file_scope path between the two chain endpoints"
+else
+  common_test_fail "TRANSITIVE-3HOP: three-hop transitive-closure case failed (see INFO lines above)"
+fi
+
+jq --argjson a "$NUM_T3A" --argjson b "$NUM_T3B" --argjson c "$NUM_T3C" --argjson d "$NUM_T3D" \
+  '.active_projects |= map(select(.project_number != $a and .project_number != $b and .project_number != $c and .project_number != $d))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
+# TRANSITIVE-UNORDERED (negative control -- the exemption must not over-broaden): two tasks
+# sharing a file_scope path with NO dependencies[] path between them in either direction (each
+# has its own, disjoint predecessor). Must still DEFER -- a shared path alone, without a real
+# ordering relationship, remains a genuine concurrent-write hazard.
+# =============================================================================
+NUM_TU_X=610
+NUM_TU_Y=611
+NUM_TU_PX=612
+NUM_TU_PY=613
+
+tu_json=$(jq --argjson x "$NUM_TU_X" --argjson y "$NUM_TU_Y" --argjson px "$NUM_TU_PX" --argjson py "$NUM_TU_PY" \
+  '.active_projects += [
+    {"project_number": $px, "project_name": "tu_pred_x", "status": "not_started", "task_type": "general", "file_scope": ["scope/tu_px"], "dependencies": []},
+    {"project_number": $py, "project_name": "tu_pred_y", "status": "not_started", "task_type": "general", "file_scope": ["scope/tu_py"], "dependencies": []},
+    {"project_number": $x, "project_name": "tu_x", "status": "not_started", "task_type": "general", "file_scope": ["scope/tu_shared"], "dependencies": [$px]},
+    {"project_number": $y, "project_name": "tu_y", "status": "not_started", "task_type": "general", "file_scope": ["scope/tu_shared"], "dependencies": [$py]}
+  ]' "$STATE_FILE")
+echo "$tu_json" > "$STATE_FILE"
+
+out_tu=$("$BA" --invocation-count 2 "$NUM_TU_X" "$NUM_TU_Y" 2>/dev/null)
+v_tu_x=$(echo "$out_tu" | jq -c "select(.task_number == $NUM_TU_X)")
+v_tu_y=$(echo "$out_tu" | jq -c "select(.task_number == $NUM_TU_Y)")
+
+tu_ok=true
+[ "$(echo "$v_tu_x" | jq -r '.decision')" = "admit" ] || { tu_ok=false; common_test_info "TRANSITIVE-UNORDERED: X did not admit: $v_tu_x"; }
+[ "$(echo "$v_tu_y" | jq -r '.decision')" = "defer" ] || { tu_ok=false; common_test_info "TRANSITIVE-UNORDERED: Y did not defer despite having NO dependencies[] path to/from X: $v_tu_y"; }
+[ "$(echo "$v_tu_y" | jq -r '.defer_reason // empty')" = "file_scope_collision" ] || { tu_ok=false; common_test_info "TRANSITIVE-UNORDERED: Y's defer_reason was not file_scope_collision: $v_tu_y"; }
+if [ "$tu_ok" = true ]; then
+  common_test_pass "TRANSITIVE-UNORDERED: two tasks sharing a path with no dependencies[] relationship in either direction still defer (the exemption does not over-broaden)"
+else
+  common_test_fail "TRANSITIVE-UNORDERED: negative-control case failed (see INFO lines above)"
+fi
+
+jq --argjson x "$NUM_TU_X" --argjson y "$NUM_TU_Y" --argjson px "$NUM_TU_PX" --argjson py "$NUM_TU_PY" \
+  '.active_projects |= map(select(.project_number != $x and .project_number != $y and .project_number != $px and .project_number != $py))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
+# TRANSITIVE-THROUGH-TERMINAL: a candidate whose chain to the shared-path task passes through a
+# TERMINAL (completed) task. dep_closure() follows dependencies[] edges regardless of the
+# intermediate task's status, so the chain still closes and the pair still admits -- a terminal
+# intermediate task is not itself in the comparison set (excluded by the pre-existing is_terminal
+# filter), but it does not break the closure walk through it.
+# =============================================================================
+NUM_TT_A=614
+NUM_TT_MID=615
+NUM_TT_C=616
+
+tt_json=$(jq --argjson a "$NUM_TT_A" --argjson mid "$NUM_TT_MID" --argjson c "$NUM_TT_C" \
+  '.active_projects += [
+    {"project_number": $a, "project_name": "tt_chain_a", "status": "not_started", "task_type": "general", "file_scope": ["scope/ttshared"], "dependencies": []},
+    {"project_number": $mid, "project_name": "tt_chain_mid_terminal", "status": "completed", "task_type": "general", "file_scope": ["scope/ttmid"], "dependencies": [$a]},
+    {"project_number": $c, "project_name": "tt_chain_c", "status": "not_started", "task_type": "general", "file_scope": ["scope/ttshared"], "dependencies": [$mid]}
+  ]' "$STATE_FILE")
+echo "$tt_json" > "$STATE_FILE"
+
+out_tt=$("$BA" --invocation-count 2 "$NUM_TT_A" "$NUM_TT_C" 2>/dev/null)
+v_tt_a=$(echo "$out_tt" | jq -c "select(.task_number == $NUM_TT_A)")
+v_tt_c=$(echo "$out_tt" | jq -c "select(.task_number == $NUM_TT_C)")
+
+tt_ok=true
+[ "$(echo "$v_tt_a" | jq -r '.decision')" = "admit" ] || { tt_ok=false; common_test_info "TRANSITIVE-THROUGH-TERMINAL: A did not admit: $v_tt_a"; }
+[ "$(echo "$v_tt_c" | jq -r '.decision')" = "admit" ] || { tt_ok=false; common_test_info "TRANSITIVE-THROUGH-TERMINAL: C did not admit despite its chain to A passing through a terminal (completed) intermediate task: $v_tt_c"; }
+if [ "$tt_ok" = true ]; then
+  common_test_pass "TRANSITIVE-THROUGH-TERMINAL: a candidate whose chain to the shared-path peer passes through a terminal intermediate task still admits (the closure walk is unaffected by intermediate status)"
+else
+  common_test_fail "TRANSITIVE-THROUGH-TERMINAL: chain-through-terminal case failed (see INFO lines above)"
+fi
+
+jq --argjson a "$NUM_TT_A" --argjson mid "$NUM_TT_MID" --argjson c "$NUM_TT_C" \
+  '.active_projects |= map(select(.project_number != $a and .project_number != $mid and .project_number != $c))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
 # Summary
 # =============================================================================
 echo ""
