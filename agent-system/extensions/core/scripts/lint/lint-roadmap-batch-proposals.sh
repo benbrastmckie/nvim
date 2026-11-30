@@ -221,6 +221,7 @@ SHAPE="$(roadmap_entries_shape "$STATE_PATH")"
 
 # Findings (g)/(h): build_ready_set() reads STATE_FILE (the caller-set variable name
 # task-readiness-lib.sh documents) and task_is_ready() below reads the READY_SET it populates.
+# shellcheck disable=SC2034  # consumed by build_ready_set() in the sourced task-readiness-lib.sh, not referenced in this file
 STATE_FILE="$STATE_PATH"
 build_ready_set
 

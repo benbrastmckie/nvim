@@ -25,6 +25,7 @@ REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
 CLASSIFICATION_LIB="$(common_test_resolve_subject "task-classification-lib.sh" "source-store" \
   "$REPO_ROOT/.claude/scripts/lib/task-classification-lib.sh" \
   "$REPO_ROOT/agent-system/extensions/core/scripts/lib/task-classification-lib.sh")" || exit 2
+common_test_declare_subject "$CLASSIFICATION_LIB"
 # shellcheck disable=SC1090
 source "$CLASSIFICATION_LIB"
 
