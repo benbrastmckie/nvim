@@ -3480,7 +3480,7 @@
     {
       "project_number": 475,
       "project_name": "audit_evidence_gate_internal_argjson_spill_bypass",
-      "status": "researching",
+      "status": "researched",
       "task_type": "general",
       "title": "Close the audit-evidence gate internal --argjson hole: a large verdict dies with Argument list too long",
       "topic": "core-agent-system",
@@ -3492,9 +3492,15 @@
         "agent-system/extensions/core/scripts/state-write.sh",
         "agent-system/extensions/core/scripts/test-state-write-large-payload.sh"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/475_audit_evidence_gate_internal_argjson_spill_bypass/reports/01_argjson-spill-already-fixed.md",
+          "type": "report",
+          "summary": "Documents that the audit-evidence gate's --argjson spill bug is already fixed in state-write.sh (commit 614922216); recommends narrowing the plan/implement phase to a single new regression-test case in test-state-write-large-payload.sh, with no further source-store code change."
+        }
+      ],
       "created": "2026-11-04T14:39:22Z",
-      "last_updated": "2026-11-30T20:30:38Z",
+      "last_updated": "2026-11-30T21:19:32Z",
       "audit_verdict": {
         "proposal": {
           "id": "audit_evidence_gate_internal_argjson_spill_bypass",
@@ -3590,7 +3596,8 @@
         },
         "degradations_count": 41
       },
-      "session_id": "sess_1796070545_69311b_475"
+      "session_id": "sess_1796070545_69311b",
+      "next_artifact_number": 2
     },
     {
       "project_number": 480,
