@@ -125,7 +125,10 @@ PLAN
 uts() { # <root> [args...] -- run the fixture's status script; output in $OUT, status in $RC
   local d="$1"
   shift
-  ( cd "$d" && bash "$d/.claude/scripts/update-task-status.sh" "$@" ) >"$OUT" 2>&1
+  # UPDATE_TASK_STATUS_LEAD_CALL=1: this suite exercises PHASE 0.6 (the landing gate), not the
+  # separate PHASE 0.4 lead-call gate -- every postflight/implement call here predates that gate
+  # and must reach PHASE 0.6 unobstructed, exactly like the three sibling suites' own fixes.
+  ( cd "$d" && UPDATE_TASK_STATUS_LEAD_CALL=1 bash "$d/.claude/scripts/update-task-status.sh" "$@" ) >"$OUT" 2>&1
   RC=$?
 }
 status_of() { jq -r '.active_projects[0].status' "$1/specs/state.json"; }
