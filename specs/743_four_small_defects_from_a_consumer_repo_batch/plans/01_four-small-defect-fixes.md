@@ -211,7 +211,7 @@ set, returns `test-validate-artifact.sh`, `test-specs-artifact-corpus.sh`,
 
 ---
 
-### Phase 2: Make pnum_inuse_set's Fold Order Match Its Documented Active-Wins Intent [IN PROGRESS]
+### Phase 2: Make pnum_inuse_set's Fold Order Match Its Documented Active-Wins Intent [COMPLETED]
 
 **Goal**: A project number live in both `active_projects` and the archive is labelled
 `active_projects` by `pnum_location`, matching the function's own header comment, with a fixture

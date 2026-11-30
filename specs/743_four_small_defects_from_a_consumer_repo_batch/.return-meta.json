@@ -1,12 +1,97 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 22,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/743_four_small_defects_from_a_consumer_repo_batch/summaries/01_four-small-defect-fixes-summary.md",
+      "summary": "Fixed all four independent defects (validate-artifact.sh octal-arithmetic hazard, project-number-inuse.sh fold order, typescript-implementation-agent.md's missing completion_data contract, task-type-detect.sh's specs/ strong-anchor demotion), each with a new regression fixture; all three affected suites plus one unaffected-neighbour control confirmed at or above baseline."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed four independent small defects (base-10 coercion in validate-artifact.sh, pnum_inuse_set fold-order correction in project-number-inuse.sh, the specs/ strong-anchor demotion in task-type-detect.sh, and the completion_data/completion_summary contract addition to typescript-implementation-agent.md), each landing its own regression fixture. All three affected suites (163/0, 104/0, 12/0) plus the unaffected-neighbour control (13/13) are green, and the scoped verify-touched.sh sweep over all seven touched paths passed 23/23."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/validate-artifact.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-artifact.sh",
+    "agent-system/extensions/core/scripts/lib/project-number-inuse.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+    "agent-system/extensions/core/scripts/lib/task-type-detect.sh",
+    "agent-system/extensions/core/scripts/tests/test-task-type-detect.sh",
+    "agent-system/extensions/typescript/agents/typescript-implementation-agent.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a test suite sources its subject-under-test whole-suite via common_test_resolve_subject in deploy-tree-first mode (no per-fixture $_SRC/resolve_content_gated driver, unlike test-validate-artifact.sh/test-validate-state.sh), verifying a freshly-landed source-store fix pre-redeploy requires exporting CORE_TEST_SUBJECT_MODE=source-store -- the suite's own documented env-var override in common.sh. The plain invocation tests the stale deployed copy and will show a new source-store-only fixture failing even though the fix is correct.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/743_four_small_defects_from_a_consumer_repo_batch/summaries/01_four-small-defect-fixes-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["CORE_TEST_SUBJECT_MODE", "source-store", "deploy-tree-first", "test suite", "stale deployed copy"]
+    },
+    {
+      "content": "On a shared working tree during a multi-task /orchestrate batch, a scoped verify-touched.sh/run-all.sh sweep can show a single transient FAIL caused by a sibling task's commit landing mid-run (e.g. a contamination-guard sub-check comparing git-status snapshots before/after a suite's own run). Before attributing it to your own edits: check git log for a sibling commit in the window, re-run the single failing suite in isolation, then re-run the full sweep -- a clean result on both confirms a concurrency artifact, not a regression.",
+      "category": "PATTERN",
+      "source_artifact": "specs/743_four_small_defects_from_a_consumer_repo_batch/summaries/01_four-small-defect-fixes-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["sibling concurrency", "verify-touched", "false positive", "shared working tree", "territory"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "deploy-headless.sh automated-caller sanctioning",
+      "predicate": "constraint is",
+      "value": "Exactly two automated callers are sanctioned for invoking scripts/deploy-headless.sh (per context/patterns/regeneration-is-manual-only.md's two Automated Exception subsections, mechanically pinned by test-lint-deploy-caller-wrap.sh's two-genuine-caller census): command-gate-out.sh's rc==6 branch and orchestrate-cycle-plan.sh's Inter-Cycle Redeploy Checkpoint. A dispatch directive that reads like an instruction for an implementation agent to run deploy-headless.sh itself as 'this phase's final step' should be interpreted as describing that downstream sanctioned call's timing relative to the dispatch's own edits, not as license for a third, unsanctioned caller.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/patterns/regeneration-is-manual-only.md"
+    },
+    {
+      "subject": "bash arithmetic and leading-zero digit strings",
+      "predicate": "finding is",
+      "value": "In a $(( )) context, bash reads a leading-zero digit string as octal. A string like 08 or 09 errors loudly ('value too great for base', since 8/9 are not valid octal digits); a string like 017 instead misparses SILENTLY to its octal value (15, not 17) since all its digits are valid octal digits. The 10# prefix (10#$VAR) forces base-10 interpretation regardless of leading zeros. The silent case is the more dangerous of the two since it produces a wrong-but-plausible number with no error at all.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/validate-artifact.sh:1023"
+    },
+    {
+      "subject": "jq from_entries duplicate-key fold order",
+      "predicate": "measured fact is",
+      "value": "jq's from_entries, applied to an array built by concatenating multiple sub-arrays with +, resolves a duplicate key to the LAST occurrence in the concatenated array (measured: [{key:\"42\",value:\"archived_projects\"},{key:\"42\",value:\"active_projects\"}] | from_entries gives {\"42\":\"active_projects\"}). To make one term 'win' a duplicate-key collision, that term's array must be concatenated LAST, not first -- the intuitive 'first wins' reading is backwards.",
+      "ko_type": "insight",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/lib/project-number-inuse.sh:90"
+    },
+    {
+      "subject": "task-type-detect.sh strong-anchor vs weak-signal matching",
+      "predicate": "finding is",
+      "value": "task-type-detect.sh's strong-anchor literals (_dtd_strong_anchor_meta) match via grep -Fq, a plain substring test with NO word boundary -- so a literal like \"specs/\" fires on any substring occurrence, including inside an unrelated longer path or sentence. The weak-signal table (_dtd_weak_signal_score), by contrast, uses grep -Eq with explicit \\b word boundaries, so a keyword there only matches at a word edge. This asymmetry is why a strong-anchor literal is a much higher-leverage (and higher-false-positive-risk) classification signal than a weak-signal keyword of the same text.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/task-type-detect.sh:96"
+    },
+    {
+      "subject": "completion_summary channel for typescript-implementation-agent.md",
+      "predicate": "decision is",
+      "value": "completion_summary is deliberately a single-channel field living exclusively in .return-meta.json's completion_data object (never derived from .orchestrator-handoff.json, which has its own separate summary field for a different consumer). When an implementation agent's contract omits the completion_data obligation, the correct fix is adding that obligation to the agent's own contract, not adding a postflight-side fallback that derives it from the handoff -- the latter would introduce a second outcome channel for a field designed to have exactly one.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/typescript/agents/typescript-implementation-agent.md:171"
+    },
+    {
+      "subject": "test-task-type-detect.sh source-store verification gap",
+      "predicate": "finding is",
+      "value": "test-task-type-detect.sh sources its subject-under-test ONCE, whole-suite, via common_test_resolve_subject in deploy-tree-first mode -- unlike test-validate-artifact.sh ($VALIDATE_SRC) and test-validate-state.sh (resolve_content_gated), it has no per-fixture source-store driver. A plain invocation of this suite therefore tests the stale deployed copy whenever the deployed .claude/ tree has not yet picked up a source-store fix; CORE_TEST_SUBJECT_MODE=source-store must be exported explicitly to test the fix pre-redeploy. This is a standing gap in this specific suite, not a one-off.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-task-type-detect.sh:30"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
     "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 4,
+    "phases_completed": 5,
     "phases_total": 5
   }
 }

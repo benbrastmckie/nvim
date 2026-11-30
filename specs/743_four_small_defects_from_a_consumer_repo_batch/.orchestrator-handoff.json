@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "dispatch_seq": 20,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 22,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Wrote a 5-phase implementation plan for task 743's four independent defects at specs/743_four_small_defects_from_a_consumer_repo_batch/plans/01_four-small-defect-fixes.md. Phases 1-4 are one disjoint file each (validate-artifact.sh base-10 coercion, project-number-inuse.sh fold-order correction, task-type-detect.sh specs/ demotion, typescript-implementation-agent.md completion_data contract), all in Wave 1; Phase 5 is the regression close. Re-validated every trigger-class claim in the dispatch description against live code at starting commit 1f35d1bbf, correcting two (defect 2's file attribution and defect 1's token kind) and re-measuring all three suite baselines green. The plan validates clean in both default and --strict mode, and harvests exactly seven file_scope paths with no sentinel or refusal.",
+  "summary": "Implemented all five plan phases for task 743's four independent defects: base-10 coercion in validate-artifact.sh's ceiling arithmetic, the pnum_inuse_set fold-order correction in project-number-inuse.sh (active-wins, matching its own header comment), the completion_data/completion_summary contract addition to typescript-implementation-agent.md, and the specs/ strong-anchor demotion in task-type-detect.sh -- each with its own new regression fixture, closed by a regression-close phase. All three affected suites (163/0, 104/0, 12/0) plus one unaffected-neighbour control (13/13) are green, and a scoped verify-touched.sh sweep over all seven touched paths passed 23/23 after a transient sibling-concurrency re-run. The deployed .claude/ tree still carries the pre-fix copies; none of the four files is in orchestrator-critical-paths.json, so the Inter-Cycle Redeploy Checkpoint will pick them up at the next ordinary cycle.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/743_four_small_defects_from_a_consumer_repo_batch/plans/01_four-small-defect-fixes.md",
       "summary": "5-phase plan: four independent single-file defect fixes in Wave 1 plus a regression close, each with its own regression fixture in the suite already covering its file."
+    },
+    {
+      "type": "summary",
+      "path": "specs/743_four_small_defects_from_a_consumer_repo_batch/summaries/01_four-small-defect-fixes-summary.md",
+      "summary": "Fixed all four independent defects, each with a new regression fixture; all three affected suites plus one unaffected-neighbour control confirmed at or above baseline, and the full seven-path touched-set scoped check passed 23/23."
     }
   ]
 }
