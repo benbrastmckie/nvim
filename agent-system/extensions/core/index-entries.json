@@ -1070,7 +1070,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Distinguishing Agent-tool transport failures from genuine orchestrate work cycles",
-      "line_count": 156,
+      "line_count": 164,
       "keywords": [
         "patterns",
         "orchestrate",
@@ -2870,7 +2870,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Non-negotiables and hazards for batch orchestration wave dispatch, admission, and commit scope",
-      "line_count": 2348,
+      "line_count": 2359,
       "keywords": [
         "patterns",
         "orchestrate",

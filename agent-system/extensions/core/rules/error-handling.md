@@ -8,7 +8,10 @@ paths: .claude/**/*
 
 ### Operational Errors
 Errors during command execution:
-- `delegation_hang` - Subagent not responding
+- `delegation_hang` - Subagent not responding; classified via `stranded_suspected`, computed by
+  `scripts/dispatch-strand-probe.sh` from disk/git/lock state and relayed once through
+  `pending_stall_reprompt[]` (see `skills/skill-orchestrate/SKILL.md`'s Move 3) — never
+  `--transport-error true`, which is reserved for a genuine transport/API-layer failure
 - `timeout` - Operation exceeded time limit
 - `validation_failed` - Input validation failure
 

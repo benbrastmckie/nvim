@@ -1333,6 +1333,10 @@ Universal" subsection for the full per-context contract the probe implements, in
 signals it deliberately does not use (a process-descendant walk, system load) and the honest
 coverage boundary it does NOT close (a dispatch that strands and returns promptly with a still-
 fresh heartbeat — `report_missing`'s and the D4 message-findings recovery's ground, unchanged).
+A dispatch the lead itself STOPS because it appears hung is one of the inputs that reaches
+`stranded_suspected`: the probe's signals are read from disk, git, and lock state, never from
+the Agent call's own return value, so a lead-initiated stop produces the same verdict a
+naturally-returned empty dispatch would.
 
 **The non-widening ruling, restated**: `stranded_suspected` is a SEPARATE field from
 `stall_suspected`, never an added disjunct to that field's own trigger expression. A prior,

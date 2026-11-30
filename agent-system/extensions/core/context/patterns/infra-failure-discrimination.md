@@ -53,6 +53,14 @@ if that text itself describes an error the subagent hit* (e.g. "I hit a network 
 fetching X and am reporting partial findings"). That is the subagent narrating its own
 experience — proof it ran.
 
+**Second negative indicator** (set `false`): a lead-initiated stop of a dispatch that has gone
+silent (no file write, commit, process, or reply observed) is NOT a transport error — set
+`dispatch_was_transport_error = false` and let `stranded_suspected`
+(`scripts/dispatch-strand-probe.sh`) classify it instead. The lead's own decision to stop the
+call is not a transport/API-layer error on that call; charging it as one would route a
+self-initiated stop into the infra-failure budget instead of the stall/strand re-prompt relay
+that already exists for exactly this case.
+
 **Either signal alone defaults to charging a genuine cycle.** This conservative default is the
 whole point: a permissive rule that exempts on a single signal turns `MAX_CYCLES` into no cap at
 all.

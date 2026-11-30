@@ -1,7 +1,7 @@
 # Implementation Plan: Task #741
 
 - **Task**: 741 - Hung dispatch classification and failed-task scope release
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/741_hung_dispatch_classification_and_failed_task_scope_release/reports/01_hung-dispatch-and-scope-release.md
@@ -180,41 +180,43 @@ a regression only once that check confirms it.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Document the lead-stopped hang classification and resolve `delegation_hang` [NOT STARTED]
+### Phase 1: Document the lead-stopped hang classification and resolve `delegation_hang` [COMPLETED]
 
 **Goal**: A lead that stops an apparently hung dispatch can read, in the three places it would
 actually look, what to do: run postflight for that row as usual, read `stranded_suspected`, and
 never set `--transport-error true` for a self-initiated stop.
 
 **Tasks**:
-- [ ] In `skills/skill-orchestrate/SKILL.md`'s Move 3, immediately after the existing
+- [x] In `skills/skill-orchestrate/SKILL.md`'s Move 3, immediately after the existing
       "**After ALL Agent calls from Move 2 complete** (never interleaved with dispatch)" line,
       add a short paragraph stating: a dispatch the lead itself STOPS because it appears hung is
       processed by this same loop, unchanged — `dispatch-strand-probe.sh`'s signals are read from
       disk, git, and lock state, not from the Agent call's return value, so postflight produces
       the same `stranded_suspected` verdict it would for a naturally-returned empty dispatch;
       the row routes into `pending_stall_reprompt[]` for Move 4's one re-prompt, and is NOT
-      charged to `failed_tasks` without that re-prompt.
-- [ ] In the same paragraph, state explicitly that `task_transport_error` stays `false` for a
+      charged to `failed_tasks` without that re-prompt. *(completed)*
+- [x] In the same paragraph, state explicitly that `task_transport_error` stays `false` for a
       lead-initiated stop, and name why: `--transport-error true` is reserved for a tool call that
       itself returned a transport/API-layer error with no subagent-authored text at all, and
       misusing it routes the event into the `MAX_INFRA_FAILURES` counter instead of the
-      stall/strand re-prompt relay — two different budgets, two different remedies.
-- [ ] In `context/patterns/infra-failure-discrimination.md`, extend the "**Negative indicator**"
+      stall/strand re-prompt relay — two different budgets, two different remedies. *(completed)*
+- [x] In `context/patterns/infra-failure-discrimination.md`, extend the "**Negative indicator**"
       paragraph (the one about subagent-authored text) with a second negative indicator: a
       lead-initiated stop of a dispatch that has gone silent is NOT a transport error — set
-      `dispatch_was_transport_error = false` and let `stranded_suspected` classify it.
-- [ ] In `rules/error-handling.md`, repoint the `delegation_hang` Operational Errors entry at the
+      `dispatch_was_transport_error = false` and let `stranded_suspected` classify it. *(completed)*
+- [x] In `rules/error-handling.md`, repoint the `delegation_hang` Operational Errors entry at the
       implemented mechanism by name (`stranded_suspected`, computed by
       `scripts/dispatch-strand-probe.sh`, relayed once via `pending_stall_reprompt[]`), so the
-      taxonomy and the implementation stop diverging. Keep the entry; do not delete it.
-- [ ] In `docs/architecture/orchestrate-state-machine.md`, add one sentence to the existing
+      taxonomy and the implementation stop diverging. Keep the entry; do not delete it. *(completed)*
+- [x] In `docs/architecture/orchestrate-state-machine.md`, add one sentence to the existing
       stall/strand re-prompt discussion stating that a lead-initiated stop is one of the inputs
       that reaches `stranded_suspected` (reference the section by heading, never by line number).
-- [ ] Re-run `grep -rn 'delegation_hang' agent-system/extensions/core` and confirm the only
-      occurrences are the (now repointed) entry itself.
-- [ ] Reconcile `index-entries.json`'s `line_count` for
+      *(completed: added at end of "### The Strand Variant" first mechanism paragraph)*
+- [x] Re-run `grep -rn 'delegation_hang' agent-system/extensions/core` and confirm the only
+      occurrences are the (now repointed) entry itself. *(completed: single hit, rules/error-handling.md:11)*
+- [x] Reconcile `index-entries.json`'s `line_count` for
       `patterns/infra-failure-discrimination.md` (156 at the starting commit) in this same phase.
+      *(completed: updated 156 -> 164)*
 
 **Timing**: 1 hour
 
