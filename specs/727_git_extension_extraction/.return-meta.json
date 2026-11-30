@@ -1,27 +1,127 @@
 {
-  "status": "in_progress",
-  "agent_type": "general-implementation-agent",
-  "delegation_depth": 2,
-  "delegation_path": [
-    "orchestrator",
-    "implement",
-    "general-implementation-agent"
-  ],
+  "status": "implemented",
   "dispatch_seq": 3,
+  "proposed_file_scope": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/scripts/lint/lint-option-rendering.sh"
+  ],
   "metadata": {
     "session_id": "sess_1795995941_e34564",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ],
-    "phases_completed": 0,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 7,
     "phases_total": 7
   },
-  "proposed_file_scope": [
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/727_git_extension_extraction/summaries/01_git-extension-extraction-summary.md",
+      "summary": "All 7 plan phases completed: 11 git surfaces extracted into a new agent-system/extensions/git/ extension, every default-deny enforcement surface kept in core and unconditionally registered, the extension loaded with a clean deploy, and the unload test (the dispatch's load-bearing acceptance criterion) fully green."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Extracted the agent system's three user-only git surfaces (/slice, /please, /tag) plus their scripts, test suites, the please-grant.sh mint hook, skill-tag, and the slice-greenness-check.md contract into a new agent-system/extensions/git/ extension, while keeping every default-deny push/destructive-git enforcement surface unconditionally registered in core. Fixed two genuine deploy-verify regressions the move caused (a hardcoded lint default path; an eager-load context-budget overage closed by a reviewed baseline bump) along the way. Verified clean with the extension both loaded and unloaded, including a live exercise of the lifecycle commit path with the extension absent."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/README.md",
     "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
-    "agent-system/extensions/core/scripts/lint/lint-option-rendering.sh"
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/merge-sources/claudemd.md",
+    "agent-system/extensions/core/merge-sources/settings-hooks.json",
+    "agent-system/extensions/core/root-files/settings.json",
+    "agent-system/extensions/core/rules/git-workflow.md",
+    "agent-system/extensions/core/rules/pr-prohibition.md",
+    "agent-system/extensions/core/scripts/lint/lint-option-rendering.sh",
+    "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+    "agent-system/extensions/git/EXTENSION.md",
+    "agent-system/extensions/git/README.md",
+    "agent-system/extensions/git/commands/please.md",
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/commands/tag.md",
+    "agent-system/extensions/git/context/contracts/slice-greenness-check.md",
+    "agent-system/extensions/git/hooks/please-grant.sh",
+    "agent-system/extensions/git/index-entries.json",
+    "agent-system/extensions/git/manifest.json",
+    "agent-system/extensions/git/scripts/slice-greenness.sh",
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-greenness.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+    "agent-system/extensions/git/settings-hooks.json",
+    "agent-system/extensions/git/skills/skill-tag/SKILL.md",
+    "specs/727_git_extension_extraction/plans/01_git-extension-extraction.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "This harness's Bash tool auto-backgrounds any plain foreground call once it runs past roughly 180s of wall time, regardless of the Bash tool's own `timeout` parameter value (tested up to 560000ms) -- the agent cannot keep a single foreground call blocking longer than that via the parameter alone. The reliable pattern for a genuinely long local command: launch it with `nohup cmd > logfile 2>&1 & echo $!; disown`, capture the printed PID, then poll liveness with `kill -0 \"$pid\"` across several short (well under 180s) Bash tool calls, reading the redirected logfile each time, until the writer process exits.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/727_git_extension_extraction/summaries/01_git-extension-extraction-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["bash-tool", "auto-background", "nohup", "kill-0", "bounded-wait", "long-running-command"]
+    },
+    {
+      "content": "When auditing residual source-store references to a file that just moved between extensions, a grep scoped to `$SCRIPT_DIR`-/`$EXT_ROOT`-rooted resolution patterns can miss a hardcoded enumerated default-file list in a lint/check script that resolves its own project root under a DIFFERENT variable name (e.g. `CORE_EXT` instead of `EXT_ROOT`). The gap only surfaces when the lint actually runs (e.g. at the next deploy-verify pass) and errors on the now-missing file. Worth an additional literal-filename grep (not just a variable-naming-pattern grep) across the whole corpus after any file move, specifically targeting scripts with their own default-scan-corpus concept.",
+      "category": "PATTERN",
+      "source_artifact": "specs/727_git_extension_extraction/summaries/01_git-extension-extraction-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["residual-reference", "file-move-audit", "hardcoded-default-path", "lint-script", "deploy-verify"]
+    },
+    {
+      "content": "This repo's eager-load context budget gate (orchestrator-context-budget.json's eager_load.baseline_bytes, checked by verify-deploy.sh Gate 20) has an established, precedented handling convention for an overage: first determine whether it is unattributable drift (round baseline_bytes up to the next 100 B with a dated note) or genuinely new, deliberate, necessary content (trim every redistributable/duplicative byte first, THEN round the remaining measured total up to the next 100 B with a dated note explaining both the trim and the bump). Never silently absorbed, never left as a standing FAIL. A brand-new extension's own CLAUDE.md section landing while the gate had very little headroom (e.g. 90 B) is an expected trigger for this convention, not a sign something is wrong with the extension design.",
+      "category": "CONFIG",
+      "source_artifact": "specs/727_git_extension_extraction/summaries/01_git-extension-extraction-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["context-budget", "eager-load", "baseline-bump", "gate20", "verify-deploy", "orchestrator-context-budget"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Claude Code's Bash tool harness",
+      "value": "Auto-backgrounds any plain foreground Bash call once it runs past roughly 180 seconds of wall time, regardless of the Bash tool's own `timeout` parameter value (confirmed up to 560000ms) -- there is no way to keep a single foreground call blocking longer than ~180s via that parameter alone.",
+      "predicate": "measured behavior is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "the nvim-config repo's eager-load context budget before task 727",
+      "value": "Had only about 90 bytes of headroom (measured 71,910 B against a 72,000 B baseline) before this task started, meaning any new extension's CLAUDE.md merged section was almost certain to push the gate into failure regardless of how carefully it was authored.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "a self-hosting repository that owns an extension's own source store",
+      "value": "Can never literally exercise an 'extension absent' SKIP code branch for an in-repo test suite, because unloading the extension only removes the DEPLOYED copy under .claude/, never the source-store tree under agent-system/extensions/<name>/ -- that tree is part of the same repo checkout regardless of load state. The SKIP branch exists for a genuinely different consumer repository that never cloned that extension's source at all.",
+      "predicate": "structural constraint is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "lint-option-rendering.sh's residual-reference risk",
+      "value": "A hardcoded enumerated DEFAULT_FILES-style default-scan corpus in a lint/check script is a blind spot for a `$SCRIPT_DIR`-/`$EXT_ROOT`-pattern grep auditing for residual references after a file move, because the script can resolve its own project root under an unrelated variable name (here, `CORE_EXT`). It surfaced only when the lint itself errored at the next deploy-verify pass.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-option-rendering.sh"
+    },
+    {
+      "subject": "git mv preserving byte-identical content across an extraction move",
+      "value": "When a file is relocated via `git mv` with no content edit, its indexed `line_count` in index-entries.json needs no change -- generate-context-line-counts.sh --write confirmed 0 changes for the moved slice-greenness-check.md contract doc despite its entry being hand-authored at the new location before the write-mode reconciliation ran.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8
+    },
+    {
+      "subject": "this repo's eager-load budget overage remedy convention",
+      "value": "Decision: close a genuine (non-drift) eager-load budget overage by trimming every redistributable/duplicative byte first, then rounding the REMAINING measured total up to the next 100 B as a deliberate, reviewed baseline_bytes bump with a dated note citing the causing change -- never by leaving the gate failing, and never by cutting required content past the plan's own minimum just to dodge the bump.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    }
   ]
 }
