@@ -13,13 +13,13 @@
 | [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | planned | 5/5 | prepared |
 | [M11: The agent system's git surfaces leave core for a git extension](#milestone-m11) | planned | 3/3 | prepared |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 2/8 | none |
-| [M15: A cycle that cannot start, or is paid for and returns nothing](#milestone-m15) | planned | 2/7 | none |
+| [M15: A cycle that cannot start, or is paid for and returns nothing](#milestone-m15) | planned | 5/7 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | planned | 0/10 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
-| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 7/15 | none |
+| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 8/15 | none |
 | [M16: A gate or validator that refuses conforming work](#milestone-m16) | planned | 0/6 | none |
-| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 12/25 | none |
-| [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 2/7 | none |
+| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 13/25 | none |
+| [M6: The dispatch handoff contract: what one dispatch hands the next](#milestone-m6) | planned | 4/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 7/22 | none |
 | [M14: Repo-specific Lean standards tooling moves into the shared extensions](#milestone-m14) | planned | 1/4 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 5/8 | none |
@@ -36,14 +36,16 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-11-30T08:40:52Z -- session sess_1796007250_af0432
+Recorded 2026-11-30T20:20:29Z -- session sess_1796045385_4bb99d
 
 ```
-665 completed       Record the last dispatching orchestration batch in a displaced Previous work ...
-689 completed       oversized_plan_phase_count_advisory
-739 completed       Stop a stale authored roadmap batch from pre-empting the next-batch selection...
-741 completed       Classify a lead-stopped hung dispatch, stop a failed task from blocking its s...
-746 completed       Make the orchestration conclusion report readable in one second: landed, erro...
+510 completed       Fix a missing lib dependency in the predispatch-review test fixture
+570 completed       Stop the stall signal firing on commits it cannot attribute to the dispatch u...
+577 completed       Make a blocker-triggered aux plan-revision consumable by triage, and stop the...
+609 completed       Stop a pending user question from charging its own task into failed_tasks and...
+740 completed       Give file_scope widening a path with no status transition, and refuse an impl...
+742 completed       Act on a dispatched agent's idle notice that carries a stale dispatch_seq, an...
+743 completed       Fix four small defects a consumer-repo batch surfaced: octal sequence parse, ...
 ```
 
 ### Dispatch order
@@ -55,8 +57,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 338, 342, 383, 390, 399, 410, 431, 437, 453, 457, 462, 475, 480, 498, 502, 506, 508, 509, 510, 511, 513, 516, 521, 522, 525, 529, 530, 539, 542, 545, 550, 556, 559, 563, 566, 570, 575, 577, 579, 586, 593, 631, 640, 663, 664, 671, 679, 686, 706, 717, 718, 730, 740, 742, 745
-2. 384, 439, 472, 474, 481, 523, 533, 540, 544, 546, 552, 583, 588, 594, 605, 609, 674, 719, 728, 731, 743
+1. 338, 342, 383, 390, 399, 410, 431, 437, 453, 457, 462, 475, 480, 498, 502, 506, 508, 509, 511, 513, 516, 521, 522, 525, 529, 530, 539, 542, 545, 550, 556, 559, 563, 566, 575, 579, 586, 593, 631, 640, 663, 664, 671, 679, 686, 706, 717, 718, 730, 745
+2. 384, 439, 472, 474, 481, 523, 533, 540, 544, 546, 552, 583, 588, 594, 605, 674, 719, 728, 731
 3. 454, 473, 501, 518, 561, 576, 595, 720, 729
 4. 524, 571, 596, 641, 688, 721, 735
 5. 536, 642, 722
@@ -163,7 +165,7 @@ Remove the surfaces the operator has ruled out and the residue the system leaves
 
 Close the measured ways an /orchestrate cycle spends budget and records no work: a task that cannot be created at all, a completion refused as stale, an under-decomposed plan admitted, and a dispatch hung or stranded with its siblings blocked behind it.
 
-- **Progress**: planned -- 0/4 batches, 2/7 tasks done -- 475 and 741 are the ready heads; 742 and 743 sit behind 741, and 740 lands the widening path alongside it.
+- **Progress**: planned -- 2/4 batches, 5/7 tasks done -- 475 and 741 are the ready heads; 742 and 743 sit behind 741, and 740 lands the widening path alongside it.
 - **Review**: none
 - **Gate**: A verdict of any size writes through the single state writer; a dispatch's own redeploy no longer invalidates its completion; an under-decomposed plan is flagged before dispatch; a hung or lead-stopped dispatch is classified and stops blocking its siblings through file scope; file_scope widens with no status transition; and the watchdog reports at its outer bound instead of exiting silently.
 
@@ -183,22 +185,9 @@ No command until 501 lands -- blocked by an out-of-batch predecessor not in this
 689 done            oversized_plan_phase_count_advisory
 ```
 
-**Batch 3** -- A live batch's own stalls: the in-flight overlap, and widening scope with no transition (1/2 done)
+**Batch 3** (done) -- A live batch's own stalls: the in-flight overlap, and widening scope with no transition
 
-```
-/orchestrate 740
-740 ready           Give file_scope widening a path with no status transition, and refuse an impl...
-741 done            Classify a lead-stopped hung dispatch, stop a failed task from blocking its s...
-```
-
-**Batch 4** -- What 741's classification makes actionable: the watchdog's silent exit, four small defects
-
-No command until 740 lands -- blocked by an out-of-batch predecessor not in this batch.
-
-```
-743 blocked:740     Fix four small defects a consumer-repo batch surfaced: octal sequence parse, ...
-742 ready           Act on a dispatched agent's idle notice that carries a stale dispatch_seq, an...
-```
+**Batch 4** (done) -- What 741's classification makes actionable: the watchdog's silent exit, four small defects
 
 <a id="milestone-m17"></a>
 ## M17: The bounded wait: no stranded dispatch, no self-refusing contract
@@ -271,7 +260,7 @@ No command until 720 lands -- blocked by an out-of-batch predecessor not in this
 
 Make a green battery informative: clear the standing verify-deploy reds, retire or demote the suites the cost probe indicts, repair the gates that silently never run, and make narrowing resolve against declared rows.
 
-- **Progress**: planned -- 1/4 batches, 7/15 tasks done -- Four claimants, lifted out of Current work: the verify-deploy reds, the battery's cost and roster, the gates that never fire, then the rows.
+- **Progress**: planned -- 1/4 batches, 8/15 tasks done -- Four claimants, lifted out of Current work: the verify-deploy reds, the battery's cost and roster, the gates that never fire, then the rows.
 - **Review**: none
 - **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a specs/-only tree resolves to a stated, materially smaller suite set with declared-row coverage reported as a number.
 
@@ -296,15 +285,15 @@ Make a green battery informative: clear the standing verify-deploy reds, retire 
 605 blocked:586     Flag an advisory known-failures roster row whose named suite now passes
 ```
 
-**Batch 3** -- Enforcement that silently does not run: a half-matching glob, two dead fixtures, grep counts
+**Batch 3** -- Enforcement that silently does not run: a half-matching glob, two dead fixtures, grep counts (1/5 done)
 
 ```
-/orchestrate 521, 525, 510, 511, 523
+/orchestrate 521, 525, 511, 523
 523 blocked:511     Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring m...
-510 ready           Fix a missing lib dependency in the predispatch-review test fixture
 511 ready           Require git grep, not plain grep, for scope-hypothesis counts
 521 ready           Fix the agent glob to match the -implement-agent.md variant
 525 ready           Repair the always-failing extensions-directory fallback in the task-type dete...
+510 done            Fix a missing lib dependency in the predispatch-review test fixture
 ```
 
 **Batch 4** (done) -- Populate the narrowing declarations the built selection mechanism has nothing to resolve against
@@ -341,7 +330,7 @@ Stop the checks that fail work which already conforms: two false validator failu
 
 Settle which paths a phase commit may drop and from which root, and land the phase-commit boundary detector, so the generated-path declaration that the slice size bar counts through has no open predecessor left.
 
-- **Progress**: active -- 3/8 batches, 12/25 tasks done -- 717 is ready now; the generated-path declaration still waits on it plus 553 and 513.
+- **Progress**: active -- 3/8 batches, 13/25 tasks done -- 717 is ready now; the generated-path declaration still waits on it plus 553 and 513.
 - **Review**: none
 - **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; the phase-commit boundary detector takes an expected-ref parameter; the git-management surfaces carry one consolidated contract with a ruling on the records that claim them; and the generated-path declaration behind the slice size bar has no open dependency left.
 
@@ -351,18 +340,18 @@ Settle which paths a phase commit may drop and from which root, and land the pha
 
 **Batch 3** (done) -- Settle which paths a phase commit may drop, and how one drop event is recorded
 
-**Batch 4** -- Make every containment and commit site agree on which paths a commit may drop (1/8 done)
+**Batch 4** -- Make every containment and commit site agree on which paths a commit may drop (2/8 done)
 
 ```
-/orchestrate 556, 570, 472, 501, 508, 524, 536
-472 blocked:556,570 Stop validate-handoff.sh aborting on a string-shaped blockers array, and stop...
-501 blocked:472,570 Give the cycle-postflight containment site predicate parity and a guarded rec...   <- the ignored-specs postflight narrowing it must not co-admit with has closed, so that bar can no longer bind
+/orchestrate 556, 472, 501, 508, 524, 536
+472 blocked:556     Stop validate-handoff.sh aborting on a string-shaped blockers array, and stop...
+501 blocked:472     Give the cycle-postflight containment site predicate parity and a guarded rec...   <- the ignored-specs postflight narrowing it must not co-admit with has closed, so that bar can no longer bind
 524 blocked:501     Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and...
 536 blocked:524     Source-store-aware commit path and plan-time registration-description review
 508 ready           Rule on where shared extension metadata belongs in the containment allowlist,...
 556 ready           Fix validate-handoff.sh crash-as-false-negative and settle the canonical bloc...
-570 ready           Stop the stall signal firing on commits it cannot attribute to the dispatch u...
 519 done            Infra exempt transport error dispatch deaths
+570 done            Stop the stall signal firing on commits it cannot attribute to the dispatch u...
 ```
 
 **Batch 5** -- Finish the containment block last: the refusal diagnostic and the coupled-pair remedy
@@ -404,26 +393,13 @@ No command until 513, 553, 717 land -- blocked by out-of-batch predecessors not 
 
 Make the handoff one dispatch writes mean the same thing at every authoring site and every consumer: a declared blockers shape, a terminal-status vocabulary, a stale handoff recorded as a defect, and an aux revision that can clear the blocker it answers.
 
-- **Progress**: planned -- 0/4 batches, 2/7 tasks done -- 551 and 577 are ready now; the admission contract and the transient/permanent split wait on the handoff-validator repair.
+- **Progress**: planned -- 2/4 batches, 4/7 tasks done -- 551 and 577 are ready now; the admission contract and the transient/permanent split wait on the handoff-validator repair.
 - **Review**: none
 - **Gate**: Every handoff-authoring site states the blockers shape it writes; a blocker-triggered aux revision clears its blocker through triage; a stale or schema-violating handoff leaves a ledger entry; a pending user question is not charged as a failure; a superseded in-flight dispatch is refused at consumption time; and a transient stop is told from a permanent blocker.
 
-**Batch 1** -- The two ready handoff defects: the recurring stale handoff, then the aux revision triage drops (1/2 done)
+**Batch 1** (done) -- The two ready handoff defects: the recurring stale handoff, then the aux revision triage drops
 
-```
-/orchestrate 577
-577 ready           Make a blocker-triggered aux plan-revision consumable by triage, and stop the...
-551 done            Close the recurring stale-handoff defect and find out why the return-meta sch...
-```
-
-**Batch 2** -- A non-failure outcome must not read as a failure: the status vocabulary and the charged question (1/2 done)
-
-No command until 577 lands -- blocked by an out-of-batch predecessor not in this batch.
-
-```
-609 blocked:577     Stop a pending user question from charging its own task into failed_tasks and...
-646 done            Decide and implement how .return-meta.json's status vocabulary admits non-pha...
-```
+**Batch 2** (done) -- A non-failure outcome must not read as a failure: the status vocabulary and the charged question
 
 **Batch 3** -- Then the blockers admission contract at every authoring site, and the superseded-dispatch refusal
 
@@ -436,10 +412,10 @@ No command until 472 lands -- blocked by an out-of-batch predecessor not in this
 
 **Batch 4** -- Tell a self-clearing stop from a permanent blocker, so a transient one stops gating forever
 
-No command until 518, 556, 577 land -- blocked by out-of-batch predecessors not in this batch.
+No command until 518, 556 land -- blocked by out-of-batch predecessors not in this batch.
 
 ```
-735 blocked:518,556,577  Distinguish a transient blocker from a permanent one instead of length-c...   <- a transient concurrency stop is length-counted as a permanent blocker, so a self-clearing condition gates the task forever
+735 blocked:518,556 Distinguish a transient blocker from a permanent one instead of length-counti...   <- a transient concurrency stop is length-counted as a permanent blocker, so a self-clearing condition gates the task forever
 ```
 
 <a id="milestone-m7"></a>
