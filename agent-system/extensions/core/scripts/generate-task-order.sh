@@ -10,6 +10,16 @@
 #       Replace the ## Task Order section in TODO_FILE using data from STATE_FILE.
 #       Preserves the existing Goal line unless --goal is specified.
 #
+#   generate-task-order.sh --dispatch-queue
+#       Read-only. Print one machine-readable line per wave -- "wave<TAB>task_ids_csv",
+#       ascending by wave number, task_ids_csv ascending within a wave -- computed by the SAME
+#       compute_waves() Kahn-wave pass --print/--update-todo already use, over the SAME open
+#       non-terminal graph build_graph() already builds. A store with no open tasks prints
+#       nothing and exits 0. A cyclic graph's unassigned tasks (compute_waves()'s own existing
+#       wave-99 placeholder, with its own stderr warning) are emitted as their own trailing
+#       "99<TAB>..." line rather than silently dropped. Purely additive: changes no existing
+#       --print/--update-todo output path.
+#
 # The generated section contains:
 #   1. A timestamp line
 #   2. A Goal line (preserved from existing or provided via --goal)
@@ -112,16 +122,20 @@ while [[ $# -gt 0 ]]; do
       GOAL_OVERRIDE="${1:-}"
       [[ $# -gt 0 ]] && shift
       ;;
+    --dispatch-queue)
+      MODE="dispatch-queue"
+      shift
+      ;;
     *)
       echo "Unknown argument: $1" >&2
-      echo "Usage: generate-task-order.sh --print | --update-todo TODO STATE [--goal TEXT]" >&2
+      echo "Usage: generate-task-order.sh --print | --update-todo TODO STATE [--goal TEXT] | --dispatch-queue" >&2
       exit 1
       ;;
   esac
 done
 
 if [[ -z "$MODE" ]]; then
-  echo "Usage: generate-task-order.sh --print | --update-todo TODO STATE [--goal TEXT]" >&2
+  echo "Usage: generate-task-order.sh --print | --update-todo TODO STATE [--goal TEXT] | --dispatch-queue" >&2
   exit 1
 fi
 
@@ -453,6 +467,31 @@ compute_waves() {
       echo "WARNING: Task $tn not assigned to a wave (possible circular dependency)" >&2
       wave_assignment["$tn"]=99  # assign to a placeholder wave
     fi
+  done
+}
+
+# generate_dispatch_queue(): Phase 3 (authored-batch width work) -- emits the existing
+# compute_waves() Kahn-wave computation, reused exactly as it stands (never reimplemented or
+# copied), as one machine-readable line per wave: "wave<TAB>task_ids_csv", ascending by wave
+# number, task_ids_csv ascending within a wave. wave_assignment's cycle placeholder (wave 99,
+# with compute_waves()'s own pre-existing stderr warning already emitted by the time this runs)
+# is emitted as its own trailing line like any other wave, so a malformed graph stays VISIBLE to
+# a consumer rather than silently dropped.
+generate_dispatch_queue() {
+  local -A wave_members=()
+  local tn w w2 sorted_csv
+  local -a ids=()
+
+  for tn in "${all_task_nums[@]}"; do
+    w="${wave_assignment[$tn]}"
+    wave_members[$w]="${wave_members[$w]:-}${wave_members[$w]:+,}${tn}"
+  done
+
+  for w2 in $(printf '%s\n' "${!wave_members[@]}" | sort -n); do
+    ids=()
+    IFS=',' read -ra ids <<< "${wave_members[$w2]}"
+    sorted_csv="$(printf '%s\n' "${ids[@]}" | sort -n | paste -sd, -)"
+    printf '%s\t%s\n' "$w2" "$sorted_csv"
   done
 }
 
@@ -1055,6 +1094,11 @@ load_topics
 
 # Compute waves
 compute_waves
+
+if [[ "$MODE" == "dispatch-queue" ]]; then
+  generate_dispatch_queue
+  exit 0
+fi
 
 # Compute connected components (used for implicit grouping within topic sections)
 compute_connected_components

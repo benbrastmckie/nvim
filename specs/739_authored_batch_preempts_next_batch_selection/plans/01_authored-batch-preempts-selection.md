@@ -307,25 +307,25 @@ attributing it, and stop and report a foreign modification rather than working a
 
 ---
 
-### Phase 3: Give `generate-task-order.sh` a machine-readable dispatch-queue mode [NOT STARTED]
+### Phase 3: Give `generate-task-order.sh` a machine-readable dispatch-queue mode [COMPLETED]
 
 **Goal**: Expose the Kahn wave computation the script already performs as a consumable ordered
 queue over the whole open graph, so the renderer can reuse it rather than fork it.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/generate-task-order.sh` immediately before
+- [x] Re-read `agent-system/extensions/core/scripts/generate-task-order.sh` immediately before
       editing, in particular `compute_waves()` and the `--print`/`--update-todo` argument handling.
-- [ ] Add a new read-only mode — `--dispatch-queue` — that runs the existing graph build and
+- [x] Add a new read-only mode — `--dispatch-queue` — that runs the existing graph build and
       `compute_waves()` and emits one machine-readable line per wave
       (`wave<TAB>task_ids_csv`), ascending by wave, over the open non-terminal graph. Reuse
       `compute_waves()` exactly as it stands; do not reimplement or copy the algorithm.
-- [ ] Decide and document the cycle-placeholder disposition: `compute_waves()` assigns wave 99 to
+- [x] Decide and document the cycle-placeholder disposition: `compute_waves()` assigns wave 99 to
       an unassigned task and warns on stderr. The new mode keeps that behavior (stderr warning
       preserved, wave 99 emitted as its own trailing line) so a malformed graph is visible to the
       consumer rather than silently dropped.
-- [ ] Update the script's own usage header to document the new mode alongside `--print` and
+- [x] Update the script's own usage header to document the new mode alongside `--print` and
       `--update-todo`.
-- [ ] Add cases to `agent-system/extensions/core/scripts/tests/test-generate-task-order.sh`: a
+- [x] Add cases to `agent-system/extensions/core/scripts/tests/test-generate-task-order.sh`: a
       linear chain (one task per wave), a fan-out (several tasks in wave 1), a store with no open
       tasks (empty output, exit 0), and a cyclic fixture (wave-99 line plus the stderr warning).
 

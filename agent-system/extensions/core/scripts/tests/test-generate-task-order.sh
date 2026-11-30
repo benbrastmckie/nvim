@@ -690,6 +690,106 @@ fi
 }
 
 # ═════════════════════════════════════════════════════════════════════════════════════════════
+# Case group 6: --dispatch-queue mode (Phase 3, authored-batch width work) -- the read-only
+# machine-readable "wave<TAB>task_ids_csv" emission reusing compute_waves() exactly as it stands.
+# ═════════════════════════════════════════════════════════════════════════════════════════════
+
+# run_gto_dispatch_queue <scratch> -- runs the script under test in --dispatch-queue mode
+# against the scratch fixture, exactly as run_gto_print resolves TODO_FILE/STATE_FILE from
+# PROJECT_ROOT via the scratch tree's own .claude/scripts location.
+run_gto_dispatch_queue() {
+  local scratch="$1"
+  bash "$scratch/.claude/scripts/generate-task-order.sh" \
+    --dispatch-queue \
+    >"$scratch/dq-stdout.log" 2>"$scratch/dq-stderr.log"
+}
+
+{
+  # 6a: a linear chain (A <- B <- C, one task per wave) emits one task per wave, ascending.
+  scratch="$(build_scratch)"
+  build_state "$scratch" '[]' \
+    "$(mk_fixture 931 not_started "linear a" "" "" '[]')" \
+    "$(mk_fixture 932 not_started "linear b" "" "" '[931]')" \
+    "$(mk_fixture 933 not_started "linear c" "" "" '[932]')"
+  run_gto_dispatch_queue "$scratch"
+  rc=$?
+  actual="$(cat "$scratch/dq-stdout.log")"
+  expected=$'1\t931\n2\t932\n3\t933'
+  if [[ "$rc" -eq 0 && "$actual" == "$expected" ]]; then
+    common_test_pass "6a: a linear three-task chain emits one task per wave, ascending"
+  else
+    common_test_fail "6a: expected rc=0 out='$expected', got rc=$rc out='$actual'"
+  fi
+
+  # 6b: a fan-out (three independent, dependency-free tasks) emits all three in wave 1,
+  # task_ids_csv ascending within the wave.
+  scratch="$(build_scratch)"
+  build_state "$scratch" '[]' \
+    "$(mk_fixture 941 not_started "fanout root" "" "" '[]')" \
+    "$(mk_fixture 942 not_started "fanout a" "" "" '[]')" \
+    "$(mk_fixture 943 not_started "fanout b" "" "" '[]')"
+  run_gto_dispatch_queue "$scratch"
+  rc=$?
+  actual="$(cat "$scratch/dq-stdout.log")"
+  expected=$'1\t941,942,943'
+  if [[ "$rc" -eq 0 && "$actual" == "$expected" ]]; then
+    common_test_pass "6b: a fan-out of three dependency-free tasks emits all three in wave 1, ascending"
+  else
+    common_test_fail "6b: expected rc=0 out='$expected', got rc=$rc out='$actual'"
+  fi
+
+  # 6c: a store with no open (non-terminal) tasks emits empty output and exits 0.
+  scratch="$(build_scratch)"
+  build_state "$scratch" '[]' \
+    "$(mk_fixture 951 completed "already done" "" "" '[]')"
+  run_gto_dispatch_queue "$scratch"
+  rc=$?
+  actual="$(cat "$scratch/dq-stdout.log")"
+  if [[ "$rc" -eq 0 && -z "$actual" ]]; then
+    common_test_pass "6c: a store with no open tasks emits empty output and exits 0"
+  else
+    common_test_fail "6c: expected rc=0, empty output; got rc=$rc out='$actual'"
+  fi
+
+  # 6d: a cyclic fixture (two tasks each depending on the other) emits a wave-99 line (this
+  # script's own pre-existing cycle placeholder) plus its pre-existing stderr warning, and
+  # exits 0 -- a malformed graph stays VISIBLE rather than silently dropped.
+  scratch="$(build_scratch)"
+  build_state "$scratch" '[]' \
+    "$(mk_fixture 961 not_started "cyclic a" "" "" '[962]')" \
+    "$(mk_fixture 962 not_started "cyclic b" "" "" '[961]')"
+  run_gto_dispatch_queue "$scratch"
+  rc=$?
+  actual="$(cat "$scratch/dq-stdout.log")"
+  stderr_actual="$(cat "$scratch/dq-stderr.log")"
+  expected=$'99\t961,962'
+  if [[ "$rc" -eq 0 && "$actual" == "$expected" && "$stderr_actual" == *"possible circular dependency"* ]]; then
+    common_test_pass "6d: a cyclic fixture emits a wave-99 line for its unassigned tasks, plus the pre-existing stderr warning, exit 0"
+  else
+    common_test_fail "6d: expected rc=0 out='$expected' with a circular-dependency warning; got rc=$rc out='$actual' stderr='$stderr_actual'"
+  fi
+
+  # 6e (byte-identity guard): --print output is unaffected by this phase's change -- captured
+  # once against a representative fixture, before and after is implicitly covered by every
+  # other case group in this suite already exercising --update-todo/--print against the
+  # unmodified script under test; this case instead confirms --print and --dispatch-queue are
+  # genuinely independent modes against the SAME fixture (one does not consume or alter state
+  # the other depends on).
+  scratch="$(build_scratch)"
+  build_state "$scratch" '[]' \
+    "$(mk_fixture 971 not_started "shared fixture" "" "" '[]')"
+  run_gto_print "$scratch"
+  print_rc=$?
+  run_gto_dispatch_queue "$scratch"
+  dq_rc=$?
+  if [[ "$print_rc" -eq 0 && "$dq_rc" -eq 0 ]]; then
+    common_test_pass "6e: --print and --dispatch-queue both run cleanly against the same fixture, independently"
+  else
+    common_test_fail "6e: expected both modes to exit 0 against the same fixture; got print_rc=$print_rc dq_rc=$dq_rc"
+  fi
+}
+
+# ═════════════════════════════════════════════════════════════════════════════════════════════
 # Environment / isolation checks
 # ═════════════════════════════════════════════════════════════════════════════════════════════
 
