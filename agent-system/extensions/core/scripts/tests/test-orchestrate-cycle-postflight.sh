@@ -4919,6 +4919,53 @@ else
 fi
 # task-ref-ok:end
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture P3 (the gitignored-specs/ blind-spot regression pin): the OLD path-scoped probe
+# (`git log ... -- "$TASK_DIR"`) was structurally zero in a repository whose specs/ tree is
+# wholly gitignored -- no commit ever touches TASK_DIR there, by construction. The message-keyed
+# commit_attribution_count has no such blind spot: a conventional subject touching a TRACKED
+# path OUTSIDE specs/ still carries this task's own marker and is still counted. Reuses
+# make_specs_ignored()'s own .gitignore-first-then-commit technique (defined above), rather than
+# inventing a second gitignore setup.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture P3: a conventional subject touching a tracked path outside a gitignored specs/ tree still corroborates stall_suspected (the old path-scoped probe's blind spot)"
+setup_sandbox
+make_specs_ignored
+mkdir -p "$WORKDIR/specs/1004_stall_probe/plans"
+write_state <<'EOF'
+{"active_projects":[{"project_number":1004,"title":"gitignored-specs blind-spot probe","status":"implementing","task_type":"meta","next_artifact_number":1}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_0000000000_p3.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {}, "dispatch_seq": {"1004": 1}, "dispatch_start_ts": {}}
+EOF
+p3_ts="$(now_ts)"
+sleep 1
+# task-ref-ok:begin category 6-adjacent: the commit subject below is synthetic fixture data, the
+# real "task {N} phase {P}: ..." convention, touching a TRACKED path OUTSIDE the gitignored
+# specs/ tree -- never a citation of this repo's own ephemeral task tracker. 1004 is the
+# fixture's arbitrary candidate number.
+echo "tracked outside specs" > "$WORKDIR/tracked_marker_1004.txt"
+( cd "$WORKDIR" && git add -- tracked_marker_1004.txt >/dev/null 2>&1 \
+    && git commit -q -m "task 1004 phase 1: touched a tracked path outside specs" >/dev/null 2>&1 )
+# task-ref-ok:end
+run_sut "specs/1004_stall_probe" 1004 --session sess_0000000000_p3 --phase implement \
+  --task-type meta --agent general-implementation-agent --cycle-count 1 \
+  --transport-error false --force-invoked false --dispatch-start-ts "$p3_ts" --dry-run
+p3="$(jqf '.stall_suspected')"
+if [ "$p3" = "true" ]; then
+  common_test_pass "stall_suspected (P3): a gitignored-specs/ repo's conventional-subject commit touching a tracked path outside specs/ still corroborates (the old path-scoped probe's blind spot is closed)"
+else
+  common_test_fail "stall_suspected (P3): expected true under a gitignored specs/ tree, got '$p3'"
+fi
+# Direct check that specs/ really is gitignored in this fixture -- otherwise this proves nothing
+# about the blind spot the old `-- "$TASK_DIR"` pathspec had.
+if ( cd "$WORKDIR" && git check-ignore -q -- specs ); then
+  common_test_pass "stall_suspected (P3): specs/ is confirmed gitignored in this fixture (the precondition the blind-spot pin depends on)"
+else
+  common_test_fail "stall_suspected (P3): specs/ is NOT gitignored in this fixture -- the blind-spot precondition does not hold, so the P3 assertion above proves nothing about the blind spot"
+fi
+
 # task-ref-ok:begin category 6-adjacent: the "990"/"991"/"992" fixture numbers below, and the
 # literal "task 990"/"task 991"/"task 992" substrings asserted against stderr, are synthetic
 # fixture data (candidate numbers) exercising orchestrate-cycle-postflight.sh's own

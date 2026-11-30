@@ -240,6 +240,49 @@ Containment sites" paragraph above for how the two mechanisms now relate (site 3
 2's reach going forward; site 2 is kept as a redundant, non-load-bearing belt-and-suspenders
 check, not removed).
 
+### Commit-Message Marker Convention and Attribution
+
+A dispatched agent's commit SUBJECT carries this task's own marker in one of two sanctioned
+shapes: `task {N}: {action}` (a lifecycle milestone -- create, complete research, create
+implementation plan, complete implementation) or `task {N} phase {P}[.{O}]: {name}` (a phase
+close or a mandatory per-objective green-substep commit, as the "Phase Commit (mid-dispatch)"
+section above already names). Both shapes are anchored on the literal word "task" followed by
+the task number at a word boundary, which is what makes a commit's PROVENANCE -- does this
+commit plausibly belong to the dispatch currently under judgement, as opposed to an earlier
+dispatch of the same task, or this system's own per-cycle bookkeeping -- answerable from the
+message alone, independent of which paths the commit happened to touch.
+
+`scripts/lib/commit-attribution-lib.sh` is the single implementation of that attribution
+question, consumed by both of `orchestrate-cycle-postflight.sh`'s stall probes (the record-time
+`rd_stall_*` block and the canonical `stall_suspected` block). A future consumer needing the same
+question answered -- for example, a branch-aware per-task commit attribution -- sources that
+library rather than re-implementing the message-key `git log --grep` call inline. Its contract,
+in full:
+
+- **Positive key**: the commit subject matches `^task {N}([ :])` (an extended-regex `git log
+  --grep`, with no `-- <pathspec>` at all). Dropping the pathspec is deliberate: a repository
+  whose `specs/` tree is wholly or partly gitignored never has a commit that touches
+  `$TASK_DIR`, so a path-scoped probe is structurally zero there regardless of what actually
+  happened. A message-keyed probe has no such blind spot -- it counts a commit touching any
+  TRACKED path outside `specs/`, as long as the subject carries the marker.
+- **Deny-list, applied over that positive key** -- exactly two members, each provably belonging
+  to a DIFFERENT dispatch of the same task, never the dispatch under judgement: (a) this
+  system's own per-cycle bookkeeping subjects (`orchestration paused`, `orchestration dispatch`,
+  `request research`) -- never a dispatched agent's own work; (b) a phase-closing subject for a
+  phase OTHER than the one under judgement (`complete research` when the current phase is not
+  `research`, `create implementation plan` or `revise plan` when it is not `plan`, `complete
+  implementation` when it is not `implement`) -- an earlier dispatch's own commit landing inside
+  a later dispatch's window.
+- **Fail-open direction, stated once so it is never re-derived at a call site**: an unrecognized
+  subject COUNTS. The deny-list must never grow into an allow-list, because under-counting would
+  make a genuine abandoned wrap-up silently stop being detected, which is a harder failure than
+  over-counting an unrecognized shape.
+- **Residual, accepted and documented rather than left unmentioned**: a same-phase re-prompt at
+  a LATER dispatch_seq, whose PRIOR seq produced an identically-shaped subject for the SAME
+  phase, is not distinguishable by message alone. Closing it needs a dispatch_seq-bearing marker
+  in the commit message or trailer, which no commit in this codebase carries today
+  (`git-commit-scoped.sh` appends only a `Session: {session_id}` trailer).
+
 ### Concurrency Qualifier: Targeted Staging Is Necessary But Not Sufficient
 
 Everything above (explicit whole-path staging, never a directory or glob pathspec) remains the

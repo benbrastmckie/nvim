@@ -1,0 +1,23 @@
+{
+  "phase": 4,
+  "phase_name": "Blind-spot fixture and the marker convention's documentation",
+  "started_at": "2026-11-30T01:05:00Z",
+  "last_updated": "2026-11-30T01:20:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read existing gitignored-specs fixture and reuse its .gitignore setup technique", "status": "done"},
+    {"id": 2, "description": "Add fixture P3 (gitignored specs, conventional subject touching tracked path outside specs)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh"]},
+    {"id": 3, "description": "Document the marker convention in context/standards/git-staging-scope.md", "status": "done", "files_touched": ["agent-system/extensions/core/context/standards/git-staging-scope.md"]}
+  ],
+  "current_objective": 3,
+  "approaches_tried": [],
+  "deviations": [
+    {
+      "task_id": "4.1",
+      "description": "Reuse the existing gitignored-specs fixture's .gitignore setup technique",
+      "type": "altered",
+      "reason": "The plan's cited line (~4643) had drifted; the actual reusable helper is make_specs_ignored() inside the case-987/987b fixture block. Called that helper directly rather than re-copying its body, which required siting fixture P3 after that helper's own definition (bash has no function hoisting) rather than earlier in the file alongside P1/P2.",
+      "annotation": "*(deviation: altered -- fixture P3 is sited after make_specs_ignored()'s own definition, not adjacent to P1/P2, since bash requires the function be defined before use)*"
+    }
+  ],
+  "handoff_count": 0
+}

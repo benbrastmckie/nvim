@@ -424,26 +424,34 @@ subjects -- but record the finding, because it changes what the P1/P2 fixtures p
 
 ---
 
-### Phase 4: Blind-spot fixture and the marker convention's documentation [NOT STARTED]
+### Phase 4: Blind-spot fixture and the marker convention's documentation [COMPLETED]
 
 **Goal**: The gitignored-`specs/` blind spot has a fixture, and the commit-message marker the
 attribution now keys on is documented once, where a future consumer will look for it.
 
 **Tasks**:
 
-- [ ] Re-read the existing gitignored-`specs/` fixture at test line ~4643 and reuse its `.gitignore`
-      setup technique rather than inventing a second one.
-- [ ] Add fixture **P3**: a no-outcome `implement` dispatch in a sandbox whose `specs/` tree is
+- [x] Re-read the existing gitignored-`specs/` fixture at test line ~4643 and reuse its `.gitignore`
+      setup technique rather than inventing a second one. *(completed: the plan's cited line had
+      drifted; the actual reusable unit is the `make_specs_ignored()` helper inside the
+      case-987/987b fixture block, called directly rather than re-copying its body)*
+- [x] Add fixture **P3**: a no-outcome `implement` dispatch in a sandbox whose `specs/` tree is
       gitignored, with an in-window commit carrying a conventional `task {N} phase {P}: ...`
       subject that touches a TRACKED path outside `specs/`. Assert `stall_suspected=true` --
-      the blind spot the old path-scoped probe structurally could not detect.
-- [ ] Document the marker convention in `context/standards/git-staging-scope.md` alongside its
+      the blind spot the old path-scoped probe structurally could not detect. *(completed: sited
+      after make_specs_ignored()'s own definition, not adjacent to P1/P2, since bash has no
+      function hoisting; added a direct precondition check confirming specs/ is actually
+      gitignored in the fixture)*
+- [x] Document the marker convention in `context/standards/git-staging-scope.md` alongside its
       existing message-convention material: the exact subject shapes attribution keys on, the
       deny-list's two members, the fail-open direction (an unrecognized subject counts), and the
       pointer to `lib/commit-attribution-lib.sh` as the single implementation a future consumer
       sources rather than reimplements. Use durable anchors only -- no task numbers, no
       record-versioning language, per `rules/no-task-references-in-deliverables.md` and
-      `rules/no-record-versioning-in-deliverables.md`.
+      `rules/no-record-versioning-in-deliverables.md`. *(completed: new "Commit-Message Marker
+      Convention and Attribution" subsection added right after "Phase Commit (mid-dispatch)",
+      which already quoted the phase-commit subject shape; check-task-references.sh reports 0
+      occurrences)*
 
 **Timing**: 1 hour
 
