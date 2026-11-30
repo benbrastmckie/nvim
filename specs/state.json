@@ -16259,5 +16259,36 @@
       },
       "batches": []
     }
-  ]
+  ],
+  "roadmap_previous_batch": {
+    "session_id": "sess_1796007250_af0432",
+    "recorded_at": "2026-11-30T08:40:52Z",
+    "tasks": [
+      {
+        "number": 665,
+        "title": "Record the last dispatching orchestration batch in a displaced Previous work section of the generated roadmap",
+        "outcome": "completed"
+      },
+      {
+        "number": 689,
+        "title": "oversized_plan_phase_count_advisory",
+        "outcome": "completed"
+      },
+      {
+        "number": 739,
+        "title": "Stop a stale authored roadmap batch from pre-empting the next-batch selection it short-circuits",
+        "outcome": "completed"
+      },
+      {
+        "number": 741,
+        "title": "Classify a lead-stopped hung dispatch, stop a failed task from blocking its siblings through file scope, and prefer the in-flight task in an in-batch overlap",
+        "outcome": "completed"
+      },
+      {
+        "number": 746,
+        "title": "Make the orchestration conclusion report readable in one second: landed, errors, next batch",
+        "outcome": "completed"
+      }
+    ]
+  }
 }
