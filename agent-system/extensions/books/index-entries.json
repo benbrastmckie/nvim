@@ -2,7 +2,7 @@
   "entries": [
     {
       "path": "project/books/README.md",
-      "line_count": 135,
+      "line_count": 136,
       "load_when": {
         "agents": [
           "books-research-agent",
