@@ -351,25 +351,25 @@ is the four pinned behaviors, not a specific assertion count.
 
 ---
 
-### Phase 4: Document the Class as ADVISORY and Cross-Reference Both Phase-Count Consumers [NOT STARTED]
+### Phase 4: Document the Class as ADVISORY and Cross-Reference Both Phase-Count Consumers [COMPLETED]
 
 **Goal**: `context/patterns/batch-orchestration-guardrails.md` carries a Classification Table row
 for the new class and a short note naming both phase-count-derived advisories, so a future third
 such mechanism finds both precedents in one place.
 
 **Tasks**:
-- [ ] Re-read the file immediately before editing.
-- [ ] Add one Classification Table row for the new class, modeled on the existing
+- [x] Re-read the file immediately before editing.
+- [x] Add one Classification Table row for the new class, modeled on the existing
       `cycle_budget_advisory` row's wording: classification ADVISORY; fails condition 1 in spirit
       (a measured heuristic estimate of likely non-completion, not a hard structural fact); fails
       condition 2 (the harm of a false positive is fully recoverable — the operator either splits
       the record with `/task --expand` or simply proceeds). State that it is surfaced loudly in the
       pre-dispatch review report and never blocks, defers, fails, or alters a status.
-- [ ] Add a short cross-reference note near the `cycle_budget_advisory` row naming both
+- [x] Add a short cross-reference note near the `cycle_budget_advisory` row naming both
       phase-count-derived consumers and the question each answers (budget-fit versus structural
       oversizing), so a reader adding a third one finds both rather than whichever a search
       surfaces first.
-- [ ] Add no version-history or supersession language, and no task-number reference: this file
+- [x] Add no version-history or supersession language, and no task-number reference: this file
       lands under `agent-system/**`, where both are prohibited. State the design on its own merits
       and cite durable anchors (file names, section headings) only.
 

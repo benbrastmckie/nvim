@@ -1,0 +1,16 @@
+{
+  "phase": 4,
+  "phase_name": "Document the Class as ADVISORY and Cross-Reference Both Phase-Count Consumers",
+  "started_at": "2026-11-29T20:40:00Z",
+  "last_updated": "2026-11-29T20:55:00Z",
+  "objectives": [
+    {"id": 1, "description": "Add Classification Table row for Class K", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md"]},
+    {"id": 2, "description": "Add cross-reference note naming both phase-count-derived consumers", "status": "done", "files_touched": ["agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md"]},
+    {"id": 3, "description": "Confirm no version-history/task-number language introduced", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 3,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [],
+  "notes": "Territory note: this file (batch-orchestration-guardrails.md) is in concurrent sibling task 741's declared file_scope, per the dispatch's territory block -- a discrepancy from this plan's own Risk table, which claimed a disjoint file set and did not list this file among the sibling's scope. Verified the file was clean (git status --short) and unmodified (md5sum matched the last read) immediately before editing; committed via a scoped git-commit-scoped.sh call naming only this path, never a directory/glob add. No foreign commit or modification was observed on this file during this phase."
+}
