@@ -2586,7 +2586,7 @@
     {
       "project_number": 431,
       "project_name": "durable_record_for_gate_enforced_verbatim_fragments",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Record the gate-enforced verbatim-duplication exclusion class as durable agent-system context, derived from the lints own fragment paths",
       "topic": "core-agent-system",
@@ -2620,9 +2620,10 @@
         }
       ],
       "created": "2026-10-16T23:40:01Z",
-      "last_updated": "2026-11-30T20:30:28Z",
+      "last_updated": "2026-11-30T21:19:06Z",
       "session_id": "sess_1796070545_69311b",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Extended the existing anchor-pointer-convention.md exclusion-class record (renamed heading, broadened scope, qualitative magnitude, followable derivation rule, expanded worked examples, contrast note, and a new Discovery Path section naming four independent hooks) instead of creating a new file. Cross-linked it from task-breakdown.md, documentation-standards.md, and both enforcing lint headers, and registered the updated summary/keywords in index-entries.json. Confirmed both enforcing gates (lint-agent-contracts.sh, lint-postflight-boundary.sh) produce byte-identical finding sets before and after, on a freshly redeployed tree."
     },
     {
       "project_number": 437,

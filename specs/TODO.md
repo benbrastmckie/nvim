@@ -13,9 +13,9 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,575,579,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,674,719,728,731 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,473,501,518,561,576,595,720,729 | 439,472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,437,439,453,457,462,474,475,480,498,502,506,508,509,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,575,579,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,454,472,481,523,533,540,544,546,552,583,588,594,605,674,719,728,731 | 383,390,399,410,439,453,506,509,511,530,539,542,556,563,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
+| 3 | 473,501,518,561,576,595,720,729 | 472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
 | 6 | 548 | 536 | agent-system |
@@ -29,10 +29,9 @@ next_project_number: 747
 
 338 [RESEARCHED] — Classify every task-support file as tracked or ignored
 410 [RESEARCHED] — Close the result-sharing replay hole in lake-build-guard.sh:...
-431 [IMPLEMENTING] — Record the gate-enforced verbatim-duplication exclusion class...
-  └─ 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
-    └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
-  └─ 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
+439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
+  └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
+474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
 475 [RESEARCHING] — Close the audit-evidence gate internal --argjson hole: a...
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
@@ -7527,7 +7526,7 @@ EDIT TARGET. Per `.claude/rules/source-store-deploy-boundary.md`, a consumer rep
 ---
 
 ### 431. Record the gate-enforced verbatim-duplication exclusion class as durable agent-system context, derived from the lints own fragment paths
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 328, Task 409

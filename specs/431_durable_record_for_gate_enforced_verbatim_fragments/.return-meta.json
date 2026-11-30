@@ -25,21 +25,38 @@
       "category": "CONFIG",
       "source_artifact": "specs/431_durable_record_for_gate_enforced_verbatim_fragments/summaries/01_gate-enforced-duplication-record-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["generate-context-line-counts", "deployed-tree", "source-store", "line_count", "repo-root-resolution"]
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "deployed-tree",
+        "source-store",
+        "line_count",
+        "repo-root-resolution"
+      ]
     },
     {
       "content": "verify-touched.sh's OWED fallback for a touched path with no suite-selection map row and no declared cost-class row runs the ENTIRE --cost-class free bucket (102 suites observed in this repo), not a narrow set scoped to the path. A pure-markdown or similarly unmapped edit can therefore trigger a sweep nearly as large as a real suite-mapped change; this is expected behaviour (the classified NO-SUITE-BY-CLASS / OWED-NOT-PAID fallback), not a bug, but budget time for it when touching unmapped files under a bounded-wait discipline.",
       "category": "INSIGHT",
       "source_artifact": "specs/431_durable_record_for_gate_enforced_verbatim_fragments/summaries/01_gate-enforced-duplication-record-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["verify-touched.sh", "OWED-fallback", "cost-class-free", "suite-selection", "bounded-wait"]
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "OWED-fallback",
+        "cost-class-free",
+        "suite-selection",
+        "bounded-wait"
+      ]
     },
     {
       "content": "Before authoring a new standalone exemption-taxonomy or exclusion-class record under context/standards/, check whether an existing record already states the same principle in its own words (even if not phrased as a standalone named record) -- extending it in place avoids splitting a load-bearing derivation rule across two files, which rots in the dangerous direction (a stale copy asserting something is safe to collapse/remove after the live enforcer moved on).",
       "category": "PATTERN",
       "source_artifact": "specs/431_durable_record_for_gate_enforced_verbatim_fragments/summaries/01_gate-enforced-duplication-record-summary.md",
       "confidence": 0.75,
-      "suggested_keywords": ["exclusion-class", "derivation-rule", "placement-decision", "record-consolidation"]
+      "suggested_keywords": [
+        "exclusion-class",
+        "derivation-rule",
+        "placement-decision",
+        "record-consolidation"
+      ]
     }
   ],
   "sapience_notes": [
@@ -86,7 +103,11 @@
     "session_id": "sess_1796070545_69311b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

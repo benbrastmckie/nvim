@@ -1,7 +1,7 @@
 # Implementation Plan: Task #431
 
 - **Task**: 431 - Durable record for gate-enforced verbatim fragments
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.5 hours
 - **Dependencies**: None (the declared territory edge onto the systematic script-and-test
   corpus-efficiency record is already discharged: that record is `completed`, so
