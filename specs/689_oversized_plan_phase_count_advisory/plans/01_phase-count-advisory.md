@@ -1,7 +1,7 @@
 # Implementation Plan: Oversized Plan Phase-Count Advisory
 
 - **Task**: 689 - Oversized plan phase-count advisory in pre-dispatch review
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.75 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/689_oversized_plan_phase_count_advisory/reports/01_phase_count_advisory.md
@@ -153,7 +153,7 @@ roadmap phases are added and no roadmap alignment is claimed.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Wire the Phase-Heading Library Into the Script and Its Sandbox [NOT STARTED]
+### Phase 1: Wire the Phase-Heading Library Into the Script and Its Sandbox [COMPLETED]
 
 **Goal**: `orchestrate-predispatch-review.sh` sources `lib/phase-heading-patterns.sh`, and the
 fixture suite's sandbox carries that library, with the existing 37 assertions still green. This
@@ -161,15 +161,15 @@ phase adds no behavior — it only makes the primitives Class K needs reachable 
 the sandboxed script, so the dependency-declaration drift the lint guards against can never open.
 
 **Tasks**:
-- [ ] Re-read both target files immediately before editing (concurrent-sibling territory rule).
-- [ ] In `scripts/orchestrate-predispatch-review.sh`, add `. "${SCRIPT_DIR}/lib/phase-heading-patterns.sh"`
+- [x] Re-read both target files immediately before editing (concurrent-sibling territory rule). *(completed)*
+- [x] In `scripts/orchestrate-predispatch-review.sh`, add `. "${SCRIPT_DIR}/lib/phase-heading-patterns.sh"`
       beside the existing `lib/task-lookup-lib.sh` source line. Use the plain `.` form, NOT the
       tested-`if` form the adjacent `lib/file-scope-overlap.sh` sourcing requires: that guard
       exists only because that library's `read -r -d ''` heredoc idiom returns non-zero under
       `set -e`. `lib/phase-heading-patterns.sh` uses no such idiom and sources no files of its own
       (verified: zero `source`/`.` lines in it), and `orchestrate-cycle-plan.sh` already sources it
       with the plain form under the same `set -euo pipefail`.
-- [ ] In `scripts/tests/test-orchestrate-predispatch-review.sh`, add the matching pair in the two
+- [x] In `scripts/tests/test-orchestrate-predispatch-review.sh`, add the matching pair in the two
       places the suite's open-coded convention requires: a `require_file "$CORE_DIR/lib/phase-heading-patterns.sh"`
       line beside the existing per-library `require_file` calls, and a
       `cp "$CORE_DIR/lib/phase-heading-patterns.sh" "$WORKDIR/.claude/scripts/lib/phase-heading-patterns.sh"`

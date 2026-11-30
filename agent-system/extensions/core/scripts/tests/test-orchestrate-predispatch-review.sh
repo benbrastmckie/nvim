@@ -50,6 +50,9 @@ require_file "$CORE_DIR/task-lock.sh"
 # lib/project-number-inuse.sh: state-write.sh unconditionally sources this library -- the
 # sandbox must carry a real copy or the copied state-write.sh aborts on the source builtin.
 require_file "$CORE_DIR/lib/project-number-inuse.sh"
+# lib/phase-heading-patterns.sh: NEW as of Class K -- the SUT now sources this library
+# unconditionally, so the sandbox must carry a real copy, not a stub.
+require_file "$CORE_DIR/lib/phase-heading-patterns.sh"
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "ERROR: jq is required and is not on PATH" >&2
@@ -68,6 +71,7 @@ setup_sandbox() {
   cp "$CORE_DIR/lib/task-lookup-lib.sh" "$WORKDIR/.claude/scripts/lib/task-lookup-lib.sh"
   cp "$CORE_DIR/lib/file-scope-overlap.sh" "$WORKDIR/.claude/scripts/lib/file-scope-overlap.sh"
   cp "$CORE_DIR/lib/project-number-inuse.sh" "$WORKDIR/.claude/scripts/lib/project-number-inuse.sh"
+  cp "$CORE_DIR/lib/phase-heading-patterns.sh" "$WORKDIR/.claude/scripts/lib/phase-heading-patterns.sh"
   chmod +x "$WORKDIR"/.claude/scripts/*.sh
 }
 

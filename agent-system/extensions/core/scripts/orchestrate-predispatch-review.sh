@@ -175,6 +175,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib/common.sh"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"
+# Class K below needs this library's PHASE_HEADING_ERE, has_nonconforming_phase_headings, and
+# warn_nonconforming. Plain `.` form (not the tested-`if` form lib/file-scope-overlap.sh below
+# requires): this library sources no files of its own and uses no heredoc idiom that returns
+# non-zero under `set -e` -- orchestrate-cycle-plan.sh already sources it the same way under the
+# same `set -euo pipefail`.
+# shellcheck disable=SC1091
+. "${SCRIPT_DIR}/lib/phase-heading-patterns.sh"
 # Degrade-safe guarded source (context/patterns/regeneration-is-manual-only.md's "Redeploy-Remedy
 # Emission Sites" subsection, Decision 1(c)): a missing lib falls back to the pre-change remedy
 # text rather than a source-time failure.

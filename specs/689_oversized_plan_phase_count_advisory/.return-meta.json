@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/689_oversized_plan_phase_count_advisory/plans/01_phase-count-advisory.md",
-      "summary": "5-phase plan adding advisory Class K (plan phase-count over threshold 10) to orchestrate-predispatch-review.sh, with fixture coverage and a closing redeploy."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 5,
   "metadata": {
-    "session_id": "sess_1796007250_af0432_689",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 2.75,
-    "dependency_waves": [[1], [2], [3, 4], [5]]
-  },
-  "memory_candidates": [
-    {
-      "content": "When a plan needs a heuristic threshold (a phase count, a retry ceiling, a size limit), check whether this repository has already measured and documented the same distribution before deriving a fresh one. docs/architecture/orchestrate-state-machine.md's MAX_CYCLES Enforcement section carries a 127-task sample of implement-dispatch plan sizes (117/127 closed in one dispatch, single-dispatch totals as high as 10) that already answers 'what does one dispatch plausibly close'. Pointing a new constant at an existing measured sample, by section name rather than by restating its figures, is both cheaper than re-deriving and keeps the two mechanisms' boundaries from silently diverging - the new pre-dispatch phase-count advisory lands on exactly the same 10/11 boundary cycle_budget_advisory already uses. Corollary worth checking before adding any new signal: a closely-related mechanism may already exist at a different site answering a different question (budget-fit mid-run vs. structural oversizing at admission); keep them separate and cross-reference, never merge.",
-      "category": "PATTERN",
-      "source_artifact": "specs/689_oversized_plan_phase_count_advisory/plans/01_phase-count-advisory.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["threshold-derivation", "measured-sample-reuse", "advisory-class", "phase-count", "orchestrate-predispatch-review", "plan-authoring"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 689 to execute the plan",
-  "dispatch_seq": 3
+    "session_id": "sess_1796007250_af0432",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

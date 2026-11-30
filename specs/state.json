@@ -62,7 +62,7 @@
     {
       "project_number": 689,
       "project_name": "oversized_plan_phase_count_advisory",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: conclusion stage (channel c, follow-up task) of an /orchestrate invocation over three tasks, session sess_1795451386_ec8465. User-approved at the lead level.\n\nTHE GAP: nothing in admission or pre-dispatch review observes that a plan's phase count exceeds what one implement dispatch can plausibly close. A plan is admitted on artifact existence alone, so an under-decomposed task is discovered only after the run is underway -- by which point the operator has already paid for the dispatches that revealed it.\n\nMEASURED IMPACT: in the originating invocation a seven-phase plan was admitted as a single task. Its first implement dispatch ran roughly 30 minutes and 127 tool calls to close phase 1 alone and returned status=partial at 1/7; a second continuation dispatch ran roughly 26 minutes and 91 tool calls to close phase 2 and returned partial at 2/7. The remaining five phases are each comparable in size, so the task as filed represented several hours of dispatch time across at least five more cycles. The run was closed deliberately at 2/7 rather than continuing, and that judgment had to be made by the operator mid-run with no prior signal.\n\nWHY PRE-DISPATCH REVIEW IS THE SITE: scripts/orchestrate-predispatch-review.sh already runs once per invocation before any dispatch, already carries nine advisory defect classes (dependency-edge classification, metadata defects, self-modification, missing serializing edges, session contention, absent-scope, cross-session hazard, dirty worktree, file_scope shape), and is already advisory-loud rather than blocking. A phase-count signal is the same shape as what it already emits and needs no new invocation site.\n\nDELIVERABLE: add an advisory class that reads each admitted candidate's newest plan artifact, counts its phase headings, and warns when that count exceeds a declared threshold -- naming the task, the count, and that a split is the remedy. ADVISORY ONLY: it must never block a dispatch, never fail one, never alter a status, and never gate admission. Prefer deriving the threshold from observed close rates where that is cheap; otherwise a single declared constant with its rationale stated at the declaration site is acceptable. Fixture coverage must pin both a plan over the threshold (warns) and one under it (silent), and must assert that the warning changes no exit code.\n\nSEPARATE, NOT INCLUDED HERE: dividing the specific seven-phase task that motivated this record is a task-management operation (/task --expand on that record, which retires it and files its remainder as children) and is the operator's call, not a deliverable of this one. This record owns only the detection signal.\n\nCITATIONS -- issue-log entries this record is built from:\n  {task 685, iss_1795458112170_xGgcKs} -- class \"task sizing\", severity costly, implement phase. The 1-of-7 first dispatch and the under-decomposition it exposed.",
       "topic": "orchestrator",
@@ -73,7 +73,7 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh"
       ],
       "created": "2026-11-23T19:25:33Z",
-      "last_updated": "2026-11-30T03:16:04Z",
+      "last_updated": "2026-11-30T03:16:48Z",
       "audit_verdict": {
         "proposal": {
           "id": "oversized_plan_phase_count_advisory",
@@ -14392,7 +14392,7 @@
     {
       "project_number": 741,
       "project_name": "hung_dispatch_classification_and_failed_task_scope_release",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Classify a lead-stopped hung dispatch, stop a failed task from blocking its siblings through file scope, and prefer the in-flight task in an in-batch overlap",
       "description": "Three loop-control defects around one event, all in the cycle-plan/postflight pair. (1) No sanctioned classification exists for a dispatch the lead stops because its agent hung (observed: 86 minutes with no file write, commit, process or reply to a message, still listed as running). orchestrate-cycle-postflight.sh sees a stale handoff and no commit in the dispatch window, returns verdict=failed, and the task is charged to failed_tasks; the same event passed as --transport-error true would have been an infra-exempt retry, and error-handling.md already names delegation_hang as an operational error. State in skill-orchestrate/SKILL.md's Move 3 how a lead-stopped hang is classified, and make postflight accept it. (2) The command contract says a failed task never blocks siblings in its own wave. It does: a task charged to failed_tasks is excluded from re-dispatch but stays non-terminal, so every sibling whose file_scope overlaps it is deferred with the reason file_scope overlap with non-terminal task #N (not in this batch), although nothing is executing the failed task and nothing will for the rest of the run. Two planned siblings were stranded this way with 18 cycles of budget unused. The convergence guard does end the run after three consecutive zero-dispatch cycles, but its message names a tie-breaker defect, a deploy checkpoint or a session chain as the likely cause and never the failed task the deferred tasks are waiting on. Either release a failed task's scope claim for the remainder of the invocation, or keep the deferral and make the stop message name the failed task and each task waiting on it. (3) When two in-batch tasks overlap on one shared file and both are eligible, the tie-break dispatched a planned, not-yet-implementing task and deferred the task already at 5 of 20 implementation phases, parking the in-flight task and its dependents for the other's whole implementation. Prefer the task already implementing.",
@@ -14425,7 +14425,7 @@
         }
       ],
       "created": "2026-11-28T00:09:50Z",
-      "last_updated": "2026-11-30T03:16:20Z",
+      "last_updated": "2026-11-30T03:16:58Z",
       "audit_verdict": {
         "proposal": {
           "id": "hung_dispatch_classification_and_failed_task_scope_release",
