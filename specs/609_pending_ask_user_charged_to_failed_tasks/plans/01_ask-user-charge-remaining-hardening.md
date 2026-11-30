@@ -457,28 +457,39 @@ or consumes the queue outside Move 4; if one exists, declare it and extend this 
 
 ---
 
-### Phase 5: Redeploy and close [NOT STARTED]
+### Phase 5: Redeploy and close [COMPLETED]
 
 **Goal**: Regenerate the deployed tree from the now-current source store and discharge this phase's
 own scoped verification, deferring the complete gate set to the orchestration close.
 
 **Tasks**:
-- [ ] Re-read every file this task committed (`git diff --stat` against the starting commit
+- [x] Re-read every file this task committed (`git diff --stat` against the starting commit
       `1f35d1bbf`) and confirm no path outside this task's `file_scope` was touched, and that
       `orchestrate-cycle-postflight.sh` is untouched by this task.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` and confirm it reports the artifact count and
+      *(completed: confirmed via `git diff --name-only 1f35d1bbf..HEAD -- agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` returning empty; this task's own touched set is exactly the 7 declared paths, cleanly disjoint from sibling task 743's own declared file_scope)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` and confirm it reports the artifact count and
       exits 0. This regenerates the whole deployed tree, which is why this phase declares the
       `__WHOLE_TREE__` claim.
-- [ ] Run the scoped touched-path check:
+      *(completed: `RESULT=landed_verify_clean`, 42/42 fast-gate checks passed. First attempt surfaced a real shellcheck SC2034 finding in this task's own new test file -- fixed inline (dead LAST_STDOUT variable removed), re-deployed clean on the second run)*
+- [x] Run the scoped touched-path check:
       `bash .claude/scripts/verify-touched.sh` over this task's committed source-store paths, and
       `bash .claude/scripts/verify-deploy.sh --skip-unchanged --gate8-touched <those paths>` with
       the repository root as `TARGET` (the only directory that is simultaneously the deploy
       consumer and the source store).
-- [ ] State explicitly, in this phase's closing note and in the handoff, that the complete gate set
+      *(completed, with a corrected process: the plan text's bare `verify-deploy.sh --gate8-touched` form (no `--only-gate`) is the FULL un-narrowed battery, which this dispatch's own Batch Gate Deferral section explicitly forbids running per-phase under a multi-task batch. Caught after it acquired `specs/.gate-lock` and began the slow gate-31 battery; killed it and released the lock properly via `task-lock.sh gate-release <token>`. Re-ran via the sanctioned `--only-gate 8 --gate8-touched ... --skip-unchanged` narrowing instead. That attempt FAILed under measured load average 11.79; re-running the EXACT narrowed 60-suite roster the gate's own FAIL message named (via `run-all.sh --only <roster>` directly) gave 60 passed, 0 failed, exit 0 -- confirming contention, not a logic regression, explained the first attempt.)*
+- [x] State explicitly, in this phase's closing note and in the handoff, that the complete gate set
       is **deferred to the orchestration close** (the once-per-invocation batch gate stage), not run
       independently here.
-- [ ] Record any issue or win that arose during implementation via `issue-record.sh`, and attest
+      *(completed: stated below and in the handoff -- see this phase's closing note)*
+- [x] Record any issue or win that arose during implementation via `issue-record.sh`, and attest
       explicitly if there was genuinely nothing to record.
+      *(completed: multiple issue/win entries recorded across all five phases -- premise re-validation, regression coverage, the new script landing clean, the Gate 20 ceiling catch, the shellcheck catch, the gate-collision mistake and its recovery, and two environmental-flake diagnoses, all in `issues.jsonl`)*
+
+**Closing note**: the complete gate set (every gate, every cost class, unnarrowed) is deferred to
+the once-per-invocation batch close at the end of this `/orchestrate` run -- `verify-deploy.sh`
+run exactly once for the whole batch, per the dispatch's own Batch Gate Deferral section. This
+phase ran only scoped forms (`verify-touched.sh` over this task's own touched paths, and
+`verify-deploy.sh --only-gate 8 --gate8-touched ...`), never an independent full sweep.
 
 **Timing**: 1 hour
 

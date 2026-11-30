@@ -70,13 +70,15 @@ write_state() {
 
 run_sut() {
   # Usage: run_sut [extra args...]
-  local stdout_file stderr_file
-  stdout_file="$(mktemp)"; stderr_file="$(mktemp)"
-  bash "$SUT" "$@" >"$stdout_file" 2>"$stderr_file"
+  # No case in this suite asserts on the SUT's stdout (every assertion reads LAST_EXIT,
+  # LAST_STDERR, or the plan file on disk), so stdout is discarded rather than captured into an
+  # unused variable.
+  local stderr_file
+  stderr_file="$(mktemp)"
+  bash "$SUT" "$@" >/dev/null 2>"$stderr_file"
   LAST_EXIT=$?
-  LAST_STDOUT="$(cat "$stdout_file")"
   LAST_STDERR="$(cat "$stderr_file")"
-  rm -f "$stdout_file" "$stderr_file"
+  rm -f "$stderr_file"
 }
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
