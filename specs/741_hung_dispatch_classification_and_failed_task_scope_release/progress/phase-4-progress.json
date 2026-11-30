@@ -1,0 +1,18 @@
+{
+  "phase": 4,
+  "phase_name": "Convergence-guard stop message names the blocking task and its waiters",
+  "started_at": "2026-11-30T04:10:00Z",
+  "last_updated": "2026-11-30T04:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "capture colliding_task_number on file_scope_collision/whole_tree_claim defer_ledger entries", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"]},
+    {"id": 2, "description": "convergence_guard_evaluate: build attribution clause from defer_ledger", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"]},
+    {"id": 3, "description": "prepend attribution clause to existing mechanism-level sentence", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"]},
+    {"id": 4, "description": "3 new Group 40 test cases (H/I/J)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [
+    {"approach": "window attribution by defer_ledger's own cycle field (cycle_count - new_counter + 1 .. cycle_count)", "result": "failed", "reason": "mt_state_file's cycle_count scalar is long-vestigial and stays 0 for the life of a session (confirmed by its own in-file comment), so every defer_ledger entry ever written in a session carries cycle:0 -- a range filter on it is meaningless. Switched to array-position windowing: capture defer_ledger's length before this cycle's own admission loop runs (a new _this_cycle_defer_ledger_prelen variable), then slice from that offset onward."},
+    {"approach": "jq index(.colliding) inside a map() closure", "result": "failed", "reason": "index(f) evaluates its argument filter f against index()'s own input (the array literal), not the outer dot context -- produced a Cannot index array with string error. Fixed by binding the field to a named variable first and passing that variable (a value, not a filter) to index()."}
+  ],
+  "handoff_count": 0
+}

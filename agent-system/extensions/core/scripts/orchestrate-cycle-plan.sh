@@ -2092,6 +2092,15 @@ fi
 admit_args=(--invocation-count "$inv_count" --session-id "$session_id")
 [ -n "$phase_map_arg" ] && admit_args+=(--phase-map "$phase_map_arg")
 [ -n "$failed_tasks_csv" ] && admit_args+=(--failed-tasks "$failed_tasks_csv")
+# Captured BEFORE this cycle's own admission loop below can append anything to defer_ledger --
+# convergence_guard_evaluate()'s attribution clause slices from this offset onward so it only
+# ever attributes THIS cycle's own deferrals, never a stale entry left over from an earlier
+# cycle whose blocker has since cleared. defer_ledger's own `cycle` field is NOT used for this
+# windowing: `cycle_count` (the mt_state_file field it is stamped from) is a long-vestigial
+# scalar that stays 0 for the life of a session (see its own "KEPT, unchanged, for its
+# pre-existing NON-budget role only" comment further up this file) and therefore cannot
+# distinguish one cycle's entries from another's.
+_this_cycle_defer_ledger_prelen=$(mt_get '.defer_ledger | length')
 if run_capture_stdout admit_ndjson bash "$SCRIPT_DIR/orchestrate-batch-admit.sh" "${admit_args[@]}" "${eligible_tasks[@]}"; then
   admit_exit=0
 else
@@ -2168,7 +2177,13 @@ else
             ;;
           file_scope_collision)
             cscope=$(echo "$row" | jq -r '.collision_scope // ""')
-            mt_set --argjson entry "$(jq -n -c --argjson t "$rt" --argjson c "$cycle_count" --arg s "$cscope" --arg d "${admit_reason[$rt]}" '{task:$t, defer_reason:"file_scope_collision", collision_scope:$s, cycle:$c, detail:$d}')" '.defer_ledger += [$entry]'
+            # colliding_task_number (NEW): captured straight off the admit verdict row itself
+            # (already present there -- see orchestrate-batch-admit.sh's own verdict schema),
+            # never re-derived or parsed out of $d's prose -- so the convergence guard's
+            # attribution clause (below) can name the blocking task structurally, without ever
+            # parsing the `detail` string.
+            ctn=$(echo "$row" | jq -c '.colliding_task_number // null')
+            mt_set --argjson entry "$(jq -n -c --argjson t "$rt" --argjson c "$cycle_count" --arg s "$cscope" --argjson ctn "$ctn" --arg d "${admit_reason[$rt]}" '{task:$t, defer_reason:"file_scope_collision", collision_scope:$s, colliding_task_number:$ctn, cycle:$c, detail:$d}')" '.defer_ledger += [$entry]'
             ;;
           session_active)
             mt_set --argjson entry "$(jq -n -c --argjson t "$rt" --argjson c "$cycle_count" --arg d "${admit_reason[$rt]}" '{task:$t, defer_reason:"session_active", collision_scope:null, cycle:$c, detail:$d}')" '.defer_ledger += [$entry]'
@@ -2182,7 +2197,9 @@ else
             # file_scope_collision/session_active/absent_file_scope's own no-override posture,
             # not self_modifying's --allow-self-modifying exception.
             cscope=$(echo "$row" | jq -r '.collision_scope // ""')
-            mt_set --argjson entry "$(jq -n -c --argjson t "$rt" --argjson c "$cycle_count" --arg s "$cscope" --arg d "${admit_reason[$rt]}" '{task:$t, defer_reason:"whole_tree_claim", collision_scope:$s, cycle:$c, detail:$d}')" '.defer_ledger += [$entry]'
+            # colliding_task_number (NEW): same structural capture as file_scope_collision above.
+            ctn=$(echo "$row" | jq -c '.colliding_task_number // null')
+            mt_set --argjson entry "$(jq -n -c --argjson t "$rt" --argjson c "$cycle_count" --arg s "$cscope" --argjson ctn "$ctn" --arg d "${admit_reason[$rt]}" '{task:$t, defer_reason:"whole_tree_claim", collision_scope:$s, colliding_task_number:$ctn, cycle:$c, detail:$d}')" '.defer_ledger += [$entry]'
             ;;
           *)
             # Loud default arm (NEW): closes a PRE-EXISTING gap this convergence found, not one
@@ -2391,7 +2408,38 @@ convergence_guard_evaluate() {
     mt_save
     if [ "$new_counter" -ge 3 ]; then
       stop_reason="convergence_guard"
-      stop_message="$new_counter consecutive cycles with zero dispatched tasks; likely an acquire-time lock conflict (another session holds the task lock), an orchestrate-build-dispatch.sh failure, an identity-seq mismatch, the identical-dispatch halt, an H1 hard-mode phase-selection refusal, or an unresolvable project_name -- or, less likely since it is deferred upstream of this guard, a tie-breaker defect. Pass --allow-self-modifying only if the tie-breaker itself is confirmed broken."
+      # Attribution clause (NEW): walk the defer_ledger entries THIS cycle's own admission loop
+      # just appended (from _this_cycle_defer_ledger_prelen onward -- see that variable's own
+      # comment for why array-position windowing is used instead of defer_ledger's vestigial
+      # `cycle` field) whose defer_reason is file_scope_collision or whole_tree_claim -- the two
+      # reasons that carry a real colliding_task_number (Phase 2's structural capture above) --
+      # and name each distinct blocking task plus every deferred task waiting on it, so the stop
+      # message names the actual blocker instead of only a closed list of mechanism-level causes.
+      # A colliding task that is a CURRENT failed_tasks member is labelled with the same
+      # fresh-session remedy the blocked[] reaffirmation row already uses. Prepended to the
+      # existing mechanism-level sentence, never a replacement -- when the ledger yields no
+      # attribution (no matching entries this cycle), the clause is empty and the message is
+      # exactly today's text.
+      _cg_failed_now_json=$(mt_get_json '.failed_tasks')
+      attribution_clause=$(mt_get --argjson prelen "${_this_cycle_defer_ledger_prelen:-0}" --argjson failed "$_cg_failed_now_json" '
+        ([(.defer_ledger // [])[$prelen:][] |
+          select((.defer_reason == "file_scope_collision" or .defer_reason == "whole_tree_claim") and (.colliding_task_number != null))]
+         | group_by(.colliding_task_number)
+         | map({colliding: .[0].colliding_task_number, waiters: ([.[].task] | unique | sort)})
+         | sort_by(.colliding)
+        ) as $groups
+        | if ($groups | length) == 0 then ""
+          else
+            ($groups | map(
+              .colliding as $c |
+              "task #" + ($c | tostring) +
+              (if ($failed | index($c)) then " (failed this session; re-invoke /orchestrate with a fresh session to retry)" else "" end) +
+              " is blocking " + (if (.waiters | length) > 1 then "tasks " else "task " end) +
+              (.waiters | map("#" + tostring) | join(", "))
+            ) | join("; ")) + "; "
+          end
+      ')
+      stop_message="${attribution_clause}$new_counter consecutive cycles with zero dispatched tasks; likely an acquire-time lock conflict (another session holds the task lock), an orchestrate-build-dispatch.sh failure, an identity-seq mismatch, the identical-dispatch halt, an H1 hard-mode phase-selection refusal, or an unresolvable project_name -- or, less likely since it is deferred upstream of this guard, a tie-breaker defect. Pass --allow-self-modifying only if the tie-breaker itself is confirmed broken."
     fi
   else
     mt_set '.consecutive_no_dispatch_cycles = 0'

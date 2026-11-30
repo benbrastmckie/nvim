@@ -388,30 +388,36 @@ caller plus its dependents — `suite_selection_select` over that exact set retu
 
 ---
 
-### Phase 4: Convergence-guard stop message names the blocking task and its waiters [NOT STARTED]
+### Phase 4: Convergence-guard stop message names the blocking task and its waiters [COMPLETED]
 
 **Goal**: When the run stops after three zero-dispatch cycles, the message names the task(s) the
 deferred tasks were actually waiting on — including a `failed_tasks` member — instead of only a
 closed list of mechanism-level causes.
 
 **Tasks**:
-- [ ] Capture `colliding_task_number` from the admission verdict alongside the fields already
+- [x] Capture `colliding_task_number` from the admission verdict alongside the fields already
       captured (`decision`, `defer_reason`, `reason`), and add it as a structured field on the
       `file_scope_collision` and `whole_tree_claim` `defer_ledger` entries, so attribution never
-      requires parsing the `detail` string.
-- [ ] In `convergence_guard_evaluate()`, before composing `stop_message`, walk `defer_ledger` for
+      requires parsing the `detail` string. *(completed)*
+- [x] In `convergence_guard_evaluate()`, before composing `stop_message`, walk `defer_ledger` for
       entries from the cycles counted by this guard whose `defer_reason` is
       `file_scope_collision` or `whole_tree_claim`, and build an attribution clause naming each
       distinct colliding task number and the deferred task numbers waiting on it. Mark a
       colliding task that is a current `failed_tasks` member explicitly as failed-this-session,
-      with the fresh-session remedy already used by the `blocked[]` reaffirmation row.
-- [ ] Prepend that attribution clause to the existing mechanism-level sentence rather than
+      with the fresh-session remedy already used by the `blocked[]` reaffirmation row. *(completed:
+      deviation -- "the cycles counted by this guard" is implemented as array-position windowing
+      against defer_ledger from the start of this cycle's own admission loop, not a `cycle` field
+      range, because mt_state_file's `.cycle_count` scalar is long-vestigial and stays 0 for the
+      life of a session; see progress file's approaches_tried for the measured finding)*
+- [x] Prepend that attribution clause to the existing mechanism-level sentence rather than
       replacing it; when the ledger yields no attribution, the message is exactly today's text.
-- [ ] Add cases to `scripts/tests/test-orchestrate-cycle-plan.sh` Group 40: (a) three
+      *(completed)*
+- [x] Add cases to `scripts/tests/test-orchestrate-cycle-plan.sh` Group 40: (a) three
       zero-dispatch cycles with seeded `file_scope_collision` ledger entries produce a
       `stop.reason == "convergence_guard"` whose message names the colliding task number and each
       waiting task number; (b) a colliding task that is also a `failed_tasks` member is labelled
-      as such; (c) with no collision entries, the message is byte-identical to today's.
+      as such; (c) with no collision entries, the message is byte-identical to today's. *(completed:
+      Cases H/I/J, 525/525 total passing)*
 
 **Timing**: 1 hour
 

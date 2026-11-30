@@ -7091,6 +7091,106 @@ else
   common_test_fail "Group 40 Case G: expected dispatch empty / blocked non-empty / counter=1, got dispatch=$(jqf '.dispatch | length') blocked=$(jqf '.blocked | length') counter=$(g40_counter g40g)"
 fi
 
+# ── Case H: convergence-guard attribution -- a cross_batch file_scope_collision recorded THIS
+# cycle (candidate #4008 overlaps in-flight, non-candidate project #4009) on the third
+# consecutive zero-dispatch cycle must have stop.message NAME both the colliding project and the
+# waiting candidate, prepended to the existing mechanism-level sentence. ──────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4008, "project_name": "g40_caseh", "task_type": "general", "status": "not_started", "description": "Case H: candidate deferring on a cross_batch collision", "dependencies": [], "file_scope": ["scope/g40h"]},
+    {"project_number": 4009, "project_name": "g40_caseh_blocker", "task_type": "general", "status": "implementing", "description": "Case H: in-flight, non-candidate colliding project", "dependencies": [], "file_scope": ["scope/g40h"]}
+  ]
+}
+EOF
+reset_lock_dirs
+g40_seed_counter g40h 2
+run_sut --session g40h --no-plan-cache -- 4008
+if [ "$(jqf '.stop.reason')" = "convergence_guard" ] && [ "$(jqf '.dispatch | length')" = "0" ] && \
+   [ "$(g40_counter g40h)" = "3" ]; then
+  common_test_pass "Group 40 Case H: stop_reason=convergence_guard fires, dispatch empty, counter=3"
+else
+  common_test_fail "Group 40 Case H: expected stop.reason=convergence_guard / dispatch empty / counter=3, got stop=$(jqf '.stop') dispatch=$(jqf '.dispatch | length') counter=$(g40_counter g40h)"
+fi
+g40h_msg=$(jqf '.stop.message')
+if [[ "$g40h_msg" == *"#4009"* ]] && [[ "$g40h_msg" == *"#4008"* ]] && [[ "$g40h_msg" == *"consecutive cycles with zero dispatched tasks"* ]]; then
+  common_test_pass "Group 40 Case H: stop.message names both colliding candidate #4009 and waiting candidate #4008, with the mechanism-level sentence still present"
+else
+  common_test_fail "Group 40 Case H: stop.message does not name the colliding/waiting candidates as expected (got: '$g40h_msg')"
+fi
+
+# ── Case I: a colliding project that is ALSO a CURRENT failed_tasks member is labelled as such.
+# Candidate #4012 (status not_started) overlaps #4011, a discharge-eligible "blocked" candidate
+# (Group 38's own fixture shape) that is ALSO one of this cycle's own positional candidates and
+# therefore admits normally at admission time (so #4012 genuinely defers citing it) -- but a
+# seeded aux_pending blocker-research obligation overrides #4011's own triage classification to
+# needs_human AFTER admission has already run, charging #4011 to failed_tasks in this SAME
+# cycle. ────────────────────────────────────────────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4010, "project_name": "g40_casei_dep", "task_type": "general", "status": "completed", "description": "Case I: completed dependency for the discharge fixture", "dependencies": [], "file_scope": []},
+    {"project_number": 4011, "project_name": "g40_casei_blocker", "task_type": "general", "status": "blocked", "previous_status": "implementing", "description": "Case I: discharge-eligible, overridden to needs_human by a seeded blocker-research obligation", "dependencies": [4010], "file_scope": ["scope/g40i"]},
+    {"project_number": 4012, "project_name": "g40_casei", "task_type": "general", "status": "not_started", "description": "Case I: candidate overlapping #4011's declared scope", "dependencies": [], "file_scope": ["scope/g40i"]}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4011_g40_casei_blocker"
+mkdir -p "$WORKDIR/specs/4011_g40_casei_blocker"
+jq -n --argjson c 2 --arg t "4011" '{consecutive_no_dispatch_cycles: $c, aux_pending: {($t): {kind: "blocker-research", blocker_desc: "widget X is missing"}}}' \
+  > "$(g40_mt_file g40i)"
+run_sut --session g40i --no-plan-cache -- 4011 4012
+if [ "$(jqf '.stop.reason')" = "convergence_guard" ] && [ "$(jqf '.dispatch | length')" = "0" ]; then
+  common_test_pass "Group 40 Case I: stop_reason=convergence_guard fires, dispatch empty"
+else
+  common_test_fail "Group 40 Case I: expected stop.reason=convergence_guard / dispatch empty, got stop=$(jqf '.stop') dispatch=$(jqf '.dispatch | length')"
+fi
+if [ "$(jqf '.blocked | map(select(.task == 4011)) | length')" = "1" ]; then
+  common_test_pass "Group 40 Case I: #4011 is routed to needs_human (blocked[]) by the seeded blocker-research obligation"
+else
+  common_test_fail "Group 40 Case I: expected #4011 in blocked[] (stdout: $LAST_STDOUT)"
+fi
+g40i_msg=$(jqf '.stop.message')
+if [[ "$g40i_msg" == *"#4011 (failed this session; re-invoke /orchestrate with a fresh session to retry)"* ]] && [[ "$g40i_msg" == *"#4012"* ]]; then
+  common_test_pass "Group 40 Case I: stop.message labels colliding candidate #4011 as failed this session, and names waiting candidate #4012"
+else
+  common_test_fail "Group 40 Case I: stop.message does not label #4011 as failed-this-session as expected (got: '$g40i_msg')"
+fi
+
+# ── Case J: no collision-class defer_ledger entries this cycle -- the message is BYTE-IDENTICAL
+# to the pre-attribution-clause text (Case D's own fixture shape, re-run standalone, carries no
+# file_scope overlap at all, so the attribution clause is empty). ──────────────────────────────
+cat > "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "Group 40 fixture: forced build failure" >&2
+exit 1
+EOF
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4013, "project_name": "g40_casej", "task_type": "general", "status": "implementing", "description": "Case J: no-collision control", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4013_g40_casej"
+mkdir -p "$WORKDIR/specs/4013_g40_casej/plans"
+printf '# Fixture plan\n\n### Phase 1: Fixture phase [NOT STARTED]\n' > "$WORKDIR/specs/4013_g40_casej/plans/01_fixture-plan.md"
+g40_seed_counter g40j 2
+run_sut --session g40j --no-plan-cache -- 4013
+g40j_msg=$(jqf '.stop.message')
+if [ "$(jqf '.stop.reason')" = "convergence_guard" ] && [[ "$g40j_msg" != *"is blocking"* ]] && \
+   [[ "$g40j_msg" == "3 consecutive cycles with zero dispatched tasks"* ]]; then
+  common_test_pass "Group 40 Case J: with no collision-class defer_ledger entries this cycle, stop.message carries no attribution clause and matches today's text"
+else
+  common_test_fail "Group 40 Case J: expected an unprefixed, attribution-free message starting with '3 consecutive cycles...' (got: '$g40j_msg')"
+fi
+# Restore the REAL orchestrate-build-dispatch.sh before the group-scoped teardown below.
+cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+
 # Group-scoped teardown: restore the REAL orchestrate-build-dispatch.sh and update-task-status.sh
 # so a re-run of this suite in the same sandbox, or any group appended after this one, sees the
 # real collaborators rather than this group's last-installed stub.
