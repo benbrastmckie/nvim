@@ -1,0 +1,18 @@
+{
+  "status": "planned",
+  "session_id": "sess_1796007250_af0432_665",
+  "task_number": 665,
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a five-phase implementation plan for the displaced 'Previous work' roadmap section, ruling explicitly on every design question the dispatch reserved. Ratified the research report's recommendations after re-validating all eight trigger-class premises against live code at bde97f23e (all confirmed unchanged; two incidental dispatch details corrected). Added one planner-raised ruling (Q4): the record's state write gets its own separate scoped commit, because the Constraints clause forbids widening the roadmap commit. Measured the gate baseline (three named suites green) and the per-phase suite selection so every verification criterion is absolute and grounded.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/665_previous_work_section_in_generated_roadmap/plans/01_previous-work-roadmap-section.md",
+      "summary": "Five-phase plan: state schema key, dispatch-gated writer, renderer, prose contracts, deploy and end-to-end close."
+    }
+  ],
+  "dispatch_seq": 15
+}

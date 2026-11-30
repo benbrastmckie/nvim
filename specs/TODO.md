@@ -99,10 +99,10 @@ next_project_number: 747
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
   └─ 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
     └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
-665 [RESEARCHED] — Record the last dispatching orchestration batch in a...
+665 [PLANNED] — Record the last dispatching orchestration batch in a...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-746 [RESEARCHED] — Make the orchestration conclusion report readable in one...
+746 [PLANNING] — Make the orchestration conclusion report readable in one...
 472 [NOT STARTED] — Stop validate-handoff.sh aborting on a string-shaped blockers...
   └─ 518 [NOT STARTED] — State the blockers] admission contract and...
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
@@ -159,7 +159,7 @@ next_project_number: 747
 ## Tasks
 
 ### 746. Make the orchestration conclusion report readable in one second: landed, errors, next batch
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 739, Task 741
@@ -1451,11 +1451,12 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 ---
 
 ### 665. Record the last dispatching orchestration batch in a displaced Previous work section of the generated roadmap
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 697, Task 702, Task 739
 - **Research**: [665_previous_work_section_in_generated_roadmap/reports/01_previous-work-roadmap-section.md]
+- **Plan**: [665_previous_work_section_in_generated_roadmap/plans/01_previous-work-roadmap-section.md]
 
 **Description**: Record the last dispatching orchestration batch in a displaced "Previous work" section of the generated roadmap
 
