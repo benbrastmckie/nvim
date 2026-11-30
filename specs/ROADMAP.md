@@ -23,12 +23,28 @@
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 7/22 | none |
 | [M14: Repo-specific Lean standards tooling moves into the shared extensions](#milestone-m14) | planned | 1/4 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 5/8 | none |
-| [M18: What the system says about its own backlog is true](#milestone-m18) | planned | 0/6 | none |
+| [M18: What the system says about its own backlog is true](#milestone-m18) | planned | 2/6 | none |
 | [M19: The extension loader trusts its project root](#milestone-m19) | planned | 0/3 | none |
 | [M20: Literature retrieval reports what actually happened](#milestone-m20) | planned | 0/3 | none |
 | [M21: The books extension gets a reconciliation surface](#milestone-m21) | planned | 0/2 | none |
 | [M22: The standards documents conform to the rules they state](#milestone-m22) | planned | 0/3 | none |
 | [M3: Batch worktree isolation off a per-batch branch](#milestone-m3) | planned | - | none |
+
+## Previous work
+
+The last dispatching `/orchestrate` invocation and its batch. Exactly one batch is
+kept at a time -- each dispatching invocation replaces it entirely, never appends.
+Titles below are a write-time snapshot and do not track a later retitle.
+
+Recorded 2026-11-30T08:40:52Z -- session sess_1796007250_af0432
+
+```
+665 completed       Record the last dispatching orchestration batch in a displaced Previous work ...
+689 completed       oversized_plan_phase_count_advisory
+739 completed       Stop a stale authored roadmap batch from pre-empting the next-batch selection...
+741 completed       Classify a lead-stopped hung dispatch, stop a failed task from blocking its s...
+746 completed       Make the orchestration conclusion report readable in one second: landed, erro...
+```
 
 ### Dispatch order
 
@@ -39,8 +55,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 338, 342, 383, 390, 399, 410, 431, 437, 453, 457, 462, 475, 480, 498, 502, 506, 508, 509, 510, 511, 513, 516, 521, 522, 525, 529, 530, 539, 542, 545, 550, 556, 559, 563, 566, 570, 575, 577, 579, 586, 593, 631, 640, 663, 664, 671, 679, 686, 706, 717, 718, 730, 739, 740, 742, 745
-2. 384, 439, 472, 474, 481, 523, 533, 540, 544, 546, 552, 583, 588, 594, 605, 609, 665, 674, 719, 728, 731, 743, 746
+1. 338, 342, 383, 390, 399, 410, 431, 437, 453, 457, 462, 475, 480, 498, 502, 506, 508, 509, 510, 511, 513, 516, 521, 522, 525, 529, 530, 539, 542, 545, 550, 556, 559, 563, 566, 570, 575, 577, 579, 586, 593, 631, 640, 663, 664, 671, 679, 686, 706, 717, 718, 730, 740, 742, 745
+2. 384, 439, 472, 474, 481, 523, 533, 540, 544, 546, 552, 583, 588, 594, 605, 609, 674, 719, 728, 731, 743
 3. 454, 473, 501, 518, 561, 576, 595, 720, 729
 4. 524, 571, 596, 641, 688, 721, 735
 5. 536, 642, 722
@@ -545,7 +561,7 @@ Make a repository bindable to a shared Sapience project and workable by a second
 
 Make the backlog's self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and generated roadmap and selection surfaces nobody has to re-derive by hand.
 
-- **Progress**: planned -- 0/4 batches, 0/6 tasks done -- 745 leads: two topics carry 68 of 107 active records and no file states what divides them.
+- **Progress**: planned -- 1/4 batches, 2/6 tasks done -- 745 leads: two topics carry 68 of 107 active records and no file states what divides them.
 - **Review**: none
 - **Gate**: The agent-system / core-agent-system boundary carries a documented rule or is folded, with every affected record classified; a low-specificity shared path stops producing duplicate-of-open; research stranded with no landing target is flagged; a research report enumerates the doc-sync surfaces it stales; and the conclusion stage renders a real next batch plus one displaced previous-work record.
 
@@ -571,13 +587,7 @@ Make the backlog's self-description trustworthy: a topic taxonomy that classifie
 502 ready           Require research reports to enumerate generated doc-sync surfaces
 ```
 
-**Batch 4** -- The conclusion stage's roadmap surfaces: stop the stale pre-empt, then displace one record
-
-```
-/orchestrate 739, 665
-739 IN FLIGHT       Stop a stale authored roadmap batch from pre-empting the next-batch selection...
-665 blocked:739     Record the last dispatching orchestration batch in a displaced Previous work ...
-```
+**Batch 4** (done) -- The conclusion stage's roadmap surfaces: stop the stale pre-empt, then displace one record
 
 <a id="milestone-m19"></a>
 ## M19: The extension loader trusts its project root
@@ -709,5 +719,4 @@ Run each batch in its own worktree off its own batch branch so concurrent dispat
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
-746 blocked:739     Make the orchestration conclusion report readable in one second: landed, erro...   <- renders what its predecessor settles: terse default report, errors never trimmed
 ```
