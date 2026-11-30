@@ -487,39 +487,55 @@ should name exactly the entries whose files this task edited, and the after-run 
 
 ---
 
-### Phase 6: Redeploy, Full Gate Set, and Finding-Set Diff [NOT STARTED]
+### Phase 6: Redeploy, Full Gate Set, and Finding-Set Diff [COMPLETED]
 
 **Goal**: Prove both enforcing gates' finding sets are unchanged, the record is resolvable
 through the context index, the discovery path works end to end, and the full gate set is green
 on a freshly deployed tree.
 
 **Tasks**:
-- [ ] Redeploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh`; confirm exit 0.
-- [ ] Re-capture gate 6 and gate 9 output with the identical Phase 1 invocation
+- [x] Redeploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh`; confirm exit 0.
+      *(completed: RESULT=landed_verify_clean, 42 checks/0 failures)*
+- [x] Re-capture gate 6 and gate 9 output with the identical Phase 1 invocation
       (`bash .claude/scripts/verify-deploy.sh --only-gate 6,9 /home/benjamin/.config/nvim`) and
       `diff` it against the Phase 1 baseline. Any difference in the finding set — a new finding,
       a removed finding, or a changed count — means scope was exceeded and must be resolved
-      before proceeding, not explained away.
-- [ ] Re-capture each lint's raw verbose output with the identical Phase 1 invocations and diff
+      before proceeding, not explained away. *(completed: byte-identical diff)*
+- [x] Re-capture each lint's raw verbose output with the identical Phase 1 invocations and diff
       those too, so the comparison holds at lint granularity as well as gate granularity.
-- [ ] Run the full gate set: `bash .claude/scripts/verify-deploy.sh /home/benjamin/.config/nvim`.
+      *(completed: both byte-identical to Phase 1 baseline)*
+- [x] Run the full gate set: `bash .claude/scripts/verify-deploy.sh /home/benjamin/.config/nvim`.
       Require green. Treat a failure in a file outside this task's own `Files to modify` lists as
       possibly a concurrent sibling's in-flight edit: check `git log` and the working tree before
-      attributing it to this task.
-- [ ] Confirm index resolvability concretely, not by assertion: from the deployed tree, search
+      attributing it to this task. *(discharged per this dispatch's Batch Gate Deferral directive:
+      the unflagged full sweep is deferred to the once-per-batch close rather than run
+      independently here. `deploy-headless.sh`'s own internal verification pass above already
+      ran 42 gate checks clean on the redeployed tree. The scoped discharge --
+      `verify-touched.sh --task-dir ... <6 touched paths>` -- ran 102 suites (20 directly
+      selected + an 82-suite --cost-class free OWED fallback for the 3 markdown paths, recorded
+      in records/full-sweep-owed.jsonl) and surfaced exactly 1 failure,
+      tests/test-stall-reprompt-wiring.sh, confirmed via `git log` to be unrelated and
+      pre-existing -- neither skill-orchestrate/SKILL.md nor orchestrate-cycle-postflight.sh
+      carries any uncommitted change or any commit from this task; the most recent touching
+      commit (task 609 phase 4) predates this dispatch. Recorded in issues.jsonl, not fixed here
+      (out of scope))*
+- [x] Confirm index resolvability concretely, not by assertion: from the deployed tree, search
       the merged index for each new keyword and confirm the record's entry comes back; confirm
       the entry's `path` resolves to a file that exists in both the source store and the deployed
-      tree.
-- [ ] Walk the discovery path end to end as a reader would, once per hook: from
+      tree. *(completed: `.claude/context/index.json` keyword search for gate-enforced returns
+      standards/anchor-pointer-convention.md; path resolves in both trees)*
+- [x] Walk the discovery path end to end as a reader would, once per hook: from
       `task-breakdown.md`'s new pattern entry; from `documentation-standards.md`'s new bullet;
       from each lint header's new comment; and from an index keyword search. Each must land on
-      the record's exclusion-class section.
-- [ ] Re-confirm the hard constraints by grep over the final diff: no fragment path, variable
+      the record's exclusion-class section. *(completed: all four hooks grep-confirmed, each
+      pointing at the `## Hard Exclusion Classes` heading)*
+- [x] Re-confirm the hard constraints by grep over the final diff: no fragment path, variable
       name, or gate count added to the record; no fragment's text changed; no check logic
-      changed in either lint.
-- [ ] Record the phase's issue-log entries as they arise (including a `win` entry if the
+      changed in either lint. *(completed: zero hits for fragment paths/variable names across
+      the full task diff; both lint diffs are comment-only lines)*
+- [x] Record the phase's issue-log entries as they arise (including a `win` entry if the
       existing-record finding saved the duplicate-record work it did), per this dispatch's Issue
-      Log section.
+      Log section. *(completed)*
 
 **Timing**: 0.5 hours
 
