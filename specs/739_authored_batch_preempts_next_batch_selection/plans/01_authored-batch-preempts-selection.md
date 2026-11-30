@@ -696,7 +696,7 @@ in Phase 8.
 
 ---
 
-### Phase 8: Redeploy and verify [NOT STARTED]
+### Phase 8: Redeploy and verify [IN PROGRESS]
 
 **Goal**: The source-store changes reach the deployed tree, the derived surfaces reconcile, and the
 whole set is verified.

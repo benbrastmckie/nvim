@@ -10,7 +10,8 @@
     {"id": 4, "description": "Add finding (h) non-dependency-closed batch", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh"]},
     {"id": 5, "description": "Add finding (i) milestone ordered before predecessor milestone", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh"]},
     {"id": 6, "description": "Extend header FINDINGS IMPLEMENTED list", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh"]},
-    {"id": 7, "description": "Add test cases for (g)(h)(i)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh"]}
+    {"id": 7, "description": "Add test cases for (g)(h)(i)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh"]},
+    {"id": 8, "description": "Fix sibling regression: register lint's two new lib deps in test-orchestrate-conclusion-roadmap.sh's own isolated scratch (missed in the original phase-6 commit)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh"]}
   ],
   "current_objective": 7,
   "approaches_tried": [
