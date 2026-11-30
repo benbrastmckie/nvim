@@ -2,14 +2,22 @@
   "phase": 3,
   "phase_name": "Demote specs/ from Meta Strong Anchor to Weak Signal",
   "started_at": "2026-11-30T17:05:00Z",
-  "last_updated": "2026-11-30T17:05:00Z",
+  "last_updated": "2026-11-30T17:25:00Z",
   "objectives": [
-    {"id": 1, "description": "Re-read task-type-detect.sh; remove specs/ from strong-anchor meta list; add specs to weak-signal meta row", "status": "not_started", "files_touched": []},
-    {"id": 2, "description": "Update comment block if it names the literal count/enumeration", "status": "not_started", "files_touched": []},
-    {"id": 3, "description": "Add negative and positive control fixtures to test-task-type-detect.sh", "status": "not_started", "files_touched": []}
+    {"id": 1, "description": "Re-read task-type-detect.sh; remove specs/ from strong-anchor meta list; add specs to weak-signal meta row", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lib/task-type-detect.sh"]},
+    {"id": 2, "description": "Update comment block if it names the literal count/enumeration", "status": "done", "files_touched": [], "note": "no edit needed -- comment names no literal count or enumeration; confirmed no other file enumerates the strong-anchor list via grep -rln task-type-detect"},
+    {"id": 3, "description": "Add negative and positive control fixtures to test-task-type-detect.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-task-type-detect.sh"]}
   ],
-  "current_objective": 1,
+  "current_objective": 3,
   "approaches_tried": [],
   "handoff_count": 0,
-  "deviations": []
+  "deviations": [
+    {
+      "task_id": "3.verification",
+      "description": "Phase 3's plain verification command (no env var) runs against the stale deployed copy, which does not yet contain this phase's fix",
+      "type": "altered",
+      "reason": "test-task-type-detect.sh sources its subject whole-suite via common_test_resolve_subject(deploy-tree-first); there is no per-fixture $_SRC driver like Phases 1/2's suites. CORE_TEST_SUBJECT_MODE=source-store (the suite's own documented override) is required to test the source-store fix pre-redeploy; recorded as issue-record.sh entry (class verification-driver-gap, severity minor).",
+      "annotation": "*(deviation: altered — verified with CORE_TEST_SUBJECT_MODE=source-store instead of the plan's literal bare command)*"
+    }
+  ]
 }

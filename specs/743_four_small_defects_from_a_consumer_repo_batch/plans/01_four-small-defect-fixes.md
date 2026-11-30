@@ -282,21 +282,21 @@ whole Files-to-modify set) returning seventeen suites including `test-validate-s
 
 ---
 
-### Phase 3: Demote `specs/` from Meta Strong Anchor to Weak Signal [IN PROGRESS]
+### Phase 3: Demote `specs/` from Meta Strong Anchor to Weak Signal [COMPLETED]
 
 **Goal**: A description whose only meta-adjacent content is a bare `specs/` path mention no
 longer force-resolves `meta`, while `specs` paired with a second genuine meta signal still can.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/lib/task-type-detect.sh` immediately before
-  editing.
-- [ ] Remove the `"specs/"` literal from `_dtd_strong_anchor_meta`'s fixed-string list (around
-  lines 96-116), leaving the other eleven literals and both strong-anchor regexes untouched.
-- [ ] Add `specs` to the weak-signal `meta` keyword row (around line 62), giving
-  `"meta|meta,agent,command,skill,hook,rule,dispatch,orchestrate,specs"`.
-- [ ] Check the comment block above `_dtd_strong_anchor_meta` for any statement of the literal
-  count or an enumeration of the literals, and update it if it names either.
-- [ ] Add a negative-control fixture to
+- [x] Re-read `agent-system/extensions/core/scripts/lib/task-type-detect.sh` immediately before
+  editing. *(completed)*
+- [x] Remove the `"specs/"` literal from `_dtd_strong_anchor_meta`'s fixed-string list (around
+  lines 96-116), leaving the other eleven literals and both strong-anchor regexes untouched. *(completed)*
+- [x] Add `specs` to the weak-signal `meta` keyword row (around line 62), giving
+  `"meta|meta,agent,command,skill,hook,rule,dispatch,orchestrate,specs"`. *(completed)*
+- [x] Check the comment block above `_dtd_strong_anchor_meta` for any statement of the literal
+  count or an enumeration of the literals, and update it if it names either. *(completed: names neither; no edit needed, confirmed via grep -rln task-type-detect across agent-system/extensions that no other file enumerates the list)*
+- [x] Add a negative-control fixture to
   `agent-system/extensions/core/scripts/tests/test-task-type-detect.sh` using the research
   phase's own reproduction description: "Fix a TypeScript null check bug in
   src/extensions/core/scripts/formatter.ts in the consumer repo. See specs/ for the related test
@@ -304,10 +304,10 @@ longer force-resolves `meta`, while `specs` paired with a second genuine meta si
   that exact value — do not predict it**: other extension keyword overrides (notably
   `typescript`) may claim this description, so run `detect_task_type` against it after the edit
   and write the measured result into the assertion. Mirror the shape of the existing
-  "bare 'literature' mention no longer force-routes to meta" fixture.
-- [ ] Add a positive-control fixture: a description pairing `specs/` with a second genuine meta
+  "bare 'literature' mention no longer force-routes to meta" fixture. *(completed: measured live against REAL_EXT_ROOT -> 'typescript', not 'meta' or 'general'; written into the assertion)*
+- [x] Add a positive-control fixture: a description pairing `specs/` with a second genuine meta
   keyword (e.g. `orchestrate`) still resolves `meta`, reached through the weak-signal path at
-  `DTD_WEAK_THRESHOLD=2` rather than through a strong anchor.
+  `DTD_WEAK_THRESHOLD=2` rather than through a strong anchor. *(completed)*
 
 **Timing**: 0.75 hours
 

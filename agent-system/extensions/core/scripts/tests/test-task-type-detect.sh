@@ -141,6 +141,17 @@ run_case "Literature + lean4 content resolves lean4, not meta" \
   "lean4"
 
 # =====================================================================
+# specs/ strong-anchor demotion: a bare specs/ path mention alone no longer force-resolves meta
+# (negative control), while specs/ paired with a second genuine meta signal still reaches meta
+# via the weak-signal threshold (positive control).
+# =====================================================================
+common_test_info "=== specs/ strong-anchor demotion ==="
+
+run_case "Positive control (specs/ + a second meta weak signal reaches meta via threshold)" \
+  "Update the specs/ directory structure and extend the dispatch orchestrate flow accordingly." \
+  "meta"
+
+# =====================================================================
 # Real-manifest case: run one description against the REAL manifest set (deployed if present,
 # else the source store) to pin the actual fix -- a bare mention of "literature" no longer
 # force-routes to meta now that the literature manifest's keyword_overrides block is removed.
@@ -153,6 +164,23 @@ if [[ "$real_got" != "meta" ]]; then
   common_test_pass "Real manifests: bare 'literature' mention no longer force-routes to meta (got '$real_got')"
 else
   common_test_fail "Real manifests: bare 'literature' mention still resolves to meta -- the literature manifest's keyword_overrides regression has returned"
+fi
+
+# Negative control for the specs/ strong-anchor demotion: the research phase's own reproduction
+# description -- a TypeScript defect under a consumer repo's own source tree, whose only
+# meta-adjacent content is a bare specs/ path mention. Run against the REAL manifest set (not
+# the no-overrides SCRATCH_EXT_DIR) because a sibling extension's own keyword_overrides (notably
+# typescript's) may claim this description before task-type-detect.sh's own weak-signal ladder
+# ever runs -- measured live rather than predicted, per this fixture's own authoring instruction.
+real_got_specs=$(detect_task_type \
+  "Fix a TypeScript null check bug in src/extensions/core/scripts/formatter.ts in the consumer repo. See specs/ for the related test fixtures." \
+  "$SCRATCH_STATE" "$REAL_EXT_ROOT")
+if [[ "$real_got_specs" == "typescript" ]]; then
+  common_test_pass "Real manifests: bare specs/-path TypeScript description resolves typescript, not meta (measured, not predicted: typescript's own keyword_overrides claims it first)"
+elif [[ "$real_got_specs" != "meta" ]]; then
+  common_test_pass "Real manifests: bare specs/-path TypeScript description does not force-route to meta (got '$real_got_specs')"
+else
+  common_test_fail "Real manifests: bare specs/-path mention still force-routes to meta -- the strong-anchor demotion has regressed (got '$real_got_specs')"
 fi
 
 # =====================================================================

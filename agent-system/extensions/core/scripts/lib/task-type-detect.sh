@@ -59,7 +59,7 @@
 # contain a literal space or hyphen (e.g. "pitch deck", "home-manager", "case-control") -- only
 # the comma is a field separator.
 DTD_WEAK_SIGNAL_TABLE=(
-  "meta|meta,agent,command,skill,hook,rule,dispatch,orchestrate"
+  "meta|meta,agent,command,skill,hook,rule,dispatch,orchestrate,specs"
   "lean4|lean,theorem,proof,lemma,axiom,proposition,corollary,derivation,formalize,formalization"
   "general|textbook,chapter,thesis,dissertation"
   "formal|formal,logic,math,physics,modal,kripke"
@@ -98,7 +98,7 @@ _dtd_strong_anchor_meta() {
   local _dtd_lit
   for _dtd_lit in ".claude/" "agent-system" "agent system" "skill.md" "claude.md" \
                   "manifest.json" "state.json" "slash command" "subagent" "task_type" \
-                  "keyword_overrides" "specs/"; do
+                  "keyword_overrides"; do
     if printf '%s' "$_dtd_desc_lower" | grep -Fq -- "$_dtd_lit"; then
       printf 'hit\n'
       return 0
