@@ -382,7 +382,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "The roadmap milestone and nested-batch entry/rendered-shape templates for /roadmap: field references with bounds, the 100-character batch description bound, and a worked compliant/non-compliant example pair",
-      "line_count": 138,
+      "line_count": 145,
       "keywords": [
         "anti-fluff",
         "batch",
@@ -408,7 +408,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Generation contract for specs/ROADMAP.md, rendered in full from state: the three-part section order (intro, milestone sections, rules/conventions/repo context), field bounds, status tokens, the pruning ledger, the sentinel-based overwrite refusal, the milestone migration and its losslessness gate, and the parsing-pattern summary",
-      "line_count": 351,
+      "line_count": 386,
       "keywords": [
         "authored-vs-generated",
         "format",
@@ -2651,7 +2651,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Orchestration conclusion stage (Move 5): derives three gated channels (direct fixes, agent-system changes, follow-up tasks) from aggregated per-task issues.jsonl logs, each firing only on its own explicit approval; the coexistence boundary with the skeleton-plan follow-up mechanism; the executable stage body",
-      "line_count": 564,
+      "line_count": 585,
       "keywords": [
         "conclusion-stage",
         "move-5",
@@ -2870,7 +2870,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Non-negotiables and hazards for batch orchestration wave dispatch, admission, and commit scope",
-      "line_count": 2385,
+      "line_count": 2415,
       "keywords": [
         "patterns",
         "orchestrate",
