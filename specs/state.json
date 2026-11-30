@@ -14224,7 +14224,7 @@
     {
       "project_number": 740,
       "project_name": "file_scope_widening_without_status_transition",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "title": "Give file_scope widening a path with no status transition, and refuse an implementer's own postflight under orchestrator_mode",
       "description": "update-task-status.sh accepts --file-scope-add only on `postflight N research|plan|implement`, and the postflight:implement arm of map_status() finalizes the task to completed. An implementation agent that needs to widen file_scope mid-implementation (to admit a file its plan did not name, so git-commit-scoped.sh's containment check will stage it) therefore has no call that does not also complete the task. Observed in a consumer-repo batch: one implementer flipped its task to completed with 4 of 20 phases open and had to restore `implementing` by hand with a preflight call; a later implementer of the same task ran the same call at the end of its own dispatch, so the lead's orchestrate-cycle-postflight.sh found the task already completed and its landing verification was a no-op. Add a scope-widening invocation that performs no status transition and is usable while a task is in flight, and make a postflight status write refuse (or be ignored with a recorded defect) when it comes from an implementer running under orchestrator_mode rather than from the lead's own postflight. Update the implementation agents' contracts to name the scope-widening call.",
@@ -14237,9 +14237,15 @@
         "agent-system/extensions/typescript/agents/typescript-implementation-agent.md",
         "agent-system/extensions/core/context/standards/status-markers.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/740_file_scope_widening_without_status_transition/reports/01_file_scope_widening_without_status.md",
+          "type": "report",
+          "summary": "Mechanical trace of update-task-status.sh's --file-scope-add validation gate, map_status(), and state_is_noop no-op branch confirming the minimal fix; survey of every legitimate caller of the finalizing postflight:implement write and absence of any existing caller-identity signal for the refusal/defect-recording requirement."
+        }
+      ],
       "created": "2026-11-28T00:09:49Z",
-      "last_updated": "2026-11-30T13:30:39Z",
+      "last_updated": "2026-11-30T13:42:42Z",
       "audit_verdict": {
         "proposal": {
           "id": "file_scope_widening_without_status_transition",
@@ -14471,7 +14477,8 @@
         },
         "degradations_count": 45
       },
-      "session_id": "sess_1796045385_4bb99d_740"
+      "session_id": "sess_1796045385_4bb99d",
+      "next_artifact_number": 2
     },
     {
       "project_number": 741,
