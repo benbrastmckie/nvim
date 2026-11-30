@@ -15314,7 +15314,11 @@
           "description": "Extract the git surfaces on a researched boundary, with the unload test as the acceptance bar",
           "rationale": "Kept out of the deletion milestone deliberately: this is a re-partition of the shared store, not a removal from it, and that milestone's gate is about deletion and residue. Kept out of the /slice functionality milestone too, because its membership reaches /please and /tag and its acceptance bar is the unload test, which neither of those gates covers. commands/merge.md is excluded from membership by the record's own ruling, so no edge onto the merge-removal record."
         }
-      ]
+      ],
+      "review": {
+        "state": "prepared",
+        "updated": "2026-11-30"
+      }
     },
     {
       "id": "M8",
