@@ -1,7 +1,7 @@
 # Implementation Plan: Task #743
 
 - **Task**: 743 - Four independent, small defects from a consumer-repo batch
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.5 hours
 - **Dependencies**: None live. The serialization edge onto 740 (shared claim on
   `agent-system/extensions/typescript/agents/typescript-implementation-agent.md`) is discharged:
@@ -143,39 +143,39 @@ was not consulted.
 Phases within the same wave can execute in parallel. Phases 1-4 touch four disjoint files and
 four disjoint suites, so the wave is genuinely parallel, not merely unordered.
 
-### Phase 1: Force Base 10 in validate-artifact.sh's Ceiling Arithmetic [NOT STARTED]
+### Phase 1: Force Base 10 in validate-artifact.sh's Ceiling Arithmetic [COMPLETED]
 
 **Goal**: Neither arithmetic site in the cross-phase ceiling check can be derailed by a
 leading-zero digit token, and a fixture locks both the loud (`09`) and the silent (`017`) cases.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/validate-artifact.sh` immediately before
-  editing (sibling-concurrency rule; line numbers below are anchors measured at `1f35d1bbf`).
-- [ ] Line 1023: change `_ceiling_unit_sum[$_unit_word]=$((_prev_sum + _value))` to coerce both
+- [x] Re-read `agent-system/extensions/core/scripts/validate-artifact.sh` immediately before
+  editing (sibling-concurrency rule; line numbers below are anchors measured at `1f35d1bbf`). *(completed)*
+- [x] Line 1023: change `_ceiling_unit_sum[$_unit_word]=$((_prev_sum + _value))` to coerce both
   operands to base 10 — `$((10#${_prev_sum} + 10#${_value}))`. Coercing `_prev_sum` too costs
-  nothing and removes the need to reason about whether a running total could ever start padded.
-- [ ] Line 1085: change `_ceiling_total=$((_ceiling_sum + _baseline))` to
-  `$((10#${_ceiling_sum} + 10#${_baseline}))`.
-- [ ] Add one short comment at each site naming why: `10#` forces base 10, and without it a
+  nothing and removes the need to reason about whether a running total could ever start padded. *(completed)*
+- [x] Line 1085: change `_ceiling_total=$((_ceiling_sum + _baseline))` to
+  `$((10#${_ceiling_sum} + 10#${_baseline}))`. *(completed)*
+- [x] Add one short comment at each site naming why: `10#` forces base 10, and without it a
   leading-zero token is read as octal — erroring for `08`/`09` and silently mis-evaluating other
   leading-zero tokens — with the error swallowed because the loop is fed by process substitution
-  under `set -euo pipefail`.
-- [ ] Leave `_ceiling_value` uncoerced and say so in the comment: it is only ever compared via
+  under `set -euo pipefail`. *(completed)*
+- [x] Leave `_ceiling_value` uncoerced and say so in the comment: it is only ever compared via
   `[ "$_ceiling_total" -gt "$_ceiling_value" ]`, and `test`'s integer comparison is decimal, not
-  octal. Confirm before leaving it alone: `[ 09 -gt 5 ] && echo ok`.
-- [ ] Before editing, grep for any third site this fix should also cover:
+  octal. Confirm before leaving it alone: `[ 09 -gt 5 ] && echo ok`. *(completed)*
+- [x] Before editing, grep for any third site this fix should also cover:
   `grep -n '\$((' agent-system/extensions/core/scripts/validate-artifact.sh`, checking each hit
-  for an operand built from a `grep -oE`-extracted digit string.
-- [ ] Add a fixture to `agent-system/extensions/core/scripts/tests/test-validate-artifact.sh`: a
+  for an operand built from a `grep -oE`-extracted digit string. *(completed: confirmed only lines 1023 and 1085 build an operand from an extracted digit string)*
+- [x] Add a fixture to `agent-system/extensions/core/scripts/tests/test-validate-artifact.sh`: a
   plan fixture carrying `**Scope Hypothesis**: 09 added lines` on an otherwise-valid phase, plus
   a ceiling citation line and a conformance assertion for the same unit word (all three are
   required for the check to fire at all). Assert (a) stderr carries no
-  `value too great for base`, and (b) the ceiling warning fires with the decimal-correct sum.
-- [ ] Add a second assertion in the same fixture block for the silent case: a `017` token must
-  contribute 17, not 15.
-- [ ] Drive both assertions through `$VALIDATE_SRC`, not `$VALIDATE`, following the established
+  `value too great for base`, and (b) the ceiling warning fires with the decimal-correct sum. *(completed: ceiling(i) fixture)*
+- [x] Add a second assertion in the same fixture block for the silent case: a `017` token must
+  contribute 17, not 15. *(completed: ceiling(j) fixture)*
+- [x] Drive both assertions through `$VALIDATE_SRC`, not `$VALIDATE`, following the established
   precedent this suite already documents at lines 418-420 for a source-store-only edit — a
-  `$VALIDATE`-driven assertion would test the stale deployed copy.
+  `$VALIDATE`-driven assertion would test the stale deployed copy. *(completed)*
 
 **Timing**: 0.75 hours
 

@@ -1,22 +1,12 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/743_four_small_defects_from_a_consumer_repo_batch/plans/01_four-small-defect-fixes.md",
-      "summary": "5-phase plan for four independent small defects: base-10 coercion in validate-artifact.sh, pnum_inuse_set fold-order correction, specs/ strong-anchor demotion, and the TypeScript agent's completion_data contract, each with a regression fixture, closed by one regression phase."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 22,
   "metadata": {
-    "session_id": "sess_1796045385_4bb99d_743",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 3.5,
-    "dependency_waves": [[1, 2, 3, 4], [5]]
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 743 to execute the plan",
-  "dispatch_seq": 20
+    "session_id": "sess_1796045385_4bb99d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 5
+  }
 }

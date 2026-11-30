@@ -475,6 +475,28 @@ f=$(make_ceiling_fixture "60" "50" "This change has no stated ceiling.")
 out=$("$VALIDATE_SRC" "$f" plan 2>&1)
 if echo "$out" | grep -qF "cited"; then common_test_fail "ceiling(h): no-ceiling fixture incorrectly warned: $out"; else common_test_pass "ceiling(h): no-ceiling fixture draws no ceiling warning"; fi
 
+# ─── Cross-phase ceiling consistency (i): leading-zero LOUD case -- a "09" Scope Hypothesis
+# token is a digit string bash arithmetic reads as octal (invalid: 9 is not an octal digit),
+# erroring "value too great for base" pre-fix. Decimal-correct sum is 9 + 10 = 19, past the
+# cited 15-line ceiling -- asserts both the absence of the octal error AND the correct warning.
+f=$(make_ceiling_fixture "09" "10" "This change stays well under the 15-line limit.")
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "value too great for base"; then common_test_fail "ceiling(i): leading-zero '09' token still read as octal (stderr): $out"; else common_test_pass "ceiling(i): leading-zero '09' token raises no octal arithmetic error"; fi
+if echo "$out" | grep -qF "sum to 19"; then common_test_pass "ceiling(i): '09' token contributes decimal 9 (sum 19, not an octal-error short-circuit)"; else common_test_fail "ceiling(i) missing expected decimal-correct warning: $out"; fi
+if echo "$out" | grep -qF "cited 15-line ceiling"; then common_test_pass "ceiling(i): warning names the cited ceiling"; else common_test_fail "ceiling(i) did not name the ceiling: $out"; fi
+rc=0; "$VALIDATE_SRC" "$f" plan >/dev/null 2>&1 || rc=$?
+if [[ $rc -eq 0 ]]; then common_test_pass "ceiling(i): default-mode exit stays 0 (advisory, not blocking)"; else common_test_fail "ceiling(i): unexpected non-zero exit in default mode: rc=$rc"; fi
+
+# ─── Cross-phase ceiling consistency (j): leading-zero SILENT case -- a "017" token is a
+# digit string that is ALSO a valid octal literal (017 octal == 15 decimal), so pre-fix it
+# mis-evaluates quietly to 15 instead of erroring. Cited ceiling 16 is chosen so the correct
+# decimal sum (17) exceeds it while the buggy octal misread (15) would not -- the two readings
+# are discriminated by whether the warning fires at all, not just by its wording.
+f=$(make_ceiling_fixture "017" "0" "This change stays well under the 16-line limit.")
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "sum to 17"; then common_test_pass "ceiling(j): '017' token contributes decimal 17, not octal-misread 15"; else common_test_fail "ceiling(j) missing expected decimal-correct warning (octal misread would silently suppress it): $out"; fi
+if echo "$out" | grep -qF "cited 16-line ceiling"; then common_test_pass "ceiling(j): warning names the cited ceiling"; else common_test_fail "ceiling(j) did not name the ceiling: $out"; fi
+
 # ─── Report-heading: near-miss-only FAILs ───────────────────────────────────────────────────
 f=$(make_report_fixture '
 ## Recommended Next Steps (for the plan phase)

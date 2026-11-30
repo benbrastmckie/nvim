@@ -1020,7 +1020,11 @@ if [ "$artifact_type" = "plan" ]; then
             _value="$_num_part"
           fi
           _prev_sum=${_ceiling_unit_sum[$_unit_word]:-0}
-          _ceiling_unit_sum[$_unit_word]=$((_prev_sum + _value))
+          # 10# forces base 10: without it, a leading-zero digit string (e.g. "09" or "017"
+          # extracted above from a Scope Hypothesis token) is read as octal by bash arithmetic,
+          # erroring loudly for "08"/"09" ("value too great for base") and silently
+          # mis-evaluating other leading-zero tokens (e.g. "017" as 15, not 17).
+          _ceiling_unit_sum[$_unit_word]=$((10#${_prev_sum} + 10#${_value}))
           _ceiling_unit_phases[$_unit_word]="${_ceiling_unit_phases[$_unit_word]:-}${_ceiling_unit_phases[$_unit_word]:+ }${phase_num}"
         done < <(echo "$_scope_hyp_block" | grep -oE '[0-9]+(-[0-9]+)?[[:space:]]+(added[[:space:]]+)?[A-Za-z]+' || true)
       fi
@@ -1082,7 +1086,11 @@ if [ "$artifact_type" = "plan" ]; then
         _baseline=$(echo "$_baseline_line" | grep -oE '[0-9]+' | head -1 || true)
         [ -z "$_baseline" ] && _baseline=0
       fi
-      _ceiling_total=$((_ceiling_sum + _baseline))
+      # 10# forces base 10 on both operands for the same reason as the accumulation site above
+      # (_ceiling_sum/_baseline can carry a leading-zero digit string). _ceiling_value below is
+      # deliberately left uncoerced: it only ever feeds `test`'s integer comparison, which reads
+      # decimal, not octal (confirmed: `[ 09 -gt 5 ] && echo ok` prints "ok").
+      _ceiling_total=$((10#${_ceiling_sum} + 10#${_baseline}))
       if [ "$_ceiling_total" -gt "$_ceiling_value" ]; then
         log_warn "Per-phase ${_unit_word} estimates (phases:${_ceiling_unit_phases[$_unit_word]}) sum to ${_ceiling_total} (incl. baseline ${_baseline}), past the cited ${_ceiling_value}-${_unit_word} ceiling this plan also asserts it stays within"
       fi
