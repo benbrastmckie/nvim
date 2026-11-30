@@ -307,6 +307,8 @@ home-manager build --flake .#user
 
 Write to `specs/{NNN}_{SLUG}/summaries/MM_{short-slug}-summary.md`:
 
+Copy source: `general-implementation-agent.md`'s `### Stage 6: Create Implementation Summary`.
+
 ```markdown
 # Implementation Summary: Task #{N}
 
@@ -343,6 +345,18 @@ Write to `specs/{NNN}_{SLUG}/summaries/MM_{short-slug}-summary.md`:
 ## Notes
 
 {Any additional notes, option conflicts resolved, etc.}
+
+## Impacts
+
+- {Downstream effect, e.g. a changed Nix option now consumed by another module or host}
+
+## Follow-ups
+
+- {Remaining item, caveat, or follow-up task; use `- None` when there are none}
+
+## References
+
+- {Paths to the plan, reports, and other artifacts informing this summary}
 ```
 
 Populate `## Plan Deviations` from any deviation annotations made in plan checklist items during implementation. If no deviations occurred, write `- None (implementation followed plan)`.

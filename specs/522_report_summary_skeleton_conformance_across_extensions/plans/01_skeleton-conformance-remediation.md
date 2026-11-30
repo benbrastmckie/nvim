@@ -146,18 +146,18 @@ nineteen paths before any source-store file is touched.
 
 ---
 
-### Phase 2: Four confirmed-FAIL skeletons [NOT STARTED]
+### Phase 2: Four confirmed-FAIL skeletons [COMPLETED]
 
 **Goal**: The three near-conformant summary skeletons gain their missing three headings, and
 `web-research-agent.md`'s one-character heading defect is corrected.
 
 **Tasks**:
 
-- [ ] `nix-implementation-agent.md` (classified summary fence 310-346; `## Notes` at 343): insert `## Impacts`, `## Follow-ups`, `## References` after the `## Notes` body and before the closing fence, each with one nix-flavored example line (e.g. Impacts — a downstream effect such as a changed option now consumed by other modules; Follow-ups — a remaining item, `- None` when there are none; References — paths to the plan and reports informing the summary). Add the summary "Copy source" pointer line immediately above the opening fence at 310.
-- [ ] `neovim-implementation-agent.md` (classified summary fence 268-303; `## Notes` at 300): same three headings, same position, neovim-flavored example lines. Same pointer line above the fence at 268.
-- [ ] `web-implementation-agent.md` (classified summary fence 313-349; `## Notes` at 346): same three headings, same position, web-flavored example lines. Same pointer line above the fence at 313.
-- [ ] `web-research-agent.md` (classified report fence 230-284): change line 247 from `## Context and Scope` to `## Context & Scope`. Add the report "Copy source" pointer line immediately above the opening fence at 230. Leave `## Risks and Mitigations` at 278 untouched — it is not a required heading (recorded as a follow-up).
-- [ ] Re-read each file immediately before editing it (six sibling dispatches are live on this tree).
+- [x] `nix-implementation-agent.md` (classified summary fence 310-346; `## Notes` at 343): insert `## Impacts`, `## Follow-ups`, `## References` after the `## Notes` body and before the closing fence, each with one nix-flavored example line (e.g. Impacts — a downstream effect such as a changed option now consumed by other modules; Follow-ups — a remaining item, `- None` when there are none; References — paths to the plan and reports informing the summary). Add the summary "Copy source" pointer line immediately above the opening fence at 310. *(completed)*
+- [x] `neovim-implementation-agent.md` (classified summary fence 268-303; `## Notes` at 300): same three headings, same position, neovim-flavored example lines. Same pointer line above the fence at 268. *(completed)*
+- [x] `web-implementation-agent.md` (classified summary fence 313-349; `## Notes` at 346): same three headings, same position, web-flavored example lines. Same pointer line above the fence at 313. *(completed)*
+- [x] `web-research-agent.md` (classified report fence 230-284): change line 247 from `## Context and Scope` to `## Context & Scope`. Add the report "Copy source" pointer line immediately above the opening fence at 230. Leave `## Risks and Mitigations` at 278 untouched — it is not a required heading (recorded as a follow-up). *(completed)*
+- [x] Re-read each file immediately before editing it (six sibling dispatches are live on this tree). *(completed: no sibling collisions observed)*
 
 **Timing**: 1 hour
 

@@ -227,6 +227,9 @@ Create directory and write report:
 **Path**: `specs/{NNN}_{SLUG}/reports/MM_{short-slug}.md`
 
 **Structure**:
+
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Research Report: Task #{N}
 
@@ -244,7 +247,7 @@ Create directory and write report:
 - Key finding 2
 - Recommended approach
 
-## Context and Scope
+## Context & Scope
 {What was researched, constraints}
 
 ## Findings
