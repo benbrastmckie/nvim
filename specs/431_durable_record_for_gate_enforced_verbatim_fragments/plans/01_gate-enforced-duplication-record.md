@@ -419,36 +419,41 @@ the file that is actually loaded on the corresponding surface and record the sub
 
 ---
 
-### Phase 5: Context-Index Registration and Keyword Discoverability [NOT STARTED]
+### Phase 5: Context-Index Registration and Keyword Discoverability [COMPLETED]
 
 **Goal**: Make the record findable through the context index by the terms a consolidation pass
 would actually search, and keep every touched entry's `line_count` accurate.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/index-entries.json` immediately before editing; it is
-      claimed by several other active records and a concurrent append is possible.
-- [ ] Update the `standards/anchor-pointer-convention.md` entry's `summary` so it names what the
+- [x] Re-read `agent-system/extensions/core/index-entries.json` immediately before editing; it is
+      claimed by several other active records and a concurrent append is possible. *(completed)*
+- [x] Update the `standards/anchor-pointer-convention.md` entry's `summary` so it names what the
       record now carries — the collapsed-block pointer shape, the duplication that must not be
       collapsed, the derivation rule, the claim-retention ledger, and the discovery path — and
-      so it no longer fixes a class count.
-- [ ] Extend that entry's `keywords` with the terms a duplication-removing pass would search,
+      so it no longer fixes a class count. *(completed)*
+- [x] Extend that entry's `keywords` with the terms a duplication-removing pass would search,
       at minimum: `gate-enforced`, `verbatim-duplication`, `exclusion-class`, `derivation-rule`,
       `consolidation`, `deduplication`, `template-extraction`. Keep the existing keywords.
-- [ ] Leave `load_when` empty and `on_demand: true` unchanged: this is on-demand reference
+      *(completed)*
+- [x] Leave `load_when` empty and `on_demand: true` unchanged: this is on-demand reference
       material, matching both sibling exemption-taxonomy entries. Note that an empty `load_when`
       means `context-reachability.sh`'s index style does not count this file as reachable — the
       filename pointers added in Phases 3 and 4 are what make it reachable by that probe's
       filename style, which is a further reason those phases are part of the deliverable rather
-      than optional polish.
-- [ ] Do not add a `description` or `tags` key (both are schema-forbidden), keep `domain` at
+      than optional polish. *(completed: unchanged)*
+- [x] Do not add a `description` or `tags` key (both are schema-forbidden), keep `domain` at
       `core`, and keep `path`, `subdomain`, `summary`, and `line_count` all present — these are
-      doc-lint Rule T's required keys.
-- [ ] Refresh `line_count` for every entry whose file this task changed
+      doc-lint Rule T's required keys. *(completed, confirmed via jq)*
+- [x] Refresh `line_count` for every entry whose file this task changed
       (`standards/anchor-pointer-convention.md`, `standards/documentation-standards.md`,
       `workflows/task-breakdown.md`) by running
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`, which
-      touches `line_count` and nothing else, then `--check` to confirm zero drift.
-- [ ] Stage only this file's own hunks; never a directory or glob pathspec.
+      touches `line_count` and nothing else, then `--check` to confirm zero drift. *(completed via
+      the content-identical deployed copy `.claude/scripts/generate-context-line-counts.sh`,
+      since the source-store copy refuses to run outside a deployed scripts/ tree; `--check`
+      confirms zero drift, 613/613 exact)*
+- [x] Stage only this file's own hunks; never a directory or glob pathspec. *(completed: staged
+      via git-commit-phase.sh's files_touched-derived targeted pathspec)*
 
 **Timing**: 0.5 hours
 

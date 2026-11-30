@@ -1789,7 +1789,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Documentation standards: formatting, naming, README requirements, prohibited content",
-      "line_count": 360,
+      "line_count": 362,
       "keywords": [
         "standards",
         "documentation",
@@ -1897,13 +1897,20 @@
       "path": "standards/anchor-pointer-convention.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "Collapsed-block pointer shape, the two hard exclusion classes, and the claim-retention ledger obligation for markdown consolidation",
-      "line_count": 79,
+      "summary": "Collapsed-block pointer shape, the hard exclusion classes (gate-enforced verbatim duplication that must not be collapsed) and their derivation rule, the claim-retention ledger obligation, and the discovery path for markdown consolidation",
+      "line_count": 140,
       "keywords": [
         "standards",
         "anchor",
         "markdown-consolidation",
-        "duplication"
+        "duplication",
+        "gate-enforced",
+        "verbatim-duplication",
+        "exclusion-class",
+        "derivation-rule",
+        "consolidation",
+        "deduplication",
+        "template-extraction"
       ],
       "topics": [
         "documentation"
@@ -2336,7 +2343,7 @@
       "domain": "core",
       "subdomain": "workflows",
       "summary": "Task breakdown and decomposition workflow",
-      "line_count": 301,
+      "line_count": 312,
       "keywords": [
         "workflows",
         "task",

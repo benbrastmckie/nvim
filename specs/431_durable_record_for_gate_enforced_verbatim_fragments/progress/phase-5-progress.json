@@ -1,0 +1,26 @@
+{
+  "phase": 5,
+  "phase_name": "Context-Index Registration and Keyword Discoverability",
+  "started_at": "2026-11-30T21:30:00Z",
+  "last_updated": "2026-11-30T21:45:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read index-entries.json before editing", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Update summary and keywords for the anchor-pointer-convention.md entry", "status": "done", "files_touched": ["agent-system/extensions/core/index-entries.json"]},
+    {"id": 3, "description": "Refresh line_count for the three touched entries and verify zero drift", "status": "done", "files_touched": ["agent-system/extensions/core/index-entries.json"]},
+    {"id": 4, "description": "Confirm schema compliance (no description/tags, required keys present, entries count unchanged)", "status": "done", "files_touched": []}
+  ],
+  "current_objective": null,
+  "approaches_tried": [
+    {"approach": "run generate-context-line-counts.sh --write from agent-system source store", "result": "failed", "reason": "script refuses to run outside a deployed scripts/ tree (repo-root resolution assumes deployed location); used the content-identical deployed copy .claude/scripts/generate-context-line-counts.sh instead"}
+  ],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "5.verify",
+      "description": "Phase 5 verification criterion expects gate 3 to pass cleanly",
+      "type": "altered",
+      "reason": "Rule R and Rule T are now both clean (zero line_count mismatches, schema compliant). The only remaining gate 3 finding is deployed-script-content-drift for the two lint scripts Phase 3 edited, deferred to Phase 6's redeploy as planned. Recorded in issues.jsonl.",
+      "annotation": "*(deviation: altered — Rule R/T clean; residual deploy-drift finding deferred to Phase 6)*"
+    }
+  ]
+}
