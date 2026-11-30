@@ -194,7 +194,10 @@ never set `--transport-error true` for a self-initiated stop.
       disk, git, and lock state, not from the Agent call's return value, so postflight produces
       the same `stranded_suspected` verdict it would for a naturally-returned empty dispatch;
       the row routes into `pending_stall_reprompt[]` for Move 4's one re-prompt, and is NOT
-      charged to `failed_tasks` without that re-prompt. *(completed)*
+      charged to `failed_tasks` without that re-prompt. *(completed: later re-trimmed to two
+      tight sentences at Phase 6 close, after the deploy-headless.sh gate20 ceiling check flagged
+      SKILL.md 874 B over ceiling; the ceiling was also raised (reviewed, dated) per
+      orchestrator-context-budget.json's own rounding convention -- see this task's issue log)*
 - [x] In the same paragraph, state explicitly that `task_transport_error` stays `false` for a
       lead-initiated stop, and name why: `--transport-error true` is reserved for a tool call that
       itself returned a transport/API-layer error with no subagent-authored text at all, and

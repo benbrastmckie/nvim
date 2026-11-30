@@ -223,16 +223,9 @@ into that row's own `stranded_suspected=true` (same `stall_reprompted[]` idempot
 **After ALL Agent calls from Move 2 complete** (never interleaved with dispatch), run this once
 per `dispatch[]` row — the one shared implementation for every task/phase/effort mode:
 
-A dispatch the lead itself STOPS because it appears hung (no file write, commit, process, or
-reply for an extended window) is processed by this same loop, unchanged.
-`dispatch-strand-probe.sh`'s signals are read from disk, git, and lock state, not from the Agent
-call's return value, so postflight produces the same `stranded_suspected` verdict it would for a
-naturally-returned empty dispatch; the row routes into `pending_stall_reprompt[]` for Move 4's
-one re-prompt, and is NOT charged to `failed_tasks` without that re-prompt. `task_transport_error`
-stays `false` for a lead-initiated stop: `--transport-error true` is reserved for a tool call
-that itself returned a transport/API-layer error with no subagent-authored text at all, and
-misusing it for a lead-initiated stop routes the event into the `MAX_INFRA_FAILURES` counter
-instead of the stall/strand re-prompt relay — two different budgets, two different remedies.
+A lead-stopped hang routes through `stranded_suspected`, never `failed_tasks` directly; keep
+`task_transport_error=false` (never `--transport-error true`; see
+`infra-failure-discrimination.md`'s negative indicators).
 
 ```bash
 echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
