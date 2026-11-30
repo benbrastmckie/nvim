@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a five-phase plan adopting the research report's sentinel-freshness design over the dispatch's literal remedy wording. Phase 1 extends orchestrate-triage-classify.sh's partial branch to read .plan-revised.json's freshness (reason == blocker AND revised_at newer than the handoff's own mtime) and branch on an effective blocker count of max(bc-1,0), emitting a new 'superseded' handoff_state and a blocker_supersession field while leaving blocker_count raw; Phase 2 withholds orchestrate-cycle-plan.sh's needs_human failed_tasks charge in any cycle an aux row is prepared for that same task; Phases 3-5 add the dependent-cascade integration case, update the three architecture/skill documents, and redeploy. Plan-time re-derivation confirmed every carried figure in the dispatch and found one thing the research report missed: orchestrate-cycle-plan.sh carries a second needs_human source (a post-triage override while aux_pending[t].kind == blocker-research), which makes the charge-withhold half load-bearing rather than merely additive. Both acceptance suites were measured GREEN at starting commit 1d0b67800 (60 and 525 passing, exit 0), so each phase's criteria are absolute rather than baseline-relative. One false coupled-generated-surface declaration was caught and removed at plan time: index-entries.json indexes only context/-relative paths and no phase touches context/.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/577_aux_revision_cannot_clear_handoff_blocker/plans/01_aux-revision-handoff-blocker-supersession.md",
+      "summary": "Five-phase plan for the triage-side sentinel supersession and the remedy-in-flight failed_tasks charge withhold, with RED-first regression cases in both acceptance suites and a source-store redeploy."
+    }
+  ],
+  "dispatch_seq": 7
+}
