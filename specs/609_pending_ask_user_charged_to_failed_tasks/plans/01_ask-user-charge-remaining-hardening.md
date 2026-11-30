@@ -302,30 +302,34 @@ grows to include the script — report that rather than widening silently.
 
 ---
 
-### Phase 3: `orchestrate-retract-blocked-phase.sh` and its suite [NOT STARTED]
+### Phase 3: `orchestrate-retract-blocked-phase.sh` and its suite [COMPLETED]
 
 **Goal**: Implement D1/D2 — a single-purpose, independently testable script that retracts a
 `[BLOCKED]` phase heading to `[NOT STARTED]` for one named task, declared where the deploy gate
 can see it.
 
 **Tasks**:
-- [ ] Write `agent-system/extensions/core/scripts/orchestrate-retract-blocked-phase.sh`:
+- [x] Write `agent-system/extensions/core/scripts/orchestrate-retract-blocked-phase.sh`:
       `--task N` (required), `--session SID` (required), optional `--dry-run`. Resolve the task
       directory via `scripts/lib/task-lookup-lib.sh` (`task_lookup_entry`/`task_lookup_dir`), never
       by shelling out to `task-lock.sh`; resolve the current plan file with the same
       `ls -1 "$TASK_DIR/plans/"*.md | sort -V | tail -1` idiom `orchestrate-build-dispatch.sh`
       already uses.
-- [ ] Source `scripts/lib/phase-heading-patterns.sh` and locate `[BLOCKED]` headings with its
+      *(completed)*
+- [x] Source `scripts/lib/phase-heading-patterns.sh` and locate `[BLOCKED]` headings with its
       grammar (`PHASE_HEADING_ERE` + `PHASE_STATUS_OPEN_ERE`-class matching), extracting the phase
       number with `extract_phase_number`. Never hand-roll a heading regex.
-- [ ] Delegate the write to `bash .claude/scripts/update-phase-status.sh <task> <project_name> <phase> NOT_STARTED <session_id>`
+      *(completed: composes `PHASE_HEADING_ERE` with the literal `BLOCKED` marker, both sourced from the shared library)*
+- [x] Delegate the write to `bash .claude/scripts/update-phase-status.sh <task> <project_name> <phase> NOT_STARTED <session_id>`
       — one call per matched heading. This script performs no heading write of its own.
-- [ ] Define the exit vocabulary in the header and implement it: `0` retracted (or dry-run would
+      *(completed)*
+- [x] Define the exit vocabulary in the header and implement it: `0` retracted (or dry-run would
       retract); `0` with a loud trace line and no write when no `[BLOCKED]` heading exists (a
       no-op is the normal case, never an error); `1` validation error (bad arguments, task or plan
       file unresolvable); `2` the write delegate refused. Make the no-op path unmistakable in
       output so a caller can never read silence as success.
-- [ ] Write `agent-system/extensions/core/scripts/tests/test-orchestrate-retract-blocked-phase.sh`
+      *(completed)*
+- [x] Write `agent-system/extensions/core/scripts/tests/test-orchestrate-retract-blocked-phase.sh`
       covering, at minimum: a plan with one `[BLOCKED]` phase (retracted to `[NOT STARTED]`, every
       other heading byte-identical); a plan with no `[BLOCKED]` phase (no-op, exit 0, file
       byte-identical); a plan with two `[BLOCKED]` phases (both retracted, or the documented
@@ -333,9 +337,11 @@ can see it.
       nothing written); and `--dry-run` (exit 0, file byte-identical). Follow the
       `SCRIPT_DIR`/`REPO_ROOT` resolution and `pass()`/`fail()`/counter conventions the existing
       suites in that directory use, so the suite runs from both the source-store and deployed copy.
-- [ ] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` to add both new scripts to
+      *(completed: 5 cases, 14 assertions, all passing on first run; the script's own header resolves the two-[BLOCKED] ambiguity by retracting ALL matched headings deterministically rather than guessing one -- Case 3 asserts both)*
+- [x] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` to add both new scripts to
       `agent-system/extensions/core/manifest.json`'s `provides.scripts`, then
       `--check` to confirm the gap is closed in both directions.
+      *(completed: both new paths staged with `git add` first so `sync-manifest-scripts.sh`'s `git ls-files`-based curation could see them; `--write` added 2 entries, `--check` then reports 0 missing/0 absent for core)*
 
 **Timing**: 1.75 hours
 

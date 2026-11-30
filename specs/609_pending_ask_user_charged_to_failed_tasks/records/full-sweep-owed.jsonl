@@ -1,0 +1,2 @@
+{"path":"agent-system/extensions/core/scripts/orchestrate-retract-blocked-phase.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-11-30T17:15:12Z","discharged_ts":null}
+{"path":"agent-system/extensions/core/scripts/tests/test-orchestrate-retract-blocked-phase.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-11-30T17:15:12Z","discharged_ts":null}
