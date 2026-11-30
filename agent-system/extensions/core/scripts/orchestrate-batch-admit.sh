@@ -532,12 +532,18 @@
 # scope_roots) that overlaps any of the candidate's own file_scope entries wins.
 #
 # Admitted-set-only in_batch narrowing (candidate-level ordering, distinct from the
-# within-comparison-set ordering above): candidates are folded in ASCENDING project_number order
-# into a running admitted-set lookup, and an in_batch collision blocks a candidate only when the
-# lower-numbered peer's OWN verdict, already decided by the time this candidate is folded, is
-# itself "admit" -- not merely that the peer appears somewhere in this invocation's argument
-# list. NDJSON is still emitted in the original caller-argument order regardless of this
-# decision-computation order; see docs/architecture/batch-admit-schema.md for the full narrative.
+# within-comparison-set ordering above): candidates are folded in a PROGRESS-AWARE order
+# ($fold_order, NEW in v8) -- in-flight candidates (status in {researching, planning,
+# implementing}) FIRST, then every other candidate, ascending project_number WITHIN each of
+# those two groups (so two in-flight candidates, or two non-in-flight candidates, still break
+# ties by ascending project_number, preserving today's determinism for that case) -- into a
+# running admitted-set lookup, and an in_batch collision blocks a candidate only when the PEER
+# THAT PRECEDES IT IN $fold_order's OWN verdict, already decided by the time this candidate is
+# folded, is itself "admit" -- not merely that the peer appears somewhere in this invocation's
+# argument list, and NOT merely that the peer has a lower project_number (the plain-ascending
+# rule this replaces). NDJSON is still emitted in the original caller-argument order regardless
+# of this decision-computation order; see docs/architecture/batch-admit-schema.md for the full
+# narrative.
 #
 # Why this check is evidence-gated between blocking and advisory (REWRITTEN in v5 — the pre-v5
 # text asserted blanket blocking for the cross_batch case and is gone; it self-contradicted by
@@ -839,8 +845,10 @@ if verdicts=$(jq -n -c \
   # candidates in this cycle, whose own file_scope matches a critical path (non-degraded,
   # non-terminal, non-empty file_scope) -- same ascending-project_number-first-match determinism
   # convention already used by the in_batch deferral direction above. Computed once per
-  # invocation, over the full $cands set, independent of any one candidate branch below. null
-  # when no candidate in this cycle is self-modifying.
+  # invocation, over the full $cands set, independent of any one candidate branch below, as a
+  # `min` over $cands -- UNAFFECTED by the progress-aware $fold_order visit order below, since
+  # it never folds and never reads $fold_order at all. null when no candidate in this cycle is
+  # self-modifying.
   ($cands
    | map(. as $n |
        ([$all[] | select(.project_number == $n)] | first) as $e |
@@ -863,7 +871,9 @@ if verdicts=$(jq -n -c \
   # absent/empty file_scope (missing key, literal null, or empty array) -- same
   # ascending-project_number-first-match determinism convention as $designated_sm_candidate
   # above. Computed once per invocation, over the full $cands set, independent of any one
-  # candidate branch below. null when no candidate in this cycle has an absent file_scope.
+  # candidate branch below, as a `min` over $cands -- likewise UNAFFECTED by the progress-aware
+  # $fold_order visit order below. null when no candidate in this cycle has an absent
+  # file_scope.
   ($cands
    | map(. as $n |
        ([$all[] | select(.project_number == $n)] | first) as $e |
@@ -879,8 +889,25 @@ if verdicts=$(jq -n -c \
    | if length > 0 then min else null end
   ) as $designated_absent_candidate |
 
+  # $fold_order (progress-aware fold order, NEW): the OUTER candidate-level visit order the fold
+  # below folds in -- in-flight candidates (is_in_flight over each candidate own state.json
+  # status) FIRST, then every other candidate, ascending project_number WITHIN each of those two
+  # groups (so two in-flight candidates, or two non-in-flight candidates, break ties by ascending
+  # project_number exactly as the whole fold used to). Computed ONCE, before the fold, exactly
+  # like $designated_sm_candidate/$designated_absent_candidate above -- but this one single
+  # ordering is read BY the fold direction predicate below, which those two designated-candidate
+  # computations never are. This is the only code in this script whose output depends on fold
+  # VISIT order; the final NDJSON emit stage (bottom of this program) iterates `$cands[]` -- the
+  # caller own original argument order -- never `$fold_order[]`, so this reordering is invisible
+  # to every consumer that reads verdicts positionally.
   (
-    reduce ($cands | sort)[] as $c (
+    $cands
+    | map(. as $n | {n: $n, inflight: ((([$all[] | select(.project_number == $n)] | first) | (.status // "")) | is_in_flight)})
+    | ((map(select(.inflight)) | sort_by(.n) | map(.n)) + (map(select(.inflight | not)) | sort_by(.n) | map(.n)))
+  ) as $fold_order |
+
+  (
+    reduce $fold_order[] as $c (
       {results: {}};
       . as $acc |
       (
@@ -1067,16 +1094,19 @@ if verdicts=$(jq -n -c \
             (if $in_batch_idx == null then "cross_batch" else "in_batch" end) as $scope_kind |
             # NARROWED (admitted-set-only in_batch deferral): an in_batch peer blocks the
             # candidate only when that peer is ITSELF admitted this cycle -- its already-folded
-            # verdict (this fold visits strictly ascending project_number, so every in_batch peer
-            # with a lower project_number has already been folded by the time $c is reached) must
-            # read decision == "admit". A lookup miss degrades to "admit-the-peer" (does not
-            # block), matching the existing degrade-to-admit posture used elsewhere in this
-            # script; it is unreachable
+            # verdict (this fold visits $fold_order, the progress-aware order computed above, so
+            # every in_batch peer that PRECEDES $c in that order has already been folded by the
+            # time $c is reached) must read decision == "admit". "Precedes in $fold_order" (NOT
+            # "has a lower project_number" any more) is what makes an in-flight peer win
+            # regardless of its own project_number: PHASE 5 CHANGE, replacing the plain
+            # project_number comparison this predicate used before. A lookup miss degrades to
+            # "admit-the-peer" (does not block), matching the existing degrade-to-admit posture
+            # used elsewhere in this script; it is unreachable
             # by construction here because $in_batch_idx != null is exactly the guard that reached
             # this branch. Duplicate positional task numbers (pre-existing edge case, deliberately
             # unchanged): a duplicate folded twice looks itself up and finds its own
             # first-occurrence verdict.
-            select($scope_kind == "cross_batch" or ($other_num < $c and ((($acc.results[($other_num|tostring)].decision) // "admit") == "admit"))) |
+            select($scope_kind == "cross_batch" or ((($fold_order | index($other_num)) < ($fold_order | index($c))) and ((($acc.results[($other_num|tostring)].decision) // "admit") == "admit"))) |
             scopes_overlap_first_preferring_concrete($c_scope; ($other.file_scope // [])) as $ov_path |
             select($ov_path != null and $ov_path != "") |
             {

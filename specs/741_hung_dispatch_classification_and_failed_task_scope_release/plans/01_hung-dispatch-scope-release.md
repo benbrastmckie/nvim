@@ -461,29 +461,32 @@ it is absent for a reason this plan missed, add it there rather than parsing `de
 
 ---
 
-### Phase 5: Progress-aware in-batch tie-break in `orchestrate-batch-admit.sh` [NOT STARTED]
+### Phase 5: Progress-aware in-batch tie-break in `orchestrate-batch-admit.sh` [COMPLETED]
 
 **Goal**: When two in-batch candidates overlap on a declared path and exactly one is already
 in flight, the in-flight one is admitted and the other defers — with the self-modification and
 absent-`file_scope` tie-breakers, and the verdicts' stdout order, provably unchanged.
 
 **Tasks**:
-- [ ] Replace the fold's iteration order `($cands | sort)` with a progress-aware order: in-flight
+- [x] Replace the fold's iteration order `($cands | sort)` with a progress-aware order: in-flight
       candidates first (`is_in_flight` over each candidate's own `state.json` status), then
       ascending `project_number` within each group. Compute that order ONCE, before the fold.
-- [ ] Replace the in-batch direction predicate `$other_num < $c` with "the peer precedes `$c` in
+      *(completed: `$fold_order`)*
+- [x] Replace the in-batch direction predicate `$other_num < $c` with "the peer precedes `$c` in
       that same fold order", keeping the existing admitted-set-only narrowing
       (`(($acc.results[...].decision) // "admit") == "admit"`) exactly as written, so a peer that
-      is itself deferred still cannot block anyone.
-- [ ] Verify and assert that the final emit stage still re-emits `$cands[]` in INPUT order, so
-      the reordering is invisible to every consumer that reads verdicts positionally.
-- [ ] Leave `$designated_sm_candidate` and `$designated_absent_candidate` untouched — both are
+      is itself deferred still cannot block anyone. *(completed)*
+- [x] Verify and assert that the final emit stage still re-emits `$cands[]` in INPUT order, so
+      the reordering is invisible to every consumer that reads verdicts positionally. *(completed:
+      unchanged -- confirmed by Case 2's existing out-of-ascending-order assertion, still passing)*
+- [x] Leave `$designated_sm_candidate` and `$designated_absent_candidate` untouched — both are
       `min` over `$cands`, computed outside the fold — and add an inline comment recording that
       the ascending-first-match convention those two document is unaffected by the fold's visit
-      order.
-- [ ] Update the header's "Determinism" paragraph and the in-batch deferral-rule paragraph to
+      order. *(completed)*
+- [x] Update the header's "Determinism" paragraph and the in-batch deferral-rule paragraph to
       state the new two-key order and that ties fall back to ascending `project_number`.
-- [ ] Add cases to `scripts/tests/test-orchestrate-batch-admit.sh`: (a) a lower-numbered
+      *(completed)*
+- [x] Add cases to `scripts/tests/test-orchestrate-batch-admit.sh`: (a) a lower-numbered
       `planned` candidate and a higher-numbered `implementing` candidate overlapping on one path
       — the `implementing` one is admitted, the `planned` one defers `file_scope_collision`;
       (b) both in flight — ascending `project_number` wins, as today; (c) neither in flight —
@@ -491,7 +494,11 @@ absent-`file_scope` tie-breakers, and the verdicts' stdout order, provably uncha
       designates the lowest task number under the new order; (e) the absent-`file_scope`
       tie-breaker likewise; (f) a `whole_tree_claim` sentinel collision under the new order is
       pinned to whichever direction the implementation produces, and that direction is stated in
-      the test's own comment so Phase 6 can document it.
+      the test's own comment so Phase 6 can document it. *(completed: PROGRESS-AWARE-a..f, 26/26
+      total passing. Measured direction for (f): the in-flight, higher-numbered sentinel
+      candidate is now admitted and the not-in-flight, lower-numbered one defers whole_tree_claim
+      citing it -- the REVERSE of WHOLE-TREE-CODISPATCH's plain-ascending direction, since
+      whole_tree_claim reuses $hit (and therefore $fold_order) verbatim.)*
 
 **Timing**: 1.5 hours
 

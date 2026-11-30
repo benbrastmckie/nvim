@@ -835,6 +835,224 @@ jq --argjson n1 "$NUM_FT1" --argjson n2 "$NUM_FT2" \
   "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
 
 # =============================================================================
+# PROGRESS-AWARE-a: a lower-numbered "planned" (NOT in-flight) candidate and a higher-numbered
+# "implementing" (in-flight) candidate overlap on one path -- the in-flight one is admitted
+# regardless of its higher number, and the planned one defers file_scope_collision citing it.
+# =============================================================================
+NUM_PA1=501
+NUM_PA2=502
+
+pa_json=$(jq --argjson n1 "$NUM_PA1" --argjson n2 "$NUM_PA2" \
+  '.active_projects += [
+    {"project_number": $n1, "project_name": "pa_planned_lower", "status": "planned", "task_type": "general", "file_scope": ["scope/p5a"], "dependencies": []},
+    {"project_number": $n2, "project_name": "pa_implementing_higher", "status": "implementing", "task_type": "general", "file_scope": ["scope/p5a"], "dependencies": []}
+  ]' "$STATE_FILE")
+echo "$pa_json" > "$STATE_FILE"
+
+out_pa=$("$BA" --invocation-count 2 "$NUM_PA1" "$NUM_PA2" 2>/dev/null)
+v_pa1=$(echo "$out_pa" | jq -c "select(.task_number == $NUM_PA1)")
+v_pa2=$(echo "$out_pa" | jq -c "select(.task_number == $NUM_PA2)")
+
+pa_ok=true
+[ "$(echo "$v_pa2" | jq -r '.decision')" = "admit" ] || { pa_ok=false; common_test_info "PROGRESS-AWARE-a: the higher-numbered in-flight candidate did not admit: $v_pa2"; }
+[ "$(echo "$v_pa1" | jq -r '.decision')" = "defer" ] || { pa_ok=false; common_test_info "PROGRESS-AWARE-a: the lower-numbered planned candidate did not defer: $v_pa1"; }
+[ "$(echo "$v_pa1" | jq -r '.defer_reason // empty')" = "file_scope_collision" ] || { pa_ok=false; common_test_info "PROGRESS-AWARE-a: defer_reason was not file_scope_collision: $v_pa1"; }
+[ "$(echo "$v_pa1" | jq -r '.colliding_task_number // empty')" = "$NUM_PA2" ] || { pa_ok=false; common_test_info "PROGRESS-AWARE-a: colliding_task_number was not the higher-numbered in-flight peer ($NUM_PA2): $v_pa1"; }
+if [ "$pa_ok" = true ]; then
+  common_test_pass "PROGRESS-AWARE-a: a higher-numbered in-flight candidate is admitted over a lower-numbered planned candidate it overlaps"
+else
+  common_test_fail "PROGRESS-AWARE-a: progress-aware preference case failed (see INFO lines above)"
+fi
+
+jq --argjson n1 "$NUM_PA1" --argjson n2 "$NUM_PA2" \
+  '.active_projects |= map(select(.project_number != $n1 and .project_number != $n2))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
+# PROGRESS-AWARE-b: both candidates in flight -- ascending project_number still wins, exactly
+# as today, because the fold order's in-flight group itself breaks ties by ascending number.
+# =============================================================================
+NUM_PB1=511
+NUM_PB2=512
+
+pb_json=$(jq --argjson n1 "$NUM_PB1" --argjson n2 "$NUM_PB2" \
+  '.active_projects += [
+    {"project_number": $n1, "project_name": "pb_implementing_lower", "status": "implementing", "task_type": "general", "file_scope": ["scope/p5b"], "dependencies": []},
+    {"project_number": $n2, "project_name": "pb_researching_higher", "status": "researching", "task_type": "general", "file_scope": ["scope/p5b"], "dependencies": []}
+  ]' "$STATE_FILE")
+echo "$pb_json" > "$STATE_FILE"
+
+out_pb=$("$BA" --invocation-count 2 "$NUM_PB1" "$NUM_PB2" 2>/dev/null)
+v_pb1=$(echo "$out_pb" | jq -c "select(.task_number == $NUM_PB1)")
+v_pb2=$(echo "$out_pb" | jq -c "select(.task_number == $NUM_PB2)")
+
+pb_ok=true
+[ "$(echo "$v_pb1" | jq -r '.decision')" = "admit" ] || { pb_ok=false; common_test_info "PROGRESS-AWARE-b: the lower-numbered in-flight candidate did not admit: $v_pb1"; }
+[ "$(echo "$v_pb2" | jq -r '.decision')" = "defer" ] || { pb_ok=false; common_test_info "PROGRESS-AWARE-b: the higher-numbered in-flight candidate did not defer: $v_pb2"; }
+[ "$(echo "$v_pb2" | jq -r '.colliding_task_number // empty')" = "$NUM_PB1" ] || { pb_ok=false; common_test_info "PROGRESS-AWARE-b: colliding_task_number was not the lower-numbered peer ($NUM_PB1): $v_pb2"; }
+if [ "$pb_ok" = true ]; then
+  common_test_pass "PROGRESS-AWARE-b: with both candidates in flight, ascending project_number still wins, as today"
+else
+  common_test_fail "PROGRESS-AWARE-b: both-in-flight fallback case failed (see INFO lines above)"
+fi
+
+jq --argjson n1 "$NUM_PB1" --argjson n2 "$NUM_PB2" \
+  '.active_projects |= map(select(.project_number != $n1 and .project_number != $n2))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
+# PROGRESS-AWARE-c: neither candidate in flight -- ascending project_number still wins,
+# exactly as today (the non-in-flight group also breaks ties by ascending number).
+# =============================================================================
+NUM_PC1=521
+NUM_PC2=522
+
+pc_json=$(jq --argjson n1 "$NUM_PC1" --argjson n2 "$NUM_PC2" \
+  '.active_projects += [
+    {"project_number": $n1, "project_name": "pc_not_started_lower", "status": "not_started", "task_type": "general", "file_scope": ["scope/p5c"], "dependencies": []},
+    {"project_number": $n2, "project_name": "pc_blocked_higher", "status": "blocked", "task_type": "general", "file_scope": ["scope/p5c"], "dependencies": []}
+  ]' "$STATE_FILE")
+echo "$pc_json" > "$STATE_FILE"
+
+out_pc=$("$BA" --invocation-count 2 "$NUM_PC1" "$NUM_PC2" 2>/dev/null)
+v_pc1=$(echo "$out_pc" | jq -c "select(.task_number == $NUM_PC1)")
+v_pc2=$(echo "$out_pc" | jq -c "select(.task_number == $NUM_PC2)")
+
+pc_ok=true
+[ "$(echo "$v_pc1" | jq -r '.decision')" = "admit" ] || { pc_ok=false; common_test_info "PROGRESS-AWARE-c: the lower-numbered candidate did not admit: $v_pc1"; }
+[ "$(echo "$v_pc2" | jq -r '.decision')" = "defer" ] || { pc_ok=false; common_test_info "PROGRESS-AWARE-c: the higher-numbered candidate did not defer: $v_pc2"; }
+[ "$(echo "$v_pc2" | jq -r '.colliding_task_number // empty')" = "$NUM_PC1" ] || { pc_ok=false; common_test_info "PROGRESS-AWARE-c: colliding_task_number was not the lower-numbered peer ($NUM_PC1): $v_pc2"; }
+if [ "$pc_ok" = true ]; then
+  common_test_pass "PROGRESS-AWARE-c: with neither candidate in flight, ascending project_number still wins, as today"
+else
+  common_test_fail "PROGRESS-AWARE-c: neither-in-flight fallback case failed (see INFO lines above)"
+fi
+
+jq --argjson n1 "$NUM_PC1" --argjson n2 "$NUM_PC2" \
+  '.active_projects |= map(select(.project_number != $n1 and .project_number != $n2))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
+# PROGRESS-AWARE-d: the self-modification tie-breaker still designates the LOWEST task number
+# under the new fold order, even when the higher-numbered self-modifying peer is in flight and
+# the designated (lower-numbered) one is not -- $designated_sm_candidate is a `min` over $cands,
+# computed outside the fold, and never reads $fold_order at all.
+# Guarded: skipped gracefully if orchestrator-critical-paths.json is absent or empty, matching
+# Case 3's own precedent.
+# =============================================================================
+if [ -f "$TMPROOT/.claude/context/reference/orchestrator-critical-paths.json" ]; then
+  crit_path_pd=$(jq -r '(.scope_roots[0] // "") as $r | (.critical_paths[0].path // "") as $p | if $r != "" and $p != "" then ($r + "/" + $p) else "" end' "$TMPROOT/.claude/context/reference/orchestrator-critical-paths.json" 2>/dev/null)
+  if [ -n "$crit_path_pd" ]; then
+    NUM_PD1=531
+    NUM_PD2=532
+    pd_json=$(jq --argjson n1 "$NUM_PD1" --argjson n2 "$NUM_PD2" --arg cp "$crit_path_pd" \
+      '.active_projects += [
+        {"project_number": $n1, "project_name": "pd_designated_not_in_flight", "status": "not_started", "task_type": "meta", "file_scope": [$cp], "dependencies": []},
+        {"project_number": $n2, "project_name": "pd_nondesignated_in_flight", "status": "implementing", "task_type": "meta", "file_scope": [$cp], "dependencies": []}
+      ]' "$STATE_FILE")
+    echo "$pd_json" > "$STATE_FILE"
+
+    out_pd=$("$BA" --invocation-count 2 "$NUM_PD1" "$NUM_PD2" 2>/dev/null)
+    v_pd1=$(echo "$out_pd" | jq -c "select(.task_number == $NUM_PD1)")
+    v_pd2=$(echo "$out_pd" | jq -c "select(.task_number == $NUM_PD2)")
+
+    pd_ok=true
+    [ "$(echo "$v_pd1" | jq -r '.decision')" = "admit" ] || { pd_ok=false; common_test_info "PROGRESS-AWARE-d: the lower-numbered (not-in-flight) designated self-modifying candidate did not admit: $v_pd1"; }
+    [ "$(echo "$v_pd2" | jq -r '.decision')" = "defer" ] || { pd_ok=false; common_test_info "PROGRESS-AWARE-d: the higher-numbered (in-flight) self-modifying candidate did not defer: $v_pd2"; }
+    [ "$(echo "$v_pd2" | jq -r '.defer_reason // empty')" = "self_modifying" ] || { pd_ok=false; common_test_info "PROGRESS-AWARE-d: defer_reason was not self_modifying: $v_pd2"; }
+    if [ "$pd_ok" = true ]; then
+      common_test_pass "PROGRESS-AWARE-d: the self-modification tie-breaker still designates the lowest task number, unaffected by in-flight status or fold order"
+    else
+      common_test_fail "PROGRESS-AWARE-d: self-modification tie-breaker case failed (see INFO lines above)"
+    fi
+
+    jq --argjson n1 "$NUM_PD1" --argjson n2 "$NUM_PD2" \
+      '.active_projects |= map(select(.project_number != $n1 and .project_number != $n2))' \
+      "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+  else
+    common_test_info "PROGRESS-AWARE-d: SKIPPED -- orchestrator-critical-paths.json present but empty scope_roots/critical_paths"
+  fi
+else
+  common_test_info "PROGRESS-AWARE-d: SKIPPED -- orchestrator-critical-paths.json not found in fixture tree"
+fi
+
+# =============================================================================
+# PROGRESS-AWARE-e: the absent-file_scope tie-breaker likewise still designates the LOWEST task
+# number under the new fold order, even when the higher-numbered absent-scope peer is in flight
+# and the designated (lower-numbered) one is not -- $designated_absent_candidate is likewise a
+# `min` over $cands, computed outside the fold.
+# =============================================================================
+NUM_PE1=541
+NUM_PE2=542
+
+pe_json=$(jq --argjson n1 "$NUM_PE1" --argjson n2 "$NUM_PE2" \
+  '.active_projects += [
+    {"project_number": $n1, "project_name": "pe_designated_not_in_flight", "status": "not_started", "task_type": "general", "dependencies": []},
+    {"project_number": $n2, "project_name": "pe_nondesignated_in_flight", "status": "implementing", "task_type": "general", "dependencies": []}
+  ]' "$STATE_FILE")
+echo "$pe_json" > "$STATE_FILE"
+
+out_pe=$("$BA" --invocation-count 2 "$NUM_PE1" "$NUM_PE2" 2>/dev/null)
+v_pe1=$(echo "$out_pe" | jq -c "select(.task_number == $NUM_PE1)")
+v_pe2=$(echo "$out_pe" | jq -c "select(.task_number == $NUM_PE2)")
+
+pe_ok=true
+[ "$(echo "$v_pe1" | jq -r '.decision')" = "admit" ] || { pe_ok=false; common_test_info "PROGRESS-AWARE-e: the lower-numbered (not-in-flight) designated absent-scope candidate did not admit: $v_pe1"; }
+[ "$(echo "$v_pe2" | jq -r '.decision')" = "defer" ] || { pe_ok=false; common_test_info "PROGRESS-AWARE-e: the higher-numbered (in-flight) absent-scope candidate did not defer: $v_pe2"; }
+[ "$(echo "$v_pe2" | jq -r '.defer_reason // empty')" = "absent_file_scope" ] || { pe_ok=false; common_test_info "PROGRESS-AWARE-e: defer_reason was not absent_file_scope: $v_pe2"; }
+[ "$(echo "$v_pe2" | jq -r '.designated_absent_candidate // empty')" = "$NUM_PE1" ] || { pe_ok=false; common_test_info "PROGRESS-AWARE-e: designated_absent_candidate was not the lower-numbered peer ($NUM_PE1): $v_pe2"; }
+if [ "$pe_ok" = true ]; then
+  common_test_pass "PROGRESS-AWARE-e: the absent-file_scope tie-breaker still designates the lowest task number, unaffected by in-flight status or fold order"
+else
+  common_test_fail "PROGRESS-AWARE-e: absent-file_scope tie-breaker case failed (see INFO lines above)"
+fi
+
+jq --argjson n1 "$NUM_PE1" --argjson n2 "$NUM_PE2" \
+  '.active_projects |= map(select(.project_number != $n1 and .project_number != $n2))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
+# PROGRESS-AWARE-f: a whole_tree_claim sentinel collision under the new fold order. Both
+# candidates carry the reserved __WHOLE_TREE__ sentinel plus strictly disjoint real paths (the
+# WHOLE-TREE-CODISPATCH fixture shape above), but the HIGHER-numbered candidate is now in flight
+# while the lower-numbered one is not. MEASURED DIRECTION (recorded here for Phase 6 to
+# document, per this phase's own task list): the higher-numbered, in-flight candidate folds
+# FIRST under the new order and is ADMITTED; the lower-numbered, not-in-flight candidate folds
+# second and DEFERS whole_tree_claim citing it -- the reverse of WHOLE-TREE-CODISPATCH's own
+# ascending-wins direction above, because whole_tree_claim reuses $hit (and therefore
+# $fold_order) verbatim rather than recomputing its own direction.
+# =============================================================================
+NUM_PF1=551
+NUM_PF2=552
+
+pf_json=$(jq --argjson n1 "$NUM_PF1" --argjson n2 "$NUM_PF2" \
+  '.active_projects += [
+    {"project_number": $n1, "project_name": "pf_sentinel_lower_not_in_flight", "status": "not_started", "task_type": "meta", "file_scope": ["scope/p5f1", "__WHOLE_TREE__"], "dependencies": []},
+    {"project_number": $n2, "project_name": "pf_sentinel_higher_in_flight", "status": "implementing", "task_type": "meta", "file_scope": ["scope/p5f2", "__WHOLE_TREE__"], "dependencies": []}
+  ]' "$STATE_FILE")
+echo "$pf_json" > "$STATE_FILE"
+
+out_pf=$("$BA" --invocation-count 2 "$NUM_PF1" "$NUM_PF2" 2>/dev/null)
+v_pf1=$(echo "$out_pf" | jq -c "select(.task_number == $NUM_PF1)")
+v_pf2=$(echo "$out_pf" | jq -c "select(.task_number == $NUM_PF2)")
+
+pf_ok=true
+[ "$(echo "$v_pf2" | jq -r '.decision')" = "admit" ] || { pf_ok=false; common_test_info "PROGRESS-AWARE-f: the higher-numbered in-flight sentinel candidate did not admit: $v_pf2"; }
+[ "$(echo "$v_pf1" | jq -r '.decision')" = "defer" ] || { pf_ok=false; common_test_info "PROGRESS-AWARE-f: the lower-numbered not-in-flight sentinel candidate did not defer: $v_pf1"; }
+[ "$(echo "$v_pf1" | jq -r '.defer_reason // empty')" = "whole_tree_claim" ] || { pf_ok=false; common_test_info "PROGRESS-AWARE-f: defer_reason was not whole_tree_claim: $v_pf1"; }
+[ "$(echo "$v_pf1" | jq -r '.colliding_task_number // empty')" = "$NUM_PF2" ] || { pf_ok=false; common_test_info "PROGRESS-AWARE-f: colliding_task_number was not the higher-numbered in-flight peer ($NUM_PF2): $v_pf1"; }
+[ "$(echo "$v_pf1" | jq -r '.claim_sentinel // empty')" = "__WHOLE_TREE__" ] || { pf_ok=false; common_test_info "PROGRESS-AWARE-f: claim_sentinel was not __WHOLE_TREE__: $v_pf1"; }
+if [ "$pf_ok" = true ]; then
+  common_test_pass "PROGRESS-AWARE-f: under the new fold order, the in-flight sentinel-carrying candidate is admitted and the not-in-flight one defers whole_tree_claim citing it (reverse of the plain-ascending direction)"
+else
+  common_test_fail "PROGRESS-AWARE-f: whole_tree_claim progress-aware direction case failed (see INFO lines above)"
+fi
+
+jq --argjson n1 "$NUM_PF1" --argjson n2 "$NUM_PF2" \
+  '.active_projects |= map(select(.project_number != $n1 and .project_number != $n2))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
 # Summary
 # =============================================================================
 echo ""
