@@ -1311,13 +1311,30 @@ fi
 
 # Sanity: the SAME (remote, ref) DOES succeed once a real /please mint happens, proving the
 # block above is the grant check (not some unrelated failure masking a vacuous pass).
-MINT_HOOK="$SCRIPT_DIR/../../hooks/please-grant.sh"
-( cd "$G16_REPO" && jq -n --arg p "/please push origin feature-x" '{prompt:$p}' | bash "$MINT_HOOK" ) >/dev/null 2>&1
-g16_code_minted="$( ( cd "$G16_REPO" && jq -n --arg c "git push origin feature-x" '{tool_name:"Bash", tool_input:{command:$c}}' | bash "$GUARD_HOOK" ) >/dev/null 2>/dev/null; echo $? )"
-if [ "$g16_code_minted" -eq 0 ]; then
-  common_test_pass "two-cycle: non-vacuity check -- the SAME push succeeds once a real /please mint happens"
+#
+# MINT_HOOK is a deliberately optional, existence-guarded reference into the git extension
+# (please-grant.sh moved there): deployed path first, then the git extension's own source-store
+# path. When NEITHER resolves (the extension is not loaded/present), this core suite must
+# degrade to a common_test_info SKIP of only this one non-vacuity sub-check -- never
+# common_test_fail, and never skipping the guard-blocks-the-push assertion above, which depends
+# on nothing that moved.
+G16_EXT_ROOT="$(common_test_ext_root "$REPO_ROOT")" || G16_EXT_ROOT="$REPO_ROOT/agent-system/extensions"
+MINT_HOOK=""
+if [ -f "$REPO_ROOT/.claude/hooks/please-grant.sh" ]; then
+  MINT_HOOK="$REPO_ROOT/.claude/hooks/please-grant.sh"
+elif [ -f "$G16_EXT_ROOT/git/hooks/please-grant.sh" ]; then
+  MINT_HOOK="$G16_EXT_ROOT/git/hooks/please-grant.sh"
+fi
+if [ -z "$MINT_HOOK" ]; then
+  common_test_info "two-cycle: non-vacuity check SKIPPED -- please-grant.sh not found at the deployed path or under the git extension's source-store tree (the git extension appears absent)"
 else
-  common_test_fail "two-cycle: non-vacuity check failed -- expected exit 0 after a real mint, got $g16_code_minted"
+  ( cd "$G16_REPO" && jq -n --arg p "/please push origin feature-x" '{prompt:$p}' | bash "$MINT_HOOK" ) >/dev/null 2>&1
+  g16_code_minted="$( ( cd "$G16_REPO" && jq -n --arg c "git push origin feature-x" '{tool_name:"Bash", tool_input:{command:$c}}' | bash "$GUARD_HOOK" ) >/dev/null 2>/dev/null; echo $? )"
+  if [ "$g16_code_minted" -eq 0 ]; then
+    common_test_pass "two-cycle: non-vacuity check -- the SAME push succeeds once a real /please mint happens"
+  else
+    common_test_fail "two-cycle: non-vacuity check failed -- expected exit 0 after a real mint, got $g16_code_minted"
+  fi
 fi
 
 unset PUSH_GRANT_KEY_PATH PUSH_GRANT_DIR

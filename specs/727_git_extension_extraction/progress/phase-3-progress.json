@@ -1,0 +1,20 @@
+{
+  "phase": 3,
+  "phase_name": "Guard Core's One Residual Hard Reference to a Moved File",
+  "started_at": "2026-11-30T01:25:00Z",
+  "last_updated": "2026-11-30T01:35:00Z",
+  "objectives": [
+    {"id": 1, "description": "Existence-guarded two-candidate MINT_HOOK resolution in Group 16", "status": "done",
+     "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"]},
+    {"id": 2, "description": "common_test_info skip on absent extension, never common_test_fail", "status": "done",
+     "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"]},
+    {"id": 3, "description": "Comment recording the deliberate optional reference", "status": "done",
+     "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"]},
+    {"id": 4, "description": "Re-grep core for hard-coded source-store paths into moved files", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Update bare_hooks comment in test-deploy-propagation.sh to name git as a third owner", "status": "done",
+     "files_touched": ["agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0
+}

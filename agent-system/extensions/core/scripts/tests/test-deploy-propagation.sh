@@ -159,9 +159,9 @@ else
     common_test_fail "Assertion E: $stale_count CWD-relative 'bash .claude/hooks/' path(s) remain in deployed settings.json"
   fi
 
-  # Six blocking guards are known to exist in the source store (core + books); a guard absent
-  # here only because its owning extension is not active in this scratch deploy is reported as
-  # informational, never as a failure.
+  # Six blocking guards are known to exist in the source store (core + books + git); a guard
+  # absent here only because its owning extension is not active in this scratch deploy is
+  # reported as informational, never as a failure.
   bare_hooks=(guard-destructive-git.sh guard-git-push.sh please-grant.sh validate-no-task-references.sh validate-handoff-location.sh validate-evidence-append-only.sh)
   bare_missing=0
   for hook in "${bare_hooks[@]}"; do

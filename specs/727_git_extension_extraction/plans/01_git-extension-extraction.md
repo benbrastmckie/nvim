@@ -428,27 +428,27 @@ covers this phase, selecting exactly `test-please-grant.sh`, `test-record-stash-
 
 ---
 
-### Phase 3: Guard Core's One Residual Hard Reference to a Moved File [NOT STARTED]
+### Phase 3: Guard Core's One Residual Hard Reference to a Moved File [COMPLETED]
 
 **Goal**: Remove the last unguarded core-to-extension reference in the tree, so core's own test
 battery neither breaks nor silently depends on the extension being present.
 
 **Tasks**:
-- [ ] In `agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh`'s
+- [x] In `agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh`'s
       Group 16, replace `MINT_HOOK="$SCRIPT_DIR/../../hooks/please-grant.sh"` with a resolution
       that tries the deployed path first, then `$EXT_ROOT/git/hooks/please-grant.sh`.
-- [ ] When neither candidate resolves, record a `common_test_info` skip naming the absent
+- [x] When neither candidate resolves, record a `common_test_info` skip naming the absent
       extension and skip ONLY the non-vacuity sub-check that needs a real mint — never
       `common_test_fail`, and never skip the guard-blocks-the-push assertion above it, which
       depends on nothing that moved.
-- [ ] Add a short comment recording that this is a deliberately optional, existence-guarded
+- [x] Add a short comment recording that this is a deliberately optional, existence-guarded
       reference into an extension, and that a core suite must degrade to a skip rather than a
       failure when that extension is absent.
-- [ ] Confirm nothing else in core reaches a moved file by a source-store path: re-grep core for
+- [x] Confirm nothing else in core reaches a moved file by a source-store path: re-grep core for
       `hooks/please-grant.sh`, `scripts/slice-series.sh`, `scripts/slice-greenness.sh`,
       `skills/skill-tag` and `commands/{slice,please,tag}.md` as `$SCRIPT_DIR`- or
       `$EXT_ROOT/core`-rooted paths.
-- [ ] Update the "core + books" aside in `test-deploy-propagation.sh`'s `bare_hooks` comment to
+- [x] Update the "core + books" aside in `test-deploy-propagation.sh`'s `bare_hooks` comment to
       name the `git` extension as a third owner, leaving its already-correct
       absent-hook-is-informational behavior unchanged.
 
