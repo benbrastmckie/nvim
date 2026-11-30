@@ -1,5 +1,5 @@
 ---
-next_project_number: 746
+next_project_number: 747
 ---
 
 # TODO
@@ -14,7 +14,7 @@ next_project_number: 746
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,631,640,663,664,671,679,686,689,706,717,718,730,739,740,741,745 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,609,665,674,719,728,731,742,743 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,570,577,586,593,664,718,730,739,740,741 | core-agent-system, extensions, neovim, ... |
+| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,609,665,674,719,728,731,742,743,746 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,570,577,586,593,664,718,730,739,740,741 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,595,720,729 | 439,472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,577,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
@@ -107,6 +107,7 @@ next_project_number: 746
 665 [NOT STARTED] — Record the last dispatching orchestration batch in a...
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 688 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+746 [NOT STARTED] — Make the orchestration conclusion report readable in one...
 
 ### Agent System
 
@@ -160,6 +161,123 @@ next_project_number: 746
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 746. Make the orchestration conclusion report readable in one second: landed, errors, next batch
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 739
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** in /home/benjamin/.config/nvim (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+=== GOAL ===
+
+Make the /orchestrate conclusion report readable in one second: a one-to-two sentence plain-prose
+account of what landed, bullets for anything that failed or needs the operator, and the next-batch
+recommendation. Nothing else on screen by default.
+
+=== THE OPERATOR'S OWN WORDS, 2026-11-29 ===
+
+"I often find that the feedback I get after an orchestration completes is not the kind of
+information I actually need. Instead of reporting as it does what exactly happened, but in a sort
+of lengthy and descriptive manner, saying that it ran from research to plan to implement and so
+on, none of these details are needed. All I need to know, and it's all way too long, I don't want
+to have to read a paragraph, but want clean bullet points that summarize exactly what landed and
+any errors. This should be something I can take in a second. Right now there's like wins and so
+on. This is what I need then is a very clear, intuitive interpretation of the work that was
+accomplished. And this should be written as a sentence, but like a single sentence or maybe two if
+it's a lot of work. And it should be very intuitive to read. Then the fixes and follow-ups I don't
+really need to hear about."
+
+=== SETTLED BY THE OPERATOR AT A CONFIRMATION GATE -- NOT RE-OPENABLE ===
+
+R1. THE DEFAULT REPORT KEEPS EXACTLY THREE THINGS: (i) what landed, as one-to-two sentences of
+plain prose; (ii) anything that failed or needs operator attention, as bullets; (iii) the
+next-batch recommendation. The operator was shown a details-toggle variant (terse default plus the
+full report written to a file under specs/.orchestration/) and a landed-plus-next-batch-only
+variant, and chose this one.
+
+R2. ERROR REPORTING IS NOT TRIMMED. Failed tasks, the System Defects Detected rows, deploy-verify
+failures, and the batch-gate verdict when it is not clean are operator-attention material and stay
+in the default report under (ii). The brevity target applies to narration, never to a failure
+signal. A silent failure reading as success is a worse defect than a long report.
+
+R3. WINS, CHANNEL OUTCOMES, THE UNKNOWN-CLASS AND IMPLICIT-OPEN TALLIES, THE DEFER AND
+IDLE-OVERLAP LEDGERS, AND THE ZERO-CONTRIBUTION LIST LEAVE THE VISIBLE REPORT. They are not
+deleted from the system: channels (b) and (c) already record their proposals to specs/events.jsonl
+for /telemetry --meta to consume in batches, and that recording is untouched. This record removes
+them from the SCREEN, not from the evidence store.
+
+=== MEASURED STARTING STATE ===
+
+context/patterns/orchestrate-batch-results-template.md is 451 lines carrying twelve ###-level
+sections (ZERO DISPATCH, Succeeded, Failed, Skipped, Admitted idle-overlap advisory, three
+Deferred variants, Pre-Existing Deploy-Verify Failures, System Defects Detected, Batch Gate Stage
+Result, Conclusion, Next Steps) plus the leading unheaded Verdict/why-account block. A completed
+single-task run rendered a report with a wins list, six channel-(b) proposal classes, two tallies,
+an idle-overlap advisory, a next-batch suggestion and a next-steps line -- the run the operator was
+reacting to.
+
+The leading Verdict/why-account block is ALREADY the right shape and is PRESERVED: the archived
+record conclusion_report_verdict_and_why_account built it, sourcing the why-account write-side from
+mt_state_file.task_summaries (persisted by scripts/orchestrate-cycle-postflight.sh) rather than
+from any artifact read. Read specs/archive/738_conclusion_report_verdict_and_why_account/summaries/
+before changing anything about that block. This record SHORTENS WHAT FOLLOWS IT; it does not
+rebuild what precedes it.
+
+=== DECIDE, DO NOT ASSUME ===
+
+D1. Whether the twelve sections are deleted from the template, made conditional on having
+non-empty content, or collapsed into the two surviving groups (landed / needs-attention). The
+cheapest hypothesis is conditional rendering, since several sections already render only when
+their ledger is non-empty -- confirm per-section which already self-suppress and which do not,
+rather than assuming uniform behaviour.
+
+D2. Whether the one-to-two sentence "what landed" prose is the existing why-account paragraph
+reused under a tighter bound, or a distinct composition. If the why-account can carry it, do not
+add a second prose field; if it cannot, state why in the record.
+
+D3. Where the bound on that prose is enforced. The description-length bound on roadmap batch
+entries (<= 100 characters, checkable per context/formats/roadmap-entry-template.md) is the
+existing precedent in this system for a checkable prose bound; decide whether this one is
+checkable the same way or is guidance only, and say which.
+
+D4. What the report does on a MULTI-task batch where several tasks landed. One sentence per task
+does not scale to eight; one sentence for the batch may lose which task did what. Settle this
+explicitly -- the operator's "maybe two if it's a lot of work" is the stated tolerance.
+
+D5. Whether the Next Steps block survives. It currently recommends /recap unconditionally. The
+operator did not ask for its removal, but it is narration under R1's test; rule on it rather than
+leaving it by default.
+
+=== PRESERVE ===
+
+The Context Flatness Constraint (skills/skill-orchestrate/SKILL.md): this record must not add a
+reports/plans/summaries/handoffs read anywhere in the loop. Everything the terse report needs is
+already on mt_state_file write-side, and the measured 995 B/cycle/task figure must not move.
+Move 5's conclusion-stage body stays the sole emission site, Step 6 stays the sole renderer, and
+the pending-marker/Stop-hook backstop mechanism is untouched. The spoken recap written by
+orchestrate-recap.sh at Step 6 is already short prose and is the model for the tone this report
+wants; it is not replaced by it.
+
+=== ORDERING ===
+
+Behind the sibling record authored_batch_preempts_next_batch_selection, declared as a dependency:
+that record settles WHAT the next-batch recommendation contains (target width 3-7, dependency
+edges, flag selection, and the roadmap/conclusion ownership line), and this record renders it. The
+two share context/contracts/conclusion-stage.md and
+context/patterns/orchestrate-batch-results-template.md, so the edge serializes shared file
+territory rather than excluding either -- see context/patterns/batch-orchestration-guardrails.md's
+"Batching Is the Default" section.
+
+=== VERIFY BY ===
+
+A real /orchestrate invocation's conclusion report fitting in a single screen with R1's three
+elements present and R3's material absent; a FAILING invocation's report still carrying every R2
+signal; test-orchestrate-cycle-postflight.sh and any template-conformance lint still passing;
+generate-context-line-counts.sh --check clean; and deploy-headless.sh reporting a clean verify.
+
+---
 
 ### 745. Rule on the agent-system / core-agent-system topic boundary and document it or fold the split
 - **Status**: [NOT STARTED]
@@ -381,6 +499,89 @@ non-dispatchable batches say so, and did -- C1 batch 2's description became "No 
 emitted verbatim directly beneath both, because the renderer's emission is unconditional and the
 agent's write contract forbids it touching scripts. The authoring half cannot repair this
 without the renderer change.
+
+=== A FIFTH CAUSE, STATED BY THE OPERATOR 2026-11-29: NO TARGET WIDTH EXISTS AT ALL ===
+
+Every defect recorded above describes a batch coming out SMALLER than it should. None of them
+names the missing quantity that would make "too small" checkable, and the code confirms the gap:
+`scripts/orchestrate-suggest-next-batch.sh` carries `MAX_TASKS=8` (around line 205) and
+`MAX_BATCH_OPTIONS=3` (around line 277) and nothing else about width. There is no floor, no
+target, and no signal distinguishing a one-task render that is correct from one that is a
+selection failure. A renderer that emits a single task is therefore behaving exactly as
+specified, which is why the prose remedies above did not move it.
+
+OPERATOR'S STATED TARGET, in their own words: "typically I'd like to run at least 3 to, maybe
+more, 5 or 7, if depending on how big the tasks are. It is important to only include a single
+task when that's actually called for."
+
+This settles the direction but NOT the mechanism. Decide, do not assume:
+
+(5a) Whether the target width is a constant, a range, or a function of the candidate tasks' own
+size (plan phase count where a plan exists, file_scope breadth otherwise). A fixed floor that
+forces a fourth member into a batch of three large tasks would be a worse defect than the one it
+replaces -- "depending on how big the tasks are" is part of the target, not a caveat on it.
+
+(5b) What a below-target selection RENDERS. A batch that genuinely cannot reach the target
+(because only two ready tasks exist, or because the only other ready members collide
+irreconcilably) must say which of those two it is, so a narrow batch reads as a measured verdict
+rather than a silent failure. A single-task batch must be able to state why it is correct.
+
+(5c) Whether the target belongs to the mechanical selector, the authoring agent, or both -- and
+if both, which one is authoritative when they disagree. This is Decision 2's ownership line
+applied to width specifically; answer it there rather than opening a second ownership rule.
+
+(5d) Whether `agents/roadmap-agent.md`'s "Deciding Batches" guidance is the right place for the
+authored half. Its current composition sentence -- group by "a shared theme, a shared blocking
+relationship, a shared extension -- not an arbitrary bucket of the next N ready tasks" -- is the
+one instruction in the system that bears on batch width, and it pushes toward narrow batches
+with no counterweight. Whatever target is adopted, that sentence is where the authoring half of
+it lands or is contradicted.
+
+Note the interaction with the dependency-edge work already in scope above: reaching a target
+width of 3-7 will surface MORE unordered file_scope collisions, not fewer, so the
+`--depends-on-add` edge proposal path and the transitive-edge predicate question recorded in
+"A SEPARATE SMALL DEFECT" above become load-bearing for this cause rather than incidental to it.
+The operator's framing is explicit that edges are the intended remedy: "where we should look to
+add task dependencies if need be so that that batch can sequence properly."
+
+=== A SIXTH CAUSE, SAME CONVERSATION: THE TWO HALVES DISAGREE ABOUT FLAGS ===
+
+The batch schema ALREADY carries an optional authored `flags` field for a batch's rendered
+`/orchestrate` line (`agents/roadmap-agent.md`'s "Deciding Batches" documents it;
+`context/formats/roadmap-entry-template.md` carries its shape). Two measured problems with it,
+both distinct from every cause above:
+
+(6a) THE SUGGESTER NEVER READS IT. `scripts/roadmap-integration.sh` renders the field (around
+line 256, appending the cleaned flag segment to the emitted command) but
+`scripts/orchestrate-suggest-next-batch.sh` contains no occurrence of `flags` at all. A batch
+the roadmap renders as `/orchestrate 1,2,3 --hard` is therefore recommended by the conclusion
+stage as a bare `/orchestrate 1,2,3`. This is a concrete, mechanical instance of the
+come-apart this record already exists to fix, and it is cheap to close once Decision 2's
+ownership line is settled.
+
+(6b) NOTHING SAYS WHEN A FLAG IS WARRANTED. The field's entire authoring guidance is "when the
+batch's own nature calls for one", which states no criterion. The operator's stated intent is
+that flag selection be part of the recommendation, not an afterthought: "using the flags
+appropriately. For instance, running a task with Fable if it needs to be really a deep thinking
+task, or using the --hard if you need the adversarial component, and the like really regimented
+back and forth and careful execution."
+
+Decide: which batch properties justify which flag, stated as a checkable criterion rather than a
+disposition. The flag surface itself is already built and documented
+(`docs/reference/standards/agent-frontmatter-standard.md` for the tier table and the independent
+effort/model flag semantics; `context/guides/hard-mode-routing.md` for `--hard`'s own "when to
+use" criteria, which is the existing prose this criterion should reuse rather than restate).
+Do NOT add a new flag, a new routing mechanism, or a new agent -- this cause is satisfied by a
+selection criterion plus the missing read in (6a).
+
+=== WHAT IS DELIBERATELY NOT IN THIS RECORD ===
+
+The shape and length of the conclusion stage's own rendered REPORT is a separate concern on a
+separate surface (`context/patterns/orchestrate-batch-results-template.md`'s twelve sections) and
+is owned by the sibling record `conclusion_report_terse_default`, which is ordered behind this
+one so it renders whatever batch recommendation this record settles. This record owns WHAT the
+recommendation contains; that one owns HOW the report around it reads. Do not edit the template's
+section set here beyond what the next-batch render line itself requires.
 
 ---
 
