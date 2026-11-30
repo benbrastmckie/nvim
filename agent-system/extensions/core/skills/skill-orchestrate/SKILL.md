@@ -185,7 +185,8 @@ done
 ```
 
 **MUST NOT**: an `aux_dispatch[]` row never reaches Move 3 or contributes to `failed_tasks` —
-its only effect is a written file or a revised plan a later cycle picks up. `agent` is FIXED by
+its only effect is a written file, or a revision via `.plan-revised.json` (handoff-schema.md's
+`blockers` section). `agent` is FIXED by
 `kind` (`fork`/`fork`/`reviser-agent`/the resolved research agent), never task-type-routed — see
 `orchestrate-cycle-plan.sh`'s header (Decision 2).
 

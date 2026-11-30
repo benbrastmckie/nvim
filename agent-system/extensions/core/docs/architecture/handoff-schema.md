@@ -300,6 +300,24 @@ identity-dedup key, so two distinct retired-shape blockers on one phase do not c
 The base engine reads `blockers | length` for its own gating, and — at the `partial`-outcome arm
 described above — the per-entry field content it renders into the issue-log record.
 
+**Supersession by a fresh plan revision.** `orchestrate-triage-classify.sh`'s `partial`-branch
+gating additionally reads that same candidate's `.plan-revised.json` sentinel
+(`context/patterns/plan-revision-notification.md` pins the field list). When the sentinel
+parses, carries `reason == "blocker"`, and its `revised_at` is an integer strictly greater than
+the handoff file's own mtime, exactly one entry of `blockers | length` is treated as withdrawn
+for classification purposes: the effective count used for the `needs_human` branch is
+`max(blockers | length - 1, 0)` instead of the raw length. This fires only for the aux
+plan-revision path that re-derived the blocker against the codebase, found it resolved, and
+revised the plan accordingly — it never fires for a `reason == "drift"` revision, a stale
+sentinel older than the handoff, or an absent sentinel. **The handoff file itself is never
+rewritten by the aux path that produced the revision** — the `blockers` array on disk stays
+exactly as the dispatch that wrote it left it; only the triage-time effective count changes. A
+handoff carrying two or more blockers stays `needs_human` after one is withdrawn (the
+single-blocker-at-a-time precision this supersession covers), and the companion charge-side
+exemption in `docs/architecture/orchestrate-state-machine.md`'s "What may be charged to
+`failed_tasks`, and by whom" section is what keeps a dependent from being written off while that
+revision is still in flight.
+
 ### `next_action_hint` (optional)
 Suggested next action. The orchestrator's state machine may override this hint. It is advisory only.
 
@@ -1093,6 +1111,13 @@ around it) performs itself. This is a statement of where an existing action live
 prohibited operation and not a second exception alongside item 5's verbatim-recovery carve-out:
 the per-dispatch postflight still only computes and emits `stall_suspected`, exactly like
 `report_missing` above it; it issues no Agent call under any circumstance.
+
+**Siting clarification, not a relaxation**: the `blockers` section's plan-revision supersession
+rule above is a READ this boundary's own triage path (`orchestrate-triage-classify.sh`) performs
+on the `partial` candidate's own `.plan-revised.json` sentinel. It adds no write capability to
+any `aux_dispatch[]` row — the prohibition `skill-orchestrate/SKILL.md` states in its own words
+("an aux dispatch never writes `.orchestrator-handoff.json`") stays exactly as written, and
+nothing in this Postflight Boundary is relaxed by it.
 
 Reference: `context/standards/postflight-tool-restrictions.md`.
 

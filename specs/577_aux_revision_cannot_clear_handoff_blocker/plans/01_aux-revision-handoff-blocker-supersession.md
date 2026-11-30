@@ -435,7 +435,7 @@ in-flight aux remedy is never told it "can never proceed".
 
 ---
 
-### Phase 4: State the Supersession Rule in the Architecture and Skill Documents [NOT STARTED]
+### Phase 4: State the Supersession Rule in the Architecture and Skill Documents [COMPLETED]
 
 **Goal**: the three documents that describe the handoff contract, the `failed_tasks` charge sites,
 and the aux-dispatch boundary each state the rule this task implements, so a future reader is not
@@ -443,41 +443,48 @@ left with text the code has outgrown.
 
 **Tasks**:
 
-- [ ] Re-read all three target files immediately before editing. Two concurrent siblings declare
+- [x] Re-read all three target files immediately before editing. Two concurrent siblings declare
       `docs/architecture/orchestrate-state-machine.md` and one declares
       `skills/skill-orchestrate/SKILL.md` in their own `file_scope` this same cycle (see Risks);
       check `git log` before concluding any foreign change is your own, and stop and report a
-      foreign uncommitted modification rather than editing over it.
-- [ ] In `docs/architecture/orchestrate-state-machine.md`'s "What may be charged to
+      foreign uncommitted modification rather than editing over it. *(completed: `git status`
+      showed no uncommitted foreign changes; `git log` showed sibling task 742 had already
+      committed its own changes to both files earlier this cycle — built on top of that committed
+      state, re-read fresh before editing, no collision)*
+- [x] In `docs/architecture/orchestrate-state-machine.md`'s "What may be charged to
       `failed_tasks`, and by whom" section (lines ~897-941): amend the `needs_human` bullet so it
       names the new conditional exemption explicitly — withheld in any cycle in which an
       `aux_dispatch[]` row is prepared for that same task, charged by the next cycle's ordinary
       classification if the remedy never lands — written parallel to the `ask_user` exemption two
       bullets above it. Keep the four-permanent-causes / one-re-derived-cause split intact; the
-      `needs_human` site is still untagged and still permanent once it fires.
-- [ ] In the same document's "Context Flatness Guarantee" section (lines ~454-492): state that
+      `needs_human` site is still untagged and still permanent once it fires. *(completed: added
+      as a new bullet directly after the two `ask_user` bullets)*
+- [x] In the same document's "Context Flatness Guarantee" section (lines ~454-492): state that
       the `partial`-branch handoff read additionally consults `.plan-revised.json`'s freshness
       fields, and say whether that read is counted among the three sanctioned grep-only exceptions
       or sits outside them (it is a bounded JSON read of the handoff's own genre, not an artifact
       prose grep, so it is NOT a fourth grep exception — say so in those terms rather than leaving
-      the question open).
-- [ ] In `docs/architecture/handoff-schema.md`'s `blockers` section (lines ~259-293): add the
+      the question open). *(completed)*
+- [x] In `docs/architecture/handoff-schema.md`'s `blockers` section (lines ~259-293): add the
       supersession rule where the base engine's `blockers | length` read is described — a fresh
       `reason: "blocker"` `.plan-revised.json` supersedes exactly one entry of that length for
       `partial`-branch classification purposes, the handoff itself is never rewritten by the aux
-      path, and the Postflight Boundary is unchanged.
-- [ ] In the same document's "Postflight Boundary" section (line ~1058): add one sentence stating
+      path, and the Postflight Boundary is unchanged. *(completed)*
+- [x] In the same document's "Postflight Boundary" section (line ~1058): add one sentence stating
       that the rule above is a READ on the triage side, adding no write capability to any aux
-      dispatch, so nothing in that boundary is relaxed.
-- [ ] In `skills/skill-orchestrate/SKILL.md`'s MUST NOT after the aux loop (~line 186): sharpen
+      dispatch, so nothing in that boundary is relaxed. *(completed)*
+- [x] In `skills/skill-orchestrate/SKILL.md`'s MUST NOT after the aux loop (~line 186): sharpen
       "its only effect is a written file or a revised plan a later cycle picks up" to name
       `.plan-revised.json` as the specific sanctioned channel through which a later cycle's triage
       picks up a plan revision — the "never writes `.orchestrator-handoff.json`" prohibition at
-      line 183 stays verbatim.
-- [ ] Verify no task-number reference and no record-versioning language entered any of the three
+      line 183 stays verbatim. *(completed: a first, fuller phrasing pushed the file 260 bytes
+      over its configured `verify-deploy.sh` size-ceiling gate; condensed to a shorter form
+      naming the same channel and section reference, confirmed green on redeploy)*
+- [x] Verify no task-number reference and no record-versioning language entered any of the three
       files (both rules bind under `agent-system/**`): cite durable anchors — section headings,
       filenames, the `.plan-revised.json` field names — never a record number, and state the
-      current rule without narrating that it replaces an earlier one.
+      current rule without narrating that it replaces an earlier one. *(completed:
+      check-task-references.sh reports 0 occurrences for both target directories)*
 
 **Timing**: 1 hour
 

@@ -491,6 +491,20 @@ accounting, and `docs/architecture/orchestrate-cycle-postflight.md`'s own
 `## Context Flatness: What Each Read Is Bounded To` section for exactly what that script reads on
 the lead's behalf (never restated here).
 
+`orchestrate-triage-classify.sh` carries its own, narrower Context Flatness Constraint (stated in
+that script's own header): for a `partial`-status candidate, its per-candidate loop reads only
+`.orchestrator-handoff.json` and that SAME candidate's own `.plan-revised.json` sentinel — never a
+plan, report, or summary file. This is NOT a fourth
+grep-only exception to the three above: it is a second BOUNDED JSON READ of the handoff's own
+genre (a fixed, small, schema-pinned file at a fixed path — see
+`context/patterns/plan-revision-notification.md` for the sentinel's field list), not an
+unstructured grep over artifact prose. The read exists to let a fresh `reason: "blocker"` plan
+revision — one newer than the handoff file's own mtime — supersede exactly one entry of the
+handoff's `blockers | length` for `partial`-branch classification purposes only; the handoff
+itself is never rewritten by the aux path that produced the revision (see "What may be charged to
+`failed_tasks`, and by whom" above for the companion charge-side exemption, and
+`docs/architecture/handoff-schema.md`'s `blockers` section for the full supersession rule).
+
 This budget measures what the lead reads BACK from `orchestrate-cycle-postflight.sh`
 (`postflight_json`, above) — it is not a disk-size budget on what that script writes to
 `mt_state_file`. A field written to `mt_state_file` from INSIDE
@@ -912,6 +926,20 @@ load-bearing:
   next cycle's `orchestrate-triage-classify.sh` classifies the still-blocked task `needs_human` and
   `orchestrate-cycle-plan.sh` charges it there. Postflight is therefore not the safety net for this
   case, and declining to charge at dispatch time forfeits nothing.
+- **The `needs_human` charge is withheld for exactly one cycle while that same task's own aux
+  remedy is in flight.** `orchestrate-cycle-plan.sh`'s `needs_human` bucket arm checks
+  `aux_emit_kind[task]` — populated by the aux decision block that already ran earlier THIS same
+  cycle — and, when it is non-empty (an `aux_dispatch[]` row of kind `blocker-research`,
+  `drift-inspection`, or `plan-revision` was just prepared for this exact task), withholds the
+  charge and emits a `blocked[]` row naming the in-flight remedy instead of the ordinary
+  needs_human reason. The classification itself is unchanged — the task stays `needs_human` this
+  cycle. This reuses the `ask_user` exemption's own reasoning above: declining to charge while a
+  remedy is still being attempted forfeits nothing, because the next cycle's ordinary
+  classification is the safety net if the remedy never lands (the aux dispatch fails to build, or
+  a later confirmation round never arrives) — at that point the charge fires exactly as before.
+  This is a one-cycle DEFERRAL of the SAME `needs_human` charge site named in the next bullet, not
+  a sixth write site and not a new permanent cause: once the charge actually fires, it is still
+  untagged and still permanent for the rest of the session.
 - **A `failed_tasks` entry charged by the dependency verdict is re-derived from current
   `specs/state.json` at the top of every cycle, and every other charge site is
   permanent-for-the-session.** `failed_tasks` has five write sites in total. Exactly one is a
