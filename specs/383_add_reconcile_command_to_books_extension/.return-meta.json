@@ -1,50 +1,40 @@
 {
-  "status": "tasks_created",
-  "summary": "Created 2 serialized tasks for the books extension /reconcile command and its lifecycle-hook ruling. Both start in NOT STARTED status.",
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796070545_69311b_383",
+  "dispatch_seq": 11,
+  "findings_count": 9,
   "artifacts": [
     {
-      "type": "task",
-      "path": "/home/benjamin/.config/nvim/specs/383_add_reconcile_command_to_books_extension/",
-      "summary": "Task directory for the /reconcile command, its skill, manifest registration, and claudemd merge-source rows"
-    },
-    {
-      "type": "task",
-      "path": "/home/benjamin/.config/nvim/specs/384_adjudicate_books_reconciliation_lifecycle_hook/",
-      "summary": "Task directory for the postflight lifecycle-hook adjudication, serialized behind the command task"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
-      "summary": "Regenerated with both task entries and the 383 -> 384 dependency edge"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/state.json",
-      "summary": "Both entries appended under topic 'extensions'; next_project_number advanced to 385"
+      "type": "report",
+      "path": "specs/383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md",
+      "summary": "Research for the books extension /reconcile command: corrects the dispatch's merge-source path (EXTENSION.md, not merge-sources/claudemd.md), identifies skill-books-review and books.md as the exact precedents to model the new skill/command on, documents both probes' JSON shapes and the docs-stage.sh (single-book) vs book-health.sh (corpus-wide) invocation-scope mismatch with a recommended corpus-wide default, flags the Decision-17 'reconciliation' naming-collision risk, and recommends updating book.md's now-stale out-of-scope note once reconcile.md lands."
     }
   ],
-  "next_steps": "Run /research 383 to begin research on the foundational task",
-  "metadata": {
-    "session_id": "sess_1791636986_46998e_meta",
-    "agent_type": "meta-builder-agent",
-    "duration_seconds": 210,
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 2
-  },
-  "modified_files": [
-    "/home/benjamin/.config/nvim/specs/TODO.md",
-    "/home/benjamin/.config/nvim/specs/state.json"
-  ],
-  "proposed_file_scope": [
-    "agent-system/extensions/books/commands/reconcile.md",
-    "agent-system/extensions/books/skills/skill-books-reconcile/SKILL.md",
-    "agent-system/extensions/books/manifest.json",
-    "agent-system/extensions/books/merge-sources/claudemd.md",
-    "agent-system/extensions/books/hooks/"
+  "next_steps": "Run /orchestrate 383 to create an implementation plan",
+  "memory_candidates": [
+    {
+      "content": "In this agent-system, only the core and literature extensions use a merge-sources/ directory for their CLAUDE.md merge content; every other extension (confirmed: books, and by extension the general pattern) keeps a single EXTENSION.md at its root, named by manifest.json's merge_targets.claudemd.source. A dispatch or task description naming 'merge-sources/claudemd.md' for any extension other than core/literature should be treated as likely stale and re-verified against that extension's own manifest.json before editing.",
+      "category": "PATTERN",
+      "source_artifact": "specs/383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["extension-manifest", "merge-sources", "EXTENSION.md", "claudemd", "books-extension"]
+    },
+    {
+      "content": "The books extension's two as-built reconciliation probes have an invocation-scope mismatch worth checking before building any aggregator over them: books/tool/book-health.sh --json is corpus-wide (git ls-files discovery, optional ROOT... filter on the reported list only), while books/tool/docs-stage.sh BOOK_DIR is strictly single-book (one book.toml per invocation, no corpus mode). Any tool that aggregates both must either loop docs-stage.sh once per book the same git-ls-files corpus-discovery recipe yields, or narrow book-health.sh to a single book's root -- the two scripts never resolve this themselves.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["books-extension", "docs-stage.sh", "book-health.sh", "invocation-scope", "reconciliation-probes"]
+    },
+    {
+      "content": "The books extension's Decision 17 clause 9 defines an eight-clause 'reconciliation' contract (an unbuilt agent dispatch that rewrites book.typ per stale/missing/orphaned guarantee and prints, never runs, a signing invocation) that is a heavier, distinct concept from a lighter 'aggregate two read-only probes and propose follow-up tasks' command that also uses the word reconciliation/reconcile in the same extension. Any new books-extension artifact using that word should explicitly disambiguate from Decision 17's contract (context/project/books/standards/reconciliation-contract.md) to avoid a naming collision a future reader or an auto-proposed task could fall into.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["books-extension", "decision-17", "reconciliation-contract", "naming-collision", "book-convention"]
+    }
   ],
   "errors": []
 }

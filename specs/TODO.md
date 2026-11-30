@@ -57,7 +57,7 @@ next_project_number: 747
 ### Extensions
 
 342 [HOLD] — Refactor the books extension's context corpus against the...
-383 [RESEARCHING] — Add a /reconcile command to the books extension: aggregate...
+383 [RESEARCHED] — Add a /reconcile command to the books extension: aggregate...
   └─ 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 457 [RESEARCHING] — Repo-specific content has leaked into the shared agent-system...
 498 [HOLD] — Replace the email preference harvest tally substrate
@@ -8146,10 +8146,11 @@ ACCEPTANCE. A written ruling with reasoning grounded in the verified facts above
 ---
 
 ### 383. Add a /reconcile command to the books extension: aggregate docs-stage.sh and book-health.sh --json drift into one report, then propose follow-up tasks
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
+- **Research**: [383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/books/** (never a deployed .claude/** tree -- see rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md).
 
