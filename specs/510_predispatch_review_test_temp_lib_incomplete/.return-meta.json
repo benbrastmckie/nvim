@@ -1,32 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796045385_4bb99d_510",
-  "dispatch_seq": 5,
-  "findings_count": 4,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/510_predispatch_review_test_temp_lib_incomplete/reports/01_fixture-lib-derive-mechanism.md",
-      "summary": "Confirms the dispatch's cited defect (test-orchestrate-predispatch-review.sh scenario 10 failing on missing lib/project-number-inuse.sh) is already fixed by archived task 569 (48/0 passing live); scopes and validates a derive-based fixture lib-list guard (unanchored regex over the SUT and its three collaborator scripts) as the remaining actionable work, sized to this one suite rather than task 569's deferred repo-wide lint tool."
+      "type": "plan",
+      "path": "specs/510_predispatch_review_test_temp_lib_incomplete/plans/01_fixture-drift-guard-already-discharged.md",
+      "summary": "2-phase, 0.75h documentary plan: both halves of the ask are already discharged by gate-30 lint-fixture-dependency-declaration.sh (re-verified live), so no guard is built; phases correct the research report's superseded availability claim and add one comment-only pointer to the fixture suite's require_file block."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1796045385_4bb99d_510",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 2,
+    "estimated_hours": 0.75,
+    "dependency_waves": 2
+  },
   "memory_candidates": [
     {
-      "content": "A fixture suite's hand-enumerated required-lib list (test-orchestrate-predispatch-review.sh and siblings) can be mechanically derived from its SUT scripts' own source statements via the regex: grep -noE '\\.\\s+\"[^\"]*lib/[a-zA-Z0-9_.-]*\\.sh\"|source\\s+\"[^\"]*lib/[a-zA-Z0-9_.-]*\\.sh\"' applied to each fixture-copied script. A naive line-start-anchored grep ('^source\\|^\\. ') under-counts: it misses the conditional-source idiom 'if ! . \"...\"' used for lib/file-scope-overlap.sh in both orchestrate-predispatch-review.sh and task-lock.sh, because the '.' is not the line's first token there. Any derive-based drift guard for this corpus must use the unanchored form or it will silently reintroduce the exact gap it is meant to close.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/510_predispatch_review_test_temp_lib_incomplete/reports/01_fixture-lib-derive-mechanism.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["fixture", "lib-dependency-drift", "source-derivation", "orchestrate-predispatch-review", "test-fixture"]
-    },
-    {
-      "content": "test-orchestrate-predispatch-review.sh's missing-lib defect class (fixture lib/ copy list omits a dependency the SUT or a collaborator newly, unconditionally sources) has now recurred three times: task 206 (task-lookup-lib.sh, multiple suites), task 569 (project-number-inuse.sh, three suites including this one), and a third citation (this record) based on evidence predating task 569's fix. Task 569 explicitly declined to build a general drift detector (lint-test-fixture-dependency-drift.sh), filing it as a follow-up candidate on the grounds that drift was then confirmed nowhere else. The recurrence count is now evidence toward eventually justifying that follow-up, though a single-suite-scoped derive-and-assert guard (narrower than the repo-wide tool) is the proportionate fix for any one recurrence.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/510_predispatch_review_test_temp_lib_incomplete/reports/01_fixture-lib-derive-mechanism.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["fixture-drift", "task-569", "task-206", "lint-test-fixture-dependency-drift", "recurrence"]
+      "content": "The derive-based fixture-lib dependency drift detector that archived records 206_fix_test_fixtures_missing_task_lookup_lib and 569_repair_stale_fixture_lib_dependency_lists both deferred WAS subsequently built, under a different name than either record predicted: agent-system/extensions/core/scripts/lint/lint-fixture-dependency-declaration.sh (record 604_fixture_dependency_declaration_drift_lint), wired as gate 30 of verify-deploy.sh, registered in core/manifest.json, documented at context/standards/shell-script-testing.md:118. It derives each scripts/tests/*.sh suite's mandatory scripts/lib/*.sh set from the scripts that suite copies, handles both declaration shapes (named array; open-coded require_file/cp), classifies four mandatory-vs-optional source idioms, and recognizes a glob-all-libs copy as complete. Live corpus: 16 suites selected, 0 violations. Any future record citing this defect class must check for this lint by PATH before proposing a derivation, because a name-based search for the deferred tool's predicted name (lint-test-fixture-dependency-drift.sh) finds nothing and reads as still-unbuilt.",
+      "category": "PATTERN",
+      "source_artifact": "specs/510_predispatch_review_test_temp_lib_incomplete/plans/01_fixture-drift-guard-already-discharged.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["lint-fixture-dependency-declaration", "fixture-drift", "gate-30", "verify-deploy", "deferred-tool-renamed"]
     }
   ],
-  "next_steps": "Run /orchestrate 510 to create implementation plan"
+  "next_steps": "Run /orchestrate 510 to execute the plan",
+  "dispatch_seq": 10
 }

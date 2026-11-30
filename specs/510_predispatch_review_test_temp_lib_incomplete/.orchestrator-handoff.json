@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Planned task 510 after re-verifying every trigger-shaped claim in the dispatch description against live state at commit 1d0b67800. Both halves of the ask are already discharged: the literal scenario-10 defect is moot (suite runs 48 passed, 0 failed), and the 'derive rather than enumerate' ask is satisfied by scripts/lint/lint-fixture-dependency-declaration.sh, gate 30 of verify-deploy.sh, whose own suite runs 18/0 and whose live-corpus run reports 16 suites selected, 0 violations with test-orchestrate-predispatch-review.sh explicitly SELECTED. This contradicts the research report, which concluded the detector was still unbuilt and scoped a suite-local derive-and-assert guard as the actionable work; that guard is declined as duplicate machinery. The resulting 2-phase, 0.75h plan is documentary: correct the report's superseded claim, then add one comment-only pointer in the fixture suite's require_file block crediting gate 30. Net production behavior change: none. Two issue-log entries recorded (a costly stale-premise issue, a verification win).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/510_predispatch_review_test_temp_lib_incomplete/plans/01_fixture-drift-guard-already-discharged.md",
+      "summary": "2-phase, 0.75h documentary plan; no guard built because gate 30 already covers this suite."
+    }
+  ],
+  "dispatch_seq": 10
+}
