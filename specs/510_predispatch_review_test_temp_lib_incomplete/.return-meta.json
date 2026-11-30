@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/510_predispatch_review_test_temp_lib_incomplete/plans/01_fixture-drift-guard-already-discharged.md",
-      "summary": "2-phase, 0.75h documentary plan: both halves of the ask are already discharged by gate-30 lint-fixture-dependency-declaration.sh (re-verified live), so no guard is built; phases correct the research report's superseded availability claim and add one comment-only pointer to the fixture suite's require_file block."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 15,
   "metadata": {
-    "session_id": "sess_1796045385_4bb99d_510",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 2,
-    "estimated_hours": 0.75,
-    "dependency_waves": 2
-  },
-  "memory_candidates": [
-    {
-      "content": "The derive-based fixture-lib dependency drift detector that archived records 206_fix_test_fixtures_missing_task_lookup_lib and 569_repair_stale_fixture_lib_dependency_lists both deferred WAS subsequently built, under a different name than either record predicted: agent-system/extensions/core/scripts/lint/lint-fixture-dependency-declaration.sh (record 604_fixture_dependency_declaration_drift_lint), wired as gate 30 of verify-deploy.sh, registered in core/manifest.json, documented at context/standards/shell-script-testing.md:118. It derives each scripts/tests/*.sh suite's mandatory scripts/lib/*.sh set from the scripts that suite copies, handles both declaration shapes (named array; open-coded require_file/cp), classifies four mandatory-vs-optional source idioms, and recognizes a glob-all-libs copy as complete. Live corpus: 16 suites selected, 0 violations. Any future record citing this defect class must check for this lint by PATH before proposing a derivation, because a name-based search for the deferred tool's predicted name (lint-test-fixture-dependency-drift.sh) finds nothing and reads as still-unbuilt.",
-      "category": "PATTERN",
-      "source_artifact": "specs/510_predispatch_review_test_temp_lib_incomplete/plans/01_fixture-drift-guard-already-discharged.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["lint-fixture-dependency-declaration", "fixture-drift", "gate-30", "verify-deploy", "deferred-tool-renamed"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 510 to execute the plan",
-  "dispatch_seq": 10
+    "session_id": "sess_1796045385_4bb99d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

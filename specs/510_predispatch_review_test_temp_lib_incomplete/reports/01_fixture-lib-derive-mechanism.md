@@ -188,3 +188,33 @@ scope task 569 explicitly deferred.
 - `grep -n '^source\|^\. '` vs. unanchored `grep -noE '\.\s+"[^"]*lib/[a-zA-Z0-9_.-]*\.sh"|source\s+"[^"]*lib/[a-zA-Z0-9_.-]*\.sh"'` comparison across `orchestrate-predispatch-review.sh`, `deploy-root-guard.sh`, `state-write.sh`, `task-lock.sh`.
 - Prior art read in full: `specs/archive/569_repair_stale_fixture_lib_dependency_lists/summaries/`, `specs/archive/206_fix_test_fixtures_missing_task_lookup_lib/reports/` and `/summaries/`.
 - Evidence record re-read: `specs/archive/401_cross_repo_source_store_gate_blindness/issues.jsonl`, entry `iss_1793953314830_G6QG5A`.
+
+## Correction: derive-based detector already exists
+
+This section corrects this report's own "Recommendations" conclusion that a derive-based drift
+detector "remains a separate, larger follow-up candidate." That conclusion is **superseded**: the
+detector was built and gate-wired after this report's prior-art review, by record
+`specs/archive/604_fixture_dependency_declaration_drift_lint`, as
+`agent-system/extensions/core/scripts/lint/lint-fixture-dependency-declaration.sh`. It derives
+each fixture suite's mandatory `lib/` dependency set from the scripts that suite copies — the
+same corpus-wide, derive-rather-than-enumerate remedy this report's Findings section scoped to a
+single suite — and runs as gate 30 of `verify-deploy.sh`
+(`agent-system/extensions/core/scripts/verify-deploy.sh:2840-2853`), registered in
+`agent-system/extensions/core/manifest.json:268`, and documented at
+`agent-system/extensions/core/context/standards/shell-script-testing.md:118`.
+
+Re-measured live, at plan/implementation time:
+
+- The lint's own suite: `bash agent-system/extensions/core/scripts/tests/test-lint-fixture-dependency-declaration.sh` → `Results: 18 passed, 0 failed`.
+- A live-corpus run: `bash agent-system/extensions/core/scripts/lint/lint-fixture-dependency-declaration.sh --verbose` → `Suites selected: 16`, `Total violations: 0`, with `test-orchestrate-predispatch-review.sh` explicitly `[SELECTED]`.
+
+**What survives from this report**: the defect-is-moot finding (scenario 10 is not reproducible);
+the validated unanchored regex as a correct independent derivation of this suite's `lib/` set
+(it reproduces gate 30's own result for this suite); the floor-check-not-completeness-proof
+framing of any such derivation.
+
+**What does not survive**: the "remains a follow-up candidate" availability claim, and the
+Recommendations' call to build a suite-local derive-and-assert guard on the strength of that
+claim. That guard would duplicate coverage gate 30 already provides for this exact suite, with no
+coverage gain — see `specs/510_predispatch_review_test_temp_lib_incomplete/plans/01_fixture-drift-guard-already-discharged.md`
+for the plan that acts on this correction instead of the original recommendation.

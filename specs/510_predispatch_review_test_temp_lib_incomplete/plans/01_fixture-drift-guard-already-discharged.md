@@ -1,7 +1,7 @@
 # Implementation Plan: Task #510
 
 - **Task**: 510 - Fix a missing lib dependency in the predispatch-review test fixture
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 0.75 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/510_predispatch_review_test_temp_lib_incomplete/reports/01_fixture-lib-derive-mechanism.md
@@ -105,27 +105,27 @@ consultation was performed.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Correct the research report's superseded availability claim [NOT STARTED]
+### Phase 1: Correct the research report's superseded availability claim [COMPLETED]
 
 **Goal**: The task's own research artifact states the live, re-verified position, so the
 superseded "detector remains unbuilt" conclusion cannot be read in isolation.
 
 **Tasks**:
-- [ ] Re-read `specs/510_predispatch_review_test_temp_lib_incomplete/reports/01_fixture-lib-derive-mechanism.md`
-      in full before editing.
-- [ ] Append a new final section, `## Correction: derive-based detector already exists`, recording:
+- [x] Re-read `specs/510_predispatch_review_test_temp_lib_incomplete/reports/01_fixture-lib-derive-mechanism.md`
+      in full before editing. *(completed)*
+- [x] Append a new final section, `## Correction: derive-based detector already exists`, recording:
       the lint's path (`agent-system/extensions/core/scripts/lint/lint-fixture-dependency-declaration.sh`),
       the record that built it (`specs/archive/604_fixture_dependency_declaration_drift_lint`), its
       gate wiring (gate 30, `verify-deploy.sh:2840-2853`), its manifest registration
       (`agent-system/extensions/core/manifest.json:268`), its documentation anchor
       (`context/standards/shell-script-testing.md:118`), and the two measured outputs
       (`18 passed, 0 failed` for its own suite; `Suites selected: 16` / `Total violations: 0` with
-      this suite `[SELECTED]` for the live-corpus run).
-- [ ] In that same section, state which of the report's conclusions survive (the defect is moot;
+      this suite `[SELECTED]` for the live-corpus run). *(completed: all figures re-measured live, matched plan exactly)*
+- [x] In that same section, state which of the report's conclusions survive (the defect is moot;
       the derivation regex is a correct independent derivation) and which do not (the
       "remains a follow-up candidate" availability claim, and the suite-local guard recommendation
-      that rests on it).
-- [ ] Do not delete or rewrite any existing report section; the correction is additive.
+      that rests on it). *(completed)*
+- [x] Do not delete or rewrite any existing report section; the correction is additive. *(completed)*
 
 **Timing**: 0.25 hours
 
