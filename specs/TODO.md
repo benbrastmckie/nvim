@@ -13,7 +13,7 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,631,640,663,664,665,671,679,686,706,717,718,730,740,742,745,746 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,631,640,663,664,671,679,686,706,717,718,730,740,742,745,746 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,609,674,719,728,731,743 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,570,577,586,593,664,718,730,740 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,595,720,729 | 439,472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,577,595,720 | core-agent-system, neovim, orchestrator, ... |
@@ -99,7 +99,6 @@ next_project_number: 747
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
   └─ 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
     └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
-665 [IMPLEMENTING] — Record the last dispatching orchestration batch in a...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 746 [IMPLEMENTING] — Make the orchestration conclusion report readable in one...
@@ -1452,12 +1451,13 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 ---
 
 ### 665. Record the last dispatching orchestration batch in a displaced Previous work section of the generated roadmap
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 697, Task 702, Task 739
 - **Research**: [665_previous_work_section_in_generated_roadmap/reports/01_previous-work-roadmap-section.md]
 - **Plan**: [665_previous_work_section_in_generated_roadmap/plans/01_previous-work-roadmap-section.md]
+- **Summary**: [665_previous_work_section_in_generated_roadmap/summaries/01_previous-work-roadmap-section-summary.md]
 
 **Description**: Record the last dispatching orchestration batch in a displaced "Previous work" section of the generated roadmap
 

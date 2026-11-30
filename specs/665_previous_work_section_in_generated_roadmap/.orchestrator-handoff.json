@@ -1,18 +1,18 @@
 {
-  "status": "planned",
-  "session_id": "sess_1796007250_af0432_665",
+  "status": "implemented",
+  "session_id": "sess_1796007250_af0432",
   "task_number": 665,
-  "phase": "plan",
-  "phases_completed": 0,
+  "phase": "implement",
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Wrote a five-phase implementation plan for the displaced 'Previous work' roadmap section, ruling explicitly on every design question the dispatch reserved. Ratified the research report's recommendations after re-validating all eight trigger-class premises against live code at bde97f23e (all confirmed unchanged; two incidental dispatch details corrected). Added one planner-raised ruling (Q4): the record's state write gets its own separate scoped commit, because the Constraints clause forbids widening the roadmap commit. Measured the gate baseline (three named suites green) and the per-phase suite selection so every verification criterion is absolute and grounded.",
+  "summary": "Implemented the displaced 'Previous work' roadmap section across all five plan phases: a new roadmap_previous_batch state.json key, a dispatch-gated writer in orchestrate-conclusion-roadmap.sh with its own separate scoped commit, a renderer section in roadmap-integration.sh, updated caller/contract docs, and a full deploy plus end-to-end displacement check. Both named test suites (91/91, 53/53) and the schema/validator drift test (103/103) are green against the deployed tree. A concurrent sibling (task 746) edit to conclusion-stage.md was observed mid-Phase-4 per the territory protocol; it resolved within this same dispatch once the sibling committed.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/665_previous_work_section_in_generated_roadmap/plans/01_previous-work-roadmap-section.md",
-      "summary": "Five-phase plan: state schema key, dispatch-gated writer, renderer, prose contracts, deploy and end-to-end close."
+      "type": "summary",
+      "path": "specs/665_previous_work_section_in_generated_roadmap/summaries/01_previous-work-roadmap-section-summary.md",
+      "summary": "Implementation summary for the displaced 'Previous work' roadmap section."
     }
   ],
-  "dispatch_seq": 15
+  "dispatch_seq": 17
 }

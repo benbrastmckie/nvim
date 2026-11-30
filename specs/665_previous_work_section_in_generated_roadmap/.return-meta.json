@@ -1,10 +1,129 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 17,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/665_previous_work_section_in_generated_roadmap/summaries/01_previous-work-roadmap-section-summary.md",
+      "summary": "Implementation summary for the displaced 'Previous work' roadmap section: new roadmap_previous_batch state key, renderer, writer in orchestrate-conclusion-roadmap.sh, caller/contract doc updates, deploy and end-to-end verification."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a top-level roadmap_previous_batch state.json key holding exactly one displaced record of the last dispatching /orchestrate invocation's batch, a writer in orchestrate-conclusion-roadmap.sh that lands it (gated on a non-empty .dispatch_start_ts, with its own separate scoped commit) before the classify, and a '## Previous work' renderer section in roadmap-integration.sh. Both named test suites (91/91 and 53/53) and the schema/validator drift test (103/103) are green against the deployed tree, and a 3-run end-to-end scratch-store check confirmed single-record write, full displacement, and zero-dispatch no-op."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/context/formats/roadmap-format.md",
+    "agent-system/extensions/core/scripts/roadmap-integration.sh",
+    "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh",
+    "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+    "agent-system/extensions/core/context/patterns/roadmap-update.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "roadmap-integration.sh's MS_RENDER_JQ jq program is embedded as a single-quoted bash string literal. Any apostrophe (or other single-quote character) typed into new jq prose text inside it terminates the enclosing bash string early, producing a bash -n syntax error caught immediately -- but only if bash -n is actually run before testing. Rephrase prose to avoid apostrophes rather than trying to escape them inside the single-quoted jq program.",
+      "category": "PATTERN",
+      "source_artifact": "specs/665_previous_work_section_in_generated_roadmap/summaries/01_previous-work-roadmap-section-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "roadmap-integration.sh",
+        "MS_RENDER_JQ",
+        "bash single-quote",
+        "jq-in-bash",
+        "apostrophe"
+      ]
+    },
+    {
+      "content": "Two sibling test suites in the same tests/ directory can resolve their subject-under-test differently: test-roadmap-generation.sh resolves roadmap-integration.sh SOURCE-STORE-FIRST (so a source-store-only edit is exercised before any deploy), while test-orchestrate-conclusion-roadmap.sh resolves its own SUT DEPLOY-TREE-FIRST (so a source-store-only edit is NOT exercised until after deploy-headless.sh runs). Always check each suite's own resolution-order comment before assuming a 'tests green' claim covers an undeployed source-store edit; a phase whose suite resolves deploy-tree-first closes on bash -n/shellcheck plus standalone jq verification, not on the suite's new cases, until a later deploy phase.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/665_previous_work_section_in_generated_roadmap/summaries/01_previous-work-roadmap-section-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "test resolution order",
+        "source-store-first",
+        "deploy-tree-first",
+        "verify-touched.sh",
+        "honest limitation"
+      ]
+    },
+    {
+      "content": "When a plan's territory protocol for a contended file fires (observing a foreign uncommitted modification on a shared working tree), a short re-check shortly after -- rather than an immediate hard stop with a follow-up dispatch -- often finds the sibling has committed cleanly in the interim, letting the current dispatch re-read fresh and add its own hunk without any handoff. Worth a brief re-check before escalating to 'defer to a follow-up dispatch', when the sibling is a concurrently-dispatched task in the same cycle.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/665_previous_work_section_in_generated_roadmap/summaries/01_previous-work-roadmap-section-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "territory protocol",
+        "contended path",
+        "concurrent sibling",
+        "foreign uncommitted modification"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "roadmap_previous_batch state schema shape",
+      "value": "Modeled as a new top-level specs/state.json key (object: session_id, recorded_at, tasks[]), never nested inside roadmap_context -- that object's schema is additionalProperties:false over exactly overview/rules/conventions/output_path, bounded reader prose, so nesting a structured per-invocation record there would be a category error against its documented purpose.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/schemas/state-schema.json"
+    },
+    {
+      "subject": "roadmap-integration.sh MS_RENDER_JQ bash-quoting hazard",
+      "value": "MS_RENDER_JQ is assigned as a single-quoted bash string literal (MS_RENDER_JQ=\"...\"'...'). An apostrophe anywhere in new jq prose text added inside it terminates the bash string early and produces a syntax error, caught by bash -n before any functional test runs.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/roadmap-integration.sh"
+    },
+    {
+      "subject": "test suite SUT resolution order in scripts/tests/",
+      "value": "test-roadmap-generation.sh resolves roadmap-integration.sh SOURCE-STORE-FIRST; test-orchestrate-conclusion-roadmap.sh resolves orchestrate-conclusion-roadmap.sh DEPLOY-TREE-FIRST. The two sibling suites in the same directory differ on this axis, each declaring its own resolution order in a header comment -- never assume one suite's posture from another's.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh"
+    },
+    {
+      "subject": "conclusion-stage.md's invoked-never-edited boundary",
+      "value": "postflight-tool-restrictions.md's Conclusion Stage table's 'invoked, never edited' prohibition on context/contracts/conclusion-stage.md is scoped to /orchestrate's own Move 5 stage BODY at runtime. A development task editing the generator script and its own documented caller-contract doc is a different actor, outside that prohibition's scope.",
+      "predicate": "correction is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/contracts/conclusion-stage.md"
+    },
+    {
+      "subject": "deploy-headless.sh verify-deploy gate attribution under concurrent sibling edits",
+      "value": "deploy-headless.sh's own internal verify-deploy fast-gate run operates over the WHOLE deployed tree, including any concurrent sibling task's uncommitted in-flight edit present on the shared working tree at deploy time. A gate FAIL surfacing right after a deploy is not necessarily caused by the deploying task's own edits -- confirm via git log/git status on the specific failing path before assuming it is this task's own regression.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh and the __WHOLE_TREE__ files_touched sentinel",
+      "value": "Passing the reserved __WHOLE_TREE__ sentinel as a files_touched/stage-list entry to git-commit-phase.sh (via git-commit-scoped.sh's underlying pathspec handling) produces a non-fatal WARN ('dropping unmatched pathspec') rather than an error, since no literal file named __WHOLE_TREE__ exists on disk; the commit proceeds with the remaining real paths.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-scoped.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796007250_af0432",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 17
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
+  }
 }

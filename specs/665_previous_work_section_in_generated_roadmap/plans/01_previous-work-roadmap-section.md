@@ -1,7 +1,7 @@
 # Implementation Plan: Task #665
 
 - **Task**: 665 - Record the last dispatching orchestration batch in a displaced "Previous work" section of the generated roadmap
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/665_previous_work_section_in_generated_roadmap/reports/01_previous-work-roadmap-section.md
