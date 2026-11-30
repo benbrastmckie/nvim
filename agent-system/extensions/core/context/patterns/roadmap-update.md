@@ -139,6 +139,11 @@ caller.
    commits the resolved output path alone. **Arm**: non-interactive — it regenerates on
    `generated`, and on `absent`/`classic`/`stage`/`unknown` degrades loudly with durable
    evidence, naming the migration for a hand-authored file, since this surface has no approver.
+   Before the classify, on every verdict alike, it also writes the single displaced
+   `roadmap_previous_batch` record via `state-write.sh` whenever the invocation's own multi-state
+   `.dispatch_start_ts` is non-empty (the ruled definition of "dispatching"; an invocation that
+   dispatches nothing leaves any prior record untouched), with its own second, separate scoped
+   commit of `specs/state.json` that never widens the roadmap-regenerate commit above.
 2. `roadmap-agent.md`'s own Write Contract, dispatched by `skill-roadmap/SKILL.md` for every
    `/roadmap` invocation. `skill-roadmap/SKILL.md`'s Stage 1 preflight runs before the agent is
    dispatched, so the agent's `--regenerate` call lands on a `generated` or `absent` path.

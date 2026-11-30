@@ -385,6 +385,17 @@ sequence (`skills/skill-orchestrate/SKILL.md`'s Move 4, immediately after the Ba
 this section states only what it does, as the authoritative description the script implements
 against.
 
+**Previous-work record, before the classify and before the verdict branch entirely**: the
+script composes and lands the single displaced `roadmap_previous_batch` state.json record -- the
+last DISPATCHING invocation's batch, each dispatched task's write-time title snapshot and
+per-invocation outcome -- via `state-write.sh`, gated solely on a non-empty `.dispatch_start_ts`
+in this invocation's own `--state-file` (the definition of "dispatching"). This runs on EVERY
+verdict alike, independently of the classify below: an invocation that dispatched nothing leaves
+any prior record untouched, and the write is skipped entirely under `--dry-run`. The write is a
+plain REPLACE, never an append, so exactly one batch is kept at any time. It lands via its own
+second, separate scoped commit of `specs/state.json` alone -- never widening the
+roadmap-regenerate commit below -- immediately after `state-write.sh`.
+
 **Preflight classify, before `--regenerate` is ever called**: this stage has no interactive
 surface (it runs autonomously, with no confirmation gate between phases), so it cannot obtain
 the approval that migrating a hand-authored roadmap needs. The script resolves the output path

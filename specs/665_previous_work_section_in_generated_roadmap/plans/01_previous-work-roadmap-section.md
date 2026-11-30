@@ -514,36 +514,41 @@ each of its call sites' argument count before extending the helper.
 
 ---
 
-### Phase 4: Caller contract and conclusion-stage contract [NOT STARTED]
+### Phase 4: Caller contract and conclusion-stage contract [COMPLETED]
 
 **Goal**: The two prose contracts that claim to describe this write site authoritatively say what
 it now does.
 
 **Tasks**:
-- [ ] Update `context/patterns/roadmap-update.md`'s **Live Callers** entry 1
+- [x] Update `context/patterns/roadmap-update.md`'s **Live Callers** entry 1
       (`scripts/orchestrate-conclusion-roadmap.sh`): add that, before the classify, it writes the
       single displaced `roadmap_previous_batch` record via `state-write.sh` whenever the
       invocation's multi-state `.dispatch_start_ts` is non-empty — on every verdict (Ruling Q1),
       with its own scoped `specs/state.json` commit that does not widen the roadmap commit
       (Ruling Q4). Add nothing to entries 2-4 and change no caller's arm: this work adds a write
-      to one caller, it does not re-wire the caller split.
-- [ ] **Territory protocol, before touching `context/contracts/conclusion-stage.md`**: this file
+      to one caller, it does not re-wire the caller split. *(completed)*
+- [x] **Territory protocol, before touching `context/contracts/conclusion-stage.md`**: this file
       is in concurrent sibling task 746's declared `file_scope` on this same shared working tree.
       Re-read it in full immediately beforehand; stage and commit only this task's own hunk,
       never a directory or glob pathspec; and on observing a foreign commit or a foreign
       uncommitted modification to it — after checking `git log` to confirm the work is not this
       task's own — STOP and report rather than proceeding. Do not run `git-snapshot.sh` in its
-      reverting default mode.
-- [ ] Then insert one additive paragraph into `conclusion-stage.md`'s **Step 5 — Roadmap update**
+      reverting default mode. *(completed: a foreign uncommitted modification from task 746 was
+      observed on first check; stopped without editing. A re-check shortly after found it had
+      committed cleanly (`task 746 phase 2: amend the derivation contract and Step 6`); re-read
+      the file fresh and proceeded)*
+- [x] Then insert one additive paragraph into `conclusion-stage.md`'s **Step 5 — Roadmap update**
       section, before its "Preflight classify" paragraph, stating the record write, its
       `.dispatch_start_ts` gate, its verdict-independence, its REPLACE-never-append semantics,
       and its separate scoped `specs/state.json` commit. Leave every existing sentence in that
       section unchanged, including the `generated`/degrade arm bullets and the "scoped commit of
-      the resolved output path alone" wording.
-- [ ] Declare the `index-entries.json` `line_count` movement for `patterns/roadmap-update.md`
+      the resolved output path alone" wording. *(completed)*
+- [x] Declare the `index-entries.json` `line_count` movement for `patterns/roadmap-update.md`
       (currently 196, exactly in sync); reconciled in Phase 5. `context/contracts/` entries are
       checked the same way — confirm whether `contracts/conclusion-stage.md` carries an
-      `index-entries.json` row before closing, and reconcile it in Phase 5 if it does.
+      `index-entries.json` row before closing, and reconcile it in Phase 5 if it does. *(completed:
+      roadmap-update.md now 201 lines; conclusion-stage.md DOES carry an index-entries.json row
+      and is now 650 lines post sibling-edit-plus-this-paragraph; both reconciled in Phase 5)*
 - [ ] Add no task-number reference and no record-versioning language to either file.
 
 **Timing**: 0.5 hours
