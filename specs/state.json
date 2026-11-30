@@ -14794,7 +14794,7 @@
     {
       "project_number": 742,
       "project_name": "lead_side_idle_notice_rule_and_watchdog_outer_bound",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Act on a dispatched agent's idle notice that carries a stale dispatch_seq, and stop the dispatch watchdog exiting silently at its outer bound",
       "description": "In one consumer-repo batch, seven implementation dispatches ended their turn waiting on a background verify-touched.sh or node --test run; the harness completion notification resumed none of them, and the lead had to confirm by pid that the run had exited and message each agent by hand. orchestrate-dispatch-watchdog.sh raised no alert for any of the seven. For an eighth dispatch that hung outright for 86 minutes, the watchdog reached its 3000s outer bound and exited clean with 'no stranded verdict observed', so the longest stall of the batch had no detector running at all. Two changes. (1) The mechanical signal the lead does receive is an idle notification from a dispatched agent while that task's .orchestrator-handoff.json still carries an older dispatch_seq than the one minted for this dispatch. skill-orchestrate/SKILL.md gives no instruction for it; state the rule (confirm no child process of the run is live, then re-prompt the same dispatch once, as the Abandoned Wrap-Up section already does for stall_suspected) so the lead does not improvise. (2) The watchdog must not exit silently at its outer bound while its dispatch is still unresolved: either keep watching, or write an alert row saying the bound was reached with the dispatch still open. This task is the lead-side and watchdog-side half; the agent-side bounded-waiter contract is separate work.",
@@ -14803,20 +14803,29 @@
         741
       ],
       "file_scope": [
-        "agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh",
-        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+        "agent-system/extensions/core/docs/architecture/handoff-schema.md",
         "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
-        "agent-system/extensions/core/scripts/tests/test-orchestrate-dispatch-watchdog.sh"
+        "agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-dispatch-watchdog.sh",
+        "agent-system/extensions/core/scripts/tests/test-stall-reprompt-wiring.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/summaries/01_idle-notice-rule-watchdog-outer-bound-summary.md"
       ],
       "artifacts": [
         {
           "path": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/reports/01_idle_notice_rule_and_watchdog_outer_bound.md",
           "type": "report",
           "summary": "Confirms watchdog's silent exit-0-at-outer-bound verbatim against live source and confirms no existing lead-side idle-notice rule exists; identifies dispatch-strand-probe.sh as the already-built liveness primitive, recommends routing the new rule through the existing stall/strand re-prompt relay, and flags an unresolved verdict-discrimination design question for the plan phase."
+        },
+        {
+          "path": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/plans/01_idle-notice-rule-watchdog-outer-bound.md",
+          "type": "plan",
+          "summary": "Four-phase plan, 3.75h, covering both halves of the task plus a measured Gate 20 byte-budget collision (337 B of headroom on SKILL.md)."
         }
       ],
       "created": "2026-11-28T00:09:51Z",
-      "last_updated": "2026-11-30T13:44:12Z",
+      "last_updated": "2026-11-30T14:02:03Z",
       "audit_verdict": {
         "proposal": {
           "id": "lead_side_idle_notice_rule_and_watchdog_outer_bound",
@@ -14999,7 +15008,7 @@
         },
         "degradations_count": 45
       },
-      "session_id": "sess_1796045385_4bb99d_742",
+      "session_id": "sess_1796045385_4bb99d",
       "next_artifact_number": 2
     },
     {

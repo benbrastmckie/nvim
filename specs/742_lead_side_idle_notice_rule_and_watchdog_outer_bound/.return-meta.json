@@ -1,40 +1,22 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796045385_4bb99d_742",
-  "task_number": 742,
-  "dispatch_seq": 4,
-  "findings_count": 7,
-  "next_steps": "Run /orchestrate 742 to create implementation plan",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/reports/01_idle_notice_rule_and_watchdog_outer_bound.md",
-      "summary": "Confirms watchdog's silent exit-0-at-outer-bound verbatim against live source and confirms no existing lead-side idle-notice rule exists; identifies dispatch-strand-probe.sh as the already-built liveness primitive, recommends routing the new rule through the existing stall/strand re-prompt relay, and flags an unresolved verdict-discrimination design question for the plan phase."
+      "type": "plan",
+      "path": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/plans/01_idle-notice-rule-watchdog-outer-bound.md",
+      "summary": "Four-phase plan: watchdog writes an outer_bound_reached alert row and exits 3 instead of exiting silently at its bound; lead-side idle-notice rule plus verdict-discriminated alert fold-in and two new signal labels routed through the existing one-re-prompt relay; documentation in orchestrate-state-machine.md and handoff-schema.md; scoped close."
     }
   ],
-  "memory_candidates": [
-    {
-      "content": "orchestrate-dispatch-watchdog.sh (core extension) silently exits 0 with no alert row when its --outer-bound (default 3000s) is reached while a dispatch is still unresolved (lines ~258-264: `rc -eq 124` branch logs to stderr and exits 0). skill-orchestrate/SKILL.md Move 3's alert-fold match (lines ~258-263) is verdict-blind -- it matches any row for {task,dispatch_seq} in the alert file and sets stranded_suspected=true, which today is safe only because write_alert is only ever called from the verdict=='stranded' branch. Any future watchdog change that writes a differently-meant verdict (e.g. an outer-bound-reached row) into the same alert file will be silently folded into stranded_suspected under this unchanged match unless a .verdict filter is added.",
-      "category": "PATTERN",
-      "source_artifact": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/reports/01_idle_notice_rule_and_watchdog_outer_bound.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["orchestrate-dispatch-watchdog", "outer-bound", "stranded_suspected", "alert-file", "skill-orchestrate"]
-    },
-    {
-      "content": "dispatch-strand-probe.sh (core extension) is the codebase's sanctioned substitute for a forbidden ps|grep/pgrep-f child-process-liveness check: it classifies a dispatch live/stranded/unknown via a three-term conjunction (task-lock.sh heartbeat staleness AND task-directory artifact-mtime quiescence AND git-commit quiescence), deliberately rejecting a process-descendant walk because the recorded holder pid is commonly a shared ancestor claude process. Any future need to 'confirm no live child process' for a dispatch should call this probe rather than writing a new process-name-matching check.",
-      "category": "PATTERN",
-      "source_artifact": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/reports/01_idle_notice_rule_and_watchdog_outer_bound.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["dispatch-strand-probe", "liveness", "bounded-build-waiter", "task-lock", "stranded_suspected"]
-    },
-    {
-      "content": "docs/architecture/handoff-schema.md explicitly rules that a stale .orchestrator-handoff.json dispatch_seq is 'used for rejection and recovery attribution only, never as the trigger for a re-prompt' by itself -- stall_suspected's commit-gated conjunction is named as the actual re-prompt discriminator. Any new rule that re-prompts a dispatch based partly on dispatch_seq staleness (e.g. triggered by a harness idle notification) must conjoin it with an independent liveness signal (such as dispatch-strand-probe.sh's verdict) rather than treating dispatch_seq mismatch alone as sufficient, or it contradicts this on-the-record ruling.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/reports/01_idle_notice_rule_and_watchdog_outer_bound.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["dispatch_seq", "handoff-schema", "stall_suspected", "re-prompt", "orchestrator-handoff"]
-    }
-  ]
+  "metadata": {
+    "session_id": "sess_1796045385_4bb99d_742",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 3.75,
+    "dependency_waves": 4
+  },
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 742 to execute the plan",
+  "dispatch_seq": 9
 }
