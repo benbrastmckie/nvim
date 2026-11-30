@@ -478,24 +478,24 @@ covers this phase, selecting `test-consumer-freshness.sh`, `test-deploy-freshnes
 
 ---
 
-### Phase 4: Settle the Rule Disposition [NOT STARTED]
+### Phase 4: Settle the Rule Disposition [COMPLETED]
 
 **Goal**: Keep both push-prohibition rules universal and extension-independent while stating the
 `/please` exception's conditionality explicitly, so a reader cannot mistake an unloaded extension
 for a lapsed prohibition.
 
 **Tasks**:
-- [ ] Add one sentence to `agent-system/extensions/core/rules/pr-prohibition.md`'s "Scoped
+- [x] Add one sentence to `agent-system/extensions/core/rules/pr-prohibition.md`'s "Scoped
       exception" line recording that `/please`'s exception requires the `git` extension to be
       loaded, and that the prohibition itself — enforced by `guard-git-push.sh` with
       `scripts/lib/push-grant-lib.sh`, both core-provided and unconditionally registered —
       applies in every load state.
-- [ ] Add the equivalent single sentence to `agent-system/extensions/core/rules/git-workflow.md`
+- [x] Add the equivalent single sentence to `agent-system/extensions/core/rules/git-workflow.md`
       at its own `/please` exception mention under "Never Run", with the same two halves: the
       exception is conditional, the block is not.
-- [ ] Do not split, relocate, or scope either rule's `paths:` frontmatter. Both stay core-provided
+- [x] Do not split, relocate, or scope either rule's `paths:` frontmatter. Both stay core-provided
       and harness-auto-loaded.
-- [ ] Confirm neither added sentence introduces a task-number reference or record-versioning
+- [x] Confirm neither added sentence introduces a task-number reference or record-versioning
       language, and that neither claims a behavior the enforcement surfaces do not have.
 
 **Timing**: 0.75 hours

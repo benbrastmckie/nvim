@@ -33,7 +33,10 @@ Agents MUST NOT push commits or branches to remote repositories:
 - Any command that sends local commits to a remote
 
 **Scoped exception**: user-invoked `/please <push request>` authorizes that push via a
-single-use grant (`guard-git-push.sh`); default-branch force stays barred.
+single-use grant (`guard-git-push.sh`); default-branch force stays barred. This exception
+requires the `git` extension to be loaded (it provides `/please`'s mint path); the prohibition
+itself — enforced by `guard-git-push.sh` with `scripts/lib/push-grant-lib.sh`, both
+core-provided and unconditionally registered — applies in every load state.
 
 ### 3. Autonomous /slice Invocation
 
