@@ -7985,6 +7985,142 @@ cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-statu
 chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 45: a `blocked`-but-not-charged predecessor is a LIVE predecessor -- its dependent is
+# never declared "can never proceed" while the question is pending, and a seeded pending_ask_user
+# entry is not treated as an independent exclusion signal. compute_dependency_verdict()
+# (orchestrate-cycle-plan.sh) checks is_terminal_status() first -- which excludes "blocked" -- and
+# only then checks failed_tasks membership, so a `blocked` predecessor absent from failed_tasks
+# falls through to the live-predecessor, batch-membership classification, never to has_failed_pred.
+# The predecessor (#4501) is deliberately NOT included in run_sut's own task-number arguments in
+# any case below, so it is never itself triage-classified this cycle (sidestepping
+# orchestrate-triage-classify.sh's unrelated `blocked`-discharge machinery entirely) -- only its
+# LIVE, NON-TERMINAL STATUS as read by compute_dependency_verdict via specs/state.json is under
+# test. This makes the dependent's predecessor classification land in
+# pending_preds_out_of_batch (never pending_preds_in_batch, since the predecessor is never in
+# task_args), which the eligibility loop reports as a blocked[] row naming "not in this batch" --
+# a real, honest block, but never the bogus "can never proceed" charge-cascade row. REAL
+# (non-dry-run) cycles throughout: --dry-run never persists failed_tasks to the per-session state
+# file at all, so an "absent from failed_tasks ON DISK" assertion would be vacuous under
+# --dry-run (same rationale as Group 44). The dependent never reaches eligible_tasks in any case
+# here (the pending-predecessor branch and the has_failed_pred branch both `continue` before that
+# point), so neither orchestrate-build-dispatch.sh nor update-task-status.sh needs stubbing for
+# this group -- no live dispatch is ever attempted.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 45: blocked-but-not-charged predecessor is live; pending_ask_user is not an exclusion signal"
+
+# ── Case A (the Acceptance case): predecessor #4501 at status "blocked", absent from
+# failed_tasks, dependent #4502 naming it in dependencies[]. Assert the dependent does NOT appear
+# in blocked[] with a "can never proceed" reason, that it IS classified by the out-of-batch
+# live-predecessor path instead, and that neither task is charged to failed_tasks on disk. ───────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4501, "project_name": "g45_predecessor", "task_type": "general", "status": "blocked", "description": "Case A predecessor: blocked on a pending user question, absent from failed_tasks", "dependencies": [], "file_scope": []},
+    {"project_number": 4502, "project_name": "g45_dependent", "task_type": "general", "status": "not_started", "description": "Case A dependent: waits on #4501 while its question is pending", "dependencies": [4501], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g45a.json"
+g45a_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g45a.json"
+
+run_sut --session g45a -- 4502
+
+if [ "$(jq -r '(.failed_tasks // []) | index(4501) != null' "$g45a_mt_state" 2>/dev/null)" = "false" ]; then
+  common_test_pass "Group 45 Case A: predecessor #4501 is NOT charged to failed_tasks on disk (blocked but not charged is live)"
+else
+  common_test_fail "Group 45 Case A: expected #4501 absent from failed_tasks in $g45a_mt_state, got: $(cat "$g45a_mt_state" 2>/dev/null)"
+fi
+if [ "$(jq -r '(.failed_tasks // []) | index(4502) != null' "$g45a_mt_state" 2>/dev/null)" = "false" ]; then
+  common_test_pass "Group 45 Case A: dependent #4502 is NOT charged to failed_tasks on disk"
+else
+  common_test_fail "Group 45 Case A: expected #4502 absent from failed_tasks in $g45a_mt_state, got: $(cat "$g45a_mt_state" 2>/dev/null)"
+fi
+if [ "$(jqf '.blocked | map(select(.task == 4502 and (.reason | contains("can never proceed")))) | length')" = "0" ]; then  # task-ref-ok test fixture asserting exact literal orchestrator blocked[] reason wording
+  common_test_pass "Group 45 Case A: dependent #4502 carries no \"can never proceed\" row"
+else
+  common_test_fail "Group 45 Case A: dependent #4502 unexpectedly carries a can-never-proceed row (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jqf '.blocked | map(select(.task == 4502 and (.reason | contains("not in this batch")))) | length')" = "1" ]; then
+  common_test_pass "Group 45 Case A: dependent #4502 is classified via the out-of-batch live-predecessor path instead"
+else
+  common_test_fail "Group 45 Case A: expected #4502's blocked[] row to name the out-of-batch live predecessor (stdout: $LAST_STDOUT)"
+fi
+
+# ── Case B (negative control, proving discrimination): the identical fixture, except predecessor
+# #4501 IS seeded into failed_tasks directly in the per-session state file -- simulating the
+# already-charged state the Acceptance clause forbids. Without this case, Case A cannot
+# distinguish "correctly not blocked" from "the fixture never reached the predicate". ─────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4501, "project_name": "g45_predecessor", "task_type": "general", "status": "blocked", "description": "Case B predecessor: blocked, but (unlike Case A) already charged to failed_tasks", "dependencies": [], "file_scope": []},
+    {"project_number": 4502, "project_name": "g45_dependent", "task_type": "general", "status": "not_started", "description": "Case B dependent: waits on the already-charged #4501", "dependencies": [4501], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g45b.json"
+g45b_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g45b.json"
+jq -n '{failed_tasks: [4501]}' > "$g45b_mt_state"
+
+run_sut --session g45b -- 4502
+
+if [ "$(jq -r '(.failed_tasks // []) | index(4502) != null' "$g45b_mt_state" 2>/dev/null)" = "true" ]; then
+  common_test_pass "Group 45 Case B: dependent #4502 IS charged to failed_tasks on disk (predecessor already charged -- unchanged behavior)"
+else
+  common_test_fail "Group 45 Case B: expected #4502 charged to failed_tasks in $g45b_mt_state, got: $(cat "$g45b_mt_state" 2>/dev/null)"
+fi
+if [ "$(jqf '.blocked | map(select(.task == 4502 and (.reason | contains("can never proceed")))) | length')" = "1" ]; then  # task-ref-ok test fixture asserting exact literal orchestrator blocked[] reason wording
+  common_test_pass "Group 45 Case B: dependent #4502's blocked[] row DOES carry the \"can never proceed\" reason (discrimination control)"
+else
+  common_test_fail "Group 45 Case B: expected #4502's blocked[] row to carry \"can never proceed\" (stdout: $LAST_STDOUT)"
+fi
+
+# ── Case C: the full observed shape -- predecessor #4501's "blocked" status co-occurring with a
+# pending_ask_user entry seeded for it (the exact {"task":, "decision":} shape SKILL.md's Move 3
+# writes), alongside absence from failed_tasks. Asserts Case A's conclusions still hold and that
+# the engine does not treat the pending-question marker as an independent exclusion signal --
+# orchestrate-cycle-plan.sh never reads .pending_ask_user at all, so seeding it must change
+# nothing observable. ───────────────────────────────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4501, "project_name": "g45_predecessor", "task_type": "general", "status": "blocked", "description": "Case C predecessor: blocked, absent from failed_tasks, with a pending_ask_user entry seeded alongside", "dependencies": [], "file_scope": []},
+    {"project_number": 4502, "project_name": "g45_dependent", "task_type": "general", "status": "not_started", "description": "Case C dependent: waits on #4501 while its question is pending", "dependencies": [4501], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g45c.json"
+g45c_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g45c.json"
+jq -n --argjson tn 4501 --argjson q '{"status": "blocked", "user_decision": {"question": "which widget should ship?"}}' \
+  '{pending_ask_user: [{"task": $tn, "decision": $q}]}' > "$g45c_mt_state"
+
+run_sut --session g45c -- 4502
+
+if [ "$(jq -r '(.failed_tasks // []) | index(4501) != null' "$g45c_mt_state" 2>/dev/null)" = "false" ]; then
+  common_test_pass "Group 45 Case C: predecessor #4501 is STILL not charged to failed_tasks (pending_ask_user present)"
+else
+  common_test_fail "Group 45 Case C: expected #4501 absent from failed_tasks in $g45c_mt_state, got: $(cat "$g45c_mt_state" 2>/dev/null)"
+fi
+if [ "$(jq -r '(.failed_tasks // []) | index(4502) != null' "$g45c_mt_state" 2>/dev/null)" = "false" ]; then
+  common_test_pass "Group 45 Case C: dependent #4502 is STILL not charged to failed_tasks"
+else
+  common_test_fail "Group 45 Case C: expected #4502 absent from failed_tasks in $g45c_mt_state, got: $(cat "$g45c_mt_state" 2>/dev/null)"
+fi
+if [ "$(jqf '.blocked | map(select(.task == 4502 and (.reason | contains("can never proceed")))) | length')" = "0" ]; then  # task-ref-ok test fixture asserting exact literal orchestrator blocked[] reason wording
+  common_test_pass "Group 45 Case C: dependent #4502 still carries no \"can never proceed\" row (pending_ask_user is not an independent exclusion signal)"
+else
+  common_test_fail "Group 45 Case C: dependent #4502 unexpectedly carries a can-never-proceed row (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jq -r '.pending_ask_user // [] | length' "$g45c_mt_state" 2>/dev/null)" = "1" ]; then
+  common_test_pass "Group 45 Case C: the seeded pending_ask_user entry survives untouched (orchestrate-cycle-plan.sh never reads or clears it)"
+else
+  common_test_fail "Group 45 Case C: expected the seeded pending_ask_user entry to survive untouched, got: $(cat "$g45c_mt_state" 2>/dev/null)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then

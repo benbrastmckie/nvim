@@ -242,32 +242,37 @@ engine-written state path would widen this task's `file_scope` with a path it mu
 
 ---
 
-### Phase 2: Dependency-propagation regression group in `test-orchestrate-cycle-plan.sh` [NOT STARTED]
+### Phase 2: Dependency-propagation regression group in `test-orchestrate-cycle-plan.sh` [COMPLETED]
 
 **Goal**: Close Acceptance's second clause — prove by fixture that a dependent is not declared
 unreachable while its predecessor's user question is pending, and that the assertion discriminates.
 
 **Tasks**:
-- [ ] Re-read `scripts/tests/test-orchestrate-cycle-plan.sh`'s tail and Group 44 Case C in full
+- [x] Re-read `scripts/tests/test-orchestrate-cycle-plan.sh`'s tail and Group 44 Case C in full
       (predecessor #4411 / dependent #4412, real non-`--dry-run` cycle, `write_state`/`run_sut`/`jqf`
       helpers, per-group stub-then-restore teardown). Append a new group after Group 44 using that
       structure; do not restructure or renumber existing groups.
-- [ ] Case A (the Acceptance case): predecessor at `status: "blocked"`, absent from
+      *(completed: new Group 45 appended after Group 44's teardown, same helper conventions)*
+- [x] Case A (the Acceptance case): predecessor at `status: "blocked"`, absent from
       `failed_tasks` in the seeded per-session state file, with dependent carrying
       `dependencies: [<predecessor>]`. Assert the dependent does **not** appear in `blocked[]` with
       a reason containing the literal "can never proceed", and that it is instead classified by the
       live-predecessor path matching its batch membership in the fixture
       (`pending_preds_in_batch` / `pending_preds_out_of_batch`). Assert neither task is charged to
       `failed_tasks` on disk.
-- [ ] Case B (negative control, proving discrimination): identical fixture except the predecessor
+      *(completed: predecessor #4501 deliberately kept out-of-batch; dependent #4502 lands in `pending_preds_out_of_batch`, surfaced as an honest "not in this batch" blocked[] row, never "can never proceed"; neither task charged — 4 assertions, all passing)*
+- [x] Case B (negative control, proving discrimination): identical fixture except the predecessor
       IS seeded into `failed_tasks`. Assert the dependent now DOES carry the "can never proceed"
       row. Without this case, Case A cannot distinguish "correctly not blocked" from "the fixture
       never reached the predicate".
-- [ ] Case C: the predecessor's `blocked` status co-occurring with a pending question, i.e. the
+      *(completed: predecessor pre-seeded into the per-session mt_state failed_tasks array; dependent #4502 now charged and carries the "can never proceed" row — discrimination confirmed by hand: removing the seed line makes both assertions FAIL, restored afterward with no edit to the committed file)*
+- [x] Case C: the predecessor's `blocked` status co-occurring with a pending question, i.e. the
       full observed shape — a `pending_ask_user` entry seeded for the predecessor alongside its
       `blocked` status — asserting Case A's conclusions still hold and that the engine does not
       treat the pending-question marker as an independent exclusion signal.
-- [ ] Restore any stubbed script at group end, following Group 44's own teardown convention.
+      *(completed: `pending_ask_user` entry seeded in the exact `{"task":, "decision":}` shape SKILL.md's Move 3 writes; Case A's conclusions hold unchanged and the entry survives untouched — orchestrate-cycle-plan.sh never reads it)*
+- [x] Restore any stubbed script at group end, following Group 44's own teardown convention.
+      *(completed: no script is stubbed by Group 45 — the pending-predecessor and has_failed_pred branches both `continue` before any dispatch build, so orchestrate-build-dispatch.sh/update-task-status.sh are never invoked; nothing to restore)*
 
 **Timing**: 1.75 hours
 
