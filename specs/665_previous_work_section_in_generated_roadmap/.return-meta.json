@@ -1,0 +1,42 @@
+{
+  "status": "researched",
+  "summary": "Traced the exact write/render mechanism for a displaced 'Previous work' roadmap section with file/line precision: the R1 dispatching-gate predicate is a local shell variable never persisted to the multi-state file; task titles must be resolved from specs/state.json (not the multi-state file, which only carries .description); a new top-level state.json key needs KNOWN_TOP_LEVEL_FIELDS + state-schema.json updates either way, making a top-level key cleaner than nesting in roadmap_context (which is itself additionalProperties:false over prose-only fields); .current_statuses already holds each task's post-dispatch ending status, closing the Q2 vocabulary gap; .defer_ledger supplies refusal detail for Q3 if needed; and the exact renderer insertion point (roadmap-integration.sh lines ~382-394) and token_rank/format_task_row reuse path (M3) are confirmed to need no structural change.",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/665_previous_work_section_in_generated_roadmap/reports/01_previous-work-roadmap-section.md",
+      "summary": "Research findings on the write site (orchestrate-conclusion-roadmap.sh), render site (roadmap-integration.sh), multi-state field inventory, schema enforcement, and recommendations for Q1-Q3 and items A-D, all with file/line citations."
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796007250_af0432_665",
+    "agent_type": "general-research-agent",
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 9
+  },
+  "memory_candidates": [
+    {
+      "content": "In this orchestrate engine, forward_progress_violated (the 'this invocation dispatched nothing' predicate, (.task_numbers|length)>0 and (.dispatch_start_ts|length)==0) is computed as a LOCAL shell variable in skill-orchestrate/SKILL.md's Move 4 Branch step and is never written back into the multi-task state file -- it is persisted only into .return-meta-multi-<session>.json's metadata at Move 5 Step 6, which runs after any Move-4-sited script (e.g. the roadmap-update stage) has already finished. Any new Move-4-sited script needing this predicate must re-derive the identical jq test against its own --state-file rather than expecting to read an existing field.",
+      "category": "PATTERN",
+      "source_artifact": "specs/665_previous_work_section_in_generated_roadmap/reports/01_previous-work-roadmap-section.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate", "forward_progress_violated", "dispatch_start_ts", "multi-state-file", "mt_state_file"]
+    },
+    {
+      "content": "The multi-task orchestrate engine's mt_state_file .current_statuses[task] map is NOT a pre-dispatch snapshot: orchestrate-cycle-postflight.sh's per-task postflight overwrites it, after that task's own dispatch, with a fresh read of live specs/state.json. So by the time Move 4's finalize sequence runs, .current_statuses already holds each dispatched task's ENDING status for the invocation, not its starting one. Combined with .completed_tasks/.failed_tasks this fully determines a dispatched task's outcome including the non-terminal exception states ([PARTIAL]/[BLOCKED]) that land in neither array.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/665_previous_work_section_in_generated_roadmap/reports/01_previous-work-roadmap-section.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate", "current_statuses", "mt_state_file", "postflight", "outcome-vocabulary"]
+    },
+    {
+      "content": "Adding a new top-level key to specs/state.json in this codebase requires updating TWO places together: scripts/validate-state.sh's Check 3 KNOWN_TOP_LEVEL_FIELDS array, and context/schemas/state-schema.json's top-level additionalProperties:false property list. Check 3 is WARN-only today (not blocking) specifically pending two consecutive schema additions landing with their KNOWN_TOP_LEVEL_FIELDS counterpart in the same commit -- so doing both together is also how the check eventually gets promoted to blocking. Nesting a new field inside an EXISTING object field (e.g. roadmap_context) does not avoid this class of edit either, since sub-objects in this schema also commonly declare their own additionalProperties:false.",
+      "category": "PATTERN",
+      "source_artifact": "specs/665_previous_work_section_in_generated_roadmap/reports/01_previous-work-roadmap-section.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["state-schema.json", "validate-state.sh", "KNOWN_TOP_LEVEL_FIELDS", "additionalProperties", "schema-enforcement"]
+    }
+  ],
+  "dispatch_seq": 13,
+  "next_steps": "Run /orchestrate 665 to create an implementation plan"
+}
