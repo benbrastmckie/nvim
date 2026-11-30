@@ -303,7 +303,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Progress tracking file format",
-      "line_count": 268,
+      "line_count": 287,
       "keywords": [
         "format",
         "progress",
@@ -3334,7 +3334,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Runtime file inventory and cleanup contract for orchestrator-managed processes",
-      "line_count": 738,
+      "line_count": 851,
       "keywords": [
         "runtime-files",
         "cleanup",
@@ -4237,7 +4237,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Per-class working-tree residue disposition table, the structural ruling (widen a commit pathspec / add a second commit site / narrow the write chokepoint / ignore / no change), rejected alternatives, and the advisory detection check's promotion criterion",
-      "line_count": 128,
+      "line_count": 131,
       "keywords": [
         "working-tree-residue",
         "git-status",
