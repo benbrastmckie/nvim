@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "session_id": "sess_1796045385_4bb99d_743",
+  "dispatch_seq": 18,
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "findings_count": 4,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/743_four_small_defects_from_a_consumer_repo_batch/reports/01_four-small-defects-reproduction.md",
+      "summary": "Live reproduction of all four defects: validate-artifact.sh octal-arithmetic skip, a corrected file attribution for the active-vs-archive collision bug (project-number-inuse.sh, not task-lookup-lib.sh), typescript-implementation-agent's missing completion_summary contract, and task-type-detect.sh's bare 'specs/' strong-anchor false positive -- each with a concrete fix recommendation and baseline test-suite results."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "A bash `while read line; do ... ; done < <(process substitution)` loop body that fails inside a `$(( ))` arithmetic expansion (e.g. invalid-octal 'value too great for base') does NOT abort the script under `set -euo pipefail`: the error prints to stderr but the loop continues and the script can still exit 0. Confirmed by direct reproduction against validate-artifact.sh's Cross-phase ceiling consistency check (a Scope Hypothesis token of '08'/'09' silently skips that phase's contribution) and an isolated minimal repro of the same loop shape.",
+      "category": "PATTERN",
+      "source_artifact": "specs/743_four_small_defects_from_a_consumer_repo_batch/reports/01_four-small-defects-reproduction.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["bash", "set -e", "arithmetic expansion", "octal", "process substitution", "while read"]
+    },
+    {
+      "content": "jq's `from_entries` (via its underlying `add` fold) is a last-key-wins merge over the input array in array order, not first-key-wins: `[{key:k,value:a},{key:k,value:b}] | from_entries` yields `{k:b}`. A header comment claiming 'X takes priority because X's entries are built into the object first' is backwards -- being built in first means a later-concatenated group's same-key entry overwrites it, not the reverse. Found as a real, self-contradictory comment in agent-system/extensions/core/scripts/lib/project-number-inuse.sh's pnum_inuse_set.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/743_four_small_defects_from_a_consumer_repo_batch/reports/01_four-small-defects-reproduction.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["jq", "from_entries", "add", "fold order", "last-key-wins", "active-vs-archive precedence"]
+    },
+    {
+      "content": "A dispatch's carried task description can misattribute a defect's file: task 743's description named task-lookup-lib.sh for an active-vs-archive collision bug, but task_lookup_entry there was verified live to already correctly implement active-wins (matching its own comment). The actually-matching from_entries/add fold-order bug, with the exact described mechanism, lived in the sibling file project-number-inuse.sh instead. Always re-derive a dispatch's claim against live code (per report-format.md's Carried-Figure Discipline) rather than assuming the named file is correct.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/743_four_small_defects_from_a_consumer_repo_batch/reports/01_four-small-defects-reproduction.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["task description staleness", "re-derivation", "carried-figure discipline", "misattribution"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 743 to create implementation plan"
+}
