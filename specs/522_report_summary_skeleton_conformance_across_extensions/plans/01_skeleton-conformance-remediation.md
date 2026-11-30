@@ -1,7 +1,7 @@
 # Implementation Plan: Task #522
 
 - **Task**: 522 - Fix report/summary heading-skeleton conformance across agents
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/522_report_summary_skeleton_conformance_across_extensions/reports/01_report-summary-skeleton-conformance.md
@@ -109,7 +109,7 @@ repeated per phase):
 
 ---
 
-### Phase 1: Establish the verification harness and confirm declared scope [NOT STARTED]
+### Phase 1: Establish the verification harness and confirm declared scope [COMPLETED]
 
 **Goal**: A re-runnable, depth-correct harness copy in the task directory, a durable pre-edit
 baseline every later phase measures against, and confirmation that `file_scope` covers all
@@ -117,11 +117,11 @@ nineteen paths before any source-store file is touched.
 
 **Tasks**:
 
-- [ ] Confirm `specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/sweep-skeletons.sh` is present (it was placed during the plan dispatch). **If it is absent**, re-copy it from `specs/archive/495_formal_research_agents_report_section_conformance/fixtures/sweep-skeletons.sh` — the copy must sit at `specs/{task_dir}/fixtures/` exactly, because the script derives `REPO_ROOT` as `../../..` from its own location and any other depth resolves wrong.
-- [ ] Run `bash specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/sweep-skeletons.sh > specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/baseline-pre-edit.txt` and confirm the trailing summary line reads `19 FAIL` with `11 PASS` and `46 skeleton-less`. A different FAIL count means the tree moved since planning — stop and reconcile against this plan's Scope Hypotheses before editing anything.
-- [ ] Read `specs/state.json`'s `file_scope` for this task (`jq -r '.active_projects[] | select(.project_number==522) | .file_scope'`). Confirm all nineteen paths are present — plan postflight's `plan-file-scope-harvest.sh` pass should have widened it from the creation-time four.
-- [ ] If `file_scope` still lists only the four CONFIRMED-FAIL paths, widen it via the sanctioned path before Wave 2 starts: `bash .claude/scripts/update-task-status.sh preflight 522 implement "$session_id" --file-scope-add='[<the fifteen domain-shaped paths>]'`. Do not hand-edit `specs/state.json`.
-- [ ] Re-read the dispatch's `concurrent_siblings` territory and confirm no sibling declares any of the nineteen paths (none did at plan time).
+- [x] Confirm `specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/sweep-skeletons.sh` is present (it was placed during the plan dispatch). **If it is absent**, re-copy it from `specs/archive/495_formal_research_agents_report_section_conformance/fixtures/sweep-skeletons.sh` — the copy must sit at `specs/{task_dir}/fixtures/` exactly, because the script derives `REPO_ROOT` as `../../..` from its own location and any other depth resolves wrong. *(completed: present, depth-correct, exit 0)*
+- [x] Run `bash specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/sweep-skeletons.sh > specs/522_report_summary_skeleton_conformance_across_extensions/fixtures/baseline-pre-edit.txt` and confirm the trailing summary line reads `19 FAIL` with `11 PASS` and `46 skeleton-less`. A different FAIL count means the tree moved since planning — stop and reconcile against this plan's Scope Hypotheses before editing anything. *(completed: confirmed 19 FAIL, 11 PASS, 46 skeleton-less, 76 scanned, 19 [FAIL] lines)*
+- [x] Read `specs/state.json`'s `file_scope` for this task (`jq -r '.active_projects[] | select(.project_number==522) | .file_scope'`). Confirm all nineteen paths are present — plan postflight's `plan-file-scope-harvest.sh` pass should have widened it from the creation-time four. *(completed: widened already, 22 entries — 19 agent files + 3 fixture files)*
+- [x] If `file_scope` still lists only the four CONFIRMED-FAIL paths, widen it via the sanctioned path before Wave 2 starts: `bash .claude/scripts/update-task-status.sh preflight 522 implement "$session_id" --file-scope-add='[<the fifteen domain-shaped paths>]'`. Do not hand-edit `specs/state.json`. *(completed: not needed, already widened)*
+- [x] Re-read the dispatch's `concurrent_siblings` territory and confirm no sibling declares any of the nineteen paths (none did at plan time). *(completed: confirmed, no overlap with tasks 563 or 338)*
 
 **Timing**: 0.5 hours
 

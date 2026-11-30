@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/522_report_summary_skeleton_conformance_across_extensions/plans/01_skeleton-conformance-remediation.md",
-      "summary": "Seven-phase plan remediating nineteen nonconformant report/summary heading skeletons across six extensions via the additive pointer-not-copy pattern, with a re-runnable in-repo sweep harness as the verification gate."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 26,
   "metadata": {
-    "session_id": "sess_1796070545_69311b_522",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 7,
-    "estimated_hours": 6.5,
-    "dependency_waves": 3
-  },
-  "memory_candidates": [
-    {
-      "content": "A fenced-skeleton conformance sweep over agent definition files classifies a fenced block as a report/summary skeleton only when its FIRST non-blank line matches a document-title regex (e.g. ^#\\s+.*Report or ^#\\s+.*Summary). An agent file whose skeleton spans two fences has every heading in the second, unclassified fence invisible to the check -- so a required heading that visibly exists in the file can still be reported missing, and a grep-based confirmation of the fix will falsely read green. When planning heading-contract remediation across such files, locate the classified fence's line range per file and make the harness verdict (not a text search) the per-file verification criterion.",
-      "category": "PATTERN",
-      "source_artifact": "specs/522_report_summary_skeleton_conformance_across_extensions/plans/01_skeleton-conformance-remediation.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["fenced-skeleton", "heading-conformance", "sweep-harness", "fence-classification", "validate-artifact", "agent-definition"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 522 to execute the plan",
-  "dispatch_seq": 21
+    "session_id": "sess_1796070545_69311b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

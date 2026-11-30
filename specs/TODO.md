@@ -27,7 +27,7 @@ next_project_number: 747
 
 ### Core Agent System
 
-338 [PLANNED] — Classify every task-support file as tracked or ignored
+338 [IMPLEMENTING] — Classify every task-support file as tracked or ignored
 410 [PLANNED] — Close the result-sharing replay hole in lake-build-guard.sh:...
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
   └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
@@ -60,8 +60,8 @@ next_project_number: 747
   └─ 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 457 [PLANNED] — Repo-specific content has leaked into the shared agent-system...
 498 [HOLD] — Replace the email preference harvest tally substrate
-522 [PLANNED] — Fix report/summary heading-skeleton conformance across agents
-563 [PLANNED] — Make the extension repo registry usable for deploy...
+522 [IMPLEMENTING] — Fix report/summary heading-skeleton conformance across agents
+563 [IMPLEMENTING] — Make the extension repo registry usable for deploy...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -3278,7 +3278,7 @@ NON-GOALS. No hand-authored file under any deployed .claude/** tree; no change t
 ---
 
 ### 563. Make the extension repo registry usable for deploy enumeration: rule between refusing test-fixture registration and pruning on read
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: neovim
 - **Topic**: extensions
 - **Dependencies**: None
@@ -5625,7 +5625,7 @@ PRIOR ART -- DISPOSED OF EXPLICITLY AT CREATION TIME, DO NOT REDISCOVER OR RE-LI
 
 ### 522. Fix report/summary heading-skeleton conformance across agents
 - **Effort**: medium
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
@@ -8312,7 +8312,7 @@ Seed report: specs/342_refactor_books_context_corpus_role_scoped/reports/01_seed
 ---
 
 ### 338. Classify every task-support file as tracked or ignored
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 275, Task 618
