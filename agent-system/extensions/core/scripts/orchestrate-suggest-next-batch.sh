@@ -316,88 +316,17 @@ probe_candidate_set() {
   run_capture_stdout "$__outvar" bash "$ADMIT_SCRIPT" "${__admit_args[@]}" "${__candidates[@]}"
 }
 
-# ── build_ready_set(): Decision 4's readiness predicate, the SOLE computation of it. Populates
-#    the script-level associative set READY_SET (declared below) with one key per
-#    specs/state.json active_projects entry that is (1) non-terminal (is_terminal_status()
-#    false — sourced, never re-transcribed), (2) not itself hold/implementing/blocked/partial (a
-#    status-exclusion set distinct from "terminal": a held task is paused by a human, not
-#    finished; implementing/blocked/partial tasks are already mid-dispatch or stuck and are not
-#    ready for a FRESH next-batch suggestion), and (3) every dependencies[] entry is either
-#    absent from active_projects (already completed and archived, or never existed as a live
-#    task — treated as satisfied) or itself "completed". This is readiness only — a small,
-#    independent, local predicate. It never establishes ADMISSIBILITY; that always comes from
-#    probe_candidate_set() below. Two consumers share this one set: build_ready_pool() (the flat
-#    ascending stream below) and, from Phase 2 on, the roadmap-batch walk's per-batch filtering
-#    via task_is_ready(). Idempotent — safe to call more than once; it always starts from an
-#    empty set. ─────────────────────────────────────────────────────────────────────────────────
-declare -A READY_SET=()
-build_ready_set() {
-  READY_SET=()
-  local task_num status dep_statuses_csv all_ok dep_status
-  while IFS=$'\t' read -r task_num status dep_statuses_csv; do
-    [ -z "$task_num" ] && continue
-    if is_terminal_status "$status"; then
-      continue
-    fi
-    case "$(echo "$status" | tr '[:upper:]' '[:lower:]')" in
-      hold|implementing|blocked|partial) continue ;;
-    esac
-    all_ok=true
-    if [ -n "$dep_statuses_csv" ]; then
-      local -a dep_statuses=()
-      IFS=',' read -ra dep_statuses <<< "$dep_statuses_csv"
-      for dep_status in "${dep_statuses[@]}"; do
-        [ -z "$dep_status" ] && continue
-        if [ "$(echo "$dep_status" | tr '[:upper:]' '[:lower:]')" != "completed" ]; then
-          all_ok=false
-          break
-        fi
-      done
-    fi
-    # if/then, never a bare `[ ... ] && READY_SET[...]=1`: under `set -e`, a short-circuited
-    # && list (left side false) propagates ITS exit status (nonzero) to the enclosing
-    # statement, which aborts the whole script the moment the LAST line read happens to have
-    # all_ok=false -- latent in the pre-refactor one-liner (`[ "$all_ok" = true ] && echo
-    # "$task_num"`) too, but silently harmless there because that call ran inside a process
-    # substitution subshell whose death coincided with the pipe's own natural EOF. Calling
-    # build_ready_set() directly in the caller's own shell (required so READY_SET actually
-    # persists -- see mode_next_batch()) removes that accidental insulation, so the footgun is
-    # fixed here rather than re-introduced.
-    if [ "$all_ok" = true ]; then
-      READY_SET["$task_num"]=1
-    fi
-  done < <(jq -r '
-    (.active_projects | map({(.project_number|tostring): .status}) | add // {}) as $smap
-    | .active_projects[]
-    | [
-        .project_number,
-        .status,
-        ((.dependencies // []) | map($smap[(.|tostring)] // "completed") | join(","))
-      ]
-    | @tsv
-  ' "$STATE_FILE" | sort -n -k1,1)
-}
-
-# ── task_is_ready(): membership test against READY_SET (build_ready_set() must have been
-#    called first). A task_id absent from active_projects entirely — e.g. a stale
-#    roadmap_batches member left behind by vault renumbering — is false here rather than
-#    silently true, since an absent key never populates READY_SET. ────────────────────────────
-task_is_ready() {
-  local task_num="$1"
-  [ -n "${READY_SET["$task_num"]:-}" ]
-}
-
-# ── build_ready_pool(): thin consumer of READY_SET (Decision 4's shared readiness predicate,
-#    now computed once by build_ready_set() above). Emits one task_number per line, ascending —
-#    the exact pre-existing output contract (sort -n -k1,1 ordering, one number per line, no
-#    trailing noise) — preserved byte-identical to before this refactor. ───────────────────────
-build_ready_pool() {
-  build_ready_set
-  if [ "${#READY_SET[@]}" -eq 0 ]; then
-    return 0
-  fi
-  printf '%s\n' "${!READY_SET[@]}" | sort -n
-}
+# ── build_ready_set()/task_is_ready()/build_ready_pool() (Decision 4's readiness predicate):
+#    moved verbatim to scripts/lib/task-readiness-lib.sh (Phase 1 of the authored-batch width
+#    work) so the lint's zero-ready-member and non-dependency-closed findings can share this one
+#    predicate rather than forking a second copy. READY_SET is declared inside that library and
+#    populated in THIS caller's own shell scope when build_ready_set()/build_ready_pool() is
+#    called directly (never via a process substitution) -- see mode_next_batch()'s own comment on
+#    why that matters, which stays true after this extraction. ────────────────────────────────────
+if ! . "${SCRIPT_DIR}/lib/task-readiness-lib.sh" 2>/dev/null; then
+  echo "ERROR: orchestrate-suggest-next-batch.sh: could not source ${SCRIPT_DIR}/lib/task-readiness-lib.sh." >&2
+  exit 3
+fi
 
 # ── read_roadmap_batches(): reads specs/state.json's authored batches through
 #    lib/roadmap-entries-lib.sh -- the batches of every non-closed milestone in

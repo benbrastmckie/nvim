@@ -1,22 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/739_authored_batch_preempts_next_batch_selection/plans/01_authored-batch-preempts-selection.md",
-      "summary": "8-phase, 4-wave plan implementing the settled design for all six measured causes plus the transitive dependency-edge defect."
-    }
-  ],
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 739 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 11,
   "metadata": {
-    "session_id": "sess_1796007250_af0432_739",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 8,
-    "estimated_hours": 13,
-    "dependency_waves": 4
-  },
-  "dispatch_seq": 10
+    "session_id": "sess_1796007250_af0432",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

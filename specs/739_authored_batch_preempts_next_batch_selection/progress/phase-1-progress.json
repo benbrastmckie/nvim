@@ -1,0 +1,18 @@
+{
+  "phase": 1,
+  "phase_name": "Extract the readiness predicate into a shared library",
+  "started_at": "2026-11-30T05:42:00Z",
+  "last_updated": "2026-11-30T05:50:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read suggester lines 319-390; capture before-snapshot of --next-batch output", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Create scripts/lib/task-readiness-lib.sh with moved predicate functions", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lib/task-readiness-lib.sh"]},
+    {"id": 3, "description": "Replace suggester's inline functions with a source of the new library", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"]},
+    {"id": 4, "description": "Verify byte-identical --next-batch output", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Add test-task-readiness-lib.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-task-readiness-lib.sh"]},
+    {"id": 6, "description": "Register new library/suite in manifest.json if required", "status": "done", "files_touched": ["agent-system/extensions/core/manifest.json"]}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

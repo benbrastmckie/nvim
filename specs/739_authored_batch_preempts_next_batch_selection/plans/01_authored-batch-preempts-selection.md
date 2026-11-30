@@ -1,7 +1,7 @@
 # Implementation Plan: Task #739
 
 - **Task**: 739 - authored_batch_preempts_next_batch_selection
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 13 hours
 - **Dependencies**: None (adjacent to, not blocked by, `previous_work_section_in_generated_roadmap`)
 - **Research Inputs**: specs/739_authored_batch_preempts_next_batch_selection/reports/01_authored-batch-preempts-selection.md
@@ -177,33 +177,33 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Extract the readiness predicate into a shared library [NOT STARTED]
+### Phase 1: Extract the readiness predicate into a shared library [COMPLETED]
 
 **Goal**: Make `build_ready_set()`/`task_is_ready()` available to a second consumer (Phase 6's
 lint) without forking it, with provably no behavior change to the suggester.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh` lines
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh` lines
       319–390 immediately before editing (concurrent-sibling discipline).
-- [ ] Capture a before-snapshot of the suggester's output on unmodified state:
+- [x] Capture a before-snapshot of the suggester's output on unmodified state:
       `bash .claude/scripts/orchestrate-suggest-next-batch.sh --next-batch --session-id <probe>`
       redirected to a scratch file, for the byte comparison below.
-- [ ] Create `agent-system/extensions/core/scripts/lib/task-readiness-lib.sh` holding
+- [x] Create `agent-system/extensions/core/scripts/lib/task-readiness-lib.sh` holding
       `build_ready_set()`, the `READY_SET` declaration, `task_is_ready()` and `build_ready_pool()`,
       moved verbatim. Keep the existing explanatory header comments — including the `set -e`
       `&&`-short-circuit footgun note, which is load-bearing documentation, not decoration. The
       library takes its state path from a caller-set variable with the same name the suggester
       already uses (`STATE_FILE`), and sources nothing it does not need; `is_terminal_status` stays
       sourced by the caller, exactly as today.
-- [ ] Replace the four function bodies in `orchestrate-suggest-next-batch.sh` with a source of the
+- [x] Replace the four function bodies in `orchestrate-suggest-next-batch.sh` with a source of the
       new library, placed so `READY_SET` is populated in the caller's own shell scope — the
       existing comment at `mode_next_batch()` explains why that matters and must stay true.
-- [ ] Verify the suggester's `--next-batch` output is **byte-identical** to the before-snapshot.
-- [ ] Add `agent-system/extensions/core/scripts/tests/test-task-readiness-lib.sh` covering the
+- [x] Verify the suggester's `--next-batch` output is **byte-identical** to the before-snapshot.
+- [x] Add `agent-system/extensions/core/scripts/tests/test-task-readiness-lib.sh` covering the
       predicate directly: a terminal member, a `hold`/`implementing`/`blocked`/`partial` member, a
       member whose dependency is absent from `active_projects` (treated as satisfied), a member
       whose dependency is non-`completed`, and the idempotency of a repeated call.
-- [ ] Register the new library and the new suite wherever the manifest/script inventory requires it
+- [x] Register the new library and the new suite wherever the manifest/script inventory requires it
       (`manifest.json`'s script list — confirm against `test-manifest-scripts-sync.sh`'s
       expectations rather than assuming).
 
@@ -240,25 +240,25 @@ second consumer exists, update it in this same phase rather than deferring.
 
 ---
 
-### Phase 2: Close the collision exemption over the transitive dependency graph [NOT STARTED]
+### Phase 2: Close the collision exemption over the transitive dependency graph [COMPLETED]
 
 **Goal**: Two tasks already ordered by a transitive `dependencies[]` chain stop deferring on a
 shared `file_scope` path, and the header prose stops overstating what the predicate covers.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-batch-admit.sh` around lines
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-batch-admit.sh` around lines
       460–475 and 1075–1095 immediately before editing.
-- [ ] Replace the two direct `index()` membership tests at the comparison-set exclusion with a
+- [x] Replace the two direct `index()` membership tests at the comparison-set exclusion with a
       bounded transitive-closure test in both directions: exclude a task from the comparison set
       when it is reachable from the candidate, or the candidate is reachable from it, by following
       `dependencies[]` edges through `active_projects`. The graph is a DAG by construction —
       `update-task-status.sh`'s `--depends-on-add` refuses a cycle at write time — but the walk
       still carries a visited set so a malformed store cannot hang it.
-- [ ] Correct the header's "Comparison set" prose, which currently reads as if it already covers
+- [x] Correct the header's "Comparison set" prose, which currently reads as if it already covers
       "any task connected... by a `dependencies[]` edge" without qualifying direct-only. State the
       closure semantics explicitly and name why a transitive chain serializes the pair just as
       truly: if A depends on B and B on C, A can never dispatch before C.
-- [ ] Add test cases to `agent-system/extensions/core/scripts/tests/test-orchestrate-batch-admit.sh`:
+- [x] Add test cases to `agent-system/extensions/core/scripts/tests/test-orchestrate-batch-admit.sh`:
       a two-hop chain colliding at a shared path (must admit), a three-hop chain (must admit), two
       tasks with a shared path and **no** path between them in the graph (must still defer — the
       exemption must not over-broaden), and a candidate whose chain passes through a terminal task.
