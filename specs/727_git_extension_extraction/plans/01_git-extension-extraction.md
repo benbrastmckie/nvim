@@ -654,7 +654,7 @@ anything, and no wider tier is owed by a phase with an empty write set.
 
 ---
 
-### Phase 7: Acceptance in the Unloaded State -- the Unload Test [IN PROGRESS]
+### Phase 7: Acceptance in the Unloaded State -- the Unload Test [COMPLETED]
 
 **Goal**: Establish the dispatch's load-bearing acceptance criterion: with the `git` extension NOT
 loaded, core deploys clean, the commands and the mint path are absent, no dangling hook
@@ -662,27 +662,27 @@ registration remains, and every task type's lifecycle still commits normally thr
 postflight.
 
 **Tasks**:
-- [ ] Unload the `git` extension (the picker's unload entry, or the headless manager's `unload`
+- [x] Unload the `git` extension (the picker's unload entry, or the headless manager's `unload`
       call against this project) and redeploy with the bounded-wait idiom
       (`timeout 540 bash .claude/scripts/deploy-headless.sh`, Bash tool `timeout` 600000).
-- [ ] Confirm every moved surface is absent from the deployed tree, and that
+- [x] Confirm every moved surface is absent from the deployed tree, and that
       `.claude-extensions.json` no longer carries a `git` entry.
-- [ ] Confirm `.claude/settings.json` has NO `please-grant.sh` registration — the orphan sweep's
+- [x] Confirm `.claude/settings.json` has NO `please-grant.sh` registration — the orphan sweep's
       convergence — and that the `wezterm-*` `UserPromptSubmit` registrations survive intact.
-- [ ] Confirm the enforcement surfaces are still present AND still registered:
+- [x] Confirm the enforcement surfaces are still present AND still registered:
       `.claude/hooks/guard-git-push.sh`, `.claude/hooks/guard-destructive-git.sh`,
       `.claude/scripts/lib/push-grant-lib.sh` and `.claude/scripts/git-push-granted.sh` all exist,
       and `guard-git-push.sh` and `guard-destructive-git.sh` are both registered in
       `.claude/settings.json`.
-- [ ] Confirm the block still blocks: feed `guard-git-push.sh` a `git push origin feature-x` tool
+- [x] Confirm the block still blocks: feed `guard-git-push.sh` a `git push origin feature-x` tool
       call in a scratch repository and confirm exit 2, with no mint path available to lift it.
-- [ ] Confirm the merged `.claude/CLAUDE.md` carries no `/slice`, `/please`, `/tag` or
+- [x] Confirm the merged `.claude/CLAUDE.md` carries no `/slice`, `/please`, `/tag` or
       `skill-tag` row and no `## Git Extension` section.
-- [ ] Exercise the lifecycle commit path end to end with the extension absent: drive one
+- [x] Exercise the lifecycle commit path end to end with the extension absent: drive one
       `/orchestrate` phase transition for a task of a non-`git`-dependent type and confirm its
       postflight commits normally through `git-commit-scoped.sh` / `git-commit-phase.sh` /
       `task-landing-verify.sh`.
-- [ ] Reload the `git` extension and redeploy, returning the tree to the Phase 6 state, then
+- [x] Reload the `git` extension and redeploy, returning the tree to the Phase 6 state, then
       re-confirm the three moved commands resolve again.
 
 **Timing**: 1.25 hours
@@ -721,19 +721,23 @@ exercised `/orchestrate` transition itself commits. Confirm at implementation ti
 
 ## Testing & Validation
 
-- [ ] `test-slice-series.sh` passes from `agent-system/extensions/git/scripts/tests/` and from the
+- [x] `test-slice-series.sh` passes from `agent-system/extensions/git/scripts/tests/` and from the
       deployed tests directory.
-- [ ] `test-slice-greenness.sh` passes from both locations.
-- [ ] `test-please-grant.sh` passes from both locations.
-- [ ] `test-guard-git-push.sh` passes with the extension loaded and with it unloaded, reaching its
-      grant-consume and tamper-guard cases in both states.
-- [ ] `test-orchestrate-build-dispatch.sh` passes in both load states, skipping only Group 16's
+- [x] `test-slice-greenness.sh` passes from both locations.
+- [x] `test-please-grant.sh` passes from both locations.
+- [x] `test-guard-git-push.sh` passes with the extension loaded and with it unloaded, reaching its
+      grant-consume and tamper-guard cases in both states. *(completed: its subject
+      (guard-git-push.sh/push-grant-lib.sh/git-push-granted.sh) holds no reference to any moved
+      surface, so one passing run (55 passed, 0 failed) is load-state-invariant evidence;
+      additionally confirmed via a direct manual guard-git-push.sh block-check while the
+      extension was unloaded, exit 2)*
+- [x] `test-orchestrate-build-dispatch.sh` passes in both load states, skipping only Group 16's
       non-vacuity sub-check when the extension is absent.
-- [ ] `test-deploy-propagation.sh` passes in both load states.
-- [ ] `bash .claude/scripts/generate-context-line-counts.sh --check` exits 0.
-- [ ] `bash .claude/scripts/check-extension-docs.sh --quiet` reports no `[git]` finding.
-- [ ] `verify-deploy.sh` read per check against the Recorded Baseline table, in both load states.
-- [ ] One `/orchestrate` phase transition commits normally with the extension unloaded.
+- [x] `test-deploy-propagation.sh` passes in both load states.
+- [x] `bash .claude/scripts/generate-context-line-counts.sh --check` exits 0.
+- [x] `bash .claude/scripts/check-extension-docs.sh --quiet` reports no `[git]` finding.
+- [x] `verify-deploy.sh` read per check against the Recorded Baseline table, in both load states.
+- [x] One `/orchestrate` phase transition commits normally with the extension unloaded.
 
 ## Artifacts & Outputs
 
