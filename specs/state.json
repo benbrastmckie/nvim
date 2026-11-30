@@ -14843,6 +14843,11 @@
           "path": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/plans/01_idle-notice-rule-watchdog-outer-bound.md",
           "type": "plan",
           "summary": "Four-phase plan, 3.75h, covering both halves of the task plus a measured Gate 20 byte-budget collision (337 B of headroom on SKILL.md)."
+        },
+        {
+          "path": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/summaries/01_idle-notice-rule-watchdog-outer-bound-summary.md",
+          "type": "summary",
+          "summary": "Watchdog verdict-discrimination, idle-notice rule, signal-label routing, and documentation across orchestrate-dispatch-watchdog.sh, SKILL.md, orchestrate-state-machine.md, and handoff-schema.md."
         }
       ],
       "created": "2026-11-28T00:09:51Z",
