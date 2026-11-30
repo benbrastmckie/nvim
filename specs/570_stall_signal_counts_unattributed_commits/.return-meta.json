@@ -1,0 +1,40 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "task_number": 570,
+  "session_id": "sess_1796045385_4bb99d_570",
+  "dispatch_seq": 1,
+  "findings_count": 5,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/570_stall_signal_counts_unattributed_commits/reports/01_stall-commit-attribution.md",
+      "summary": "Confirms stall_suspected's commit probe is satisfied by postflight's own WORK (i) commit (structural, untested) and by an earlier dispatch_seq's commit (timing-dependent); inventories existing ordering-based exclusion precedents (rd_stall_*, dispatch-metrics.sh) and the commit-message vocabulary available for a dispatch_seq key; recommends reordering the canonical probe before WORK (i) plus a separate attribution-key decision for cross-dispatch_seq commits."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In orchestrate-cycle-postflight.sh, postflight's own WORK (i) per-task commit always stages \"${TASK_DIR}/\" and runs unconditionally for every live, non-dry-run cycle on plan/implement phases (gated only on is_live && research_gate_failed != true, never on have_outcome). Any later probe that greps `git log -- \"$TASK_DIR\"` without excluding this commit will almost always see it, since WORK (i) usually has something new to stage (issues.jsonl append, metrics.jsonl line, status side effect). The existing rd_stall_* record-time block and WORK (m)'s dispatch-metrics.sh call both avoid this by running BEFORE WORK (i) in program order (not by filtering commit content) -- the only proven exclusion technique for this leak in this codebase.",
+      "category": "PATTERN",
+      "source_artifact": "specs/570_stall_signal_counts_unattributed_commits/reports/01_stall-commit-attribution.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["stall_suspected", "orchestrate-cycle-postflight", "WORK (i)", "commit ordering", "dispatch-metrics.sh"]
+    },
+    {
+      "content": "orchestrate-cycle-postflight.sh's stall_suspected/stranded_suspected test fixtures (S1/S1b/S2/S3/S4/J1 in test-orchestrate-cycle-postflight.sh) exclusively use `run_sut ... --dry-run`, which sets is_live=false and skips WORK (i) entirely. Any defect whose mechanism depends on WORK (i)'s interaction with a later probe is structurally invisible to this test suite today, even though live-mode (non-dry-run) fixture infrastructure already exists and is exercised elsewhere in the same test file (e.g. fixtures at lines ~240-1200).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/570_stall_signal_counts_unattributed_commits/reports/01_stall-commit-attribution.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["test coverage gap", "dry-run", "stall_suspected", "orchestrate-cycle-postflight tests"]
+    },
+    {
+      "content": "No commit message or trailer in this agent-system's git pipeline carries a dispatch_seq value: git-commit-scoped.sh only appends a Session: {session_id} trailer, and dispatch-metrics.sh's metrics_commits_and_churn already greps commits by --grep=\"$session_id\" to attribute commits to the current orchestrate session (deliberately excluding postflight's own same-cycle commit via ordering, not via this grep). A session_id can span multiple dispatch_seq values for one task (research/plan/implement or same-phase retries), so session_id-grep alone does not disambiguate dispatch_seq-level provenance -- a dispatch_seq-level attribution key would be a new primitive, not a reuse of an existing one.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/570_stall_signal_counts_unattributed_commits/reports/01_stall-commit-attribution.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["dispatch_seq attribution", "git-commit-scoped.sh", "session_id trailer", "commit provenance"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 570 to create implementation plan"
+}
