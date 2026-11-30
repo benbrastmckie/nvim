@@ -15,7 +15,8 @@
 # generate-task-order.sh,deploy-root-guard.sh,events-append.sh,issue-record.sh,
 # git-commit-scoped.sh,lint/lint-roadmap-batch-proposals.sh,lib/{common.sh,task-lookup-lib.sh,
 # runtime-file-patterns.sh,roadmap-preflight-lib.sh,status-vocabulary.sh,roadmap-entries-lib.sh,
-# file-scope-overlap.sh,milestone-maturity-lib.sh}} and a real
+# file-scope-overlap.sh,milestone-maturity-lib.sh,task-classification-lib.sh,
+# task-readiness-lib.sh}} and a real
 # <scratch>/.git repo. The suite never reads or writes the real specs/ROADMAP.md,
 # specs/events.jsonl, or specs/state.json -- a checksum guard at the end confirms all three are
 # byte-identical to how this suite found them.
@@ -67,6 +68,12 @@ GTO_SRC="$(resolve "generate-task-order.sh" "generate-task-order.sh")" || exit 2
 common_test_declare_subject "$GTO_SRC"
 LINT_SRC="$(resolve "lint/lint-roadmap-batch-proposals.sh" "lint/lint-roadmap-batch-proposals.sh")" || exit 2
 common_test_declare_subject "$LINT_SRC"
+# Phase 6 (authored-batch width work) made the lint source Phase 1's shared readiness
+# predicate for its new findings (g)/(h); both are now a hard dependency of LINT_SRC.
+TASK_CLASSIFICATION_SRC="$(resolve "lib/task-classification-lib.sh" "lib/task-classification-lib.sh")" || exit 2
+common_test_declare_subject "$TASK_CLASSIFICATION_SRC"
+TASK_READINESS_SRC="$(resolve "lib/task-readiness-lib.sh" "lib/task-readiness-lib.sh")" || exit 2
+common_test_declare_subject "$TASK_READINESS_SRC"
 EVENTS_SRC="$(resolve "events-append.sh" "events-append.sh")" || exit 2
 common_test_declare_subject "$EVENTS_SRC"
 ISSUE_SRC="$(resolve "issue-record.sh" "issue-record.sh")" || exit 2
@@ -122,6 +129,8 @@ build_sandbox() {
   cp "$MATURITY_SRC" "$scratch/.claude/scripts/lib/milestone-maturity-lib.sh"
   cp "$GTO_SRC" "$scratch/.claude/scripts/generate-task-order.sh"
   cp "$LINT_SRC" "$scratch/.claude/scripts/lint/lint-roadmap-batch-proposals.sh"
+  cp "$TASK_CLASSIFICATION_SRC" "$scratch/.claude/scripts/lib/task-classification-lib.sh"
+  cp "$TASK_READINESS_SRC" "$scratch/.claude/scripts/lib/task-readiness-lib.sh"
   cp "$EVENTS_SRC" "$scratch/.claude/scripts/events-append.sh"
   cp "$ISSUE_SRC" "$scratch/.claude/scripts/issue-record.sh"
   cp "$COMMIT_SRC" "$scratch/.claude/scripts/git-commit-scoped.sh"
