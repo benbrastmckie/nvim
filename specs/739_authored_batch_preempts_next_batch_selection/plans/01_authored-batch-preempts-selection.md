@@ -602,14 +602,14 @@ a nine-member batch; if it does not, fix (c) in this phase rather than adding a 
 
 ---
 
-### Phase 7: Authoring guidance — width band, acceptance criteria, flag criterion [NOT STARTED]
+### Phase 7: Authoring guidance — width band, acceptance criteria, flag criterion [COMPLETED]
 
 **Goal**: The authoring half states, as checkable criteria, what the mechanical half now verifies —
 and the one sentence in the system that pushed toward narrow batches gains its counterweight.
 
 **Tasks**:
-- [ ] Re-read each of the four target files immediately before editing.
-- [ ] `agents/roadmap-agent.md`, **Deciding Batches** (Decisions 5d, 2a, 5c): **append to** the
+- [x] Re-read each of the four target files immediately before editing.
+- [x] `agents/roadmap-agent.md`, **Deciding Batches** (Decisions 5d, 2a, 5c): **append to** the
       existing cohesion sentence — which guards a real, different failure mode and stays — one
       bounded clause stating the 3–7 target band and that a batch narrower than it must say why.
       Add the three acceptance criteria as their own bullets: dependency-closed (every member's
@@ -620,11 +620,11 @@ and the one sentence in the system that pushed toward narrow batches gains its c
       Confirmed present at authoring time: the composition sentence this task amends exists verbatim
       in that section. If it has been reworded by the time this phase runs, amend the reworded
       sentence in place rather than appending a second, competing clause.
-- [ ] `agents/roadmap-agent.md`, **Deciding Milestones** (Decision 4a): add one bullet instructing
+- [x] `agents/roadmap-agent.md`, **Deciding Milestones** (Decision 4a): add one bullet instructing
       the agent to check that no open milestone sits before another open milestone that is a
       transitive predecessor of one of its own batch members, with the Phase 6 lint named as the
       cross-pass backstop. Array order stays the agent's judgment; it is checked, not constrained.
-- [ ] `agents/roadmap-agent.md`, the **`flags`** bullet (Decision 6b): replace "when the batch's
+- [x] `agents/roadmap-agent.md`, the **`flags`** bullet (Decision 6b): replace "when the batch's
       own nature calls for one" with the two state-checkable criteria, reusing
       `context/guides/hard-mode-routing.md`'s existing "When to Use `--hard`" list by reference
       rather than restating it — set `--hard` when any member's `task_type` is a formal-verification
@@ -634,16 +634,16 @@ and the one sentence in the system that pushed toward narrow batches gains its c
       criterion for `--fable` exists in any surface, `rationale` is where a judgment call that
       cannot yet be expressed as a criterion belongs, and no new flag or routing mechanism is
       invented here.
-- [ ] `context/formats/roadmap-entry-template.md`: update the `flags` row's Notes to point at the
+- [x] `context/formats/roadmap-entry-template.md`: update the `flags` row's Notes to point at the
       criterion, and state explicitly that readiness and dependency-closure are **derived**
       properties checked by the lint, **not** new authored fields — so no future pass adds a
       closure or readiness field to the batch entry schema.
-- [ ] `context/patterns/batch-orchestration-guardrails.md`: add a `### Batch-size floor (target
+- [x] `context/patterns/batch-orchestration-guardrails.md`: add a `### Batch-size floor (target
       width)` subsection immediately beside the existing `### The batch-size cap (MAX_TASKS)`
       subsection, so the two bounds read together. State the band, that it is strictly inside the
       cap, that it shrinks with candidate size, and that a below-target render must state its
       reason rather than render short in silence.
-- [ ] `context/contracts/conclusion-stage.md`: in **Step 5**, add the three new advisory findings to
+- [x] `context/contracts/conclusion-stage.md`: in **Step 5**, add the three new advisory findings to
       the advisory-lint paragraph, leaving the classify-only / never-scaffold posture and the
       not-a-fourth-channel framing untouched. In **Step 7**, document that the authored-batch
       short-circuit is now conditional on the width floor and that a below-floor authored batch is

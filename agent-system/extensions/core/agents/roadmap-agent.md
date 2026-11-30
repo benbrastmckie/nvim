@@ -73,6 +73,12 @@ measurement, not assumption:
 - **Which milestones exist, and their order**: array position is milestone order -- there is no
   separate priority field. A milestone is a reviewable stage of the repository's goals, not a
   bucket: it should be something a collaborator can approve as a whole.
+- **Order against the dependency graph** (authored-batch width work): check that no open
+  milestone sits at an earlier array position than another open milestone that is a transitive
+  predecessor of one of its own batch members -- a milestone every other open milestone waits
+  behind should not render above them. This is CHECKED, never constrained: array order stays
+  this agent's own judgment, and `lint/lint-roadmap-batch-proposals.sh`'s finding (i) is the
+  cross-pass backstop that catches a disagreement this agent misses.
 - **`id`**: short and stable (e.g. `M1`). The rendered section anchor derives from it, so it is
   never changed once links to it exist; change the `title` instead.
 - **`title`** (<= 80 characters), **`aim`** (<= 300): what the milestone is for, in one statement.
@@ -99,7 +105,23 @@ measurement, not assumption:
   the milestone is the batch's priority (see `context/reference/state-management-schema.md`'s
   field ruling on the per-task `priority` enum, which this agent never reads for batch ordering).
   Group tasks that genuinely belong together -- a shared theme, a shared blocking relationship, a
-  shared extension -- not an arbitrary bucket of the next N ready tasks.
+  shared extension -- not an arbitrary bucket of the next N ready tasks. Within that constraint,
+  target a width of 3-7 members, shrinking toward 3 as the members' own size grows (a plan's
+  phase count, or `file_scope` breadth where no plan exists yet) -- three large tasks already
+  make a substantial batch, and a batch narrower than its own target must say why in its own
+  `description` (e.g. "only two ready tasks exist" or "the remainder collide on shared
+  territory"). This band is advisory for composition; the mechanical selector
+  (`orchestrate-suggest-next-batch.sh`) is AUTHORITATIVE at suggestion time, because only it
+  re-derives the live admissible pool this agent cannot see at authoring time -- see
+  `context/patterns/batch-orchestration-guardrails.md`'s "Batch-size floor (target width)"
+  subsection for the full band and its relationship to `MAX_TASKS`.
+- **Composition acceptance criteria** (checked mechanically, not merely aspirational -- each
+  criterion names the check that has teeth):
+  - **Dependency-closed**: every member's own predecessors are either terminal or themselves
+    in this batch. Checked by `lint/lint-roadmap-batch-proposals.sh`'s finding (h).
+  - **At least one ready member**: a batch with no ready member renders a command that cannot
+    run. Checked by finding (g).
+  - **At most `MAX_TASKS` members**: checked by finding (c) (pre-existing, unchanged).
 - **Held tasks are admissible members**: a task on hold may be placed in a batch so a planned
   milestone shows its real content. It renders with its `HOLD` token.
 - **`description`** (required, <= 100 characters): one line stating what the batch aims to achieve
@@ -111,7 +133,17 @@ measurement, not assumption:
   fuller "why this order" reasoning. It stays in state and is NOT rendered into the file, so
   nothing a reviewer must see belongs only here.
 - **`flags`** (optional): an authored CLI flag segment (e.g. `--hard`) for the batch's rendered
-  `/orchestrate` line, when the batch's own nature calls for one.
+  `/orchestrate` line. Set `--hard` when EITHER of these two STATE-CHECKABLE facts holds for the
+  batch, reusing `context/guides/hard-mode-routing.md`'s own "When to Use `--hard`" list by
+  reference rather than restating it: (3) any member's `task_type` is a formal-verification type
+  (`lean4`, `z3`), or (4) the batch is literature-based implementation (a paper-to-code or
+  spec-to-implementation task, typically dispatched with `--lit`). That list's other items (2+
+  plan versions without convergence, analysis-only dispatches, 3+ cycles stuck in
+  `[IMPLEMENTING]`, a recorded "deflection"/"stuck" indicator) are per-task RUN-HISTORY facts the
+  dispatch engine owns and this agent cannot see about a not-yet-run batch -- do not approximate
+  them from a task's description. No checkable criterion exists anywhere in this system for a
+  model flag (e.g. `--fable`): record a judgment call that cannot yet be expressed as a criterion
+  in `rationale` instead, and do not invent a new flag or routing mechanism to express it.
 - Revise or retire a batch whose `description` has gone stale relative to its current membership.
 
 ## Deciding Edges

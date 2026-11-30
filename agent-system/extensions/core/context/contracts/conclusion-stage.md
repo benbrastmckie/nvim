@@ -402,7 +402,14 @@ via `lib/roadmap-preflight-lib.sh classify`.
 verdict. Its output is ADVISORY: the exit code is never acted on, and its findings are surfaced
 verbatim with Step 5's own output. This is explicitly NOT a fourth channel — it carries no
 `AskUserQuestion` gate, and the Exactly-One-Channel and Hint-Versus-Decision rules above do not
-apply to it, the same posture Step 7's suggester carries.
+apply to it, the same posture Step 7's suggester carries. Findings (a) (territory
+under-inclusion), (c) (`MAX_TASKS` overflow) and (f) (an unresolvable cited path) are
+pre-existing; the authored-batch width work added three more, built on the same shared
+readiness predicate the suggester uses (never a second copy): (g) zero-ready-member batch, (h)
+non-dependency-closed batch (an out-of-batch, non-terminal predecessor — narrower than the
+REJECTED-BY-DESIGN intra-batch-edge case the lint's own header still never flags), and (i) a
+milestone ordered before a transitive-predecessor milestone. All six stay classify-only, never
+scaffold, never propose a replacement batch or reordering — this posture is unchanged.
 
 **Milestone push/review handoff, non-fatal, `generated`-verdict only**: immediately after a
 successful regenerate (never on the degrade arm, never under `--dry-run`), the script invokes
@@ -444,6 +451,20 @@ it is an independent, non-channel approval key, gated and read through the exact
 fail-closed `orchestrate-conclusion-aggregate.sh --record-approval`/`--check-approval`
 mechanism as a channel, under its own `edges` key — so no channel's approval ever satisfies
 `edges`, and an `edges` approval never satisfies any channel's gate.
+
+**The authored-roadmap-batch short-circuit is CONDITIONAL on the width floor** (authored-batch
+width work, Decision 1): the suggester's Mode A still walks the authored `roadmap_milestones[].
+batches[]` before trying the mechanical selection-doctrine criteria, but it no longer renders
+exactly the authored batch and stops unconditionally on any success. A rendered authored batch
+that reaches its own size-adjusted target width (or whose admissible pool was itself smaller
+than the target floor — a justified narrow render) still exits with only that batch shown. A
+rendered authored batch narrower than its own target, with a ready pool that is NOT itself that
+narrow, is now followed by the labelled mechanical options in the SAME invocation, preceded by
+one line stating why both are shown. See
+`context/patterns/batch-orchestration-guardrails.md`'s "Batch-size floor (target width)"
+subsection for the band itself. Every PRESERVE item below this paragraph is untouched by this
+change: the `edges` gate, its fail-closed posture, the zero-proposed-edge skip, and the
+declined-approval byte-identity invariant.
 
 ```bash
 suggest_output=$(bash .claude/scripts/orchestrate-suggest-next-batch.sh --next-batch --session-id "$session_id")

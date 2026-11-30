@@ -140,6 +140,36 @@ dispatch. Selection must respect this:
   invocations; that loss is the same blind spot the "Why batch-as-default" argument above
   describes for any two tasks run apart.
 
+### Batch-size floor (target width)
+
+A SEPARATE bound from the cap above, at the other end of the range: a rendered next-batch
+recommendation targets a width of 3-7 tasks, strictly INSIDE `MAX_TASKS=8`. The two bounds read
+together — the cap says "never more than 8"; the floor says "aim for at least 3, usually not
+more than 7." Both `orchestrate-suggest-next-batch.sh` (`TARGET_WIDTH_FLOOR`/
+`TARGET_WIDTH_CEILING`) and `agents/roadmap-agent.md`'s "Deciding Batches" composition guidance
+read from this same band.
+
+- **The band shrinks toward the floor as candidate size grows.** "Depending on how big the
+  tasks are" is part of the target, not a caveat on it: a per-candidate size estimate (a plan's
+  phase count where one exists, else `file_scope` cardinality) determines how far the effective
+  target shrinks from 7 toward 3 — three large tasks already make a substantial batch, and
+  forcing a fourth merely to hit a fixed count would be a worse defect than the narrow render it
+  replaces.
+- **A below-target render must state its reason, never render short in silence.** A batch that
+  genuinely cannot reach the target — because the admissible pool itself is smaller than the
+  floor, or because the only other candidates collide irreconcilably — says which of those
+  reasons applies, so a narrow batch reads as a measured verdict, not an unexplained shortfall. A
+  single-task render must be able to state that it is correct.
+- **The floor is advisory for selection, never an admission gate.** It never refuses a dispatch;
+  a bad value only narrows or widens a *recommendation*. `orchestrate-suggest-next-batch.sh`'s
+  own authored-roadmap-batch pass is now CONDITIONAL on this floor: an authored batch narrower
+  than its own effective target no longer pre-empts the mechanical selection-doctrine criteria on
+  its own — both are rendered, distinctly labelled, unless the ready pool itself was too small to
+  ask for more.
+- **Ownership split for width**: the authoring agent (`roadmap-agent`) targets the band when
+  composing a batch, but the mechanical selector is AUTHORITATIVE at suggestion time, because
+  only it re-derives the live admissible pool an authored batch cannot see at authoring time.
+
 ### Territory is a human judgment, not a machine derivation (scope note)
 
 This document's admission layers (below) derive collisions mechanically from `file_scope`; the

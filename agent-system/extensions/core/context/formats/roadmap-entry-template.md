@@ -61,11 +61,18 @@ A `roadmap_milestones[].batches` array entry:
 | `task_ids` | array of integers | Yes, non-empty | Member tasks, in the order rendered on the batch's `/orchestrate` line. |
 | `description` | string | Yes | **Hard bound: <= 100 characters.** The anti-fluff field — see below. |
 | `rationale` | string | No | Unbounded. The batch's full ordering reasoning, kept in state for the next judgment pass. It is not rendered. |
-| `flags` | string | No | An authored CLI flag segment (e.g. `--hard`, `--hard --lit`) appended to the rendered `/orchestrate` line. |
+| `flags` | string | No | An authored CLI flag segment (e.g. `--hard`, `--hard --lit`) appended to the rendered `/orchestrate` line. See `agents/roadmap-agent.md`'s `flags` bullet under "Deciding Batches" for the checkable `--hard` criterion (never "when the batch's own nature calls for one" — that phrasing stated no criterion). |
 
 **Array position is the batch's priority** within its milestone. There is no separate priority
 field on a batch entry, and the per-task `priority` enum (`state-management-schema.md`'s Project
 Entry Fields table) is never read for batch ordering — see that file's field ruling.
+
+**Readiness and dependency-closure are DERIVED properties, never authored fields** (authored-batch
+width work): whether a batch has a ready member, and whether it is dependency-closed, are both
+checked at lint time (`lint/lint-roadmap-batch-proposals.sh`'s findings (g) and (h)) directly
+from `task_ids` against `active_projects[].status`/`.dependencies`. No field for either exists on
+this batch entry shape, and none should be added here -- a future pass that wants to express one
+of these facts should extend the lint's check, not this schema.
 
 A store that has not run `scripts/migrate-roadmap-to-milestones.sh` holds the same batch entry
 shape in a flat top-level `roadmap_batches` array; see `roadmap-format.md`'s Migration section.
