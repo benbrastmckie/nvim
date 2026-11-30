@@ -126,10 +126,12 @@ done
 # =====================================================================
 # Case 7 (PASSING, dedicated OPTIONAL shape (ii) negative): a synthetic suite that copies
 # orchestrate-predispatch-review.sh and declares its MANDATORY deps only (common.sh,
-# task-lookup-lib.sh, file-scope-overlap.sh -- the last one is MANDATORY here because this
-# script's own `if ! . "lib/file-scope-overlap.sh" ...; then ... exit 2; fi` guard sits at
-# column 0, unconditionally reached) while deliberately omitting redeploy-remedy-lib.sh, whose
-# single-line `[ -f "$_RR_LIB" ] && . "$_RR_LIB"` guard (shape ii) must never be reported missing.
+# task-lookup-lib.sh, file-scope-overlap.sh, phase-heading-patterns.sh -- all four are MANDATORY
+# here because each one's own sourcing line sits at column 0, unconditionally reached:
+# file-scope-overlap.sh's `if ! . "lib/file-scope-overlap.sh" ...; then ... exit 2; fi` guard,
+# and phase-heading-patterns.sh's plain `. "${SCRIPT_DIR}/lib/phase-heading-patterns.sh"` line
+# Class K added) while deliberately omitting redeploy-remedy-lib.sh, whose single-line
+# `[ -f "$_RR_LIB" ] && . "$_RR_LIB"` guard (shape ii) must never be reported missing.
 # =====================================================================
 common_test_info "=== PASSING: dedicated OPTIONAL shape (ii) negative (redeploy-remedy-lib.sh) ==="
 
@@ -149,12 +151,14 @@ require_file "$CORE_DIR/orchestrate-predispatch-review.sh"
 require_file "$CORE_DIR/lib/common.sh"
 require_file "$CORE_DIR/lib/task-lookup-lib.sh"
 require_file "$CORE_DIR/lib/file-scope-overlap.sh"
+require_file "$CORE_DIR/lib/phase-heading-patterns.sh"
 WORKDIR="$(mktemp -d)"
 mkdir -p "$WORKDIR/.claude/scripts/lib"
 cp "$CORE_DIR/orchestrate-predispatch-review.sh" "$WORKDIR/.claude/scripts/orchestrate-predispatch-review.sh"
 cp "$CORE_DIR/lib/common.sh" "$WORKDIR/.claude/scripts/lib/common.sh"
 cp "$CORE_DIR/lib/task-lookup-lib.sh" "$WORKDIR/.claude/scripts/lib/task-lookup-lib.sh"
 cp "$CORE_DIR/lib/file-scope-overlap.sh" "$WORKDIR/.claude/scripts/lib/file-scope-overlap.sh"
+cp "$CORE_DIR/lib/phase-heading-patterns.sh" "$WORKDIR/.claude/scripts/lib/phase-heading-patterns.sh"
 EOF
 
 out="$(bash "$LINT_SCRIPT" "$case7_dir" 2>&1)"
