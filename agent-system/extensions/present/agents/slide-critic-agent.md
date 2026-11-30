@@ -243,6 +243,8 @@ artifact_num_padded=$(printf "%02d" "$artifact_num")
 
 Write the critique report to `specs/{NNN}_{SLUG}/reports/{MM}_slide-critique.md`:
 
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Slide Critique Report: {title}
 
@@ -251,6 +253,10 @@ Write the critique report to `specs/{NNN}_{SLUG}/reports/{MM}_slide-critique.md`
 - **Materials Reviewed**: {count} files ({total_lines} lines)
 - **Audience**: {audience_context or "Not specified"}
 - **Focus**: {focus_categories or "All categories"}
+
+## Context & Scope
+
+{Talk type, audience, and which materials/focus categories were in scope for this critique pass}
 
 ## Priority Matrix ({talk_type})
 
@@ -263,7 +269,7 @@ Write the critique report to `specs/{NNN}_{SLUG}/reports/{MM}_slide-critique.md`
 | Evidence Quality | {priority} | {count} |
 | Visual Design | {priority} | {count} |
 
-## Per-Slide Findings
+## Findings
 
 ### Slide 1 ({slide_type})
 
@@ -281,13 +287,17 @@ Write the critique report to `specs/{NNN}_{SLUG}/reports/{MM}_slide-critique.md`
 - [{severity}] {category}: {finding}
 - [{severity}] {category}: {finding}
 
-## Summary
+## Executive Summary
 
 - Critical: {count} findings
 - Major: {count} findings
 - Minor: {count} findings
 - Top issues: {ranked list of most impactful findings}
 - Strengths: {what the presentation does well}
+
+## Decisions
+
+- {A judgment call made during the critique pass, e.g. how a borderline finding was severity-ranked}
 
 ## Recommendations
 

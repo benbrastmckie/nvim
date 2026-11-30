@@ -177,6 +177,8 @@ These can be addressed during the plan or implement phases.
 
 Write the research report to `specs/{NNN}_{SLUG}/reports/{MM}_slides-research.md`:
 
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Talk Research Report: {title}
 
@@ -190,6 +192,10 @@ Write the research report to `specs/{NNN}_{SLUG}/reports/{MM}_slides-research.md
 
 {2-3 sentence overview of the talk content and key messages}
 
+## Context & Scope
+
+{Talk type, pattern, audience, and which source materials were in scope for this research pass}
+
 ## Slide Map
 
 ### Slide 1: Title
@@ -200,9 +206,21 @@ Write the research report to `specs/{NNN}_{SLUG}/reports/{MM}_slides-research.md
 
 ...
 
+## Findings
+
+{What the source materials establish about audience, content depth, and available evidence, derived from the Slide Map above}
+
 ## Content Gaps
 
 {identified gaps and recommendations}
+
+## Decisions
+
+- {A source-selection or framing decision made during this research pass}
+
+## Recommendations
+
+- {Recommended next step for the implementation phase, beyond the theme choice below}
 
 ## Recommended Theme
 

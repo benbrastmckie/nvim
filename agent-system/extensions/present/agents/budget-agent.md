@@ -480,6 +480,8 @@ Write to `specs/{NNN}_{SLUG}/budget-metrics.json`
 
 Create research report at `specs/{NNN}_{SLUG}/reports/{NN}_{short-slug}.md`:
 
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Research Report: Task #{N}
 
@@ -489,9 +491,13 @@ Create research report at `specs/{NNN}_{SLUG}/reports/{NN}_{short-slug}.md`:
 **Funder**: {funder_type}
 **Period**: {num_years} years
 
-## Summary
+## Executive Summary
 
 Grant budget research for {topic} completed. Gathered cost data for {N} personnel and {M} cost categories through forcing questions.
+
+## Context & Scope
+
+{Funder, mechanism, and period scoped for this budget, plus any constraint such as a fixed direct-cost cap}
 
 ## Findings
 
@@ -546,6 +552,14 @@ Grant budget research for {topic} completed. Gathered cost data for {N} personne
 | Personnel | {High/Medium/Low} | {assessment} |
 | Other Costs | {High/Medium/Low} | {assessment} |
 | Rates | {High/Medium/Low} | {assessment} |
+
+## Decisions
+
+- {A budget-construction decision made during research, e.g. the F&A base or an effort-allocation tradeoff}
+
+## Recommendations
+
+- {A recommended next step for the funder's mechanism, e.g. a cost category to tighten before submission}
 
 ## Artifacts Generated
 

@@ -1,0 +1,17 @@
+{
+  "phase": 3,
+  "phase_name": "Epidemiology and present clusters",
+  "started_at": "2026-11-30T14:05:00Z",
+  "last_updated": "2026-11-30T14:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "epi-implement-agent.md: add 5 summary headings, rename Next Steps to Follow-ups, pointer", "status": "done", "files_touched": ["agent-system/extensions/epidemiology/agents/epi-implement-agent.md"]},
+    {"id": 2, "description": "epi-research-agent.md: add 4 report headings inside classified fence, pointer", "status": "done", "files_touched": ["agent-system/extensions/epidemiology/agents/epi-research-agent.md"]},
+    {"id": 3, "description": "budget-agent.md: rename Summary, add 3 report headings, pointer", "status": "done", "files_touched": ["agent-system/extensions/present/agents/budget-agent.md"]},
+    {"id": 4, "description": "slide-critic-agent.md: rename Summary and Per-Slide Findings, add Context & Scope and Decisions, pointer", "status": "done", "files_touched": ["agent-system/extensions/present/agents/slide-critic-agent.md"]},
+    {"id": 5, "description": "slides-research-agent.md: add 4 report headings, pointer", "status": "done", "files_touched": ["agent-system/extensions/present/agents/slides-research-agent.md"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

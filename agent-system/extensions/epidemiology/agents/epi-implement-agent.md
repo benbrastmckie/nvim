@@ -356,6 +356,8 @@ Update partial_progress after completion (phases_completed: 4).
 
 **Findings Report**: Write to `specs/{NNN}_{SLUG}/summaries/{RR}_implementation-summary.md`
 
+Copy source: `general-implementation-agent.md`'s `### Stage 6: Create Implementation Summary`.
+
 ```markdown
 # Implementation Summary: {title}
 
@@ -366,6 +368,10 @@ Update partial_progress after completion (phases_completed: 4).
 ## Overview
 
 {2-3 sentences summarizing what was implemented and key findings}
+
+## What Changed
+
+- `analysis/01_data-clean.R` through `analysis/05_reporting.R` — created per the Scripts Created table below, implementing {model_type} with the primary and sensitivity analyses summarized in Key Results
 
 ## Scripts Created
 
@@ -401,9 +407,21 @@ Update partial_progress after completion (phases_completed: 4).
 
 {Items from the reporting guideline addressed by these scripts}
 
-## Next Steps
+## Decisions
+
+- {A modeling or sensitivity-analysis decision made during implementation, e.g. the covariate adjustment set or a sensitivity specification choice}
+
+## Impacts
+
+- {Downstream effect, e.g. a changed analysis script or output table now consumed by manuscript drafting}
+
+## Follow-ups
 
 {Remaining items: manuscript integration, peer review, additional analyses}
+
+## References
+
+- {Paths to the plan, reports, and other artifacts informing this summary}
 ```
 
 Update partial_progress after completion (phases_completed: 5).

@@ -248,6 +248,8 @@ Document each gap with severity (critical / important / minor) and suggested res
 
 Write the report to `specs/{NNN}_{SLUG}/reports/{RR}_study-design.md`:
 
+**Copy source**: `general-research-agent.md`'s `### Stage 6: Create Research Report`.
+
 ```markdown
 # Study Design Report: {title}
 
@@ -260,6 +262,10 @@ Write the report to `specs/{NNN}_{SLUG}/reports/{RR}_study-design.md`:
 ## Executive Summary
 
 {2-4 sentences: study design, primary analysis approach, key data characteristics, critical gaps}
+
+## Context & Scope
+
+{What was researched: the research question, study population, available data sources, and any constraint such as retrospective-only data availability}
 
 ## Study Overview
 
@@ -284,6 +290,10 @@ Write the report to `specs/{NNN}_{SLUG}/reports/{RR}_study-design.md`:
 | Confounder | {var} | {file} | {type} | {notes} |
 | ... | ... | ... | ... | ... |
 
+## Findings
+
+{Key findings from the data inventory and causal-structure review: variable availability, data quality concerns, and identified confounders/mediators/colliders that shape the proposed analysis}
+
 ## Proposed Analysis Phases
 
 ### Phase 1: Data Preparation
@@ -300,6 +310,14 @@ Write the report to `specs/{NNN}_{SLUG}/reports/{RR}_study-design.md`:
 
 ### Phase 5: Reporting
 {Tables, figures, and reporting checklist items}
+
+## Decisions
+
+- {A methodology or source-selection decision made during the design pass, e.g. the choice of primary model family or an exclusion-criteria tradeoff}
+
+## Recommendations
+
+- {Recommended next step or guideline adherence item for the implementation phase}
 
 ## Statistical Approach
 
