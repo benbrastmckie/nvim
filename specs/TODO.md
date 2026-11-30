@@ -13,8 +13,8 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,570,575,577,579,586,593,631,640,663,664,671,679,686,706,717,718,730,740,742,745 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,609,674,719,728,731,743 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,570,577,586,593,664,718,730,740 | core-agent-system, extensions, neovim, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,575,577,579,586,593,631,640,663,664,671,679,686,706,717,718,730,740,742,745 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,609,674,719,728,731,743 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,577,586,593,664,718,730,740 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,595,720,729 | 439,472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,577,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
@@ -128,7 +128,6 @@ next_project_number: 747
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
 556 [NOT STARTED] — Fix validate-handoff.sh crash-as-false-negative and settle...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
-570 [IMPLEMENTING] — Stop the stall signal firing on commits it cannot attribute...
 577 [IMPLEMENTING] — Make a blocker-triggered aux plan-revision consumable by...
   └─ 609 [NOT STARTED] — Stop a pending user question from charging its own task into...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
@@ -3190,12 +3189,13 @@ Add an identity check an agent performs before doing any work, and give it a def
 ---
 
 ### 570. Stop the stall signal firing on commits it cannot attribute to the dispatch under judgement
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 519, Task 543
 - **Research**: [570_stall_signal_counts_unattributed_commits/reports/01_stall-commit-attribution.md]
 - **Plan**: [570_stall_signal_counts_unattributed_commits/plans/01_stall-commit-attribution.md]
+- **Summary**: [570_stall_signal_counts_unattributed_commits/summaries/01_stall-commit-attribution-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

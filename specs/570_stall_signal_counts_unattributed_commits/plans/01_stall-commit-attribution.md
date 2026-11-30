@@ -1,7 +1,7 @@
 # Implementation Plan: Task #570
 
 - **Task**: 570 - stall_suspected counts unattributed commits
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6.5 hours
 - **Dependencies**: #519 (infra_exempt_transport_error_dispatch_deaths), #543 (stall/strand re-prompt remedy text) -- declared ordering dependencies on the same script; #501 depends on this task
 - **Research Inputs**: specs/570_stall_signal_counts_unattributed_commits/reports/01_stall-commit-attribution.md

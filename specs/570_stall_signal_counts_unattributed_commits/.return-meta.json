@@ -28,14 +28,27 @@
       "category": "PATTERN",
       "source_artifact": "specs/570_stall_signal_counts_unattributed_commits/summaries/01_stall-commit-attribution-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["exec-bit", "run-all.sh", "new-suite", "deploy-headless", "source-store", "core-extension"]
+      "suggested_keywords": [
+        "exec-bit",
+        "run-all.sh",
+        "new-suite",
+        "deploy-headless",
+        "source-store",
+        "core-extension"
+      ]
     },
     {
       "content": "When closing an unattributed-commit or unattributed-event leak by narrowing an existing gated conjunction, a message-keyed deny-list over a broad positive key (never an allow-list) both closes the leak AND closes an independent path-scoping blind spot (e.g. a gitignored specs/ tree) as a side effect, since dropping the path scope entirely is what the message key enables. Keep the failure direction fail-open toward counting (an unrecognized subject counts) when the hard constraint is 'must never under-count a genuine case' -- over-counting an unrecognized subject is the tolerated direction, not under-counting.",
       "category": "PATTERN",
       "source_artifact": "specs/570_stall_signal_counts_unattributed_commits/summaries/01_stall-commit-attribution-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["commit-attribution", "deny-list", "fail-open", "gitignored-specs", "message-keyed-probe"]
+      "suggested_keywords": [
+        "commit-attribution",
+        "deny-list",
+        "fail-open",
+        "gitignored-specs",
+        "message-keyed-probe"
+      ]
     }
   ],
   "sapience_notes": [
@@ -92,7 +105,11 @@
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 5,
     "phases_total": 5
   }
