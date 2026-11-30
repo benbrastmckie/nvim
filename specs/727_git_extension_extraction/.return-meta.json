@@ -9,7 +9,11 @@
     "session_id": "sess_1795995941_e34564",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 7,
     "phases_total": 7
   },
@@ -61,21 +65,41 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/727_git_extension_extraction/summaries/01_git-extension-extraction-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["bash-tool", "auto-background", "nohup", "kill-0", "bounded-wait", "long-running-command"]
+      "suggested_keywords": [
+        "bash-tool",
+        "auto-background",
+        "nohup",
+        "kill-0",
+        "bounded-wait",
+        "long-running-command"
+      ]
     },
     {
       "content": "When auditing residual source-store references to a file that just moved between extensions, a grep scoped to `$SCRIPT_DIR`-/`$EXT_ROOT`-rooted resolution patterns can miss a hardcoded enumerated default-file list in a lint/check script that resolves its own project root under a DIFFERENT variable name (e.g. `CORE_EXT` instead of `EXT_ROOT`). The gap only surfaces when the lint actually runs (e.g. at the next deploy-verify pass) and errors on the now-missing file. Worth an additional literal-filename grep (not just a variable-naming-pattern grep) across the whole corpus after any file move, specifically targeting scripts with their own default-scan-corpus concept.",
       "category": "PATTERN",
       "source_artifact": "specs/727_git_extension_extraction/summaries/01_git-extension-extraction-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["residual-reference", "file-move-audit", "hardcoded-default-path", "lint-script", "deploy-verify"]
+      "suggested_keywords": [
+        "residual-reference",
+        "file-move-audit",
+        "hardcoded-default-path",
+        "lint-script",
+        "deploy-verify"
+      ]
     },
     {
       "content": "This repo's eager-load context budget gate (orchestrator-context-budget.json's eager_load.baseline_bytes, checked by verify-deploy.sh Gate 20) has an established, precedented handling convention for an overage: first determine whether it is unattributable drift (round baseline_bytes up to the next 100 B with a dated note) or genuinely new, deliberate, necessary content (trim every redistributable/duplicative byte first, THEN round the remaining measured total up to the next 100 B with a dated note explaining both the trim and the bump). Never silently absorbed, never left as a standing FAIL. A brand-new extension's own CLAUDE.md section landing while the gate had very little headroom (e.g. 90 B) is an expected trigger for this convention, not a sign something is wrong with the extension design.",
       "category": "CONFIG",
       "source_artifact": "specs/727_git_extension_extraction/summaries/01_git-extension-extraction-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["context-budget", "eager-load", "baseline-bump", "gate20", "verify-deploy", "orchestrator-context-budget"]
+      "suggested_keywords": [
+        "context-budget",
+        "eager-load",
+        "baseline-bump",
+        "gate20",
+        "verify-deploy",
+        "orchestrator-context-budget"
+      ]
     }
   ],
   "sapience_notes": [

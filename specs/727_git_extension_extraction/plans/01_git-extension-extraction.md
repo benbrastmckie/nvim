@@ -1,7 +1,7 @@
 # Implementation Plan: Task #727
 
 - **Task**: 727 - Extract the agent system's git surfaces into a git extension
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.5 hours
 - **Dependencies**: 723, 724, 725, 732, 733 (all `completed`; re-verified in the research pass)
 - **Research Inputs**: specs/727_git_extension_extraction/reports/01_git-extension-extraction-boundary.md
