@@ -15187,7 +15187,7 @@
       "project_number": 746,
       "project_name": "conclusion_report_terse_default",
       "title": "Make the orchestration conclusion report readable in one second: landed, errors, next batch",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "priority": "high",
       "topic": "orchestrator",
@@ -15196,20 +15196,27 @@
         741
       ],
       "file_scope": [
-        "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md",
-        "agent-system/extensions/core/context/contracts/conclusion-stage.md",
-        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
-        "agent-system/extensions/core/scripts/orchestrate-conclusion-aggregate.sh",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/commands/orchestrate.md",
-        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+        "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+        "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/orchestrate-conclusion-aggregate.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "created": "2026-11-30T02:45:09Z",
-      "last_updated": "2026-11-30T07:39:12Z",
+      "last_updated": "2026-11-30T07:53:16Z",
       "artifacts": [
         {
           "path": "specs/746_conclusion_report_terse_default/reports/01_conclusion-report-terse-default.md",
           "type": "report",
           "summary": "Decides D1-D5 for the terse conclusion report: reuse the preserved why-account block as R1(i); collapse all twelve sections into one R1(ii) bullet group gated by whether a signal can force exit_status=partial or is one of R2's named unconditional channels (not by literal section-heading taxonomy, correcting a literal R3 reading for deploy_checkpoint defers); no mechanical length check is added; delete Next Steps."
+        },
+        {
+          "path": "specs/746_conclusion_report_terse_default/plans/01_conclusion-report-terse-default.md",
+          "type": "plan",
+          "summary": "Four-phase plan, 4 hours, waves 1/{2,3}/4; file_scope harvests five source-store paths plus the __WHOLE_TREE__ sentinel for the redeploy phase."
         }
       ],
       "roadmap_annotation": "renders what its predecessor settles: terse default report, errors never trimmed",
@@ -15324,7 +15331,7 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1796007250_af0432_746",
+      "session_id": "sess_1796007250_af0432",
       "next_artifact_number": 2
     }
   ],

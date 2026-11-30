@@ -1,32 +1,30 @@
 {
-  "status": "researched",
-  "session_id": "sess_1796007250_af0432_746",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "dispatch_seq": 14,
-  "findings_count": 9,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/746_conclusion_report_terse_default/reports/01_conclusion-report-terse-default.md",
-      "summary": "Decides D1-D5 for the terse conclusion report: reuse the preserved why-account block as R1(i); collapse all twelve sections into one R1(ii) bullet group gated by whether a signal can force exit_status=partial or is one of R2's named unconditional channels (not by literal section-heading taxonomy, correcting a literal R3 reading for deploy_checkpoint defers); no mechanical length check is added; delete Next Steps."
+      "type": "plan",
+      "path": "specs/746_conclusion_report_terse_default/plans/01_conclusion-report-terse-default.md",
+      "summary": "Four-phase plan collapsing /orchestrate's conclusion report from 13 template sections to four, deciding each section's fate by its exit-status mechanism rather than its heading, and settling D1-D5 in writing."
     }
   ],
+  "next_steps": "Run /orchestrate 746 to execute the plan",
+  "phase_count": 4,
+  "estimated_hours": 4,
+  "dependency_waves": 3,
   "memory_candidates": [
     {
-      "content": "In this orchestrator, the three '### Deferred' conclusion-report sections do not behave uniformly w.r.t. exit_status: file_scope_collision defer entries never flip exit_status to partial; a self_modifying defer entry only flips it when still non-terminal at loop exit (a terminal one is pure observation); a deploy_checkpoint defer entry (scripts/orchestrate-cycle-plan.sh:1077-1078,1282-1283) always flips exit_status to partial. Any future change to what the conclusion report shows/hides must branch on this mechanism, not on the section heading alone, or it will silently drop the one Deferred variant that is genuinely a deploy-verify-failure signal.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/746_conclusion_report_terse_default/reports/01_conclusion-report-terse-default.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["orchestrate", "conclusion-stage", "exit_status", "deferred", "deploy_checkpoint"]
-    },
-    {
-      "content": "orchestrate-batch-results-template.md's twelve ### sections are rendered by the orchestrating LLM session itself following the template's prose gating instructions at Move 4/Step 6 -- there is no script that emits this template's text, and no test suite asserts its literal rendered output (confirmed via grep across scripts/tests/). A 'template-conformance lint' referenced in a task's VERIFY BY section may not exist yet; check before assuming one does.",
+      "content": "When trimming a report, dashboard, or other consolidated output, decide each section's fate by the MECHANISM that populates it -- specifically, whether its underlying signal can independently force a non-clean exit status -- not by the section's own heading taxonomy. In /orchestrate's conclusion report, a literal reading of the operator's own 'the defer ledgers leave the visible report' instruction would have dropped three Deferred sections uniformly; measured against the exit_status precedence list, two of the three split: deploy_checkpoint-reason entries and still-non-terminal self_modifying entries each always force a partial verdict, while file_scope_collision entries and terminal self_modifying entries never touch exit_status at all. Dropping the former would have left a 'partial' verdict with no stated cause -- a silent failure reading as success. The general rule: a trimming instruction expressed in heading names must be re-derived against the mechanism before it is applied, and an error-reporting constraint outranks a brevity constraint wherever the two meet.",
       "category": "PATTERN",
-      "source_artifact": "specs/746_conclusion_report_terse_default/reports/01_conclusion-report-terse-default.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["orchestrate", "conclusion-report", "template", "rendering", "testing"]
+      "source_artifact": "specs/746_conclusion_report_terse_default/plans/01_conclusion-report-terse-default.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["output-trimming", "exit-status", "report-rendering", "failure-signal", "orchestrate-conclusion", "section-disposition"]
     }
   ],
-  "next_steps": "Run /orchestrate 746 to create implementation plan"
+  "metadata": {
+    "session_id": "sess_1796007250_af0432_746",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 16
 }
