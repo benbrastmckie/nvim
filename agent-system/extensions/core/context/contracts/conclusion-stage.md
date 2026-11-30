@@ -68,8 +68,12 @@ four, not three.
 
 `kind: "win"` entries are an exception to the resolution filter in the opposite direction: they
 are **summarised, never actioned**, regardless of `resolution`. A win is positive signal — what
-the issue-log convention bought — and belongs in the stage's report so the user can see it, but
-it never becomes a fix, a task, or a change request.
+the issue-log convention bought. It remains in `--aggregate`'s own output and in the source
+`issues.jsonl` logs, and it feeds
+`context/patterns/orchestrate-batch-results-template.md`'s leading why-account paragraph as a
+deduplicating secondary source — which is where a win now surfaces to the operator, rather than
+as its own rendered line in this stage's on-screen report — but it never becomes a fix, a task,
+or a change request.
 
 ## The Exactly-One-Channel Rule
 
@@ -120,21 +124,26 @@ entry (or more, if a task logged the class more than once).
 `issue-record.sh`'s `class` field is deliberately open, not a closed enum (see
 `context/formats/issue-log.md`'s "Extensibility Rule"). This stage is the consumer that discharges
 the obligation that document already records: it tallies, across every touched task, every entry
-whose `class` falls outside the 18-class seed enum in `context/formats/issue-log.md`, and reports
-the tally (class name and per-class count) alongside the three channels. A class that recurs often
-enough across invocations is a candidate for promotion into that document's seed list in a future
-revision — that promotion is a documentation change there, never an enforcement change in the
-writer, and never a decision this stage makes unilaterally.
+whose `class` falls outside the 18-class seed enum in `context/formats/issue-log.md`, and carries
+the tally (class name and per-class count) in `--aggregate`'s own JSON output, alongside the
+three channels' own data, where it stays readable for a future reviewer to spot a promotion
+candidate. The on-screen conclusion report keeps only R1's three elements and does not render
+this tally. A class that recurs often enough across invocations is a
+candidate for promotion into that document's seed list in a future revision — that promotion is
+a documentation change there, never an enforcement change in the writer, and never a decision
+this stage makes unilaterally.
 
 ## The Implicit-Open Tally
 
 `--aggregate`'s output also carries `implicit_open_count`: the count of non-win candidates that
 reached classification because their `resolution` was null or omitted, rather than an explicit
 `"open"`. This is informational only — it preserves the provenance signal the null-to-`open`
-coalescing in "The Filter Predicate" above would otherwise discard, so the user can see how many
-of a batch's proposals rest on an author's omission rather than an explicit mark. Like the
-unknown-class tally above, it is never a decision this stage makes unilaterally — it carries no
-channel, gates nothing, and does not change which channel a proposal lands in.
+coalescing in "The Filter Predicate" above would otherwise discard, so a reviewer reading
+`--aggregate`'s own output directly can see how many of a batch's proposals rest on an author's
+omission rather than an explicit mark. It is likewise computed and carried only; the on-screen
+conclusion report does not render it. Like the unknown-class tally above, it is never a
+decision this stage makes unilaterally — it carries no channel, gates nothing, and does not
+change which channel a proposal lands in.
 
 ## Review Happens Only At This Stage
 
@@ -256,9 +265,11 @@ exactly-one-channel rule above. When the chosen channel differs from the proposa
 in that proposal's rendered text. Compose each channel's proposal text with its citations
 (`task` + `entry_id` pairs, never omitted), and when `citations_remainder` is nonzero, append
 the exact withheld count to that proposal's own text (e.g. "...and 5 more") — never a silent
-truncation. Summarise `wins[]` for the report (never actioned).
-Carry `unknown_classes[]`, `implicit_open_count`, and `no_contribution_tasks[]` into the report
-as-is (Step 6).
+truncation. Carry `wins[]` forward in this stage's own data (never actioned, and never rendered
+as its own report line — it feeds the leading why-account paragraph as a deduplicating
+secondary source at Step 6). Carry `unknown_classes[]`, `implicit_open_count`, and
+`no_contribution_tasks[]` forward in this stage's own data as well: computed and available in
+`--aggregate`'s output, not rendered on screen at Step 6.
 
 ### Step 3 — Channel (a)'s gate
 
@@ -471,8 +482,8 @@ suggest_output=$(bash .claude/scripts/orchestrate-suggest-next-batch.sh --next-b
 ```
 
 Its rendered output folds into Step 6's report below (the `**Suggested next batch**:` line in
-the `### Conclusion` block) rather than forming a separate report section — see
-`context/patterns/orchestrate-batch-results-template.md`'s Conclusion block for the exact
+the `### Next Batch` block) rather than forming a separate report section — see
+`context/patterns/orchestrate-batch-results-template.md`'s Next Batch block for the exact
 render shape, including the no-suggestible-batch, colliding-pair-sequence, multi-option, and
 cap-reached cases.
 
@@ -520,22 +531,33 @@ never reaches.
 
 ### Step 6 — Report
 
-Emit the conclusion report: the wins summary, channel (a)'s outcome (approved-and-executed,
-declined, or not-asked-because-empty) with its citations, channels (b) and (c)'s outcome
-(recorded-to-`specs/events.jsonl` with a proposal count, or not-recorded-because-empty) naming
-`/telemetry --meta` as the command that will consume it, the unknown-class tally, the
-zero-contribution dispatch list (`no_contribution_tasks[]`, cross-referenced with
-`context/contracts/phase-closure.md`'s mandatory-attempt requirement — a listed task either
-genuinely had nothing to record, or skipped the attestation). Render per
-`context/patterns/orchestrate-batch-results-template.md`'s conclusion report block, whose
-`### Next Steps` block recommends `/recap` by name unconditionally — the recap this step writes
-below lands on every invocation that reaches this point. Step 5's advisory batch-proposal-lint
-findings (if any) appear with Step 5's own output above, not as a separate section of this
-report. The template's own leading `**Verdict**:` line, task-number lists, and why-account
+Emit the conclusion report, per `context/patterns/orchestrate-batch-results-template.md`: R1's
+three elements and nothing else by default.
+
+(i) The template's own leading `**Verdict**:` line, task-number lists, and why-account
 paragraph were already composed and staged by Move 4 from `mt_state_file`
 (`completed_tasks`/`failed_tasks`/`current_statuses`/`task_summaries`); this step emits that
 block exactly as staged, the same relationship this step already holds to every other section
 of the template — never re-derived here.
+
+(ii) `### Needs Attention` gathers everything that failed or needs the operator: failed and
+skipped tasks, still-deferred self-modifying tasks, redeploy-checkpoint deferrals, pre-existing
+deploy-verify failures, System Defects Detected rows, a degraded roadmap verdict, and D6's two
+channel-failure carve-outs — a channel (a) fix that was approved but failed to apply, and a
+failed channel (b)/(c) `specs/events.jsonl` write. It is omitted entirely when none of those has
+content.
+
+(iii) `### Next Batch` carries Step 7's suggester output (the `**Suggested next batch**:` and
+`**Proposed edges and the edge-write approval outcome**:` lines) — always rendered, since Step 7
+always runs.
+
+Step 5's advisory batch-proposal-lint findings (if any) appear with Step 5's own output above,
+not as a separate section of this report. Everything channels (b) and (c) classified is still
+appended to `specs/events.jsonl` unconditionally at Steps 4b/4c above, for `/telemetry --meta`'s
+later batched consumption, regardless of whether either channel needed an (ii) carve-out on
+screen this run. The recap written below (`orchestrate-recap.sh --write`) is written on every
+invocation that reaches this point; it is played only when the user separately runs `/recap`,
+never surfaced on screen by this report.
 
 **Standing disposition: the plan's `## Decisions` section is not a why-account source.** A
 `plans/*.md` read was considered for the why-account paragraph above (a completed task's plan
@@ -554,6 +576,38 @@ anywhere else in the loop, violates the Context Flatness Constraint
 the per-task "why" material belongs on `mt_state_file.task_summaries`, written write-side at
 `orchestrate-cycle-postflight.sh`'s existing handoff-summary read site, never re-derived from an
 artifact read here.
+
+**Standing disposition (D2): no second why-account prose field.** The preserved why-account
+paragraph is the complete and only composition of R1(i); this contract does not add a second
+prose field alongside it. It already composes per-task "why" clauses from
+`mt_state_file.task_summaries`, which already serves the intuitive, single-glance interpretation
+of the work accomplished that the on-screen report needs — a second composition would require a
+second source this system does not have.
+
+**Standing disposition (D3): the why-account's one-or-two-sentence bound is
+prose-instruction-enforced, not mechanically checked.** The only mechanical prose-length
+precedent in this system — the roadmap `description` field's <= 100-character bound — is
+checkable because that string is persisted to `specs/state.json`, where `validate-state.sh` can
+read it back. The why-account paragraph is composed fresh at Move 4 and never persisted
+anywhere; checking it would need a new durable field, a new writer, and a render-time read-back
+that the Context Flatness Constraint forbids. This is a deliberate choice, not an oversight: a
+future change should not reintroduce a mechanical check without first solving that persistence
+problem.
+
+**Standing disposition (D4): the existing >5-task clause cap is reused, retargeted and
+resentenced, not re-solved.** The why-account already rendered at most 5 per-task clauses and
+degraded beyond 5 to one aggregate line; that cap is unchanged. Two adjustments: the
+<=5-clause render is at most two sentences of plain prose (the operator's own stated tolerance —
+"a single sentence or maybe two if it's a lot of work"), and the >5 degrade line points at the
+`**Verdict**:` line's own capped task-number list rather than the deleted `### Succeeded` table.
+
+**Standing disposition (D5): `### Next Steps` is deleted, not conditionally gated.** It bundled
+three things, none of which survives as a separate block: the failed-task re-run command now
+lives inline on each failed task's own `### Needs Attention` bullet; the ZERO DISPATCH exception
+line already lives inside the `### ZERO DISPATCH` section itself; and the unconditional `/recap`
+reminder was narration under R1's test. The recap mechanism itself is untouched —
+`orchestrate-recap.sh --write` still runs at Step 6 on every invocation, and `/recap` still plays
+it; only the on-screen reminder line is gone.
 
 After rendering the report above, and before the marker deletion below, compose a short
 speech-shaped prose recap of this run and persist it:

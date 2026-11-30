@@ -364,49 +364,49 @@ Phase 4's deploy.
 
 ---
 
-### Phase 2: Amend the derivation contract and Step 6 [NOT STARTED]
+### Phase 2: Amend the derivation contract and Step 6 [COMPLETED]
 
 **Goal**: `context/contracts/conclusion-stage.md` describes the shape Phase 1's template renders,
 and owns D2-D5 in writing.
 
 **Tasks**:
-- [ ] Re-read the file immediately before editing.
-- [ ] Rewrite **Step 6 — Report**'s emission instruction. It currently enumerates the wins
+- [x] Re-read the file immediately before editing. *(completed)*
+- [x] Rewrite **Step 6 — Report**'s emission instruction. It currently enumerates the wins
       summary, the three channel outcomes with citations, the unknown-class tally and the
       zero-contribution dispatch list as the report's content, and names the `### Next Steps`
       block's unconditional `/recap` recommendation. Replace with R1's three elements, naming
       `### Needs Attention` and `### Next Batch` as the template's surviving gated sections, and
       state the D6 carve-outs (an approved-but-failed channel (a) fix, and a failed channel
-      (b)/(c) `events.jsonl` write, are operator-attention bullets).
-- [ ] Keep Step 6's existing standing disposition on the plan `## Decisions` section verbatim —
-      it is a preserved design record about the why-account's sources and is unaffected.
-- [ ] Keep Step 6's `orchestrate-recap.sh --write` block and the pending-marker deletion block
+      (b)/(c) `events.jsonl` write, are operator-attention bullets). *(completed)*
+- [x] Keep Step 6's existing standing disposition on the plan `## Decisions` section verbatim —
+      it is a preserved design record about the why-account's sources and is unaffected. *(completed: verified byte-identical)*
+- [x] Keep Step 6's `orchestrate-recap.sh --write` block and the pending-marker deletion block
       byte-identical. Remove only the sentence that describes the `### Next Steps` block as
       recommending `/recap` by name unconditionally, replacing it with one sentence stating that
       the recap is written on every invocation reaching this point and is played only when the
       user runs `/recap` separately — so the mechanism stays discoverable in the contract even
-      though the on-screen reminder is gone.
-- [ ] Amend `## The Unknown-Class Tally`: it currently says the stage "reports the tally (class
+      though the on-screen reminder is gone. *(completed: verified byte-identical via git diff)*
+- [x] Amend `## The Unknown-Class Tally`: it currently says the stage "reports the tally (class
       name and per-class count) alongside the three channels". It still computes and carries the
       tally in `--aggregate`'s output, but no longer renders it on screen. State where the signal
-      remains readable so the promotion-candidate purpose that section describes is still served.
-- [ ] Amend `## The Implicit-Open Tally` the same way: computed and carried, not rendered.
-- [ ] Amend `## The Filter Predicate`'s wins paragraph: `kind: "win"` entries are still
+      remains readable so the promotion-candidate purpose that section describes is still served. *(completed; reworded to avoid the "no longer" record-versioning phrasing per rules/no-record-versioning-in-deliverables.md)*
+- [x] Amend `## The Implicit-Open Tally` the same way: computed and carried, not rendered. *(completed, same rewording)*
+- [x] Amend `## The Filter Predicate`'s wins paragraph: `kind: "win"` entries are still
       summarised and never actioned, but "belongs in the stage's report so the user can see it" is
       no longer true of the screen. State that wins remain in the aggregate output and in
       `issues.jsonl`, and that they feed the leading why-account paragraph as a deduplicating
-      secondary source — which is where a win now surfaces to the operator.
-- [ ] Amend **Step 2**'s two report-facing sentences ("Summarise `wins[]` for the report" and
+      secondary source — which is where a win now surfaces to the operator. *(completed)*
+- [x] Amend **Step 2**'s two report-facing sentences ("Summarise `wins[]` for the report" and
       "Carry `unknown_classes[]`, `implicit_open_count`, and `no_contribution_tasks[]` into the
       report as-is (Step 6)") to match: still computed and carried into the stage's own data, no
-      longer carried onto the screen.
-- [ ] Amend **Step 7**'s render pointer: it names "the `**Suggested next batch**:` line in the
-      `### Conclusion` block"; retarget it at `### Next Batch`.
-- [ ] Record D2, D3, D4 and D5 as named standing dispositions in this file, each with its reason,
+      longer carried onto the screen. *(completed)*
+- [x] Amend **Step 7**'s render pointer: it names "the `**Suggested next batch**:` line in the
+      `### Conclusion` block"; retarget it at `### Next Batch`. *(completed)*
+- [x] Record D2, D3, D4 and D5 as named standing dispositions in this file, each with its reason,
       alongside the existing plan-`## Decisions` disposition — so a future change does not
       reintroduce a second prose field, a mechanical length check, a per-task sentence that does
-      not scale, or a Next Steps block, believing the omission was an oversight.
-- [ ] Record issue-log entries as they arise, or attest explicitly that none did.
+      not scale, or a Next Steps block, believing the omission was an oversight. *(completed)*
+- [x] Record issue-log entries as they arise, or attest explicitly that none did. *(completed: 1 entry — the Tier Justification's suite-selection premise was stale, verify-touched.sh actually selects 4 mapped suites, not a 101-suite fallback; all 4 green)*
 
 **Timing**: 1 hour
 
