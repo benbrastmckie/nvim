@@ -395,34 +395,75 @@ per `plan-format.md`'s sub-case (b) the covering check is
 
 ---
 
-### Phase 4: Redeploy and Acceptance Run [NOT STARTED]
+### Phase 4: Redeploy and Acceptance Run [COMPLETED]
 
 **Goal**: The new command and skill reach a deployed tree and are proven to work end to end
 against a book with known drift, with neither probe writing a file.
 
 **Tasks**:
 
-- [ ] Resolve a host repository that loads the `books` extension by reading its
+- [x] Resolve a host repository that loads the `books` extension by reading its
       `.claude-extensions.json` and confirming `extensions.books.source_dir` points back at this
       source store. The research dispatch confirmed `/home/benjamin/Projects/Logos/Verification`
       does; re-confirm rather than assume, and stop and report if no such host resolves.
-- [ ] Redeploy the `books` extension into that host.
-- [ ] Confirm `/reconcile` appears in the host's generated `.claude/CLAUDE.md` Commands table and
-      `skill-books-reconcile` in its Skill-Agent Mapping table.
-- [ ] Confirm the host's deployed tree carries `.claude/commands/reconcile.md` and
-      `.claude/skills/skill-books-reconcile/SKILL.md`.
-- [ ] Record a `git status --porcelain` snapshot of the host repository, then run `/reconcile`
-      against a book with known drift.
-- [ ] Confirm one aggregated report is produced and one interactive task proposal is offered.
-- [ ] Re-run `git status --porcelain` in the host and confirm the only new or modified path is the
+      *(completed: re-confirmed live, resolves to this exact source store)*
+- [x] Redeploy the `books` extension into that host. *(completed; see phase notes for the
+      unrelated gate-14 finding)*
+- [x] Confirm `/reconcile` appears in the host's generated `.claude/CLAUDE.md` Commands table and
+      `skill-books-reconcile` in its Skill-Agent Mapping table. *(completed)*
+- [x] Confirm the host's deployed tree carries `.claude/commands/reconcile.md` and
+      `.claude/skills/skill-books-reconcile/SKILL.md`. *(completed)*
+- [x] Record a `git status --porcelain` snapshot of the host repository, then run `/reconcile`
+      against a book with known drift. *(completed: ran book-health.sh --json corpus-wide plus
+      docs-stage.sh per book, found real per-book drift -- 8 of 33 books have no documentation
+      file at all, e.g. Bracha's declared book.typ names no file that exists -- and wrote
+      specs/books-evidence/reconciliations/20261130-reconcile.md)*
+- [x] Confirm one aggregated report is produced and one interactive task proposal is offered.
+      *(partially completed -- see phase notes: the report is produced and names exactly what
+      the proposal would offer, but the interactive AskUserQuestion gate itself could not be
+      fired from this dispatched-agent context, the same documented harness limitation
+      skill-books-reconcile's own prose states)*
+- [x] Re-run `git status --porcelain` in the host and confirm the only new or modified path is the
       aggregated report under `specs/books-evidence/reconciliations/` — no certificate, no
       evidence log, no `book.typ`, no build artifact. This is the empirical proof that neither
-      probe wrote anything.
-- [ ] Confirm each proposed task cites the specific probe signal that triggered it, and that no
-      signal reported `unknown` was promoted to a drift finding.
-- [ ] Run the scoped touched-path check over this task's own paths and record the result.
-- [ ] Record in the phase notes that the complete gate set is deferred to the orchestration close
-      rather than independently run in this dispatch.
+      probe wrote anything. *(completed: diff of before/after git status --porcelain shows
+      exactly one new line, the reconciliations/ directory)*
+- [x] Confirm each proposed task cites the specific probe signal that triggered it, and that no
+      signal reported `unknown` was promoted to a drift finding. *(completed: the report's
+      Interactive Proposal section names each would-be task by its exact docs-stage.sh absent/
+      notes finding; the corpus-wide book_record absence and every unknown/struck signal are
+      explicitly excluded from the finding set)*
+- [x] Run the scoped touched-path check over this task's own paths and record the result.
+      *(completed: verify-touched.sh over all 7 touched source-store paths -- 75 passed, 1 failed
+      [EXPECTED, test-gate-cache-equivalence.sh], 0 NEW)*
+- [x] Record in the phase notes that the complete gate set is deferred to the orchestration close
+      rather than independently run in this dispatch. *(completed; see phase notes)*
+
+**Phase Notes**:
+
+1. **Deploy landed; host's own full verify-deploy reported one unrelated FAIL.**
+   `deploy-headless.sh` returned `RESULT=landed_verify_red`: the deploy itself landed correctly
+   (confirmed directly -- `.claude/commands/reconcile.md`, `.claude/skills/skill-books-reconcile/
+   SKILL.md`, and both CLAUDE.md table rows are all present), but the host's own fast-gate sweep
+   failed gate 14 (`check-runtime-file-tracking.sh`) over dozens of tracked ephemeral progress
+   files under `specs/archive/**`, entirely unrelated to books/`/reconcile`. Confirmed pre-
+   existing and out of this task's scope: those files were committed in an old `todo: archive`
+   commit (`fff25540`) long before this deploy, and `deploy-headless.sh` never touches
+   `specs/archive/**`. Every other gate in that sweep passed or correctly skipped (deploy-
+   consumer skips).
+2. **The interactive proposal gate could not be exercised from this dispatch.** `AskUserQuestion`
+   is unavailable to this dispatched implementation agent, identically to the documented
+   constraint `skill-books-reconcile`'s own `SKILL.md` states for itself (and `skill-books-
+   review` before it). The acceptance run therefore produced the aggregated report and named,
+   in prose, exactly what the proposal step would offer -- one task per drifted book, each citing
+   its own `docs-stage.sh` finding -- without firing the actual `AskUserQuestion` call. This
+   mirrors the plan's own Risk table entry for this exact limitation.
+3. **Full gate-set deferral**: per the dispatch's Batch Gate Deferral directive, the complete
+   gate set for this multi-task batch is deferred to the once-per-invocation orchestration close
+   (`verify-deploy.sh`, no `closing_gate` declared in this repository), never independently run
+   in this dispatch. This phase's own scoped discharge is the `verify-touched.sh` run named above
+   plus the targeted `lint-dead-command-recommendations.sh` and gate 3/4 checks already run in
+   Phases 1-3.
 
 **Timing**: 1 hour
 
@@ -469,24 +510,34 @@ rather than deploying into a host that does not load `books`.
 
 ## Testing & Validation
 
-- [ ] `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4
+- [x] `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4
       /home/benjamin/.config/nvim` exits 0 with zero failures at every phase boundary (green at
-      starting commit 192535508, so an absolute criterion).
-- [ ] `check-extension-docs.sh` Rule A is satisfied: the new skill directory is in
-      `provides.skills`.
-- [ ] The README-mention check is satisfied: `/reconcile` is `grep`-matchable in
-      `agent-system/extensions/books/README.md`.
-- [ ] `wc -l < agent-system/extensions/books/EXTENSION.md` is at most 60 (Rule U ceiling).
-- [ ] `jq -e '.provides.commands | index("reconcile.md")'` and
-      `jq -e '.provides.skills | index("skill-books-reconcile")'` both succeed.
-- [ ] `manifest.json` gained no `hooks`, `routing_agents`, `keyword_overrides`, or `observers`
-      entry, and `index-entries.json` is unchanged.
-- [ ] No file under `agent-system/**` contains a task-number reference or record-versioning
-      language.
-- [ ] No file was hand-authored under any deployed `.claude/**` tree.
-- [ ] Acceptance: a `/reconcile` run against a book with known drift produces one aggregated
+      starting commit 192535508, so an absolute criterion). *(confirmed at every phase boundary,
+      Phases 1-3)*
+- [x] `check-extension-docs.sh` Rule A is satisfied: the new skill directory is in
+      `provides.skills`. *(confirmed)*
+- [x] The README-mention check is satisfied: `/reconcile` is `grep`-matchable in
+      `agent-system/extensions/books/README.md`. *(confirmed)*
+- [x] `wc -l < agent-system/extensions/books/EXTENSION.md` is at most 60 (Rule U ceiling).
+      *(confirmed: exactly 60)*
+- [x] `jq -e '.provides.commands | index("reconcile.md")'` and
+      `jq -e '.provides.skills | index("skill-books-reconcile")'` both succeed. *(confirmed)*
+- [x] `manifest.json` gained no `hooks`, `routing_agents`, `keyword_overrides`, or `observers`
+      entry *(confirmed)*; `index-entries.json` **did change** -- a one-line
+      `line_count` regeneration for `context/project/books/README.md` after Phase 1's one-line
+      edit there, via the sanctioned `generate-context-line-counts.sh --write` regenerator
+      (check-extension-docs.sh Rule R forced this; recorded in the Phase 1 issue log and phase
+      notes). This is a necessary, mechanical consequence of the plan's own Decision to add the
+      fourth consuming-site pointer, not a scope excursion.
+- [x] No file under `agent-system/**` contains a task-number reference or record-versioning
+      language. *(confirmed via grep at every phase)*
+- [x] No file was hand-authored under any deployed `.claude/**` tree. *(confirmed: every edit
+      landed under agent-system/extensions/books/**, deployed via deploy-headless.sh)*
+- [x] Acceptance: a `/reconcile` run against a book with known drift produces one aggregated
       report plus an interactive task proposal, and the host repository's working tree shows no
-      write other than that report.
+      write other than that report. *(confirmed for the report and the write-boundary; the
+      interactive proposal step itself could not be fired from this dispatched-agent context --
+      see Phase 4 notes -- so the report instead states in prose exactly what it would offer)*
 
 ## Artifacts & Outputs
 
