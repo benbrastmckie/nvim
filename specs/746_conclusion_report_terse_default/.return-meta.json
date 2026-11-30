@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "session_id": "sess_1796007250_af0432_746",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "dispatch_seq": 14,
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/746_conclusion_report_terse_default/reports/01_conclusion-report-terse-default.md",
+      "summary": "Decides D1-D5 for the terse conclusion report: reuse the preserved why-account block as R1(i); collapse all twelve sections into one R1(ii) bullet group gated by whether a signal can force exit_status=partial or is one of R2's named unconditional channels (not by literal section-heading taxonomy, correcting a literal R3 reading for deploy_checkpoint defers); no mechanical length check is added; delete Next Steps."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this orchestrator, the three '### Deferred' conclusion-report sections do not behave uniformly w.r.t. exit_status: file_scope_collision defer entries never flip exit_status to partial; a self_modifying defer entry only flips it when still non-terminal at loop exit (a terminal one is pure observation); a deploy_checkpoint defer entry (scripts/orchestrate-cycle-plan.sh:1077-1078,1282-1283) always flips exit_status to partial. Any future change to what the conclusion report shows/hides must branch on this mechanism, not on the section heading alone, or it will silently drop the one Deferred variant that is genuinely a deploy-verify-failure signal.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/746_conclusion_report_terse_default/reports/01_conclusion-report-terse-default.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate", "conclusion-stage", "exit_status", "deferred", "deploy_checkpoint"]
+    },
+    {
+      "content": "orchestrate-batch-results-template.md's twelve ### sections are rendered by the orchestrating LLM session itself following the template's prose gating instructions at Move 4/Step 6 -- there is no script that emits this template's text, and no test suite asserts its literal rendered output (confirmed via grep across scripts/tests/). A 'template-conformance lint' referenced in a task's VERIFY BY section may not exist yet; check before assuming one does.",
+      "category": "PATTERN",
+      "source_artifact": "specs/746_conclusion_report_terse_default/reports/01_conclusion-report-terse-default.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["orchestrate", "conclusion-report", "template", "rendering", "testing"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 746 to create implementation plan"
+}
