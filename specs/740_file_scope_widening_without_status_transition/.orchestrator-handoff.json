@@ -1,26 +1,26 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 740,
-  "session_id": "sess_1796045385_4bb99d_740",
-  "dispatch_seq": 8,
-  "phases_completed": 0,
+  "session_id": "sess_1796045385_4bb99d",
+  "dispatch_seq": 13,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Wrote a five-phase implementation plan. Phase 1 widens update-task-status.sh's --file-scope-add allow-list to accept preflight:implement, which on an in-flight task resolves to the script's existing no-op branch and performs only the file_scope union-merge. Phases 2-3 add a lead-call gate on the finalizing postflight:implement write (exports the cooperative signal at every legitimate issuer first, then adds a new-exit-code refusal plus a non-blocking STATE_SYNC_DIVERGENCE defect record). Phase 4 updates the agent and standards contracts; Phase 5 deploys and defers the complete gate set to the orchestration close.",
+  "summary": "Implemented all five plan phases: a no-status-transition file_scope widening call (preflight:implement --file-scope-add), a lead-call gate on the finalizing postflight:implement write (exit 8, non-blocking STATE_SYNC_DIVERGENCE defect), the cooperative signal exported at every legitimate lead-side issuer, the agent/standards contract updates naming the widening call as the sanctioned mid-dispatch remedy, and the deploy. Two unplanned pre-existing test suites (test-postflight-deploy-gate.sh, test-postflight-landing-gate.sh) needed the same signal prefix and were repaired and landed via the two-step widen-then-commit remedy this task itself builds.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/740_file_scope_widening_without_status_transition/plans/01_file-scope-widening-without-status.md",
-      "summary": "Five-phase plan for the no-status-transition scope-widening call, the lead-only gate on the finalizing postflight:implement write, and the contract updates naming both."
+      "type": "summary",
+      "path": "specs/740_file_scope_widening_without_status_transition/summaries/01_file-scope-widening-without-status-summary.md",
+      "summary": "Full five-phase implementation summary, deviations, and verification evidence."
     }
   ],
   "notes": [
-    "Corrected a research-report claim: skill_postflight_update() is NOT the sole issuer of 'postflight <N> implement'. A plan-time grep found reconcile-task-status.sh (two implement arms), command-gate-out.sh (two invocations), and orchestrator-postflight.sh (caller-less) issuing it directly. The lead-call signal is wired at four scripts, not one; Phase 2 is ordered before Phase 3 so the refusal never lands on a red tree.",
-    "Rejected research Recommendation 2 (auto-widen file_scope from git-commit-phase.sh at containment-drop time): it would make the Containment Self-Check self-defeating, and buys nothing for the commit that already ran. The widening call stays agent-initiated.",
-    "Reused the existing STATE_SYNC_DIVERGENCE defect class rather than minting a new one, because the enum's narrative lives in context/patterns/system-defect-discrimination.md, which is in concurrent sibling task 570's declared file_scope.",
-    "Four suite baselines measured at starting commit 1d0b67800, all green: test-update-task-status.sh 85/0, test-skill-base-lifecycle.sh 72/0, test-reconcile-handoff-status.sh 20/0, test-gate-out-self-attribution.sh 11/0. Every phase criterion is therefore phrased absolutely rather than baseline-relative.",
-    "Phase 5 declares the reserved __WHOLE_TREE__ sentinel because it invokes deploy-headless.sh; this task will serialize at admission against any other whole-tree-regenerating task.",
-    "Harvested file_scope (10 real paths) is disjoint from all four concurrent siblings' declared scopes (570, 577, 742, 510).",
-    "Issue log: one issue row (the research-claim correction) and one win row (the four green plan-time baselines) recorded via issue-record.sh during this dispatch."
+    "test-update-task-status.sh: 103 passed, 0 failed (baseline 85; new Case 19 and Case 20, rewritten 11f, repaired Cases 5/6/7).",
+    "test-skill-base-lifecycle.sh 72/0, test-reconcile-handoff-status.sh 20/0, test-gate-out-self-attribution.sh 11/0 -- unchanged baselines.",
+    "test-postflight-deploy-gate.sh 29/0 and test-postflight-landing-gate.sh 34/0 after the LEAD_CALL-prefix repair (both unplanned touches, landed via widen-then-scoped-follow-up-commit).",
+    "deploy-headless.sh run twice: RESULT=landed_verify_clean, its own internal verify-deploy.sh pass 42/0 both times.",
+    "End-to-end confirmed against the REAL task 740 record (not a throwaway fixture): the widening call merged file_scope with status staying 'implementing'; the unsignalled postflight refusal exited 8, left state.json byte-unchanged, and appended one real system_defect row to specs/events.jsonl.",
+    "Two suite-level failures in the union-of-all-paths verify-touched.sh battery (test-skill-base-lifecycle.sh, test-gate-out-repair-reporting.sh) were contamination-guard-only, caused by concurrent sibling tasks 577/510's own files -- not a regression from this task.",
+    "The complete gate set (verify-deploy.sh full battery) is deferred to the once-per-/orchestrate batch close per the dispatch's own Batch Gate Deferral directive -- not independently run by this dispatch."
   ]
 }

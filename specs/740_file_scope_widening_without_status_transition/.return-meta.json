@@ -1,16 +1,112 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 13,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/740_file_scope_widening_without_status_transition/summaries/01_file-scope-widening-without-status-summary.md",
+      "summary": "Five-phase implementation: the preflight:implement --file-scope-add no-status-transition widening call, the lead-call gate on the finalizing postflight:implement write (exit 8, STATE_SYNC_DIVERGENCE defect), the agent/standards contract updates naming both, and the deploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a no-status-transition file_scope widening call (preflight:implement --file-scope-add) and a lead-call gate on the finalizing postflight:implement write (exit 8, non-blocking STATE_SYNC_DIVERGENCE defect record) to update-task-status.sh, exported the cooperative signal at every legitimate lead-side issuer, updated the implementation-agent contract and three standards files to name the widening call as the sanctioned mid-dispatch remedy, and deployed the changes."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/agents/general-implementation-agent.md",
+    "agent-system/extensions/core/context/formats/return-metadata-file.md",
+    "agent-system/extensions/core/context/standards/git-staging-scope.md",
+    "agent-system/extensions/core/context/standards/postflight-tool-restrictions.md",
+    "agent-system/extensions/core/scripts/command-gate-out.sh",
+    "agent-system/extensions/core/scripts/orchestrator-postflight.sh",
+    "agent-system/extensions/core/scripts/reconcile-task-status.sh",
+    "agent-system/extensions/core/scripts/skill-base.sh",
+    "agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh",
+    "agent-system/extensions/core/scripts/tests/test-postflight-landing-gate.sh",
+    "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+    "agent-system/extensions/core/scripts/update-task-status.sh"
+  ],
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "verify-touched.sh's _vt_resolve_run_all_sh() unconditionally prefers <root>/.claude/scripts/tests/run-all.sh (the deployed mirror) over the agent-system source-store copy whenever the deployed one exists -- this holds regardless of which copy of verify-touched.sh itself is invoked (source-store or deployed). A phase that edits a script and its own test file in the source store, and checks them with verify-touched.sh before a deploy has run, will see the battery execute the STALE deployed copies, not the edit. The direct suite invocation (bash <source-store path>/tests/test-foo.sh) is unaffected when that suite has its own source-store-first override for the files it tests.",
+      "category": "PATTERN",
+      "source_artifact": "specs/740_file_scope_widening_without_status_transition/summaries/01_file-scope-widening-without-status-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["verify-touched.sh", "deploy-staleness", "run-all.sh", "source-store", "test-fixture"]
+    },
+    {
+      "content": "A test suite built on a deployed-tree-only fixture (copies scripts only from .claude/scripts/, no source-store-first override for the files under test) will not reflect a source-store code change until an actual deploy runs. This is a DIFFERENT failure mode from a suite using the HOLD_OVERRIDE_FILES-style source-store-first pattern (re-copies specific files from agent-system/extensions/ on top of the deployed fixture), which reflects a source-store edit immediately. When adding a new behavioral gate to a script, check BOTH suite classes for pre-existing direct calls that would now hit the new gate -- the deployed-tree-only class's regression surfaces only after deploy, not during normal pre-deploy phase verification.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/740_file_scope_widening_without_status_transition/summaries/01_file-scope-widening-without-status-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["test-fixture", "deploy-staleness", "regression", "source-store-first", "verification"]
+    },
+    {
+      "content": "system-defect-record.sh's --attributed-path-fallback flag is documented as a last-resort Signal B attribution source, but the script's own required-arguments check treats it as NEVER a valid SOLE source -- passing only --attributed-path-fallback (without --attributed-path or --dispatched-agent) still trips the 'at least one of --attributed-path or --dispatched-agent is required' hard refusal. Use --attributed-path directly (it auto-transforms a .claude/ deploy path to its source-store equivalent via transform_deploy_to_source()) for a call site that always knows its own attribution.",
+      "category": "CONFIG",
+      "source_artifact": "specs/740_file_scope_widening_without_status_transition/summaries/01_file-scope-widening-without-status-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["system-defect-record.sh", "attributed-path", "signal-b", "defect-record"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "verify-touched.sh run-all.sh resolution",
+      "predicate": "finding is",
+      "value": "_vt_resolve_run_all_sh() in agent-system/extensions/core/scripts/verify-touched.sh always tries <root>/.claude/scripts/tests/run-all.sh (deployed) before the source-store copy, regardless of which copy of verify-touched.sh itself was invoked. A pre-deploy scoped check therefore exercises the stale deployed tree, not a just-made source-store edit.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh:190-196"
+    },
+    {
+      "subject": "system-defect-record.sh attribution flags",
+      "predicate": "finding is",
+      "value": "--attributed-path-fallback can never be the sole Signal B attribution source; the script hard-refuses unless --attributed-path or --dispatched-agent is also present. --attributed-path auto-transforms a .claude/ deploy path to its source-store equivalent via transform_deploy_to_source().",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/system-defect-record.sh:276-296"
+    },
+    {
+      "subject": "jq unique array ordering",
+      "predicate": "finding is",
+      "value": "jq's unique function sorts the resulting array alphabetically, not by insertion/append order. Any test asserting an exact array literal after a `(. + $add | unique)` merge must predict the alphabetically-sorted position of the new element, not its append position.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/update-task-status.sh:1335"
+    },
+    {
+      "subject": "deploy-root-guard.sh direct source-store invocation",
+      "predicate": "finding is",
+      "value": "update-task-status.sh and system-defect-record.sh both source deploy-root-guard.sh and unconditionally refuse a direct invocation from the agent-system source-store location (ERROR naming the deploy-first remedy). A newly-added CLI flag on such a script cannot be exercised against the source store directly, even for a legitimate state-mutating operation -- a deploy must run first.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/update-task-status.sh:281-282"
+    },
+    {
+      "subject": "test suite deploy-staleness classes",
+      "predicate": "finding is",
+      "value": "A test suite that copies its subject scripts ONLY from the deployed .claude/scripts/ tree (no source-store-first override) will not reflect a source-store code change until an actual deploy runs -- distinct from a suite using a HOLD_OVERRIDE_FILES-style source-store-first re-copy, which reflects the edit immediately. A new behavioral gate on a widely-called script should be checked against both suite classes for pre-existing direct calls that would newly hit the gate; the deployed-tree-only class's regression surfaces only post-deploy.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-postflight-landing-gate.sh:125-130"
+    },
+    {
+      "subject": "git-commit-phase.sh Containment Self-Check remedy ordering",
+      "predicate": "finding is",
+      "value": "git-commit-scoped.sh's own V10 containment guard reads a task's CURRENTLY-DECLARED file_scope, so a scoped follow-up commit of a path git-commit-phase.sh just dropped is itself vetoed unless file_scope is widened FIRST. The correct remedy is two ordered steps: widen via update-task-status.sh preflight <N> implement --file-scope-add, THEN issue the scoped follow-up commit -- never the reverse, and never the follow-up commit alone.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/agents/general-implementation-agent.md:484-508"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
-  },
-  "proposed_file_scope": [
-    "agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh"
-  ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
+  }
 }
