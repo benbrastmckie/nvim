@@ -1,0 +1,29 @@
+{
+  "phase": 2,
+  "phase_name": "Withhold the failed_tasks Charge While a Remedy Is In Flight",
+  "started_at": "2026-11-30T00:35:00Z",
+  "last_updated": "2026-11-30T01:20:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read orchestrate-cycle-plan.sh before editing", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Guard needs_human charge on aux_emit_kind non-empty", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"]},
+    {"id": 3, "description": "Keep no-remedy blocked[] row byte-identical", "status": "done", "files_touched": []},
+    {"id": 4, "description": "Add precedent comment", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"]},
+    {"id": 5, "description": "Add Group 44 Cases A and B", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]},
+    {"id": 6, "description": "Case A RED mutation-check", "status": "done", "files_touched": []},
+    {"id": 7, "description": "Case B mutation guard", "status": "done", "files_touched": []},
+    {"id": 8, "description": "Record RED evidence", "status": "done", "files_touched": []},
+    {"id": 9, "description": "Deviation: update Group 40 Case I for the new correct behavior", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]}
+  ],
+  "current_objective": 9,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": [
+    {
+      "task_id": "2.additional",
+      "description": "Group 40 Case I (a pre-existing fixture, not named in this phase's task list or Scope Hypothesis) asserted the OLD failed_tasks-charging behavior for exactly the second needs_human source scenario this phase's withhold now covers.",
+      "type": "altered",
+      "reason": "The plan's own Decision explicitly keys the withhold on any non-empty aux_emit_kind, including blocker-research, which Case I's fixture triggers. Leaving Case I unchanged would have left a stale, now-incorrect assertion in a suite this plan claims a green baseline for.",
+      "annotation": "*(deviation: altered -- updated Case I's comment and three assertions to the new correct expectations)*"
+    }
+  ]
+}

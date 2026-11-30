@@ -14273,6 +14273,8 @@
         "agent-system/extensions/core/scripts/orchestrator-postflight.sh",
         "agent-system/extensions/core/scripts/reconcile-task-status.sh",
         "agent-system/extensions/core/scripts/skill-base.sh",
+        "agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh",
+        "agent-system/extensions/core/scripts/tests/test-postflight-landing-gate.sh",
         "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
         "agent-system/extensions/core/scripts/update-task-status.sh",
         "agent-system/extensions/typescript/agents/typescript-implementation-agent.md"

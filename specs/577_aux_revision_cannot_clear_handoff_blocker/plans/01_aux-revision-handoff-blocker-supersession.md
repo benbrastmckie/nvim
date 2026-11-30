@@ -273,7 +273,7 @@ appeared, add it to this phase's `Files to modify` rather than proceeding.
 
 ---
 
-### Phase 2: Withhold the `failed_tasks` Charge While a Remedy Is In Flight [NOT STARTED]
+### Phase 2: Withhold the `failed_tasks` Charge While a Remedy Is In Flight [COMPLETED]
 
 **Goal**: `orchestrate-cycle-plan.sh`'s `needs_human` bucket stops charging `failed_tasks` in the
 same cycle it prepares that task's own `aux_dispatch[]` row, while charging exactly as today when
@@ -281,35 +281,53 @@ no remedy is in flight.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` immediately before
-      editing (concurrency; see Risks).
-- [ ] In the `needs_human)` bucket arm (lines ~2240-2243), guard the `mt_set` charge on
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` immediately before
+      editing (concurrency; see Risks). *(completed)*
+- [x] In the `needs_human)` bucket arm (lines ~2240-2243), guard the `mt_set` charge on
       `[ -z "${aux_emit_kind[$t]:-}" ]`. When `aux_emit_kind[$t]` IS non-empty: emit no charge,
       and emit a `blocked[]` row whose reason names the in-flight remedy and its kind explicitly
       (the kind value, the task number, and the fact that the charge is deferred to the next
       cycle), then `continue` exactly as the arm already does. The classification itself is NOT
-      changed — the task stays `needs_human` this cycle.
-- [ ] Keep the existing unguarded `blocked[]` row for the no-remedy case byte-identical, so the
-      Group 42 and Group 43 fixtures that assert its exact reason text keep passing.
-- [ ] Add a comment at the arm naming the `ask_user` non-charge precedent in
+      changed — the task stays `needs_human` this cycle. *(completed)*
+- [x] Keep the existing unguarded `blocked[]` row for the no-remedy case byte-identical, so the
+      Group 42 and Group 43 fixtures that assert its exact reason text keep passing. *(completed:
+      Group 42/43 re-ran green, 0 regressions)*
+- [x] Add a comment at the arm naming the `ask_user` non-charge precedent in
       `docs/architecture/orchestrate-state-machine.md` as the reasoning this withhold reuses, and
       stating that the next cycle's ordinary classification is the safety net if the remedy never
-      lands.
-- [ ] Add Group 44 to `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh`
+      lands. *(completed)*
+- [x] Add Group 44 to `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh`
       (44 is the next free number; 43 is the current highest), Cases A and B, following Group 42's
       minimal-LIVE-cycle convention verbatim: stub `orchestrate-build-dispatch.sh` and
       `update-task-status.sh` at group entry, restore the real copies in a group-scoped teardown.
-- [ ] Case A (RED on today's code): a `partial` task with a one-entry handoff `blockers[]`, no
+      *(completed)*
+- [x] Case A (RED on today's code): a `partial` task with a one-entry handoff `blockers[]`, no
       continuation, and a parseable `.blocker-research.json` carrier in its task dir, run as a
       REAL cycle -> assert the task is NOT in `failed_tasks` on disk in the per-session state
       file, that exactly one `blocked[]` row names it, that the row's reason mentions the
       in-flight remedy, and that an `aux_dispatch[]` row of kind `plan-revision` was emitted for
-      it in the same cycle.
-- [ ] Case B (mutation guard, must pass both before and after): the same `partial` task with the
+      it in the same cycle. *(completed)*
+- [x] Case B (mutation guard, must pass both before and after): the same `partial` task with the
       same handoff blockers but NO `.blocker-research.json`, NO `.drift-inspection.json`, and no
       `aux_pending` entry -> assert the task IS charged into `failed_tasks` on disk and the
-      `blocked[]` row carries the unchanged `needs_human` reason text.
-- [ ] Record in the commit body that Case A FAILED before the fix and Case B passed both sides.
+      `blocked[]` row carries the unchanged `needs_human` reason text. *(completed)*
+- [x] Record in the commit body that Case A FAILED before the fix and Case B passed both sides.
+      *(completed: verified via a scratch sandbox built from `git show HEAD:path` against the
+      pre-fix script, not git stash — see Phase 1's same finding)*
+- [x] *(deviation, not in the original task list)* The implementation-time re-run surfaced a
+      PRE-EXISTING fixture this phase's own Scope Hypothesis did not name: Group 40 Case I (added
+      by an earlier, unrelated change) seeds exactly the "second needs_human source" scenario this
+      plan's Research Integration section already flagged — an `aux_pending[t].kind ==
+      "blocker-research"` obligation with no carrier yet, which sets `aux_emit_kind[$t] =
+      "blocker-research"` and is therefore now correctly covered by this phase's withhold. Case I
+      previously asserted the OLD (pre-fix) behavior: the colliding task charged to `failed_tasks`
+      and labelled "(failed this session...)" in the `stop.message`. That assertion is no longer
+      true by design (the plan's own Decision: the withhold is keyed on ANY non-empty
+      `aux_emit_kind[$t]`, not only `plan-revision`, precisely to cover the blocker-research
+      round). Updated Case I's comment and three assertions to the new correct expectations
+      (absent from `failed_tasks`, an `aux_dispatch[]` row of kind `blocker-research` present, and
+      the `stop.message` naming the collision WITHOUT the failed-this-session clause) rather than
+      leaving a stale, now-incorrect fixture in a suite this plan claims a green baseline for.
 
 **Timing**: 1.5 hours
 

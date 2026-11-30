@@ -7119,13 +7119,21 @@ else
   common_test_fail "Group 40 Case H: stop.message does not name the colliding/waiting candidates as expected (got: '$g40h_msg')"
 fi
 
-# ── Case I: a colliding project that is ALSO a CURRENT failed_tasks member is labelled as such.
-# Candidate #4012 (status not_started) overlaps #4011, a discharge-eligible "blocked" candidate
-# (Group 38's own fixture shape) that is ALSO one of this cycle's own positional candidates and
-# therefore admits normally at admission time (so #4012 genuinely defers citing it) -- but a
-# seeded aux_pending blocker-research obligation overrides #4011's own triage classification to
-# needs_human AFTER admission has already run, charging #4011 to failed_tasks in this SAME
-# cycle. ────────────────────────────────────────────────────────────────────────────────────────
+# ── Case I: a colliding project whose needs_human verdict is caused by an outstanding
+# blocker-research obligation is NOT charged to failed_tasks, so it is NOT labelled with the
+# "(failed this session...)" clause. Candidate #4012 (status not_started) overlaps #4011, a
+# discharge-eligible "blocked" candidate (Group 38's own fixture shape) that is ALSO one of this
+# cycle's own positional candidates and therefore admits normally at admission time (so #4012
+# genuinely defers citing it) -- a seeded aux_pending blocker-research obligation overrides
+# #4011's own triage classification to needs_human AFTER admission has already run, but the SAME
+# cycle also emits an aux_dispatch[] row (kind: blocker-research, aux_emit_kind[4011] is set by
+# the aux decision block since no .blocker-research.json carrier exists yet) for #4011, so Group
+# 44's remedy-in-flight withhold keeps #4011 OUT of failed_tasks this cycle (the charge is
+# deferred, not forgiven -- see the needs_human charge-site exemption in
+# docs/architecture/orchestrate-state-machine.md). This is the exact "second needs_human source"
+# scenario named in that exemption's own rationale: the blocker-research round is precisely the
+# round the post-triage override forces back to needs_human, so the withhold must cover it too,
+# not only the plan-revision round. ──────────────────────────────────────────────────────────────
 write_state <<'EOF'
 {
   "active_projects": [
@@ -7151,11 +7159,21 @@ if [ "$(jqf '.blocked | map(select(.task == 4011)) | length')" = "1" ]; then
 else
   common_test_fail "Group 40 Case I: expected #4011 in blocked[] (stdout: $LAST_STDOUT)"
 fi
-g40i_msg=$(jqf '.stop.message')
-if [[ "$g40i_msg" == *"#4011 (failed this session; re-invoke /orchestrate with a fresh session to retry)"* ]] && [[ "$g40i_msg" == *"#4012"* ]]; then
-  common_test_pass "Group 40 Case I: stop.message labels colliding candidate #4011 as failed this session, and names waiting candidate #4012"
+if [ "$(jqf '.failed_tasks // [] | index(4011) // "absent"')" = "absent" ]; then
+  common_test_pass "Group 40 Case I: #4011 is NOT charged to failed_tasks (remedy-in-flight withhold: a blocker-research aux row was prepared for it this same cycle)"
 else
-  common_test_fail "Group 40 Case I: stop.message does not label #4011 as failed-this-session as expected (got: '$g40i_msg')"
+  common_test_fail "Group 40 Case I: expected #4011 absent from failed_tasks (the remedy-in-flight withhold should apply), got failed_tasks=$(jqf '.failed_tasks')"
+fi
+if [ "$(jqf '.aux_dispatch | map(select(.task == 4011 and .kind == "blocker-research")) | length')" = "1" ]; then
+  common_test_pass "Group 40 Case I: an aux_dispatch[] row (kind: blocker-research) was emitted for #4011 this same cycle"
+else
+  common_test_fail "Group 40 Case I: expected one aux_dispatch[] row for #4011 kind=blocker-research (stdout: $LAST_STDOUT)"
+fi
+g40i_msg=$(jqf '.stop.message')
+if [[ "$g40i_msg" == *"#4011 is blocking task #4012"* ]] && [[ "$g40i_msg" != *"#4011 (failed this session"* ]]; then  # task-ref-ok test fixture asserting exact literal orchestrator stop.message wording
+  common_test_pass "Group 40 Case I: stop.message names colliding candidate #4011 and waiting candidate #4012, WITHOUT the failed-this-session clause (its charge was withheld, not forfeited)"
+else
+  common_test_fail "Group 40 Case I: expected #4011/#4012 named without the failed-this-session clause (got: '$g40i_msg')"
 fi
 
 # ── Case J: no collision-class defer_ledger entries this cycle -- the message is BYTE-IDENTICAL
@@ -7727,6 +7745,141 @@ if [ "$(jq -r '.failed_tasks | index(4331) == null' "$g43c_mt_state" 2>/dev/null
   common_test_pass "Group 43 Case C: #4331 is retracted from failed_tasks on disk by the end of this cycle"
 else
   common_test_fail "Group 43 Case C: expected #4331 retracted from $g43c_mt_state, got: $(cat "$g43c_mt_state" 2>/dev/null)"
+fi
+
+# Group-scoped teardown: restore the REAL orchestrate-build-dispatch.sh and update-task-status.sh
+# so any group appended after this one is unaffected by this group's stub.
+cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 44: the needs_human bucket arm withholds the failed_tasks charge for exactly one cycle
+# while that same task's own aux_dispatch[] row is in flight (Case A), and charges exactly as
+# before when no remedy is in flight (Case B, the mutation guard pinning the unguarded path is
+# untouched). Neither case's candidate ever reaches the primary per-task dispatch-build loop (a
+# needs_human verdict `continue`s out of the bucketing loop before that point), so
+# orchestrate-build-dispatch.sh and update-task-status.sh are stubbed only for parity with Group
+# 42/43's convention, not because either candidate here actually calls them. The REAL
+# orchestrate-build-aux-dispatch.sh runs in this group (never stubbed), matching Group 10's own
+# precedent (it is safe to exercise for real: no memory/lit/command-route-agent.sh call). Both
+# cases need a REAL (non-dry-run) cycle: --dry-run never persists failed_tasks to the per-session
+# state file at all, so Case A's "absent from failed_tasks ON DISK" assertion would be vacuous
+# under --dry-run, and Case B needs the SAME real-cycle shape for a true apples-to-apples control.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 44: remedy-in-flight failed_tasks charge withhold (needs_human bucket arm)"
+
+cat > "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" <<EOF
+#!/usr/bin/env bash
+proj_num="\$1"; phase="\$2"; shift 2
+seq=""
+while [ "\$#" -gt 0 ]; do
+  case "\$1" in
+    --seq) seq="\$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+dispatch_dir="$WORKDIR/g44-fake-dispatch"
+mkdir -p "\$dispatch_dir"
+dispatch_file="\$dispatch_dir/\${proj_num}-\${phase}.md"
+{ echo "## Identity"; echo ""; echo "- dispatch_seq: \${seq}"; } > "\$dispatch_file"
+jq -n -c --arg f "\$dispatch_file" '{dispatch_file: \$f, model: ""}'
+EOF
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cat > "$WORKDIR/.claude/scripts/update-task-status.sh" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+# ── Case A (RED on today's code): a partial task with one handoff blocker, no continuation, and
+# a parseable .blocker-research.json carrier in its own task dir -- the carrier-present branch of
+# the aux decision block (orchestrate-cycle-plan.sh's per-task aux loop) emits a plan-revision aux
+# row for it this SAME cycle, so the remedy-in-flight withhold must keep it out of failed_tasks. ──
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4401, "project_name": "g44a_red", "task_type": "general", "status": "partial", "description": "Case A: partial+blockers with a confirmed blocker-research carrier this same cycle", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4401_g44a_red"
+mkdir -p "$WORKDIR/specs/4401_g44a_red/plans"
+cat > "$WORKDIR/specs/4401_g44a_red/plans/01_plan.md" <<'EOF'
+# Plan
+
+### Phase 1: One [NOT STARTED]
+EOF
+cat > "$WORKDIR/specs/4401_g44a_red/.orchestrator-handoff.json" <<'EOF'
+{"status": "partial", "dispatch_seq": 1, "phases_completed": 1, "phases_total": 2, "blockers": [{"target": "widget X", "verbatim_goal": "ship widget X", "why_it_failed": "upstream missing"}]}
+EOF
+cat > "$WORKDIR/specs/4401_g44a_red/.blocker-research.json" <<'EOF'
+{"summary": "root cause found", "blocker_desc": "widget X is missing", "root_cause": "typo in the asset name", "solution_path": "fix the typo"}
+EOF
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g44a.json"
+g44a_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g44a.json"
+
+run_sut --session g44a --no-plan-cache -- 4401
+
+if [ "$(jq -r '(.failed_tasks // []) | index(4401) != null' "$g44a_mt_state" 2>/dev/null)" = "false" ]; then
+  common_test_pass "Group 44 Case A: #4401 is NOT persisted to failed_tasks on disk (remedy in flight)"
+else
+  common_test_fail "Group 44 Case A: expected #4401 absent from failed_tasks in $g44a_mt_state, got: $(cat "$g44a_mt_state" 2>/dev/null)"
+fi
+if [ "$(jqf '.blocked | map(select(.task == 4401)) | length')" = "1" ]; then
+  common_test_pass "Group 44 Case A: exactly one blocked[] row names #4401"
+else
+  common_test_fail "Group 44 Case A: expected exactly one blocked[] row for #4401 (stdout: $LAST_STDOUT)"
+fi
+g44a_reason=$(jqf '.blocked | map(select(.task == 4401)) | .[0].reason // ""')
+if [[ "$g44a_reason" == *"aux_dispatch"* ]] && [[ "$g44a_reason" == *"plan-revision"* ]]; then
+  common_test_pass "Group 44 Case A: #4401's blocked[] reason names the in-flight aux_dispatch[] remedy (kind: plan-revision)"
+else
+  common_test_fail "Group 44 Case A: #4401's blocked[] reason does not name the in-flight remedy (got: '$g44a_reason')"
+fi
+if [ "$(jqf '.aux_dispatch | map(select(.task == 4401 and .kind == "plan-revision")) | length')" = "1" ]; then
+  common_test_pass "Group 44 Case A: an aux_dispatch[] row (kind: plan-revision) was emitted for #4401 this same cycle"
+else
+  common_test_fail "Group 44 Case A: expected one aux_dispatch[] row for #4401 kind=plan-revision (stdout: $LAST_STDOUT)"
+fi
+
+# ── Case B (mutation guard, must pass both before and after Phase 2's fix): the identical
+# partial+one-blocker shape, but with NO .blocker-research.json, NO .drift-inspection.json, and no
+# aux_pending entry -- no aux row is prepared this cycle, so the charge fires exactly as before. ──
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4402, "project_name": "g44b_control", "task_type": "general", "status": "partial", "description": "Case B: partial+blockers with NO aux remedy in flight -- the mutation guard", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4402_g44b_control"
+mkdir -p "$WORKDIR/specs/4402_g44b_control"
+cat > "$WORKDIR/specs/4402_g44b_control/.orchestrator-handoff.json" <<'EOF'
+{"status": "partial", "dispatch_seq": 1, "phases_completed": 1, "phases_total": 2, "blockers": [{"target": "widget Y", "verbatim_goal": "ship widget Y", "why_it_failed": "upstream missing"}]}
+EOF
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g44b.json"
+g44b_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g44b.json"
+
+run_sut --session g44b --no-plan-cache -- 4402
+
+if [ "$(jq -r '(.failed_tasks // []) | index(4402) != null' "$g44b_mt_state" 2>/dev/null)" = "true" ]; then
+  common_test_pass "Group 44 Case B: #4402 IS charged to failed_tasks on disk (no remedy in flight -- unchanged behavior)"
+else
+  common_test_fail "Group 44 Case B: expected #4402 charged to failed_tasks in $g44b_mt_state, got: $(cat "$g44b_mt_state" 2>/dev/null)"
+fi
+g44b_reason=$(jqf '.blocked | map(select(.task == 4402)) | .[0].reason // ""')
+if [[ "$g44b_reason" == *"1 unresolved blocker"* ]] && [[ "$g44b_reason" == *"needs human"* ]]; then
+  common_test_pass "Group 44 Case B: #4402's blocked[] row carries the unchanged needs_human reason text"
+else
+  common_test_fail "Group 44 Case B: #4402's blocked[] reason text changed unexpectedly (got: '$g44b_reason')"
+fi
+if [ "$(jqf '.aux_dispatch | map(select(.task == 4402)) | length')" = "0" ]; then
+  common_test_pass "Group 44 Case B: no aux_dispatch[] row was emitted for #4402 (control: no remedy in flight)"
+else
+  common_test_fail "Group 44 Case B: unexpectedly found an aux_dispatch[] row for #4402 (stdout: $LAST_STDOUT)"
 fi
 
 # Group-scoped teardown: restore the REAL orchestrate-build-dispatch.sh and update-task-status.sh

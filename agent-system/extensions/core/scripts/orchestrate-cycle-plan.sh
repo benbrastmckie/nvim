@@ -2238,6 +2238,23 @@ for t in "${eligible_tasks[@]}"; do
   g="${effective_group[$t]}"
   case "$g" in
     needs_human)
+      # Remedy-in-flight charge withhold: reuses the `ask_user` non-charge precedent
+      # (docs/architecture/orchestrate-state-machine.md's "What may be charged to failed_tasks,
+      # and by whom" section) rather than re-opening that section's deliberate
+      # four-permanent-causes/one-re-derived-cause split. `aux_emit_kind[$t]` is populated above
+      # (the aux decision block runs strictly before this bucketing loop), so when THIS cycle
+      # also prepared an aux_dispatch[] row for this same task, the charge is withheld for this
+      # cycle only -- the classification itself stays needs_human, and the task is simply left
+      # uncharged so a successful aux revision (consumed via .plan-revised.json's freshness, see
+      # orchestrate-triage-classify.sh) has a cycle in which to actually change next cycle's
+      # verdict before any dependent is written off. If the remedy never lands, the next cycle's
+      # ordinary classification charges it exactly as before -- this withhold is not a new
+      # permanent non-charge cause, only a one-cycle deferral of the existing one.
+      if [ -n "${aux_emit_kind[$t]:-}" ]; then
+        out_blocked_rows+=("$(jq -n -c --argjson t "$t" --arg k "${aux_emit_kind[$t]}" \
+          '{task:$t, reason:("task #" + ($t|tostring) + " is needs_human but an aux_dispatch[] row (kind: " + $k + ") was prepared for it this same cycle; the failed_tasks charge is withheld this cycle so the remedy has a chance to be consumed next cycle (see the needs_human charge-site exemption in docs/architecture/orchestrate-state-machine.md)")}')")
+        continue
+      fi
       mt_set --arg t "$t" '.failed_tasks = ((.failed_tasks + [($t|tonumber)]) | unique)'
       out_blocked_rows+=("$(jq -n -c --argjson t "$t" --arg r "${triage_reason[$t]:-handoff-triage needs_human}" '{task:$t, reason:$r}')")
       continue
