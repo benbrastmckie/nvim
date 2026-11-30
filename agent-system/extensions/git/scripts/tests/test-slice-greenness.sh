@@ -15,13 +15,26 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/../lib/common.sh"
+# Bootstrap note: this suite lives under a DIFFERENT extension (git) than the shared
+# lib/common.sh it needs (core). Post-deploy, every extension's scripts/tests/ and scripts/lib/
+# are flattened into one shared .claude/scripts/ tree; pre-deploy, in a source-store-only
+# checkout, it falls back to core's own copy directly.
+if [ -f "$SCRIPT_DIR/../lib/common.sh" ]; then
+  COMMON_SH="$SCRIPT_DIR/../lib/common.sh"
+elif [ -f "$SCRIPT_DIR/../../../core/scripts/lib/common.sh" ]; then
+  COMMON_SH="$SCRIPT_DIR/../../../core/scripts/lib/common.sh"
+else
+  echo "ERROR: test-slice-greenness.sh cannot locate lib/common.sh at any candidate path" >&2
+  exit 2
+fi
+# shellcheck source=/dev/null
+source "$COMMON_SH"
 
 REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
 EXT_ROOT="$(common_test_ext_root "$REPO_ROOT")" || EXT_ROOT="$REPO_ROOT/agent-system/extensions"
 SG="$(common_test_resolve_subject "slice-greenness.sh" "deploy-tree-first" \
   "$REPO_ROOT/.claude/scripts/slice-greenness.sh" \
-  "$EXT_ROOT/core/scripts/slice-greenness.sh")" || exit 2
+  "$EXT_ROOT/git/scripts/slice-greenness.sh")" || exit 2
 # GUARD and LIBDIR are deliberately derived as SIBLINGS of wherever SG itself resolved to,
 # rather than independently re-resolved via their own deploy-tree-first preference (the shape
 # test-slice-series.sh uses for an already-deployed subject). slice-greenness.sh is brand new

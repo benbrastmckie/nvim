@@ -15,13 +15,26 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/../lib/common.sh"
+# Bootstrap note: this suite lives under a DIFFERENT extension (git) than the shared
+# lib/common.sh it needs (core). Post-deploy, every extension's scripts/tests/ and scripts/lib/
+# are flattened into one shared .claude/scripts/ tree; pre-deploy, in a source-store-only
+# checkout, it falls back to core's own copy directly.
+if [ -f "$SCRIPT_DIR/../lib/common.sh" ]; then
+  COMMON_SH="$SCRIPT_DIR/../lib/common.sh"
+elif [ -f "$SCRIPT_DIR/../../../core/scripts/lib/common.sh" ]; then
+  COMMON_SH="$SCRIPT_DIR/../../../core/scripts/lib/common.sh"
+else
+  echo "ERROR: test-slice-series.sh cannot locate lib/common.sh at any candidate path" >&2
+  exit 2
+fi
+# shellcheck source=/dev/null
+source "$COMMON_SH"
 
 REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
 EXT_ROOT="$(common_test_ext_root "$REPO_ROOT")" || EXT_ROOT="$REPO_ROOT/agent-system/extensions"
 SS="$(common_test_resolve_subject "slice-series.sh" "deploy-tree-first" \
   "$REPO_ROOT/.claude/scripts/slice-series.sh" \
-  "$EXT_ROOT/core/scripts/slice-series.sh")" || exit 2
+  "$EXT_ROOT/git/scripts/slice-series.sh")" || exit 2
 GUARD="$(common_test_resolve_subject "deploy-root-guard.sh" "deploy-tree-first" \
   "$REPO_ROOT/.claude/scripts/deploy-root-guard.sh" \
   "$EXT_ROOT/core/scripts/deploy-root-guard.sh")" || exit 2
@@ -31,7 +44,7 @@ LIBDIR="$(dirname "$GUARD")/lib"
 # subcommand's own static re-assertion).
 CMD="$(common_test_resolve_subject "commands/slice.md" "deploy-tree-first" \
   "$REPO_ROOT/.claude/commands/slice.md" \
-  "$EXT_ROOT/core/commands/slice.md")" || exit 2
+  "$EXT_ROOT/git/commands/slice.md")" || exit 2
 common_test_declare_subject "$SS"
 common_test_declare_subject "$GUARD"
 common_test_declare_subject "$CMD"

@@ -374,34 +374,34 @@ suites, which is a full sweep in all but name.
 
 ---
 
-### Phase 2: Repair the Moved Suites' Bootstrap and Subject Resolution [NOT STARTED]
+### Phase 2: Repair the Moved Suites' Bootstrap and Subject Resolution [COMPLETED]
 
 **Goal**: Make the three moved test suites run correctly from a non-core extension's source-store
 tree, where neither `$SCRIPT_DIR/../lib/common.sh` nor an `$EXT_ROOT/core/...` fallback for a
 moved subject resolves any more.
 
 **Tasks**:
-- [ ] In each of the three moved suites, replace the bare `source "$SCRIPT_DIR/../lib/common.sh"`
+- [x] In each of the three moved suites, replace the bare `source "$SCRIPT_DIR/../lib/common.sh"`
       with the two-candidate bootstrap already documented and in use in
       `agent-system/extensions/sapience/scripts/tests/test-sapience-remember.sh`: prefer
       `$SCRIPT_DIR/../lib/common.sh` (the deployed, flattened tree), fall back to
       `$SCRIPT_DIR/../../../core/scripts/lib/common.sh` (the source-store-only checkout), and
       `exit 2` with a named error if neither resolves. Carry the same one-paragraph bootstrap note
       the sapience suite carries, explaining why a non-core extension needs it.
-- [ ] In `test-slice-series.sh`, re-point the source-store fallback candidate of each MOVED
+- [x] In `test-slice-series.sh`, re-point the source-store fallback candidate of each MOVED
       subject from `$EXT_ROOT/core/...` to `$EXT_ROOT/git/...`: `slice-series.sh` and
       `commands/slice.md`. Leave `deploy-root-guard.sh`'s `$EXT_ROOT/core/...` fallback untouched
       — that subject stays in core.
-- [ ] In `test-slice-greenness.sh`, re-point `slice-greenness.sh`'s source-store fallback to
+- [x] In `test-slice-greenness.sh`, re-point `slice-greenness.sh`'s source-store fallback to
       `$EXT_ROOT/git/...`. Leave the deliberate derive-GUARD-and-LIBDIR-as-siblings-of-the-resolved-subject
       logic intact, including its header comment explaining why it does not independently
       re-resolve them.
-- [ ] In `test-please-grant.sh`, re-point `PHOOK` to the moved hook and give `GHOOK`
+- [x] In `test-please-grant.sh`, re-point `PHOOK` to the moved hook and give `GHOOK`
       (`guard-git-push.sh`) and `LIB` (`scripts/lib/push-grant-lib.sh`) a deployed-path-first
       two-candidate resolution with an `$EXT_ROOT/core/...` fallback, so the suite reaches core's
       staying surfaces from its new home. Preserve the existing preflight existence loop over the
       three resolved paths.
-- [ ] Run each of the three suites from its new source-store home and confirm it passes.
+- [x] Run each of the three suites from its new source-store home and confirm it passes.
 
 **Timing**: 1 hour
 

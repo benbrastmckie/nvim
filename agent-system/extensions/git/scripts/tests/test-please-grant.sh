@@ -12,10 +12,35 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/../lib/common.sh"
-PHOOK="$SCRIPT_DIR/../../hooks/please-grant.sh"
-GHOOK="$SCRIPT_DIR/../../hooks/guard-git-push.sh"
-LIB="$SCRIPT_DIR/../../scripts/lib/push-grant-lib.sh"
+# Bootstrap note: this suite lives under a DIFFERENT extension (git) than the shared
+# lib/common.sh it needs (core). Post-deploy, every extension's scripts/tests/ and scripts/lib/
+# are flattened into one shared .claude/scripts/ tree; pre-deploy, in a source-store-only
+# checkout, it falls back to core's own copy directly.
+if [ -f "$SCRIPT_DIR/../lib/common.sh" ]; then
+  COMMON_SH="$SCRIPT_DIR/../lib/common.sh"
+elif [ -f "$SCRIPT_DIR/../../../core/scripts/lib/common.sh" ]; then
+  COMMON_SH="$SCRIPT_DIR/../../../core/scripts/lib/common.sh"
+else
+  echo "ERROR: test-please-grant.sh cannot locate lib/common.sh at any candidate path" >&2
+  exit 2
+fi
+# shellcheck source=/dev/null
+source "$COMMON_SH"
+
+REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
+EXT_ROOT="$(common_test_ext_root "$REPO_ROOT")" || EXT_ROOT="$REPO_ROOT/agent-system/extensions"
+# PHOOK is the moved subject (now owned by this same extension, git); GHOOK and LIB are the
+# core-staying enforcement surfaces this suite reaches from its new home via the same
+# deployed-path-first, $EXT_ROOT/core/... fallback shape.
+PHOOK="$(common_test_resolve_subject "hooks/please-grant.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/hooks/please-grant.sh" \
+  "$EXT_ROOT/git/hooks/please-grant.sh")" || exit 2
+GHOOK="$(common_test_resolve_subject "hooks/guard-git-push.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/hooks/guard-git-push.sh" \
+  "$EXT_ROOT/core/hooks/guard-git-push.sh")" || exit 2
+LIB="$(common_test_resolve_subject "scripts/lib/push-grant-lib.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/lib/push-grant-lib.sh" \
+  "$EXT_ROOT/core/scripts/lib/push-grant-lib.sh")" || exit 2
 
 PASSED=0
 FAILED=0
@@ -251,10 +276,10 @@ rm -rf "$repo"
 # =====================================================================
 repo="$(make_fixture)"
 mkdir -p "${repo}/.claude/scripts/lib"
-cp "$SCRIPT_DIR/../events-append.sh" "${repo}/.claude/scripts/events-append.sh"
+cp "$EXT_ROOT/core/scripts/events-append.sh" "${repo}/.claude/scripts/events-append.sh"
 cp "$LIB" "${repo}/.claude/scripts/lib/push-grant-lib.sh"
-cp "$SCRIPT_DIR/../lib/common.sh" "${repo}/.claude/scripts/lib/common.sh"
-cp "$SCRIPT_DIR/../deploy-root-guard.sh" "${repo}/.claude/scripts/deploy-root-guard.sh"
+cp "$EXT_ROOT/core/scripts/lib/common.sh" "${repo}/.claude/scripts/lib/common.sh"
+cp "$EXT_ROOT/core/scripts/deploy-root-guard.sh" "${repo}/.claude/scripts/deploy-root-guard.sh"
 chmod +x "${repo}/.claude/scripts/events-append.sh"
 # please-grant.sh resolves its own lib path relative to its OWN location (hooks/../scripts/lib),
 # so it still sources the real source-store lib, not the deployed copy above -- but
@@ -300,10 +325,10 @@ esac
 # =====================================================================
 repo="$(make_fixture)"
 mkdir -p "${repo}/.claude/scripts/lib" "${repo}/.claude/hooks" "${repo}/specs"
-cp "$SCRIPT_DIR/../events-append.sh" "${repo}/.claude/scripts/events-append.sh"
+cp "$EXT_ROOT/core/scripts/events-append.sh" "${repo}/.claude/scripts/events-append.sh"
 cp "$LIB" "${repo}/.claude/scripts/lib/push-grant-lib.sh"
-cp "$SCRIPT_DIR/../lib/common.sh" "${repo}/.claude/scripts/lib/common.sh"
-cp "$SCRIPT_DIR/../deploy-root-guard.sh" "${repo}/.claude/scripts/deploy-root-guard.sh"
+cp "$EXT_ROOT/core/scripts/lib/common.sh" "${repo}/.claude/scripts/lib/common.sh"
+cp "$EXT_ROOT/core/scripts/deploy-root-guard.sh" "${repo}/.claude/scripts/deploy-root-guard.sh"
 cp "$PHOOK" "${repo}/.claude/hooks/please-grant.sh"
 chmod +x "${repo}/.claude/scripts/events-append.sh" "${repo}/.claude/hooks/please-grant.sh"
 echo '{}' > "${repo}/specs/events.jsonl"
@@ -337,10 +362,10 @@ rm -rf "$repo"
 # =====================================================================
 repo="$(make_fixture)"
 mkdir -p "${repo}/.claude/scripts/lib" "${repo}/specs"
-cp "$SCRIPT_DIR/../events-append.sh" "${repo}/.claude/scripts/events-append.sh"
+cp "$EXT_ROOT/core/scripts/events-append.sh" "${repo}/.claude/scripts/events-append.sh"
 cp "$LIB" "${repo}/.claude/scripts/lib/push-grant-lib.sh"
-cp "$SCRIPT_DIR/../lib/common.sh" "${repo}/.claude/scripts/lib/common.sh"
-cp "$SCRIPT_DIR/../deploy-root-guard.sh" "${repo}/.claude/scripts/deploy-root-guard.sh"
+cp "$EXT_ROOT/core/scripts/lib/common.sh" "${repo}/.claude/scripts/lib/common.sh"
+cp "$EXT_ROOT/core/scripts/deploy-root-guard.sh" "${repo}/.claude/scripts/deploy-root-guard.sh"
 chmod +x "${repo}/.claude/scripts/events-append.sh"
 echo '{}' > "${repo}/specs/events.jsonl"
 (
