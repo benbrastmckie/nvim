@@ -291,6 +291,25 @@ if [[ "$status" == "partial" ]] || [[ "$status" == "blocked" ]]; then
     log_pass "Status is '$status' and continuation field is non-null (consistent)"
   else
     log_warn "Status is '$status' but continuation_path and continuation_context are both null or absent (inconsistent)"
+    # This WARN is load-bearing for a LATER, PERMANENT escalation: orchestrate-triage-classify.sh
+    # routes `partial + blockers, no continuation` to needs_human, which lands the task in
+    # failed_tasks for the rest of the invocation and cascade-blocks its dependents. Emitted as a
+    # bare WARN among many PASS lines, the cheap fix window (populating one field) is silently
+    # missed for cycle after cycle. It deliberately stays NON-FATAL -- rejecting the handoff would
+    # discard real work, and test-validate-handoff.sh's own tripwire asserts this accepts -- so
+    # instead name the recoverable candidate and the exact remedy. A candidate is only SUGGESTED,
+    # never auto-adopted: this script does not know which artifact belongs to this dispatch, and
+    # guessing wrong would misroute the task with stale context.
+    # This script runs under `set -euo pipefail`: an unmatched glob makes `ls` exit non-zero and,
+    # through the command substitution, would abort the whole validator -- turning an advisory
+    # WARN into a spurious REJECT that discards the dispatch. Hence the explicit `|| true`.
+    _handoff_dir=$(dirname "$HANDOFF_FILE")
+    _cont_candidate=$(ls -1t "${_handoff_dir}/handoffs/"*.md 2>/dev/null | head -1 || true)
+    if [[ -n "$_cont_candidate" ]]; then
+      log_warn "  -> RECOVERABLE: newest continuation artifact on disk is '${_cont_candidate}'. If that is this dispatch's own handoff, set \"continuation_path\" to it. Left unset, orchestrate-triage-classify.sh will route this task to needs_human (PERMANENT failed_tasks for the invocation, cascade-blocking its dependents)."
+    else
+      log_warn "  -> No handoffs/*.md artifact found to recover from either. Left unset, orchestrate-triage-classify.sh will route this task to needs_human (PERMANENT failed_tasks for the invocation, cascade-blocking its dependents)."
+    fi
   fi
 fi
 
@@ -330,7 +349,7 @@ if [[ "$blockers_count" -gt 0 ]]; then
     fi
   done
   if [[ "$invalid_blockers" -eq 0 ]]; then
-    log_pass "All blockers have required fields (phase, target)"
+    log_pass "All blockers well-formed ($blockers_count entry(s); object form checked for phase+target, string shorthand accepted as-is)"
   else
     log_warn "$invalid_blockers blocker(s) missing required fields (phase and/or target)"
   fi

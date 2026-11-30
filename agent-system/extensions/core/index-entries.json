@@ -351,7 +351,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Metadata file schema for subagent returns",
-      "line_count": 1090,
+      "line_count": 1109,
       "keywords": [
         "format",
         "metadata",
@@ -1920,7 +1920,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Tool restrictions in postflight phase",
-      "line_count": 334,
+      "line_count": 352,
       "keywords": [
         "standards",
         "postflight",
@@ -3279,7 +3279,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Path-scoped git commit staging contract for research/plan/implement operations",
-      "line_count": 1259,
+      "line_count": 1320,
       "keywords": [
         "git-staging",
         "commit-scope",
