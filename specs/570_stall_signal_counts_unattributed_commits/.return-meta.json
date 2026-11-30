@@ -1,10 +1,99 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 11,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/570_stall_signal_counts_unattributed_commits/summaries/01_stall-commit-attribution-summary.md",
+      "summary": "All 5 plan phases completed: new message-keyed commit-attribution library, record-time probe rewired, canonical stall_suspected EARLY-captured before postflight's own commit, gitignored-specs blind-spot fixture plus documentation, redeployed clean (42/42)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Closed both measured provenances of stall_suspected's unattributed-commit leak by adding a message-keyed attribution library (scripts/lib/commit-attribution-lib.sh) and an EARLY-capture ordering device in orchestrate-cycle-postflight.sh, with regression fixtures for both leaks plus the gitignored-specs blind spot; redeployed clean."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/git-staging-scope.md",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/lib/commit-attribution-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
+    "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
+    "agent-system/extensions/core/scripts/tests/test-commit-attribution-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A new scripts/lib/*.sh + scripts/tests/test-*.sh pair created via the Write tool in agent-system/extensions/<ext> is NOT executable by default. run-all.sh --only SILENTLY SKIPs a non-executable suite ('not executable (exec-bit regression?)') rather than failing loudly, and a direct `bash suite.sh` invocation masks the problem entirely (it runs fine via the shebang). Always verify a new suite through run-all.sh --only <basename> (not a direct bash invocation) before trusting it actually participates in the real gate, and chmod +x both new files before the final deploy.",
+      "category": "PATTERN",
+      "source_artifact": "specs/570_stall_signal_counts_unattributed_commits/summaries/01_stall-commit-attribution-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["exec-bit", "run-all.sh", "new-suite", "deploy-headless", "source-store", "core-extension"]
+    },
+    {
+      "content": "When closing an unattributed-commit or unattributed-event leak by narrowing an existing gated conjunction, a message-keyed deny-list over a broad positive key (never an allow-list) both closes the leak AND closes an independent path-scoping blind spot (e.g. a gitignored specs/ tree) as a side effect, since dropping the path scope entirely is what the message key enables. Keep the failure direction fail-open toward counting (an unrecognized subject counts) when the hard constraint is 'must never under-count a genuine case' -- over-counting an unrecognized subject is the tolerated direction, not under-counting.",
+      "category": "PATTERN",
+      "source_artifact": "specs/570_stall_signal_counts_unattributed_commits/summaries/01_stall-commit-attribution-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["commit-attribution", "deny-list", "fail-open", "gitignored-specs", "message-keyed-probe"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-orchestrate-cycle-postflight.sh setup_sandbox()",
+      "value": "setup_sandbox() copies an explicit enumerated allowlist of scripts/lib/*.sh files into its scratch test sandbox. A new library sourced by orchestrate-cycle-postflight.sh must be added to that allowlist too, or every live-mode fixture that reaches the sourced script fails with 'No such file or directory' inside the sandbox -- a test-harness gap, not a source-store or deploy problem.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh setup_sandbox()"
+    },
+    {
+      "subject": "run-all.sh suite discovery and the executable bit",
+      "value": "A new scripts/lib/*.sh / scripts/tests/test-*.sh pair created via a file-write tool is not executable by default. run-all.sh --only silently SKIPs a non-executable suite ('not executable (exec-bit regression?)') instead of failing loudly; a direct bash invocation of the suite masks this entirely since the shebang still runs it. Verify a new suite through run-all.sh --only <basename>, not a direct invocation, before trusting it participates in the real gate.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/run-all.sh"
+    },
+    {
+      "subject": "git log --grep subject anchoring",
+      "value": "git log --grep with --extended-regexp matches against the full commit message object, not only the --format='%s' subject line. A '^'-anchored pattern still correctly matches only the subject for an ordinary single-line commit message, since the subject is the first line of the message -- confirmed empirically against a real scratch repository, not assumed from documentation.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/commit-attribution-lib.sh"
+    },
+    {
+      "subject": "orchestrate-cycle-postflight.sh WORK (i) bookkeeping commit subjects",
+      "value": "WORK (i)'s per-task commit uses the literal subject 'task {N}: orchestration dispatch {dispatch_status}' for a failed/blocked outcome and 'task {N}: orchestration paused (cycle {N})' for a partial outcome. These are the exact bookkeeping subjects (with wildcard suffix) a commit-attribution deny-list must name to close the postflight-own-commit self-corroboration leak.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "lint-unit-integration-boundary.sh baseline drift under multi-task batches",
+      "value": "lint-unit-integration-boundary.sh's violation count is a live, drifting baseline under multi-task batch orchestration on a shared working tree: a sibling task's already-landed, unrelated work can add a new violation between a plan's authoring-time measurement and an implementer's phase-1 measurement. Attribute a new violation to its actual committing task via git log before treating it as the current phase's own regression.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-unit-integration-boundary.sh"
+    },
+    {
+      "subject": "deploy-headless.sh RESULT transience on a shared, concurrently-edited tree",
+      "value": "deploy-headless.sh's RESULT can flip between landed_verify_clean and landed_verify_red across two immediately consecutive runs with no source-store edit in between, when the working tree is shared with multiple concurrently-dispatched sibling tasks. A single transient red result is worth re-checking with an immediate re-run before escalating as a real defect.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.7,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
     "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "dispatch_seq": 11
+    "phases_completed": 5,
+    "phases_total": 5
   }
 }

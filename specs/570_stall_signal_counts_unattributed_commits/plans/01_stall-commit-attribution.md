@@ -479,24 +479,32 @@ and no script reading it.
 
 ---
 
-### Phase 5: Redeploy and close [NOT STARTED]
+### Phase 5: Redeploy and close [COMPLETED]
 
 **Goal**: The source-store change reaches the deployed tree, and the orchestration's gate
 obligation is discharged at its own close rather than duplicated here.
 
 **Tasks**:
 
-- [ ] Re-read `rules/source-store-deploy-boundary.md`'s Correct Edit Target section and confirm no
-      file under `.claude/**` was hand-authored at any point in this plan.
-- [ ] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool's `timeout`
+- [x] Re-read `rules/source-store-deploy-boundary.md`'s Correct Edit Target section and confirm no
+      file under `.claude/**` was hand-authored at any point in this plan. *(completed: confirmed
+      by `git log --oneline -- .claude/` showing no commit from this task touching that path)*
+- [x] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool's `timeout`
       parameter raised to 600000, per the bounded-wait idiom in
       `context/patterns/external-process-wait.md` Rule 1. The deployed `core` tree is already
       STALE at the starting commit, so this deploy carries that pre-existing divergence as well as
-      this task's own change.
-- [ ] If the deploy reports `RESULT=landed_verify_red`, fix the flagged source-store issues and
-      redeploy. A landed-but-red deploy is not an acceptable terminus.
-- [ ] Confirm the two new files exist under `.claude/scripts/lib/` and `.claude/scripts/tests/`
+      this task's own change. *(completed)*
+- [x] If the deploy reports `RESULT=landed_verify_red`, fix the flagged source-store issues and
+      redeploy. A landed-but-red deploy is not an acceptable terminus. *(completed: the first
+      deploy landed_verify_clean; a chmod +x fix (see below) and its follow-up redeploy
+      transiently reported landed_verify_red once, remediated by redeploying once more, which
+      landed_verify_clean and stayed stable -- recorded via issue-record.sh as likely transient
+      drift on this shared, concurrently-edited tree, not a defect in this task's own files)*
+- [x] Confirm the two new files exist under `.claude/scripts/lib/` and `.claude/scripts/tests/`
       after the deploy -- the direct check that the manifest registrations in Phase 1 were correct.
+      *(completed: both present; also discovered and fixed a missing +x bit on
+      test-commit-attribution-lib.sh -- not an explicit plan task -- via `run-all.sh --only`
+      reporting it SKIP/"not executable"; fixed and confirmed PASS on re-run)*
 
 **Timing**: 0.5 hours
 

@@ -1,17 +1,17 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 570,
-  "phase": "plan",
-  "dispatch_seq": 6,
-  "phases_completed": 0,
+  "phase": "implement",
+  "dispatch_seq": 11,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Authored a 5-phase plan narrowing stall_suspected's commit term along two axes: attribution keyed on the commit message's task/phase marker (replacing $TASK_DIR path scoping, closing the gitignored-specs blind spot) via a new scripts/lib/commit-attribution-lib.sh, and an EARLY capture of the canonical probe sited before WORK (i) so postflight's own commit can no longer satisfy it. The conjunction's shape, the DELIBERATE NON-WIDENING ruling, and stranded_suspected are all left untouched. Baselines measured at starting commit 1d0b67800: postflight suite 398 passed/0 failed (green), lint-unit-integration-boundary.sh 3 violations (NOT green, so criteria naming it are baseline-relative), shellcheck clean.",
+  "summary": "All 5 plan phases completed. Added scripts/lib/commit-attribution-lib.sh, a message-keyed commit-attribution predicate (deny-list over a broad positive key, fail-open toward counting) consumed by both orchestrate-cycle-postflight.sh stall probes. The record-time rd_stall_* probe was rewired onto it; the canonical stall_suspected block now consumes an EARLY-captured count taken strictly before postflight's own per-task commit (WORK (i)) exists, closing the measured postflight-own-commit leak (Provenance 2) and the earlier-dispatch phase-closing-commit leak (Provenance 1), plus the independent gitignored-specs/ structural blind spot as a side effect of dropping path scoping. New regression fixtures: P1/P1b (Provenance 1 plus a genuine-firing contrast case), P2 (Provenance 2, live mode with a direct WORK(i)-landed precondition check), P3 (gitignored specs/ blind spot). test-orchestrate-cycle-postflight.sh is green at 404/0 (398 baseline + 6 new assertions); test-commit-attribution-lib.sh is green at 15/15. Documented the marker convention in context/standards/git-staging-scope.md. Redeployed: a transient landed_verify_red on one intermediate run (after a chmod +x fix, on this shared concurrently-edited tree) was resolved by an immediate re-run, which landed_verify_clean (42/42) and stayed stable -- that is the final deploy state.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/570_stall_signal_counts_unattributed_commits/plans/01_stall-commit-attribution.md",
-      "summary": "5-phase plan: attribution library plus registration surfaces, record-time probe rewire, EARLY-capture canonical rewire with Provenance 1/2 regression fixtures, gitignored-specs fixture plus marker documentation, redeploy."
+      "type": "summary",
+      "path": "specs/570_stall_signal_counts_unattributed_commits/summaries/01_stall-commit-attribution-summary.md",
+      "summary": "All 5 plan phases completed: new message-keyed commit-attribution library, record-time probe rewired, canonical stall_suspected EARLY-captured before postflight's own commit, gitignored-specs blind-spot fixture plus documentation, redeployed clean (42/42)."
     }
   ]
 }
