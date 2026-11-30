@@ -163,6 +163,14 @@ else
   common_test_fail "state-machine doc: dispatch-strand-probe.sh is not named in orchestrate-state-machine.md"
 fi
 
+# ── Assertion 5b: the two new signals (idle_notice_observed, outer_bound_reached) are both
+# documented -- the same dead-documentation guard the field assertions above provide.
+if grep -q "idle_notice_observed" "$STATE_MACHINE_DOC_PATH" && grep -q "outer_bound_reached" "$STATE_MACHINE_DOC_PATH"; then
+  common_test_pass "state-machine doc: idle_notice_observed and outer_bound_reached are both documented in orchestrate-state-machine.md"
+else
+  common_test_fail "state-machine doc: idle_notice_observed and/or outer_bound_reached is MISSING from orchestrate-state-machine.md"
+fi
+
 # ── Assertion 6: end-to-end routing proof -- the lead's OWN jq program, re-extracted from
 # SKILL.md at run time (never hand-transcribed, so this suite cannot drift from the real
 # predicate), evaluated directly against a fixture mt_state_file. Proves the no-failure-charge

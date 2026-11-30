@@ -1363,10 +1363,11 @@ own predicate (`$susp or $strand`), never by merging the two fields into one.
 predicate feeding `pending_stall_reprompt[]`/`stall_ledger[]`, keeping the existing
 `stall_reprompted[]` `{task, dispatch_seq}` idempotency key completely unchanged — exactly one
 re-prompt per dispatch regardless of which signal (or both) fired. What changes is that each
-queued entry now carries a `signal` field (`"stall"`, `"strand"`, or `"stall+strand"` when both
-fired on the same dispatch) so an operator reading the ledger, or a future reader of
-`pending_stall_reprompt[]`, can always tell which detector triggered a given entry — the two
-signals are never collapsed into one undifferentiated label.
+queued entry now carries a `signal` field (`"stall"`, `"strand"`, `"outer_bound"`, or
+`"idle_notice"`, `"+"`-joined when several fire on the same dispatch, e.g. `"stall+strand"` or
+`"strand+idle_notice"`) so an operator reading the ledger, or a future reader of
+`pending_stall_reprompt[]`, can always tell which detector(s) triggered a given entry — no
+signal is ever collapsed into another's undifferentiated label.
 
 **No new recovery path.** The relay Move 4 drains for a `stranded_suspected` entry is the
 IDENTICAL batched relay already described above for `stall_suspected`: one fresh `Agent` call per
@@ -1374,6 +1375,57 @@ queued entry, same `subagent_type`, same `dispatch_seq`, followed by a re-run of
 is deliberate, not an oversight — a message to an already-stranded agent is not a remedy at all
 (messages drain at the receiver's next tool round, and a stranded agent takes none), so the only
 sanctioned recovery for either signal is stop-postflight-fresh-dispatch, never a message relay.
+
+**The watchdog's own `outer_bound_reached` verdict, documented alongside this same narrative.**
+`orchestrate-dispatch-watchdog.sh` (launched beside Move 2, never awaited; polls
+`dispatch-strand-probe.sh` per task on its own clock) writes this verdict for every task still
+UNRESOLVED when its `--outer-bound` wall-clock elapses, rather than exiting clean and silent as
+it once did (the defect this mechanism closes: the longest stall of a batch previously had no
+detector running at all once the bound was reached). It means something narrower than
+`stranded`: `stranded` is an OBSERVED verdict (the probe's own measured conjunction fired for
+that task); `outer_bound_reached` means only that the watchdog STOPPED WATCHING with the
+dispatch still open — weaker evidence, which is exactly why it contributes its own
+`outer_bound` signal label (see "Routing is identical, labeling is not" above) rather than
+setting `stranded_suspected` itself.
+
+### Idle-Notice Variant
+
+A third input feeds the same Abandoned-Wrap-Up relay, mechanically distinct from both
+`stall_suspected` and `stranded_suspected`: an unbidden harness idle notification for a
+dispatched agent, arriving while that task's `.orchestrator-handoff.json` still carries a
+`dispatch_seq` other than the one minted for the live dispatch, or none at all.
+
+**The three-term trigger** (a conjunction, never a bare stale seq alone —
+`handoff-schema.md`'s `dispatch_seq` section already rules that a stale seq is used for
+rejection/recovery attribution only, never as a re-prompt trigger by itself):
+1. An idle notification arrives for a dispatched agent.
+2. That task's handoff `dispatch_seq` is stale (does not match the seq minted for this
+   dispatch) or absent.
+3. `dispatch-strand-probe.sh` confirms the dispatch non-live for that task.
+
+**The confirmation step is the probe, never a literal child-process check.** "Confirm no child
+process of the run is live" resolves to `dispatch-strand-probe.sh`'s own measured conjunction
+(stale heartbeat AND artifact quiescence AND commit quiescence) — a descendant walk cannot
+attribute processes to one dispatch (the recorded holder pid is commonly a shared ancestor), and
+`ps | grep`/`pgrep -f` are forbidden outright by `bounded-build-waiter.md` Rule 2. This is the
+SAME probe `stranded_suspected` above already uses, applied at a different call site.
+
+**Recorded, not acted on in place.** Move 2 forbids interleaving an Agent call with dispatch and
+the Postflight Boundary forbids one in Move 3, so the lead never messages the idle agent and
+never awaits a further notice. It instead writes the observation to `mt_state_file`'s
+`idle_notice_observed` map (`{task_num: dispatch_seq}`, the same null-safe `jq ... > tmp && mv`
+shape the file already uses elsewhere) and proceeds to Move 3 for that task — the SAME Move
+3/Move 4 machinery already described above does the actual work, once that task's own dispatch
+eventually reaches Move 3's per-task loop.
+
+**Exactly one re-prompt is owed, through the unchanged relay.** Move 3 reads
+`idle_notice_observed[$t]` for the row it is currently processing and, on a match against that
+row's own `dispatch_seq_for_row`, appends `idle_notice` to `extra_signals` — routed into the
+identical `pending_stall_reprompt[]`/`stall_ledger[]` relay `stall_suspected` and
+`stranded_suspected` already share, keyed on the SAME unchanged `stall_reprompted[]` `{task,
+dispatch_seq}` idempotency key. No existing field's trigger expression is widened by this:
+`extra_signals` is an additive OR term in the relay predicate, never folded into
+`stall_suspected` or `stranded_suspected` themselves.
 
 ---
 
@@ -1567,23 +1619,32 @@ Two more fields back the **forward-progress invariant** (full contract in `conte
 `forward_progress_violated: false` — initialized false, computed and written once at the batch-postflight move from `dispatch_start_ts`; never read by any loop condition. `idle_overlap_ledger: []` — an append-only observation log of every admitted verdict a cycle carries with a non-empty `idle_overlap_advisory`, entries shaped `{"task": <int>, "colliding_task_number": <int>, "colliding_task_status": <string>, "overlapping_path": <string>, "cycle": <int>}`; follows `defer_ledger`'s exact MUST NOT — never read by any eligibility/admission decision, and never merged into `defer_ledger` since the candidates it names were admitted, not deferred.
 
 Three fields back the **stall re-prompt relay** (see "Abandoned Wrap-Up" above for the full
-mechanism, including its "The Strand Variant: `stranded_suspected`" subsection): entries in
-`pending_stall_reprompt[]` and `stall_ledger[]` can now originate from EITHER `stall_suspected`
-OR `stranded_suspected` — Move 3's own `$susp or $strand` predicate, unchanged idempotency key.
-`pending_stall_reprompt: []` — written by Move 3 on a first-occurrence `stall_suspected` and/or
-`stranded_suspected`, entries shaped `{"task": <int>, "dispatch_seq": <int>, "phase": <string>,
-"agent": <string>, "cycle": <int>, "signal": <string>}` (`agent` is the `subagent_type` the
-original dispatch used, so Move 4's relay can re-dispatch to the same one; `signal` is
-`"stall"`, `"strand"`, or `"stall+strand"` when both fired on the same dispatch, so a reader can
-always tell which detector(s) triggered this entry); read and drained by Move 4's batched relay.
-`stall_reprompted: []` — written by Move 4 once its relay call and follow-up postflight have run
-for an entry, shaped `{"task": <int>, "dispatch_seq": <int>}`; read by Move 3's suppression guard
-to bound the obligation to exactly one re-prompt per `dispatch_seq`, regardless of which signal
-(or both) fired. `stall_ledger: []` — an append-only observation log of every `stall_suspected`
-and/or `stranded_suspected` occurrence, entries shaped `{"task": <int>, "dispatch_seq": <int>,
-"phase": <string>, "cycle": <int>, "signal": <string>}`, following `defer_ledger`'s
-exact MUST NOT: never read by any eligibility, admission, all-terminal, circuit breaker, or
-convergence check, and never merged into `defer_ledger` or `idle_overlap_ledger`.
+mechanism, including its "The Strand Variant: `stranded_suspected`" and "Idle-Notice Variant"
+subsections): entries in `pending_stall_reprompt[]` and `stall_ledger[]` can now originate from
+`stall_suspected`, `stranded_suspected`, a watchdog `outer_bound_reached` alert row, and/or an
+idle-notice observation — Move 3's own `$susp or $strand or ($extra_signals != "")` predicate,
+unchanged idempotency key. `pending_stall_reprompt: []` — written by Move 3 on a
+first-occurrence of any of the four, entries shaped `{"task": <int>, "dispatch_seq": <int>,
+"phase": <string>, "agent": <string>, "cycle": <int>, "signal": <string>}` (`agent` is the
+`subagent_type` the original dispatch used, so Move 4's relay can re-dispatch to the same one;
+`signal` is `"stall"`, `"strand"`, `"outer_bound"`, or `"idle_notice"`, `"+"`-joined when several
+fire on the same dispatch, so a reader can always tell which detector(s) triggered this entry);
+read and drained by Move 4's batched relay. `stall_reprompted: []` — written by Move 4 once its
+relay call and follow-up postflight have run for an entry, shaped `{"task": <int>,
+"dispatch_seq": <int>}`; read by Move 3's suppression guard to bound the obligation to exactly
+one re-prompt per `dispatch_seq`, regardless of which signal(s) fired. `stall_ledger: []` — an
+append-only observation log of every occurrence of any of the four, entries shaped `{"task":
+<int>, "dispatch_seq": <int>, "phase": <string>, "cycle": <int>, "signal": <string>}`, following
+`defer_ledger`'s exact MUST NOT: never read by any eligibility, admission, all-terminal, circuit
+breaker, or convergence check, and never merged into `defer_ledger` or `idle_overlap_ledger`.
+
+`idle_notice_observed: {}` — map task_num (string) -> the `dispatch_seq` an idle notice was
+observed against for that task, written by the Idle-Notice Variant rule at the end of Move 2
+(null-safe `jq ... > tmp && mv`, never an Agent call) and read by Move 3's per-task loop to
+decide whether to append `idle_notice` to that row's `extra_signals`. Distinct from the three
+relay fields above — the sentence introducing them names exactly three on purpose, and this
+field is not a fourth member of that count; it is the observation log the idle-notice rule
+itself owns, upstream of the relay those three fields back.
 
 **Not to be conflated with IDENTICAL DISPATCH HALT**: `orchestrate-cycle-plan.sh`'s
 `identical_dispatch_streak`/`identical_dispatch_halted` mechanism is a near-synonymous but

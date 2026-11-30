@@ -369,39 +369,39 @@ criteria, not only the two suites it edits.
 
 ---
 
-### Phase 3: Document the idle-notice variant and the outer-bound verdict [NOT STARTED]
+### Phase 3: Document the idle-notice variant and the outer-bound verdict [COMPLETED]
 
 **Goal**: `orchestrate-state-machine.md` states the idle-notice rule in full as a third input to
 the Abandoned-Wrap-Up relay and documents the new verdict and runtime-state field;
 `handoff-schema.md` records that the conjunction does not override its stale-seq ruling.
 
 **Tasks**:
-- [ ] Re-read both docs immediately before editing (siblings 570 and 577 both declare
-      `orchestrate-state-machine.md`; 577 also declares `handoff-schema.md`).
-- [ ] Add a subsection to `docs/architecture/orchestrate-state-machine.md`, sibling to
+- [x] Re-read both docs immediately before editing (siblings 570 and 577 both declare
+      `orchestrate-state-machine.md`; 577 also declares `handoff-schema.md`). *(completed)*
+- [x] Add a subsection to `docs/architecture/orchestrate-state-machine.md`, sibling to
       `### The Strand Variant: stranded_suspected`, stating: the three-term trigger; that
       `dispatch-strand-probe.sh` is the confirmation step and a literal child-process check is
       the forbidden shape it replaces; that the observation is recorded and Move 3/Move 4 do the
       work (no Agent call at observation time); that exactly one re-prompt is owed, through the
       unchanged `stall_reprompted[]` `{task, dispatch_seq}` key; and the explicit non-widening
-      statement (no existing field's trigger expression is touched).
-- [ ] In the same doc, document the watchdog's `outer_bound_reached` verdict beside the existing
+      statement (no existing field's trigger expression is touched). *(completed)*
+- [x] In the same doc, document the watchdog's `outer_bound_reached` verdict beside the existing
       watchdog narrative: what it means, how it differs from `stranded`, and that it contributes
-      the `outer_bound` signal label rather than setting `stranded_suspected`.
-- [ ] In the same doc's "Loop-Owned Runtime State" field list: extend the `signal` enum
+      the `outer_bound` signal label rather than setting `stranded_suspected`. *(completed)*
+- [x] In the same doc's "Loop-Owned Runtime State" field list: extend the `signal` enum
       description (now `stall`, `strand`, `outer_bound`, `idle_notice`, `+`-joined when several
       fire) in BOTH places it is described, and add `idle_notice_observed: {}` (map task_num ->
       the `dispatch_seq` an idle notice was observed against) as its OWN sentence. Do not fold it
       into the existing "Three fields back the stall re-prompt relay" sentence -- that count
-      refers to the three relay fields and stays accurate.
-- [ ] Add one paragraph to `docs/architecture/handoff-schema.md`'s `dispatch_seq` section
+      refers to the three relay fields and stays accurate. *(completed)*
+- [x] Add one paragraph to `docs/architecture/handoff-schema.md`'s `dispatch_seq` section
       recording that the idle-notice rule reads a stale/absent seq as one term of a conjunction
       whose trigger is the probe, so the section's "never as the trigger for a re-prompt" ruling
-      stands unchanged. Cross-reference the new state-machine subsection by name.
-- [ ] Add one assertion to `scripts/tests/test-stall-reprompt-wiring.sh` (its Assertion 4/5
+      stands unchanged. Cross-reference the new state-machine subsection by name. *(completed)*
+- [x] Add one assertion to `scripts/tests/test-stall-reprompt-wiring.sh` (its Assertion 4/5
       family) that `idle_notice_observed` and `outer_bound_reached` are both documented in
       `orchestrate-state-machine.md` -- the same dead-documentation guard the existing field
-      assertions provide.
+      assertions provide. *(completed: suite now 24 cases, up from 23)*
 
 **Timing**: 1 hour
 
@@ -442,6 +442,22 @@ test-routing-resolution.sh, and test-session-runtime-files.sh, plus the two repo
   files).
 - `grep -c 'Idle-Notice' agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md`
   is non-zero and SKILL.md's Move 2 pointer names the same heading text verbatim.
+- **Verification note (substituted narrowing tool)**: `verify-deploy.sh --only-gate 8
+  --gate8-touched` over this phase's three touched paths hit its own internal full-sweep-sentinel
+  fallback (`handoff-schema.md` has no `suite-selection-map.data` entry) and reported FAIL under
+  heavy concurrent-sibling load ([CONTENTION] load avg 4.82-9.03) with no per-suite detail
+  surfaced by the wrapper. Substituted `bash .claude/scripts/verify-touched.sh --task-dir
+  "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound" --session "sess_1796045385_4bb99d"
+  --dispatch-seq 14 <the three touched paths>` -- the newer, more-precise OWED-NOT-PAID narrowing
+  tool this dispatch's own Batch Gate Deferral guidance names for exactly this case -- which ran
+  the identical 7-suite SELECT set this phase's own Tier Justification names (test-handoff-reader-parity.sh,
+  test-lint-postflight-boundary.sh, test-orchestrate-build-dispatch.sh,
+  test-resume-scan-nonconformance.sh, test-routing-resolution.sh, test-session-runtime-files.sh,
+  test-stall-reprompt-wiring.sh) PLUS the `handoff-schema.md` OWED fallback's 101-suite
+  `--cost-class free` set: 108 total, 0 failed, 0 NEW. `test-gate-cache-equivalence.sh` is
+  independently confirmed in `known-failures.txt` as a load-sensitive, previously-documented
+  flaky suite, consistent with the gate8 fallback hitting contention rather than a regression
+  from this phase's edits. Recorded via `issue-record.sh`.
 - The covering set named in this phase's Tier Justification runs green via the sanctioned
   narrowing entry point -- `bash .claude/scripts/verify-deploy.sh --only-gate gate8
   --gate8-touched

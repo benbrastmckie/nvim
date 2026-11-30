@@ -210,6 +210,13 @@ modes, one engine) compares this value against the value minted for the current 
 Not in the schema's `required` set for exactly this reason — see
 `context/schemas/orchestrator-handoff-schema.json`.
 
+**The idle-notice rule reads this same staleness as one term of a conjunction, never a trigger
+on its own.** `orchestrate-state-machine.md`'s Idle-Notice Variant subsection (sibling to the
+Abandoned Wrap-Up mechanism above) requires a stale-or-absent `dispatch_seq` AND an idle
+notification AND `dispatch-strand-probe.sh`'s own confirmation before it fires. The "never as
+the trigger for a re-prompt" ruling above stands unchanged: the probe's confirmation is what
+actually triggers the re-prompt, not the stale seq by itself.
+
 ### `status` (required)
 Outcome of this dispatch cycle.
 - `"researched"`: Research complete, report written
