@@ -696,27 +696,27 @@ in Phase 8.
 
 ---
 
-### Phase 8: Redeploy and verify [IN PROGRESS]
+### Phase 8: Redeploy and verify [COMPLETED]
 
 **Goal**: The source-store changes reach the deployed tree, the derived surfaces reconcile, and the
 whole set is verified.
 
 **Tasks**:
-- [ ] Re-read the working tree state and confirm every prior phase's files are committed before
+- [x] Re-read the working tree state and confirm every prior phase's files are committed before
       deploying — a deploy regenerates the whole tree and must not race an uncommitted edit.
-- [ ] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh` to regenerate the deployed
+- [x] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh` to regenerate the deployed
       `.claude/**` tree from the source store. This also auto-repairs `index-entries.json`'s
       `line_count` entries, discharging the coupled-surface reconciliation declared in Phases 5 and
       7.
-- [ ] Commit any `index-entries.json` change the deploy produced, scoped to that file alone.
-- [ ] Regenerate the roadmap from live state — `bash .claude/scripts/roadmap-integration.sh
+- [x] Commit any `index-entries.json` change the deploy produced, scoped to that file alone.
+- [x] Regenerate the roadmap from live state — `bash .claude/scripts/roadmap-integration.sh
       --regenerate` — and read the result top-down to confirm the operative property the measured
       fourth cause was about: the **first** `/orchestrate` line a reader meets is runnable, and the
       dispatch-order section precedes every per-milestone block.
-- [ ] Re-probe the suggester end to end against live state and confirm the recommendation now
+- [x] Re-probe the suggester end to end against live state and confirm the recommendation now
       reaches the band or states why it could not.
-- [ ] Record the issue-log entries this dispatch accrued, and attest explicitly in the summary if
-      nothing arose.
+- [x] Record the issue-log entries this dispatch accrued, and attest explicitly in the summary if
+      nothing arose. *(completed: several issue/win entries recorded across phases 1-8; see summary)*
 
 **Timing**: 1 hour
 
@@ -752,25 +752,36 @@ whole set is verified.
 
 ## Testing & Validation
 
-- [ ] Every new and amended suite passes: `test-task-readiness-lib.sh`,
+- [x] Every new and amended suite passes: `test-task-readiness-lib.sh`,
       `test-orchestrate-suggest-next-batch.sh`, `test-orchestrate-batch-admit.sh`,
       `test-generate-task-order.sh`, `test-roadmap-generation.sh`,
-      `test-lint-roadmap-batch-proposals.sh`.
-- [ ] The suggester's live `--next-batch` output on this repository's own state no longer
+      `test-lint-roadmap-batch-proposals.sh`. *(completed: all six green, plus
+      test-orchestrate-conclusion-roadmap.sh after its own sibling-regression fix)*
+- [x] The suggester's live `--next-batch` output on this repository's own state no longer
       terminates on a below-floor authored batch, and every rendered batch header carries either a
-      command or a reason.
-- [ ] A batch carrying authored `flags` is recommended **with** those flags by the conclusion stage.
-- [ ] The generated roadmap's first `/orchestrate` line is runnable, and a non-dispatchable batch
-      renders no command plus its blocking out-of-batch predecessor.
-- [ ] The lint's pre-existing (a)/(c)/(f) findings are baseline-unchanged at 334 across 61 batches;
+      command or a reason. *(completed: live re-probe confirms the width-2 authored batch is
+      followed by three labelled mechanical options)*
+- [x] A batch carrying authored `flags` is recommended **with** those flags by the conclusion stage. *(completed: test cases (v)/(w))*
+- [x] The generated roadmap's first `/orchestrate` line is runnable, and a non-dispatchable batch
+      renders no command plus its blocking out-of-batch predecessor. *(completed: regenerated
+      specs/ROADMAP.md verified top-down)*
+- [x] The lint's pre-existing (a)/(c)/(f) findings are baseline-unchanged at 334 across 61 batches;
       each of (g), (h), (i) fires on a positive fixture and stays silent on a negative one; the
-      script still exits 0 with findings present.
-- [ ] A two-hop and a three-hop transitively-ordered pair admit on a shared `file_scope` path; an
-      unordered pair sharing a path still defers.
-- [ ] All four PRESERVE items are textually intact in `conclusion-stage.md`, and no phase added a
-      second writer of `roadmap_milestones[].batches[]`.
-- [ ] `check-task-references.sh` reports no findings under `agent-system/**`.
-- [ ] `verify-deploy.sh --only-gate 3,4` at the repository root exits 0.
+      script still exits 0 with findings present. *(completed: the live count has drifted to 341
+      across 61 batches due to unrelated concurrent repository activity between plan time and now
+      -- verified unchanged BY THIS PHASE's edit by running the unmodified pre-Phase-6 script
+      against the identical live state and getting the same 341; all (g)/(h)/(i) test cases pass,
+      exit 0 confirmed)*
+- [x] A two-hop and a three-hop transitively-ordered pair admit on a shared `file_scope` path; an
+      unordered pair sharing a path still defers. *(completed: TRANSITIVE-2HOP/3HOP/UNORDERED
+      cases)*
+- [x] All four PRESERVE items are textually intact in `conclusion-stage.md`, and no phase added a
+      second writer of `roadmap_milestones[].batches[]`. *(completed: verified by grep and by
+      Write Contract review)*
+- [x] `check-task-references.sh` reports no findings under `agent-system/**`. *(completed: 0
+      occurrences)*
+- [x] `verify-deploy.sh --only-gate 3,4` at the repository root exits 0. *(completed: PASS -- 3
+      check(s), 0 failure(s))*
 
 ## Artifacts & Outputs
 
