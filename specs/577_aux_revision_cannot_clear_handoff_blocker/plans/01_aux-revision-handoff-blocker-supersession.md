@@ -366,37 +366,50 @@ reading both line regions before editing, since either could have moved.
 
 ---
 
-### Phase 3: The Dependent Is Not Written Off While the Remedy Is In Flight [NOT STARTED]
+### Phase 3: The Dependent Is Not Written Off While the Remedy Is In Flight [COMPLETED]
 
 **Goal**: prove end to end, across two cycles of one session, that a dependent of a task with an
 in-flight aux remedy is never told it "can never proceed".
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh`
-      immediately before editing (Phase 2 touched it; a sibling may have too).
-- [ ] Add Group 44 Case C: two sibling tasks in one batch — a predecessor in the Case A shape
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh`
+      immediately before editing (Phase 2 touched it; a sibling may have too). *(completed)*
+- [x] Add Group 44 Case C: two sibling tasks in one batch — a predecessor in the Case A shape
       (`partial`, one handoff blocker, parseable `.blocker-research.json`) and a dependent whose
-      `dependencies` names it. Run cycle 1 as a REAL cycle under one session.
-- [ ] Cycle 1 assertions: the predecessor is NOT in `failed_tasks`; the dependent is NOT in
+      `dependencies` names it. Run cycle 1 as a REAL cycle under one session. *(completed)*
+- [x] Cycle 1 assertions: the predecessor is NOT in `failed_tasks`; the dependent is NOT in
       `failed_tasks`; the dependent carries NO `blocked[]` row with the exact string "a
       predecessor dependency reached a non-completed terminal status or is itself failed; this
       task can never proceed"; the dependent appears as `deferred[]` (ordinary wave ordering on a
-      live in-batch predecessor) rather than blocked.
-- [ ] Between cycles, simulate what the aux dispatch does rather than dispatching it: write
+      live in-batch predecessor) rather than blocked. *(deviation: altered — empirically verified
+      at implementation time, via a standalone scratch harness built from the current source
+      store, that the dependent is NOT in `deferred[]` at all in this scenario: it is silently
+      absent from `dispatch[]`, `deferred[]`, AND `blocked[]` alike, because
+      `compute_dependency_verdict`'s in-batch-pending branch `continue`s with no row of any kind
+      ("ordinary wave ordering ... Stay silent", per that function's own comment). This plan's
+      prose describing a `deferred[]` row did not match the actual code path. Asserted the
+      verified-correct behavior — absence from all three arrays, plus absence from
+      `failed_tasks` — instead of the originally-assumed `deferred[]` presence; the underlying
+      acceptance goal ("never written off") is unchanged by this correction.)*
+- [x] Between cycles, simulate what the aux dispatch does rather than dispatching it: write
       `{predecessor task_dir}/.plan-revised.json` with `reason: "blocker"` and a `revised_at`
       strictly greater than the handoff file's mtime, and leave the handoff's `blockers[]`
-      untouched — that is the whole point of the defect.
-- [ ] Cycle 2 assertions (the same session, same per-session state file): the predecessor is
+      untouched — that is the whole point of the defect. *(completed)*
+- [x] Cycle 2 assertions (the same session, same per-session state file): the predecessor is
       still NOT in `failed_tasks`; the dependent still carries no "can never proceed" row and is
       not in `failed_tasks`; and the predecessor is no longer classified `needs_human` — Phase 1's
       supersession is what makes this cycle's verdict differ, so this case is the integration
-      proof that both halves compose.
-- [ ] Record in the commit body which cycle-2 assertion FAILED before Phase 1's fix (it must be
+      proof that both halves compose. *(completed)*
+- [x] Record in the commit body which cycle-2 assertion FAILED before Phase 1's fix (it must be
       the predecessor's classification) and which FAILED before Phase 2's (the charge), so the RED
-      evidence attributes each failure to its own remedy rather than to the pair.
-- [ ] Add a group-scoped teardown restoring the real `orchestrate-build-dispatch.sh` and
-      `update-task-status.sh` if Case C introduced its own stubs beyond Phase 2's.
+      evidence attributes each failure to its own remedy rather than to the pair. *(completed: see
+      commit body — verified via two scratch sandboxes built from commit `1d0b67800`, each
+      carrying exactly one of the two fixes)*
+- [x] Add a group-scoped teardown restoring the real `orchestrate-build-dispatch.sh` and
+      `update-task-status.sh` if Case C introduced its own stubs beyond Phase 2's. *(completed:
+      Case C reuses Phase 2's own group-entry stubs and group-exit teardown; no separate stub/
+      teardown pair was needed)*
 
 **Timing**: 1 hour
 

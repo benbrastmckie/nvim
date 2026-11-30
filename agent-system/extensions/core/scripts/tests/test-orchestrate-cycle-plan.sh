@@ -7882,6 +7882,102 @@ else
   common_test_fail "Group 44 Case B: unexpectedly found an aux_dispatch[] row for #4402 (stdout: $LAST_STDOUT)"
 fi
 
+# ── Case C (the dependent-cascade integration proof): a predecessor in the Case A shape, plus a
+# dependent naming it in dependencies[], across TWO cycles of the SAME session. Cycle 1 proves
+# the dependent is never written off while the predecessor's own aux remedy is in flight; between
+# cycles, what the aux dispatch itself would have done is simulated directly (writing
+# .plan-revised.json with a fresh reason:"blocker" sentinel, leaving the handoff's blockers[]
+# untouched -- that mismatch IS the defect this task closes) rather than actually dispatching the
+# reviser; cycle 2 proves the predecessor's classification itself changes (Phase 1) while the
+# dependent still carries no "can never proceed" verdict (Phase 2 continuing to hold). Empirically
+# verified at implementation time (not assumed from the plan's own prose) that the dependent is
+# SILENTLY ABSENT from dispatch[], deferred[], AND blocked[] in both cycles while its predecessor
+# remains live and in-batch -- compute_dependency_verdict's own "in-batch -> ordinary wave
+# ordering ... Stay silent" comment, not a deferred[] row -- so this case asserts absence from all
+# three arrays, not presence in deferred[]. ──────────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4411, "project_name": "g44c_predecessor", "task_type": "general", "status": "partial", "description": "Case C predecessor: partial+blockers with a confirmed blocker-research carrier this same cycle", "dependencies": [], "file_scope": []},
+    {"project_number": 4412, "project_name": "g44c_dependent", "task_type": "general", "status": "not_started", "description": "Case C dependent: waits on #4411", "dependencies": [4411], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4411_g44c_predecessor"
+mkdir -p "$WORKDIR/specs/4411_g44c_predecessor/plans"
+cat > "$WORKDIR/specs/4411_g44c_predecessor/plans/01_plan.md" <<'EOF'
+# Plan
+
+### Phase 1: One [NOT STARTED]
+EOF
+cat > "$WORKDIR/specs/4411_g44c_predecessor/.orchestrator-handoff.json" <<'EOF'
+{"status": "partial", "dispatch_seq": 1, "phases_completed": 1, "phases_total": 2, "blockers": [{"target": "widget X", "verbatim_goal": "ship widget X", "why_it_failed": "upstream missing"}]}
+EOF
+cat > "$WORKDIR/specs/4411_g44c_predecessor/.blocker-research.json" <<'EOF'
+{"summary": "root cause found", "blocker_desc": "widget X is missing", "root_cause": "typo in the asset name", "solution_path": "fix the typo"}
+EOF
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g44c.json"
+g44c_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g44c.json"
+
+run_sut --session g44c --no-plan-cache -- 4411 4412
+
+if [ "$(jq -r '(.failed_tasks // []) | index(4411) != null' "$g44c_mt_state" 2>/dev/null)" = "false" ]; then
+  common_test_pass "Group 44 Case C: cycle 1 -- predecessor #4411 is NOT charged to failed_tasks (remedy in flight)"
+else
+  common_test_fail "Group 44 Case C: cycle 1 -- expected #4411 absent from failed_tasks in $g44c_mt_state, got: $(cat "$g44c_mt_state" 2>/dev/null)"
+fi
+if [ "$(jq -r '(.failed_tasks // []) | index(4412) != null' "$g44c_mt_state" 2>/dev/null)" = "false" ]; then
+  common_test_pass "Group 44 Case C: cycle 1 -- dependent #4412 is NOT charged to failed_tasks"
+else
+  common_test_fail "Group 44 Case C: cycle 1 -- expected #4412 absent from failed_tasks in $g44c_mt_state, got: $(cat "$g44c_mt_state" 2>/dev/null)"
+fi
+if [ "$(jqf '.blocked | map(select(.task == 4412)) | length')" = "0" ] && \
+   [ "$(jqf '.deferred | map(select(.task == 4412)) | length')" = "0" ] && \
+   [ "$(jqf '.dispatch | map(select(.task == 4412)) | length')" = "0" ]; then
+  common_test_pass "Group 44 Case C: cycle 1 -- dependent #4412 is absent from dispatch[], deferred[], AND blocked[] alike (silent in-batch wait, never written off)"
+else
+  common_test_fail "Group 44 Case C: cycle 1 -- expected #4412 absent from all three arrays (stdout: $LAST_STDOUT)"
+fi
+
+# Between cycles: simulate what the aux dispatch itself would have done, WITHOUT actually
+# dispatching the reviser -- write the sentinel, leave the handoff's blockers[] untouched. That
+# mismatch (a withdrawn blocker the handoff never reflects) is the whole point of the defect this
+# task closes.
+g44c_handoff_mtime=$(stat -c %Y "$WORKDIR/specs/4411_g44c_predecessor/.orchestrator-handoff.json" 2>/dev/null || stat -f %m "$WORKDIR/specs/4411_g44c_predecessor/.orchestrator-handoff.json")
+g44c_revised_at=$((g44c_handoff_mtime + 100))
+jq -n --argjson ra "$g44c_revised_at" \
+  '{revised_at: $ra, dispatch_seq: 1, reason: "blocker", plan_path: "specs/4411_g44c_predecessor/plans/01_plan.md", summary: "withdrew the blocker"}' \
+  > "$WORKDIR/specs/4411_g44c_predecessor/.plan-revised.json"
+# The confirmed carrier is consumed (as a real aux-emission cycle would remove it); no aux_pending
+# entry was ever seeded on this path (the carrier-present branch never sets one), so cycle 2 takes
+# a fresh classification with no leftover aux-decision state.
+rm -f "$WORKDIR/specs/4411_g44c_predecessor/.blocker-research.json"
+
+run_sut --session g44c --no-plan-cache -- 4411 4412
+
+if [ "$(jq -r '(.failed_tasks // []) | index(4411) != null' "$g44c_mt_state" 2>/dev/null)" = "false" ]; then
+  common_test_pass "Group 44 Case C: cycle 2 -- predecessor #4411 is STILL not charged to failed_tasks"
+else
+  common_test_fail "Group 44 Case C: cycle 2 -- expected #4411 still absent from failed_tasks in $g44c_mt_state, got: $(cat "$g44c_mt_state" 2>/dev/null)"
+fi
+if [ "$(jq -r '(.failed_tasks // []) | index(4412) != null' "$g44c_mt_state" 2>/dev/null)" = "false" ]; then
+  common_test_pass "Group 44 Case C: cycle 2 -- dependent #4412 is STILL not charged to failed_tasks"
+else
+  common_test_fail "Group 44 Case C: cycle 2 -- expected #4412 still absent from failed_tasks in $g44c_mt_state, got: $(cat "$g44c_mt_state" 2>/dev/null)"
+fi
+if [ "$(jqf '.blocked | map(select(.task == 4412 and (.reason | contains("can never proceed")))) | length')" = "0" ]; then  # task-ref-ok test fixture asserting exact literal orchestrator blocked[] reason wording
+  common_test_pass "Group 44 Case C: cycle 2 -- dependent #4412 still carries no \"can never proceed\" row"
+else
+  common_test_fail "Group 44 Case C: cycle 2 -- dependent #4412 unexpectedly carries a can-never-proceed row (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 4411)) | length')" = "1" ] && \
+   [ "$(jqf '.blocked | map(select(.task == 4411)) | length')" = "0" ]; then
+  common_test_pass "Group 44 Case C: cycle 2 -- predecessor #4411 is no longer classified needs_human (Phase 1's supersession); it dispatches to implement"
+else
+  common_test_fail "Group 44 Case C: cycle 2 -- expected #4411 to dispatch (Phase 1's supersession should have fired), got dispatch=$(jqf '.dispatch') blocked=$(jqf '.blocked')"
+fi
+
 # Group-scoped teardown: restore the REAL orchestrate-build-dispatch.sh and update-task-status.sh
 # so any group appended after this one is unaffected by this group's stub.
 cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
