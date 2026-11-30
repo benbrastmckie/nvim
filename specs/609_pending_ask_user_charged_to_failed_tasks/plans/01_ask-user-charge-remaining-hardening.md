@@ -1,7 +1,7 @@
 # Implementation Plan: Task #609
 
 - **Task**: 609 - Stop a pending user question from charging its own task into failed_tasks and killing its dependents
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6 hours
 - **Dependencies**: 534, 543, 547, 577 (all resolved out of `active_projects`; 577 completed 2026-11-30)
 - **Research Inputs**: specs/609_pending_ask_user_charged_to_failed_tasks/reports/01_ask-user-charge-remaining-gaps.md

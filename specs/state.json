@@ -11842,7 +11842,7 @@
     {
       "project_number": 609,
       "project_name": "pending_ask_user_charged_to_failed_tasks",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Stop a pending user question from charging its own task into failed_tasks and killing its dependents",
       "topic": "agent-system",
@@ -12124,7 +12124,7 @@
         },
         "degradations_count": 45
       },
-      "last_updated": "2026-11-30T16:36:43Z",
+      "last_updated": "2026-11-30T20:18:48Z",
       "session_id": "sess_1796045385_4bb99d",
       "next_artifact_number": 2,
       "completion_summary": "Closed the remaining hardening for the ask-user/failed_tasks charge-site record: added a 3-case dependency-propagation regression group to test-orchestrate-cycle-plan.sh, wrote orchestrate-retract-blocked-phase.sh plus its 6-case suite to retract an escalation-written [BLOCKED] phase marker on answer, wired the retraction into Move 4, documented both the complement rule and the retraction rule in orchestrate-state-machine.md, and redeployed clean (deploy-headless.sh RESULT=landed_verify_clean)."
