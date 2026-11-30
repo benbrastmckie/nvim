@@ -32,6 +32,16 @@ extension; a clean report (no mismatch, no null, no missing source) means there 
 drift left to reconcile, and the refusal should be treated as the expected cost of concurrent,
 non-isolated batches rather than recorded as any instance in the registry below.
 
+The same discrimination applies when the shared path is ordinary hand-authored prose rather than
+generated metadata — two sibling tasks each landing a purely additive edit in the same
+`context/`-tree pattern file, for instance. There the generator-check confirmation above does not
+apply; confirm instead with a direct `git diff` between the refusing task's own end commit and
+the named offending commit, scoped to the one named path: hunks that land in disjoint sections
+and leave each side's own content intact are the prose equivalent of "no content drift," and the
+remedy is the one the refusal message itself prints — a new commit, under the refusing task's own
+subject convention, that touches a path outside the state territory so the task's end commit
+rolls forward past the offending one. No content fix is implied or required.
+
 ## The motivating case
 
 An autonomous run dispatched a research agent for two tasks. Both produced correct, fully
