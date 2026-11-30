@@ -27,12 +27,12 @@ next_project_number: 747
 
 ### Core Agent System
 
-338 [RESEARCHED] — Classify every task-support file as tracked or ignored
-410 [RESEARCHED] — Close the result-sharing replay hole in lake-build-guard.sh:...
+338 [PLANNING] — Classify every task-support file as tracked or ignored
+410 [PLANNING] — Close the result-sharing replay hole in lake-build-guard.sh:...
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
   └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
-475 [RESEARCHED] — Close the audit-evidence gate internal --argjson hole: a...
+475 [PLANNING] — Close the audit-evidence gate internal --argjson hole: a...
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
@@ -56,12 +56,12 @@ next_project_number: 747
 ### Extensions
 
 342 [HOLD] — Refactor the books extension's context corpus against the...
-383 [RESEARCHED] — Add a /reconcile command to the books extension: aggregate...
+383 [PLANNED] — Add a /reconcile command to the books extension: aggregate...
   └─ 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
-457 [RESEARCHED] — Repo-specific content has leaked into the shared agent-system...
+457 [PLANNING] — Repo-specific content has leaked into the shared agent-system...
 498 [HOLD] — Replace the email preference harvest tally substrate
-522 [RESEARCHED] — Fix report/summary heading-skeleton conformance across agents
-563 [RESEARCHED] — Make the extension repo registry usable for deploy...
+522 [PLANNING] — Fix report/summary heading-skeleton conformance across agents
+563 [PLANNING] — Make the extension repo registry usable for deploy...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -3278,7 +3278,7 @@ NON-GOALS. No hand-authored file under any deployed .claude/** tree; no change t
 ---
 
 ### 563. Make the extension repo registry usable for deploy enumeration: rule between refusing test-fixture registration and pruning on read
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: neovim
 - **Topic**: extensions
 - **Dependencies**: None
@@ -5624,7 +5624,7 @@ PRIOR ART -- DISPOSED OF EXPLICITLY AT CREATION TIME, DO NOT REDISCOVER OR RE-LI
 
 ### 522. Fix report/summary heading-skeleton conformance across agents
 - **Effort**: medium
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
@@ -6804,7 +6804,7 @@ Note the natural adjacency to /todo: archival is the moment the loss becomes rea
 ---
 
 ### 475. Close the audit-evidence gate internal --argjson hole: a large verdict dies with Argument list too long
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: general
 - **Topic**: core-agent-system
 - **Dependencies**: Task 435
@@ -7090,7 +7090,7 @@ Do not relitigate the advisory-vs-blocking status of the `--check` verdict. Do n
 
 ### 457. Repo-specific content has leaked into the shared agent-system source store
 - **Effort**: medium
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 446, Task 455
@@ -7578,7 +7578,7 @@ INDEX CONTENTION -- NO SERIALIZING EDGE DECLARED, AND WHY. agent-system/extensio
 
 ### 410. Close the result-sharing replay hole in lake-build-guard.sh: gate sharing on pre==post fingerprint
 - **Effort**: small
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: general
 - **Topic**: core-agent-system
 - **Dependencies**: Task 170
@@ -8150,11 +8150,12 @@ ACCEPTANCE. A written ruling with reasoning grounded in the verified facts above
 ---
 
 ### 383. Add a /reconcile command to the books extension: aggregate docs-stage.sh and book-health.sh --json drift into one report, then propose follow-up tasks
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
 - **Research**: [383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md]
+- **Plan**: [383_add_reconcile_command_to_books_extension/plans/01_reconcile-command-books-extension.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/books/** (never a deployed .claude/** tree -- see rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md).
 
@@ -8306,7 +8307,7 @@ Seed report: specs/342_refactor_books_context_corpus_role_scoped/reports/01_seed
 ---
 
 ### 338. Classify every task-support file as tracked or ignored
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 275, Task 618

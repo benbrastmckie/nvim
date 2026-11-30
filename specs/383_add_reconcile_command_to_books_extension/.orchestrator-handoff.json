@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a 4-phase plan for adding /reconcile plus skill-books-reconcile to the books extension source store. Corrected the dispatch's scope item 4 (merge-sources/claudemd.md does not exist; EXTENSION.md is the declared claudemd merge source) and found two commit-blocking doc-lint couplings the research report missed, which force registration to be co-located with each authoring phase rather than deferred. Measured gates 3,4 green at starting commit 192535508 and ran suite_selection_select once per phase file set for honest Tier Justification claims. Plan validates clean with 0 warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/383_add_reconcile_command_to_books_extension/plans/01_reconcile-command-books-extension.md",
+      "summary": "4-phase sequential plan: author+register skill, author+register command, correct book.md stale note, redeploy and acceptance run."
+    }
+  ],
+  "dispatch_seq": 19
+}

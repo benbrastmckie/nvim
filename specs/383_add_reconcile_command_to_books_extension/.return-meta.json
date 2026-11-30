@@ -1,40 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796070545_69311b_383",
-  "dispatch_seq": 11,
-  "findings_count": 9,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md",
-      "summary": "Research for the books extension /reconcile command: corrects the dispatch's merge-source path (EXTENSION.md, not merge-sources/claudemd.md), identifies skill-books-review and books.md as the exact precedents to model the new skill/command on, documents both probes' JSON shapes and the docs-stage.sh (single-book) vs book-health.sh (corpus-wide) invocation-scope mismatch with a recommended corpus-wide default, flags the Decision-17 'reconciliation' naming-collision risk, and recommends updating book.md's now-stale out-of-scope note once reconcile.md lands."
+      "type": "plan",
+      "path": "specs/383_add_reconcile_command_to_books_extension/plans/01_reconcile-command-books-extension.md",
+      "summary": "4-phase sequential plan adding /reconcile and skill-books-reconcile to the books extension source store, with co-located registration forced by two commit-blocking doc-lint couplings."
     }
   ],
-  "next_steps": "Run /orchestrate 383 to create an implementation plan",
+  "metadata": {
+    "session_id": "sess_1796070545_69311b_383",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 3.75,
+    "dependency_waves": [[1], [2], [3], [4]]
+  },
   "memory_candidates": [
     {
-      "content": "In this agent-system, only the core and literature extensions use a merge-sources/ directory for their CLAUDE.md merge content; every other extension (confirmed: books, and by extension the general pattern) keeps a single EXTENSION.md at its root, named by manifest.json's merge_targets.claudemd.source. A dispatch or task description naming 'merge-sources/claudemd.md' for any extension other than core/literature should be treated as likely stale and re-verified against that extension's own manifest.json before editing.",
-      "category": "PATTERN",
-      "source_artifact": "specs/383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["extension-manifest", "merge-sources", "EXTENSION.md", "claudemd", "books-extension"]
-    },
-    {
-      "content": "The books extension's two as-built reconciliation probes have an invocation-scope mismatch worth checking before building any aggregator over them: books/tool/book-health.sh --json is corpus-wide (git ls-files discovery, optional ROOT... filter on the reported list only), while books/tool/docs-stage.sh BOOK_DIR is strictly single-book (one book.toml per invocation, no corpus mode). Any tool that aggregates both must either loop docs-stage.sh once per book the same git-ls-files corpus-discovery recipe yields, or narrow book-health.sh to a single book's root -- the two scripts never resolve this themselves.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["books-extension", "docs-stage.sh", "book-health.sh", "invocation-scope", "reconciliation-probes"]
-    },
-    {
-      "content": "The books extension's Decision 17 clause 9 defines an eight-clause 'reconciliation' contract (an unbuilt agent dispatch that rewrites book.typ per stale/missing/orphaned guarantee and prints, never runs, a signing invocation) that is a heavier, distinct concept from a lighter 'aggregate two read-only probes and propose follow-up tasks' command that also uses the word reconciliation/reconcile in the same extension. Any new books-extension artifact using that word should explicitly disambiguate from Decision 17's contract (context/project/books/standards/reconciliation-contract.md) to avoid a naming collision a future reader or an auto-proposed task could fall into.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/383_add_reconcile_command_to_books_extension/reports/01_reconcile-command-books-extension.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["books-extension", "decision-17", "reconciliation-contract", "naming-collision", "book-convention"]
+      "content": "In this agent-system source store, adding a new skill directory or a new command to an extension is NOT a deferrable registration: scripts/check-extension-docs.sh Rule A (check_undeclared_skills) calls fail() when a skill dir exists on disk but is absent from manifest.json provides.skills, and a separate check calls fail() when a command in provides.commands is not grep -q \"/<name>\"-matchable in that extension's own README.md. A plan that authors artifacts in one phase and registers them in a later phase therefore leaves doc-lint (verify-deploy gate 3) red at the intervening phase boundary. Each authoring phase must register its own artifact and update the extension's README.md in the same phase. Note also that most extensions carry TWO table surfaces: EXTENSION.md (the declared claudemd merge source, hard-capped at 60 lines by Rule U's (( actual > 60 ))) and README.md (which the mention check actually greps).",
+      "category": "CONSTRAINT",
+      "source_artifact": "specs/383_add_reconcile_command_to_books_extension/plans/01_reconcile-command-books-extension.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["check-extension-docs", "provides.skills", "extension-registration", "doc-lint", "EXTENSION.md", "plan-authoring"]
     }
   ],
-  "errors": []
+  "next_steps": "Run /orchestrate 383 to execute the plan",
+  "dispatch_seq": 19
 }
