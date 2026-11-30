@@ -327,25 +327,28 @@ plus its dependents — `suite_selection_select` over that exact set returns
 
 ---
 
-### Phase 3: Thread `failed_tasks` from `orchestrate-cycle-plan.sh` into admission [NOT STARTED]
+### Phase 3: Thread `failed_tasks` from `orchestrate-cycle-plan.sh` into admission [COMPLETED]
 
 **Goal**: Every cycle's admission call carries the current `failed_tasks` list, so the exclusion
 Phase 2 added actually fires in the live loop.
 
 **Tasks**:
-- [ ] In `orchestrate-cycle-plan.sh`'s section (d), build the flag value from the already-read
+- [x] In `orchestrate-cycle-plan.sh`'s section (d), build the flag value from the already-read
       `failed_tasks_json` (re-read at that point rather than reusing a value captured before the
       dependency-tagged re-derivation step, so a retracted entry is never passed as failed) and
-      append `--failed-tasks "<csv>"` to `admit_args` only when the list is non-empty.
-- [ ] Keep the existing degraded-path behavior unchanged: if `orchestrate-batch-admit.sh` exits
-      non-zero, every candidate is still admitted with the existing warning.
-- [ ] Add an inline comment at the call site naming the contract: the list is same-invocation
+      append `--failed-tasks "<csv>"` to `admit_args` only when the list is non-empty. *(completed)*
+- [x] Keep the existing degraded-path behavior unchanged: if `orchestrate-batch-admit.sh` exits
+      non-zero, every candidate is still admitted with the existing warning. *(completed: branch
+      untouched)*
+- [x] Add an inline comment at the call site naming the contract: the list is same-invocation
       scheduling state from `mt_state_file`, never `state.json` status, and is re-read per cycle.
-- [ ] Add cases to `scripts/tests/test-orchestrate-cycle-plan.sh`: (a) with a seeded
+      *(completed)*
+- [x] Add cases to `scripts/tests/test-orchestrate-cycle-plan.sh`: (a) with a seeded
       `failed_tasks` member whose `file_scope` overlaps an eligible sibling, that sibling is
       dispatched rather than deferred, and no `file_scope_collision` `defer_ledger` entry naming
       the failed task is written; (b) with an empty `failed_tasks`, the deferral still occurs;
       (c) a dependency-tagged entry retracted earlier in the same cycle is NOT passed in the flag.
+      *(completed: Group 43 Cases A/B/C, 519/519 total passing)*
 
 **Timing**: 1 hour
 

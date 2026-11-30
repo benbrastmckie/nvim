@@ -7497,6 +7497,145 @@ cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-statu
 chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 43: --failed-tasks wiring into orchestrate-batch-admit.sh -- section (d)'s admission call
+# now threads this cycle's current failed_tasks list through to the admission script, so a task
+# charged to failed_tasks stops claiming its declared file_scope against a sibling the moment
+# nothing will ever dispatch it again this invocation. ALL THREE cases need a REAL (non-dry-run)
+# cycle, not --dry-run: --dry-run never reads the pre-existing mt_state_file at all (it always
+# starts from a fresh in-memory `{}` -- see this script's own "mt_state_file: derived path"
+# section), so a pre-seeded failed_tasks list would be invisible to it regardless of this
+# phase's fix. Stubs orchestrate-build-dispatch.sh and update-task-status.sh (Group 42's own
+# minimal-LIVE-cycle convention) so a dispatching candidate exercises only this SUT's own
+# composition, not the real collaborators.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 43: --failed-tasks wiring from orchestrate-cycle-plan.sh into orchestrate-batch-admit.sh"
+
+cat > "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" <<EOF
+#!/usr/bin/env bash
+proj_num="\$1"; phase="\$2"; shift 2
+seq=""
+while [ "\$#" -gt 0 ]; do
+  case "\$1" in
+    --seq) seq="\$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+dispatch_dir="$WORKDIR/g43-fake-dispatch"
+mkdir -p "\$dispatch_dir"
+dispatch_file="\$dispatch_dir/\${proj_num}-\${phase}.md"
+{ echo "## Identity"; echo ""; echo "- dispatch_seq: \${seq}"; } > "\$dispatch_file"
+jq -n -c --arg f "\$dispatch_file" '{dispatch_file: \$f, model: ""}'
+EOF
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cat > "$WORKDIR/.claude/scripts/update-task-status.sh" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+# ── Case A: a seeded failed_tasks member (4312) whose file_scope overlaps an eligible sibling
+# (4311) -- the sibling dispatches rather than deferring, and no file_scope_collision
+# defer_ledger entry naming 4311 (let alone citing 4312) is written. ───────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4311, "project_name": "g43a_sibling", "task_type": "general", "status": "not_started", "description": "eligible candidate overlapping a failed_tasks member's declared scope", "dependencies": [], "file_scope": ["scope/g43a"]},
+    {"project_number": 4312, "project_name": "g43a_failed", "task_type": "general", "status": "implementing", "description": "charged to failed_tasks this invocation; status stays non-terminal by design", "dependencies": [], "file_scope": ["scope/g43a"]}
+  ]
+}
+EOF
+reset_lock_dirs
+g43a_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g43a.json"
+jq -n '{failed_tasks: [4312]}' > "$g43a_mt_state"
+
+run_sut --session g43a --no-plan-cache -- 4311
+
+if [ "$(jqf '.dispatch | map(select(.task == 4311)) | length')" = "1" ]; then
+  common_test_pass "Group 43 Case A: the eligible sibling (#4311) dispatches rather than deferring against the failed_tasks member"
+else
+  common_test_fail "Group 43 Case A: expected candidate #4311 to dispatch (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jqf '.deferred | map(select(.task == 4311)) | length')" = "0" ]; then
+  common_test_pass "Group 43 Case A: candidate #4311 is absent from deferred[]"
+else
+  common_test_fail "Group 43 Case A: candidate #4311 unexpectedly appears in deferred[] (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jq -r '[.defer_ledger[]? | select(.task == 4311 and .defer_reason == "file_scope_collision")] | length' "$g43a_mt_state" 2>/dev/null)" = "0" ]; then
+  common_test_pass "Group 43 Case A: no file_scope_collision defer_ledger entry for #4311 was written"
+else
+  common_test_fail "Group 43 Case A: unexpected file_scope_collision defer_ledger entry for #4311, got: $(cat "$g43a_mt_state" 2>/dev/null)"
+fi
+
+# ── Case B: an empty failed_tasks (no flag threaded at all, since the CSV is only appended when
+# non-empty) -- the SAME overlapping pair still defers exactly as it would have before this
+# phase, proving the wiring is additive and never fires on an empty list. ───────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4321, "project_name": "g43b_a", "task_type": "general", "status": "not_started", "description": "lower-numbered in-batch candidate", "dependencies": [], "file_scope": ["scope/g43b"]},
+    {"project_number": 4322, "project_name": "g43b_b", "task_type": "general", "status": "not_started", "description": "higher-numbered in-batch candidate, overlaps 4321", "dependencies": [], "file_scope": ["scope/g43b"]}
+  ]
+}
+EOF
+reset_lock_dirs
+g43b_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g43b.json"
+rm -f "$g43b_mt_state"
+
+run_sut --session g43b --no-plan-cache -- 4321 4322
+
+if [ "$(jqf '.dispatch | map(select(.task == 4321)) | length')" = "1" ] && \
+   [ "$(jqf '.deferred | map(select(.task == 4322)) | length')" = "1" ] && \
+   [[ "$(jqf '.deferred | map(select(.task == 4322)) | .[0].reason')" == *"#4321"* ]]; then
+  common_test_pass "Group 43 Case B: with an empty failed_tasks, the in-batch deferral still occurs exactly as before this phase"
+else
+  common_test_fail "Group 43 Case B: expected #4321 to dispatch and #4322 to defer citing #4321 (stdout: $LAST_STDOUT)"
+fi
+
+# ── Case C: a dependency-tagged failed_tasks entry (4331) whose blocking predecessor has no
+# unresolved dependency at all is retracted DURING this very cycle (the fixed-point loop ahead of
+# section (d)) -- so it must NOT be passed in --failed-tasks for this SAME cycle's admission
+# call. A lower-numbered sibling (4332) overlapping 4331's declared scope still defers against
+# it in the ordinary in_batch way (4331 dispatches normally, so it is a genuine collision, not a
+# stranding) -- if the retracted entry were (incorrectly) still passed via --failed-tasks, 4331
+# would be wrongly excluded from 4332's comparison set and 4332 would wrongly ADMIT instead. ────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4331, "project_name": "g43c_retracted", "task_type": "general", "status": "not_started", "description": "dependency-tagged failed_tasks member whose cause clears this same cycle", "dependencies": [], "file_scope": ["scope/g43c"]},
+    {"project_number": 4332, "project_name": "g43c_sibling", "task_type": "general", "status": "not_started", "description": "higher-numbered in-batch candidate, overlaps 4331's declared scope", "dependencies": [], "file_scope": ["scope/g43c"]}
+  ]
+}
+EOF
+reset_lock_dirs
+g43c_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g43c.json"
+jq -n '{failed_tasks: [4331], failed_tasks_cause: {"4331": "dependency"}}' > "$g43c_mt_state"
+
+run_sut --session g43c --no-plan-cache -- 4331 4332
+
+if [ "$(jqf '.dispatch | map(select(.task == 4331)) | length')" = "1" ]; then
+  common_test_pass "Group 43 Case C: the retracted entry (#4331) itself dispatches this cycle (the retraction fired)"
+else
+  common_test_fail "Group 43 Case C: expected #4331 to dispatch after in-cycle retraction (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jqf '.deferred | map(select(.task == 4332)) | length')" = "1" ] && \
+   [[ "$(jqf '.deferred | map(select(.task == 4332)) | .[0].reason')" == *"#4331"* ]]; then
+  common_test_pass "Group 43 Case C: the sibling (#4332) defers citing #4331 -- #4331 was NOT passed via --failed-tasks despite having been charged at the start of this cycle"
+else
+  common_test_fail "Group 43 Case C: expected #4332 to defer citing #4331 -- if this fails, #4331 was wrongly still excluded via a stale --failed-tasks value (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jq -r '.failed_tasks | index(4331) == null' "$g43c_mt_state" 2>/dev/null)" = "true" ]; then
+  common_test_pass "Group 43 Case C: #4331 is retracted from failed_tasks on disk by the end of this cycle"
+else
+  common_test_fail "Group 43 Case C: expected #4331 retracted from $g43c_mt_state, got: $(cat "$g43c_mt_state" 2>/dev/null)"
+fi
+
+# Group-scoped teardown: restore the REAL orchestrate-build-dispatch.sh and update-task-status.sh
+# so any group appended after this one is unaffected by this group's stub.
+cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then

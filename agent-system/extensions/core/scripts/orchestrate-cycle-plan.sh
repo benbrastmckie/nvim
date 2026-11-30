@@ -2077,8 +2077,21 @@ fi
 inv_count="${#eligible_tasks[@]}"
 [ -n "$invocation_count_override" ] && inv_count="$invocation_count_override"
 
+# failed_tasks_json here is the SAME variable re-read at the end of section (d)'s own
+# dependency-tagged re-derivation step above (line ~1922, "failed_tasks_json=$(mt_get_json
+# '.failed_tasks')") -- never a value captured earlier in this cycle -- so a task retracted
+# from failed_tasks earlier in this same cycle is never passed in this flag. The list is
+# same-invocation scheduling state from mt_state_file, never state.json's own .status field,
+# and this script re-reads it fresh every cycle (mt_state_file itself is per-invocation, not
+# durable across invocations).
+failed_tasks_csv=""
+if [ "$(echo "$failed_tasks_json" | jq 'length')" -gt 0 ]; then
+  failed_tasks_csv=$(echo "$failed_tasks_json" | jq -r 'map(tostring) | join(",")')
+fi
+
 admit_args=(--invocation-count "$inv_count" --session-id "$session_id")
 [ -n "$phase_map_arg" ] && admit_args+=(--phase-map "$phase_map_arg")
+[ -n "$failed_tasks_csv" ] && admit_args+=(--failed-tasks "$failed_tasks_csv")
 if run_capture_stdout admit_ndjson bash "$SCRIPT_DIR/orchestrate-batch-admit.sh" "${admit_args[@]}" "${eligible_tasks[@]}"; then
   admit_exit=0
 else

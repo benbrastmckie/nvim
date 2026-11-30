@@ -1,0 +1,17 @@
+{
+  "phase": 3,
+  "phase_name": "Thread failed_tasks from orchestrate-cycle-plan.sh into admission",
+  "started_at": "2026-11-30T03:48:00Z",
+  "last_updated": "2026-11-30T04:04:35Z",
+  "objectives": [
+    {"id": 1, "description": "section (d): build --failed-tasks from re-read failed_tasks_json, append to admit_args when non-empty", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"]},
+    {"id": 2, "description": "keep degraded-path behavior unchanged", "status": "done", "files_touched": []},
+    {"id": 3, "description": "inline comment naming the contract", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"]},
+    {"id": 4, "description": "3 new test cases in test-orchestrate-cycle-plan.sh (Group 43)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [
+    {"approach": "Group 43 cases used --dry-run", "result": "failed", "reason": "--dry-run never reads the pre-existing mt_state_file at all (always starts from fresh {} in-memory); a pre-seeded failed_tasks list is invisible to it regardless of this phase's fix -- switched all three cases to real (non-dry-run) cycles with the Group 42 build-dispatch/update-task-status stub convention"}
+  ],
+  "handoff_count": 0
+}
