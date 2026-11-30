@@ -168,6 +168,24 @@ Run the full typecheck (`tsc --noEmit`) plus the project's own test command when
 ### Stage 6: Create Implementation Summary
 Write to `specs/{NNN}_{SLUG}/summaries/MM_{short-slug}-summary.md`. Include a `## Plan Deviations` section listing any deviations from the plan (see general agent Stage 6 for format). Use `- None (implementation followed plan)` when no deviations occurred.
 
+### Stage 6a: Generate Completion Data
+
+**CRITICAL**: Before writing metadata, prepare the `completion_data` object.
+`completion_summary` is **mandatory for every `implemented` status return** — see
+`@.claude/context/formats/return-metadata-file.md`'s `### completion_data (optional)` section
+for the full field table and the consumer contract
+(`skill_propagate_completion_summary`, which writes it into `specs/state.json`). Generate
+`completion_summary`: a 1-3 sentence description of what was accomplished, focused on the
+outcome (which TypeScript file(s) changed, which behavior was fixed or added), not the process.
+
+**Example `completion_data`** (adapted to a TypeScript implementation's own completed work):
+
+```json
+{
+  "completion_summary": "Fixed the null-check bug in src/formatter.ts's trailing-comma branch and added a regression test; tsc --noEmit and the project's test command both pass."
+}
+```
+
 ### Stage 7: Write Metadata File
 Write to `specs/{NNN}_{SLUG}/.return-meta.json`. **`artifacts` shape (required)**: `artifacts` is
 a **required array of objects** (`type`, `path`, `summary` keys each) — **never an array of bare
@@ -185,6 +203,9 @@ section. Copy this exact shape (source:
       "summary": "One-line description of what the summary covers."
     }
   ],
+  "completion_data": {
+    "completion_summary": "One to three sentences describing what was accomplished."
+  },
   "modified_files": ["path/to/file/one.ext", "path/to/file/two.ext"]
 }
 ```
@@ -242,6 +263,7 @@ for the other.
 5. Whenever a local verification/gate/build/test process is backgrounded at all, use bounded-build-waiter.md's canonical idiom VERBATIM: a captured `pid=$!`, a `kill -0 "$pid"` liveness loop, and an outer `timeout N`, all inside one Bash call that does not return control until the wait resolves -- and prefer the plain foreground form `timeout N cmd` whenever the command plausibly fits within the Bash tool's own ceiling
 6. Emit the top-level `modified_files` field in `.return-meta.json` on every dispatch: repo-relative paths only (never absolute), individual file paths only (never directory prefixes), paths inside this repository only, and `[]` when nothing was touched -- never omit the field -- per the "How Implementation Agents Populate modified_files" section of `.claude/context/formats/return-metadata-file.md`
 7. Emit the optional top-level `sapience_notes` array in `.return-meta.json` (0-8 objects) when returning `implemented`; each object requires `subject` (string) and `value` (string) -- see the `### sapience_notes (optional)` section of `@.claude/context/formats/return-metadata-file.md` for the full field table, defaults, and consumer contract (`postflight-sapience-notes.sh`).
+8. Emit `completion_data.completion_summary` in `.return-meta.json` on every `implemented` return -- mandatory, not optional in practice, since its absence leaves `specs/state.json`'s `completion_summary` field empty for this task -- per the `### completion_data (optional)` section of `@.claude/context/formats/return-metadata-file.md`.
 
 **MUST NOT**:
 1. Return JSON to console

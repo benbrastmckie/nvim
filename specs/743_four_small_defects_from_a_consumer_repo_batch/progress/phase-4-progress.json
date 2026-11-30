@@ -1,0 +1,14 @@
+{
+  "phase": 4,
+  "phase_name": "Require completion_data/completion_summary in typescript-implementation-agent.md",
+  "started_at": "2026-11-30T17:06:00Z",
+  "last_updated": "2026-11-30T17:15:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read typescript-implementation-agent.md and the model text (general-implementation-agent.md Stage 7, return-metadata-file.md)", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Add Stage 7 instruction, worked example, JSON template field, and MUST DO entry", "status": "done", "files_touched": ["agent-system/extensions/typescript/agents/typescript-implementation-agent.md"]}
+  ],
+  "current_objective": 2,
+  "approaches_tried": [],
+  "handoff_count": 0,
+  "deviations": []
+}

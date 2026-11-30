@@ -345,35 +345,35 @@ this phase's whole Files-to-modify set) returning exactly `test-task-type-detect
 
 ---
 
-### Phase 4: Require completion_data/completion_summary in typescript-implementation-agent.md [NOT STARTED]
+### Phase 4: Require completion_data/completion_summary in typescript-implementation-agent.md [COMPLETED]
 
 **Goal**: The TypeScript implementation agent's contract carries the same
 `completion_data`/`completion_summary` obligation the general implementation agent does, so a
 completed TypeScript task stops returning an empty `completion_summary`.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/typescript/agents/typescript-implementation-agent.md`
+- [x] Re-read `agent-system/extensions/typescript/agents/typescript-implementation-agent.md`
   immediately before editing. Task 740, which also claimed this file, is `completed`, so the
   file is in its post-740 state and the research report's description of its content predates
-  that landing.
-- [ ] Read the model text first:
+  that landing. *(completed)*
+- [x] Read the model text first:
   `agent-system/extensions/core/agents/general-implementation-agent.md` around line 833 ("**CRITICAL**:
   Before writing metadata, prepare the `completion_data` object") and its worked example, plus
   `agent-system/extensions/core/context/formats/return-metadata-file.md`'s
   `### completion_data (optional)` section for the normative wording that `completion_summary` is
-  mandatory for every `implemented` return.
-- [ ] Add the obligation to Stage 7 ("Write Metadata File", around line 171): the
+  mandatory for every `implemented` return. *(completed)*
+- [x] Add the obligation to Stage 7 ("Write Metadata File", around line 171): the
   prepare-`completion_data`-before-writing instruction, the statement that `completion_summary`
   is mandatory for an `implemented` status, and a worked example adapted to a TypeScript
   implementation's own completed work rather than copied verbatim from the general agent's
-  domain.
-- [ ] Add `completion_data.completion_summary` to the copyable JSON template at roughly lines
-  180-190, so the shape an agent copies already carries the field.
-- [ ] Add a numbered MUST DO entry mirroring the existing items 6 and 7 (`modified_files`,
+  domain. *(completed: added as a new Stage 6a, mirroring the general agent's own stage split)*
+- [x] Add `completion_data.completion_summary` to the copyable JSON template at roughly lines
+  180-190, so the shape an agent copies already carries the field. *(completed)*
+- [x] Add a numbered MUST DO entry mirroring the existing items 6 and 7 (`modified_files`,
   `sapience_notes`), pointing at `return-metadata-file.md`'s own section rather than restating
-  the full field contract.
-- [ ] Do NOT add any postflight or handoff-derived fallback — see Decisions for why that remedy
-  is foreclosed.
+  the full field contract. *(completed: item 8)*
+- [x] Do NOT add any postflight or handoff-derived fallback — see Decisions for why that remedy
+  is foreclosed. *(confirmed: diff read-through shows no postflight or handoff-derived fallback introduced)*
 
 **Timing**: 0.5 hours
 
