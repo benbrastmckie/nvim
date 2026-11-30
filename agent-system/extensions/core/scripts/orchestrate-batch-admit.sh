@@ -37,7 +37,19 @@
 # declared list rather than against another task's file_scope — not a new matching rule.
 #
 # Usage:
-#   orchestrate-batch-admit.sh [--invocation-count <N>] [--session-id <id>] [--phase-map <map>] <task_number> [<task_number> ...]
+#   orchestrate-batch-admit.sh [--invocation-count <N>] [--session-id <id>] [--phase-map <map>] [--failed-tasks <csv>] <task_number> [<task_number> ...]
+#
+# `--failed-tasks <csv>` (NEW): OPTIONAL, comma-separated non-negative integers -- the task
+# numbers this invocation has charged to `failed_tasks` (same-invocation scheduling bookkeeping
+# in `mt_state_file`, never `state.json`'s `.status` -- a failed task's status string is never
+# rewritten to a terminal value, which is exactly why `is_terminal` alone cannot express this
+# exclusion). Every member is excluded from the cross-task `$comparison_set` below, so it stops
+# claiming its declared `file_scope` for the remainder of the invocation once nothing will ever
+# execute it again. Omitting this flag preserves today's behavior byte-for-byte -- the exclusion
+# applies to the comparison set only; a failed task named as a positional candidate is still
+# handled by the existing branches unchanged, and no verdict field or schema version changes. A
+# malformed value (anything not matching a non-negative-integer CSV list) is a usage error (exit
+# 2), same posture as `--invocation-count` and `--phase-map`.
 #
 # `--session-id <id>` (D6): the CALLER's own session id (the same id registered via
 # `task-lock.sh session-register`). When supplied, this script's session-registry contention
@@ -622,6 +634,7 @@ CRITICAL_PATHS_FILE="$SCRIPT_DIR/../context/reference/orchestrator-critical-path
 invocation_count_arg=""
 session_id_arg=""
 phase_map_arg=""
+failed_tasks_arg=""
 task_args=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -647,6 +660,14 @@ while [ "$#" -gt 0 ]; do
       ;;
     --phase-map=*)
       phase_map_arg="${1#--phase-map=}"
+      shift
+      ;;
+    --failed-tasks)
+      failed_tasks_arg="${2:-}"
+      shift 2 2>/dev/null || shift
+      ;;
+    --failed-tasks=*)
+      failed_tasks_arg="${1#--failed-tasks=}"
       shift
       ;;
     *)
@@ -676,6 +697,19 @@ if [ -n "$phase_map_arg" ]; then
   fi
 fi
 
+# --failed-tasks <csv> (NEW): OPTIONAL. Absent -> today's behavior exactly (empty exclusion set).
+# Malformed-value rejection posture matches --invocation-count/--phase-map above: a value that
+# does not match a comma-separated non-negative-integer list is a usage error, not a best-effort
+# partial parse. Converted to a JSON array for the jq program further below, after the jq
+# availability check, so a missing jq binary is reported by that check's own clean message
+# rather than a raw "command not found" from this conversion.
+if [ -n "$failed_tasks_arg" ]; then
+  if ! [[ "$failed_tasks_arg" =~ ^[0-9]+(,[0-9]+)*$ ]]; then
+    echo "ERROR: orchestrate-batch-admit.sh: '--failed-tasks $failed_tasks_arg' is not a valid comma-separated list of non-negative integers." >&2
+    exit 2
+  fi
+fi
+
 # --- usage validation: zero positional args, or any non-integer positional arg, is a usage error ---
 if [ "${#task_args[@]}" -eq 0 ]; then
   echo "ERROR: orchestrate-batch-admit.sh requires at least one <task_number> argument." >&2
@@ -698,6 +732,12 @@ fi
 if ! command -v jq >/dev/null 2>&1; then
   echo "ERROR: orchestrate-batch-admit.sh: jq is not available; cannot evaluate admission." >&2
   exit 2
+fi
+
+if [ -n "$failed_tasks_arg" ]; then
+  failed_tasks_json=$(printf '%s' "$failed_tasks_arg" | tr ',' '\n' | jq -R 'tonumber' | jq -sc '.')
+else
+  failed_tasks_json='[]'
 fi
 
 if [ ! -f "$STATE_FILE" ]; then
@@ -775,6 +815,7 @@ if verdicts=$(jq -n -c \
   --argjson sessions "$sessions_json" \
   --argjson dirty_paths "$dirty_paths_json" \
   --arg phase_map_raw "$phase_map_arg" \
+  --argjson failed_tasks "$failed_tasks_json" \
   "$FILE_SCOPE_OVERLAP_JQ_DEFS"'
 
   def is_terminal: ascii_downcase as $s | ($s == "completed" or $s == "abandoned" or $s == "expanded");
@@ -788,6 +829,7 @@ if verdicts=$(jq -n -c \
   $own_session_id as $own_sid |
   $sessions as $sess_list |
   $dirty_paths as $dirty |
+  $failed_tasks as $failed |
   ($phase_map_raw
    | if . == "" then {}
      else (split(",") | map(split(":")) | map({(.[0]): .[1]}) | add)
@@ -1004,6 +1046,14 @@ if verdicts=$(jq -n -c \
             $all[] | . as $t | select(
               ($t.project_number != $c) and
               ((($t.status // "") | is_terminal) | not) and
+              # A task charged to failed_tasks THIS invocation is excluded here too, alongside
+              # the existing is_terminal exclusion. status alone cannot express this: failed_tasks
+              # is same-invocation scheduling bookkeeping (mt_state_file), deliberately never
+              # written back into the .status field in state.json, so a failed task status
+              # string stays non-terminal even though nothing will execute it again for the rest
+              # of this invocation -- without this exclusion it would keep claiming its declared
+              # file_scope and stranding every sibling that overlaps it.
+              (($failed | index($t.project_number)) == null) and
               (($c_deps | index($t.project_number)) == null) and
               ((($t.dependencies // []) | index($c)) == null)
             )

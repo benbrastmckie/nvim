@@ -1,0 +1,18 @@
+{
+  "phase": 2,
+  "phase_name": "--failed-tasks flag and comparison-set exclusion in orchestrate-batch-admit.sh",
+  "started_at": "2026-11-30T03:40:00Z",
+  "last_updated": "2026-11-30T04:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "grep consumers of orchestrate-batch-admit.sh verdicts/comparison set", "status": "done", "files_touched": []},
+    {"id": 2, "description": "add --failed-tasks <csv> flag to arg scan + header doc", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-batch-admit.sh"]},
+    {"id": 3, "description": "extend comparison_set filter to exclude failed-tasks members", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-batch-admit.sh"]},
+    {"id": 4, "description": "record exclusion applies to comparison set only in header", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-batch-admit.sh"]},
+    {"id": 5, "description": "4 new test cases in test-orchestrate-batch-admit.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-batch-admit.sh"]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [
+    {"approach": "FAILED-TASKS-a fixture used status not_started for the colliding task", "result": "failed", "reason": "not_started is idle (no execution evidence) so the collision only surfaces as idle_overlap_advisory on an admitted verdict, never a file_scope_collision defer -- switched fixture to status implementing"}
+  ],
+  "handoff_count": 0
+}

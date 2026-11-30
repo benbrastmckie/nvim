@@ -768,6 +768,73 @@ jq --argjson n1 "$NUM_WTRB1" --argjson n2 "$NUM_WTRB2" \
   "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
 
 # =============================================================================
+# FAILED-TASKS fixture: a solo candidate FT1 overlapping a CROSS-BATCH non-terminal task FT2
+# ("not_started", never charged a terminal status) on one declared path. FT2 is never a
+# positional argument in these cases, so the collision is cross_batch (the stranding scenario
+# this flag exists to fix: a task charged to failed_tasks keeps its non-terminal status string
+# forever, so without the exclusion it keeps claiming its file_scope against every sibling).
+# =============================================================================
+NUM_FT1=201
+NUM_FT2=202
+
+jq --argjson n1 "$NUM_FT1" --argjson n2 "$NUM_FT2" \
+  '.active_projects += [
+     {"project_number": $n1, "project_name": "ft_candidate", "status": "not_started", "task_type": "general", "file_scope": ["scope/ft"], "dependencies": []},
+     {"project_number": $n2, "project_name": "ft_failed", "status": "implementing", "task_type": "general", "file_scope": ["scope/ft"], "dependencies": []}
+   ]' "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
+# Case FAILED-TASKS-a: without --failed-tasks, FT1 defers file_scope_collision (cross_batch)
+# against FT2 -- the pre-fix stranding this flag exists to release.
+# =============================================================================
+outfta=$("$BA" --invocation-count 1 "$NUM_FT1" 2>/dev/null)
+vfta=$(echo "$outfta" | jq -c "select(.task_number == $NUM_FT1)")
+
+ftaok=true
+[ "$(echo "$vfta" | jq -r '.decision')" = "defer" ] || { ftaok=false; common_test_info "FAILED-TASKS-a: FT1 did not defer: $vfta"; }
+[ "$(echo "$vfta" | jq -r '.defer_reason // empty')" = "file_scope_collision" ] || { ftaok=false; common_test_info "FAILED-TASKS-a: FT1's defer_reason was not file_scope_collision: $vfta"; }
+[ "$(echo "$vfta" | jq -r '.collision_scope // empty')" = "cross_batch" ] || { ftaok=false; common_test_info "FAILED-TASKS-a: FT1's collision_scope was not cross_batch: $vfta"; }
+[ "$(echo "$vfta" | jq -r '.colliding_task_number // empty')" = "$NUM_FT2" ] || { ftaok=false; common_test_info "FAILED-TASKS-a: FT1's colliding_task_number was not FT2 ($NUM_FT2): $vfta"; }
+if [ "$ftaok" = true ]; then
+  common_test_pass "FAILED-TASKS-a: a candidate overlapping a non-terminal, non-failed task still defers file_scope_collision"
+else
+  common_test_fail "FAILED-TASKS-a: baseline deferral case failed (see INFO lines above)"
+fi
+
+# =============================================================================
+# Case FAILED-TASKS-b: the SAME candidate, with FT2 passed via --failed-tasks, ADMITS -- the
+# comparison-set exclusion fires and the stranding is released.
+# =============================================================================
+outftb=$("$BA" --invocation-count 1 --failed-tasks "$NUM_FT2" "$NUM_FT1" 2>/dev/null)
+vftb=$(echo "$outftb" | jq -c "select(.task_number == $NUM_FT1)")
+
+[ "$(echo "$vftb" | jq -r '.decision')" = "admit" ] && common_test_pass "FAILED-TASKS-b: the same candidate with the colliding task passed via --failed-tasks is ADMITTED" \
+  || common_test_fail "FAILED-TASKS-b: expected admit with --failed-tasks $NUM_FT2, got: $vftb"
+
+# =============================================================================
+# Case FAILED-TASKS-c: omitting --failed-tasks reproduces case (a) exactly, byte for byte.
+# =============================================================================
+outftc=$("$BA" --invocation-count 1 "$NUM_FT1" 2>/dev/null)
+if [ "$outftc" = "$outfta" ]; then
+  common_test_pass "FAILED-TASKS-c: omitting --failed-tasks reproduces the baseline deferral verdict exactly"
+else
+  common_test_fail "FAILED-TASKS-c: omitting --failed-tasks did not reproduce the baseline verdict verbatim -- got: $outftc"
+fi
+
+# =============================================================================
+# Case FAILED-TASKS-d: a malformed --failed-tasks value is a usage error (exit 2).
+# =============================================================================
+"$BA" --failed-tasks "abc" "$NUM_FT1" >/dev/null 2>/tmp/ftd-stderr.$$
+ftd_rc=$?
+rm -f /tmp/ftd-stderr.$$
+[ "$ftd_rc" -eq 2 ] && common_test_pass "FAILED-TASKS-d: a malformed --failed-tasks value exits 2" \
+  || common_test_fail "FAILED-TASKS-d: expected exit 2 for a malformed --failed-tasks value, got exit $ftd_rc"
+
+jq --argjson n1 "$NUM_FT1" --argjson n2 "$NUM_FT2" \
+  '.active_projects |= map(select(.project_number != $n1 and .project_number != $n2))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
 # Summary
 # =============================================================================
 echo ""

@@ -267,32 +267,35 @@ repoint it the same way rather than leaving the taxonomy split.
 
 ---
 
-### Phase 2: `--failed-tasks` flag and comparison-set exclusion in `orchestrate-batch-admit.sh` [NOT STARTED]
+### Phase 2: `--failed-tasks` flag and comparison-set exclusion in `orchestrate-batch-admit.sh` [COMPLETED]
 
 **Goal**: `orchestrate-batch-admit.sh` can be told which task numbers are charged to
 `failed_tasks` for this invocation, and excludes them from the cross-task comparison set so they
 stop claiming territory — while an invocation that omits the flag behaves exactly as today.
 
 **Tasks**:
-- [ ] Before editing, grep for every consumer of this script's verdicts and of the non-terminal
+- [x] Before editing, grep for every consumer of this script's verdicts and of the non-terminal
       comparison set (`grep -rn 'orchestrate-batch-admit.sh' agent-system/extensions/core`) and
-      record in the phase notes that none relies on a failed task's claim persisting.
-- [ ] Add a `--failed-tasks <csv>` flag to the argument scan: optional, comma-separated integers,
+      record in the phase notes that none relies on a failed task's claim persisting. *(completed:
+      the only real caller is `orchestrate-cycle-plan.sh:2082`; every other hit is a doc/lib
+      cross-reference or a test. No consumer relies on a failed task's claim persisting.)*
+- [x] Add a `--failed-tasks <csv>` flag to the argument scan: optional, comma-separated integers,
       malformed value is a usage error (exit 2) with the same posture as `--invocation-count` and
       `--phase-map`. Document it in the header's flag block, including that omitting it preserves
-      today's behavior byte-for-byte.
-- [ ] Pass the parsed list into the jq program as a `--argjson` array and extend the
+      today's behavior byte-for-byte. *(completed)*
+- [x] Pass the parsed list into the jq program as a `--argjson` array and extend the
       `$comparison_set` filter so a task whose `project_number` is a member is excluded alongside
       the existing `is_terminal` exclusion. Add an inline comment stating why status alone cannot
       express this (`failed_tasks` is same-invocation scheduling bookkeeping and is deliberately
-      never written back into `state.json`'s `.status`).
-- [ ] Record in the header that this exclusion applies to the comparison set only — a failed task
+      never written back into `state.json`'s `.status`). *(completed)*
+- [x] Record in the header that this exclusion applies to the comparison set only — a failed task
       passed as a positional candidate is still handled by the existing branches, and no verdict
-      field changes, so the `orchestrate-batch-admit-v7` schema is unchanged.
-- [ ] Add cases to `scripts/tests/test-orchestrate-batch-admit.sh`: (a) a candidate overlapping a
+      field changes, so the `orchestrate-batch-admit-v7` schema is unchanged. *(completed)*
+- [x] Add cases to `scripts/tests/test-orchestrate-batch-admit.sh`: (a) a candidate overlapping a
       non-terminal, non-failed task still defers `file_scope_collision`; (b) the same candidate
       with that task passed via `--failed-tasks` is ADMITTED; (c) omitting the flag reproduces
-      (a) exactly; (d) a malformed `--failed-tasks` value exits 2.
+      (a) exactly; (d) a malformed `--failed-tasks` value exits 2. *(completed: 4 new FAILED-TASKS-*
+      cases, all passing; full suite 20/20)*
 
 **Timing**: 1.5 hours
 
