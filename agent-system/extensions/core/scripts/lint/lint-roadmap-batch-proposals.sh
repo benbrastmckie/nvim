@@ -45,6 +45,19 @@
 #       (primary_goals; a milestone's title, aim, gate and progress.note; a batch's
 #       description; roadmap_context's overview, rules and conventions; a task's
 #       roadmap_annotation) that does not resolve on disk.
+#   (g) zero-ready-member batch (authored-batch width work, Decision 2a): no member of the
+#       batch satisfies the shared readiness predicate (scripts/lib/task-readiness-lib.sh),
+#       so the batch renders a command that cannot run.
+#   (h) non-dependency-closed batch (Decision 2a): a member has a non-terminal predecessor
+#       that is neither in the batch nor covered by any closed milestone. Deliberately
+#       NARROWER than the REJECTED-BY-DESIGN entry below -- an intra-batch edge is still never
+#       a finding here either; this fires only on an OUT-OF-BATCH non-terminal predecessor.
+#   (i) milestone ordered before a predecessor milestone (Decision 4a): an open milestone sits
+#       at an earlier array position than another open milestone that is a transitive
+#       predecessor of one of its own batch members. Checked, never constrained.
+#
+# (g), (h) and (i) are ALL advisory, exactly like (a), (c) and (f): none proposes a replacement
+# batch, a reordering, or a repair of any kind.
 #
 # NOT A FINDING HERE: a terminal or unresolvable batch member. validate-state.sh Check 13 owns
 # member integrity (abandoned / expanded members, terminal members of a closed milestone,
@@ -114,6 +127,24 @@ if [[ ! -f "${SCRIPT_DIR}/../lib/roadmap-entries-lib.sh" ]]; then
 fi
 # shellcheck source=../lib/roadmap-entries-lib.sh
 source "${SCRIPT_DIR}/../lib/roadmap-entries-lib.sh"
+
+# Findings (g)/(h) (Phase 6, authored-batch width work) share Phase 1's readiness predicate
+# (scripts/lib/task-readiness-lib.sh, which itself needs is_terminal_status() from
+# task-classification-lib.sh) -- sourced here, never re-expressed in this script's own jq, which
+# would be exactly the forked second copy this script's own header's VALIDATOR, NEVER PROPOSER
+# contract and general no-second-copy posture forbid.
+if [[ ! -f "${SCRIPT_DIR}/../lib/task-classification-lib.sh" ]]; then
+  echo "ERROR: shared library not found at ${SCRIPT_DIR}/../lib/task-classification-lib.sh" >&2
+  exit 2
+fi
+# shellcheck source=../lib/task-classification-lib.sh
+source "${SCRIPT_DIR}/../lib/task-classification-lib.sh"
+if [[ ! -f "${SCRIPT_DIR}/../lib/task-readiness-lib.sh" ]]; then
+  echo "ERROR: shared library not found at ${SCRIPT_DIR}/../lib/task-readiness-lib.sh" >&2
+  exit 2
+fi
+# shellcheck source=../lib/task-readiness-lib.sh
+source "${SCRIPT_DIR}/../lib/task-readiness-lib.sh"
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "ERROR: jq is required but not found on PATH" >&2
@@ -188,6 +219,11 @@ fi
 MAX_TASKS=8
 SHAPE="$(roadmap_entries_shape "$STATE_PATH")"
 
+# Findings (g)/(h): build_ready_set() reads STATE_FILE (the caller-set variable name
+# task-readiness-lib.sh documents) and task_is_ready() below reads the READY_SET it populates.
+STATE_FILE="$STATE_PATH"
+build_ready_set
+
 # ---------------------------------------------------------------------------
 # Authored batches, through the accessor. One entry per batch, index-aligned:
 #   BATCH_LABELS[i]  the finding prefix (`milestone ID batch N`, or `batch N` for the flat shape)
@@ -215,6 +251,144 @@ for i in "${!BATCH_IDS[@]}"; do
     echo "[${BATCH_LABELS[$i]}] FINDING (c): batch has $count tasks, exceeds MAX_TASKS=$MAX_TASKS. Any trim must list territory-mandatory groups first so the cut never splits one off the end (see context/patterns/batch-orchestration-guardrails.md's truncation-precedence rule). This lint does not propose a trimmed batch."
   fi
 done
+
+# ---------------------------------------------------------------------------
+# Finding (g): zero-ready-member batch (Decision 2a, authored-batch width work). No member of
+# the batch satisfies Phase 1's shared readiness predicate (task_is_ready(), sourced above --
+# never a second copy), so this batch renders a command that cannot run at suggestion time
+# (orchestrate-suggest-next-batch.sh's own Mode A walk would skip it as empty-filtered).
+#
+# GUARD against a false positive this finding must NOT produce: a batch whose members are ALL
+# terminal (done) or absent from active_projects entirely (unresolvable -- validate-state.sh
+# Check 13's own territory, not this lint's, per the header's NOT A FINDING HERE note) also has
+# zero ready members, but for a completely different, non-defective reason -- it is a done
+# batch (the renderer's own bsection() renders it "(done)" with no /orchestrate line at all,
+# never a command that "cannot run") or an already-flagged-elsewhere member integrity problem.
+# This finding therefore fires ONLY when the batch has at least one OPEN member (present in
+# active_projects, non-terminal) that is nonetheless not ready.
+# ---------------------------------------------------------------------------
+declare -A STATUS_BY_NUM=()
+while IFS=$'\t' read -r g_sn g_ss; do
+  [[ -z "$g_sn" ]] && continue
+  STATUS_BY_NUM["$g_sn"]="$g_ss"
+done < <(jq -r '.active_projects[] | [(.project_number|tostring), .status] | @tsv' "$STATE_PATH")
+
+for i in "${!BATCH_IDS[@]}"; do
+  g_any_ready=false
+  g_any_open=false
+  while IFS= read -r g_tid; do
+    [[ -z "$g_tid" ]] && continue
+    if task_is_ready "$g_tid"; then
+      g_any_ready=true
+    fi
+    g_status="${STATUS_BY_NUM[$g_tid]:-}"
+    if [[ -n "$g_status" ]] && ! is_terminal_status "$g_status"; then
+      g_any_open=true
+    fi
+  done < <(jq -r '.[]' <<<"${BATCH_IDS[$i]}")
+  if [[ "$g_any_open" == true && "$g_any_ready" == false ]]; then
+    FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
+    echo "[${BATCH_LABELS[$i]}] FINDING (g): no member of this batch satisfies the readiness predicate (every dependency pending, or every member itself hold/implementing/blocked/partial); this batch renders a command that cannot run. This lint does not propose a replacement batch."
+  fi
+done
+
+# ---------------------------------------------------------------------------
+# Finding (h): non-dependency-closed batch (Decision 2a). DELIBERATELY NARROWER than finding
+# (a)'s REJECTED-BY-DESIGN intra-batch-edge non-finding above: an edge INSIDE this batch is
+# still never a finding here either -- this finding fires ONLY when a member's non-terminal
+# predecessor is OUT-OF-BATCH and not already covered by a closed milestone's own batches (a
+# closed milestone's members are done in substance even if a stale non-terminal status lingers
+# in active_projects -- see milestone-maturity-lib.sh's own done-ness rule for the precedent).
+# This is the structurally-unrunnable case Decision 2 names: an out-of-batch, non-terminal
+# predecessor can never become eligible while this batch alone is dispatched.
+# ---------------------------------------------------------------------------
+CLOSED_MILESTONE_TASK_IDS_JSON="$(jq -c '
+  [ (.roadmap_milestones // [])[] | select((.progress.status // "") == "closed") | (.batches // [])[].task_ids[]? ]
+  | unique
+' "$STATE_PATH" 2>/dev/null)" || CLOSED_MILESTONE_TASK_IDS_JSON="[]"
+[[ -z "$CLOSED_MILESTONE_TASK_IDS_JSON" ]] && CLOSED_MILESTONE_TASK_IDS_JSON="[]"
+
+for i in "${!BATCH_IDS[@]}"; do
+  h_hits_json="$(jq -n --argjson ids "${BATCH_IDS[$i]}" --argjson closed "$CLOSED_MILESTONE_TASK_IDS_JSON" \
+    --slurpfile state_arr "$STATE_PATH" '
+    def is_terminal: ascii_downcase as $s | ($s == "completed" or $s == "abandoned" or $s == "expanded");
+    ($state_arr[0].active_projects // []) as $all |
+    [ $ids[] as $member
+      | ($all[] | select(.project_number == $member) | (.dependencies // [])[])
+      | select(. as $d | ($all[] | select(.project_number == $d) | ((.status // "") | is_terminal)) | not)
+      | select(IN($ids[]) | not)
+      | select(IN($closed[]) | not)
+    ] | unique | sort')"
+  h_count="$(jq 'length' <<<"$h_hits_json" 2>/dev/null)" || h_count=0
+  if [[ "$h_count" -gt 0 ]]; then
+    FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
+    h_hits_list="$(jq -r 'map(tostring) | join(", ")' <<<"$h_hits_json")"
+    echo "[${BATCH_LABELS[$i]}] FINDING (h): batch has a non-terminal predecessor outside this batch, not covered by any closed milestone: $h_hits_list. An intra-batch dependencies[] edge is still never flagged -- only an out-of-batch, non-terminal predecessor is. This lint does not propose a replacement batch."
+  fi
+done
+
+# ---------------------------------------------------------------------------
+# Finding (i): milestone ordered before a predecessor milestone (Decision 4a). An open milestone
+# sits at an earlier array position than another open milestone that is a TRANSITIVE predecessor
+# of one of its own batch members. CHECKED, never constrained -- milestone array order stays
+# the authoring agent's own judgment; this finding only reports a disagreement with the
+# dependency graph, it never reorders anything.
+#
+# Self-contained transitive closure (dep_closure below): a SEPARATE, independent walk from
+# orchestrate-batch-admit.sh's own same-named def (Phase 2 of this same plan) -- both compute
+# the same mathematical relation, over different inputs for a different purpose (an admission
+# predicate's comparison-set exclusion there; a milestone-ordering fact here), and neither is
+# a shared library function today. Carries its own $visited set for the same reason that one
+# does: the graph is a DAG by construction, but a malformed store must not hang this lint.
+# ---------------------------------------------------------------------------
+FINDING_I_JQ='
+def is_terminal: ascii_downcase as $s | ($s == "completed" or $s == "abandoned" or $s == "expanded");
+def dep_closure($all; $start):
+  def expand($frontier; $visited):
+    if ($frontier | length) == 0 then $visited
+    else
+      ($frontier[0]) as $cur |
+      if ($visited | index($cur)) != null then
+        expand($frontier[1:]; $visited)
+      else
+        ($visited + [$cur]) as $visited2 |
+        (([$all[] | select(.project_number == $cur)] | first).dependencies // []) as $deps |
+        expand(($frontier[1:] + $deps); $visited2)
+      end
+    end;
+  (([$all[] | select(.project_number == $start)] | first).dependencies // []) as $start_deps |
+  expand($start_deps; []);
+
+($state_arr[0].active_projects // []) as $all |
+($state_arr[0].roadmap_milestones // []) as $ms |
+[ $ms | to_entries[] | {mid: (.value.id | tostring), pos: .key,
+    status: (.value.progress.status // "planned"),
+    task_ids: ([(.value.batches // [])[].task_ids[]?] | unique) } ] as $minfo |
+( [ $minfo[] | .mid as $mid | .task_ids[] as $t | {key: ($t | tostring), value: $mid} ] | from_entries ) as $task_to_mid |
+[ ($minfo | map(select(.status != "closed"))[]) as $m |
+  $m.task_ids[] as $member |
+  (dep_closure($all; $member)) as $preds |
+  $preds[] as $pred |
+  ($task_to_mid[$pred | tostring]) as $pred_mid |
+  select($pred_mid != null and $pred_mid != $m.mid) |
+  ($minfo[] | select(.mid == $pred_mid)) as $pm |
+  select($pm.status != "closed") |
+  select($pm.pos > $m.pos) |
+  {mid: $m.mid, pos: $m.pos, member: $member, pred_mid: $pred_mid, pred_pos: $pm.pos, pred_task: $pred}
+] | group_by([.mid, .pred_mid]) | map(.[0])
+'
+finding_i_results="$(jq -n -c --slurpfile state_arr "$STATE_PATH" "$FINDING_I_JQ" 2>/dev/null)" || finding_i_results=""
+if [[ -n "$finding_i_results" && "$finding_i_results" != "[]" ]]; then
+  while IFS= read -r i_hit; do
+    [[ -z "$i_hit" ]] && continue
+    i_mid="$(jq -r '.mid' <<<"$i_hit")"
+    i_pred_mid="$(jq -r '.pred_mid' <<<"$i_hit")"
+    i_member="$(jq -r '.member' <<<"$i_hit")"
+    i_pred_task="$(jq -r '.pred_task' <<<"$i_hit")"
+    FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
+    echo "[milestone $i_mid] FINDING (i): sits before milestone $i_pred_mid in array order, but $i_pred_mid is a transitive predecessor of this milestone (member $i_member depends, directly or indirectly, on $i_pred_task in $i_pred_mid). Array order is checked against the dependency graph, never constrained by it; this lint does not reorder anything."
+  done < <(jq -c '.[]' <<<"$finding_i_results")
+fi
 
 # ---------------------------------------------------------------------------
 # Finding (f): a repository path cited in backticks inside a bounded roadmap string field that

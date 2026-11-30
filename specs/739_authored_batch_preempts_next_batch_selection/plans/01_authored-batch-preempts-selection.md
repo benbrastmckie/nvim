@@ -535,33 +535,33 @@ is owed here and the reconciliation legitimately lands in Phase 8's deploy.
 
 ---
 
-### Phase 6: Lint — three new advisory findings [NOT STARTED]
+### Phase 6: Lint — three new advisory findings [COMPLETED]
 
 **Goal**: The batch-composition properties the authoring guidance will state become mechanically
 checked, built on Phase 1's shared predicate rather than a second copy.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh`'s header
+- [x] Re-read `agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh`'s header
       contract immediately before editing. Its ADVISORY, VALIDATOR-NEVER-PROPOSER and exit-0
       properties are binding and must survive this phase unchanged.
-- [ ] Source Phase 1's `scripts/lib/task-readiness-lib.sh` — never re-express the readiness
+- [x] Source Phase 1's `scripts/lib/task-readiness-lib.sh` — never re-express the readiness
       predicate in this script's own jq, which would be exactly the forked second copy the header
       forbids.
-- [ ] Add finding **(g) zero-ready-member batch**: no member of the batch satisfies the readiness
+- [x] Add finding **(g) zero-ready-member batch**: no member of the batch satisfies the readiness
       predicate, so the batch renders a command that cannot run. Name the batch's location with the
       existing `[milestone ID batch N]` label convention.
-- [ ] Add finding **(h) non-dependency-closed batch**: a member has a non-terminal predecessor that
+- [x] Add finding **(h) non-dependency-closed batch**: a member has a non-terminal predecessor that
       is neither in the batch nor in an already-closed milestone. This is deliberately **narrower**
       than the existing REJECTED-BY-DESIGN entry — an intra-batch edge is still never a finding, and
       the new finding fires only on an **out-of-batch** non-terminal predecessor, which is the
       structurally-unrunnable case. State that distinction in the header so the two cannot be
       conflated by a later reader.
-- [ ] Add finding **(i) milestone ordered before a predecessor milestone** (Decision 4a): an open
+- [x] Add finding **(i) milestone ordered before a predecessor milestone** (Decision 4a): an open
       milestone sits at an earlier array position than another open milestone that is a transitive
       predecessor of one of its own batch members. Checked, never constrained.
-- [ ] Extend the header's `FINDINGS IMPLEMENTED` list with (g), (h) and (i), and restate explicitly
+- [x] Extend the header's `FINDINGS IMPLEMENTED` list with (g), (h) and (i), and restate explicitly
       that all three are advisory and none proposes a replacement batch.
-- [ ] Add cases to
+- [x] Add cases to
       `agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh`: each new
       finding fires on a fixture that exhibits it; each stays silent on a fixture that does not; an
       intra-batch edge does **not** trigger (h); and the script still exits 0 with findings present

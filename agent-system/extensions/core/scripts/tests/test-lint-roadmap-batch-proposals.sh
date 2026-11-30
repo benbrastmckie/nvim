@@ -240,6 +240,102 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Finding (g): zero-ready-member batch (authored-batch width work). Synthetic fixture ids 80-81.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Finding (g): zero-ready-member batch"
+write_state "$WORKDIR/g-fire.json" '[
+  {"project_number":80,"status":"implementing"}
+]' "$(one_ms G1 '[{"task_ids":[80],"description":"d"}]')"
+run_lint "$WORKDIR/g-fire.json"
+if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -q '^\[milestone G1 batch 1\] FINDING (g):'; then
+  common_test_pass "finding (g) fires: no member of the batch satisfies the readiness predicate"
+else
+  common_test_fail "finding (g) should fire on an all-implementing batch" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+write_state "$WORKDIR/g-clean.json" '[
+  {"project_number":81,"status":"not_started"}
+]' "$(one_ms G1 '[{"task_ids":[81],"description":"d"}]')"
+run_lint "$WORKDIR/g-clean.json"
+if [ "$LAST_EXIT" -eq 0 ] && ! echo "$LAST_STDOUT" | grep -q 'FINDING (g)'; then
+  common_test_pass "finding (g) stays silent: a batch with a ready member"
+else
+  common_test_fail "finding (g) should stay silent when a member is ready" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Finding (h): non-dependency-closed batch. DELIBERATELY narrower than the REJECTED-BY-DESIGN
+# intra-batch-edge non-finding: an edge inside the batch must stay silent even here. Synthetic
+# fixture ids 82-87.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Finding (h): out-of-batch non-terminal predecessor"
+write_state "$WORKDIR/h-fire.json" '[
+  {"project_number":82,"status":"not_started","dependencies":[83]},
+  {"project_number":83,"status":"not_started"}
+]' "$(one_ms H1 '[{"task_ids":[82],"description":"d"}]')"
+run_lint "$WORKDIR/h-fire.json"
+if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -q '^\[milestone H1 batch 1\] FINDING (h):.*83'; then
+  common_test_pass "finding (h) fires: an out-of-batch, non-terminal predecessor is named"
+else
+  common_test_fail "finding (h) should fire and name the out-of-batch predecessor" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+common_test_info "Finding (h) negative control: an intra-batch dependencies[] edge is never a finding (REJECTED-BY-DESIGN, same as finding (a)'s own non-finding)"
+write_state "$WORKDIR/h-intra.json" '[
+  {"project_number":84,"status":"not_started","dependencies":[85]},
+  {"project_number":85,"status":"not_started"}
+]' "$(one_ms H1 '[{"task_ids":[84,85],"description":"d"}]')"
+run_lint "$WORKDIR/h-intra.json"
+if [ "$LAST_EXIT" -eq 0 ] && ! echo "$LAST_STDOUT" | grep -q 'FINDING (h)'; then
+  common_test_pass "finding (h) stays silent: an intra-batch edge is never flagged"
+else
+  common_test_fail "finding (h) should stay silent on an intra-batch edge" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+common_test_info "Finding (h) negative control: a predecessor already covered by a closed milestone's own batch"
+write_state "$WORKDIR/h-closed.json" '[
+  {"project_number":86,"status":"not_started","dependencies":[87]},
+  {"project_number":87,"status":"not_started"}
+]' '[{"id":"H0","title":"T","aim":"A","progress":{"status":"closed","closed":"2026-01-01"},"batches":[{"task_ids":[87],"description":"closed work"}]},
+     {"id":"H1","title":"T","aim":"A","progress":{"status":"active"},"batches":[{"task_ids":[86],"description":"open work"}]}]'
+run_lint "$WORKDIR/h-closed.json"
+if [ "$LAST_EXIT" -eq 0 ] && ! echo "$LAST_STDOUT" | grep -q 'FINDING (h)'; then
+  common_test_pass "finding (h) stays silent: predecessor is covered by a closed milestone's batch"
+else
+  common_test_fail "finding (h) should stay silent when the predecessor is in a closed milestone" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Finding (i): milestone ordered before a predecessor milestone (checked, never constrained).
+# Synthetic fixture ids 88-89.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Finding (i): an open milestone sits before another open milestone that is a transitive predecessor of its own member"
+write_state "$WORKDIR/i-fire.json" '[
+  {"project_number":88,"status":"not_started","dependencies":[89]},
+  {"project_number":89,"status":"not_started"}
+]' '[{"id":"I1","title":"T","aim":"A","progress":{"status":"active"},"batches":[{"task_ids":[88],"description":"d"}]},
+     {"id":"I2","title":"T","aim":"A","progress":{"status":"active"},"batches":[{"task_ids":[89],"description":"d"}]}]'
+run_lint "$WORKDIR/i-fire.json"
+if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -q '^\[milestone I1\] FINDING (i):.*I2'; then
+  common_test_pass "finding (i) fires: I1 sits before I2, its own transitive predecessor"
+else
+  common_test_fail "finding (i) should fire naming I1 before I2" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+common_test_info "Finding (i) negative control: the predecessor milestone already sits first in array order"
+write_state "$WORKDIR/i-clean.json" '[
+  {"project_number":88,"status":"not_started","dependencies":[89]},
+  {"project_number":89,"status":"not_started"}
+]' '[{"id":"I2","title":"T","aim":"A","progress":{"status":"active"},"batches":[{"task_ids":[89],"description":"d"}]},
+     {"id":"I1","title":"T","aim":"A","progress":{"status":"active"},"batches":[{"task_ids":[88],"description":"d"}]}]'
+run_lint "$WORKDIR/i-clean.json"
+if [ "$LAST_EXIT" -eq 0 ] && ! echo "$LAST_STDOUT" | grep -q 'FINDING (i)'; then
+  common_test_pass "finding (i) stays silent: predecessor milestone already sits first"
+else
+  common_test_fail "finding (i) should stay silent when array order already matches the dependency graph" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Interface: the rendered file is not an input (no --roadmap flag); a missing state file is a
 # usage error; the lint never needs specs/ROADMAP.md to exist.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
