@@ -2,11 +2,11 @@
   "status": "implemented",
   "task": 742,
   "phase": "implement",
-  "dispatch_seq": 14,
+  "dispatch_seq": 17,
   "session_id": "sess_1796045385_4bb99d",
   "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Fixed orchestrate-dispatch-watchdog.sh's silent outer-bound exit (now writes a verdict-discriminated outer_bound_reached alert row and exits 3 for every task still unresolved at the bound) and added skill-orchestrate/SKILL.md's executable idle-notice rule (an idle notification against a stale/absent handoff dispatch_seq, confirmed via dispatch-strand-probe.sh). Both new signals route through the existing one-re-prompt pending_stall_reprompt[]/stall_ledger[] relay with their own +-joined signal labels, preserving today's labels byte-identically. Documented the full rule in orchestrate-state-machine.md (new Idle-Notice Variant subsection) and handoff-schema.md. All four phases landed with their own fixture/wiring suites green (13/13 and 24/24 respectively) and a reviewed, dated Gate-20 byte-ceiling move for SKILL.md (28,000 B -> 28,500 B) after compaction.",
+  "summary": "Fixed orchestrate-dispatch-watchdog.sh's silent outer-bound exit (now writes a verdict-discriminated outer_bound_reached alert row and exits 3 for every task still unresolved at the bound) and added skill-orchestrate/SKILL.md's executable idle-notice rule (an idle notification against a stale/absent handoff dispatch_seq, confirmed via dispatch-strand-probe.sh). Both new signals route through the existing one-re-prompt pending_stall_reprompt[]/stall_ledger[] relay with their own +-joined signal labels, preserving today's labels byte-identically. Documented the full rule in orchestrate-state-machine.md (new Idle-Notice Variant subsection) and handoff-schema.md. All four phases landed with their own fixture/wiring suites green (13/13 and 24/24 respectively) and a reviewed, dated Gate-20 byte-ceiling move for SKILL.md (28,000 B -> 28,500 B) after compaction. This dispatch found the prior dispatch's postflight completion write refused by task-landing-verify.sh's V4 blob-equality check (a concurrent sibling's benign additive edit to three of this task's files, landed after this task's end commit); confirmed the overlap was non-defective, re-confirmed both suites green with no rework, and landed a reconciling commit correcting a stale Gate-20 measured_bytes figure, rolling the end commit forward. task-landing-verify.sh now reports LANDING-VERIFIED.",
   "blockers": [],
   "artifacts": [
     {

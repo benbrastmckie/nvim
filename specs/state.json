@@ -15050,7 +15050,8 @@
         "degradations_count": 45
       },
       "session_id": "sess_1796045385_4bb99d",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Fixed orchestrate-dispatch-watchdog.sh's silent outer-bound exit (now writes a verdict-discriminated outer_bound_reached alert and exits 3) and added SKILL.md's idle-notice rule, routing both new signals through the existing stall re-prompt relay with their own signal labels; documented both in orchestrate-state-machine.md and handoff-schema.md. This dispatch (seq 17) found all four plan phases already [COMPLETED] and fully committed from the prior dispatch (seq 14), whose postflight completion write had been refused by task-landing-verify.sh's V4 blob-equality check (a concurrent sibling's purely additive edit to three of this task's touched files landed after this task's end commit). Re-confirmed both dedicated suites green with no rework, then landed a reconciling commit correcting a genuinely stale Gate-20 measured_bytes figure attributable to the sibling's own growth, rolling this task's end commit forward; task-landing-verify.sh now reports LANDING-VERIFIED."
     },
     {
       "project_number": 743,

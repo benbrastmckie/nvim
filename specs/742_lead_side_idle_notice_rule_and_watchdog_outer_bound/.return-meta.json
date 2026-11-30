@@ -1,21 +1,25 @@
 {
   "status": "implemented",
-  "dispatch_seq": 14,
+  "dispatch_seq": 17,
   "artifacts": [
     {
       "type": "summary",
       "path": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/summaries/01_idle-notice-rule-watchdog-outer-bound-summary.md",
-      "summary": "Watchdog writes a verdict-discriminated outer_bound_reached alert and exits 3 instead of exiting silently at its bound; SKILL.md carries an executable idle-notice rule and routes both new signals through the existing one-re-prompt relay with their own +-joined labels; orchestrate-state-machine.md and handoff-schema.md document the full rule; scoped close with a documented verification-tool substitution."
+      "summary": "Watchdog writes a verdict-discriminated outer_bound_reached alert and exits 3 instead of exiting silently at its bound; SKILL.md carries an executable idle-notice rule and routes both new signals through the existing one-re-prompt relay with their own +-joined labels; orchestrate-state-machine.md and handoff-schema.md document the full rule; scoped close with a documented verification-tool substitution; a post-closure landing-verification reconciliation addendum documents a later V4 blob-equality refusal and its fix."
     }
   ],
   "completion_data": {
-    "completion_summary": "Fixed orchestrate-dispatch-watchdog.sh's silent outer-bound exit (now writes a verdict-discriminated outer_bound_reached alert and exits 3) and added SKILL.md's idle-notice rule, routing both new signals through the existing stall re-prompt relay with their own signal labels; documented both in orchestrate-state-machine.md and handoff-schema.md."
+    "completion_summary": "Fixed orchestrate-dispatch-watchdog.sh's silent outer-bound exit (now writes a verdict-discriminated outer_bound_reached alert and exits 3) and added SKILL.md's idle-notice rule, routing both new signals through the existing stall re-prompt relay with their own signal labels; documented both in orchestrate-state-machine.md and handoff-schema.md. This dispatch (seq 17) found all four plan phases already [COMPLETED] and fully committed from the prior dispatch (seq 14), whose postflight completion write had been refused by task-landing-verify.sh's V4 blob-equality check (a concurrent sibling's purely additive edit to three of this task's touched files landed after this task's end commit). Re-confirmed both dedicated suites green with no rework, then landed a reconciling commit correcting a genuinely stale Gate-20 measured_bytes figure attributable to the sibling's own growth, rolling this task's end commit forward; task-landing-verify.sh now reports LANDING-VERIFIED."
   },
   "metadata": {
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   },
@@ -36,21 +40,38 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/summaries/01_idle-notice-rule-watchdog-outer-bound-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["jq", "object-construction", "empty-stream", "tonumber", "select"]
+      "suggested_keywords": [
+        "jq",
+        "object-construction",
+        "empty-stream",
+        "tonumber",
+        "select"
+      ]
     },
     {
       "content": "Composable multi-signal labeling in jq: build labels as an array with `empty` dropping absent terms, then join: `[(if $a then \"a\" else empty end), (if $b then \"b\" else empty end), ($c|select(.!=\"\"))] | join(\"+\")`. This scales to N signals without an exponential if/elif chain, and was verified to reproduce an existing two-signal if/elif chain's exact outputs (\"stall\", \"strand\", \"stall+strand\") before being relied on for two new signals.",
       "category": "PATTERN",
       "source_artifact": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/summaries/01_idle-notice-rule-watchdog-outer-bound-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["jq", "signal-labeling", "array-join", "composable-predicate"]
+      "suggested_keywords": [
+        "jq",
+        "signal-labeling",
+        "array-join",
+        "composable-predicate"
+      ]
     },
     {
       "content": "When verify-deploy.sh's `--only-gate 8 --gate8-touched <paths>` reports 'Note: ... contains the full-sweep sentinel ... falling back to the full, unnarrowed battery' and then FAILs with no per-suite detail, substitute `bash .claude/scripts/verify-touched.sh --task-dir <dir> <paths>` instead -- it classifies an unmapped path as OWED (runs a bounded --cost-class free fallback set, records the gap durably) rather than silently collapsing to a full sweep. Gave a clean 0-NEW-failures verdict across 108 suites where the gate8 narrowing had failed opaquely under load.",
       "category": "WORKFLOW",
       "source_artifact": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/summaries/01_idle-notice-rule-watchdog-outer-bound-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verify-touched.sh", "gate8-touched", "full-sweep-sentinel", "OWED", "narrowing"]
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "gate8-touched",
+        "full-sweep-sentinel",
+        "OWED",
+        "narrowing"
+      ]
     }
   ],
   "sapience_notes": [
@@ -93,6 +114,16 @@
       "ko_type": "decision",
       "confidence": 0.85,
       "source_loc": "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+    },
+    {
+      "subject": "task-landing-verify.sh V4 blob-equality refusal: remedy for a benign concurrent-sibling overlap",
+      "value": "A task's own postflight completion write can be refused (update-task-status.sh exit 7) solely because a concurrently-dispatched sibling's commit touched a path this task also declared, after this task's own end commit -- even when both tasks' content coexists correctly in the current tree. Confirm benignity with git diff between the task's own end commit and the offending commit, scoped to the named path(s): disjoint hunks with no content removed is the non-defect case context/patterns/system-defect-discrimination.md already documents for a shared hand-authored prose path, not only generated index metadata. The remedy the refusal message itself prints -- a new commit, under the refusing task's own subject convention, touching a path outside specs/** (state territory) -- rolls the task's end commit forward past the sibling's so the next landing check passes; no content fix to the shared path is required. A genuinely stale derived metric the sibling's own edit caused (here, a Gate-20 byte-ceiling measured_bytes figure for a file both tasks touched) gives that commit real content rather than an invented change.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/task-landing-verify.sh"
     }
-  ]
+  ],
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }
