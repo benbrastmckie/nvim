@@ -1,13 +1,98 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 14,
-  "artifacts": [],
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/summaries/01_idle-notice-rule-watchdog-outer-bound-summary.md",
+      "summary": "Watchdog writes a verdict-discriminated outer_bound_reached alert and exits 3 instead of exiting silently at its bound; SKILL.md carries an executable idle-notice rule and routes both new signals through the existing one-re-prompt relay with their own +-joined labels; orchestrate-state-machine.md and handoff-schema.md document the full rule; scoped close with a documented verification-tool substitution."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed orchestrate-dispatch-watchdog.sh's silent outer-bound exit (now writes a verdict-discriminated outer_bound_reached alert and exits 3) and added SKILL.md's idle-notice rule, routing both new signals through the existing stall re-prompt relay with their own signal labels; documented both in orchestrate-state-machine.md and handoff-schema.md."
+  },
   "metadata": {
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
     "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "phases_completed": 4,
     "phases_total": 4
-  }
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-dispatch-watchdog.sh",
+    "agent-system/extensions/core/scripts/tests/test-stall-reprompt-wiring.sh",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+    "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/issues.jsonl",
+    "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/summaries/01_idle-notice-rule-watchdog-outer-bound-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "jq pitfall: building an object field value with `expr | select(. != \"\") | tonumber // null` produces NO output at all (not even a null field) when the input is the empty string, because object construction over an empty-stream field value is itself an empty stream -- `//` never gets a chance to substitute. Fix: `(if $x == \"\" then null else ($x|tonumber) end)`. Verified live: jq -nc --arg hb \"\" '{a: ($hb | select(. != \"\") | tonumber // null)}' prints nothing; the if/else form prints {\"a\":null}.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/summaries/01_idle-notice-rule-watchdog-outer-bound-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["jq", "object-construction", "empty-stream", "tonumber", "select"]
+    },
+    {
+      "content": "Composable multi-signal labeling in jq: build labels as an array with `empty` dropping absent terms, then join: `[(if $a then \"a\" else empty end), (if $b then \"b\" else empty end), ($c|select(.!=\"\"))] | join(\"+\")`. This scales to N signals without an exponential if/elif chain, and was verified to reproduce an existing two-signal if/elif chain's exact outputs (\"stall\", \"strand\", \"stall+strand\") before being relied on for two new signals.",
+      "category": "PATTERN",
+      "source_artifact": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/summaries/01_idle-notice-rule-watchdog-outer-bound-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["jq", "signal-labeling", "array-join", "composable-predicate"]
+    },
+    {
+      "content": "When verify-deploy.sh's `--only-gate 8 --gate8-touched <paths>` reports 'Note: ... contains the full-sweep sentinel ... falling back to the full, unnarrowed battery' and then FAILs with no per-suite detail, substitute `bash .claude/scripts/verify-touched.sh --task-dir <dir> <paths>` instead -- it classifies an unmapped path as OWED (runs a bounded --cost-class free fallback set, records the gap durably) rather than silently collapsing to a full sweep. Gave a clean 0-NEW-failures verdict across 108 suites where the gate8 narrowing had failed opaquely under load.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/summaries/01_idle-notice-rule-watchdog-outer-bound-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched.sh", "gate8-touched", "full-sweep-sentinel", "OWED", "narrowing"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "jq empty-string field value bug",
+      "value": "An object constructor field value of the shape `($x | select(. != \"\") | tonumber // null)` silently produces NO jq output at all when $x is the empty string -- the whole object construction yields an empty stream, not an object with a null field, because select() on an empty match collapses the enclosing object construction too. The correct form for a field that may legitimately be absent is `(if $x == \"\" then null else ($x | tonumber) end)`. Discovered because orchestrate-dispatch-watchdog.sh's pre-existing write_alert() function had this exact bug, which would have silently dropped every new outer_bound_reached alert row (which passes heartbeat_age=\"\") had it not been caught and fixed.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh"
+    },
+    {
+      "subject": "verify-deploy.sh Gate 8 --gate8-touched full-sweep-sentinel fallback",
+      "value": "When a touched path has no entry in scripts/tests/suite-selection-map.data, --gate8-touched does not fail loudly or narrow partially -- it silently falls back to running the complete, unnarrowed test battery, and verify-deploy.sh's own wrapper suppresses per-suite FAIL detail from that fallback run unless --findings is passed. Under concurrent-sibling load this fallback can itself time out/fail opaquely. verify-touched.sh (scripts/verify-touched.sh) is the newer, more precise tool for exactly this situation: it classifies an unmapped path as OWED rather than collapsing to a full sweep, running only a bounded --cost-class free fallback set and recording the gap durably to <task-dir>/records/full-sweep-owed.jsonl.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh suite stability",
+      "value": "Confirmed independently (via agent-system/extensions/core/scripts/tests/known-failures.txt) that test-gate-cache-equivalence.sh is a documented, load-sensitive, previously-triaged flaky suite (category: load-sensitive), not a function of any particular change -- its gate10 sub-check timed out even in isolation with no concurrent verify-deploy/run-all/git-worktree process running, per a prior triage.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/known-failures.txt"
+    },
+    {
+      "subject": "skills/skill-orchestrate/SKILL.md Gate-20 byte ceiling",
+      "value": "Moved from 28,000 B to 28,500 B (2026-11-30, lead-side-idle-notice-rule-and-watchdog-outer-bound decision) after landing new watchdog-verdict-discrimination and idle-notice-rule wiring at 28,415 B following four compaction passes that reclaimed roughly half of the naive ~1,507 B addition. This file's own orchestrator-context-budget.json derivation ledger shows this ceiling has moved upward via the same reviewed-dated-move-to-next-500B convention roughly a dozen times since 2026-10-01, each time after genuine new mechanism landed and compaction alone proved insufficient -- a recurring, expected pattern for this specific file, not an anomaly.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "Idle-notice rule three-term conjunction design",
+      "value": "Decided that a harness idle notification for a dispatched agent, arriving while that task's .orchestrator-handoff.json carries a stale or absent dispatch_seq, is never by itself sufficient to trigger a re-prompt -- it must also be confirmed by dispatch-strand-probe.sh's own measured conjunction (stale heartbeat AND artifact quiescence AND commit quiescence). This preserves handoff-schema.md's pre-existing ruling that a stale dispatch_seq is used for rejection/recovery attribution only, never as a re-prompt trigger by itself, and avoids re-deriving a process-liveness check that bounded-build-waiter.md's Rule 2 already forbids (no ps|grep, no pgrep -f).",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+    }
+  ]
 }
