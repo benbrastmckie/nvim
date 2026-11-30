@@ -50,6 +50,57 @@ function M.is_host_repo(project_dir)
   return vim.fn.resolve(project_dir) == host_dir()
 end
 
+--- Split a resolved absolute path into its `/`-delimited segments (no empty leading/trailing
+--- entries). Factored out so `M.is_test_fixture` can test each segment independently rather
+--- than pattern-matching the whole path, which is what keeps the patterns below anchored on an
+--- exact segment rather than an easily-false-positive substring.
+--- @param path string
+--- @return table segments Array of non-empty path segments
+local function path_segments(path)
+  local segments = {}
+  for seg in path:gmatch("[^/]+") do
+    table.insert(segments, seg)
+  end
+  return segments
+end
+
+--- TEST-FIXTURE REFUSAL (decided and documented here, measured at implementation time against
+--- a 26,353-row live registry): a bare `/tmp` prefix test was considered and REJECTED -- it
+--- would reject a legitimate project a user genuinely keeps under `/tmp`, and it would miss a
+--- fixture rooted elsewhere via a redirected `TMPDIR`. Instead each pattern below keys on a
+--- generator's own path-segment marker, which survives a `TMPDIR` redirect because the marker
+--- segment travels with it. Three patterns, measured to partition all 26,338 `/tmp`-anchored
+--- rows in the live registry with zero unclassified and zero matches among the 15 real-repo
+--- rows (zero false positives):
+---   (a) `mktemp -d`'s default template (`tmp.XXXXXXXXXX`, 14 chars: literal `tmp.` plus
+---       exactly 10 alphanumerics) -- accounts for 26,315 rows. The exact-length check is what
+---       keeps an 11-plus-character suffix (a real project named e.g. `tmp.my-notes-app`) from
+---       matching the 10-character mktemp template.
+---   (b) an agent session scratchpad tree, any segment matching `claude-<digits>` (e.g.
+---       `claude-1000`) -- accounts for 15 rows.
+---   (c) Neovim's own per-user temp directory, any segment matching `nvim.<anything>` (e.g.
+---       `nvim.benjamin`) -- accounts for 8 rows.
+--- @param project_dir string|nil Absolute project directory
+--- @return boolean
+function M.is_test_fixture(project_dir)
+  if not project_dir or project_dir == "" then
+    return false
+  end
+  local resolved = vim.fn.resolve(project_dir)
+  for _, seg in ipairs(path_segments(resolved)) do
+    if seg:match("^tmp%.%w+$") and #seg == 14 then
+      return true
+    end
+    if seg:match("^claude%-%d+$") then
+      return true
+    end
+    if seg:match("^nvim%..+$") then
+      return true
+    end
+  end
+  return false
+end
+
 --- Read the registry from disk. Never raises: a missing, unreadable, or corrupt file yields the
 --- empty structure rather than an error, since the registry is best-effort bookkeeping, never a
 --- load-blocking dependency.
@@ -119,6 +170,14 @@ function M.upsert(project_dir, extension_name)
 
   if M.is_host_repo(project_dir) then
     -- Deliberately not registered -- see HOST-REPO EXCLUSION above.
+    return true, nil
+  end
+
+  if M.is_test_fixture(project_dir) then
+    -- Deliberately not registered -- see TEST-FIXTURE REFUSAL above. Same early-return shape
+    -- as the host-repo exclusion: a refusal must be indistinguishable from success at the
+    -- call site, so the pcall-wrapped hook at shared/extensions/init.lua never sees a load
+    -- fail because of this check.
     return true, nil
   end
 

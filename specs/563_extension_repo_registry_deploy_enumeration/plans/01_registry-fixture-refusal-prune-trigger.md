@@ -1,7 +1,7 @@
 # Implementation Plan: Extension Repo Registry — Fixture Refusal and Prune Trigger
 
 - **Task**: 563 - Extension repo registry deploy-enumeration unusability
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/563_extension_repo_registry_deploy_enumeration/reports/01_registry-fixture-pollution-and-prune-trigger.md
@@ -157,54 +157,63 @@ and no roadmap phases are included.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Write-time fixture refusal in `M.upsert()` [NOT STARTED]
+### Phase 1: Write-time fixture refusal in `M.upsert()` [COMPLETED]
 
 **Goal**: A path bearing a test-fixture generator marker registers nothing, while an ordinary
 project path — including a legitimate one under `/tmp` — still registers, with the existing
 non-fatal load contract unchanged.
 
 **Tasks**:
-- [ ] Re-read `lua/neotex/plugins/ai/shared/extensions/repo_registry.lua` immediately before
+- [x] Re-read `lua/neotex/plugins/ai/shared/extensions/repo_registry.lua` immediately before
       editing (concurrent siblings are live on this tree).
-- [ ] Add a module-local segment-splitting helper and a public
+- [x] Add a module-local segment-splitting helper and a public
       `M.is_test_fixture(project_dir)` predicate, placed directly after `M.is_host_repo`, built
       structurally parallel to it: pure, no I/O, returns `false` for a nil/empty argument, and
       operating on `vim.fn.resolve(project_dir)`.
-- [ ] Implement exactly three refusal patterns over the resolved path's `/`-split segments:
+- [x] Implement exactly three refusal patterns over the resolved path's `/`-split segments:
       (a) a `mktemp -d` default-template segment — `seg:match("^tmp%.%w+$")` **and**
       `#seg == 14` (the literal `tmp.` plus exactly 10 alphanumerics; the exact-length test is
       what keeps an 11-character suffix from matching a 10-character prefix);
       (b) an agent session temp tree — any segment matching `^claude%-%d+$`;
       (c) Neovim's own temp directory — any segment matching `^nvim%..+$`.
-- [ ] Document each pattern inline with the generator it keys on and the measured row count it
+- [x] Document each pattern inline with the generator it keys on and the measured row count it
       accounts for, and state in the comment why a bare `/tmp` prefix test was rejected.
-- [ ] Call `M.is_test_fixture(project_dir)` from `M.upsert()` immediately after the existing
+- [x] Call `M.is_test_fixture(project_dir)` from `M.upsert()` immediately after the existing
       `M.is_host_repo` check, with the identical early return: `return true, nil`, no raise, no
       change to the return arity, no `vim.notify`. A refusal must be indistinguishable from
       success at the call site.
-- [ ] Create `lua/neotex/plugins/ai/shared/extensions/repo_registry_spec.lua`, following the
+- [x] Create `lua/neotex/plugins/ai/shared/extensions/repo_registry_spec.lua`, following the
       adjacent-spec convention already established by `manifest_spec.lua`, `merge_spec.lua`, and
       `state_spec.lua` (same header comment shape, same `vim.fn.tempname()`/`mkdir`/
       `after_each(delete)` isolation idiom).
-- [ ] In that spec, isolate all registry I/O from the operator's live file: in `before_each`,
+- [x] In that spec, isolate all registry I/O from the operator's live file: in `before_each`,
       save `vim.env.XDG_DATA_HOME`, point it at a fresh `vim.fn.tempname()` directory, clear
       `package.loaded["neotex.plugins.ai.shared.extensions.repo_registry"]`, and re-`require`
       the module; restore the saved value and purge again in `after_each`. (Verified at plan
       time: `vim.fn.stdpath("data")` reads `XDG_DATA_HOME` at call time, so re-requiring picks
       up the redirect even though `data_dir` is a module-load-time local.) If this isolation
       does not hold at implementation time, STOP and report rather than running a spec that can
-      write to the live registry.
-- [ ] Add spec cases: `M.is_test_fixture` true for each of the three patterns, using one real
+      write to the live registry. *(confirmed: isolation held — verified by a standalone
+      `XDG_DATA_HOME`/`stdpath("data")` probe at implementation time, and the live registry's
+      mtime/row count were unchanged after the spec run)*
+- [x] Add spec cases: `M.is_test_fixture` true for each of the three patterns, using one real
       measured path per pattern; false for an ordinary project path; false for a path under
       `/tmp` that is NOT fixture-shaped (e.g. `/tmp/my-real-project`); false for `nil` and `""`.
-- [ ] Add spec cases on the write path: `M.upsert("<tempdir>/tmp.AbCdEfGhIj/deployed", "core")`
+      *(deviation: altered — the "ordinary project path" write-path case deliberately does NOT
+      nest under the `vim.fn.tempname()`-derived XDG_DATA_HOME, because `tempname()` itself
+      returns a `nvim.<user>`-segmented path that is itself fixture-shaped under pattern (c); a
+      separate, non-fixture-shaped `/tmp/repo-registry-spec-ordinary-...` path is used instead,
+      documented in the spec file's header NOTE)*
+- [x] Add spec cases on the write path: `M.upsert("<tempdir>/tmp.AbCdEfGhIj/deployed", "core")`
       returns `true, nil` and leaves the registry with zero rows; `M.upsert` on an ordinary
       temp project directory returns `true, nil` and produces exactly one row.
-- [ ] Run the spec green:
+- [x] Run the spec green:
       `nvim --headless -c "PlenaryBustedFile lua/neotex/plugins/ai/shared/extensions/repo_registry_spec.lua"`.
-- [ ] Confirm the live registry was not written during the spec run (compare its mtime and row
-      count before and after).
-- [ ] Commit per the Commit-Per-Green-Substep Mandate, staging only this phase's two files by
+      *(8 Success, 0 Failed, 0 Errors)*
+- [x] Confirm the live registry was not written during the spec run (compare its mtime and row
+      count before and after). *(mtime 1796074070 / 2427988 bytes / 26353 rows unchanged
+      before and after)*
+- [x] Commit per the Commit-Per-Green-Substep Mandate, staging only this phase's two files by
       explicit path.
 
 **Timing**: 1.5 hours
@@ -247,6 +256,19 @@ spec run named in the task list.
   PASSes (absolute phrasing is safe: gate 4 measured green at starting commit
   `19253550854a9cc40ded47f869819e29aa366343`).
 - The live registry's row count and mtime are unchanged by the spec run.
+
+**Verification notes (scoped discharge, batch gate deferral)**: `bash
+.claude/scripts/verify-deploy.sh --skip-slow --only-gate 4 /home/benjamin/.config/nvim` PASSed.
+`bash .claude/scripts/verify-touched.sh --task-dir <task-dir> repo_registry.lua
+repo_registry_spec.lua` classified both paths OWED-NOT-PAID (no shell suite maps to `lua/**`,
+matching this phase's own Tier Justification) and ran the cost-class fallback battery once; the
+durable record was written to this task's own `records/full-sweep-owed.jsonl`. One suite in that
+run (`test-lint-state-writer-boundary.sh`) reported NEW-fail but passed 28/0 standalone moments
+later — attributed to a transient collision with a concurrent sibling dispatch on this shared
+tree (task 338 declares `__WHOLE_TREE__` file scope), not a regression from this phase's
+disjoint edits; logged via `issue-record.sh`. The complete gate set is deferred to the
+once-per-batch orchestration close, never forgiven, per the dispatch's Batch Gate Deferral
+directive.
 
 ---
 

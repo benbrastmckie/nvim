@@ -1,30 +1,17 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/563_extension_repo_registry_deploy_enumeration/plans/01_registry-fixture-refusal-prune-trigger.md",
-      "summary": "3-phase plan: write-time fixture-refusal predicate in repo_registry.upsert, session-gated prune trigger moved onto M.list with Global Update reporting preserved, and a documented one-off live-registry cleanup."
-    }
-  ],
-  "metadata": {
-    "session_id": "sess_1796070545_69311b_563",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 3.5,
-    "dependency_waves": [[1], [2], [3]]
+  "status": "in_progress",
+  "started_at": "2026-11-30T21:38:48Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "phase_1_completed",
+    "details": "Phase 1 (write-time fixture refusal in M.upsert()) completed: M.is_test_fixture predicate added, call site wired, repo_registry_spec.lua created and green (8/0/0), live registry unaffected.",
+    "phases_completed": 1,
+    "phases_total": 3
   },
-  "memory_candidates": [
-    {
-      "content": "When a Neovim Lua module computes a stdpath()-derived file path into a module-local at require time (e.g. local data_dir = vim.fn.stdpath('data') .. '/...'), a plenary spec can still isolate all of that module's I/O from the operator's live state with zero production-code change: vim.fn.stdpath() reads XDG_DATA_HOME at CALL time, not at Neovim startup (verified empirically), so a spec sets vim.env.XDG_DATA_HOME to a tempname() dir, clears package.loaded['<module>'], re-requires, and restores both in after_each. This is the pattern to reach for before adding a test-only injection seam or an opts parameter to production code purely for testability.",
-      "category": "PATTERN",
-      "source_artifact": "specs/563_extension_repo_registry_deploy_enumeration/plans/01_registry-fixture-refusal-prune-trigger.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["neovim", "plenary", "stdpath", "test-isolation", "xdg-data-home", "package-loaded"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 563 to execute the plan",
-  "dispatch_seq": 22
+  "metadata": {
+    "session_id": "sess_1796070545_69311b",
+    "agent_type": "neovim-implementation-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"]
+  }
 }
