@@ -1,0 +1,27 @@
+{
+  "phase": 5,
+  "phase_name": "Load the Extension and Converge the Deployed Tree",
+  "started_at": "2026-11-30T01:50:00Z",
+  "last_updated": "2026-11-30T02:40:00Z",
+  "objectives": [
+    {"id": 1, "description": "generate-context-line-counts.sh --write", "status": "done", "files_touched": []},
+    {"id": 2, "description": "Load the git extension into this project", "status": "done", "files_touched": [".claude-extensions.json"]},
+    {"id": 3, "description": "Redeploy via deploy-headless.sh bounded-wait (twice: once initial, once after post-deploy fixes)", "status": "done", "files_touched": ["__WHOLE_TREE__"]},
+    {"id": 4, "description": "Confirm .claude-extensions.json carries a git entry; core no longer claims them", "status": "done", "files_touched": []},
+    {"id": 5, "description": "Confirm merged CLAUDE.md carries exactly one of each row, no duplicate", "status": "done", "files_touched": []},
+    {"id": 6, "description": "Confirm deployed settings.json registers please-grant.sh exactly once, bare", "status": "done", "files_touched": []},
+    {"id": 7, "description": "Fix genuine deploy-verify regressions found: lint-option-rendering.sh hardcoded default path, eager-load context budget overage", "status": "done",
+     "files_touched": [
+       "agent-system/extensions/git/EXTENSION.md",
+       "agent-system/extensions/core/rules/pr-prohibition.md",
+       "agent-system/extensions/core/rules/git-workflow.md",
+       "agent-system/extensions/core/scripts/lint/lint-option-rendering.sh",
+       "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+     ]}
+  ],
+  "current_objective": null,
+  "approaches_tried": [
+    {"approach": "Assume Phase 1/3's EXTENSION.md authoring and residual-reference grep were sufficient before redeploying", "result": "failed", "reason": "deploy-headless.sh's own verify-deploy pass found 2 of 42 checks failed: lint-option-rendering.sh's hardcoded DEFAULT_FILES array (a differently-named-variable reference Phase 3's grep pattern missed) and an eager-load context budget overage from the new EXTENSION.md section plus two rule sentences"}
+  ],
+  "handoff_count": 0
+}

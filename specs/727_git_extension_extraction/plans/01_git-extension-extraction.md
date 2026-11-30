@@ -521,27 +521,27 @@ covers this phase, selecting exactly `test-guard-destructive-git.sh`,
 
 ---
 
-### Phase 5: Load the Extension and Converge the Deployed Tree [NOT STARTED]
+### Phase 5: Load the Extension and Converge the Deployed Tree [COMPLETED]
 
 **Goal**: Register the `git` extension in `.claude-extensions.json` and regenerate the deployed
 tree so every moved surface lands at its unchanged deployed path, the merged `CLAUDE.md` and
 `settings.json` reflect the new split, and the stale-deploy drift recorded in the baseline clears.
 
 **Tasks**:
-- [ ] Reconcile the derived `line_count` values for both extensions' `index-entries.json` by
+- [x] Reconcile the derived `line_count` values for both extensions' `index-entries.json` by
       running `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`
       (the deploy also runs it, but run it explicitly so the source store is correct before the
       deploy rather than as a side effect of it).
-- [ ] Load the `git` extension into this project. Either the extension picker's load entry, or
+- [x] Load the `git` extension into this project. Either the extension picker's load entry, or
       the headless manager call: `nvim --headless --clean --cmd "set rtp+=/home/benjamin/.config/nvim"`
       with `require('neotex.plugins.ai.shared.extensions.init').create(... .claude('/home/benjamin/.config/nvim')).load('git', {confirm=false, force=true, project_dir='/home/benjamin/.config/nvim'})`.
-- [ ] Redeploy with the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`,
+- [x] Redeploy with the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`,
       with the Bash tool's own `timeout` parameter raised to 600000.
-- [ ] Confirm `.claude-extensions.json` now carries a `git` entry whose `installed_files` lists
+- [x] Confirm `.claude-extensions.json` now carries a `git` entry whose `installed_files` lists
       every moved surface's deployed path, and that core's entry no longer claims them.
-- [ ] Confirm the merged `.claude/CLAUDE.md` carries exactly one `/slice`, one `/please` and one
+- [x] Confirm the merged `.claude/CLAUDE.md` carries exactly one `/slice`, one `/please` and one
       `/tag` row — no duplicate left behind by the row move — and a `## Git Extension` section.
-- [ ] Confirm the deployed `.claude/settings.json` registers `please-grant.sh` exactly once, bare,
+- [x] Confirm the deployed `.claude/settings.json` registers `please-grant.sh` exactly once, bare,
       under `UserPromptSubmit`, and that the `wezterm-*` registrations are intact. Record which
       matcher block it landed in: `deep_merge` joins per exact-string matcher, so folding into
       core's existing `"*"` block is the expected outcome, not a defect.

@@ -2,14 +2,26 @@
   "status": "in_progress",
   "agent_type": "general-implementation-agent",
   "delegation_depth": 2,
-  "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+  "delegation_path": [
+    "orchestrator",
+    "implement",
+    "general-implementation-agent"
+  ],
   "dispatch_seq": 3,
   "metadata": {
     "session_id": "sess_1795995941_e34564",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 0,
     "phases_total": 7
-  }
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/scripts/lint/lint-option-rendering.sh"
+  ]
 }
