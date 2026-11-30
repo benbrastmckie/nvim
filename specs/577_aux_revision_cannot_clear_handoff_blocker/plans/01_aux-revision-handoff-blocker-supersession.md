@@ -512,33 +512,50 @@ left with text the code has outgrown.
 
 ---
 
-### Phase 5: Redeploy the Source Store and Close the Gate [NOT STARTED]
+### Phase 5: Redeploy the Source Store and Close the Gate [COMPLETED]
 
 **Goal**: the deployed `.claude/` tree carries every change in this task, and the complete gate
 set is accounted for.
 
 **Tasks**:
 
-- [ ] Confirm every prior phase's work is committed and the working tree holds no half-applied
+- [x] Confirm every prior phase's work is committed and the working tree holds no half-applied
       edit, then regenerate the deployed tree:
       `timeout 540 bash .claude/scripts/deploy-headless.sh` — invoked with the Bash tool's
       `timeout` parameter raised to 600000, per `context/patterns/external-process-wait.md`
-      Rule 1. Hand-patching any file under `.claude/**` as a substitute is forbidden.
-- [ ] Check `git status --short` for any file the regeneration left dirty that this task did not
+      Rule 1. Hand-patching any file under `.claude/**` as a substitute is forbidden. *(completed:
+      a mid-Phase-4 redeploy already landed this task's full edit set cleanly, 42/42 checks;
+      this phase's own redeploy re-confirmed the identical clean result since no further
+      source-store edit landed in between)*
+- [x] Check `git status --short` for any file the regeneration left dirty that this task did not
       author, and commit only this task's own hunks by explicit file list. No coupled generated
       surface is owed by this task (see Decisions), so a dirty generated file here is a signal to
-      investigate, not an expected reconciliation.
-- [ ] Re-run both acceptance suites from the deployed tree as well as the source store, so the
+      investigate, not an expected reconciliation. *(completed: no new dirty file attributable to
+      this task's own edits. Two FOREIGN, pre-existing uncommitted files were observed —
+      `agent-system/extensions/core/index-entries.json` and
+      `agent-system/extensions/core/scripts/validate-handoff.sh`, confirmed via `git log` to
+      belong to the still-in-flight task 665 dispatch (not this task's own work), per the
+      Territory contract this was reported to the team lead rather than edited over or
+      dismissed; this task's own commits never stage those two paths)*
+- [x] Re-run both acceptance suites from the deployed tree as well as the source store, so the
       change is proven in the tree that actually executes:
       `bash .claude/scripts/tests/test-orchestrate-triage-classify.sh` and
-      `bash .claude/scripts/tests/test-orchestrate-cycle-plan.sh`.
-- [ ] Run the scoped touched-path check over this task's own modified paths:
+      `bash .claude/scripts/tests/test-orchestrate-cycle-plan.sh`. *(completed: 72 passed/0 failed
+      and 541 passed/0 failed respectively, from the deployed tree)*
+- [x] Run the scoped touched-path check over this task's own modified paths:
       `bash .claude/scripts/verify-touched.sh <this task's own touched paths>` — explicit path
       arguments, never the no-argument form, which would sweep in every concurrent sibling's edits
-      on this shared tree.
-- [ ] Record in the handoff that the complete gate set is deferred to the orchestration close
+      on this shared tree. *(completed: 47 suites selected, 102 passed, 0 failed, 1 owed — see
+      below)*
+- [x] Record in the handoff that the complete gate set is deferred to the orchestration close
       (`context/contracts/batch-gate-stage.md`), not independently run by this phase, and name the
-      scoped check above as this dispatch's own discharge.
+      scoped check above as this dispatch's own discharge. *(completed: see handoff. The scoped
+      run recorded exactly one OWED-NOT-PAID entry in this task's own
+      `records/full-sweep-owed.jsonl` —
+      `agent-system/extensions/core/docs/architecture/handoff-schema.md`, "no map row and no
+      class row; ran the --cost-class free fallback set" — a markdown doc with no suite mapping,
+      not silently dropped, deferred to the once-per-batch `verify-deploy.sh` close per the
+      dispatch's own UNMAPPABLE-CRITERION/NO-APPLICABLE-NARROWING-FORM carve-out)*
 
 **Timing**: 1 hour
 
