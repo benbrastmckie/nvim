@@ -64,18 +64,30 @@
 # a `stranded` verdict is observed for some task (acts on the FIRST one found: writes one alert
 # row, prints one loud operator-visible line, and exits 1 naming that task -- it does not keep
 # polling the rest of this cycle's tasks once one alert has fired, since a fresh watchdog is
-# launched for each cycle's own dispatch set) OR --outer-bound elapses with no stranded verdict
-# (exits 0, writes nothing). A `live` or `unknown` verdict for a task is silently not-alerted and
-# that task is polled again next sweep. An alert already present in --alert-file for a given
-# {task, dispatch_seq} pair is never re-written (idempotent per that key) -- re-checked at each
-# sweep in case a sibling process (or a retried watchdog launch) already recorded it.
+# launched for each cycle's own dispatch set) OR --outer-bound elapses. A `live` or `unknown`
+# verdict for a task is silently not-alerted and that task is polled again next sweep. An alert
+# already present in --alert-file for a given {task, dispatch_seq} pair is never re-written
+# (idempotent per that key) -- re-checked at each sweep in case a sibling process (or a retried
+# watchdog launch) already recorded it.
+#
+# THE OUTER BOUND NEVER ENDS THE WATCH SILENTLY: reaching --outer-bound with no stranded verdict
+# observed does NOT by itself mean every dispatch resolved safely -- it means this watchdog
+# stopped looking. For every task still UNRESOLVED at the bound (`dispatch_resolved` below finds
+# no `.orchestrator-handoff.json` carrying THIS cycle's own minted dispatch_seq) and not already
+# alerted, one `outer_bound_reached` alert row is written (verdict-discriminated from
+# `stranded`: it means "we stopped watching with the dispatch still open", not "we observed
+# stranding") and a loud operator-visible line is printed. A task whose dispatch IS resolved by
+# the bound (or already alerted) contributes no row and no line -- a long but healthy batch
+# never produces a false alert.
 #
 # Exit codes:
-#   0 - outer bound reached, or all tasks reached a terminal non-stranded state, with no alert
-#       written.
+#   0 - outer bound reached with every task resolved or already alerted (no row written), or all
+#       tasks reached a terminal non-stranded state before the bound.
 #   1 - a stranded verdict was observed and one alert row was written.
 #   2 - usage error (missing --session/--alert-file, malformed TASK:DISPATCH_SEQ, no tasks given,
 #       or a missing collaborator script).
+#   3 - outer bound reached with at least one task still unresolved; one `outer_bound_reached`
+#       alert row was written per such task.
 
 set -uo pipefail
 
@@ -84,6 +96,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib/common.sh"
 # shellcheck source=deploy-root-guard.sh
 . "${SCRIPT_DIR}/deploy-root-guard.sh" || exit 2
+# shellcheck source=lib/task-lookup-lib.sh
+source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"
 
 usage() {
   cat <<'EOF'
@@ -217,10 +231,50 @@ write_alert() {
   local tnum="$1" dseq="$2" verdict="$3" heartbeat_age="$4" evidence_json="$5"
   local now_iso
   now_iso="$(common_timestamp_iso 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)"
+  # heartbeat_age may legitimately be the empty string (the outer_bound_reached path has no
+  # heartbeat reading at all) -- an empty-string-aware branch rather than
+  # `select(. != "") | tonumber // null`, which produces NO output at all (a silently dropped
+  # alert row) for an empty `$hb`, since object construction over an empty-stream field value
+  # is itself an empty stream, not a `null`.
   jq -nc --argjson t "$tnum" --argjson d "$dseq" --arg v "$verdict" \
     --arg hb "$heartbeat_age" --argjson ev "$evidence_json" --arg s "$SESSION_ID" --arg ts "$now_iso" \
-    '{task: $t, dispatch_seq: $d, verdict: $v, heartbeat_age_min: ($hb | select(. != "") | tonumber // null), evidence: $ev, session_id: $s, detected_at: $ts}' \
+    '{task: $t, dispatch_seq: $d, verdict: $v, heartbeat_age_min: (if $hb == "" then null else ($hb | tonumber) end), evidence: $ev, session_id: $s, detected_at: $ts}' \
     >> "$ALERT_FILE"
+}
+
+# ─── dispatch_resolved <task_number> <dispatch_seq> ────────────────────────────────────────────
+# Prints nothing and returns 0 when this task's dispatch is RESOLVED: its task directory resolves
+# via task_lookup_entry/task_lookup_dir (the archive-aware lookup -- never a hand-rolled
+# `jq '.active_projects[] | select(...)'`, which lint-task-lookup-adoption.sh refuses) AND that
+# directory's `.orchestrator-handoff.json` exists AND its `.dispatch_seq` equals the seq THIS
+# cycle minted for this task (meaning postflight already landed the result for THIS dispatch, not
+# a stale prior one). Otherwise prints exactly one reason token on stdout (`handoff_absent` or
+# `handoff_dispatch_seq_stale`) and returns 1. Fail-closed throughout: an unresolvable task
+# directory, a missing project_name, or a missing handoff file are all folded into
+# `handoff_absent` -- never silently treated as resolved.
+dispatch_resolved() {
+  local tnum="$1" dseq="$2"
+  local state_file task_entry project_name task_dir_rel task_dir handoff_file actual_seq
+  state_file="$PROJECT_ROOT/specs/state.json"
+  task_entry="$(task_lookup_entry "$tnum" "$state_file" 2>/dev/null)"
+  project_name="$(echo "${task_entry:-}" | jq -r '.project_name // empty' 2>/dev/null)"
+  if [ -z "$project_name" ]; then
+    echo "handoff_absent"
+    return 1
+  fi
+  task_dir_rel="$(task_lookup_dir "$tnum" "$project_name" "$PROJECT_ROOT" 2>/dev/null)"
+  task_dir="$PROJECT_ROOT/$task_dir_rel"
+  handoff_file="$task_dir/.orchestrator-handoff.json"
+  if [ ! -f "$handoff_file" ]; then
+    echo "handoff_absent"
+    return 1
+  fi
+  actual_seq="$(jq -r '.dispatch_seq // empty' "$handoff_file" 2>/dev/null)"
+  if [ -n "$actual_seq" ] && [ "$actual_seq" = "$dseq" ]; then
+    return 0
+  fi
+  echo "handoff_dispatch_seq_stale"
+  return 1
 }
 
 # The bounded poll loop itself: an outer `timeout` wrapping a sleep-and-sweep loop, exactly the
@@ -258,7 +312,27 @@ timeout "$OUTER_BOUND" bash "${BASH_SOURCE[0]}" --session "$SESSION_ID" --alert-
 rc=$?
 
 if [ "$rc" -eq 124 ]; then
-  echo "orchestrate-dispatch-watchdog.sh: outer bound (${OUTER_BOUND}s) reached with no stranded verdict observed; exiting clean." >&2
+  wrote_any=0
+  for tnum in "${TASKS[@]}"; do
+    dseq="${DISPATCH_SEQ_OF[$tnum]}"
+    if alert_already_present "$tnum" "$dseq"; then
+      continue
+    fi
+    reason="$(dispatch_resolved "$tnum" "$dseq")"
+    resolved_rc=$?
+    if [ "$resolved_rc" -eq 0 ]; then
+      continue
+    fi
+    evidence_json="$(jq -nc --arg r "$reason" --arg b "$OUTER_BOUND" \
+      '[$r, "outer_bound_reached", ("outer_bound_sec=" + $b)]')"
+    write_alert "$tnum" "$dseq" "outer_bound_reached" "" "$evidence_json"
+    echo "WATCHDOG ALERT: task $tnum (dispatch_seq=$dseq) outer bound (${OUTER_BOUND}s) reached with dispatch still unresolved (${reason}) -- see $ALERT_FILE" >&2
+    wrote_any=1
+  done
+  if [ "$wrote_any" -eq 1 ]; then
+    exit 3
+  fi
+  echo "orchestrate-dispatch-watchdog.sh: outer bound (${OUTER_BOUND}s) reached with every task resolved or already alerted; exiting clean." >&2
   exit 0
 fi
 exit "$rc"

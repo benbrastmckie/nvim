@@ -1,22 +1,13 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/plans/01_idle-notice-rule-watchdog-outer-bound.md",
-      "summary": "Four-phase plan: watchdog writes an outer_bound_reached alert row and exits 3 instead of exiting silently at its bound; lead-side idle-notice rule plus verdict-discriminated alert fold-in and two new signal labels routed through the existing one-re-prompt relay; documentation in orchestrate-state-machine.md and handoff-schema.md; scoped close."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 14,
+  "artifacts": [],
   "metadata": {
-    "session_id": "sess_1796045385_4bb99d_742",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 3.75,
-    "dependency_waves": 4
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 742 to execute the plan",
-  "dispatch_seq": 9
+    "session_id": "sess_1796045385_4bb99d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 4
+  }
 }

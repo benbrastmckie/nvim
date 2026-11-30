@@ -13,11 +13,15 @@
 # Isolated mktemp -d root satisfying deploy-root-guard.sh's ".claude/scripts/, two levels under
 # root" shape (mirrors test-dispatch-strand-probe.sh's own fixture layout).
 #
-# Six cases: stranded verdict yields one alert row and exit 1; live verdict yields no alert and
-# a clean exit 0 at the outer bound; unknown verdict likewise yields no alert; the outer bound
-# itself terminates the loop within a bounded wall-clock (measured, not merely asserted exit0);
-# a {task, dispatch_seq} pair already alerted is never re-alerted (idempotency); and the real
-# script source contains neither `ps | grep` nor `pgrep -f` in executable code.
+# Cases: stranded verdict yields one alert row and exit 1; live verdict with an UNRESOLVED
+# dispatch at the outer bound yields one `outer_bound_reached` alert row and exit 3; live verdict
+# with a RESOLVED dispatch (a matching `.orchestrator-handoff.json` dispatch_seq) at the outer
+# bound yields no row and exit 0; unknown verdict with an unresolved dispatch likewise yields an
+# `outer_bound_reached` row and exit 3; the outer bound itself terminates the loop within a
+# bounded wall-clock (measured, not merely asserted exit code); a {task, dispatch_seq} pair
+# already alerted is never re-alerted (idempotency), including via the new outer-bound path; an
+# `outer_bound_reached` row's `.verdict` is never `stranded` (Phase 2's discrimination anchor);
+# and the real script source contains neither `ps | grep` nor `pgrep -f` in executable code.
 #
 # Exit codes: 0 -- all cases PASS; 1 -- at least one case FAILED; 2 -- environment error.
 
@@ -30,7 +34,7 @@ SRC_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 PASSED=0
 FAILED=0
 
-for req in orchestrate-dispatch-watchdog.sh deploy-root-guard.sh lib/common.sh; do
+for req in orchestrate-dispatch-watchdog.sh deploy-root-guard.sh lib/common.sh lib/task-lookup-lib.sh; do
   if [ ! -f "$SRC_DIR/$req" ]; then
     echo "ERROR: expected $req alongside this suite's sibling scripts dir ($SRC_DIR)" >&2
     exit 2
@@ -42,11 +46,42 @@ cleanup() { [ -n "${TMPROOT:-}" ] && [ -d "$TMPROOT" ] && rm -rf "$TMPROOT"; }
 trap cleanup EXIT
 
 mkdir -p "$TMPROOT/.claude/scripts/lib" "$TMPROOT/specs/.orchestration"
-for f in orchestrate-dispatch-watchdog.sh deploy-root-guard.sh lib/common.sh; do
+for f in orchestrate-dispatch-watchdog.sh deploy-root-guard.sh lib/common.sh lib/task-lookup-lib.sh; do
   mkdir -p "$TMPROOT/.claude/scripts/$(dirname "$f")"
   cp "$SRC_DIR/$f" "$TMPROOT/.claude/scripts/$f"
 done
 chmod +x "$TMPROOT/.claude/scripts/orchestrate-dispatch-watchdog.sh"
+
+# Minimal specs/state.json plus a per-fixture-task directory, so dispatch_resolved's
+# task_lookup_entry/task_lookup_dir calls resolve a real (if empty) task directory instead of
+# falling back to handoff_absent for every task regardless of fixture intent. Fixture task
+# numbers mirror the TASK:DISPATCH_SEQ pairs used below (601-607).
+cat > "$TMPROOT/specs/state.json" <<'STATE_EOF'
+{"active_projects": [
+  {"project_number": 601, "project_name": "fixture601", "status": "IMPLEMENTING", "task_type": "meta"},
+  {"project_number": 602, "project_name": "fixture602", "status": "IMPLEMENTING", "task_type": "meta"},
+  {"project_number": 603, "project_name": "fixture603", "status": "IMPLEMENTING", "task_type": "meta"},
+  {"project_number": 604, "project_name": "fixture604", "status": "IMPLEMENTING", "task_type": "meta"},
+  {"project_number": 605, "project_name": "fixture605", "status": "IMPLEMENTING", "task_type": "meta"},
+  {"project_number": 606, "project_name": "fixture606", "status": "IMPLEMENTING", "task_type": "meta"},
+  {"project_number": 607, "project_name": "fixture607", "status": "IMPLEMENTING", "task_type": "meta"}
+]}
+STATE_EOF
+for n in 601 602 603 604 605 606 607; do
+  mkdir -p "$TMPROOT/specs/${n}_fixture${n}"
+done
+
+# write_resolved_handoff <task_number> <dispatch_seq> -- gives that fixture task directory a
+# `.orchestrator-handoff.json` carrying the given dispatch_seq, so dispatch_resolved reports it
+# RESOLVED for that exact seq.
+write_resolved_handoff() {
+  local tnum="$1" dseq="$2"
+  echo "{\"dispatch_seq\": ${dseq}}" > "$TMPROOT/specs/${tnum}_fixture${tnum}/.orchestrator-handoff.json"
+}
+clear_handoff() {
+  local tnum="$1"
+  rm -f "$TMPROOT/specs/${tnum}_fixture${tnum}/.orchestrator-handoff.json"
+}
 
 # Stub probe: emits a canned verdict for every task, controlled by $STUB_VERDICT (default
 # "live"). Mirrors dispatch-strand-probe.sh's own one-compact-JSON-line-per-call contract so the
@@ -86,32 +121,61 @@ else
   common_test_fail "stranded verdict: alert row missing or malformed" "$(cat "$ALERT_FILE" 2>/dev/null)"
 fi
 
-# --- Case 2: live verdict -> no alert, clean exit 0 at the outer bound ---------------------
+# --- Case 2: live verdict, UNRESOLVED dispatch at the outer bound -> outer_bound_reached ---
+# row written, exit 3 (the fix: the watchdog no longer exits silently just because no stranded
+# verdict was ever observed).
 rm -f "$ALERT_FILE"
+clear_handoff 602
 start_epoch="$(date -u +%s)"
 out="$(run_watchdog live 1 3 602:1 2>&1)"
 rc=$?
 end_epoch="$(date -u +%s)"
 elapsed=$(( end_epoch - start_epoch ))
-if [ "$rc" -eq 0 ]; then
-  common_test_pass "live verdict: watchdog exits 0 (no alert)"
+if [ "$rc" -eq 3 ]; then
+  common_test_pass "live verdict, unresolved: watchdog exits 3"
 else
-  common_test_fail "live verdict: expected exit 0, got $rc" "$out"
+  common_test_fail "live verdict, unresolved: expected exit 3, got $rc" "$out"
 fi
-if [ ! -f "$ALERT_FILE" ] || [ "$(wc -l < "$ALERT_FILE" 2>/dev/null || echo 0)" -eq 0 ]; then
-  common_test_pass "live verdict: no alert row written"
+if [ -f "$ALERT_FILE" ] && [ "$(jq -c 'select(.task == 602 and .dispatch_seq == 1 and .verdict == "outer_bound_reached")' "$ALERT_FILE" | wc -l)" -eq 1 ]; then
+  common_test_pass "live verdict, unresolved: exactly one outer_bound_reached row written"
 else
-  common_test_fail "live verdict: unexpected alert row written" "$(cat "$ALERT_FILE")"
+  common_test_fail "live verdict, unresolved: outer_bound_reached row missing or malformed" "$(cat "$ALERT_FILE" 2>/dev/null)"
 fi
 
-# --- Case 3: unknown verdict -> no alert, clean exit 0 -------------------------------------
+# --- Case 2b: live verdict, RESOLVED dispatch at the outer bound -> no row, clean exit 0 ---
+# (a long but healthy batch never produces a false alert).
 rm -f "$ALERT_FILE"
+write_resolved_handoff 602 1
+out="$(run_watchdog live 1 3 602:1 2>&1)"
+rc=$?
+if [ "$rc" -eq 0 ]; then
+  common_test_pass "live verdict, resolved: watchdog exits 0 (no false alert)"
+else
+  common_test_fail "live verdict, resolved: expected exit 0, got $rc" "$out"
+fi
+if [ ! -f "$ALERT_FILE" ] || [ "$(wc -l < "$ALERT_FILE" 2>/dev/null || echo 0)" -eq 0 ]; then
+  common_test_pass "live verdict, resolved: no alert row written"
+else
+  common_test_fail "live verdict, resolved: unexpected alert row written" "$(cat "$ALERT_FILE")"
+fi
+clear_handoff 602
+
+# --- Case 3: unknown verdict, UNRESOLVED dispatch -> outer_bound_reached row, exit 3 -------
+rm -f "$ALERT_FILE"
+clear_handoff 603
 out="$(run_watchdog unknown 1 3 603:1 2>&1)"
 rc=$?
-if [ "$rc" -eq 0 ] && { [ ! -f "$ALERT_FILE" ] || [ "$(wc -l < "$ALERT_FILE" 2>/dev/null || echo 0)" -eq 0 ]; }; then
-  common_test_pass "unknown verdict: exit 0, no alert row written"
+if [ "$rc" -eq 3 ] && [ -f "$ALERT_FILE" ] && [ "$(jq -c 'select(.task == 603 and .dispatch_seq == 1 and .verdict == "outer_bound_reached")' "$ALERT_FILE" | wc -l)" -eq 1 ]; then
+  common_test_pass "unknown verdict, unresolved: exit 3, one outer_bound_reached row written"
 else
-  common_test_fail "unknown verdict: expected exit 0 with no alert, got rc=$rc" "$out"
+  common_test_fail "unknown verdict, unresolved: expected exit 3 with one row, got rc=$rc" "$out"
+fi
+
+# --- Case 3b: outer_bound_reached row's .verdict is never "stranded" (discrimination anchor) -
+if [ -f "$ALERT_FILE" ] && [ "$(jq -c 'select(.task == 603 and .verdict == "stranded")' "$ALERT_FILE" | wc -l)" -eq 0 ]; then
+  common_test_pass "outer_bound_reached row is never mislabeled stranded"
+else
+  common_test_fail "outer_bound_reached row unexpectedly labeled stranded" "$(cat "$ALERT_FILE" 2>/dev/null)"
 fi
 
 # --- Case 4: the outer bound itself terminates the loop within a bounded wall-clock -------

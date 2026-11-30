@@ -1,7 +1,7 @@
 # Implementation Plan: Task #742
 
 - **Task**: 742 - Lead-side idle-notice rule and watchdog outer-bound fix
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.75 hours
 - **Dependencies**: None (concurrent siblings 570/577/740/510 overlap on three declared files -- see Risks)
 - **Research Inputs**: specs/742_lead_side_idle_notice_rule_and_watchdog_outer_bound/reports/01_idle_notice_rule_and_watchdog_outer_bound.md
@@ -157,7 +157,7 @@ feeds a byte-budget gate, so staged serial execution is also the safer staging p
 
 ---
 
-### Phase 1: Watchdog writes an outer-bound alert instead of exiting silently [NOT STARTED]
+### Phase 1: Watchdog writes an outer-bound alert instead of exiting silently [COMPLETED]
 
 **Goal**: `orchestrate-dispatch-watchdog.sh` reaching its `--outer-bound` with at least one
 dispatch still unresolved writes one `outer_bound_reached` alert row per such task and exits
@@ -165,30 +165,33 @@ with a distinct code; a bound reached with every dispatch resolved (or already a
 exits `0` and writes nothing.
 
 **Tasks**:
-- [ ] Re-read `scripts/orchestrate-dispatch-watchdog.sh` immediately before editing (sibling
+- [x] Re-read `scripts/orchestrate-dispatch-watchdog.sh` immediately before editing (sibling
       concurrency), then add `source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"` beside the existing
       `lib/common.sh` / `deploy-root-guard.sh` sources, copying `dispatch-strand-probe.sh`'s own
-      source block verbatim as the precedent.
-- [ ] Add a `dispatch_resolved <task> <dispatch_seq>` helper: resolve the task directory through
+      source block verbatim as the precedent. *(completed)*
+- [x] Add a `dispatch_resolved <task> <dispatch_seq>` helper: resolve the task directory through
       `task_lookup_entry` + `task_lookup_dir` (never a hand-rolled
       `jq '.active_projects[] | select(.project_number == ...)'`, which `lint-task-lookup-adoption.sh`
       refuses), then return success iff `<task_dir>/.orchestrator-handoff.json` exists AND its
       `.dispatch_seq` equals the seq this cycle minted for that task. A missing handoff, an
       unresolvable task dir, or a mismatched seq all read as UNRESOLVED (fail-closed: alert
-      rather than stay silent).
-- [ ] Replace the `rc -eq 124` branch: for each task in `TASKS`, skip it when
+      rather than stay silent). *(completed: also fixed a latent write_alert bug where an empty
+      heartbeat_age silently wrote no row at all -- needed for this new call path)*
+- [x] Replace the `rc -eq 124` branch: for each task in `TASKS`, skip it when
       `alert_already_present` (preserves the existing idempotency contract) or when
       `dispatch_resolved`; otherwise call `write_alert "$tnum" "$dseq" "outer_bound_reached" ""`
       with an evidence array naming the reason (`handoff_absent` or `handoff_dispatch_seq_stale`)
       plus `outer_bound_reached` and the bound's own value. Print one loud operator-visible
       stderr line per row written, in the shape the existing `WATCHDOG ALERT:` line uses.
-- [ ] Exit `3` when at least one `outer_bound_reached` row was written; exit `0` when none was
+      *(completed)*
+- [x] Exit `3` when at least one `outer_bound_reached` row was written; exit `0` when none was
       (every task resolved, or already alerted). Leave the `stranded` path's `exit 1` untouched.
-- [ ] Update the script header: the `BEHAVIOR` paragraph's "(exits 0, writes nothing)" clause,
+      *(completed)*
+- [x] Update the script header: the `BEHAVIOR` paragraph's "(exits 0, writes nothing)" clause,
       and the `Exit codes:` list -- `0` loses its "outer bound reached ... with no alert written"
       framing and gains the resolved/already-alerted qualification; `3` is added. Keep the
-      FORBIDDEN SHAPES and CANONICAL BOUNDED-WAITER paragraphs untouched.
-- [ ] Update `scripts/tests/test-orchestrate-dispatch-watchdog.sh` in the same batch:
+      FORBIDDEN SHAPES and CANONICAL BOUNDED-WAITER paragraphs untouched. *(completed)*
+- [x] Update `scripts/tests/test-orchestrate-dispatch-watchdog.sh` in the same batch:
       - Add `lib/task-lookup-lib.sh` to BOTH the `for req in ...` existence list and the
         `for f in ...` sandbox copy list (`lint-fixture-dependency-declaration.sh` checks exactly
         this pairing).
@@ -204,6 +207,7 @@ exits `0` and writes nothing.
       - Add one case asserting an `outer_bound_reached` row's `.verdict` is NOT `stranded`, so
         Phase 2's discrimination has a producer-side anchor.
       - Update the suite header's case-count sentence to match the new case list.
+      *(completed: suite now 13 cases, up from baseline's 10)*
 
 **Timing**: 1 hour
 
