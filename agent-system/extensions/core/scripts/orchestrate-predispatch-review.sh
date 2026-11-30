@@ -738,9 +738,8 @@ else
   # Class C-admitted: never print a "0 findings" negative that was never tested against this
   # row set. A solo self_modifying:true candidate is ADMITTED (see orchestrate-batch-admit.sh's
   # own non-goal: Class C is a CONSUMER, never a fork, of that predicate) -- the hazard IS
-  # computed and IS carried on the verdict either way, so it gets its own labelled row here,
-  # styled on context/patterns/orchestrate-batch-results-template.md's own
-  # "Admitted (idle overlap advisory)" section: admitted, not deferred, advisory.
+  # computed and IS carried on the verdict either way, so it gets its own labelled row here:
+  # admitted, not deferred, advisory.
   class_c_admitted_lines=""
   if [ -n "$cd_findings" ]; then
     class_c_admitted_lines=$(printf '%s\n' "$cd_findings" | jq -r '
