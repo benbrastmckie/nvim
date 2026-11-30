@@ -1,7 +1,7 @@
 # Implementation Plan: Task #746
 
 - **Task**: 746 - conclusion_report_terse_default
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: 739 (authored_batch_preempts_next_batch_selection, `completed`), 741 (hung_dispatch_classification_and_failed_task_scope_release, `completed`)
 - **Research Inputs**: specs/746_conclusion_report_terse_default/reports/01_conclusion-report-terse-default.md
@@ -247,35 +247,35 @@ depend only on the finished template shape from Phase 1.
 
 ---
 
-### Phase 1: Rewrite the template into the three-element shape [NOT STARTED]
+### Phase 1: Rewrite the template into the three-element shape [COMPLETED]
 
 **Goal**: `context/patterns/orchestrate-batch-results-template.md` renders R1's three elements and
 nothing else by default, with every R2 signal intact and every R3 item gone.
 
 **Tasks**:
-- [ ] Re-read the file immediately before editing (a sibling dispatch is live on this tree).
-- [ ] Correct the header sentence: it currently claims "twelve `###`-level subsections" against an
+- [x] Re-read the file immediately before editing (a sibling dispatch is live on this tree). *(completed)*
+- [x] Correct the header sentence: it currently claims "twelve `###`-level subsections" against an
       actual 13, and describes a per-section gating contract that the new shape replaces. State the
       new shape (four headings, three self-suppressing) and keep the "MUST be followed exactly"
-      force and the two read sites (Move 4's render-and-stage, Move 5 Step 6's emission).
-- [ ] Preserve the leading `**Verdict**:`/task-number-lists/why-account block and its explanatory
+      force and the two read sites (Move 4's render-and-stage, Move 5 Step 6's emission). *(completed)*
+- [x] Preserve the leading `**Verdict**:`/task-number-lists/why-account block and its explanatory
       parenthetical, changing exactly two things inside it: retarget the > 5-clause degrade
       sentence at the `**Verdict**:` line's own capped task-number list instead of `### Succeeded`,
       and drop the "(already summarised in `### Conclusion`'s `**Wins**:` line)" parenthetical from
       the `wins[]` deduplication sentence, which keeps the dedup behaviour but no longer points at
-      a deleted line.
-- [ ] Add the D4 rendering bound to that same parenthetical: the <= 5 clauses render as at most two
-      sentences, and the > 5 degrade is one sentence.
-- [ ] Add the D3 sentence to that parenthetical: the bound is prose-instruction-enforced, not
-      mechanically checked, and why.
-- [ ] Collapse the six-line counts block to the single `Session: {batch_session_id}` line, with a
+      a deleted line. *(completed: also found and fixed a second, plan-unlisted dangling "### Conclusion" reference in the same parenthetical's channel-contrast sentence, discovered via the phase's own deleted-heading grep)*
+- [x] Add the D4 rendering bound to that same parenthetical: the <= 5 clauses render as at most two
+      sentences, and the > 5 degrade is one sentence. *(completed)*
+- [x] Add the D3 sentence to that parenthetical: the bound is prose-instruction-enforced, not
+      mechanically checked, and why. *(completed)*
+- [x] Collapse the six-line counts block to the single `Session: {batch_session_id}` line, with a
       one-sentence note that the `**Verdict**:` line above already carries every count and that
-      `Session:` is retained because the batch-gate pending branch names log paths keyed by it.
-- [ ] Keep `### ZERO DISPATCH` with its existing gate, banner, marker comment, table and re-run
-      sequence unchanged — it must still lead, immediately after the counts/`Session:` line.
-- [ ] Delete `### Succeeded`, `### Admitted (idle overlap advisory)` and
-      `### Deferred (other admission exclusions)` outright.
-- [ ] Introduce `### Needs Attention`, rendered only when at least one contributing condition
+      `Session:` is retained because the batch-gate pending branch names log paths keyed by it. *(completed)*
+- [x] Keep `### ZERO DISPATCH` with its existing gate, banner, marker comment, table and re-run
+      sequence unchanged — it must still lead, immediately after the counts/`Session:` line. *(completed)*
+- [x] Delete `### Succeeded`, `### Admitted (idle overlap advisory)` and
+      `### Deferred (other admission exclusions)` outright. *(completed)*
+- [x] Introduce `### Needs Attention`, rendered only when at least one contributing condition
       holds and omitted entirely otherwise. Specify its bullet order and one bullet shape per
       contributing condition: failed tasks (each carrying its own `/orchestrate {N}` re-run remedy
       inline, per D5); skipped tasks; still-non-terminal `self_modifying` deferrals only; the whole
@@ -286,12 +286,12 @@ nothing else by default, with every R2 signal intact and every R3 item gone.
       remedy; and the two D6 failure carve-outs. State explicitly in the section's own gating
       parenthetical that the terminal `self_modifying` rows and all `file_scope_collision` entries
       are deliberately absent, with the mechanism (neither can force `exit_status = "partial"`),
-      so a future reader does not restore them believing the omission was a slip.
-- [ ] Add the new outer gate to `### Batch Gate Stage Result`: omit the whole section when branch
+      so a future reader does not restore them believing the omission was a slip. *(completed)*
+- [x] Add the new outer gate to `### Batch Gate Stage Result`: omit the whole section when branch
       (a) is clean (`confirmed_count == 0` and every sub-result count zero), keeping branch (b)'s
       pending render and branch (c)'s omission exactly as they are, and keeping all five
-      sub-results and their own existing non-empty gates byte-identical.
-- [ ] Rename `### Conclusion` to `### Next Batch`, keeping only `**Suggested next batch**` and
+      sub-results and their own existing non-empty gates byte-identical. *(completed)*
+- [x] Rename `### Conclusion` to `### Next Batch`, keeping only `**Suggested next batch**` and
       `**Proposed edges and the edge-write approval outcome**` with their full existing prose (the
       authored-batch walk, the mechanical-option fallback, the colliding-pair sequence line, the
       probe-cap and no-suggestible-batch cases). Delete `**Wins**`, the three channel-outcome
@@ -300,10 +300,10 @@ nothing else by default, with every R2 signal intact and every R3 item gone.
       renamed section's own parenthetical, the still-true facts from the old `### Conclusion`
       parenthetical: that Move 5 Step 6 is the sole emission site for the whole template, and that
       channels (b)/(c) still record to `specs/events.jsonl` for `/telemetry --meta` even though no
-      line reports it on screen.
-- [ ] Delete `### Next Steps`.
-- [ ] Record issue-log entries as they arise via `issue-record.sh --phase implement`; if nothing
-      arises, attest that explicitly rather than recording silently.
+      line reports it on screen. *(completed)*
+- [x] Delete `### Next Steps`. *(completed)*
+- [x] Record issue-log entries as they arise via `issue-record.sh --phase implement`; if nothing
+      arises, attest that explicitly rather than recording silently. *(completed: 2 entries recorded — the extra dangling-reference finding and a transient full-sweep test flake)*
 
 **Timing**: 1.5 hours
 

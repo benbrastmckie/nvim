@@ -5,10 +5,12 @@ This file holds the `## Batch Orchestrate Results` consolidated-output template.
 exits, but Move 5's own Step 6 is the sole site that EMITS it — folded into that step's combined
 report alongside the conclusion stage's own channels. It was extracted verbatim from
 `commands/orchestrate.md`'s former inline fence, before batch-output ownership moved into the
-four-move loop. The template MUST be followed exactly — every interleaved "rendered only when X"
-/ "populated from Y" gating rule on each of its twelve `###`-level subsections is part of the
-contract, not commentary. Read this file at Move 4's render-and-stage step, and again at Move 5
-Step 6's emission, before the consolidated output is ever shown.
+four-move loop. The template MUST be followed exactly — it renders four `###`-level sections
+(`ZERO DISPATCH`, `Needs Attention`, `Batch Gate Stage Result`, `Next Batch`), three of which
+self-suppress on a clean run, and every "rendered only when X" / "populated from Y" gating rule
+on the leading block and on each of those sections is part of the contract, not commentary. Read
+this file at Move 4's render-and-stage step, and again at Move 5 Step 6's emission, before the
+consolidated output is ever shown.
 
 ```markdown
 ## Batch Orchestrate Results
@@ -29,32 +31,40 @@ block is ALWAYS rendered, never gated: the only section in this file with no "re
 when" condition, and it is placed first, strictly before `Session:`, so the report opens with it
 before any table, channel output, ledger, or the `### System Defects Detected` block. It is
 deliberately unheaded, not a thirteenth `###`-level section: it carries no `AskUserQuestion`
-approval gate and makes no `specs/events.jsonl` write, unlike channels (a)/(b)/(c) under
-`### Conclusion` below, and it is unrelated to `### System Defects Detected`, which keeps its
-own position and its own visible distinctness from the conclusion channels — this block changes
-neither. The three task-number lists cap at 10 entries per bucket with an explicit `...and N
-more` remainder; the counts on the `**Verdict**:` line still render in full even when a list
-below it is capped. The why-account paragraph renders at most 5 per-task clauses drawn from
-`task_summaries`, each naming its task and the one clause of "why" material that task's handoff
-`summary` carried; beyond 5 clauses it degrades to one explicit aggregate line pointing at
-`### Succeeded` rather than enumerating every task. `issues.jsonl`'s `wins[]` (already
-summarised in `### Conclusion`'s `**Wins**:` line) folds into this paragraph only as a
+approval gate and makes no `specs/events.jsonl` write, unlike channel (a)'s approval gate and
+channels (b)/(c)'s unconditional `specs/events.jsonl` writes elsewhere in this stage, and it is
+unrelated to `### System Defects Detected`, which keeps its own position and its own visible
+distinctness from the conclusion channels — this block changes neither. The three task-number
+lists cap at 10 entries per bucket with an explicit `...and N more` remainder; the counts on the
+`**Verdict**:` line still render in full even when a list below it is capped. The why-account
+paragraph renders at most 5 per-task clauses drawn from `task_summaries`, each naming its task
+and the one clause of "why" material that task's handoff `summary` carried, as at most two
+sentences of plain prose rather than one sentence per clause — the operator's own stated
+tolerance, "a single sentence or maybe two if it's a lot of work" (D4); beyond 5 clauses it
+degrades to one explicit aggregate sentence pointing at the `**Verdict**:` line's own capped
+task-number list above, rather than enumerating every task. This one-or-two-sentence bound is
+prose-instruction-enforced, not mechanically checked (D3): the only mechanical prose-length
+precedent in this system, the roadmap `description` field's <= 100-character bound, is checkable
+because that string is persisted to `specs/state.json`, where `validate-state.sh` can read it
+back; this paragraph is composed fresh at Move 4 and never persisted anywhere, so checking it
+would need a new durable field, a new writer, and a render-time read-back that the Context
+Flatness Constraint forbids. `issues.jsonl`'s `wins[]` folds into this paragraph only as a
 deduplicating secondary source, where it would otherwise restate a clause `task_summaries`
 already supplied — it never duplicates a clause verbatim. When `task_summaries` holds no entry
 for any task this invocation touched, the paragraph renders the explicit sentence "no per-task
 summaries captured this run" rather than being silently absent.)
 
 Session: {batch_session_id}
-Tasks requested: {count}
-Succeeded: {succeeded_count}
-Failed: {failed_count}
-Skipped: {skipped_count}
-Cycles used: {cycles_used}/{max_cycles}
+
+(The `**Verdict**:` line above already carries every count — succeeded/failed/skipped and
+cycles used; `Session:` is retained alone because `### Batch Gate Stage Result`'s pending branch
+below names log paths keyed by it.)
 
 ### ZERO DISPATCH
 
 (Rendered only when `forward_progress_violated` resolved true above. Placed immediately after the
-counts block and BEFORE `### Succeeded` — never omitted, never demoted below the ordinary tables.)
+`Session:` line and BEFORE `### Needs Attention` — never omitted, never demoted below the
+ordinary report.)
 
 [ZERO DISPATCH - 0 of {validated_count} validated candidates dispatched; forward-progress invariant violated]
 <!-- forward-progress violated=true dispatched=0 validated={validated_count} -->
@@ -74,140 +84,105 @@ Re-run sequence (dependency order; printed, not executed):
 /orchestrate 11
 ```
 
-### Succeeded
+### Needs Attention
 
-| Task | Title | Final Status |
-|------|-------|--------------|
-| #42 | task_title | [COMPLETED] |
+(Rendered only when at least one bullet class below has content; omitted entirely otherwise —
+this is R1's `(ii)` half. Order: failed tasks, skipped tasks, still-deferred self-modifying
+tasks, redeploy-checkpoint deferrals, pre-existing deploy-verify failures, System Defects
+Detected, the roadmap degrade arm, then the two D6 channel-failure carve-outs. A terminal-status
+`self_modifying` deferral — one that was deferred at least one cycle but WENT ON TO COMPLETE
+before loop exit — and every `file_scope_collision` deferral, whether an admitted idle-overlap
+advisory or an "other admission exclusion", are deliberately ABSENT from this section: neither
+mechanism can independently force `exit_status = "partial"`, so the omission is a decision, not
+a slip.)
 
-### Failed
+- **Failed tasks**: one bullet per entry in `{failed_task_numbers}`, each carrying its own
+  re-run remedy inline: `#{N} — {error}. Re-run: /orchestrate {N}`.
+- **Skipped tasks**: one bullet per entry in `{skipped_task_numbers}`, each naming why it was not
+  dispatched: `#{N} — {reason}` (a failed predecessor, a terminal status such as `[ABANDONED]`,
+  etc.).
+- **Still-deferred self-modifying tasks**: one bullet per `tasks_deferred_self_modifying_json`
+  entry whose final status is still pending at loop exit: `#{N} — deferred by the
+  self-modification gate; remains eligible for a future /orchestrate run (solo or batched) or
+  --allow-self-modifying`.
+- **Redeploy-checkpoint deferrals**: one bullet per `defer_ledger` entry whose `defer_reason` is
+  `deploy_checkpoint`: `#{N} — inter-cycle redeploy checkpoint gate failed ({gate}, exit {code};
+  {n} new finding(s) vs. pre-redeploy baseline); not dispatched for the remainder of this
+  invocation`. Operator remedy (distinct from a self-modifying deferral): resolve the
+  deploy/verify failure, redeploy manually, then re-run `/orchestrate` on the remaining task
+  numbers. See `context/patterns/batch-orchestration-guardrails.md`'s `### The Inter-Cycle
+  Redeploy Checkpoint` subsection for the full contract; not restated here.
+- **Pre-existing deploy-verify failures (not deferred)** (rendered only when
+  `verify_deploy_baseline_notices` is non-empty): renders on a SUCCEEDED (`"implemented"`) batch
+  just as readily as a `"partial"` one — this operator-visible state is never omitted merely
+  because the batch otherwise completed cleanly.
 
-| Task | Error |
-|------|-------|
-| #43 | Partial: blockers present (no continuation) |
+  [PRE-EXISTING VERIFY-DEPLOY FAILURE - N finding(s) predate this redeploy, 0 newly introduced;
+  batch continuing]
+  <!-- verify-deploy-baseline pre={pre_count} post={post_count} new=0 proceeded=true -->
 
-### Skipped
-
-| Task | Reason |
-|------|--------|
-| #44 | predecessor #43 failed |
-| #99 | terminal status [ABANDONED] |
-
-### Admitted (idle overlap advisory)
-
-(Renders whenever `idle_overlap_ledger` is non-empty — populated from that per-cycle accumulator,
-one row per admitted task carrying `idle_overlap_advisory`, per Move 3's reporting
-instruction in `skill-orchestrate/SKILL.md`. These tasks were ADMITTED, not deferred — this
-section is placed on the admitted side, near the `### Deferred (...)` cluster below, because the
-overlap it surfaces is the same idle cross-batch mechanism those sections cover for the deferring
-case.)
-
-| Task | Colliding Task | Colliding Status | Overlapping Path | Note |
-|------|-----------------|--------------------|---------------------|------|
-| #24 | #25 | not_started | agent-system/extensions/core/scripts/orchestrate-batch-admit.sh | admitted; no execution evidence on colliding task — add a dependencies[] edge if ordering matters |
-
-Not an exclusion and not a failure: the task dispatched normally. Operator remedy (optional):
-add a `dependencies[]` edge between the two task numbers if ordering between them actually
-matters; otherwise no action is required.
-
-### Deferred (self-modifying)
-
-(Renders on every batch, not only zero-dispatch ones — populated from
-`tasks_deferred_self_modifying_json`, each task's FINAL status at loop exit, per Move 3's
-reporting instruction in `skill-orchestrate/SKILL.md`.)
-
-| Task | Final Status | Note |
-|------|--------------|------|
-| #21 | [COMPLETED] | deferred at least one cycle by the self-modification gate — an OBSERVATION; went on to complete before loop exit |
-| #22 | still pending | deferred, not yet redispatched this invocation — remains eligible for a future `/orchestrate` run (solo or batched) or `--allow-self-modifying` |
-
-### Deferred (other admission exclusions)
-
-(Populated from `defer_ledger` entries whose `defer_reason` is neither `self_modifying` nor
-`deploy_checkpoint` — i.e. `file_scope_collision` deferrals — so they are visible on ordinary
-partial batches too, not only inside the ZERO DISPATCH section above.)
-
-| Task | defer_reason | collision_scope | Detail |
-|------|--------------|------------------|--------|
-| #23 | file_scope_collision | cross_batch | colliding out-of-batch task #{N} (status: implementing) |
-
-### Deferred (redeploy checkpoint)
-
-| Task | Reason |
-|------|--------|
-| #55 | inter-cycle redeploy checkpoint gate failed ({gate}, exit {code}; {n} new finding(s) vs. pre-redeploy baseline); not dispatched for the remainder of this invocation |
-
-Operator remedy (distinct from a deferred-self-modifying task): resolve the deploy/verify
-failure, redeploy manually, then re-run `/orchestrate` on the remaining task numbers. See
-`context/patterns/batch-orchestration-guardrails.md`'s `### The Inter-Cycle Redeploy Checkpoint`
-subsection for the full contract; not restated here.
-
-### Pre-Existing Deploy-Verify Failures (Not Deferred)
-
-(Rendered only when `verify_deploy_baseline_notices` is non-empty — populated from
-`mt_state_file.verify_deploy_baseline_notices`, one row per entry. Renders on a SUCCEEDED
-(`"implemented"`) batch just as readily as a `"partial"` one: the third operator-visible state is
-never omitted merely because the batch otherwise completed cleanly. Placed immediately after
-`### Deferred (redeploy checkpoint)`, before `### Next Steps`.)
-
-[PRE-EXISTING VERIFY-DEPLOY FAILURE - N finding(s) predate this redeploy, 0 newly introduced; batch continuing]
-<!-- verify-deploy-baseline pre={pre_count} post={post_count} new=0 proceeded=true -->
-
-These findings are REAL problems that were not introduced by this batch's redeploy — the
-pre-redeploy baseline already contained every one of them. Operator remedy: fix the standing
-failure at your convenience, then re-run `bash .claude/scripts/verify-deploy.sh` manually to
-confirm. Unlike `### Deferred (redeploy checkpoint)` above, no task was excluded because of this.
-
-| Cycle | Gate | Pre-existing findings | New findings | Outcome |
-|-------|------|------------------------|---------------|---------|
-| 2 | verify-deploy.sh | 4 | 0 | proceeded — pre-existing, batch continuing |
-
-When `post_exit` is `2`, the row's Outcome instead reads "verify-deploy could not run, before or
-after this redeploy — pre-existing condition" (the symmetric exit-2 case: `verify-deploy.sh`
-could not be run either before or after this redeploy, for the identical reason).
-
-See `context/patterns/batch-orchestration-guardrails.md`'s `### The Inter-Cycle Redeploy
-Checkpoint` subsection (Failure contract branch (c), Baseline mechanism, and Exit-2 resolution)
-for the full contract; not restated here.
-
-### System Defects Detected
-
-(Rendered only when `detected_defects` is non-empty — populated from
-`mt_state_file.detected_defects` / `specs/.orchestration/.return-meta-multi-{session_id}.json`'s
-`metadata.detected_defects`, one
-row per entry. Renders on a SUCCEEDED (`"implemented"`) batch just as readily as a `"partial"`
-one: a detection is an OBSERVATION about the agent system, never a failure signal about the
-batch, and is never omitted merely because the batch otherwise completed cleanly. Placed
-immediately after `### Pre-Existing Deploy-Verify Failures (Not Deferred)`, before
-`### Conclusion`. See `context/patterns/system-defect-discrimination.md` for the underlying
-predicate.)
-
-| Task | Defect Class | Attributed Source Path | Detecting Site | Detail |
-|------|--------------|-------------------------|------------------|--------|
-| #{N} | OFF_SCHEMA_STATUS | agent-system/extensions/core/skills/skill-orchestrate/SKILL.md | skill-orchestrate/SKILL.md:cycle-postflight-tier-c | handoff dispatch_status is off-schema |
-
-These rows name a defect in the agent system itself, not in any task's work. Operator remedy: fix
-the named source-store path under `agent-system/extensions/**`; the durable record of each firing
-is already in `specs/events.jsonl`. **No task was excluded and no task status was mutated because
-of these rows** — unlike every Deferred section above, this one costs the batch nothing.
+  These findings are REAL problems not introduced by this batch's redeploy — the pre-redeploy
+  baseline already contained every one of them. Operator remedy: fix the standing failure at
+  your convenience, then re-run `bash .claude/scripts/verify-deploy.sh` manually to confirm.
+  Unlike a redeploy-checkpoint deferral above, no task was excluded because of this. One bullet
+  per cycle/gate pair: `cycle {cycle}, {gate} — {pre_count} pre-existing, {new_count} new;
+  proceeded — pre-existing, batch continuing`. When `post_exit` is `2`, the bullet instead reads
+  "verify-deploy could not run, before or after this redeploy — pre-existing condition" (the
+  symmetric exit-2 case). See `context/patterns/batch-orchestration-guardrails.md`'s `### The
+  Inter-Cycle Redeploy Checkpoint` subsection (Failure contract branch (c), Baseline mechanism,
+  and Exit-2 resolution) for the full contract; not restated here.
+- **System Defects Detected** (rendered only when `detected_defects` is non-empty): renders on a
+  SUCCEEDED (`"implemented"`) batch just as readily as a `"partial"` one — a detection is an
+  OBSERVATION about the agent system, never a failure signal about the batch, and is never
+  omitted merely because the batch otherwise completed cleanly. One bullet per
+  `detected_defects` / `specs/.orchestration/.return-meta-multi-{session_id}.json`'s
+  `metadata.detected_defects` entry: `#{N} — {defect_class} at {attributed_source_path}
+  (detected by {detecting_site}): {detail}`. These name a defect in the agent system itself, not
+  in any task's work. Operator remedy: fix the named source-store path under
+  `agent-system/extensions/**`; the durable record of each firing is already in
+  `specs/events.jsonl`. **No task was excluded and no task status was mutated because of these
+  rows** — unlike a Deferred bullet above, this one costs the batch nothing.
+- **Roadmap update degraded** (rendered only when Step 5's roadmap classification verdict is
+  `absent`/`classic`/`stage`/`unknown`; never when it is `generated`, which is the ordinary,
+  silent case): `{roadmap_verdict}` — `specs/ROADMAP.md` (or the resolved
+  `roadmap_context.output_path`) was left untouched this invocation; this call site never
+  scaffolds, migrates or auto-writes a hand-authored file. Operator remedy: for `absent`, run
+  `/roadmap` interactively to create the file; for a hand-authored file (`classic`/`stage`/
+  `unknown`), run `migrate-roadmap-to-milestones.sh`, which `/roadmap` also offers behind one
+  question.
+- **Channel (a) fix approved but failed to apply** (D6): `{channel_a_failure_detail}` — the
+  operator approved this fix at Step 4's gate and it did not land; this is a failure, not
+  narration, so it is listed here rather than folded into the why-account prose above.
+- **Channel (b)/(c) evidence write failed** (D6): `{channel_bc_write_failure_detail}` — the
+  `specs/events.jsonl` append this stage normally makes unconditionally for a recorded proposal
+  did not succeed; that proposal's evidence may be incomplete for `/telemetry --meta`'s later
+  batched consumption.
 
 ### Batch Gate Stage Result
 
-(Placed immediately after `### System Defects Detected`, before `### Conclusion`. The Batch Gate
-Stage now launches its battery detached and returns immediately — see
+(Placed immediately after `### Needs Attention`, before `### Next Batch`. The Batch Gate Stage
+now launches its battery detached and returns immediately — see
 `context/contracts/batch-gate-stage.md`'s detachment-mechanics subsection — so this section's own
 gating condition is a three-way read, never a plain "present or absent" binary, evaluated in this
 precedence order:
 
 (a) **`batch_gate` present on `mt_state_file`** — the detached battery already finished and
 wrote back, whether because it ran fast enough to land before this render, or because a LATER
-invocation is reading a finished prior session's own write. Render the branch below exactly as
-specified, byte-identical, regardless of which of those two cases produced it.
+invocation is reading a finished prior session's own write. A NEW outer gate applies to this
+branch only: render this whole section — the table below and all four sub-results — only when
+the result is NOT CLEAN: `confirmed_count > 0`, or any of `owed_discharged_count`,
+`owed_open_count`, `close_red_recorded_count`, `close_obligations_found_count`, or
+`close_battery_obligations_count` is nonzero. When branch (a) applies and every one of those is
+`0`, omit the whole section — every `[COMPLETED]` verdict rendered elsewhere in this report
+needed no provisional caveat this time, because the battery that would have raised one already
+ran clean.
 
 (b) **`batch_gate` absent AND this session's own pending marker
 (`specs/.orchestration/batch-gate-pending-<session_id>.json`) still exists** — the trigger fired
 this invocation (at least one `implement`-phase dispatch occurred) but the detached battery has
-not written back yet. Render the pending line below instead of the table branch.
+not written back yet. Render the pending line below instead of the table branch, UNCHANGED by
+the new outer gate above: a still-running battery is always worth surfacing regardless of what it
+eventually finds.
 
 (c) **Neither** — the trigger never fired this invocation (a research-only/plan-only run that
 never dispatched an implementation agent). Omit this whole section, byte-identical to the
@@ -219,7 +194,7 @@ These two conditions can never both be false while the battery is genuinely stil
 the marker is removed only at the gate script's own discharge point, immediately after
 `batch_gate` is written — so there is no window where a live battery has already removed the
 marker but not yet written the key, nor one where it has written the key but left the marker
-behind.
+behind.)
 
 **Branch (b) — pending render:**
 
@@ -262,11 +237,12 @@ nearby.
 | #42 | `FINDING gate8 test-foo.sh failure referencing agent-system/extensions/core/scripts/foo.sh` |
 | Unattributed (batch-level) | `FINDING gate14 some advisory prose with no file identifier at all` |
 
-This result is BATCH-attributed, never folded into one task's own `### Succeeded`/`### Failed`
-row above — a task whose own work is confirmed clean everywhere else can still appear here if
-this shared run found something new, and conversely a task's presence in `### Succeeded` is never
-contradicted by this section (the two answer different questions: "did this task's own dispatch
-succeed" vs. "did the complete gate set, run once for the whole batch, find anything").
+This result is BATCH-attributed, never folded into one task's own bullet in `### Needs
+Attention` above — a task whose own work is confirmed clean everywhere else can still appear
+here if this shared run found something new, and conversely a task's absence from `### Needs
+Attention` is never contradicted by this section (the two answer different questions: "did this
+task's own dispatch succeed" vs. "did the complete gate set, run once for the whole batch, find
+anything").
 
 **Owed-sweep sub-result** (rendered only when `batch_gate.owed_discharged_count` or
 `batch_gate.owed_open_count` is nonzero — both are 0, and this sub-result is omitted entirely,
@@ -356,47 +332,16 @@ at this invocation's own startup, before this invocation's own gate ran]
 |-----------------------|-----------|-------------------|
 | sess_1690000000_def456 | 14400 | 55 |
 
-### Conclusion
+### Next Batch
 
 (Rendered once per invocation, as part of Move 5's own Step 6 — the single site that EMITS this
 entire template, including every section above. Move 4 renders and stages those other sections
-but prints none of them; Step 6 is where this Conclusion section is composed and where the whole
-combined report (everything above, plus this section) is shown for the first and only time. See
-`context/contracts/conclusion-stage.md`. ALWAYS placed last, immediately before `### Next
-Steps`, since Step 6 runs only after Move 4 has fully finalized, including this template's own
-render-and-stage pass. Never merged with `### System Defects Detected` above: that section is
-unconditional and
-engine-written; this one derives from subagent-written `issues.jsonl` evidence via
-`scripts/orchestrate-conclusion-aggregate.sh`, and only channel (a) is gated behind an explicit
-approval — channels (b) and (c) record unconditionally.)
-
-**Wins**: {wins_summary} — `kind: "win"` entries from the aggregated issue logs, summarised only,
-never actioned.
-
-**Channel (a) — Direct fixes**: {channel_a_outcome} (`approved` / `declined` / `not asked — no
-proposals`). When approved, lists the fix(es) applied with their `{task, entry_id}` citations.
-
-**Channel (b) — Agent-system changes**: {channel_b_outcome} (`recorded — N proposals` /
-`not recorded — no proposals`). When recorded, names each proposal's `class`, `severity_max`, and
-citations now durable in `specs/events.jsonl` (`event_type: "conclusion_proposal_recorded"`),
-awaiting the batched, dedup-aware consumer, `/telemetry --meta`.
-
-**Channel (c) — Follow-up tasks**: {channel_c_outcome} (`recorded — N proposals` /
-`not recorded — no proposals`). When recorded, names each proposal's `class`, `severity_max`, and
-citations now durable in `specs/events.jsonl` (`event_type: "conclusion_proposal_recorded"`),
-awaiting the batched, dedup-aware consumer, `/telemetry --meta`.
-
-**Unknown-class tally**: {unknown_classes_table} — one row per `class` outside the 18-class seed
-enum, with its cross-task count.
-
-**Implicit-open count**: {implicit_open_count} — candidates above that reached classification
-because their `resolution` was null or omitted rather than an explicit `"open"`; informational
-only.
-
-**Zero-contribution dispatches**: {no_contribution_tasks_list} — touched tasks whose
-`issues.jsonl` was absent or empty this invocation.
-
-**Roadmap**: regenerated (`specs/ROADMAP.md`).
+but prints none of them; Step 6 is where this section is composed and where the whole combined
+report (everything above, plus this section) is shown for the first and only time. See
+`context/contracts/conclusion-stage.md`. ALWAYS placed last. Channels (b) and (c) still record
+their classified proposals to `specs/events.jsonl` (`event_type:
+"conclusion_proposal_recorded"`) unconditionally, for `/telemetry --meta`'s later batched,
+dedup-aware consumption, even though no line in this section reports it on screen.)
 
 **Suggested next batch**: from `orchestrate-suggest-next-batch.sh --next-batch`
 (`context/contracts/conclusion-stage.md`'s Step 7). The suggester first walks
@@ -442,10 +387,4 @@ line, plus the stage's "cut short by the cap" line), retaining every option alre
 rather than silently truncating the list. When the suggester finds nothing suggestible at all,
 this whole block is OMITTED WITH AN EXPLICIT REASON (the suggester's own "no suggestible batch"
 line, quoted here) rather than left blank.
-
-### Next Steps
-- Re-run failed tasks: /orchestrate {failed_task_numbers}
-- **When ZERO DISPATCH fired**: there are no failed tasks to re-run — point at the re-run
-  sequence in the ZERO DISPATCH section above instead of this line.
-- Hear a short spoken recap of this run: Run /recap
 ```

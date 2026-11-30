@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/746_conclusion_report_terse_default/plans/01_conclusion-report-terse-default.md",
-      "summary": "Four-phase plan collapsing /orchestrate's conclusion report from 13 template sections to four, deciding each section's fate by its exit-status mechanism rather than its heading, and settling D1-D5 in writing."
-    }
-  ],
-  "next_steps": "Run /orchestrate 746 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 4,
-  "dependency_waves": 3,
-  "memory_candidates": [
-    {
-      "content": "When trimming a report, dashboard, or other consolidated output, decide each section's fate by the MECHANISM that populates it -- specifically, whether its underlying signal can independently force a non-clean exit status -- not by the section's own heading taxonomy. In /orchestrate's conclusion report, a literal reading of the operator's own 'the defer ledgers leave the visible report' instruction would have dropped three Deferred sections uniformly; measured against the exit_status precedence list, two of the three split: deploy_checkpoint-reason entries and still-non-terminal self_modifying entries each always force a partial verdict, while file_scope_collision entries and terminal self_modifying entries never touch exit_status at all. Dropping the former would have left a 'partial' verdict with no stated cause -- a silent failure reading as success. The general rule: a trimming instruction expressed in heading names must be re-derived against the mechanism before it is applied, and an error-reporting constraint outranks a brevity constraint wherever the two meet.",
-      "category": "PATTERN",
-      "source_artifact": "specs/746_conclusion_report_terse_default/plans/01_conclusion-report-terse-default.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["output-trimming", "exit-status", "report-rendering", "failure-signal", "orchestrate-conclusion", "section-disposition"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796007250_af0432_746",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1796007250_af0432",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 16
+  "dispatch_seq": 18
 }
