@@ -409,33 +409,33 @@ phase's Files-to-modify set.
 
 ---
 
-### Phase 5: Regression Close [NOT STARTED]
+### Phase 5: Regression Close [COMPLETED]
 
 **Goal**: All four fixes are landed and committed, the three affected suites are confirmed at or
 above their measured baselines in one pass, and the complete gate set is explicitly handed to the
 orchestration close.
 
 **Tasks**:
-- [ ] Confirm each of Phases 1-4 is committed: `git log --oneline` shows a commit per phase and
-  `git status --short` carries no leftover edits from them.
-- [ ] Re-run the three affected suites in one pass and record each line verbatim:
-  `test-validate-artifact.sh`, `test-validate-state.sh`, `test-task-type-detect.sh`.
-- [ ] Run `bash agent-system/extensions/core/scripts/tests/test-task-lookup-lib.sh` as an
+- [x] Confirm each of Phases 1-4 is committed: `git log --oneline` shows a commit per phase and
+  `git status --short` carries no leftover edits from them. *(completed: d40c8f05b, 3f0793476, fb10f9325, 7f17ae6af; git status --short over the seven touched paths showed nothing)*
+- [x] Re-run the three affected suites in one pass and record each line verbatim:
+  `test-validate-artifact.sh`, `test-validate-state.sh`, `test-task-type-detect.sh`. *(completed: 163/0, 104/0, 12/0 -- all at or above baseline. test-task-type-detect.sh required CORE_TEST_SUBJECT_MODE=source-store, per the Phase 3 deviation; see that phase's handoff)*
+- [x] Run `bash agent-system/extensions/core/scripts/tests/test-task-lookup-lib.sh` as an
   unaffected-neighbour control: this plan deliberately does not touch
   `lib/task-lookup-lib.sh`, and this confirms the archive-reading convention it shares with
-  Phase 2's target is undisturbed (the research phase measured 13/13).
-- [ ] Run the scoped touched-path check over this task's whole edit set:
+  Phase 2's target is undisturbed (the research phase measured 13/13). *(completed: 13 passed, 0 failed -- matches baseline exactly)*
+- [x] Run the scoped touched-path check over this task's whole edit set:
   `bash agent-system/extensions/core/scripts/verify-touched.sh` with all seven touched paths
   passed explicitly as arguments — never the no-argument form, whose default derivation would
-  sweep in sibling task 609's concurrent edits on this shared tree.
-- [ ] Record in this phase's verification notes that the complete gate set is DEFERRED to the
+  sweep in sibling task 609's concurrent edits on this shared tree. *(completed: 23 suites selected, 23 passed, 0 failed. A first run hit 1 transient FAIL caused by sibling task 609's commit 505538bf0 landing mid-run -- the dispatch's own territory-note hazard, not a regression; re-run confirmed clean. See issues.jsonl.)*
+- [x] Record in this phase's verification notes that the complete gate set is DEFERRED to the
   orchestration close (`context/contracts/batch-gate-stage.md`'s once-per-invocation stage), not
   independently run here, and that this phase's own in-dispatch obligation is the scoped
-  touched-path check above.
-- [ ] Note in the implementation summary that the deployed `.claude/` tree still carries the
+  touched-path check above. *(completed: recorded here and in the implementation summary -- the complete gate set runs once for the whole /orchestrate batch at the close, not independently in this dispatch)*
+- [x] Note in the implementation summary that the deployed `.claude/` tree still carries the
   pre-fix copies of these scripts and will pick the fixes up at the next ordinary regeneration;
   none of the four files is in `orchestrator-critical-paths.json`, so Move 1's inter-cycle
-  redeploy checkpoint will not fire for them.
+  redeploy checkpoint will not fire for them. *(completed: noted in the summary's Impacts section)*
 
 **Timing**: 0.5 hours
 
