@@ -1,7 +1,7 @@
 # Implementation Plan: Task #740
 
 - **Task**: 740 - file_scope widening without status transition
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/740_file_scope_widening_without_status_transition/reports/01_file_scope_widening_without_status.md
@@ -175,37 +175,37 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Scope-Widening Invocation (`preflight:implement --file-scope-add`) [NOT STARTED]
+### Phase 1: Scope-Widening Invocation (`preflight:implement --file-scope-add`) [COMPLETED]
 
 **Goal**: `bash .claude/scripts/update-task-status.sh preflight <N> implement <session_id>
 --file-scope-add='["path"]'` becomes a valid, accepted call that widens `file_scope` and, on a
 task already at `implementing`, performs no status transition.
 
 **Tasks**:
-- [ ] Re-read `scripts/update-task-status.sh` lines 383-397 immediately before editing (concurrent
+- [x] Re-read `scripts/update-task-status.sh` lines 383-397 immediately before editing (concurrent
       siblings share this tree), then widen the `--file-scope-add` allow-list condition so the
       pair `operation==preflight && target_status==implement` is also accepted alongside the three
       existing postflight pairs. Update the refusal message to name all four permitted
-      combinations, not three.
-- [ ] Add the non-no-op NOTICE (Decision 1): when `operation==preflight &&
+      combinations, not three. *(completed)*
+- [x] Add the non-no-op NOTICE (Decision 1): when `operation==preflight &&
       target_status==implement && FILE_SCOPE_ADD_LEN -gt 0 && state_is_noop != true`, emit one
       stderr line naming the task, the status it transitioned from, and the status it transitioned
       to, so a widening call that also moved status is never silent. Place it alongside the
       existing `emit_file_scope_notice` convention; it must have no stdout output and no
-      exit-code effect.
-- [ ] Extend the `# Optional flag: --file-scope-add=<json-array>` header-comment block (lines
+      exit-code effect. *(completed)*
+- [x] Extend the `# Optional flag: --file-scope-add=<json-array>` header-comment block (lines
       66-102) with the fourth consumer point, stated as NO-STATUS-TRANSITION and additive-only,
       and naming explicitly that on a no-op replay it carries none of the real transition's
       status, `last_updated`/`session_id`, plan-file, or PHASE 0.5/0.6 gate side effects (the
-      mitigation the research report's first risk asked for).
-- [ ] Add tests to `scripts/tests/test-update-task-status.sh`: (a) `preflight <N> implement` with
+      mitigation the research report's first risk asked for). *(completed)*
+- [x] Add tests to `scripts/tests/test-update-task-status.sh`: (a) `preflight <N> implement` with
       `--file-scope-add` against an `implementing` task merges the paths and leaves `status`,
       `last_updated`, and `session_id` byte-identical; (b) the same call is idempotent on repeat;
       (c) the same call against a `planned` task performs the real transition, merges the paths in
       the same write, and emits the NOTICE; (d) a malformed value is still a hard exit 1; (e) the
       refusal message for a still-invalid pair (e.g. `preflight <N> research --file-scope-add`)
-      names all four permitted combinations.
-- [ ] Run the suite and confirm it is green.
+      names all four permitted combinations. *(completed: new Case 19 (a/b/c/d sub-cases) plus rewritten Case 11's 11f sub-case for the real-transition+NOTICE case)*
+- [x] Run the suite and confirm it is green. *(completed: 94 passed, 0 failed)*
 
 **Timing**: 1.5 hours
 

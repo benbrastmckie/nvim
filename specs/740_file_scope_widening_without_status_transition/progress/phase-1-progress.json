@@ -1,0 +1,25 @@
+{
+  "phase": 1,
+  "phase_name": "Scope-Widening Invocation (preflight:implement --file-scope-add)",
+  "started_at": "2026-11-30T06:10:00Z",
+  "last_updated": "2026-11-30T06:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Widen --file-scope-add allow-list to accept preflight:implement; update refusal message", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/update-task-status.sh"]},
+    {"id": 2, "description": "Add non-no-op NOTICE for Decision 1", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/update-task-status.sh"]},
+    {"id": 3, "description": "Extend header-comment block for --file-scope-add", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/update-task-status.sh"]},
+    {"id": 4, "description": "Add five tests to test-update-task-status.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-update-task-status.sh"]},
+    {"id": 5, "description": "Run suite and confirm green", "status": "done", "files_touched": []}
+  ],
+  "current_objective": 5,
+  "deviations": [
+    {
+      "task_id": "1.verify",
+      "description": "Phase 1's verify-touched.sh scoped-battery verification bullet",
+      "type": "altered",
+      "reason": "verify-touched.sh's run-all.sh resolution unconditionally prefers the deployed .claude/scripts/tests/run-all.sh over the source-store copy whenever the deployed one exists, so its battery executes the stale deployed copies of update-task-status.sh/test-update-task-status.sh rather than this phase's source-store edits, until Phase 5's deploy. Substituted the plan's own first verification bullet (direct invocation of agent-system/extensions/core/scripts/tests/test-update-task-status.sh, 94 passed/0 failed) plus a manual --dry-run probe as the phase's substantive verification; recorded via issue-record.sh.",
+      "annotation": "*(deviation: altered -- verify-touched.sh's scoped battery deferred to post-deploy re-check in Phase 5; direct suite invocation (94/0) and manual --dry-run probe substituted)*"
+    }
+  ],
+  "approaches_tried": [],
+  "handoff_count": 0
+}

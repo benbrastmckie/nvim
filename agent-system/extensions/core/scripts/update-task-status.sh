@@ -74,25 +74,36 @@
 #   VALUE must parse as a JSON array of strings (`jq -e 'type == "array" and (all(.[]; type ==
 #   "string"))'`) -- a malformed value is a hard validation error (exit 1) with a named message,
 #   never a silent no-op, so a typo cannot quietly drop coverage.
-#   RESTRICTED to operation==postflight && target_status in {research, plan, implement}. The
-#   plan branch is the plan-postflight consumer point: context/formats/plan-format.md's "Files
-#   to modify" per-phase field is harvested via scripts/plan-file-scope-harvest.sh and forwarded
-#   here from every plan-postflight call site (orchestrator-postflight.sh,
-#   reconcile-task-status.sh's two call sites, and skill-reviser/SKILL.md, so /revise and
-#   reconciliation self-heal both re-harvest too). The implement branch is the
-#   implement-postflight consumer point: skill-base.sh's skill_postflight_update() reads
-#   `proposed_file_scope` off the task's `.return-meta.json` and forwards it here -- but on this
-#   path the field was deposited not by the implementing agent, but by
-#   scripts/git-commit-phase.sh itself, mid-dispatch, at the moment its own Containment
+#   RESTRICTED to (operation==postflight && target_status in {research, plan, implement}) or
+#   (operation==preflight && target_status==implement). The plan branch is the plan-postflight
+#   consumer point: context/formats/plan-format.md's "Files to modify" per-phase field is
+#   harvested via scripts/plan-file-scope-harvest.sh and forwarded here from every plan-postflight
+#   call site (orchestrator-postflight.sh, reconcile-task-status.sh's two call sites, and
+#   skill-reviser/SKILL.md, so /revise and reconciliation self-heal both re-harvest too). The
+#   implement-postflight branch is the implement-postflight consumer point: skill-base.sh's
+#   skill_postflight_update() reads `proposed_file_scope` off the task's `.return-meta.json` and
+#   forwards it here -- but on this path the field was deposited not by the implementing agent,
+#   but by scripts/git-commit-phase.sh itself, mid-dispatch, at the moment its own Containment
 #   Self-Check dropped a `files_touched` path for not being in the declared `file_scope`; see
 #   context/formats/return-metadata-file.md's `proposed_file_scope` field specification for the
-#   full per-operation producer table. Any other operation/target_status combination is a
-#   validation error naming all three permitted target statuses.
+#   full per-operation producer table. The FOURTH consumer point is preflight:implement: a
+#   NO-STATUS-TRANSITION, additive-only mid-dispatch widening call an implementing agent may issue
+#   directly while its own task stays in flight, so a scope gap discovered mid-implementation can
+#   be closed without completing the task. On a task already at `implementing` this pair resolves
+#   to the script's existing state_is_noop branch below, which performs ONLY the file_scope
+#   union-merge: it carries none of the real transition's status, `last_updated`/`session_id`,
+#   plan-file, or PHASE 0.5/0.6 gate side effects. If this pair is called against a task NOT
+#   already at `implementing`, it still performs the real `planned -> implementing` transition in
+#   the same write (Decision: allowed unrestricted rather than restricted to a status no-op, so
+#   the genuinely useful atomic case -- set file_scope in the same write as a real transition --
+#   stays available); such a call additionally emits the non-no-op NOTICE below so the status
+#   change this call also performed is never silent. Any other operation/target_status combination
+#   is a validation error naming all four permitted combinations.
 #   The merge rides along inside update_state_json()'s existing single state-write.sh invocation
 #   (`.file_scope = ((.file_scope // []) + $add | unique)`, scoped to the matching
 #   active_projects[] entry) -- never a second write. An empty array, or an array whose members
 #   are all already present, leaves file_scope byte-for-byte unchanged. Semantics are identical
-#   for both target statuses: additive union, never a replacement, never subtractive.
+#   across all four combinations: additive union, never a replacement, never subtractive.
 #   A merge that actually widens file_scope is announced via emit_file_scope_notice(): a single
 #   `[file-scope]` line on stderr naming the task number, the count of genuinely NEW paths (the
 #   post-merge delta against the task's prior file_scope, never the raw forwarded array -- most
@@ -100,6 +111,12 @@
 #   paths are all already present prints nothing. The notice is purely observational: no stdout
 #   output, no exit-code effect, and it never fires unless the preceding state-write.sh call for
 #   that site has already returned success.
+#   A SEPARATE notice fires when preflight:implement with a non-empty --file-scope-add does NOT
+#   resolve to a status no-op (i.e. the task was not already `implementing`): one stderr line
+#   naming the task number, the status it transitioned from, and the status it transitioned to,
+#   so a widening call that also moved status is never silent either. Like
+#   emit_file_scope_notice(), this is purely observational: no stdout output and no exit-code
+#   effect.
 #
 # Optional flag: --research-questions=<json-array>
 #   Absent by default (byte-for-byte no-op). Structurally a sibling of --file-scope-add above,
@@ -389,10 +406,14 @@ if [[ -n "$FILE_SCOPE_ADD" ]]; then
   # research-postflight write-back consumer point, the plan-postflight harvest consumer point,
   # and the implement-postflight write-back consumer point -- the latter forwarding a path
   # git-commit-phase.sh deposited at containment-drop time, via skill-base.sh's
-  # skill_postflight_update()). Any other combination is a validation error naming all three
-  # permitted target statuses, never a silent no-op.
-  if [[ "$operation" != "postflight" || ( "$target_status" != "research" && "$target_status" != "plan" && "$target_status" != "implement" ) ]]; then
-    echo "Error: --file-scope-add is only valid with operation=postflight and target_status in {research, plan, implement} (got operation='$operation', target_status='$target_status')." >&2
+  # skill_postflight_update()), PLUS operation==preflight && target_status==implement (the
+  # mid-dispatch, agent-initiated scope-widening consumer point -- the sanctioned remedy for an
+  # implementer that needs to admit a file its plan did not name while the task stays in flight;
+  # see this flag's own header-comment section's fourth bullet). Any other combination is a
+  # validation error naming all four permitted combinations, never a silent no-op.
+  if [[ ! ( "$operation" == "postflight" && ( "$target_status" == "research" || "$target_status" == "plan" || "$target_status" == "implement" ) ) \
+        && ! ( "$operation" == "preflight" && "$target_status" == "implement" ) ]]; then
+    echo "Error: --file-scope-add is only valid with (operation=postflight and target_status in {research, plan, implement}) or (operation=preflight and target_status=implement) (got operation='$operation', target_status='$target_status')." >&2
     exit 1
   fi
 fi
@@ -1128,6 +1149,19 @@ emit_file_scope_notice() {
   return 0
 }
 
+# Emits a non-blocking, stderr-only notice when a `preflight <N> implement --file-scope-add` call
+# did NOT resolve to a status no-op -- i.e. the task was not already `implementing`, so this call
+# performed a real status transition in the same write as the file_scope widening (Decision 1:
+# the pair is allowed unrestricted rather than restricted to a status no-op, so this notice is
+# what keeps the rode-along transition from being silent). Fires only from the real (non-noop)
+# write branch, which is the only place a transition can have happened; the no-op branch never
+# calls this. Same no-stdout, no-exit-code-effect contract as emit_file_scope_notice() above.
+emit_preflight_implement_transition_notice() {
+  local num="$1" from_status="$2" to_status="$3"
+  echo "NOTICE: Task ${num}: preflight implement --file-scope-add also performed a status transition ('${from_status}' -> '${to_status}') -- this call was not a no-op replay. The widened file_scope rode along in the same write." >&2
+  return 0
+}
+
 update_state_json() {
   local ts
   ts="$(common_timestamp_iso)"
@@ -1367,6 +1401,14 @@ update_state_json() {
   # call is a no-op for every other target_status/operation combination riding this same
   # closing state-write.sh call (research_questions, hold, unhold, depends-on-add).
   emit_file_scope_notice "$task_number" "$_file_scope_delta_json" "$_file_scope_delta_len"
+
+  # Decision 1's non-no-op NOTICE: only reachable here (the real write branch), only for the
+  # preflight:implement + --file-scope-add pair, and only because reaching this function body at
+  # all already means state_is_noop was false (the no-op branch returns earlier and never calls
+  # this function).
+  if [[ "$operation" == "preflight" && "$target_status" == "implement" && "$FILE_SCOPE_ADD_LEN" -gt 0 ]]; then
+    emit_preflight_implement_transition_notice "$task_number" "$current_state_status" "$STATE_STATUS"
+  fi
 }
 
 if ! update_state_json; then

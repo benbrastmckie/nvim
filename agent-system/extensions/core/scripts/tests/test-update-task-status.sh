@@ -523,18 +523,23 @@ fi
 
 # =====================================================================
 # Case 11: --file-scope-add -- additive-only union-merge onto file_scope, restricted to
-# operation=postflight/target_status in {research, plan, implement}. Nine sub-cases (a)-(i)
-# share one fixture, run in sequence, mirroring Case 1/2's continuation pattern. (g)/(h)/(i)
-# cover the target_status widening: (g) asserts plan is accepted, (h) asserts implement is NOW
-# ALSO accepted and merges additively (the implement-postflight consumer point this task adds),
-# and (i) asserts a target_status outside the permitted three (e.g. "completed") is still
-# rejected -- preserving the target_status axis of the guard that (h) used to cover before this
-# widening, distinct from (f)'s operation axis. (a)/(b)/(c) additionally assert the
-# emit_file_scope_notice() stderr behavior: (a) is the real-write branch gaining both paths
-# (delta 2, notice fires), (b) is the status no-op branch re-forwarding an identical array
-# (delta 0, the cry-wolf case -- notice must stay silent), and (c) is the status no-op branch
-# with one already-present and one genuinely new path (delta 1, notice fires naming only the
-# new path).
+# (operation=postflight/target_status in {research, plan, implement}) or
+# (operation=preflight/target_status=implement). Nine sub-cases (a)-(i) share one fixture, run
+# in sequence, mirroring Case 1/2's continuation pattern. (f)/(g)/(h)/(i) cover the four
+# permitted combinations and the still-rejected target_status axis: (f) asserts
+# preflight/implement is accepted and, against a non-implementing task, performs the real
+# transition and emits the non-no-op NOTICE (the mid-dispatch scope-widening consumer point's
+# real-write branch; its status-no-op branch is covered separately in Case 19), (g) asserts
+# postflight/plan is accepted, (h) asserts postflight/implement is accepted and merges
+# additively (the implement-postflight consumer point forwarding a path git-commit-phase.sh
+# deposited at containment-drop time), and (i) asserts a target_status outside the three
+# postflight-permitted ones (e.g. "completed") is still rejected -- preserving the target_status
+# axis of the guard, distinct from the operation axis (f) now exercises as an acceptance. (a)/
+# (b)/(c) additionally assert the emit_file_scope_notice() stderr behavior: (a) is the
+# real-write branch gaining both paths (delta 2, notice fires), (b) is the status no-op branch
+# re-forwarding an identical array (delta 0, the cry-wolf case -- notice must stay silent), and
+# (c) is the status no-op branch with one already-present and one genuinely new path (delta 1,
+# notice fires naming only the new path).
 # =====================================================================
 common_test_info "=== Case 11: --file-scope-add ==="
 FIXTURE_ROOT="$WORKDIR/case11"
@@ -623,18 +628,33 @@ else
   fi
 fi
 
-# --- 11f: the flag on a non-research or non-postflight call is rejected ---
-BEFORE_11F="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+# --- 11f: preflight implement --file-scope-add is accepted -- this operation/target_status
+# pair is the mid-dispatch, no-status-transition scope-widening consumer point. The fixture's
+# task is "researched" here (not yet "implementing"), so this call performs the real transition
+# in the same write as the merge, and emits the NOTICE naming the status change (Decision 1: the
+# pair is allowed unrestricted rather than restricted to a status no-op). The status-no-op
+# branch of this same pair (task already "implementing") is covered in Case 19 below. ---
 if UTS preflight 1 implement sess_test_c11 --file-scope-add='["x.sh"]' \
     >"$WORKDIR/c11f.out" 2>"$WORKDIR/c11f.err"; then
-  common_test_fail "11f: --file-scope-add on preflight/implement unexpectedly exited 0"
-else
-  AFTER_11F="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
-  if [[ "$BEFORE_11F" == "$AFTER_11F" ]]; then
-    common_test_pass "11f: --file-scope-add rejected on a non-research/non-postflight call, state unchanged"
+  fs="$(file_scope)"
+  st="$(task_status)"
+  if [[ "$fs" == '["a.sh","b.sh","c.sh","x.sh"]' ]]; then
+    common_test_pass "11f: preflight/implement --file-scope-add is accepted and merges additively"
   else
-    common_test_fail "11f: --file-scope-add rejection exited non-zero but state.json changed anyway"
+    common_test_fail "11f: expected [\"a.sh\",\"b.sh\",\"c.sh\",\"x.sh\"], got '$fs' (see $WORKDIR/c11f.err)"
   fi
+  if [[ "$st" == "implementing" ]]; then
+    common_test_pass "11f: the real (non-no-op) write branch's status transition to 'implementing' rode along"
+  else
+    common_test_fail "11f: expected status 'implementing' after the real-write branch, got '$st'"
+  fi
+  if grep -q "preflight implement --file-scope-add also performed a status transition ('researched' -> 'implementing')" "$WORKDIR/c11f.err"; then
+    common_test_pass "11f: the non-no-op NOTICE fires naming the status transition"
+  else
+    common_test_fail "11f: expected the non-no-op NOTICE naming the transition (see $WORKDIR/c11f.err)"
+  fi
+else
+  common_test_fail "11f: preflight/implement --file-scope-add unexpectedly exited nonzero (see $WORKDIR/c11f.err)"
 fi
 
 # --- 11g: postflight ... plan ... --file-scope-add is now ACCEPTED and merges additively ---
@@ -642,10 +662,10 @@ fi
 if UTS postflight 1 plan sess_test_c11 --file-scope-add='["d.sh"]' \
     >"$WORKDIR/c11g.out" 2>"$WORKDIR/c11g.err"; then
   fs="$(file_scope)"
-  if [[ "$fs" == '["a.sh","b.sh","c.sh","d.sh"]' ]]; then
+  if [[ "$fs" == '["a.sh","b.sh","c.sh","d.sh","x.sh"]' ]]; then
     common_test_pass "11g: postflight/plan --file-scope-add is accepted and merges additively"
   else
-    common_test_fail "11g: expected [\"a.sh\",\"b.sh\",\"c.sh\",\"d.sh\"], got '$fs' (see $WORKDIR/c11g.err)"
+    common_test_fail "11g: expected [\"a.sh\",\"b.sh\",\"c.sh\",\"d.sh\",\"x.sh\"], got '$fs' (see $WORKDIR/c11g.err)"
   fi
 else
   common_test_fail "11g: postflight/plan --file-scope-add unexpectedly exited nonzero (see $WORKDIR/c11g.err)"
@@ -672,10 +692,10 @@ PLANEOF
 if UTS postflight 1 implement sess_test_c11 --file-scope-add='["y.sh"]' \
     >"$WORKDIR/c11h.out" 2>"$WORKDIR/c11h.err"; then
   fs="$(file_scope)"
-  if [[ "$fs" == '["a.sh","b.sh","c.sh","d.sh","y.sh"]' ]]; then
+  if [[ "$fs" == '["a.sh","b.sh","c.sh","d.sh","x.sh","y.sh"]' ]]; then
     common_test_pass "11h: postflight/implement --file-scope-add is accepted and merges additively"
   else
-    common_test_fail "11h: expected [\"a.sh\",\"b.sh\",\"c.sh\",\"d.sh\",\"y.sh\"], got '$fs' (see $WORKDIR/c11h.err)"
+    common_test_fail "11h: expected [\"a.sh\",\"b.sh\",\"c.sh\",\"d.sh\",\"x.sh\",\"y.sh\"], got '$fs' (see $WORKDIR/c11h.err)"
   fi
 else
   common_test_fail "11h: postflight/implement --file-scope-add unexpectedly exited nonzero (see $WORKDIR/c11h.err)"
@@ -1234,6 +1254,94 @@ else
     common_test_fail "18g: rejection unexpectedly carries the not_started-only hint sentence for a non-not_started task (see $WORKDIR/c18g.err)"
   else
     common_test_pass "18g: rejection does NOT carry the not_started-only hint sentence (message stays byte-identical to the pre-change form for this status)"
+  fi
+fi
+
+# =====================================================================
+# Case 19: preflight:implement --file-scope-add -- the status-no-op branch of the mid-dispatch
+# scope-widening consumer point (Case 11's 11f sub-case exercises the same operation/
+# target_status pair's real-write branch, against a non-implementing task). Fresh fixture, own
+# FIXTURE_ROOT, so Case 11/17/18's mutations never leak in.
+# =====================================================================
+common_test_info "=== Case 19: preflight:implement --file-scope-add (status no-op branch) ==="
+FIXTURE_ROOT="$WORKDIR/case19"
+build_fixture_repo "$FIXTURE_ROOT"
+
+UTS preflight 1 implement sess_test_c19setup >"$WORKDIR/c19setup.out" 2>"$WORKDIR/c19setup.err" || true
+
+# --- 19a: against a task already at "implementing", --file-scope-add merges the paths and
+# leaves status, last_updated, and session_id byte-identical (the status-no-op branch) ---
+BEFORE_19A="$(jq -c '.active_projects[0] | {status, last_updated, session_id}' "$FIXTURE_ROOT/specs/state.json")"
+if UTS preflight 1 implement sess_test_c19a --file-scope-add='["m.sh","n.sh"]' \
+    >"$WORKDIR/c19a.out" 2>"$WORKDIR/c19a.err"; then
+  fs="$(file_scope)"
+  AFTER_19A="$(jq -c '.active_projects[0] | {status, last_updated, session_id}' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$fs" == '["m.sh","n.sh"]' ]]; then
+    common_test_pass "19a: preflight/implement --file-scope-add merges the paths against an implementing task"
+  else
+    common_test_fail "19a: expected [\"m.sh\",\"n.sh\"], got '$fs' (see $WORKDIR/c19a.err)"
+  fi
+  if [[ "$BEFORE_19A" == "$AFTER_19A" ]]; then
+    common_test_pass "19a: status, last_updated, and session_id stay byte-identical (status-no-op branch)"
+  else
+    common_test_fail "19a: expected status/last_updated/session_id unchanged, before='$BEFORE_19A' after='$AFTER_19A'"
+  fi
+else
+  common_test_fail "19a: preflight/implement --file-scope-add against an implementing task exited nonzero (see $WORKDIR/c19a.err)"
+fi
+
+# --- 19b: re-running the identical call is idempotent on both the merge and the byte-identical
+# status/last_updated/session_id fields ---
+BEFORE_19B="$(jq -c '.active_projects[0] | {status, last_updated, session_id}' "$FIXTURE_ROOT/specs/state.json")"
+if UTS preflight 1 implement sess_test_c19b --file-scope-add='["m.sh","n.sh"]' \
+    >"$WORKDIR/c19b.out" 2>"$WORKDIR/c19b.err"; then
+  fs="$(file_scope)"
+  AFTER_19B="$(jq -c '.active_projects[0] | {status, last_updated, session_id}' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$fs" == '["m.sh","n.sh"]' ]]; then
+    common_test_pass "19b: repeated identical call is idempotent on file_scope"
+  else
+    common_test_fail "19b: expected unchanged [\"m.sh\",\"n.sh\"], got '$fs' (see $WORKDIR/c19b.err)"
+  fi
+  if [[ "$BEFORE_19B" == "$AFTER_19B" ]]; then
+    common_test_pass "19b: status, last_updated, and session_id stay byte-identical on the repeat"
+  else
+    common_test_fail "19b: expected status/last_updated/session_id unchanged on repeat, before='$BEFORE_19B' after='$AFTER_19B'"
+  fi
+else
+  common_test_fail "19b: repeated preflight/implement --file-scope-add exited nonzero (see $WORKDIR/c19b.err)"
+fi
+
+# --- 19c: a malformed value is still a hard exit 1 on this pair too, writing nothing ---
+BEFORE_19C="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if UTS preflight 1 implement sess_test_c19c --file-scope-add='{"bad":1}' \
+    >"$WORKDIR/c19c.out" 2>"$WORKDIR/c19c.err"; then
+  common_test_fail "19c: malformed --file-scope-add value on preflight/implement unexpectedly exited 0"
+else
+  AFTER_19C="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$BEFORE_19C" == "$AFTER_19C" ]]; then
+    common_test_pass "19c: malformed --file-scope-add value on preflight/implement exits non-zero without writing state"
+  else
+    common_test_fail "19c: malformed --file-scope-add value exited non-zero but state.json changed anyway"
+  fi
+fi
+
+# --- 19d: a still-invalid pair's refusal message names all four permitted combinations ---
+BEFORE_19D="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if UTS preflight 1 research sess_test_c19d --file-scope-add='["p.sh"]' \
+    >"$WORKDIR/c19d.out" 2>"$WORKDIR/c19d.err"; then
+  common_test_fail "19d: --file-scope-add on preflight/research unexpectedly exited 0"
+else
+  AFTER_19D="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$BEFORE_19D" == "$AFTER_19D" ]]; then
+    common_test_pass "19d: --file-scope-add rejected on preflight/research, state unchanged"
+  else
+    common_test_fail "19d: --file-scope-add rejection exited non-zero but state.json changed anyway"
+  fi
+  if grep -q "target_status in {research, plan, implement}" "$WORKDIR/c19d.err" \
+      && grep -q "operation=preflight and target_status=implement" "$WORKDIR/c19d.err"; then
+    common_test_pass "19d: rejection error names all four permitted combinations"
+  else
+    common_test_fail "19d: rejection error does not name all four permitted combinations (see $WORKDIR/c19d.err)"
   fi
 fi
 
