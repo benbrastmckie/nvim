@@ -8318,6 +8318,7 @@ Seed report: specs/342_refactor_books_context_corpus_role_scoped/reports/01_seed
 - **Dependencies**: Task 275, Task 618
 - **Research**: [338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md]
 - **Plan**: [338_sweep_task_support_file_tracked_or_ignored/plans/01_task-support-file-classification.md]
+- **Summary**: [338_sweep_task_support_file_tracked_or_ignored/summaries/01_task-support-file-classification-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never .claude/**), per rules/source-store-deploy-boundary.md.
 

@@ -2471,9 +2471,15 @@
           "path": "specs/338_sweep_task_support_file_tracked_or_ignored/plans/01_task-support-file-classification.md",
           "type": "plan",
           "summary": "Four-phase plan: three new ephemeral class members, two repaired Check B regexes, the recorded rulings, the committed-artifact blind-spot scan, then deploy + regenerate + untrack + verify."
+        },
+        {
+          "path": "specs/338_sweep_task_support_file_tracked_or_ignored/summaries/01_task-support-file-classification-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all four phases, deviations, and follow-ups."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Swept scripts/lib/runtime-file-patterns.sh's ephemeral-class enumeration to 32 members (adding progress/, .blocker-research.json, .spawn-return.json and repairing two unpoliceable gate-cache/gate-lock regexes), recorded the argued rulings in orchestrator-runtime-files.md including the progress/ already-tracked-history decision and the tools/ carve-out, added an advisory tracked-shape scan to check-working-tree-residue.sh that closes the committed-artifact blind spot progress/ escaped through, and landed the mechanical consequence: a redeploy, a regenerated 32-pattern specs/.gitignore, and a 3995-entry untrack commit, leaving working-tree copies and git history untouched."
     },
     {
       "project_number": 383,
