@@ -1,7 +1,7 @@
 # Implementation Plan: Task #510
 
 - **Task**: 510 - Fix a missing lib dependency in the predispatch-review test fixture
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 0.75 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/510_predispatch_review_test_temp_lib_incomplete/reports/01_fixture-lib-derive-mechanism.md

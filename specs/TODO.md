@@ -13,7 +13,7 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,510,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,575,579,586,593,609,631,640,663,664,671,679,686,706,717,718,730,742,743,745 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,575,579,586,593,609,631,640,663,664,671,679,686,706,717,718,730,742,743,745 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,674,719,728,731 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,595,720,729 | 439,472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,595,720 | core-agent-system, neovim, orchestrator, ... |
@@ -110,7 +110,6 @@ next_project_number: 747
 
 390 [NOT STARTED] — Migrate seven mis-sited agent-system tasks out of...
   └─ 481 [NOT STARTED] — Rule on and migrate the 32-record mis-sited agent-system task...
-510 [IMPLEMENTING] — Fix a missing lib dependency in the predispatch-review test...
 511 [NOT STARTED] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
@@ -6064,13 +6063,14 @@ RE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-lay
 
 ### 510. Fix a missing lib dependency in the predispatch-review test fixture
 - **Effort**: small
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Parent**: Task 401
 - **Research**: [510_predispatch_review_test_temp_lib_incomplete/reports/01_fixture-lib-derive-mechanism.md]
 - **Plan**: [510_predispatch_review_test_temp_lib_incomplete/plans/01_fixture-drift-guard-already-discharged.md]
+- **Summary**: [510_predispatch_review_test_temp_lib_incomplete/summaries/01_fixture-drift-guard-already-discharged-summary.md]
 
 **Description**: test-orchestrate-predispatch-review.sh scenario 10 (the --repair write path) fails 2 of 34 assertions. The suite builds a throwaway temp .claude/scripts/lib/ holding only common.sh, task-lookup-lib.sh and file-scope-overlap.sh, but state-write.sh also sources lib/project-number-inuse.sh, which the fixture omits. Make the fixture's lib/ set complete, preferably by deriving it from what state-write.sh actually sources so it cannot drift again, and confirm scenario 10 goes green. Prior art: the closed record fix_test_fixtures_missing_task_lookup_lib fixed this same defect class in the same fixture for a different missing lib, so a derive-rather-than-enumerate fix is what stops a third recurrence. Evidence: specs/401_cross_repo_source_store_gate_blindness/issues.jsonl entry iss_1793953314830_G6QG5A, recorded while verifying the parent record's own covering suite; the failure is pre-existing and was not introduced by the parent's edits.
 

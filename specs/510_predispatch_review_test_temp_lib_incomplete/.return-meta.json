@@ -1,10 +1,91 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 15,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/510_predispatch_review_test_temp_lib_incomplete/summaries/01_fixture-drift-guard-already-discharged-summary.md",
+      "summary": "Both halves of the ask were already discharged upstream (fix, and the derive-based drift detector); implementation was documentary only -- corrected the report's superseded conclusion and added one comment pointer in the fixture suite to the covering lint (gate 30)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Confirmed both the literal fixture defect and the deeper derive-rather-than-enumerate guard were already discharged upstream; made two documentary edits (corrected the research report's superseded conclusion, added one comment block in test-orchestrate-predispatch-review.sh pointing to gate 30's covering lint) with no executable or behavior change."
+  },
+  "modified_files": [
+    "specs/510_predispatch_review_test_temp_lib_incomplete/reports/01_fixture-lib-derive-mechanism.md",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh",
+    "specs/510_predispatch_review_test_temp_lib_incomplete/summaries/01_fixture-drift-guard-already-discharged-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a dispatch description cites a specific test failure and a 'build a derive-based guard' remedy, re-verify both live before scoping work: the referenced defect can already be fixed by an archived record, and the deeper structural remedy can already be built and gate-wired (e.g. a repo-wide lint deriving fixture lib/ dependency sets from the scripts they copy) by a separate archived record neither the dispatch description nor an earlier research pass against stale evidence caught. A plan/implementation pass that re-measures live can close such a record as documentary-only with no production change.",
+      "category": "PATTERN",
+      "source_artifact": "specs/510_predispatch_review_test_temp_lib_incomplete/summaries/01_fixture-drift-guard-already-discharged-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "fixture-drift",
+        "carried-figure-discipline",
+        "gate-30",
+        "already-discharged",
+        "derive-rather-than-enumerate"
+      ]
+    },
+    {
+      "content": "To derive a bash script's lib/ sourcing dependencies without missing the conditional-source idiom (`if ! . \"$path\"` or `if ! source \"$path\"`), use an unanchored regex rather than a line-start-anchored one: `grep -noE '\\.\\s+\"[^\"]*lib/[a-zA-Z0-9_.-]*\\.sh\"|source\\s+\"[^\"]*lib/[a-zA-Z0-9_.-]*\\.sh\"' file`. A naive `grep -n '^source\\|^\\. '` under-counts because the `.`/`source` token is not first on the line in that idiom.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/510_predispatch_review_test_temp_lib_incomplete/summaries/01_fixture-drift-guard-already-discharged-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "bash",
+        "source-derivation",
+        "regex",
+        "fixture",
+        "dependency-detection"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-orchestrate-predispatch-review.sh scenario 10 fixture defect",
+      "value": "The dispatch's cited defect (scenario 10 failing on a missing lib/project-number-inuse.sh) was already fixed upstream by archived record repair_stale_fixture_lib_dependency_lists (commit 4c96ccb4f); live re-run reports 48 passed, 0 failed. The dispatch's own cited evidence predated that fix.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh"
+    },
+    {
+      "subject": "lint-fixture-dependency-declaration.sh (gate 30 of verify-deploy.sh)",
+      "value": "A corpus-wide lint already derives each fixture test suite's mandatory lib/ dependency set from the scripts that suite copies and fails on any omission (floor check, not completeness proof). It already selects and clears test-orchestrate-predispatch-review.sh. A suite-local derive-and-assert guard for one suite would duplicate this coverage with no gain.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-fixture-dependency-declaration.sh"
+    },
+    {
+      "subject": "Carried-figure re-verification before scoping implementation work",
+      "value": "A task record whose description cites a specific failure count and a structural remedy ask can have BOTH already resolved by separate, unrelated archived records by the time it is dispatched. Re-measuring every carried figure live (pass counts, gate selection counts, line-number citations) before acting on them caught that this record's entire ask was already discharged, avoiding a redundant guard build.",
+      "predicate": "correction is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Deriving bash lib/ source dependencies via regex",
+      "value": "A line-start-anchored grep (`^source|^\\. `) under-counts a script's lib/ dependencies when the script uses a conditional-source idiom (`if ! . \"$path\"; then ...`), since the source token is not first on the line. An unanchored regex over `. \"...lib/*.sh\"|source \"...lib/*.sh\"` catches both shapes and was validated to exactly reproduce test-orchestrate-predispatch-review.sh's complete, green required-lib set.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }
