@@ -1,7 +1,7 @@
 # Implementation Plan: Task #570
 
 - **Task**: 570 - stall_suspected counts unattributed commits
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.5 hours
 - **Dependencies**: #519 (infra_exempt_transport_error_dispatch_deaths), #543 (stall/strand re-prompt remedy text) -- declared ordering dependencies on the same script; #501 depends on this task
 - **Research Inputs**: specs/570_stall_signal_counts_unattributed_commits/reports/01_stall-commit-attribution.md
@@ -167,7 +167,7 @@ must leave that suite green.
 
 ---
 
-### Phase 1: Attribution library and its registration surfaces [NOT STARTED]
+### Phase 1: Attribution library and its registration surfaces [COMPLETED]
 
 **Goal**: One reusable predicate answering "does this commit belong to the dispatch under
 judgement?", with its own suite, registered in every surface a new script and a new suite are
@@ -175,10 +175,10 @@ owed.
 
 **Tasks**:
 
-- [ ] Re-read `scripts/lib/specs-ignore-lib.sh`'s header as the structural model (contract
+- [x] Re-read `scripts/lib/specs-ignore-lib.sh`'s header as the structural model (contract
       statement, fail-open posture, explicit consumer enumeration, sourced-never-executed, never
-      calls `exit`).
-- [ ] Create `agent-system/extensions/core/scripts/lib/commit-attribution-lib.sh` exporting a
+      calls `exit`). *(completed)*
+- [x] Create `agent-system/extensions/core/scripts/lib/commit-attribution-lib.sh` exporting a
       counting function over an attributed commit set. Contract to implement:
       - Positive key: the commit subject carries this task's own marker at a word boundary --
         both sanctioned subject shapes, `task {N}: {action}` and `task {N} phase {P}[.{O}]:
@@ -202,7 +202,8 @@ owed.
         this residual is accepted and documented rather than silently left unmentioned.
       - Fail-open rc/stdout posture mirroring `specs-ignore-lib.sh`: a git failure or an
         indeterminate read yields `0` on stdout, never a nonzero exit propagated to a caller.
-- [ ] Create `agent-system/extensions/core/scripts/tests/test-commit-attribution-lib.sh` using
+        *(completed)*
+- [x] Create `agent-system/extensions/core/scripts/tests/test-commit-attribution-lib.sh` using
       `common.sh`'s `common_test_pass`/`common_test_fail`/`common_test_info` harness as every
       sibling `test-*-lib.sh` does. Cases: a conventional agent sub-step subject counts; an
       earlier phase's closing subject does not, for each of the three phase values; each of
@@ -210,18 +211,18 @@ owed.
       (the fail-open-direction pin); a commit under a gitignored `specs/` tree still counts (the
       blind-spot pin, keyed on the message, not the path); a commit for a different task number
       does not; a commit before `dispatch_start_ts` does not; a git failure yields `0` and a zero
-      exit.
-- [ ] Register the new library in `agent-system/extensions/core/manifest.json`'s
+      exit. *(completed: 15 passed, 0 failed)*
+- [x] Register the new library in `agent-system/extensions/core/manifest.json`'s
       `provides.scripts[]` -- it enumerates every `lib/*.sh` and `tests/*` entry explicitly, so an
-      unregistered file simply never deploys.
-- [ ] Register the new suite in `agent-system/extensions/core/manifest.json`'s `provides.scripts[]`
+      unregistered file simply never deploys. *(completed)*
+- [x] Register the new suite in `agent-system/extensions/core/manifest.json`'s `provides.scripts[]`
       and add its row to `scripts/tests/suite-classification.data`
       (`test-commit-attribution-lib.sh<TAB>unit<TAB>-`, matching
-      `test-specs-ignore-lib.sh`'s own row shape).
-- [ ] Add the pairing row to `scripts/tests/suite-selection-map.data` naming
+      `test-specs-ignore-lib.sh`'s own row shape). *(completed)*
+- [x] Add the pairing row to `scripts/tests/suite-selection-map.data` naming
       `lib/commit-attribution-lib.sh -> test-commit-attribution-lib.sh`, and a wall_ms row to
       `scripts/tests/suite-cost-hints.txt`, so the new suite does not fall through to
-      `unmapped-fallback-lib.sh`'s OWED path.
+      `unmapped-fallback-lib.sh`'s OWED path. *(completed)*
 
 **Timing**: 2 hours
 

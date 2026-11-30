@@ -1,0 +1,26 @@
+{
+  "phase": 1,
+  "phase_name": "Attribution library and its registration surfaces",
+  "started_at": "2026-11-30T00:00:00Z",
+  "last_updated": "2026-11-30T00:10:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read specs-ignore-lib.sh header as structural model", "status": "done"},
+    {"id": 2, "description": "Create commit-attribution-lib.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/lib/commit-attribution-lib.sh"]},
+    {"id": 3, "description": "Create test-commit-attribution-lib.sh", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-commit-attribution-lib.sh"]},
+    {"id": 4, "description": "Register new library in manifest.json", "status": "done", "files_touched": ["agent-system/extensions/core/manifest.json"]},
+    {"id": 5, "description": "Register new suite in manifest.json + suite-classification.data", "status": "done", "files_touched": ["agent-system/extensions/core/manifest.json", "agent-system/extensions/core/scripts/tests/suite-classification.data"]},
+    {"id": 6, "description": "Add rows to suite-selection-map.data and suite-cost-hints.txt", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/suite-selection-map.data", "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt"]}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "deviations": [
+    {
+      "task_id": "1.verification",
+      "description": "lint-unit-integration-boundary.sh baseline check (no more than 3 violations)",
+      "type": "altered",
+      "reason": "Measured 4 violations, not 3 -- the 4th (test-orchestrate-predispatch-review.sh) was already committed by sibling task 510 phase 2 (commit b25e63e87) before this dispatch started, in that sibling's own declared territory, not this plan's scope. Treated as baseline drift, not a regression; recorded via issue-record.sh.",
+      "annotation": "*(deviation: altered -- baseline is 4 violations as of this phase's close, not 3; the extra one belongs to sibling task 510's already-landed work, not this phase)*"
+    }
+  ],
+  "handoff_count": 0
+}

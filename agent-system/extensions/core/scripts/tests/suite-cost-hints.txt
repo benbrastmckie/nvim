@@ -24,6 +24,7 @@ test-askuserquestion-rehome.sh,1017
 test-assess-repo-health.sh,6118
 test-backfill-file-scope.sh,470
 test-census-count.sh,346
+test-commit-attribution-lib.sh,134
 test-check-task-references.sh,345
 test-claude-refresh-matcher.sh,38093
 test-common-lib.sh,279

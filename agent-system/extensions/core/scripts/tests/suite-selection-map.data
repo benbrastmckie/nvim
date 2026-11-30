@@ -34,6 +34,7 @@
 # but is not yet discoverable by name pairing until the suite itself lands (self-referential at
 # authoring time, resolved once the suite is committed), and a checked-in *.data file with no
 # "test-" counterpart at all.
+agent-system/extensions/core/scripts/lib/commit-attribution-lib.sh	test-commit-attribution-lib.sh	new library; its own suite test-commit-attribution-lib.sh is added in the same phase of the record that created it
 agent-system/extensions/core/scripts/lib/verification-scope-lib.sh	test-verification-scope-lib.sh	new library; its own suite test-verification-scope-lib.sh is added in a later phase of the record that created it
 agent-system/extensions/core/scripts/lib/suite-resolver-lib.sh	test-suite-resolver-lib.sh	new library; its own suite test-suite-resolver-lib.sh is added in a later phase of the record that created it
 agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh	test-unmapped-fallback-lib.sh	new library; its own suite test-unmapped-fallback-lib.sh is added in a later phase of the record that created it
