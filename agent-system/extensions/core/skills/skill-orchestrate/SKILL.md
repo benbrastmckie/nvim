@@ -215,10 +215,15 @@ fi
 
 **Never awaited** (Move 3 reads its alert file; Move 4 does a non-blocking reap).
 
+**Idle-notice rule**: a stale/absent `dispatch_seq` alone never triggers it -- confirm via
+`dispatch-strand-probe.sh`, write `idle_notice_observed[t]=dispatch_seq`, proceed (no Agent
+call, no awaiting). Full rule: `orchestrate-state-machine.md`'s Idle-Notice Variant.
+
 ### Move 3: Postflight
 
-**First act**: read `$alert_file` if it exists; a row matching the task/dispatch_seq below folds
-into that row's own `stranded_suspected=true` (same `stall_reprompted[]` idempotency key).
+**First act**: read `$alert_file`; a matching row's `.verdict` discriminates the fold-in --
+`stranded` sets `stranded_suspected=true`, `outer_bound_reached` feeds `extra_signals` (same
+`stall_reprompted[]` key).
 
 **After ALL Agent calls from Move 2 complete** (never interleaved with dispatch), run this once
 per `dispatch[]` row — the one shared implementation for every task/phase/effort mode:
@@ -255,12 +260,16 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
 
   dispatch_seq_for_row=$(jq -r --arg t "$t" '.dispatch_seq[$t] // empty' "$mt_state_file")
 
-  # Fold in a watchdog alert for this {task, dispatch_seq} (OR only).
+  extra_signals=""  # watchdog/idle fold-in, verdict-discriminated (never verdict-blind)
   if [ -n "${alert_file:-}" ] && [ -f "$alert_file" ]; then
-    watchdog_alert_hit=$(jq -r --argjson tn "$t" --argjson ds "${dispatch_seq_for_row:-null}" \
-      'select(.task == $tn and .dispatch_seq == $ds) | true' "$alert_file" 2>/dev/null | head -n1)
-    [ "$watchdog_alert_hit" = "true" ] && stranded_suspected="true"
+    watchdog_verdict=$(jq -r --argjson tn "$t" --argjson ds "${dispatch_seq_for_row:-null}" \
+      'select(.task==$tn and .dispatch_seq==$ds)|.verdict' "$alert_file" 2>/dev/null | head -n1)
+    [ "$watchdog_verdict" = stranded ] && stranded_suspected="true"
+    [ "$watchdog_verdict" = outer_bound_reached ] && extra_signals="outer_bound"
   fi
+  idle_hit=$(jq -r --arg t "$t" --argjson ds "${dispatch_seq_for_row:-null}" \
+    '.idle_notice_observed[$t]//empty|select(.==$ds)' "$mt_state_file" 2>/dev/null)
+  [ -n "$idle_hit" ] && extra_signals="${extra_signals:+${extra_signals}+}idle_notice"
 
   # D4 message-findings recovery (research phase only; full rationale in "MUST NOT (Postflight
   # Boundary)" below): report_missing=true means no usable report file/outcome was recovered, so
@@ -301,9 +310,10 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
     jq --argjson tn "$t" --argjson ds "${dispatch_seq_for_row:-null}" --arg ph "$phase" \
       --arg ag "$agent" --argjson c "${cycle_count:-0}" \
       --argjson susp "$stall_suspected" --argjson strand "$stranded_suspected" \
+      --arg extra_signals "${extra_signals:-}" \
       'def reprompted: .stall_reprompted // [] | any(.task == $tn and .dispatch_seq == $ds);
-       def signal_label: if $susp and $strand then "stall+strand" elif $susp then "stall" elif $strand then "strand" else null end;
-       if ($susp or $strand) and (reprompted | not) then
+       def signal_label: [(if $susp then "stall" else empty end),(if $strand then "strand" else empty end),($extra_signals|select(.!=""))]|join("+")|select(.!="")//null;
+       if ($susp or $strand or ($extra_signals != "")) and (reprompted | not) then
          {task: $tn, dispatch_seq: $ds, phase: $ph, agent: $ag, cycle: $c, signal: signal_label} as $e
          | .pending_stall_reprompt += [$e] | .stall_ledger += [$e]
        else .failed_tasks = ((.failed_tasks // []) + [$tn] | unique) end' \

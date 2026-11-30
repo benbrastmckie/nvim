@@ -176,6 +176,13 @@ common_test_info "=== End-to-end routing proof (re-extracted jq program) ==="
 jq_program="$(sed -n "/^      'def reprompted:/,/^       else \.failed_tasks/p" "$SKILL_MD_PATH" \
   | sed "1s/^      '//" | sed "\$s/ end' \\\\\$/ end/")"
 
+# ── Assertion 6a: the alert fold-in discriminates on .verdict (never a verdict-blind match) ────
+if move3_region | grep -qE '\.verdict'; then
+  common_test_pass "discrimination anchor: Move 3 region discriminates the alert row on .verdict"
+else
+  common_test_fail "discrimination anchor: Move 3 region does not appear to read .verdict -- the alert fold-in may have regressed to a verdict-blind match"
+fi
+
 if [ -z "$jq_program" ]; then
   common_test_fail "end-to-end routing proof: could not extract the Move 3 jq program from SKILL.md -- skipping the mechanical proof"
 else
@@ -186,7 +193,7 @@ else
   # stall_reprompted entry for this dispatch_seq.
   echo '{"pending_stall_reprompt":[],"stall_ledger":[],"failed_tasks":[],"stall_reprompted":[]}' > "$MT_TMP"
   jq --argjson tn 999 --argjson ds 7 --arg ph "implement" --arg ag "general-implementation-agent" \
-    --argjson c 1 --argjson susp false --argjson strand true \
+    --argjson c 1 --argjson susp false --argjson strand true --arg extra_signals "" \
     "$jq_program" "$MT_TMP" > "${MT_TMP}.out" 2>"${MT_TMP}.err"
   jq_rc=$?
   if [ "$jq_rc" -eq 0 ] && [ -s "${MT_TMP}.out" ]; then
@@ -212,7 +219,7 @@ else
   # carrying that key (the re-prompt has been spent) -- must now charge failed_tasks.
   echo '{"pending_stall_reprompt":[],"stall_ledger":[],"failed_tasks":[],"stall_reprompted":[{"task":999,"dispatch_seq":7}]}' > "$MT_TMP"
   jq --argjson tn 999 --argjson ds 7 --arg ph "implement" --arg ag "general-implementation-agent" \
-    --argjson c 2 --argjson susp false --argjson strand true \
+    --argjson c 2 --argjson susp false --argjson strand true --arg extra_signals "" \
     "$jq_program" "$MT_TMP" > "${MT_TMP}.out" 2>"${MT_TMP}.err"
   jq_rc=$?
   if [ "$jq_rc" -eq 0 ] && [ -s "${MT_TMP}.out" ]; then
@@ -225,6 +232,46 @@ else
     fi
   else
     common_test_fail "end-to-end routing (pass 2): jq evaluation failed (rc=$jq_rc) -- see ${MT_TMP}.err"
+  fi
+
+  # Pass 3: outer_bound alone (susp=false, strand=false, extra_signals="outer_bound") -- the
+  # watchdog's new verdict, routed through the SAME relay with its own signal label, never
+  # mistaken for a stall or a strand.
+  echo '{"pending_stall_reprompt":[],"stall_ledger":[],"failed_tasks":[],"stall_reprompted":[]}' > "$MT_TMP"
+  jq --argjson tn 998 --argjson ds 3 --arg ph "implement" --arg ag "general-implementation-agent" \
+    --argjson c 1 --argjson susp false --argjson strand false --arg extra_signals "outer_bound" \
+    "$jq_program" "$MT_TMP" > "${MT_TMP}.out" 2>"${MT_TMP}.err"
+  jq_rc=$?
+  if [ "$jq_rc" -eq 0 ] && [ -s "${MT_TMP}.out" ]; then
+    mv "${MT_TMP}.out" "$MT_TMP"
+    in_pending=$(jq -r '.pending_stall_reprompt | any(.task == 998 and .dispatch_seq == 3)' "$MT_TMP")
+    signal_val=$(jq -r '.pending_stall_reprompt[] | select(.task == 998) | .signal' "$MT_TMP")
+    if [ "$in_pending" = "true" ] && [ "$signal_val" = "outer_bound" ]; then
+      common_test_pass "end-to-end routing (pass 3): outer_bound alone queues a re-prompt and labels 'outer_bound'"
+    else
+      common_test_fail "end-to-end routing (pass 3): expected pending=true/signal=outer_bound, got pending=$in_pending signal=$signal_val"
+    fi
+  else
+    common_test_fail "end-to-end routing (pass 3): jq evaluation failed (rc=$jq_rc) -- see ${MT_TMP}.err"
+  fi
+
+  # Pass 4: a strand plus an idle_notice on the SAME dispatch -- the "+"-joined combination
+  # naming BOTH detectors, never collapsing to either one alone.
+  echo '{"pending_stall_reprompt":[],"stall_ledger":[],"failed_tasks":[],"stall_reprompted":[]}' > "$MT_TMP"
+  jq --argjson tn 997 --argjson ds 4 --arg ph "implement" --arg ag "general-implementation-agent" \
+    --argjson c 1 --argjson susp false --argjson strand true --arg extra_signals "idle_notice" \
+    "$jq_program" "$MT_TMP" > "${MT_TMP}.out" 2>"${MT_TMP}.err"
+  jq_rc=$?
+  if [ "$jq_rc" -eq 0 ] && [ -s "${MT_TMP}.out" ]; then
+    mv "${MT_TMP}.out" "$MT_TMP"
+    signal_val=$(jq -r '.pending_stall_reprompt[] | select(.task == 997) | .signal' "$MT_TMP")
+    if [ "$signal_val" = "strand+idle_notice" ]; then
+      common_test_pass "end-to-end routing (pass 4): strand+idle_notice combination joins with '+' (signal='$signal_val')"
+    else
+      common_test_fail "end-to-end routing (pass 4): expected signal='strand+idle_notice', got '$signal_val'"
+    fi
+  else
+    common_test_fail "end-to-end routing (pass 4): jq evaluation failed (rc=$jq_rc) -- see ${MT_TMP}.err"
   fi
 
   rm -f "$MT_TMP" "${MT_TMP}.out" "${MT_TMP}.err"

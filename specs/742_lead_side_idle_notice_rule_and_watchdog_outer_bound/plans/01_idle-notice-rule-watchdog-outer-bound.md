@@ -250,30 +250,31 @@ play yet.
 
 ---
 
-### Phase 2: Lead-side wiring -- verdict-discriminated fold-in, idle-notice rule, signal labels [NOT STARTED]
+### Phase 2: Lead-side wiring -- verdict-discriminated fold-in, idle-notice rule, signal labels [COMPLETED]
 
 **Goal**: SKILL.md distinguishes the two watchdog verdicts, carries an executable idle-notice
 rule, and routes `outer_bound` and `idle_notice` into the existing relay with their own labels --
 all within Gate 20's byte budget.
 
 **Tasks**:
-- [ ] Re-read `skills/skill-orchestrate/SKILL.md` immediately before editing (siblings 577's
-      declared territory).
-- [ ] Move 3 fold-in block: discriminate on `.verdict`. A row with `.verdict == "stranded"` sets
+- [x] Re-read `skills/skill-orchestrate/SKILL.md` immediately before editing (siblings 577's
+      declared territory). *(completed)*
+- [x] Move 3 fold-in block: discriminate on `.verdict`. A row with `.verdict == "stranded"` sets
       `stranded_suspected="true"` as today; a row with `.verdict == "outer_bound_reached"`
       instead appends `outer_bound` to a new local `extra_signals` string. Update the Move 3
       "First act" sentence above it, which currently says any matching row folds into
-      `stranded_suspected=true`.
-- [ ] Idle-notice consumer: read `mt_state_file`'s `idle_notice_observed` map for this task and
+      `stranded_suspected=true`. *(completed)*
+- [x] Idle-notice consumer: read `mt_state_file`'s `idle_notice_observed` map for this task and
       append `idle_notice` to `extra_signals` when its value equals this row's
-      `dispatch_seq_for_row`.
-- [ ] Relay jq program: add one `--arg extra_signals "${extra_signals:-}"` parameter; change the
+      `dispatch_seq_for_row`. *(completed)*
+- [x] Relay jq program: add one `--arg extra_signals "${extra_signals:-}"` parameter; change the
       predicate to `($susp or $strand or ($extra_signals != ""))`; replace `signal_label` with an
       array-built, `+`-joined form that yields `stall`, `strand`, `stall+strand` (byte-identical
       to today's labels for today's inputs), plus the new components. Keep the
       `'def reprompted:` opening line and the `else .failed_tasks` closing line in their exact
-      current shape so the wiring suite's `sed` extraction range still matches.
-- [ ] Add the idle-notice rule at the END of Move 2, immediately after the watchdog-launch block
+      current shape so the wiring suite's `sed` extraction range still matches. *(completed:
+      verified the suite's re-extraction still finds and evaluates the program correctly)*
+- [x] Add the idle-notice rule at the END of Move 2, immediately after the watchdog-launch block
       (pre-postflight, where it belongs chronologically and where
       `lint-postflight-boundary.sh` has nothing to say about it). Keep it to a compact block:
       the three-term trigger, the `dispatch-strand-probe.sh` confirmation, the null-safe
@@ -281,22 +282,27 @@ all within Gate 20's byte budget.
       `mt_state_file`), the instruction to proceed to Move 3 for that task rather than wait for a
       return that will not arrive, and a pointer to the state-machine doc's new subsection for
       the full rule. Include the MUST NOT line: no Agent call here, never await a notice, and a
-      bare stale `dispatch_seq` is never itself the trigger.
-- [ ] Update `scripts/tests/test-stall-reprompt-wiring.sh` in the same batch: add
+      bare stale `dispatch_seq` is never itself the trigger. *(completed: written in compact
+      pointer form per the Scope Hypothesis's byte-budget constraint, with the full write-shape
+      example relocated to orchestrate-state-machine.md's Idle-Notice Variant subsection)*
+- [x] Update `scripts/tests/test-stall-reprompt-wiring.sh` in the same batch: add
       `--arg extra_signals ""` to BOTH existing `jq` invocations of the re-extracted program
       (an undefined variable is a hard jq error, so the existing two passes fail without it);
       add a third pass asserting `extra_signals="outer_bound"` with `$susp`/`$strand` both false
       lands in `pending_stall_reprompt[]` with `signal == "outer_bound"`; add a fourth asserting
       a strand plus `idle_notice` yields `strand+idle_notice`; add a static assertion that the
       Move 3 region discriminates the alert file on `.verdict` (so the discrimination cannot
-      silently regress back to the verdict-blind match).
-- [ ] Measure `wc -c` on SKILL.md. If it is at or under 28,000 B, update only `measured_bytes`
+      silently regress back to the verdict-blind match). *(completed: suite now 23 cases, up
+      from baseline's 20)*
+- [x] Measure `wc -c` on SKILL.md. If it is at or under 28,000 B, update only `measured_bytes`
       and `measured_at` for `skills/skill-orchestrate/SKILL.md` in
       `context/config/orchestrator-context-budget.json`. If it is over, run compaction passes
       first (push detail into the state-machine doc, which is Phase 3's file anyway), and only
       then record a reviewed, dated ceiling move following that field's own convention
       (measured, rounded up to the next 500 B) with its rationale appended to the existing
-      `derivation` string.
+      `derivation` string. *(completed: four compaction passes landed at 28,415 B, still 415 B
+      over the 28,000 B ceiling with no further redistributable bloat found; reviewed, dated
+      ceiling move to 28,500 B per the field's own rounding convention)*
 
 **Timing**: 1.25 hours
 
