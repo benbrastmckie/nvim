@@ -1,0 +1,26 @@
+{
+  "phase": 2,
+  "phase_name": "Rewire the record-time probe onto the library",
+  "started_at": "2026-11-30T00:15:00Z",
+  "last_updated": "2026-11-30T00:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "Re-read postflight lines 1085-1150 before editing", "status": "done"},
+    {"id": 2, "description": "Source lib/commit-attribution-lib.sh alongside existing sources", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"]},
+    {"id": 3, "description": "Replace inline rd_stall_commit_count probe with library call", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"]},
+    {"id": 4, "description": "Update block comment: correct line citations, note message-attribution", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"]},
+    {"id": 5, "description": "Update J1/fixture-1000 commit subjects to real convention", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh"]},
+    {"id": 6, "description": "Add commit-attribution-lib.sh to setup_sandbox()'s lib copy list (discovered necessity, not an explicit plan task)", "status": "done", "files_touched": ["agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh"]}
+  ],
+  "current_objective": 6,
+  "approaches_tried": [],
+  "deviations": [
+    {
+      "task_id": "2.6",
+      "description": "Add commit-attribution-lib.sh to setup_sandbox()'s explicit lib-copy enumeration",
+      "type": "altered",
+      "reason": "Not named as an explicit plan task, but required: setup_sandbox() copies an enumerated allowlist of lib/*.sh files into the test sandbox, and the new library was absent from it, causing a 'No such file or directory' failure on every live-mode fixture that reaches the sourced postflight script. Discovered via the first full suite run (4 failures), fixed, suite now green at the exact 398-assertion baseline.",
+      "annotation": "*(deviation: altered -- added commit-attribution-lib.sh to setup_sandbox()'s lib-copy list, not explicitly named in the plan's task list but required for the sourced script to run inside the test sandbox at all)*"
+    }
+  ],
+  "handoff_count": 0
+}

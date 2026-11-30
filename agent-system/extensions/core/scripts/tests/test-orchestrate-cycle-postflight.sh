@@ -105,7 +105,8 @@ setup_sandbox() {
            phase-heading-patterns.sh status-vocabulary.sh task-lookup-lib.sh deploy-freshness-lib.sh \
            derived-artifact-probe-lib.sh engine-written-state-paths-lib.sh \
            return-meta-status-vocabulary.sh runtime-file-patterns.sh return-meta-artifacts-lib.sh \
-           project-number-inuse.sh specs-ignore-lib.sh batch-admission-lib.sh; do
+           project-number-inuse.sh specs-ignore-lib.sh batch-admission-lib.sh \
+           commit-attribution-lib.sh; do
     cp "$CORE_DIR/lib/$f" "$WORKDIR/.claude/scripts/lib/$f"
   done
   cp "$CORE_DIR/../context/reference/orchestrator-critical-paths.json" \
@@ -1252,8 +1253,13 @@ EOF
 # A commit lands INSIDE the dispatch window -- the abandoned-wrap-up signature, mirroring the
 # stall_suspected (S1) fixture's own technique.
 echo "phase 1 plan draft" > "$WORKDIR/specs/916_candidate/plans/01_p.md"
+# task-ref-ok:begin category 6-adjacent: the commit subject below is synthetic fixture data
+# asserting commit-attribution-lib.sh's own message-key convention match on a real-shaped
+# subject -- never a citation of this repo's own ephemeral task tracker. 916 is the fixture's
+# arbitrary candidate number and carries no relationship to any real specs/{NNN}_{SLUG}/ task.
 ( cd "$WORKDIR" && git add specs/916_candidate >/dev/null 2>&1 \
-    && git commit -q -m "fixture: plan phase 1 landed, wrap-up abandoned" >/dev/null 2>&1 )
+    && git commit -q -m "task 916 phase 1: plan draft landed, wrap-up abandoned" >/dev/null 2>&1 )
+# task-ref-ok:end
 run_sut specs/916_candidate --session sess_916 --phase plan --task-type general \
   --agent planner-agent --loop-guard-file specs/916_candidate/.orchestrator-loop-guard \
   --dispatch-seq 3 --dispatch-start-ts "$j1_window_start" 916
@@ -2310,7 +2316,12 @@ cat > "$WORKDIR/specs/1000_candidate/.return-meta.json" <<EOF
 {"status": "in_progress", "dispatch_seq": 1}
 EOF
 echo "progress" > "$WORKDIR/specs/1000_candidate/note.txt"
-( cd "$WORKDIR" && git add specs/1000_candidate/note.txt >/dev/null 2>&1 && git commit -q -m "in-window progress commit" >/dev/null 2>&1 )
+# task-ref-ok:begin category 6-adjacent: the commit subject below is synthetic fixture data
+# asserting commit-attribution-lib.sh's own message-key convention match on a real-shaped
+# subject -- never a citation of this repo's own ephemeral task tracker. 1000 is the fixture's
+# arbitrary candidate number and carries no relationship to any real specs/{NNN}_{SLUG}/ task.
+( cd "$WORKDIR" && git add specs/1000_candidate/note.txt >/dev/null 2>&1 && git commit -q -m "task 1000 phase 1: progress landed, wrap-up abandoned" >/dev/null 2>&1 )
+# task-ref-ok:end
 run_sut specs/1000_candidate --session sess_1000 --phase plan --task-type meta \
   --agent planner-agent --loop-guard-file specs/1000_candidate/.orchestrator-loop-guard \
   --dispatch-seq 1 --dispatch-start-ts "$window_start" --transport-error true 1000

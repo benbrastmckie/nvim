@@ -267,7 +267,7 @@ names suites, add its row in this same phase rather than deferring it.
 
 ---
 
-### Phase 2: Rewire the record-time probe onto the library [NOT STARTED]
+### Phase 2: Rewire the record-time probe onto the library [COMPLETED]
 
 **Goal**: The record-time `rd_stall_commit_count` site consults the library, proving the predicate
 against real postflight behavior at the site that is already ordering-safe, before the canonical
@@ -275,22 +275,30 @@ site's ordering work begins.
 
 **Tasks**:
 
-- [ ] Re-read `orchestrate-cycle-postflight.sh` lines 1085-1150 immediately before editing.
-- [ ] Source `lib/commit-attribution-lib.sh` alongside the existing `lib/*.sh` sources at lines
-      280-296, following the surrounding sourcing convention.
-- [ ] Replace the inline `git log ... -- "$TASK_DIR" | grep -c .` at lines 1110-1111 with the
+- [x] Re-read `orchestrate-cycle-postflight.sh` lines 1085-1150 immediately before editing.
+      *(completed)*
+- [x] Source `lib/commit-attribution-lib.sh` alongside the existing `lib/*.sh` sources at lines
+      280-296, following the surrounding sourcing convention. *(completed)*
+- [x] Replace the inline `git log ... -- "$TASK_DIR" | grep -c .` at lines 1110-1111 with the
       library call, leaving the enclosing `if` condition and the
       `rd_stall_corroborated`/`rd_stall_commit_count` variable names and semantics untouched.
-- [ ] Update that block's own comment: keep its existing ordering claim, correct its three stale
+      *(completed)*
+- [x] Update that block's own comment: keep its existing ordering claim, correct its three stale
       line citations (WORK (i) is 2343, not ~1843; the canonical sites are 2699 and 2742, not
       ~2199 and ~2242), and record that the count is now message-attributed rather than
-      path-scoped, so the block no longer depends on `specs/` being tracked.
-- [ ] Update the J1 / fixture-1000 fixture commit subjects in
+      path-scoped, so the block no longer depends on `specs/` being tracked. *(completed: actual
+      post-edit line numbers are 2371 for WORK (i) and 2727/2770 for the canonical sites, since
+      this phase's own edits shifted lines further than the plan's pre-edit measurement
+      anticipated; the comment cites the real post-edit numbers, not the plan's figures)*
+- [x] Update the J1 / fixture-1000 fixture commit subjects in
       `tests/test-orchestrate-cycle-postflight.sh` from their current non-conventional strings
       (`"fixture: plan phase 1 landed, wrap-up abandoned"` at test line 1256, `"in-window progress
       commit"` at line 2313) to the real convention a dispatched agent actually uses
       (`task 916 phase 1: ...`, `task 1000 phase 1: ...`). J2/J3 are negative fixtures and need no
-      commit at all; confirm rather than assume before editing them.
+      commit at all; confirm rather than assume before editing them. *(completed: J2/J3 confirmed
+      commit-free by reading both fixtures; also required adding commit-attribution-lib.sh to
+      setup_sandbox()'s lib-copy allowlist and task-ref-ok markers around the two literal fixture
+      subjects, neither named explicitly in this task item)*
 
 **Timing**: 1.5 hours
 

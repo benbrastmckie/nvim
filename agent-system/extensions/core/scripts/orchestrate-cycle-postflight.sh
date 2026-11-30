@@ -290,6 +290,10 @@ source "${SCRIPT_DIR}/lib/derived-artifact-probe-lib.sh"
 # engine-written-state-file splice, below; a call-site fallback there (not here) implements
 # Decision 2 so a source/resolution failure never narrows today's admitted scope.
 source "${SCRIPT_DIR}/lib/engine-written-state-paths-lib.sh"
+# Message-keyed attribution predicate (commit_attribution_count, commit_subject_is_attributed) --
+# see that library's own header for the full contract. Consumed by the record-time `rd_stall_*`
+# block and the canonical `stall_suspected` block, below.
+source "${SCRIPT_DIR}/lib/commit-attribution-lib.sh"
 # The state territory (BATCH_ADMISSION_STATE_TERRITORY), read by commit_leftover_work below.
 # Guarded: with the library absent the territory degrades to the state directory alone.
 # shellcheck source=lib/batch-admission-lib.sh disable=SC1091
@@ -1093,8 +1097,8 @@ else
             # ─── rd_stall_*/rd_strand_*: RECORD-TIME corroboration, consulted ONLY here ──────────
             # These are a record-time SNAPSHOT, deliberately separate from and lexically distinct
             # from the canonical `stall_suspected`/`stranded_suspected` fields computed unchanged
-            # at their own sites (~2199 and ~2242 below). The record-time reading can legitimately
-            # differ from the later-emitted field: WORK (i)'s own per-task commit (~line 1843)
+            # at their own sites (~2727 and ~2770 below). The record-time reading can legitimately
+            # differ from the later-emitted field: WORK (i)'s own per-task commit (~line 2371)
             # lands strictly between this point and that later computation, so a commit this block
             # sees here is necessarily the DISPATCHED AGENT's own work, never postflight's. This
             # block is a CONSUMER of both signals, never a widening of either trigger expression —
@@ -1103,12 +1107,22 @@ else
             # "DELIBERATE NON-WIDENING of stall_suspected" comment (a lexically separate field,
             # never an added disjunct) — both rulings stand unchanged; this block adds a reader,
             # not a new producer.
+            #
+            # rd_stall_commit_count is now MESSAGE-ATTRIBUTED via commit_attribution_count
+            # (lib/commit-attribution-lib.sh), not path-scoped: the prior `-- "$TASK_DIR"` pathspec
+            # made this count structurally zero in a repository whose `specs/` tree is wholly or
+            # partly gitignored (no commit ever touches TASK_DIR there), and it also counted any
+            # commit touching TASK_DIR with no attribution to the dispatch under judgement. The
+            # library's deny-list closes the latter; dropping the pathspec closes the former. This
+            # site is ALREADY ordering-safe on its own (it runs before WORK (i)'s own commit, per
+            # the comment above), so it needs no EARLY-capture device of its own — only the
+            # canonical site (further below) needs that, since it runs AFTER WORK (i).
             rd_stall_corroborated=false
             rd_stall_commit_count=0
             if { [ "$phase" = "implement" ] || [ "$phase" = "plan" ]; } \
                && [ "$have_outcome" != "true" ] && [ "$dispatch_start_ts" != "9999999999" ]; then
-              rd_stall_commit_count=$(git -C "${SKILL_REPO_ROOT:-.}" log --oneline \
-                --since="@${dispatch_start_ts}" -- "$TASK_DIR" 2>/dev/null | grep -c . ) || rd_stall_commit_count=0
+              rd_stall_commit_count=$(commit_attribution_count "${SKILL_REPO_ROOT:-.}" \
+                "$task_number" "$phase" "$dispatch_start_ts") || rd_stall_commit_count=0
               [ "${rd_stall_commit_count:-0}" -gt 0 ] && rd_stall_corroborated=true
             fi
             rd_strand_verdict="unknown"
@@ -1833,7 +1847,13 @@ ${skel_bullets}" \
           # (same retired-shape recovery as the renderer above): without it, two distinct
           # retired-shape blockers on one phase both key as "N|" and collide, so the second
           # would be silently deduped against the first as a recurrence of the same blocker.
-          partial_blocker_identity_raw=$(echo "${handoff:-null}" | jq -r '[.blockers[]? | "\(.phase // "")|\(if (.target // "") != "" then .target else (.description // "") end)"] | sort | join(",")')
+          # A blocker element may be a plain STRING, not an object -- validate-handoff.sh accepts
+          # that shorthand explicitly ("String-form blocker: a valid shorthand with no
+          # phase/target fields to check"), so indexing `.target` on it unguarded aborts the whole
+          # filter with `Cannot index string with string ("target")`. The renderer above already
+          # guards with `if type == "object"`; this identity computation must too, and a string
+          # blocker keys on its own text (there is no phase to prefix it with).
+          partial_blocker_identity_raw=$(echo "${handoff:-null}" | jq -r '[.blockers[]? | if type == "object" then "\(.phase // "")|\(if (.target // "") != "" then .target else (.description // "") end)" else "|" + tostring end] | sort | join(",")')
           partial_blocker_identity=""
           [ -n "$partial_blocker_identity_raw" ] && partial_blocker_identity=$(printf '%s' "$partial_blocker_identity_raw" | sha256sum | awk '{print substr($1,1,16)}')
           # Skip predicate: any read failure, missing issues.jsonl, or unparseable line degrades
@@ -2174,12 +2194,20 @@ if [ "$verdict" = "blocked" ] || [ "$partial_with_blockers" = "true" ]; then
     # from the active_projects[] entry field read in the `blocked` branch above, which is why this
     # branch derives its description from the handoff instead. Derive the description from the
     # handoff's own blockers[0]: target, plus why_it_failed when present.
+    # blockers[0] may be a plain STRING rather than an object -- validate-handoff.sh accepts that
+    # shorthand explicitly, so `.target` on it aborts the filter with `Cannot index string with
+    # string ("target")` and (because of the `|| blocker_desc=...` fallback) silently degrades the
+    # aux blocker-research signal to "Unspecified blocker", dropping the very text that signal
+    # exists to carry. A string blocker IS the description, so use it verbatim.
     blocker_desc=$(echo "${handoff:-null}" | jq -r '
       (.blockers[0] // {}) as $b
-      | if ($b.target // "") == "" then "Unspecified blocker"
+      | if ($b | type) == "string" then $b
+        elif ($b | type) != "object" then "Unspecified blocker"
+        elif ($b.target // "") == "" then "Unspecified blocker"
         elif ($b.why_it_failed // "") == "" then $b.target
         else ($b.target + ": " + $b.why_it_failed)
         end' 2>/dev/null) || blocker_desc="Unspecified blocker"
+    [ -z "$blocker_desc" ] && blocker_desc="Unspecified blocker"
   fi
   if is_live; then
     jq --arg t "$task_number" --arg d "$blocker_desc" \
