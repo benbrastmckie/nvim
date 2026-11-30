@@ -1,14 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 12,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/577_aux_revision_cannot_clear_handoff_blocker/summaries/01_aux-revision-handoff-blocker-supersession-summary.md",
+      "summary": "Completion summary: triage-side sentinel supersession, the failed_tasks charge withhold, the dependent-cascade integration proof, three document updates, and a clean redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Made a blocker-triggered aux plan-revision consumable by triage (orchestrate-triage-classify.sh now reads .plan-revised.json's freshness to compute an effective blocker count) and stopped orchestrate-cycle-plan.sh from charging failed_tasks in the same cycle it prepares that task's own aux_dispatch[] remedy. Both acceptance suites pass from the source store and the redeployed tree (72/0 and 541/0), three architecture/skill documents state the supersession rule, and the deploy gate is clean (42/42)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-triage-classify.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-triage-classify.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To gather RED/GREEN mutation-check evidence for a shell-script fix on a shared working tree where `git stash` is unsafe (a pre-existing foreign stash entry can make the matching `git stash pop` refuse), build a standalone scratch sandbox instead: copy the collaborator scripts into a synthetic `<dir>/.claude/scripts/` tree (satisfying deploy-root-guard.sh's `*/.claude` parent-directory check), overlay the PRE-FIX or POST-FIX version of the one script under test via `git show <ref>:path > scratch/path`, and invoke it directly with the same fixture inputs the real test suite uses. This is also the cheapest way to empirically verify a plan's own prose claims about a code path's behavior before trusting them.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/577_aux_revision_cannot_clear_handoff_blocker/summaries/01_aux-revision-handoff-blocker-supersession-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["mutation-check", "git-stash-hazard", "scratch-sandbox", "deploy-root-guard", "RED-evidence"]
+    },
+    {
+      "content": "A plan's prose describing which output array (dispatch[]/deferred[]/blocked[]) a code path populates is not reliably accurate without an empirical check: compute_dependency_verdict's in-batch-pending branch in orchestrate-cycle-plan.sh silently `continue`s with NO row emitted in any of the three arrays when a dependent's live predecessor is in the same batch -- not a deferred[] row, despite the 'ordinary wave ordering' framing in its own comment possibly suggesting otherwise. Verify such claims against the actual code (or an empirical probe) before writing a test fixture's assertions from plan prose alone.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/577_aux_revision_cannot_clear_handoff_blocker/summaries/01_aux-revision-handoff-blocker-supersession-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["orchestrate-cycle-plan", "compute_dependency_verdict", "deferred-vs-silent", "plan-prose-verification"]
+    },
+    {
+      "content": "skills/skill-orchestrate/SKILL.md carries a tight byte-ceiling gate enforced by verify-deploy.sh (observed ceiling: 28500 bytes). A seemingly small documentation addition (a few sentences sharpening a MUST NOT clause) can push the file over that ceiling and fail the deploy gate. Check `wc -c` against the ceiling before finalizing any edit to this file, and prefer the most condensed phrasing that still names the required cross-reference.",
+      "category": "CONFIG",
+      "source_artifact": "specs/577_aux_revision_cannot_clear_handoff_blocker/summaries/01_aux-revision-handoff-blocker-supersession-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["SKILL.md", "deploy-ceiling", "verify-deploy", "byte-budget"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-plan.sh needs_human bucket arm",
+      "value": "Withholds the failed_tasks charge for exactly one cycle when aux_emit_kind[task] is non-empty this same cycle (any aux kind -- blocker-research, drift-inspection, or plan-revision -- not only plan-revision), reusing the ask_user non-charge precedent. The classification itself stays needs_human; the next cycle's ordinary classification is the safety net if the remedy never lands.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "orchestrate-triage-classify.sh partial-branch supersession",
+      "value": "A fresh .plan-revised.json sentinel (reason == 'blocker', revised_at strictly newer than the handoff file's own mtime) supersedes exactly one entry of blockers|length for classification purposes only. blocker_count stays the raw array length on every row; handoff_state gains a new value 'superseded'; a new blocker_supersession boolean field carries the fact so the verdict stays auditable.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-triage-classify.sh"
+    },
+    {
+      "subject": "compute_dependency_verdict's in-batch-pending branch (orchestrate-cycle-plan.sh)",
+      "value": "When a dependent's predecessor is live, non-terminal, not in failed_tasks, and present in the current batch's task_args, the dependent is silently excluded from eligible_tasks this cycle with no row emitted in dispatch[], deferred[], or blocked[] -- empirically verified, not a deferred[] row as might be assumed from the function's own 'ordinary wave ordering ... stay silent' comment.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "Group 40 Case I in test-orchestrate-cycle-plan.sh",
+      "value": "This fixture encodes the 'second needs_human source' scenario (an outstanding aux_pending blocker-research obligation with no carrier yet, which a post-triage override forces back to needs_human) and now demonstrates the remedy-in-flight failed_tasks-charge withhold working end to end for that exact scenario -- its assertions were updated and no longer describe pre-withhold behavior.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh's Containment Self-Check",
+      "value": "Correctly excludes foreign uncommitted files outside a task's own declared file_scope from a phase commit, confirmed empirically on a shared working tree: two foreign files belonging to a concurrently-running sibling dispatch (task 665) were present and uncommitted throughout this task's Phase 5 redeploy and commit, and the scoped commit wrapper never staged them.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "guard-destructive-git.sh's stash-identity predicate",
+      "value": "Blocks a 'git stash pop' whenever the top-of-stack stash entry was not created by the current session, even when an immediately-preceding 'git stash push' in the same bash command chain appears (from its own exit status) to have succeeded. On a long-lived shared working tree with many prior sessions' leftover stash entries, prefer 'git show <ref>:path > scratch-copy' for a pristine-file comparison rather than git stash at all.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/hooks/guard-destructive-git.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796045385_4bb99d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
-  },
-  "dispatch_seq": 12
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
+  }
 }
