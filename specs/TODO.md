@@ -13,7 +13,7 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,437,439,453,457,462,474,475,480,498,502,506,508,509,511,513,516,521,525,529,530,539,542,545,550,556,559,566,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,383,390,399,410,437,439,453,457,462,474,475,480,498,502,506,508,509,511,513,516,521,525,529,530,539,542,545,550,556,559,566,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,454,472,481,523,533,540,544,546,552,588,594,605,674,719,728,731 | 383,390,399,410,439,453,506,509,511,530,539,542,556,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
 | 3 | 473,501,518,561,576,595,720,729 | 472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,595,720 | core-agent-system, neovim, orchestrator, ... |
@@ -27,7 +27,6 @@ next_project_number: 747
 
 ### Core Agent System
 
-338 [IMPLEMENTING] — Classify every task-support file as tracked or ignored
 410 [PLANNED] — Close the result-sharing replay hole in lake-build-guard.sh:...
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
   └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
@@ -8312,7 +8311,7 @@ Seed report: specs/342_refactor_books_context_corpus_role_scoped/reports/01_seed
 ---
 
 ### 338. Classify every task-support file as tracked or ignored
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 275, Task 618

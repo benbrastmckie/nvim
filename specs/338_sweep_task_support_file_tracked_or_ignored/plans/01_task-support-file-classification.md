@@ -1,7 +1,7 @@
 # Implementation Plan: Task #338
 
 - **Task**: 338 - Sweep every task-support file a producer writes under specs/ and classify each as tracked or ignored
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6.5 hours
 - **Dependencies**: None blocking. One already-completed sibling task (the `.plan-revised.json` 29th-member addition) is the structural precedent this plan mirrors; both files it touched were re-read fresh at plan time, per the dispatch's DEPENDENCY NOTE.
 - **Research Inputs**: specs/338_sweep_task_support_file_tracked_or_ignored/reports/01_task_support_file_sweep.md
