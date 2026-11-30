@@ -2581,7 +2581,7 @@
       "project_number": 410,
       "project_name": "close_result_sharing_replay_hole_build_guard",
       "title": "Close the result-sharing replay hole in lake-build-guard.sh: gate sharing on pre==post fingerprint",
-      "status": "planning",
+      "status": "planned",
       "task_type": "general",
       "topic": "core-agent-system",
       "effort": "small",
@@ -2593,13 +2593,19 @@
           "path": "specs/410_close_result_sharing_replay_hole_build_guard/reports/01_result-sharing-replay-hole-fix.md",
           "type": "report",
           "summary": "Research report: defect confirmed at decide_sharing() (lake-build-guard.sh:603-633), exact race window traced in run_as_holder(), fix/test/header-edit recommendations, and confirmation that dependency task 170 is already resolved."
+        },
+        {
+          "path": "specs/410_close_result_sharing_replay_hole_build_guard/plans/01_result-sharing-replay-hole-fix.md",
+          "type": "plan",
+          "summary": "4-phase plan with recorded plan-time baselines and a whole-tree-claim redeploy phase."
         }
       ],
       "created": "2026-10-15T01:06:56Z",
-      "last_updated": "2026-11-30T21:20:46Z",
-      "session_id": "sess_1796070545_69311b_410",
+      "last_updated": "2026-11-30T21:35:56Z",
+      "session_id": "sess_1796070545_69311b",
       "next_artifact_number": 2,
       "file_scope": [
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/scripts/lake-build-guard.sh",
         "agent-system/extensions/core/scripts/tests/test-lake-build-guard.sh"
       ],
