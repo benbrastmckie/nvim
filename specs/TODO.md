@@ -61,7 +61,7 @@ next_project_number: 747
 457 [PLANNED] — Repo-specific content has leaked into the shared agent-system...
 498 [HOLD] — Replace the email preference harvest tally substrate
 522 [PLANNED] — Fix report/summary heading-skeleton conformance across agents
-563 [PLANNING] — Make the extension repo registry usable for deploy...
+563 [PLANNED] — Make the extension repo registry usable for deploy...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -3278,11 +3278,12 @@ NON-GOALS. No hand-authored file under any deployed .claude/** tree; no change t
 ---
 
 ### 563. Make the extension repo registry usable for deploy enumeration: rule between refusing test-fixture registration and pruning on read
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: neovim
 - **Topic**: extensions
 - **Dependencies**: None
 - **Research**: [563_extension_repo_registry_deploy_enumeration/reports/01_registry-fixture-pollution-and-prune-trigger.md]
+- **Plan**: [563_extension_repo_registry_deploy_enumeration/plans/01_registry-fixture-refusal-prune-trigger.md]
 
 **Description**: The cross-repo extension registry at ~/.local/share/nvim/neotex-ai/extension-repo-registry.json is unusable as a deploy-enumeration source. Measured 2026-11-08: 313 entries, of which 311 are /tmp paths and only 2 are real repositories (/home/benjamin/Projects/BimodalLogic and /home/benjamin/Projects/Logos/Theory). The /tmp entries are genuine test-fixture residue -- agent scratchpad trees (/tmp/claude-1000/.../scratchpad/wt435-pre, .../opencode-test/e2e_project) and `mktemp -d` deploy fixtures (/tmp/tmp.00uM2fRkwI/deployed, /tmp/tmp.0k6Zm9RlyP/fixture) -- written by test runs that loaded an extension into a temporary project directory. For comparison, a bounded filesystem scan (`find $HOME -maxdepth 5 -name .claude-extensions.json`) finds 16 repositories carrying a deploy manifest.
 

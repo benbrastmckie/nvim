@@ -1,0 +1,18 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Authored a 3-phase plan adopting the research report's recommended combination: a write-time M.is_test_fixture predicate keying on three measured fixture-generator path-segment markers (mktemp's tmp.<10 alnum>, an agent claude-<uid> session tree, Neovim's own nvim.<user> temp dir) wired into M.upsert with the host-repo exclusion's exact early-return shape, then relocation of the already-built prune_unreachable trigger onto a once-per-session gate inside M.list (not M.read, the hot path) with Global Update's pruned-path reporting preserved via an additive second return value, then a documented operator-run one-off cleanup of live runtime state. Re-measured every carried figure at plan time: the description's 313/311/2 is superseded (now 26,351 rows / 26,336 /tmp / 15 real), the research report's own 26,335/26,320/15 is confirmed, the description's init.lua:736 upsert call site is corrected to :1170, and the report's four-category table is refined to three (its opencode-test row is nested inside a scratchpad path). Gate 4 measured green at starting commit 19253550854a9cc40ded47f869819e29aa366343, so the plan's criteria over that gate are phrased absolutely rather than baseline-relative.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/563_extension_repo_registry_deploy_enumeration/plans/01_registry-fixture-refusal-prune-trigger.md",
+      "summary": "3-phase plan: fixture-refusal predicate in M.upsert, session-gated prune trigger on M.list, documented one-off live-registry cleanup."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 3,
+  "blockers": [],
+  "plan_markers_verified": true,
+  "next_action_hint": "Dispatch implement phase for task 563; file_scope harvests to the three lua/neotex/plugins/ai/** paths, disjoint from every concurrent sibling's agent-system/extensions/** scope.",
+  "dispatch_seq": 22
+}
