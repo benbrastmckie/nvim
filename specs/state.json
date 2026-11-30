@@ -70,6 +70,7 @@
         "__WHOLE_TREE__",
         "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
         "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh",
+        "agent-system/extensions/core/scripts/tests/test-lint-fixture-dependency-declaration.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh"
       ],
       "created": "2026-11-23T19:25:33Z",
@@ -304,9 +305,15 @@
           "path": "specs/689_oversized_plan_phase_count_advisory/plans/01_phase-count-advisory.md",
           "type": "plan",
           "summary": "5-phase plan adding advisory Class K (plan phase-count over threshold 10) to orchestrate-predispatch-review.sh, with fixture coverage and a closing redeploy."
+        },
+        {
+          "path": "specs/689_oversized_plan_phase_count_advisory/summaries/01_phase-count-advisory-summary.md",
+          "type": "summary",
+          "summary": "Implemented Class K (oversized plan phase-count advisory) in orchestrate-predispatch-review.sh, with fixture coverage, documentation, and a closing redeploy."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added Class K (oversized plan phase-count advisory, threshold 10) to orchestrate-predispatch-review.sh, with four new fixture scenarios (48 total, 0 failed), a Classification Table row and cross-reference in batch-orchestration-guardrails.md, and a closing redeploy confirmed to carry Class K in the deployed tree. Also fixed a missing jq -n flag found during fixture authoring and an invalidated lint-tool self-test fixture discovered during the redeploy phase; both fixes were committed before the final redeploy."
     },
     {
       "project_number": 688,

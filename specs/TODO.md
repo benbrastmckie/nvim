@@ -1242,6 +1242,7 @@ scripts/sweep-invalidated-claims.sh's header comment (around line 27) describes 
 - **Dependencies**: None
 - **Research**: [689_oversized_plan_phase_count_advisory/reports/01_phase_count_advisory.md]
 - **Plan**: [689_oversized_plan_phase_count_advisory/plans/01_phase-count-advisory.md]
+- **Summary**: [689_oversized_plan_phase_count_advisory/summaries/01_phase-count-advisory-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
