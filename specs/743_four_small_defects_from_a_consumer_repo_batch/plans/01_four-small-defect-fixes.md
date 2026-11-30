@@ -1,7 +1,7 @@
 # Implementation Plan: Task #743
 
 - **Task**: 743 - Four independent, small defects from a consumer-repo batch
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.5 hours
 - **Dependencies**: None live. The serialization edge onto 740 (shared claim on
   `agent-system/extensions/typescript/agents/typescript-implementation-agent.md`) is discharged:

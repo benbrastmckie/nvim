@@ -13,7 +13,7 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,575,579,586,593,631,640,663,664,671,679,686,706,717,718,730,743,745 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 338,342,383,390,399,410,431,437,453,457,462,475,480,498,502,506,508,509,511,513,516,521,522,525,529,530,539,542,545,550,556,559,563,566,575,579,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 384,439,472,474,481,523,533,540,544,546,552,583,588,594,605,674,719,728,731 | 383,390,399,410,431,453,506,509,511,530,539,542,556,563,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,473,501,518,561,576,595,720,729 | 439,472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,595,720 | core-agent-system, neovim, orchestrator, ... |
@@ -132,7 +132,6 @@ next_project_number: 747
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
-743 [IMPLEMENTING] — Fix four small defects a consumer-repo batch surfaced: octal...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
@@ -303,12 +302,13 @@ VERIFICATION.
 ---
 
 ### 743. Fix four small defects a consumer-repo batch surfaced: octal sequence parse, a wrong lookup comment, empty completion summaries, and the meta task-type anchor
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 740, Task 741
 - **Research**: [743_four_small_defects_from_a_consumer_repo_batch/reports/01_four-small-defects-reproduction.md]
 - **Plan**: [743_four_small_defects_from_a_consumer_repo_batch/plans/01_four-small-defect-fixes.md]
+- **Summary**: [743_four_small_defects_from_a_consumer_repo_batch/summaries/01_four-small-defect-fixes-summary.md]
 
 **Description**: Four independent, small defects, each with a measured reproduction. (1) validate-artifact.sh (about line 1001) evaluates a zero-padded artifact sequence number in an arithmetic context, where bash reads it as octal: `09: value too great for base`. It is non-fatal today (the script still exits 0) but the check it guards is skipped for sequence numbers 08 and 09; force base 10. (2) scripts/lib/task-lookup-lib.sh's header comment says an active_projects entry wins a duplicate project_number collision against the archive. Measured against jq, the archive entry wins, because from_entries/add lets the later-concatenated group overwrite. Decide which is intended and make the comment and the fold order agree. (3) Every completion in the batch logged 'WARNING: task completed with empty completion_summary (reason=NONE)': typescript-implementation-agent never writes completion_summary, so every completed task carries none. Either require it in the agent contract or have postflight derive it from the handoff summary. (4) scripts/lib/task-type-detect.sh classified two task descriptions about TypeScript code under a consumer repo's own source tree as `meta`, because the prose mentions an extensions/core/scripts path and the word specs; the strong-anchor rule for meta fires on a path mention alone. Narrow the anchor so a description that only cites such a path is not routed to the meta agents.
 
