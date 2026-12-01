@@ -313,26 +313,35 @@ any index entry other than `patterns/cross-repo-task-migration.md` reporting dri
 
 ---
 
-### Phase 3: Regenerate the deployed tree and close out [NOT STARTED]
+### Phase 3: Regenerate the deployed tree and close out [COMPLETED]
 
 **Goal**: Bring the deployed tree and the derived index back into agreement with the source store,
 and discharge this task's verification obligation.
 
 **Tasks**:
 
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the source
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the source
       store, which also auto-repairs `index-entries.json`'s `line_count` for the file Phase 2
-      edited.
-- [ ] Confirm the regenerated `.claude/context/patterns/cross-repo-task-migration.md` matches the
+      edited. *(completed: deploy-headless.sh exited `RESULT=landed_verify_clean`, 42 checks / 0
+      failures)*
+- [x] Confirm the regenerated `.claude/context/patterns/cross-repo-task-migration.md` matches the
       source-store file, and that `index-entries.json`'s entry for it now reports the file's actual
-      line count.
-- [ ] Confirm the regeneration repaired no index entry other than
+      line count. *(completed: byte-identical via diff; line_count field now 184, matching the
+      file's actual line count)*
+- [x] Confirm the regeneration repaired no index entry other than
       `patterns/cross-repo-task-migration.md` — any other repair means a quantity moved that Phase
       2's Scope Hypothesis did not anticipate, and is reported rather than absorbed silently.
-- [ ] Run the scoped touched-path check over this task's touched paths and record its verdict
-      against the re-measured baseline.
-- [ ] Record any issue or win encountered across all three phases via `issue-record.sh` as it
+      *(completed: `git diff --stat` on index-entries.json shows exactly 1 line changed — the
+      line_count field for this one entry — no other repair)*
+- [x] Run the scoped touched-path check over this task's touched paths and record its verdict
+      against the re-measured baseline. *(completed: verify-touched.sh --task-dir ... over both
+      touched paths reports 102 passed, 0 failed — no new failure and an improvement on the plan's
+      recorded 101/1 baseline at 7f27a6b5c; the markdown path classified owed-not-paid, deferred to
+      the once-per-batch close per this dispatch's Batch Gate Deferral directive)*
+- [x] Record any issue or win encountered across all three phases via `issue-record.sh` as it
       arises, and state explicitly in the handoff if there was genuinely nothing to record.
+      *(completed: one win recorded in Phase 2 for the gate-count improvement; no other issue or
+      win arose across any of the three phases)*
 
 **Timing**: 0.5 hours
 
