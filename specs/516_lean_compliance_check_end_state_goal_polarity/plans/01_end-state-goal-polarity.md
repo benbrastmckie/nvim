@@ -440,7 +440,7 @@ than regenerating blindly if the pre-edit check is already dirty.
 
 ---
 
-### Phase 4: Redeploy and Verify the Deployed Mirror [NOT STARTED]
+### Phase 4: Redeploy and Verify the Deployed Mirror [COMPLETED]
 
 **Goal**: Regenerate the deployed tree so `.claude/scripts/lean-plan-compliance-check.sh`, its
 deployed suite, and the deployed context index all carry this work, then verify the mirror
@@ -448,21 +448,30 @@ actually moved.
 
 **Tasks**:
 
-- [ ] Run `bash .claude/scripts/deploy-headless.sh`. This invokes
+- [x] Run `bash .claude/scripts/deploy-headless.sh`. This invokes
       `generate-context-line-counts.sh --write` against the source store before deploying, so it
-      may write back into `agent-system/extensions/core/index-entries.json`.
-- [ ] Check for a residual source-store change the deploy's own regeneration pass wrote
+      may write back into `agent-system/extensions/core/index-entries.json`. *(completed: deploy
+      landed; its own internal full verification reported `landed_verify_red` with 1 of 42
+      checks failing -- `check-task-references.sh`, caused by a pre-existing, unrelated stray
+      repo-root `.return-meta.json` from a different, earlier dispatch (session
+      sess_1796135934_68d4b4, tasks 748/749/750), already present before this dispatch began.
+      Not this task's own defect; recorded as an observation-duty finding via
+      `issue-record.sh`, not fixed (out of this task's file_scope))*
+- [x] Check for a residual source-store change the deploy's own regeneration pass wrote
       (`git status --short -- agent-system/`). If one exists, commit it as a scoped follow-up for
       exactly that path via `git-commit-scoped.sh` -- never a widened pathspec, and never by
       re-running `git-commit-phase.sh` for the same path. If the path is not yet in scope, run
       `update-task-status.sh preflight ... --file-scope-add=[...]` first. Phase 3 should already
-      have made this pass a no-op; confirm rather than assume.
-- [ ] Confirm the deployed mirror carries the change by content, not by the deploy's exit code:
+      have made this pass a no-op; confirm rather than assume. *(completed: confirmed a no-op --
+      `git status --short -- agent-system/` is empty, exactly as Phase 3 predicted)*
+- [x] Confirm the deployed mirror carries the change by content, not by the deploy's exit code:
       `diff agent-system/extensions/lean/scripts/lean-plan-compliance-check.sh .claude/scripts/lean-plan-compliance-check.sh`
-      is empty, and the same for the suite.
-- [ ] Run the scoped touched-path check over this task's source-store paths and record the result.
-- [ ] Record the complete gate set as deferred to the orchestration close, naming it explicitly in
-      the handoff rather than invoking the full battery here.
+      is empty, and the same for the suite. *(completed: both diffs empty)*
+- [x] Run the scoped touched-path check over this task's source-store paths and record the
+      result. *(completed: `verify-touched.sh` over all four paths reports 13/13 suites green,
+      0 owed, 0 no-suite-by-class)*
+- [x] Record the complete gate set as deferred to the orchestration close, naming it explicitly in
+      the handoff rather than invoking the full battery here. *(completed: see phase-4 handoff)*
 
 **Timing**: 0.5 hours
 
@@ -505,20 +514,28 @@ mirror actually moved by the two `diff` invocations above rather than by trustin
 
 ## Testing & Validation
 
-- [ ] `test-lean-plan-compliance-check.sh` reports 0 failed, with all of C1-C28 still passing and
+- [x] `test-lean-plan-compliance-check.sh` reports 0 failed, with all of C1-C28 still passing and
       at least four new cases added -- never a replaced or renumbered existing case.
-- [ ] The end-state regression case `skipped`s at a non-final phase; its diverged companion still
+      *(completed: 34 passed, 0 failed -- C1-C28 plus six new cases C29-C34)*
+- [x] The end-state regression case `skipped`s at a non-final phase; its diverged companion still
       `failed`s at a complete phase set. Both are required: without the second, the change is
-      indistinguishable from disabling the check.
-- [ ] A plan with no conforming phase heading keeps its exact pre-change verdict.
-- [ ] A non-conforming phase heading reaches the named INCONCLUSIVE branch and proceeds, never a
-      silent skip.
-- [ ] Refutation polarity is provably untouched by the gate.
-- [ ] The library-unresolvable path degrades to today's behaviour with exactly one fail-soft NOTE.
-- [ ] `lint-shellcheck.sh --verbose` reports no findings at `-S warning`.
-- [ ] `check-extension-docs.sh` reports `PASS: all extensions OK`.
-- [ ] `generate-context-line-counts.sh --check` exits 0.
-- [ ] `verify-deploy.sh --only-gate 3 .` reports PASS after the redeploy.
+      indistinguishable from disabling the check. *(completed: C29 skipped/exit 0; C30
+      [MISSING]/failed/exit 1)*
+- [x] A plan with no conforming phase heading keeps its exact pre-change verdict. *(completed:
+      C31, passed, with the TOTAL==0 inconclusive NOTE)*
+- [x] A non-conforming phase heading reaches the named INCONCLUSIVE branch and proceeds, never a
+      silent skip. *(completed: C32, [MISSING]/failed with the named NOTE)*
+- [x] Refutation polarity is provably untouched by the gate. *(completed: C27, C33)*
+- [x] The library-unresolvable path degrades to today's behaviour with exactly one fail-soft NOTE.
+      *(completed: C34, exactly one NOTE line)*
+- [x] `lint-shellcheck.sh --verbose` reports no findings at `-S warning`. *(completed: 0 findings
+      across 554 files)*
+- [x] `check-extension-docs.sh` reports `PASS: all extensions OK`. *(completed: PASS after the
+      Phase 4 redeploy; FAIL at Phase 3 was the deferred-by-name deployed-vs-source drift for
+      Phase 2's already-committed edits, resolved by this redeploy as expected)*
+- [x] `generate-context-line-counts.sh --check` exits 0. *(completed: 613/613 exact)*
+- [x] `verify-deploy.sh --only-gate 3 .` reports PASS after the redeploy. *(completed: PASS -- 2
+      check(s), 0 failure(s), matching the starting-commit shape)*
 
 ## Artifacts & Outputs
 
