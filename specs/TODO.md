@@ -13,7 +13,7 @@ next_project_number: 751
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,437,439,453,462,474,480,498,501,502,506,508,509,511,513,521,525,529,530,533,540,542,544,550,559,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747,748,749 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,390,437,439,453,474,480,498,501,502,506,508,509,511,513,521,525,529,530,533,540,542,544,550,559,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747,748,749 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 454,481,523,524,546,552,566,576,579,588,594,605,674,688,719,728,731,750 | 390,439,453,480,501,506,509,511,530,533,542,586,593,664,718,730,748 | core-agent-system, extensions, neovim, ... |
 | 3 | 516,536,561,595,720,729 | 524,552,579,594,719,728 | extensions, neovim, lean-extension, ... |
 | 4 | 548,596,641,721 | 454,536,561,595,720 | neovim, agent-system |
@@ -80,7 +80,6 @@ next_project_number: 751
 
 ### Lean Extension
 
-462 [IMPLEMENTING] — Give lean-challenge-snapshot.sh --check a scope limit so a...
 516 [NOT STARTED] — Stop the Lean plan compliance check failing on...
 
 ### Orchestrator
@@ -7195,7 +7194,7 @@ Nothing was lost in the observed run, and that is precisely the risk: the failur
 ---
 
 ### 462. Give lean-challenge-snapshot.sh --check a scope limit so a research prototype under specs/ stops forcing a false ambiguity failure
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: lean-extension
 - **Dependencies**: Task 385, Task 451, Task 539

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #462
 
 - **Task**: 462 - Give `lean-challenge-snapshot.sh` identifier resolution a scope limit so a research prototype parked under a numbered task directory cannot trigger a false ambiguity failure
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.75 hours
 - **Dependencies**: None blocking. Both records named in the dispatch's "Dependencies and why" section (`lean4_plan_with_zero_lean_goals`, `snapshot_lean_challenge_at_plan_time`) are archived `[COMPLETED]`; their shared-file-territory serialization concern has already discharged itself.
 - **Research Inputs**: specs/462_lean_challenge_check_scope_limit/reports/01_check_scope_limit.md
