@@ -16502,47 +16502,37 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796070545_69311b",
-    "recorded_at": "2026-12-01T01:43:26Z",
+    "session_id": "sess_1796093378_1e6a5d",
+    "recorded_at": "2026-12-01T11:02:14Z",
     "tasks": [
       {
-        "number": 338,
-        "title": "Classify every task-support file as tracked or ignored",
+        "number": 472,
+        "title": "Stop validate-handoff.sh aborting on a string-shaped blockers array, and stop the defect recorder refusing every consumer-repo attribution",
         "outcome": "completed"
       },
       {
-        "number": 383,
-        "title": "Add a /reconcile command to the books extension: aggregate docs-stage.sh and book-health.sh --json drift into one report, then propose follow-up tasks",
+        "number": 473,
+        "title": "Strip record-versioning language from the boundary-owned architecture docs",
         "outcome": "completed"
       },
       {
-        "number": 410,
-        "title": "Close the result-sharing replay hole in lake-build-guard.sh: gate sharing on pre==post fingerprint",
+        "number": 518,
+        "title": "State the blockers[] admission contract and continuation-on-partial requirement at every handoff-authoring site",
         "outcome": "completed"
       },
       {
-        "number": 431,
-        "title": "Record the gate-enforced verbatim-duplication exclusion class as durable agent-system context, derived from the lints own fragment paths",
+        "number": 556,
+        "title": "Fix validate-handoff.sh crash-as-false-negative and settle the canonical blockers shape",
         "outcome": "completed"
       },
       {
-        "number": 457,
-        "title": "Repo-specific content has leaked into the shared agent-system source store",
+        "number": 571,
+        "title": "Invalidate an in-flight dispatch whose dispatch_seq has been superseded, at consumption time",
         "outcome": "completed"
       },
       {
-        "number": 475,
-        "title": "Close the audit-evidence gate internal --argjson hole: a large verdict dies with Argument list too long",
-        "outcome": "completed"
-      },
-      {
-        "number": 522,
-        "title": "Fix report/summary heading-skeleton conformance across agents",
-        "outcome": "completed"
-      },
-      {
-        "number": 563,
-        "title": "Make the extension repo registry usable for deploy enumeration: rule between refusing test-fixture registration and pruning on read",
+        "number": 735,
+        "title": "Distinguish a transient blocker from a permanent one instead of length-counting both",
         "outcome": "completed"
       }
     ]
