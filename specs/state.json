@@ -16591,42 +16591,47 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796045385_4bb99d",
-    "recorded_at": "2026-11-30T20:20:29Z",
+    "session_id": "sess_1796070545_69311b",
+    "recorded_at": "2026-12-01T01:43:26Z",
     "tasks": [
       {
-        "number": 510,
-        "title": "Fix a missing lib dependency in the predispatch-review test fixture",
+        "number": 338,
+        "title": "Classify every task-support file as tracked or ignored",
         "outcome": "completed"
       },
       {
-        "number": 570,
-        "title": "Stop the stall signal firing on commits it cannot attribute to the dispatch under judgement",
+        "number": 383,
+        "title": "Add a /reconcile command to the books extension: aggregate docs-stage.sh and book-health.sh --json drift into one report, then propose follow-up tasks",
         "outcome": "completed"
       },
       {
-        "number": 577,
-        "title": "Make a blocker-triggered aux plan-revision consumable by triage, and stop the same-cycle failed_tasks charge from killing dependents",
+        "number": 410,
+        "title": "Close the result-sharing replay hole in lake-build-guard.sh: gate sharing on pre==post fingerprint",
         "outcome": "completed"
       },
       {
-        "number": 609,
-        "title": "Stop a pending user question from charging its own task into failed_tasks and killing its dependents",
+        "number": 431,
+        "title": "Record the gate-enforced verbatim-duplication exclusion class as durable agent-system context, derived from the lints own fragment paths",
         "outcome": "completed"
       },
       {
-        "number": 740,
-        "title": "Give file_scope widening a path with no status transition, and refuse an implementer's own postflight under orchestrator_mode",
+        "number": 457,
+        "title": "Repo-specific content has leaked into the shared agent-system source store",
         "outcome": "completed"
       },
       {
-        "number": 742,
-        "title": "Act on a dispatched agent's idle notice that carries a stale dispatch_seq, and stop the dispatch watchdog exiting silently at its outer bound",
+        "number": 475,
+        "title": "Close the audit-evidence gate internal --argjson hole: a large verdict dies with Argument list too long",
         "outcome": "completed"
       },
       {
-        "number": 743,
-        "title": "Fix four small defects a consumer-repo batch surfaced: octal sequence parse, a wrong lookup comment, empty completion summaries, and the meta task-type anchor",
+        "number": 522,
+        "title": "Fix report/summary heading-skeleton conformance across agents",
+        "outcome": "completed"
+      },
+      {
+        "number": 563,
+        "title": "Make the extension repo registry usable for deploy enumeration: rule between refusing test-fixture registration and pruning on read",
         "outcome": "completed"
       }
     ]
