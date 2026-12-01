@@ -13,9 +13,9 @@ next_project_number: 748
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,399,437,439,453,462,473,474,480,498,501,502,506,508,509,511,513,516,518,521,525,529,530,533,539,542,545,550,559,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 454,481,523,524,540,544,546,552,566,571,576,588,594,605,674,688,719,728,731,735 | 390,399,439,453,480,501,506,509,511,518,530,533,539,542,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
-| 3 | 536,561,595,720,729 | 524,539,552,594,719,728 | extensions, neovim, agent-system |
+| 1 | 342,384,390,399,437,439,453,462,473,474,480,498,501,502,506,508,509,511,513,516,521,525,529,530,533,539,542,545,550,559,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 454,481,518,523,524,540,544,546,552,566,576,588,594,605,674,688,719,728,731 | 390,399,439,453,473,480,501,506,509,511,530,533,539,542,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
+| 3 | 536,561,571,595,720,729,735 | 518,524,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 548,596,641,721 | 454,536,561,595,720 | neovim, agent-system |
 | 5 | 553,598,642,722 | 548,641,721 | neovim, agent-system |
 | 6 | 655,670 | 513,553,717 | orchestrator |
@@ -27,7 +27,7 @@ next_project_number: 748
 
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
   └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
-473 [PLANNED] — Strip record-versioning language from the boundary-owned...
+473 [IMPLEMENTING] — Strip record-versioning language from the boundary-owned...
 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
@@ -90,9 +90,9 @@ next_project_number: 748
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
   └─ 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
     └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
-518 [NOT STARTED] — State the blockers] admission contract and...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
+518 [NOT STARTED] — State the blockers] admission contract and...
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 688 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 
@@ -687,7 +687,7 @@ section set here beyond what the next-batch render line itself requires.
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 518, Task 556, Task 577
+- **Dependencies**: Task 473, Task 518, Task 556, Task 577
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json (the key is nested PER EXTENSION: jq -r '.extensions.core.source_dir'; a top-level jq -r '.source_dir' returns null) and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -3237,7 +3237,7 @@ NON-GOALS: no promotion of this check from warning to error; no edit to scripts/
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 450, Task 487, Task 518
+- **Dependencies**: Task 450, Task 473, Task 487, Task 518
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -5785,7 +5785,7 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 472, Task 435
+- **Dependencies**: Task 435, Task 472, Task 473
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -6997,7 +6997,7 @@ CONCURRENT TERRITORY NOTE: agent-frontmatter-standard.md is claimed by at least 
 
 ### 473. Strip record-versioning language from the boundary-owned architecture docs
 - **Effort**: medium
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 472
