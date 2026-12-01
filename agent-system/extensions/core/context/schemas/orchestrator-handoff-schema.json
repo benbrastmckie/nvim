@@ -64,7 +64,7 @@
     },
     "blockers": {
       "type": "array",
-      "description": "Canonical wrap-up/hard-mode blocker shape. description and severity are retired -- verified read by neither engine.",
+      "description": "Canonical wrap-up/hard-mode blocker shape. description and severity are retired -- verified read by neither engine. A non-object element (a bare string, null, a number, or {description, resolution}) is never valid; every entry must carry the required phase and target fields named below.",
       "items": {
         "type": "object",
         "required": ["phase", "target"],

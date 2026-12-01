@@ -307,7 +307,7 @@ covers exactly that one-hop dependent set — the selector resolves that path to
 
 ---
 
-### Phase 3: Conform the architecture document to the ruling [NOT STARTED]
+### Phase 3: Conform the architecture document to the ruling [COMPLETED]
 
 **Goal**: Make `docs/architecture/handoff-schema.md`'s `### blockers` section state the ruling
 accurately — that the object is the only accepted element shape, that a bare string and a
@@ -315,26 +315,27 @@ accurately — that the object is the only accepted element shape, that a bare s
 advisory — and add the matching explicitness to the schema's own `blockers` description.
 
 **Tasks**:
-- [ ] Read `agent-system/extensions/core/docs/architecture/handoff-schema.md`'s
+- [x] Read `agent-system/extensions/core/docs/architecture/handoff-schema.md`'s
       `### blockers (required array; entries populated only when there is a blocker)` section in
-      full, plus its `### artifacts (required)` section as the style precedent.
-- [ ] Amend the sentence asserting a retired-shape entry "is reported as a defect by
+      full, plus its `### artifacts (required)` section as the style precedent. *(completed)*
+- [x] Amend the sentence asserting a retired-shape entry "is reported as a defect by
       `validate-handoff.sh`'s missing-`target` check" so it states the verdict's real severity
       after Phase 2: a blocking `[FAIL]` at exit 1, which the write-time gate turns into an
-      `exit 2` rejection.
-- [ ] Add an explicit statement that a non-object element — a bare string, a `null`, a number —
+      `exit 2` rejection. *(completed)*
+- [x] Add an explicit statement that a non-object element — a bare string, a `null`, a number —
       is never a valid `blockers[]` entry, naming the bare string specifically since it is the
       shape the validator previously accepted. Give it the same flat, current-design phrasing the
       `artifacts` section uses for its own bare-string prohibition; carry no draft-history or
-      "no longer" framing.
-- [ ] Note that `resolution` appears in no schema and is read nowhere, in the same register the
-      section already uses for `severity` being a dead field.
-- [ ] Amend `context/schemas/orchestrator-handoff-schema.json`'s `properties.blockers.description`
+      "no longer" framing. *(completed)*
+- [x] Note that `resolution` appears in no schema and is read nowhere, in the same register the
+      section already uses for `severity` being a dead field. *(completed)*
+- [x] Amend `context/schemas/orchestrator-handoff-schema.json`'s `properties.blockers.description`
       to state that a non-object element is invalid, mirroring the wording the `artifacts`
       property uses. Do **not** change `items.type`, `items.required`, or any other constraint —
       the schema's constraints are already the conforming authority and must stay byte-stable.
-- [ ] Re-read both edited regions and confirm no task-number reference and no record-versioning
-      language was introduced (both files are outside `specs/**`).
+      *(completed: confirmed byte-stable via jq -S diff)*
+- [x] Re-read both edited regions and confirm no task-number reference and no record-versioning
+      language was introduced (both files are outside `specs/**`). *(completed)*
 
 **Timing**: 0.75 hours
 

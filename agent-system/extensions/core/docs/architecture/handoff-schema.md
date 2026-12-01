@@ -283,10 +283,23 @@ it will not independently pass `validate-handoff.sh`):
 ```
 
 `phase` and `target` are required per entry; `verbatim_goal`, `what_was_tried`, and
-`why_it_failed` are optional but expected in practice. **The older `{description, phase,
+`why_it_failed` are optional but expected in practice. **The object is the only accepted
+`blockers[]` element shape.** A bare-string element -- `"blockers": ["could not close goal
+foo"]` -- is never a valid shorthand, in any context, the same way a bare-string `artifacts[]`
+element is never valid (see the `artifacts` section above): every element MUST be a JSON object
+carrying `phase` and `target`. An element shaped `{description, resolution}` is likewise not a
+valid form: `resolution` appears in no schema and is read nowhere, in the same register
+`.severity` below is a dead field. `validate-handoff.sh`'s Check 7 fails any `blockers[]` entry that is not
+the canonical object -- a bare string, `{description, resolution}`, `null`, or any other
+non-object -- as a blocking `[FAIL]` at exit 1, which `hooks/validate-handoff-location.sh`'s
+write-time gate turns into an `exit 2` rejection on the writer.
+
+**The older `{description, phase,
 severity}` shape is retired**: it is not an alternate accepted shape, and an entry written that
-way is reported as a defect by `validate-handoff.sh`'s missing-`target` check. `.severity` is a
-dead field, read nowhere. `.description` is read on exactly one path, as a labelled RECOVERY and
+way fails `validate-handoff.sh`'s Check 7 as a blocking `[FAIL]` at exit 1 (the entry is missing
+`target`), which `hooks/validate-handoff-location.sh`'s write-time gate turns into an `exit 2`
+rejection on the writer. `.severity` is a dead field, read nowhere. `.description` is read on
+exactly one path, as a labelled RECOVERY and
 not as support for the retired shape: `orchestrate-cycle-postflight.sh`'s `partial`-outcome
 renderer substitutes it (prefixed `[retired {description} shape, no target]`, and with
 `.resume_hint` appended) when `target` is absent, because rendering such an entry as the bare
