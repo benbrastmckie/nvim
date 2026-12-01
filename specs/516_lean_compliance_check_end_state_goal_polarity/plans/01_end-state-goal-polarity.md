@@ -1,7 +1,7 @@
 # Implementation Plan: Task #516
 
 - **Task**: 516 - lean_compliance_check_end_state_goal_polarity
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.25 hours
 - **Dependencies**: 493, 504, 515, 579 (all four resolved -- see Premise Re-Validation below)
 - **Research Inputs**: specs/516_lean_compliance_check_end_state_goal_polarity/reports/01_end-state-goal-polarity.md
@@ -176,7 +176,7 @@ fixture preparation must precede the gate (or the suite lands red), the document
 the behaviour it documents (or the committed tree carries a doc/source skew), and the redeploy
 must follow everything.
 
-### Phase 1: Prepare the Four Affected Fixtures Before the Gate Lands [NOT STARTED]
+### Phase 1: Prepare the Four Affected Fixtures Before the Gate Lands [COMPLETED]
 
 **Goal**: Make the four existing inline heredoc plans whose cases pin search-scope widening read
 as complete, so that when Phase 2's gate lands those cases continue to reach the MUST-EXIST
@@ -185,20 +185,24 @@ phase.
 
 **Tasks**:
 
-- [ ] Re-measure before editing:
+- [x] Re-measure before editing:
       `grep -nE '^### Phase [0-9]+(\.[0-9]+)?:' agent-system/extensions/lean/scripts/tests/test-lean-plan-compliance-check.sh`
       -- expect exactly 4 hits, every one `### Phase 1: Fixture [NOT STARTED]`, inside the C23,
-      C25, C26 and C28 heredocs.
-- [ ] Re-measure that no standalone fixture needs the same treatment:
+      C25, C26 and C28 heredocs. *(completed: 4 hits confirmed, matching the Scope Hypothesis
+      count exactly; deviation: the case-identity was off by one -- the four heredocs are
+      actually C23, C25, C27 and C28, since C26 reuses plan_c23's heredoc via an env override
+      rather than declaring its own; recorded via issue-record.sh)*
+- [x] Re-measure that no standalone fixture needs the same treatment:
       `grep -rlE '^### Phase ' agent-system/extensions/lean/scripts/tests/fixtures/challenge/`
-      -- expect no output.
-- [ ] Change `[NOT STARTED]` to `[COMPLETED]` at each of the four sites. Touch nothing else in
-      those heredocs, and no assertion line.
-- [ ] At each site, add a one-line comment in the suite's existing style recording why the marker
+      -- expect no output. *(completed: confirmed no output)*
+- [x] Change `[NOT STARTED]` to `[COMPLETED]` at each of the four sites. Touch nothing else in
+      those heredocs, and no assertion line. *(completed: C23, C25, C27, C28 -- see deviation
+      note above)*
+- [x] At each site, add a one-line comment in the suite's existing style recording why the marker
       is `[COMPLETED]`: the case pins the plan-derived search-scope widening, not plan-completion
       gating, so its fixture plan must read as complete for the MUST-EXIST branch to be reached
       at all. A future reader must not mistake the marker for incidental scaffolding and revert
-      it.
+      it. *(completed)*
 
 **Timing**: 0.5 hours
 

@@ -78,7 +78,7 @@ next_project_number: 751
 
 ### Lean Extension
 
-516 [PLANNED] — Stop the Lean plan compliance check failing on...
+516 [IMPLEMENTING] — Stop the Lean plan compliance check failing on...
 
 ### Orchestrator
 
@@ -5951,7 +5951,7 @@ Note additionally that the entry in the second occurrence carried a third elemen
 ---
 
 ### 516. Stop the Lean plan compliance check failing on not-yet-reached end-state deliverables
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: lean-extension
 - **Dependencies**: Task 493, Task 504, Task 515, Task 579

@@ -733,6 +733,10 @@ EOF
 # `[MISSING]`/failed/exit 1 exactly as the originating record describes. The same block also
 # names a non-`.lean` entry and a nonexistent `.lean` entry, both of which must be filtered
 # silently -- no stray grep/file-not-found error reaching stdout/stderr.
+# NOTE: this fixture's "### Phase 1: Fixture" heading is marked [COMPLETED], not left at its
+# authored [NOT STARTED], because this case pins the plan-derived search-scope widening, not
+# plan-completion gating -- the fixture plan must read as complete for the MUST-EXIST branch to
+# be reached at all. Do not revert this to [NOT STARTED]; C26 shares this same fixture file.
 # ===========================================================================
 plan_c23="$WORKDIR/plan_c23.md"
 cat > "$plan_c23" <<EOF
@@ -749,7 +753,7 @@ cat > "$plan_c23" <<EOF
 
 ## Implementation Phases
 
-### Phase 1: Fixture [NOT STARTED]
+### Phase 1: Fixture [COMPLETED]
 
 **Files to modify**:
 - \`$WORKDIR/probe/Probe.lean\` - the probe fixture
@@ -806,6 +810,10 @@ fi
 # whose new declaration lives in the widened probe file (not under $ROOT), and still delegates
 # to the replaced name. Expect [INTEGRITY FAIL] and failed, proving the sweep did not silently
 # stay roots-only.
+# NOTE: this fixture's "### Phase 1: Fixture" heading is marked [COMPLETED], not left at its
+# authored [NOT STARTED], because this case pins the replacement_targets integrity sweep's
+# widened scope, not plan-completion gating -- the fixture plan must read as complete for the
+# MUST-EXIST branch to be reached at all. Do not revert this to [NOT STARTED].
 # ===========================================================================
 plan_c25="$WORKDIR/plan_c25.md"
 cat > "$plan_c25" <<EOF
@@ -821,7 +829,7 @@ cat > "$plan_c25" <<EOF
 
 ## Implementation Phases
 
-### Phase 1: Fixture [NOT STARTED]
+### Phase 1: Fixture [COMPLETED]
 
 **Files to modify**:
 - \`$WORKDIR/probe/Probe.lean\` - the probe fixture
@@ -856,6 +864,11 @@ fi
 # own Files to modify names a probe file that pins the very identifier that must be ABSENT --
 # widening it in would manufacture the mirror false failure this task exists to remove. Expect
 # [OK] (absent from the resolved source roots, as required) and passed.
+# NOTE: this fixture's "### Phase 1: Fixture" heading is marked [COMPLETED], not left at its
+# authored [NOT STARTED], because this case pins the refutation-polarity roots-only scope
+# (Decision D6), not plan-completion gating -- the fixture plan must read as complete for the
+# refutation branch's own roots-only check to be exercised at all. Do not revert this to
+# [NOT STARTED].
 # ===========================================================================
 plan_c27="$WORKDIR/plan_c27.md"
 cat > "$plan_c27" <<EOF
@@ -875,7 +888,7 @@ cat > "$plan_c27" <<EOF
 
 ## Implementation Phases
 
-### Phase 1: Fixture [NOT STARTED]
+### Phase 1: Fixture [COMPLETED]
 
 **Files to modify**:
 - \`$WORKDIR/probe/Probe.lean\` - the probe fixture (pins the identifier that must be ABSENT)
@@ -893,6 +906,10 @@ fi
 # Case C28: a structure FIELD present only in the widened probe file resolves through
 # find_field_files's OWN widened grep (the bare-NAME branch), not by reaching the result through
 # find_decl_files.
+# NOTE: this fixture's "### Phase 1: Fixture" heading is marked [COMPLETED], not left at its
+# authored [NOT STARTED], because this case pins find_field_files's own widened grep, not
+# plan-completion gating -- the fixture plan must read as complete for the MUST-EXIST branch to
+# be reached at all. Do not revert this to [NOT STARTED].
 # ===========================================================================
 plan_c28="$WORKDIR/plan_c28.md"
 cat > "$plan_c28" <<EOF
@@ -909,7 +926,7 @@ cat > "$plan_c28" <<EOF
 
 ## Implementation Phases
 
-### Phase 1: Fixture [NOT STARTED]
+### Phase 1: Fixture [COMPLETED]
 
 **Files to modify**:
 - \`$WORKDIR/probe/Probe.lean\` - the probe fixture
