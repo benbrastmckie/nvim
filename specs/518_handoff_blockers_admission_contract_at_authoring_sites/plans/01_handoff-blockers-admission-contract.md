@@ -433,7 +433,7 @@ paragraph, enumerated at plan time as:
 
 ---
 
-### Phase 3: Reconcile the Wrap-Up Contract's Blocked-Versus-Partial Subsection [NOT STARTED]
+### Phase 3: Reconcile the Wrap-Up Contract's Blocked-Versus-Partial Subsection [COMPLETED]
 
 **Goal**: The `--hard` wrap-up contract explains that omitting the continuation pointer, not
 populating `blockers[]`, is what routes a partial to human escalation -- and stops contradicting
@@ -441,30 +441,37 @@ the two statements elsewhere in its own file.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/context/contracts/wrap-up.md` in full around the
+- [x] Re-read `agent-system/extensions/core/context/contracts/wrap-up.md` in full around the
       three relevant places before editing: the `continuation_path` field-list bullet, the
       `### \`blocked\` vs. \`partial\`-with-\`blockers\`` subsection, and the
       `## Continuation Handoff Markdown` section. Confirm the internal contradiction still holds
       as this plan describes it; if the file has changed, record the difference and adapt.
-- [ ] Rewrite the subsection so it states the mechanism rather than prescribing a shape: that
+      *(completed: contradiction confirmed unchanged from plan-time; also cross-checked against
+      `handoff-schema.md`'s `### continuation_path` section, which independently confirms Check
+      5 WARNs rather than FAILs on a legitimate partial/blocked absence)*
+- [x] Rewrite the subsection so it states the mechanism rather than prescribing a shape: that
       `orchestrate-triage-classify.sh`'s `partial` branch tests the continuation pointer FIRST
       and routes to `implement` whenever one is present regardless of `blockers[]`, and that the
       `needs_human` arm is reachable only when the pointer is absent AND the effective blocker
-      count is positive. Name the pointer's absence as the cause of the escalation.
-- [ ] Resolve the self-contradiction rather than leaving it: the subsection must not instruct
+      count is positive. Name the pointer's absence as the cause of the escalation. *(completed)*
+- [x] Resolve the self-contradiction rather than leaving it: the subsection must not instruct
       omitting `continuation_path` while the field list and the `## Continuation Handoff
       Markdown` section both require it on every non-`implemented` status. State the external,
       unclosable-blocker case in terms of what it reports (a populated `blockers[]` asserting a
       genuinely external cause) and let the routing follow from the mechanism, instead of
       instructing the author to withhold a field two other sections require.
-- [ ] Cross-reference the canonical fragment from Phase 1 for the asymmetry statement rather
+      *(completed: the rewritten subsection no longer instructs withholding the field; it frames
+      the external-blocker case's absent pointer as a consequence of there being no next action
+      to point to, not an engineered omission)*
+- [x] Cross-reference the canonical fragment from Phase 1 for the asymmetry statement rather
       than restating it at length, so the asymmetry has one authoritative home (acceptance 5).
       State that this contract is `--hard`-only and that the standard-mode-reachable statement
-      lives at the authoring sites.
-- [ ] Confirm the `## Continuation Handoff Markdown` section's six required sections and the
-      `status`/`skeleton` table are left untouched.
-- [ ] Confirm no task-number reference and no record-versioning language entered the file; the
+      lives at the authoring sites. *(completed)*
+- [x] Confirm the `## Continuation Handoff Markdown` section's six required sections and the
+      `status`/`skeleton` table are left untouched. *(completed: both read back verbatim-identical to plan time)*
+- [x] Confirm no task-number reference and no record-versioning language entered the file; the
       rewrite states the current contract without narrating what the subsection used to say.
+      *(completed: check-task-references.sh reports 0 occurrences; manual grep for versioning markers on the new text found none)*
 
 **Timing**: 0.5 hours
 

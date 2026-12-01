@@ -137,18 +137,40 @@ Required fields:
 
 ### `blocked` vs. `partial`-with-`blockers`
 
-Use `blocked` when no further implementation effort of any kind can proceed on this task right
-now (the task is stuck at the outset, or entirely). Use `partial` with a populated `blockers[]`
-entry and no `continuation_path` when some phases completed successfully but a specific
-remaining phase is blocked by a cause outside the agent's control — for example, an external
-service or release asset that is unavailable — that no further attempt on THAT phase can close.
-Do not report `failed` in this situation: `failed` implies non-recoverable and discards credit
-for the phases that did complete.
+The routing mechanism, stated plainly (see `scripts/orchestrate-triage-classify.sh`'s `partial`
+branch): on a `partial` return, the engine tests the continuation pointer FIRST. If
+`continuation_path` (or the deprecated nested `continuation_context.handoff_path`) is present,
+the task routes to `implement` on the next cycle REGARDLESS of what `blockers[]` contains. Only
+when the pointer is absent AND the effective blocker count is positive does the task route to
+`needs_human` instead. **The pointer's absence, not `blockers[]`'s presence, is what causes the
+human-escalation routing** — see `context/contracts/handoff-blockers-admission.md` for the full
+statement of this asymmetry, authored there once because it is the surface a standard-mode
+dispatch also reaches; this contract is `--hard`-only.
 
-A blocker-bearing `partial` reported this way now stops same-run redispatch (the orchestrator
-writes `status: "partial"` to state.json, which routes the task to a visible human-escalation row
-instead of an immediate retry) and raises a blocker-research aux signal for the next cycle — so
-returning it is the correct signal for this case, not a degraded one.
+Use `blocked` when no further implementation effort of any kind can proceed on this task right
+now (the task is stuck at the outset, or entirely).
+
+Use `partial` with a populated `blockers[]` entry for the case where some phases completed
+successfully but a specific remaining phase is blocked by a cause outside the agent's control —
+for example, an external service or release asset that is unavailable — that no further attempt
+on THAT phase can close right now. Do not report `failed` in this situation: `failed` implies
+non-recoverable and discards credit for the phases that did complete.
+
+This contract does not instruct withholding `continuation_path`: the field-list bullet above and
+the `## Continuation Handoff Markdown` section both describe the ordinary case, where the agent
+has a concrete next action to hand to a successor and writes the pointer and the markdown
+artifact accordingly. The genuine external-blocker case differs only because there is no next
+action on the blocked phase to point to right now — an absent continuation pointer in that case
+is a consequence of what happened, not a shape to engineer. `validate-handoff.sh`'s Check 5
+reports that absence as a non-fatal WARN precisely because it is legitimate on a
+`partial`/`blocked` status (see `docs/architecture/handoff-schema.md`'s `### continuation_path`
+field definition); this is a deliberate ruling and is not to be reopened.
+
+A blocker-bearing `partial` with no continuation pointer stops same-run redispatch (the
+orchestrator writes `status: "partial"` to state.json, which routes the task to a visible
+human-escalation row instead of an immediate retry) and raises a blocker-research aux signal for
+the next cycle — so returning it this way is the correct signal for this case, not a degraded
+one.
 
 ## Continuation Handoff Markdown
 
