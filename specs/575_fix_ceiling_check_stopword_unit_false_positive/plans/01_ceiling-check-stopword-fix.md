@@ -255,34 +255,39 @@ exactly this set, and the edit changes no interface any other file consumes.
 
 ---
 
-### Phase 2: Exclude the N-of-M ratio shape before tokenization [NOT STARTED]
+### Phase 2: Exclude the N-of-M ratio shape before tokenization [COMPLETED]
 
 **Goal**: Neither side of an N-of-M proportion enters the accumulation, while a non-ratio
 estimate in the same block still does — and a genuine same-unit contradiction still warns.
 
 **Tasks**:
-- [ ] Add fixture **(d)**: a Scope Hypothesis carrying both `92 of 155 call sites already
+- [x] Add fixture **(d)**: a Scope Hypothesis carrying both `92 of 155 call sites already
       compliant` and a genuine `20 added call sites` estimate, against a cited ceiling for `call
       site` low enough that the wrongly-included M-side figure alone would trigger a warning
       pre-fix, and only the genuine 20 counts post-fix. Confirm it warns before the strip is
       added — Phase 1's stop-word guard alone does not close this case, which is precisely why
-      ask (2) is a separate ask.
-- [ ] Add fixture **(b)**: a non-ratio same-unit contradiction in plan-format.md's own
+      ask (2) is a separate ask. *(completed: confirmed pre-fix warning "sum to 175 ... past the
+      cited 100-call ceiling"; post-fix sum is 20, no warning)*
+- [x] Add fixture **(b)**: a non-ratio same-unit contradiction in plan-format.md's own
       worked-example shape — per-phase line estimates of 110, 120, 95, 10, 90, 80 and 130 against
       a 959-line stated starting baseline, past a cited 1500-line ceiling, with a conformance
       assertion — asserting the warning **still** fires. This is the narrowing-not-disabling
-      evidence.
-- [ ] In `scripts/validate-artifact.sh`, strip ratio spans from `_scope_hyp_block` before it
+      evidence. *(completed: implemented as a dedicated 7-phase fixture, since the two-phase
+      helpers do not reach seven phases; warns "sum to 1594 ... past the cited 1500-line
+      ceiling")*
+- [x] In `scripts/validate-artifact.sh`, strip ratio spans from `_scope_hyp_block` before it
       reaches the extraction `grep -oE` (the `done < <(...)` line at ~1074), via
       `sed -E 's/[0-9]+[[:space:]]+(out[[:space:]]+)?of[[:space:]]+[0-9]+/ /gI'`. Strip the two
       digit runs and the connective only — deliberately stopping short of the M-side noun, which
       cannot form a token once no digit precedes it, and which the wider strip would needlessly
-      consume along with any text after it.
-- [ ] Record in the inline comment that the exclusion is syntactic — keyed on where the number
+      consume along with any text after it. *(completed)*
+- [x] Record in the inline comment that the exclusion is syntactic — keyed on where the number
       sits, not on which noun follows it — so no unit is special-cased by name and
-      plan-format.md's unit-genericity requirement is preserved.
-- [ ] Re-run existing cases f/g/h/i/j and confirm each still passes unchanged.
-- [ ] Confirm no task-number reference and no record-versioning phrasing in any added line.
+      plan-format.md's unit-genericity requirement is preserved. *(completed)*
+- [x] Re-run existing cases f/g/h/i/j and confirm each still passes unchanged. *(completed:
+      confirmed via full suite run — PASSED: 186, FAILED: 0)*
+- [x] Confirm no task-number reference and no record-versioning phrasing in any added line.
+      *(completed: grepped the diff's added lines; clean)*
 
 **Timing**: 1.25 hours
 

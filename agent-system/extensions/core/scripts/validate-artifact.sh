@@ -1043,6 +1043,19 @@ if [ "$artifact_type" = "plan" ]; then
         /\*\*Scope Hypothesis\*\*:|\*\*Scope Hypothesis:\*\*/ { capture=1 }
         capture { print; if ($0 ~ /^[[:space:]]*$/) exit }
       ')
+      # Ratio-shape exclusion ("N of M <noun>" / "N out of M <noun>"): a proportion over an
+      # EXISTING population is not a per-phase quantity this phase will add, so neither side of
+      # it may enter the accumulation below -- not the N-side (already unreachable once "of" is
+      # a stop-word per the guard above, but this strip is the thing that actually removes the
+      # digit run from the text) and not the M-side noun either, which the prior extraction read
+      # as a bogus per-phase estimate. The strip is syntactic -- keyed on where the two digit
+      # runs and the connective SIT, never on which noun follows them -- so it special-cases no
+      # unit by name and plan-format.md's unit-genericity requirement for this check stays
+      # intact. Stops deliberately short of consuming the M-side noun itself: once no digit
+      # precedes it, the extraction grep below cannot form a token from it anyway, and leaving
+      # the noun (and any text after it) untouched keeps a genuine, later estimate in the same
+      # sentence intact -- a wider strip swallowing the noun would risk damaging exactly that.
+      _scope_hyp_block=$(echo "$_scope_hyp_block" | sed -E 's/[0-9]+[[:space:]]+(out[[:space:]]+)?of[[:space:]]+[0-9]+/ /gI')
       if [ -n "$_scope_hyp_block" ]; then
         while IFS= read -r _tok; do
           [ -z "$_tok" ] && continue

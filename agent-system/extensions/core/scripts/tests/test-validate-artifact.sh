@@ -591,6 +591,131 @@ out=$("$VALIDATE_SRC" "$f" plan 2>&1)
 if echo "$out" | grep -qF "sum to"; then common_test_fail "ceiling(c): a closed-set stop-word token incorrectly warned: $out"; else common_test_pass "ceiling(c): all 22 closed-set stop-word tokens draw no ceiling warning"; fi
 if echo "$out" | grep -qF "estimates (phases"; then common_test_fail "ceiling(c): a stop-word token reached accumulation despite the guard: $out"; else common_test_pass "ceiling(c): no stop-word token reached accumulation"; fi
 
+# ─── Cross-phase ceiling consistency (d): an N-of-M clause whose M-side noun ("call sites")
+# coincides with a REAL unit the same plan also cites a ceiling for, alongside a genuine
+# non-ratio estimate for that same unit in the same Scope Hypothesis block. Pre-fix, the
+# wrongly-included M-side figure (155) sums with the genuine estimate (20) to 175, past a cited
+# 100-call ceiling; post-fix, only the genuine 20 counts and the sum stays under the ceiling --
+# the ratio is excluded on both sides while the real, later estimate in the same sentence still
+# counts. ────────────────────────────────────────────────────────────────────────────────────
+f=$(make_ceiling_freeform_fixture \
+  'estimated per: 92 of 155 call sites already compliant, plus 20 added call sites planned here.' \
+  'No additional changes anticipated for this phase.' \
+  'This change stays well under a 100-call-site ceiling.')
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "sum to 175"; then common_test_fail "ceiling(d): M-side ratio figure incorrectly entered the accumulation (sum 175): $out"; else common_test_pass "ceiling(d): M-side ratio figure excluded from the accumulation"; fi
+if echo "$out" | grep -qF "cited 100-call ceiling"; then common_test_fail "ceiling(d): ratio-inflated sum still crossed the cited ceiling: $out"; else common_test_pass "ceiling(d): genuine 20-call estimate alone stays under the cited ceiling (no warning)"; fi
+
+# ─── Cross-phase ceiling consistency (b): a non-ratio same-unit contradiction in
+# plan-format.md's own worked-example shape -- seven phases' per-phase line estimates (110, 120,
+# 95, 10, 90, 80, 130) against a 959-line stated starting baseline, past a cited 1500-line
+# ceiling, with a conformance assertion -- still WARNS. This is the narrowing-not-disabling
+# evidence: the ratio strip and the stop-word guard both leave an ordinary, non-ratio
+# contradiction fully intact. ───────────────────────────────────────────────────────────────
+f="$(mktemp --tmpdir="$WORKDIR" plan-ceiling-worked-example-XXXXXX.md)"
+cat > "$f" <<'EOF'
+# Plan
+
+- **Task**: 1 - x
+- **Status**: [IMPLEMENTING]
+- **Effort**: 1h
+- **Dependencies**: none
+- **Research Inputs**: none
+- **Artifacts**: none
+- **Standards**: none
+- **Type**: meta
+
+## Overview
+x
+
+## Goals & Non-Goals
+x
+
+## Risks & Mitigations
+x
+
+## Implementation Phases
+
+### Phase 1: A [NOT STARTED]
+
+**Verification Tier**: prose
+
+**Scope Hypothesis**: estimated at roughly 110 added lines in file.go.
+
+**Files to modify**:
+- `file.go`
+
+### Phase 2: B [NOT STARTED]
+
+**Verification Tier**: prose
+
+**Scope Hypothesis**: estimated at roughly 120 added lines in file.go.
+
+**Files to modify**:
+- `file.go`
+
+### Phase 3: C [NOT STARTED]
+
+**Verification Tier**: prose
+
+**Scope Hypothesis**: estimated at roughly 95 added lines in file.go.
+
+**Files to modify**:
+- `file.go`
+
+### Phase 4: D [NOT STARTED]
+
+**Verification Tier**: prose
+
+**Scope Hypothesis**: estimated at roughly 10 added lines in file.go.
+
+**Files to modify**:
+- `file.go`
+
+### Phase 5: E [NOT STARTED]
+
+**Verification Tier**: prose
+
+**Scope Hypothesis**: estimated at roughly 90 added lines in file.go.
+
+**Files to modify**:
+- `file.go`
+
+### Phase 6: F [NOT STARTED]
+
+**Verification Tier**: prose
+
+**Scope Hypothesis**: estimated at roughly 80 added lines in file.go.
+
+**Files to modify**:
+- `file.go`
+
+### Phase 7: G [NOT STARTED]
+
+**Verification Tier**: prose
+
+**Scope Hypothesis**: estimated at roughly 130 added lines in file.go.
+
+**Files to modify**:
+- `file.go`
+
+## Testing & Validation
+x
+
+## Artifacts & Outputs
+x
+
+## Rollback/Contingency
+This plan starts from a 959-line starting file.
+
+This change stays well under the 1500-line ceiling.
+EOF
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "sum to 1594"; then common_test_pass "ceiling(b): worked-example contradiction warns with the correct summed total (incl. 959-line baseline)"; else common_test_fail "ceiling(b) missing expected warning: $out"; fi
+if echo "$out" | grep -qF "cited 1500-line ceiling"; then common_test_pass "ceiling(b): warning names the cited ceiling"; else common_test_fail "ceiling(b) did not name the ceiling: $out"; fi
+rc=0; "$VALIDATE_SRC" "$f" plan --strict >/dev/null 2>&1 || rc=$?
+if [[ $rc -ne 0 ]]; then common_test_pass "ceiling(b): --strict escalates the warning to a non-zero exit"; else common_test_fail "ceiling(b): --strict did not escalate: rc=$rc"; fi
+
 # ─── Report-heading: near-miss-only FAILs ───────────────────────────────────────────────────
 f=$(make_report_fixture '
 ## Recommended Next Steps (for the plan phase)
