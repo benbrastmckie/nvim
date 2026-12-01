@@ -8,7 +8,7 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M6: The handoff a dispatch writes, and what the next one may trust](#milestone-m6) | planned | 0/6 | none |
+| [M6: The handoff a dispatch writes, and what the next one may trust](#milestone-m6) | planned | 6/6 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 0/4 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 0/11 | none |
 | [M16: A gate or validator that refuses conforming work](#milestone-m16) | planned | 0/5 | none |
@@ -33,17 +33,15 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-01T01:43:26Z -- session sess_1796070545_69311b
+Recorded 2026-12-01T11:02:14Z -- session sess_1796093378_1e6a5d
 
 ```
-338 completed       Classify every task-support file as tracked or ignored
-383 completed       Add a /reconcile command to the books extension: aggregate docs-stage.sh and ...
-410 completed       Close the result-sharing replay hole in lake-build-guard.sh: gate sharing on ...
-431 completed       Record the gate-enforced verbatim-duplication exclusion class as durable agen...
-457 completed       Repo-specific content has leaked into the shared agent-system source store
-475 completed       Close the audit-evidence gate internal --argjson hole: a large verdict dies w...
-522 completed       Fix report/summary heading-skeleton conformance across agents
-563 completed       Make the extension repo registry usable for deploy enumeration: rule between ...
+472 completed       Stop validate-handoff.sh aborting on a string-shaped blockers array, and stop...
+473 completed       Strip record-versioning language from the boundary-owned architecture docs
+518 completed       State the blockers[] admission contract and continuation-on-partial requireme...
+556 completed       Fix validate-handoff.sh crash-as-false-negative and settle the canonical bloc...
+571 completed       Invalidate an in-flight dispatch whose dispatch_seq has been superseded, at c...
+735 completed       Distinguish a transient blocker from a permanent one instead of length-counti...
 ```
 
 ### Dispatch order
@@ -55,15 +53,13 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 390, 399, 437, 439, 453, 462, 474, 480, 498, 502, 506, 508, 509, 511, 513, 516, 521, 525, 529, 530, 533, 539, 542, 545, 550, 556, 559, 575, 579, 583, 586, 593, 631, 640, 663, 664, 671, 679, 686, 706, 717, 718, 730, 745
-2. 454, 472, 481, 523, 540, 544, 546, 552, 566, 576, 588, 594, 605, 674, 719, 728, 731
-3. 473, 501, 518, 561, 595, 720, 729
-4. 524, 571, 596, 641, 688, 721, 735
-5. 536, 642, 722
-6. 548
-7. 553, 598
-8. 655, 670
-9. 672
+1. 342, 384, 390, 399, 437, 439, 453, 462, 474, 480, 498, 501, 502, 506, 508, 509, 511, 513, 516, 521, 525, 529, 530, 533, 539, 542, 545, 550, 559, 575, 579, 583, 586, 593, 631, 640, 663, 664, 671, 679, 686, 706, 717, 718, 730, 745, 747
+2. 454, 481, 523, 524, 540, 544, 546, 552, 566, 576, 588, 594, 605, 674, 688, 719, 728, 731
+3. 536, 561, 595, 720, 729
+4. 548, 596, 641, 721
+5. 553, 598, 642, 722
+6. 655, 670
+7. 672
 
 See also: [Rules, conventions and repo context](#roadmap-context)
 
@@ -72,21 +68,11 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Make the handoff one dispatch hands the next mean the same thing at every authoring site and every consumer: the validator stops crashing on a conforming blockers array, each site declares the shape it writes, a superseded dispatch is refused, and a transient stop stops reading as permanent.
 
-- **Progress**: planned -- 0/1 batches, 0/6 tasks done -- 556 is the root: 13 open tasks across three milestones wait behind it. The stale handoff and the status vocabulary landed.
+- **Progress**: planned -- 1/1 batches, 6/6 tasks done -- 556 is the root: 13 open tasks across three milestones wait behind it. The stale handoff and the status vocabulary landed.
 - **Review**: none
 - **Gate**: validate-handoff.sh reports a string-shaped blockers array without aborting; every handoff-authoring site states the blockers shape it writes; an in-flight dispatch whose dispatch_seq is superseded is refused at consumption time; a transient stop is told from a permanent blocker; and the boundary-owned architecture docs carry no record-versioning language.
 
-**Batch 1** -- Root the handoff contract at its validator: shape, supersession, transience, then the docs
-
-```
-/orchestrate 556, 472, 518, 571, 735, 473
-472 blocked:556     Stop validate-handoff.sh aborting on a string-shaped blockers array, and stop...
-473 blocked:472     Strip record-versioning language from the boundary-owned architecture docs
-518 blocked:472     State the blockers[] admission contract and continuation-on-partial requireme...
-571 blocked:518     Invalidate an in-flight dispatch whose dispatch_seq has been superseded, at c...
-735 blocked:518,556 Distinguish a transient blocker from a permanent one instead of length-counti...   <- a transient concurrency stop is length-counted as a permanent blocker, so a self-clearing condition gates the task forever
-556 ready           Fix validate-handoff.sh crash-as-false-negative and settle the canonical bloc...
-```
+**Batch 1** (done) -- Root the handoff contract at its validator: shape, supersession, transience, then the docs
 
 <a id="milestone-m8"></a>
 ## M8: Delete what the agent system no longer needs
@@ -127,10 +113,9 @@ Settle which paths a phase commit may drop and from which root, detect a phase t
 
 **Batch 2** -- The containment chain behind 472, ending at the generated-path declaration it gates
 
-No command until 472, 513, 717 land -- blocked by out-of-batch predecessors not in this batch.
+No command until 513, 717 land -- blocked by out-of-batch predecessors not in this batch.
 
 ```
-501 blocked:472     Give the cycle-postflight containment site predicate parity and a guarded rec...
 524 blocked:501     Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and...
 536 blocked:524     Source-store-aware commit path and plan-time registration-description review
 548 blocked:536     Harvest a plan's declared contingency files into file_scope, and stop the con...
@@ -138,6 +123,7 @@ No command until 472, 513, 717 land -- blocked by out-of-batch predecessors not 
 598 blocked:548     Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
 655 blocked:513,553,717  Declare generated paths so they collapse in review
 688 blocked:501     dispatch_redeploy_clears_staleness_verdict
+501 ready           Give the cycle-postflight containment site predicate parity and a guarded rec...
 ```
 
 <a id="milestone-m16"></a>
@@ -431,4 +417,5 @@ Closed 2026-11-30 -- review: none -- A large verdict spills, an oversized plan i
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
+747 ready           Bash-to-TypeScript port pipeline: study the sf1-engine port, design the trans...
 ```
