@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Re-verified every claim in the dispatch description against live state: all three gotchas are landed (commit f49576632) and the index-entries.json reconciliation the dispatch's own addendum flagged as outstanding was closed by a later unrelated commit (9a43026d2) - every recorded line_count is exact and check-extension-docs.sh lean passes at starting commit 0ef7433a3. The one genuinely open item is the lean_profile_proof pointer, so the plan narrows file scope from the dispatch's four candidates to two files. Phase 1 appends a conservatively worded See Also pointer to measurement-harness-strictness.md and reconciles the coupled index-entries.json line_count; Phase 2 redeploys (declaring the __WHOLE_TREE__ sentinel), confirms consistency, and records the broader mcp-tools-guide.md reconciliation as an explicit follow-up in the summary. Rejected siting options (b) and (d) are recorded in the plan's Decisions section rather than in the deployed context files, since a rejected-alternatives narrative there would violate the no-record-versioning rule.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/399_lean4_context_three_measured_gotchas/plans/01_profile-proof-pointer-index-sync.md",
+      "summary": "Two-phase plan: lean_profile_proof pointer plus coupled index-entries.json line_count, then redeploy and an explicit mcp-tools-guide.md follow-up record."
+    }
+  ],
+  "dispatch_seq": 4
+}
