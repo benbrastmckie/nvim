@@ -14378,6 +14378,11 @@
           "path": "specs/735_transient_blocker_class_and_reevaluation/plans/01_transient-blocker-discriminator.md",
           "type": "plan",
           "summary": "7-phase, 7.75h plan: clears_when predicate contract (schema/doc/wrap-up), a new shared evaluator library, classifier wiring, a 10-fixture three-in-one-run triage demonstration with RED evidence, validator conformance, aux-signal suppression, and redeploy."
+        },
+        {
+          "path": "specs/735_transient_blocker_class_and_reevaluation/summaries/01_transient-blocker-discriminator-summary.md",
+          "type": "summary",
+          "summary": "All 7 plan phases completed: a new clears_when predicate field on blockers[] entries, a shared evaluator library, classifier wiring with a new transient_cleared route, a 10-fixture three-in-one-run triage demonstration with RED evidence, validator conformance, blocker-research aux-signal suppression, and a clean redeploy."
         }
       ],
       "roadmap_annotation": "a transient concurrency stop is length-counted as a permanent blocker, so a self-clearing condition gates the task forever",
@@ -14618,7 +14623,8 @@
       },
       "last_updated": "2026-12-01T09:14:17Z",
       "session_id": "sess_1796093378_1e6a5d",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added clears_when, a bounded two-kind (task_status_is, path_absent) read-only predicate array on a blockers[] entry, re-evaluated by orchestrate-triage-classify.sh's partial branch via a new shared library (transient-blocker-lib.sh); a fully-discharged blocker now routes to implement instead of being stranded at needs_human forever. Also wired into orchestrate-cycle-plan.sh's blocker-research aux-emission arm to suppress the stale aux signal, and into validate-handoff.sh's Check 7 for write-time conformance. All 7 phases completed, redeployed cleanly (42/42 verify-deploy checks)."
     },
     {
       "project_number": 739,

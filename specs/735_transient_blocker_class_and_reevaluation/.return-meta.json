@@ -34,21 +34,37 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/735_transient_blocker_class_and_reevaluation/summaries/01_transient-blocker-discriminator-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["shared-library-wiring", "sandbox-fixture-drift", "test-suite-collaborator-copy", "suite-selection-full-run", "new-field-false-fail"]
+      "suggested_keywords": [
+        "shared-library-wiring",
+        "sandbox-fixture-drift",
+        "test-suite-collaborator-copy",
+        "suite-selection-full-run",
+        "new-field-false-fail"
+      ]
     },
     {
       "content": "A RED-evidence mutation check for a brand-new JSON field must be framed at the ROUTING/outcome level, never as a literal strict-equality match including the new field's own value. The pre-change code never emits a field that did not exist yet, so jq reads it as the string 'null', which trivially fails to equal ANY expected value -- including the field's own 'nothing changed' default like 0. A strict assertion therefore makes every fixture look like it 'fails' pre-change, masking which fixtures actually exercise new behavior (routing differs) versus which are unaffected regression controls (routing is identical, only the new field's presence differs).",
       "category": "PATTERN",
       "source_artifact": "specs/735_transient_blocker_class_and_reevaluation/summaries/01_transient-blocker-discriminator-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["red-evidence", "mutation-check", "new-field-null-trap", "routing-level-assertion"]
+      "suggested_keywords": [
+        "red-evidence",
+        "mutation-check",
+        "new-field-null-trap",
+        "routing-level-assertion"
+      ]
     },
     {
       "content": "git-commit-phase.sh derives its staged-file list from a phase's own progress-file files_touched arrays, not from git status. An edit made mid-phase but not yet recorded in files_touched (a late sandbox-wiring fix discovered by a test run, for example) is SILENTLY omitted from that phase's commit -- no warning, no error, just a smaller diff than expected. The commit still succeeds (exit 0), so the gap is only caught by checking 'git show --stat HEAD' immediately after each phase commit and comparing against the files actually edited that phase. Update files_touched the moment a fix lands, not retrospectively.",
       "category": "WORKFLOW",
       "source_artifact": "specs/735_transient_blocker_class_and_reevaluation/summaries/01_transient-blocker-discriminator-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["git-commit-phase", "files_touched", "silent-omission", "post-commit-verification"]
+      "suggested_keywords": [
+        "git-commit-phase",
+        "files_touched",
+        "silent-omission",
+        "post-commit-verification"
+      ]
     }
   ],
   "sapience_notes": [
@@ -110,8 +126,14 @@
     "session_id": "sess_1796093378_1e6a5d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 7,
     "phases_total": 7
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

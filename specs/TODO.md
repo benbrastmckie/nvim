@@ -687,6 +687,7 @@ section set here beyond what the next-batch render line itself requires.
 - **Dependencies**: Task 473, Task 518, Task 556, Task 577
 - **Research**: [735_transient_blocker_class_and_reevaluation/reports/01_transient-blocker-reevaluation.md]
 - **Plan**: [735_transient_blocker_class_and_reevaluation/plans/01_transient-blocker-discriminator.md]
+- **Summary**: [735_transient_blocker_class_and_reevaluation/summaries/01_transient-blocker-discriminator-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json (the key is nested PER EXTENSION: jq -r '.extensions.core.source_dir'; a top-level jq -r '.source_dir' returns null) and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
