@@ -2566,7 +2566,7 @@
     {
       "project_number": 399,
       "project_name": "lean4_context_three_measured_gotchas",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "topic": "lean-extension",
       "title": "Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/set_option order, and shadowed decide",
@@ -2574,13 +2574,19 @@
       "dependencies": [
         398
       ],
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "artifacts": [
+        {
+          "path": "specs/399_lean4_context_three_measured_gotchas/reports/01_three-measured-gotchas-status.md",
+          "type": "report",
+          "summary": "Re-verifies the three gotchas and the index-entries.json reconciliation are already fully landed in the source store; the only genuinely outstanding item is the mcp-tools-guide.md lean_profile_proof/lean_run_code pointer-or-follow-up disposition."
+        }
+      ],
+      "next_artifact_number": 2,
       "created": "2026-10-14T00:15:51Z",
-      "last_updated": "2026-12-01T16:10:26Z",
+      "last_updated": "2026-12-01T16:16:41Z",
       "effort": "small",
       "priority": null,
-      "session_id": "sess_1796141374_3449cc_399",
+      "session_id": "sess_1796141374_3449cc",
       "file_scope": [
         "agent-system/extensions/lean/context/project/lean4/domain/lean4-syntax.md",
         "agent-system/extensions/lean/index-entries.json"

@@ -78,7 +78,7 @@ next_project_number: 748
 
 ### Lean Extension
 
-399 [RESEARCHING] — Record three measured lean4 gotchas: IO-forced timing...
+399 [RESEARCHED] — Record three measured lean4 gotchas: IO-forced timing...
 462 [NOT STARTED] — Give lean-challenge-snapshot.sh --check a scope limit so a...
 516 [NOT STARTED] — Stop the Lean plan compliance check failing on...
 
@@ -7729,10 +7729,11 @@ NON-GOALS: no change to the fingerprint computation itself (`stat` vs `hash` mod
 
 ### 399. Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/set_option order, and shadowed decide
 - **Effort**: small
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: lean-extension
 - **Dependencies**: Task 398
+- **Research**: [399_lean4_context_three_measured_gotchas/reports/01_three-measured-gotchas-status.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/lean/** (never a deployed .claude/** tree
 -- see rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS via deploy-headless.sh. No

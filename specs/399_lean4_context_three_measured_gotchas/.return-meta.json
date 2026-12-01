@@ -1,0 +1,42 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/399_lean4_context_three_measured_gotchas/reports/01_three-measured-gotchas-status.md",
+      "summary": "Re-verifies the three gotchas and the index-entries.json reconciliation are already fully landed in the source store; the only genuinely outstanding item is the mcp-tools-guide.md lean_profile_proof/lean_run_code pointer-or-follow-up disposition."
+    }
+  ],
+  "next_steps": "Run /orchestrate 399 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796141374_3449cc_399",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "findings_count": 3,
+  "dispatch_seq": 2,
+  "memory_candidates": [
+    {
+      "content": "Before planning or implementing against an orchestrate dispatch description, check git log/git show on the dispatch's own named target files for commits landed AFTER the description (or its appended addendum) was written. In this repo, a dispatch's own appended 'already landed, re-verify' note can itself go stale: task 399's addendum (2026-10-13) said an index-entries.json reconciliation was still outstanding, but an unrelated commit (9a43026d2, 2026-10-16) had already closed it by the time the dispatch actually ran. Re-deriving the current state via grep/git log, not trusting either the original description or its addendum, caught this.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/399_lean4_context_three_measured_gotchas/reports/01_three-measured-gotchas-status.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["dispatch-freshness", "re-verify", "stale-addendum", "index-entries", "orchestrate"]
+    },
+    {
+      "content": "Use 'bash .claude/scripts/check-extension-docs.sh <extension>' to validate an extension's index-entries.json consistency (line_count, load_when key legality, routing-target deployment) in one pass, instead of hand-diffing wc -l against each JSON entry. It reports PASS/FAIL per extension plus separate, non-blocking core-deploy-drift advisories that do not affect the per-extension verdict.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/399_lean4_context_three_measured_gotchas/reports/01_three-measured-gotchas-status.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["check-extension-docs", "index-entries", "validator", "line_count", "lean-extension"]
+    },
+    {
+      "content": "agent-system/extensions/lean/context/project/lean4/tools/mcp-tools-guide.md documents only about half of the live lean-lsp MCP tool roster (19 tools declared in the settings fragments; lean_code_actions, lean_declaration_file, lean_get_widgets, lean_get_widget_source, lean_hammer_premise, lean_leanfinder, lean_leansearch, lean_loogle, lean_profile_proof, lean_run_code, lean_state_search, lean_term_goal, lean_verify have no documented entry, and none of these are in blocked-mcp-tools.md -- genuine staleness, not deliberate exclusion). A full reconciliation is a separate, larger follow-up task, not yet created.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/399_lean4_context_three_measured_gotchas/reports/01_three-measured-gotchas-status.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["mcp-tools-guide", "lean-lsp", "staleness", "lean4", "follow-up"]
+    }
+  ]
+}
