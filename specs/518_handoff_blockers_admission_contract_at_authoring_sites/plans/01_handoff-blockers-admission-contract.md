@@ -1,7 +1,7 @@
 # Implementation Plan: Task #518
 
 - **Task**: 518 - handoff_blockers_admission_contract_at_authoring_sites
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.25 hours
 - **Dependencies**: 435 (completed), 472 (completed), 473 (completed) -- all three edges discharged; see Premise Re-Validation
 - **Research Inputs**: specs/518_handoff_blockers_admission_contract_at_authoring_sites/reports/01_handoff-blockers-admission-contract.md
