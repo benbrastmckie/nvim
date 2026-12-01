@@ -1,7 +1,7 @@
 # Implementation Plan: Task #518
 
 - **Task**: 518 - handoff_blockers_admission_contract_at_authoring_sites
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.25 hours
 - **Dependencies**: 435 (completed), 472 (completed), 473 (completed) -- all three edges discharged; see Premise Re-Validation
 - **Research Inputs**: specs/518_handoff_blockers_admission_contract_at_authoring_sites/reports/01_handoff-blockers-admission-contract.md
@@ -224,7 +224,7 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Author the Canonical Admission Fragment [NOT STARTED]
+### Phase 1: Author the Canonical Admission Fragment [COMPLETED]
 
 **Goal**: Create the single authoritative source for the admission criterion, the
 continuation-on-partial statement, and the routing asymmetry, in the established
@@ -232,13 +232,13 @@ fragment-plus-lint shape -- and record acceptance item 4's no-mechanical-guard d
 
 **Tasks**:
 
-- [ ] Read `agent-system/extensions/core/context/contracts/modified-files-bullet.md` and
+- [x] Read `agent-system/extensions/core/context/contracts/modified-files-bullet.md` and
       `no-task-references-bullet.md` in full first; the new fragment follows their section
       shape (`## Generated-Copy Source, Not an @-Import`, the fenced canonical text,
       `## Classification Rule`, `## Placement`, `## What the Lint Verifies Mechanically`).
-      Do not invent a different structure.
-- [ ] Create `agent-system/extensions/core/context/contracts/handoff-blockers-admission.md`.
-- [ ] In it, pin the canonical paragraph as a single fenced block, to be copied verbatim. It must
+      Do not invent a different structure. *(completed)*
+- [x] Create `agent-system/extensions/core/context/contracts/handoff-blockers-admission.md`. *(completed)*
+- [x] In it, pin the canonical paragraph as a single fenced block, to be copied verbatim. It must
       state, in its own wording: (a) the base engine reads `blockers | length` and never reads an
       entry's content, so a self-described non-blocker is structurally indistinguishable from a
       live one; (b) an entry therefore asserts that progress is PREVENTED, and a resolved or
@@ -246,29 +246,29 @@ fragment-plus-lint shape -- and record acceptance item 4's no-mechanical-guard d
       (c) on `status: "partial"`, set `continuation_path` to this dispatch's own handoff markdown
       artifact; (d) the asymmetry, stated as the consequence pair -- a continuation pointer
       present routes a blocker-bearing `partial` to `implement`, its absence routes it to human
-      escalation, so the two omissions are independently sufficient to strand the task.
-- [ ] Keep the fenced canonical text to one paragraph and give it a distinctive anchor substring
+      escalation, so the two omissions are independently sufficient to strand the task. *(completed)*
+- [x] Keep the fenced canonical text to one paragraph and give it a distinctive anchor substring
       the lint can extract with `grep -F` (the Check C/L mechanism: the lint greps the fragment
       at runtime for the anchor line, never a hardcoded copy). Record in the fragment which
-      substring is the anchor.
-- [ ] Add a `## Classification Rule` section stating that a file MUST carry the paragraph if and
+      substring is the anchor. *(completed: one fenced block; anchor substring recorded inline in a "## The Canonical Paragraph" subsection)*
+- [x] Add a `## Classification Rule` section stating that a file MUST carry the paragraph if and
       only if it is a handoff writer as Check J derives that population, and that the population
       is derived rather than curated -- no 44-entry array, and no Check N net extension (Check N
-      covers only Check G's and Check M's arrays).
-- [ ] Add a section recording acceptance item 4's decision explicitly: no mechanical check
+      covers only Check G's and Check M's arrays). *(completed)*
+- [x] Add a section recording acceptance item 4's decision explicitly: no mechanical check
       inspects a `blockers[]` entry for blocking-ness; the reason is that blocking-ness is
       semantic, not syntactic, with the observed entry (a well-formed object whose own prose
       ended "No blocker prevents resuming phases 4-8 in a normal dispatch") as the worked
       counterexample; and the lint added by this record guards the PRESENCE of authoring prose,
-      never a handoff's content.
-- [ ] State inline that `validate-handoff.sh` Check 5's non-fatal WARN is a deliberate ruling
+      never a handoff's content. *(completed: "## Acceptance Item 4" section)*
+- [x] State inline that `validate-handoff.sh` Check 5's non-fatal WARN is a deliberate ruling
       (rejecting the handoff would discard real work) and is not to be reopened, so a future
-      reader does not rediscover it as an apparent oversight.
-- [ ] Confirm no task-number reference and no record-versioning language anywhere in the new
+      reader does not rediscover it as an apparent oversight. *(completed)*
+- [x] Confirm no task-number reference and no record-versioning language anywhere in the new
       file (`rules/no-task-references-in-deliverables.md`,
       `rules/no-record-versioning-in-deliverables.md`): cite `handoff-schema.md`,
       `orchestrate-triage-classify.sh`, and `validate-handoff.sh` by filename, never a task
-      number, and state the current design without narrating a prior draft.
+      number, and state the current design without narrating a prior draft. *(completed: check-task-references.sh exits 0, manual grep for versioning markers found none)*
 
 **Timing**: 0.75 hours
 

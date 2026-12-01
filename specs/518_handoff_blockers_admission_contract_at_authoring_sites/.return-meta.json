@@ -1,30 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/plans/01_handoff-blockers-admission-contract.md",
-      "summary": "Six-phase plan adopting approach (A) prose-at-every-site, canonicalized as a contract fragment with a derived-population presence lint and fixture suite; rejects (B) on measured 15-of-44 host coverage and (C) on admission non-decidability."
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796093378_1e6a5d_518",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 5.25,
-    "dependency_waves": 5
-  },
-  "memory_candidates": [
-    {
-      "content": "plan-file-scope-harvest.sh's awk state machine silently drops an entire phase's declared paths when the blank line after '**Files to modify**:' is followed by a bullet that does not begin with a backticked path. A prose lead-in bullet such as '- The measured corpus, enumerated as:' closes the block before any path is read, and the script emits no warning: a 50-path plan harvested 6 entries. The fix is to place any prose framing ABOVE the field label so the first bullet after the blank line is a backticked path. validate-artifact.sh does not catch this, so a plan declaring a large enumerated corpus should run the harvest explicitly at authoring time and compare the entry count against the enumeration.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/plans/01_handoff-blockers-admission-contract.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["plan-file-scope-harvest", "file_scope", "files-to-modify", "plan-authoring", "silent-drop", "awk-state-machine"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 518 to execute the plan",
-  "dispatch_seq": 10
+    "session_id": "sess_1796093378_1e6a5d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
