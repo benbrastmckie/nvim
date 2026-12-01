@@ -1,22 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/579_selector_aggregation_rule_in_plan_authoring/plans/01_selector-aggregation-rule-plan.md",
-      "summary": "Two-phase plan scoping the one remaining authoring-contract gap to agents/planner-agent.md's tier-bullet pointer, with a verify-and-redeploy final phase; asks (1) and (2) verified already landed."
-    }
-  ],
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 579 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 21,
   "metadata": {
-    "session_id": "sess_1796141374_3449cc_579",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 2,
-    "estimated_hours": 1,
-    "dependency_waves": 2
-  },
-  "dispatch_seq": 20
+    "session_id": "sess_1796141374_3449cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

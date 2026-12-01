@@ -1,7 +1,7 @@
 # Implementation Plan: Task #579
 
 - **Task**: 579 - Record the selector's full-path-set aggregation rule in the Tier Justification authoring contract
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1 hour
 - **Dependencies**: 509 (completed), 564 (completed) -- both verified landed
 - **Research Inputs**: specs/579_selector_aggregation_rule_in_plan_authoring/reports/01_selector-aggregation-rule-research.md
@@ -123,27 +123,27 @@ performed and no roadmap phases added.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Carry the Invocation Rule in the Planner Tier-Bullet Pointer [NOT STARTED]
+### Phase 1: Carry the Invocation Rule in the Planner Tier-Bullet Pointer [COMPLETED]
 
 **Goal**: A planner reading `agents/planner-agent.md` alone learns that the selector is run once
 over the phase's whole declared `Files to modify` set, never once per path with results composed
 by hand.
 
 **Tasks**:
-- [ ] Re-locate the tier bullet by grep, not line number: search `agents/planner-agent.md` for
+- [x] Re-locate the tier bullet by grep, not line number: search `agents/planner-agent.md` for
       the existing pointer sentence containing `the two narrowing mechanisms` and
-      `the __FULL_SWEEP__ honesty case`.
-- [ ] Extend that existing one-line pointer with a short clause carrying the invocation rule --
+      `the __FULL_SWEEP__ honesty case`. *(completed)*
+- [x] Extend that existing one-line pointer with a short clause carrying the invocation rule --
       that the selector is run ONCE over the phase's whole declared `Files to modify` path set,
       never once per path with the per-path results composed by hand. Keep the addition inside
-      the established one-sentence-pointer shape.
-- [ ] Keep the addition a pointer, not a second exposition: do not restate the mechanism, the
+      the established one-sentence-pointer shape. *(completed)*
+- [x] Keep the addition a pointer, not a second exposition: do not restate the mechanism, the
       mixed-output rule, or the (a)/(b)/(c) sub-cases that `plan-format.md` already owns; refer
-      to that section for them, as the existing sentence already does.
-- [ ] Confirm the edit introduces no task-number reference and no record-versioning language
+      to that section for them, as the existing sentence already does. *(completed)*
+- [x] Confirm the edit introduces no task-number reference and no record-versioning language
       (no "previously", "no longer", "formerly", "v1"/"v2", "supersedes"), since the file lands
-      under `agent-system/**`.
-- [ ] Leave `plan-format.md` untouched in this phase -- it is read-only this round.
+      under `agent-system/**`. *(completed: verified via diff read-through)*
+- [x] Leave `plan-format.md` untouched in this phase -- it is read-only this round. *(completed)*
 
 **Timing**: 0.4 hours
 

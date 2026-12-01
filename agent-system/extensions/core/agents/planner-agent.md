@@ -229,8 +229,10 @@ Apply task-breakdown.md guidelines:
      tier below `full`) or the specific cross-cutting surface no cheaper tier covers (for a
      non-final `full`). Omit this field on the final phase. See `context/formats/plan-format.md`'s
      `## Verification Tiers` section for the full field spec, the two narrowing mechanisms
-     (`run-all.sh --only`, `verify-deploy.sh --only-gate`), and the `__FULL_SWEEP__` honesty case
-     for a pure-guidance markdown edit that maps to no suite at all.
+     (`run-all.sh --only`, `verify-deploy.sh --only-gate`), the `__FULL_SWEEP__` honesty case
+     for a pure-guidance markdown edit that maps to no suite at all, and the invocation shape the
+     measurement obligation runs on: the selector is called ONCE over the phase's whole declared
+     `Files to modify` path set, never once per path with the per-path results composed by hand.
    - Set `**Commit Mode**:` only when the phase is a genuine pre-declared atomic multi-file
      batch (`atomic-batch`); otherwise omit it (default `per-substep`).
    - Any count, file list, or scope estimate asserted for a phase is a hypothesis requiring
