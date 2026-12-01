@@ -414,27 +414,33 @@ claimed here).
 
 ---
 
-### Phase 3: Rewrite batch-admit-schema.md [NOT STARTED]
+### Phase 3: Rewrite batch-admit-schema.md [COMPLETED]
 
 **Goal**: Clear the 12 occurrences in the batch-admission schema document, where most of the
 forbidden vocabulary is attached to live admission-behavior claims (idle-overlap advisory versus
 defer, the self-modifying co-dispatch ordering, the cross-session collision result).
 
 **Tasks**:
-- [ ] Re-run `bash .claude/scripts/check-record-versioning.sh agent-system/extensions/core/docs/architecture/batch-admit-schema.md`
-      and work from that output.
-- [ ] Triage each finding per `## Per-Occurrence Rewrite Rule`. Expect a Category A / Category B
+- [x] Re-run `bash .claude/scripts/check-record-versioning.sh agent-system/extensions/core/docs/architecture/batch-admit-schema.md`
+      and work from that output. *(completed: 12 ADVISORY, matched baseline exactly)*
+- [x] Triage each finding per `## Per-Occurrence Rewrite Rule`. Expect a Category A / Category B
       mix: the "no longer defers / no longer blocks" family (lines around 355, 386, 474, 476, 740,
       768, 815) states a real current admission rule in terms of an earlier one and is Category A;
-      the "previously-lowest-numbered candidate" family (97, 797) is Category B.
-- [ ] For each Category A occurrence, write the rule positively: state what the predicate does
+      the "previously-lowest-numbered candidate" family (97, 797) is Category B. *(completed, triage
+      confirmed as expected)*
+- [x] For each Category A occurrence, write the rule positively: state what the predicate does
       now and under which condition, so the sentence stands without reference to what it replaced.
-- [ ] Take particular care with lines 301 and 866, which assert the cross-session-blindness gap
+      *(completed: "no longer blocks/defers" -> "never blocks"/positive admit statement at
+      355, 386, 474/476, 740, 815; "previously-lowest-numbered" -> "lowest-numbered" at 97, 797;
+      768's "no longer eligible" -> "`$hit` selection excludes ... entirely")*
+- [x] Take particular care with lines 301 and 866, which assert the cross-session-blindness gap
       this schema closes. The gap claim is the content; restate it as a statement of what the
-      verdict now carries rather than what it formerly lacked.
-- [ ] Re-run the per-file detector; confirm `0 BLOCKING, 0 ADVISORY` or an attributed ledger row
-      for each survivor.
-- [ ] Commit per green sub-step.
+      verdict now carries rather than what it formerly lacked. *(completed: both restated as what
+      the additive `session_contention()` check / `cross_session_hazard` field now gives the
+      verdict)*
+- [x] Re-run the per-file detector; confirm `0 BLOCKING, 0 ADVISORY` or an attributed ledger row
+      for each survivor. *(completed: 0 BLOCKING, 0 ADVISORY)*
+- [x] Commit per green sub-step. *(completed)*
 
 **Timing**: 1.0 hours
 

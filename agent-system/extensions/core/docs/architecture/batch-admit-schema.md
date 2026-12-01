@@ -11,7 +11,7 @@ directly; nothing is written to disk.
 **Written by**: `.claude/scripts/orchestrate-batch-admit.sh`
 **Read by**: `skills/skill-orchestrate/SKILL.md` Move 1 (the admission predicate — the sole
 EXECUTING admission gate on the MT dispatch path, covering both effort modes now that the
-formerly-separate hard-mode engine's own transcribed copy of this contract has been deleted along
+hard-mode engine's own transcribed copy of this contract has been deleted along
 with that file — see "Version History" below),
 `scripts/orchestrate-cycle-plan.sh` (both its live dispatch path and its `--dry-run` mode — one
 call, one schema, never a forked copy; this script absorbed and retired the former standalone
@@ -94,7 +94,7 @@ before. This converges N co-dispatched self-modifying candidates into a determin
 sequence (lowest number first, then re-evaluated next cycle as the prior designated candidate
 leaves `eligible_tasks`) instead of every one of them deferring forever because none is ever
 alone — the deadlock this closes. This is a genuine behavior change from pre-tie-breaker verdicts
-(the previously-lowest-numbered candidate among 2+ co-dispatched self-modifying candidates now
+(the lowest-numbered candidate among 2+ co-dispatched self-modifying candidates now
 `admit`s instead of `defer`s), but it introduces **no new field and no new verdict shape** — the
 designated candidate's `admit` verdict is byte-for-byte the same shape as the pre-existing
 "solo admit" case (`self_modifying: true`, no collision fields), and a deferred candidate's
@@ -297,9 +297,10 @@ the self-modification short-circuit still bypasses the `session_active` DEFER pa
 precedence is UNCHANGED — but a self-modifying ADMIT verdict (any of the three admit shapes:
 phase-exempt, tie-break-winner, or solo) now additionally runs `session_contention()` and, on a
 hit, attaches `cross_session_hazard` (see the Field Definitions table). This is the precise gap
-the absorbed cross-session-blindness probe identified: a self-modifying candidate's verdict
-previously carried no cross-session collision result at all, solo or otherwise, because the
-short-circuit skipped the session pass unconditionally. The fix is additive rather than a
+the absorbed cross-session-blindness probe identified: the self-modification short-circuit
+skips the session pass unconditionally, so only this additive `session_contention()` check gives
+a self-modifying candidate's verdict any cross-session collision result at all, solo or
+otherwise. The fix is additive rather than a
 precedence change — `session_active` as a *defer* reason still never fires for a self-modifying
 candidate, only an advisory probe does, and only on the admit shapes. **Documented residual**: the
 state.json collision scan (`file_scope_collision`) is deliberately NOT run inside the self-mod
@@ -352,7 +353,7 @@ own "hazard stays visible even when not deferred" convention.
   invocation's candidate arguments, AND — as of this narrowing — that colliding task is ITSELF
   decided `admit` this cycle. A lower-numbered in-batch peer that is itself deferring (for any
   `defer_reason`) poses no concurrent-write hazard, since it never actually dispatches this
-  cycle, and no longer blocks a higher-numbered candidate merely by appearing earlier in the
+  cycle, and never blocks a higher-numbered candidate merely by appearing earlier in the
   invocation's argument list. This resolves by ordinary same-run deferral — the candidate is
   deferred to the next wave/cycle, same as the pre-existing invocation-scoped check already did.
   No special handling is required beyond what callers already implement for a same-batch
@@ -383,7 +384,7 @@ own "hazard stays visible even when not deferred" convention.
   explicitly **not** a correctness verdict on the candidate task, and explicitly **not** an
   instruction to fold the in-flight out-of-batch task into the run; a human resolves batch
   composition. When the colliding cross-batch task instead carries NO execution evidence, this
-  script no longer defers at all — it admits the candidate with an `idle_overlap_advisory` (see
+  script never defers — it admits the candidate with an `idle_overlap_advisory` (see
   the Field Definitions table above and the dedicated example verdict) rather than blocking
   permanently on a task that will never itself advance to resolve the collision.
 - **`defer_reason == "session_active"`** (NEW in v4, reached only when the collision scan above
@@ -471,9 +472,10 @@ excluded from `eligible_tasks` on every subsequent cycle, or the same candidate 
 as eligible on the very next cycle and the check would re-fire forever. As of v3, the convergence
 mechanism is different: `deferred_self_modifying` is now an APPEND-ONLY OBSERVATION LOG, not an
 exclusion set, and the defer clears on its own once the co-dispatched sibling that caused it
-leaves `eligible_tasks` by terminating or failing (a task no longer leaves `eligible_tasks`
-merely by transitioning to an in-flight status — `researching`/`planning` — now that eligibility
-is no longer status-gated; see `skills/skill-orchestrate/SKILL.md` Move 1 (the eligibility gate)) — the loop's
+leaves `eligible_tasks` by terminating or failing (a task leaves `eligible_tasks`
+only by terminating or failing, never merely by transitioning to an in-flight status —
+`researching`/`planning` — since eligibility is determined independently of status; see
+`skills/skill-orchestrate/SKILL.md` Move 1 (the eligibility gate)) — the loop's
 existing per-cycle re-evaluation of `eligible_tasks` from current state already guarantees this,
 the same convergence `file_scope_collision` already relies on. **Second, independent, per-cycle
 exit condition, added by the designated-candidate tie-breaker and depending on no status
@@ -737,7 +739,7 @@ case-insensitive) on the colliding task. Through v4, ANY non-terminal cross-batc
 deferred unconditionally, regardless of the colliding task's status — a broad-scope `not_started`
 task could become a permanent, never-self-clearing blocker on every candidate that overlapped it,
 since an idle task never advances on its own to resolve the collision. As of v5, a `cross_batch`
-collision against a provably idle task (no execution evidence) no longer defers: it admits, and
+collision against a provably idle task (no execution evidence) admits, and
 the suppressed overlap is surfaced via a NEW `idle_overlap_advisory` field (present on any
 post-scan verdict — the plain `admit`, the `session_active` defer, or the `file_scope_collision`
 defer — wherever an idle cross_batch overlap was found and suppressed; see the Field Definitions
@@ -765,8 +767,8 @@ applied.
 **Accepted discriminator change beyond the headline narrowing**: when a candidate overlaps both a
 lower-numbered idle `cross_batch` task and a higher-scanned `in_batch` task, the pre-v5 predicate
 emitted the `cross_batch` defer (first in ascending `project_number` order); the v5 predicate
-emits the `in_batch` defer instead, because the idle `cross_batch` member is no longer eligible
-for `$hit` at all. The decision is `defer` either way — only which collision the verdict names
+emits the `in_batch` defer instead, because `$hit` selection excludes any idle `cross_batch`
+member entirely. The decision is `defer` either way — only which collision the verdict names
 changes. This is accepted as correct and intended, not a regression: the candidate must still wait
 either way, and `in_batch` is the discriminator that actually causes the wait, so naming it is
 more accurate, not less.
@@ -794,7 +796,7 @@ candidate produced which shape or why. The only content-level change is the huma
 `reason` string's wording on a tie-breaker `defer`, and `reason` is documented above as "Never
 the sole carrier of any fact already available as a structured field" — no consumer parses it
 structurally. A consumer that omits `--phase-map` and never passes `--invocation-count` in a way
-that changes its own co-dispatch semantics sees a real behavior change (the previously-lowest
+that changes its own co-dispatch semantics sees a real behavior change (the lowest
 self-modifying candidate among 2+ co-dispatched ones now admits instead of defers) but no
 verdict-shape surprise: every field it already reads is present with its already-documented
 type and meaning. Every in-repo consumer's status: unaffected by the tie-breaker itself (no
@@ -812,7 +814,7 @@ regardless of that peer's own verdict — including a peer that was itself defer
 `file_scope_collision`, `self_modifying`, or `session_active`) and therefore never actually
 dispatching this cycle. As of this narrowing, an `in_batch` collision blocks the candidate only
 when the lower-numbered peer is ITSELF decided `admit` this cycle; a deferring peer poses no
-concurrent-write hazard and no longer blocks a higher-numbered candidate merely by sharing
+concurrent-write hazard and never blocks a higher-numbered candidate merely by sharing
 project_number ordering and file_scope overlap. This is the SAME class of change as the
 self-modification tie-breaker entry immediately above, and deliberately does not bump `$schema`
 for the identical reason: it adds no new field and no new verdict shape. It reassigns which of
@@ -863,8 +865,8 @@ paragraph's own authoring.
 itself a version bump)**: a `cross_session_hazard` field is added to a self-modifying candidate's
 `admit` verdict (on all three self-mod admit branches: phase-exempt, tie-break-winner, and solo)
 when a live foreign session's covered scope overlaps the candidate — closing the absorbed
-cross-session-blindness gap where a solo self-modifying candidate's verdict previously carried no
-cross-session collision result at all. This never changes any decision (a self-modifying
+cross-session-blindness gap: a solo self-modifying candidate's verdict now carries a
+cross-session collision result rather than none at all. This never changes any decision (a self-modifying
 candidate that would have admitted still admits) and introduces no new verdict shape a consumer
 has not seen the general pattern of before (`idle_overlap_advisory` and `absent_scope_advisory`
 are the same "additional-advisory-object-on-an-existing-shape" pattern) — so, per this document's
