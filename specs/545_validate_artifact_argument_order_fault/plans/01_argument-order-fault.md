@@ -280,34 +280,35 @@ files are one objective and commit once, green.
 
 ---
 
-### Phase 2: Ambiguous-Case Matrix [NOT STARTED]
+### Phase 2: Ambiguous-Case Matrix [COMPLETED]
 
 **Goal**: Each ambiguous case the task enumerates has a decided, tested behavior, pinned by a
 regression case — including the case that fails if the predicate's file-existence conjunct is
 dropped.
 
 **Tasks**:
-- [ ] Re-read the test suite immediately before editing.
-- [ ] Add a case: **both arguments are type keywords** (`report plan`). Expect today's behavior
+- [x] Re-read the test suite immediately before editing. *(completed)*
+- [x] Add a case: **both arguments are type keywords** (`report plan`). Expect today's behavior
       unchanged — `arg2` is a keyword, so the predicate's second conjunct is false, no swap is
       detected, `arg1` is treated as the path, and `File not found: report` at exit 3 results.
-- [ ] Add a case: **neither argument is a type keyword** (`foo bar`). Expect today's behavior
+      *(completed: ambiguous(a))*
+- [x] Add a case: **neither argument is a type keyword** (`foo bar`). Expect today's behavior
       unchanged — `File not found: foo` at exit 3. This is a genuine, correctly-reported
-      missing-file case.
-- [ ] Add a case: **a real file literally named `report` with an invalid type** (`report bogus`,
+      missing-file case. *(completed: ambiguous(b))*
+- [x] Add a case: **a real file literally named `report` with an invalid type** (`report bogus`,
       with `./report` existing in the fixture directory). Expect `Unknown artifact type: bogus`
       at exit 4. This case is the one that fails if the file-existence conjunct is dropped, so it
       is the predicate's guard against the near-miss remedy — note that role in a comment on the
-      case.
-- [ ] Add a case: **a real file literally named `report` with a valid type** (`report plan`, with
+      case. *(completed: ambiguous(c); falsification-checked — see Verification below)*
+- [x] Add a case: **a real file literally named `report` with a valid type** (`report plan`, with
       `./report` existing). Expect it to be treated as path-plus-type and validated as a plan, not
-      diverted by the swap guard.
-- [ ] Add a case: **a genuinely missing path with a valid type** (`/nonexistent.md report`).
+      diverted by the swap guard. *(completed: ambiguous(d))*
+- [x] Add a case: **a genuinely missing path with a valid type** (`/nonexistent.md report`).
       Expect `File not found: /nonexistent.md` at exit 3, byte-unchanged. This pins acceptance
-      criterion 3's explicit carve-out.
-- [ ] Drive every case via `$VALIDATE_SRC`, per Decisions, and use
-      `common_test_pass`/`common_test_fail`.
-- [ ] Run the suite and confirm zero failures.
+      criterion 3's explicit carve-out. *(completed: ambiguous(e))*
+- [x] Drive every case via `$VALIDATE_SRC`, per Decisions, and use
+      `common_test_pass`/`common_test_fail`. *(completed)*
+- [x] Run the suite and confirm zero failures. *(completed: PASSED: 176, FAILED: 0)*
 
 **Timing**: 0.75 hours
 

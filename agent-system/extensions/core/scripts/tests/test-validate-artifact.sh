@@ -1206,6 +1206,51 @@ if echo "$out" | grep -qF "Argument order reversed"; then common_test_pass "arg-
 if echo "$out" | grep -qF "File not found"; then common_test_fail "arg-order: reversed invocation still reports a phantom missing file: $out"; else common_test_pass "arg-order: reversed invocation does not report a missing file"; fi
 if [[ $rc -eq 4 ]]; then common_test_pass "arg-order: reversed invocation exits 4"; else common_test_fail "arg-order: reversed invocation exited $rc, expected 4"; fi
 
+# ─── Argument-order ambiguous-case matrix (acceptance criterion 3): each case the task
+# enumerates has a decided, tested behaviour. All driven via $VALIDATE_SRC, per the same
+# redeploy-timing reasoning as the case immediately above. ──────────────────────────────────────
+
+# ambiguous(a): both arguments are type keywords -- today's behaviour is unchanged: arg2 being a
+# keyword means the swap predicate's second conjunct is false, so arg1 ("report") is treated as
+# the path and reported missing.
+out=$("$VALIDATE_SRC" report plan 2>&1)
+rc=0; "$VALIDATE_SRC" report plan >/dev/null 2>&1 || rc=$?
+if echo "$out" | grep -qF "File not found: report"; then common_test_pass "ambiguous(a): both-keywords invocation still reports File not found: report"; else common_test_fail "ambiguous(a): unexpected output: $out"; fi
+if [[ $rc -eq 3 ]]; then common_test_pass "ambiguous(a): both-keywords invocation exits 3"; else common_test_fail "ambiguous(a): exited $rc, expected 3"; fi
+
+# ambiguous(b): neither argument is a type keyword -- a genuine, correctly-reported missing file.
+out=$("$VALIDATE_SRC" foo bar 2>&1)
+rc=0; "$VALIDATE_SRC" foo bar >/dev/null 2>&1 || rc=$?
+if echo "$out" | grep -qF "File not found: foo"; then common_test_pass "ambiguous(b): neither-keyword invocation reports File not found: foo"; else common_test_fail "ambiguous(b): unexpected output: $out"; fi
+if [[ $rc -eq 3 ]]; then common_test_pass "ambiguous(b): neither-keyword invocation exits 3"; else common_test_fail "ambiguous(b): exited $rc, expected 3"; fi
+
+# ambiguous(c): a real file literally named `report`, paired with an invalid type. This is the
+# case that fails if the predicate's file-existence conjunct is dropped -- it pins the guard
+# against the near-miss remedy (moving the case dispatch ahead of the file test without adding
+# the conjunct would make THIS case misfire as a reversed-order diagnosis instead of the correct
+# "Unknown artifact type").
+real_report_dir="$(mktemp -d --tmpdir="$WORKDIR" realreport-XXXXXX)"
+echo "x" > "$real_report_dir/report"
+out=$(cd "$real_report_dir" && "$VALIDATE_SRC" report bogus 2>&1)
+rc=0; (cd "$real_report_dir" && "$VALIDATE_SRC" report bogus >/dev/null 2>&1) || rc=$?
+if echo "$out" | grep -qF "Unknown artifact type: bogus"; then common_test_pass "ambiguous(c): real file named report with invalid type reports Unknown artifact type"; else common_test_fail "ambiguous(c): unexpected output: $out"; fi
+if echo "$out" | grep -qF "Argument order reversed"; then common_test_fail "ambiguous(c): false positive -- misdiagnosed as a reversed invocation: $out"; else common_test_pass "ambiguous(c): not misdiagnosed as a reversed invocation"; fi
+if [[ $rc -eq 4 ]]; then common_test_pass "ambiguous(c): real file named report with invalid type exits 4"; else common_test_fail "ambiguous(c): exited $rc, expected 4"; fi
+
+# ambiguous(d): a real file literally named `report`, paired with a VALID type -- treated as
+# path-plus-type and validated as a plan, not diverted by the swap guard.
+real_report_dir2="$(mktemp -d --tmpdir="$WORKDIR" realreport2-XXXXXX)"
+cp "$f" "$real_report_dir2/report"
+out=$(cd "$real_report_dir2" && "$VALIDATE_SRC" report plan 2>&1)
+if echo "$out" | grep -qF "Argument order reversed"; then common_test_fail "ambiguous(d): false positive -- real file named report with valid type misdiagnosed as reversed: $out"; else common_test_pass "ambiguous(d): real file named report with valid type is validated normally, not diverted"; fi
+
+# ambiguous(e): a genuinely missing path with a valid type still reports File not found at exit
+# 3, byte-unchanged (acceptance criterion 3's explicit carve-out).
+out=$("$VALIDATE_SRC" /nonexistent.md report 2>&1)
+rc=0; "$VALIDATE_SRC" /nonexistent.md report >/dev/null 2>&1 || rc=$?
+if echo "$out" | grep -qF "File not found: /nonexistent.md"; then common_test_pass "ambiguous(e): genuinely missing path with valid type still reports File not found"; else common_test_fail "ambiguous(e): unexpected output: $out"; fi
+if [[ $rc -eq 3 ]]; then common_test_pass "ambiguous(e): genuinely missing path with valid type still exits 3"; else common_test_fail "ambiguous(e): exited $rc, expected 3"; fi
+
 echo ""
 common_test_info "Target scripts: $VALIDATE ; $VALIDATE_SRC ; $UPDATE_PLAN_STATUS ; $PLAN_STATUS_LIB"
 echo "PASSED: $PASSED"
