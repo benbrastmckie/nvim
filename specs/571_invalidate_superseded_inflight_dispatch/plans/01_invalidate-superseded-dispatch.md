@@ -1,7 +1,7 @@
 # Implementation Plan: Task #571
 
 - **Task**: 571 - Invalidate a superseded in-flight dispatch at consumption time
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.5 hours
 - **Dependencies**: None blocking. Declared territory overlaps with #450, #487 are archived/completed; #518 is completed. Live sibling overlap with #735 is handled by exclusion (see Territory below).
 - **Research Inputs**: specs/571_invalidate_superseded_inflight_dispatch/reports/01_invalidate-superseded-dispatch.md
@@ -137,35 +137,35 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Read-only freshness verdict script [NOT STARTED]
+### Phase 1: Read-only freshness verdict script [COMPLETED]
 
 **Goal**: One script that answers "is this dispatch still current?" with a single
 machine-parseable verdict line, mutating nothing.
 
 **Tasks**:
-- [ ] Create `agent-system/extensions/core/scripts/orchestrate-check-dispatch-fresh.sh` taking
-      `<task_dir_abs> <own_dispatch_seq> <task_number>`.
-- [ ] Read the live counter by invoking the existing `orchestrate-loop-guard-init.sh --seed
+- [x] Create `agent-system/extensions/core/scripts/orchestrate-check-dispatch-fresh.sh` taking
+      `<task_dir_abs> <own_dispatch_seq> <task_number>`. *(completed)*
+- [x] Read the live counter by invoking the existing `orchestrate-loop-guard-init.sh --seed
       <task_dir_abs>` and taking `.dispatch_seq_counter` — do not re-implement a jq read of the
-      guard file.
-- [ ] Read the persisted status from `specs/state.json`
-      (`active_projects[] | select(.project_number == <task_number>) | .status`).
-- [ ] Emit exactly one verdict line on stdout: `FRESH`, `SUPERSEDED: <reason>`, or
+      guard file. *(completed)*
+- [x] Read the persisted status from `specs/state.json`
+      (`active_projects[] | select(.project_number == <task_number>) | .status`). *(completed)*
+- [x] Emit exactly one verdict line on stdout: `FRESH`, `SUPERSEDED: <reason>`, or
       `INDETERMINATE: <reason>`. Exit 0 in all three cases (the verdict is the payload, not the
-      exit code); reserve a nonzero exit for usage errors only.
-- [ ] Predicate: `own_seq < counter` -> `SUPERSEDED`. `own_seq == counter` -> fresh by this axis
+      exit code); reserve a nonzero exit for usage errors only. *(completed)*
+- [x] Predicate: `own_seq < counter` -> `SUPERSEDED`. `own_seq == counter` -> fresh by this axis
       (this is what protects the same-seq re-prompt relay). `own_seq > counter`, an unreadable
       guard file, or an absent counter -> `INDETERMINATE`, warning on stderr, fall through to the
-      status check alone.
-- [ ] Status axis, evaluated independently of the counter axis: a persisted status of
-      `completed`, `abandoned`, `expanded`, or `hold` -> `SUPERSEDED`. Either axis alone suffices.
-- [ ] Make the script strictly read-only: no writes, no `mkdir -p`, safe under `--dry-run`.
-- [ ] Create `agent-system/extensions/core/scripts/tests/test-orchestrate-check-dispatch-fresh.sh`
+      status check alone. *(completed)*
+- [x] Status axis, evaluated independently of the counter axis: a persisted status of
+      `completed`, `abandoned`, `expanded`, or `hold` -> `SUPERSEDED`. Either axis alone suffices. *(completed)*
+- [x] Make the script strictly read-only: no writes, no `mkdir -p`, safe under `--dry-run`. *(completed)*
+- [x] Create `agent-system/extensions/core/scripts/tests/test-orchestrate-check-dispatch-fresh.sh`
       covering: stale (`own < counter`), fresh-equal (the relay case, asserted explicitly as
       NOT superseded), each terminal status, `hold`, `own > counter`, missing guard file,
-      unparseable guard file, and absent task in `state.json`.
-- [ ] Register the new suite wherever this repo's suite manifest requires (confirm against how a
-      recently added suite is registered rather than assuming).
+      unparseable guard file, and absent task in `state.json`. *(completed)*
+- [x] Register the new suite wherever this repo's suite manifest requires (confirm against how a
+      recently added suite is registered rather than assuming). *(completed: auto-discovered via run-all.sh's `tests/test-*.sh` glob, no separate manifest entry needed)*
 
 **Timing**: 1.5 hours
 

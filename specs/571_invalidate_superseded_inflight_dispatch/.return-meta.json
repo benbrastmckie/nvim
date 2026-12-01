@@ -1,37 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/571_invalidate_superseded_inflight_dispatch/plans/01_invalidate-superseded-dispatch.md",
-      "summary": "8-phase, 5-wave plan for a consumption-time dispatch_seq freshness check: read-only verdict script, canonical contract fragment, generated dispatch-file section, 65-file agent fan-out with a new lint check, per-dispatch sidecar no-op with a separately classified postflight arm, docs, and redeploy."
-    }
-  ],
-  "phase_count": 8,
-  "estimated_hours": 7.5,
-  "dependency_waves": 5,
-  "next_steps": "Run /orchestrate 571 to execute the plan",
-  "memory_candidates": [
-    {
-      "content": "A task's .return-meta.json and .orchestrator-handoff.json are SHARED single per-task paths, not per-dispatch paths. Any instruction telling a possibly-superseded dispatch to 'write a terminal record naming its outcome' is therefore a clobber vector: a stale agent writing to .return-meta.json destroys the newer dispatch's authoritative record (in the originating incident that record was status=implemented at a higher dispatch_seq). A per-dispatch record must go to a sidecar keyed by seq under the task's .dispatch/ directory; this also leaves the return-side staleness and identity gates not merely preserved but untouched, which is strictly stronger than modifying them to tolerate the new case.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/571_invalidate_superseded_inflight_dispatch/plans/01_invalidate-superseded-dispatch.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["return-meta", "shared-path-clobber", "dispatch_seq", "sidecar", "per-dispatch-record", "orchestrator-handoff"]
-    },
-    {
-      "content": "A cross-cutting obligation needing to reach every dispatched agent has two complementary single-authoring-site carriers, and neither alone suffices. (1) A section emitted into the GENERATED dispatch file by orchestrate-build-dispatch.sh reaches all 65 dispatch_seq receivers from one site, including future extensions, and is non-skippable because every agent must read the dispatch file in full before anything else. (2) The '## Dispatch File' boilerplate is byte-identical across all 64 agent files carrying it, so a uniform mechanical replacement adds the obligation to each agent's own system prompt -- needed to resolve ordering against each agent's own 'Stage 0 before any substantive work' instruction. lint-agent-contracts.sh Checks C and F already implement the enforcement pattern (read a canonical fragment at runtime, scan every dispatchable agent, never hardcode the text), so the fan-out is lintable rather than drift-prone. reviser-agent.md carries dispatch_seq but has no '## Dispatch File' header and needs hand placement.",
-      "category": "PATTERN",
-      "source_artifact": "specs/571_invalidate_superseded_inflight_dispatch/plans/01_invalidate-superseded-dispatch.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["agent-contract-fanout", "dispatch-file-section", "lint-agent-contracts", "canonical-fragment", "single-authoring-site"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 16,
   "metadata": {
-    "session_id": "sess_1796093378_1e6a5d_571",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 14
+    "session_id": "sess_1796093378_1e6a5d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
