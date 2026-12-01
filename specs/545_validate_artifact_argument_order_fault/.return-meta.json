@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/545_validate_artifact_argument_order_fault/plans/01_argument-order-fault.md",
-      "summary": "3-phase plan implementing option (b) argument-order-fault detection in validate-artifact.sh, reusing exit 4, with a five-case ambiguous matrix and a deploy phase."
-    }
-  ],
-  "next_steps": "Run /orchestrate 545 to execute the plan",
-  "memory_candidates": [
-    {
-      "content": "When re-deriving a task description's OVERLAP claim (which other records claim the same files), searching state.json for the project-NAME strings the description happens to name is insufficient and produces a false 'no overlap' verdict. The named records may be absent while other, unnamed records claim the same files. Sweep the structured field instead: jq -r '.active_projects[] | select((.file_scope//[]) | any(test(\"<basename>\"))) | \"\\(.project_number) \\(.status) \\(.project_name)\"' specs/state.json. In one measured instance a research report concluded an overlap was 'moot' after a name search, while a file_scope sweep found three live not_started in-repo records claiming both of the task's files -- inverting the description's own 'cross-repo only, nothing mechanical will catch it' framing into an ordinarily gate-visible in-repo overlap.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/545_validate_artifact_argument_order_fault/plans/01_argument-order-fault.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["file_scope", "overlap-rederivation", "state.json", "carried-figure", "task-territory", "jq-sweep"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796141374_3449cc_545",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 2.5,
-    "dependency_waves": [[1], [2], [3]]
+    "session_id": "sess_1796141374_3449cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 3
+  "dispatch_seq": 6
 }

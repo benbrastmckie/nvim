@@ -1,7 +1,7 @@
 # Implementation Plan: Task #545
 
 - **Task**: 545 - Make `validate-artifact.sh` report an argument-order fault as an argument-order fault
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/545_validate_artifact_argument_order_fault/reports/01_argument-order-fault.md
@@ -184,44 +184,53 @@ every phase below states its criteria in absolute form; no baseline-relative phr
 
 ---
 
-### Phase 1: Swap Guard, Usage Contract, and Failing-First Case [NOT STARTED]
+### Phase 1: Swap Guard, Usage Contract, and Failing-First Case [COMPLETED]
 
 **Goal**: A reversed invocation fails with a message naming argument order as the fault, the two
 copies of the usage contract agree with that behavior, the design decision is recorded durably,
 and a failing-first case is demonstrated RED against the source-store script before the fix.
 
 **Tasks**:
-- [ ] Re-derive the overlap: re-run the `file_scope` sweep of `specs/state.json` for records
+- [x] Re-derive the overlap: re-run the `file_scope` sweep of `specs/state.json` for records
       claiming `validate-artifact.sh`, and confirm none of 509, 575, or 588 has moved to a
-      dispatched status. If one has, stop and report rather than racing it.
-- [ ] Re-read both target files immediately before editing (shared working tree, concurrent
-      sibling 399 in this cycle).
-- [ ] Add the failing-first case to `test-validate-artifact.sh`: a reversed invocation
+      dispatched status. If one has, stop and report rather than racing it. *(completed: all
+      three remain not_started; 743 is completed and already landed its own unrelated fix to the
+      same two files)*
+- [x] Re-read both target files immediately before editing (shared working tree, concurrent
+      sibling 399 in this cycle). *(completed)*
+- [x] Add the failing-first case to `test-validate-artifact.sh`: a reversed invocation
       (`"$VALIDATE_SRC" report "$fixture"` where `$fixture` is a well-formed plan fixture not
       coincidentally named `report`) asserting the output names argument order and does NOT
       contain `File not found`. Use `$VALIDATE_SRC`, `common_test_pass`/`common_test_fail`.
-- [ ] Run the suite and **capture the RED output** for this case against the unfixed source-store
+      *(completed)*
+- [x] Run the suite and **capture the RED output** for this case against the unfixed source-store
       script. Record the captured failure text in the phase's progress notes — this is acceptance
       criterion 4's "demonstrate it fails before the fix," and it must be observed, not asserted.
-- [ ] Insert the swap guard into `validate-artifact.sh` immediately after the empty-argument
+      *(completed: captured via `git stash push -- .../validate-artifact.sh`, PASSED: 163 FAILED:
+      3, recorded verbatim in progress/phase-1-progress.json)*
+- [x] Insert the swap guard into `validate-artifact.sh` immediately after the empty-argument
       block's `fi` (line 129) and before the `[ ! -f "$artifact_path" ]` test (line 131), so it
       runs strictly before any guard that could preempt it. Predicate, all three conjuncts
       required: `arg1` ∈ {`report`,`plan`,`summary`} AND `arg2` ∉ {`report`,`plan`,`summary`}
       AND `[ ! -f "$arg1" ]`. On a hit, print a message naming argument order as the fault and
-      stating the expected order, quoting both received values, then `exit 4`.
-- [ ] Update the header comment at line 4 and the runtime usage echo at line 126 so both agree
+      stating the expected order, quoting both received values, then `exit 4`. *(completed)*
+- [x] Update the header comment at line 4 and the runtime usage echo at line 126 so both agree
       with the implemented behavior. The documented order stays strict under option (b); extend
       the exit-code comment block (lines 7-12) so exit `4` names the argument-order-fault
-      condition alongside the unknown-type condition it already covers.
-- [ ] Add a header-comment block recording the chosen option with its reasoning and the rejected
+      condition alongside the unknown-type condition it already covers. *(completed: lines 4 and
+      126 already stated the strict order correctly and needed no textual change; the exit-code
+      comment block was extended)*
+- [x] Add a header-comment block recording the chosen option with its reasoning and the rejected
       option on its own merits (acceptance criterion 2), modeled on the existing
-      `--fix NON-PARTICIPATION` block's shape.
-- [ ] Verify the new prose against the deliverable constraints: no task number, no issue
+      `--fix NON-PARTICIPATION` block's shape. *(completed)*
+- [x] Verify the new prose against the deliverable constraints: no task number, no issue
       entry_id, no artifact path from the measured run, and no record-versioning language —
       specifically not "previously", "no longer", "formerly", or "used to". State the current
       behavior and its rationale only. Durable anchors are freely citable: the script name, the
-      flag spellings, the type keywords, the exit codes, and the message texts.
-- [ ] Re-run the suite and confirm the failing-first case is now GREEN.
+      flag spellings, the type keywords, the exit codes, and the message texts. *(completed: no
+      forbidden tokens found in the new text)*
+- [x] Re-run the suite and confirm the failing-first case is now GREEN. *(completed: PASSED: 166,
+      FAILED: 0)*
 
 **Timing**: 1.25 hours
 

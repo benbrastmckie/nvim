@@ -4,7 +4,11 @@
 # Usage: validate-artifact.sh <artifact_path> <type> [--fix] [--strict]
 #
 # Types: report, plan, summary
-# Exit codes: 0 = valid, 1 = errors found, 2 = auto-fixed, 3 = file not found, 4 = unknown type,
+# Exit codes: 0 = valid, 1 = errors found, 2 = auto-fixed, 3 = file not found, 4 = unknown type or
+#             argument order reversed (the two positional arguments were supplied as
+#             <type> <artifact_path> instead of <artifact_path> <type> -- detected when the
+#             first argument is a type keyword, the second is not, and the first does not name
+#             an existing file; a genuinely missing path paired with a valid type still exits 3),
 #             5 = environment error (plan-type only: scripts/lib/phase-heading-patterns.sh, the
 #             shared phase-heading pattern library, OR scripts/lib/plan-status-line.sh, the
 #             shared plan-level Status-line grammar library, could not be found at its expected
@@ -26,6 +30,28 @@
 # Because artifact validation is non-blocking at every call site (skill-base.sh,
 # orchestrator-postflight.sh all downgrade a non-zero exit to a counted warning), this error
 # surfaces loudly in the aggregated counters without ever blocking a status transition.
+#
+# ARGUMENT ORDER: STRICT, WITH A NAMED SWAP DIAGNOSIS (design decision record). The two
+# positional arguments stay in the documented order, <artifact_path> <type>; a
+# `<type> <artifact_path>` invocation is diagnosed by name rather than accepted. Two options were
+# weighed: (a) detect the swap and transparently reorder the arguments before validating, or (b)
+# keep the order strict and fail with a message naming the swap. Option (b) is implemented.
+# Reasoning for (b): every production call site already passes the documented order, so
+# strictness costs nothing in practice -- this is purely a human-invocation diagnostic fix; the
+# chosen exit code is reused rather than minted, so no new vocabulary is introduced for any
+# consumer to learn; and a strict order keeps the two-argument contract unambiguous for future
+# readers and tooling. Option (a) is workable on its own terms -- the same swap predicate applies,
+# and the remedial action is simply "swap and continue" -- and is friction-free for a human who
+# transposes the arguments, but it is rejected here because its cost is a permanent widening of
+# the contract surface: the documented order becomes advisory, the usage line can no longer state
+# one canonical order, and two valid invocation shapes must be kept working indefinitely. Paying
+# a permanent contract cost to remove a diagnostic-only defect is the worse trade. The swap
+# predicate itself (see the guard below) carries three conjuncts rather than the two a naive
+# reading suggests: the first argument must be a type keyword, the second must not be, AND the
+# first must not name an existing file. The third conjunct exists because a real file literally
+# named `report`/`plan`/`summary` paired with an invalid type is a correct "Unknown artifact
+# type" diagnosis, not a swap -- omitting the conjunct would replace one misdiagnosis with
+# another, one level deeper.
 
 set -euo pipefail
 
@@ -127,6 +153,25 @@ if [ -z "$artifact_path" ] || [ -z "$artifact_type" ]; then
   echo "Types: report, plan, summary"
   exit 4
 fi
+
+# ARGUMENT-ORDER-REVERSED GUARD: runs strictly before the file-existence test below, so a
+# `<type> <artifact_path>` invocation is diagnosed as a swap rather than as a missing file named
+# after the type keyword. See the "ARGUMENT ORDER" design-decision block in this script's own
+# header comment for the chosen/rejected options and the full rationale for the three-conjunct
+# predicate below.
+case "$artifact_path" in
+  report|plan|summary)
+    case "$artifact_type" in
+      report|plan|summary) ;; # both arguments are type keywords -- not a swap, fall through
+      *)
+        if [ ! -f "$artifact_path" ]; then
+          echo "[FAIL] Argument order reversed: expected <artifact_path> <type>, got '$artifact_path' '$artifact_type' (the first argument is a type keyword, the second is not). Usage: validate-artifact.sh <artifact_path> <type> [--fix] [--strict]"
+          exit 4
+        fi
+        ;;
+    esac
+    ;;
+esac
 
 if [ ! -f "$artifact_path" ]; then
   echo "[FAIL] File not found: $artifact_path"

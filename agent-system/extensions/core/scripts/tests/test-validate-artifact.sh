@@ -1195,6 +1195,17 @@ f=$(make_cgs_fixture \
 out=$("$VALIDATE_SRC" "$f" plan 2>&1)
 if echo "$out" | grep -qF "note: see docs/development/LEAN_STYLE_GUIDE.md"; then common_test_pass "CGS(g): declared note is surfaced verbatim in the warning"; else common_test_fail "CGS(g) missing note in warning: $out"; fi
 
+# ─── Argument-order-reversed guard: a `<type> <artifact_path>` invocation must be diagnosed as a
+# swap, not reported as a missing file named after the type keyword. Driven via $VALIDATE_SRC
+# (not $VALIDATE) because the guard lives only in the source store until this task's own deploy
+# phase lands it under .claude/ -- see $VALIDATE_SRC's own header comment above for why. ────────
+f=$(make_plan_fixture "- **Status**: [IMPLEMENTING]")
+out=$("$VALIDATE_SRC" report "$f" 2>&1)
+rc=0; "$VALIDATE_SRC" report "$f" >/dev/null 2>&1 || rc=$?
+if echo "$out" | grep -qF "Argument order reversed"; then common_test_pass "arg-order: reversed invocation names argument order as the fault"; else common_test_fail "arg-order: reversed invocation did not name argument order: $out"; fi
+if echo "$out" | grep -qF "File not found"; then common_test_fail "arg-order: reversed invocation still reports a phantom missing file: $out"; else common_test_pass "arg-order: reversed invocation does not report a missing file"; fi
+if [[ $rc -eq 4 ]]; then common_test_pass "arg-order: reversed invocation exits 4"; else common_test_fail "arg-order: reversed invocation exited $rc, expected 4"; fi
+
 echo ""
 common_test_info "Target scripts: $VALIDATE ; $VALIDATE_SRC ; $UPDATE_PLAN_STATUS ; $PLAN_STATUS_LIB"
 echo "PASSED: $PASSED"
