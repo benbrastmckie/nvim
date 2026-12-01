@@ -76,7 +76,7 @@ next_project_number: 751
 
 501 [NOT STARTED] — Give the cycle-postflight containment site predicate parity...
 508 [NOT STARTED] — Rule on where shared extension metadata belongs in the...
-509 [PLANNING] — Make a redeploy phase declarable without polluting...
+509 [PLANNED] — Make a redeploy phase declarable without polluting...
 
 ### Lean Extension
 
@@ -6238,11 +6238,12 @@ RE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-lay
 ---
 
 ### 509. Make a redeploy phase declarable without polluting file_scope, and bar a pre-redeploy phase from asserting a deployed-vs-source drift gate
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 446, Task 452, Task 575
 - **Research**: [509_redeploy_phase_declaration_and_gate_criterion/reports/01_redeploy-phase-gate-criterion.md]
+- **Plan**: [509_redeploy_phase_declaration_and_gate_criterion/plans/01_redeploy-phase-gate-criterion.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

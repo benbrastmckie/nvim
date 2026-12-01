@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a 4-phase, 3-wave plan (~4h). Verified live that half (i) is already discharged by archived task 446 (harvester refuses .claude/** entries; plan-format.md and planner-agent.md both carry the rule; test Cases 22/24/25/29 pin it), so the plan records that ruling and closes only the dispatch's VERIFY residue with one combined redeploy-shape fixture. Half (ii) is genuinely open: a new sibling subsection in plan-format.md's Verification Tiers, propagated to plan-format-enforcement.md and planner-agent.md Stage 4 item 8, with mechanical enforcement ruled advisory-only and two concrete misfire mechanisms recorded. Measured all baselines at starting commit 357012374 rather than inheriting them: gate 3 is already RED with exactly 1 FAIL, attributable by git log to concurrent sibling task 462's undeployed lean-challenge-snapshot.sh, so every pre-redeploy criterion is phrased baseline-relative and defers gate 3 by name to Phase 4. Corrected two carried figures: the line-count fix script needs only a pre-existing deployed scripts tree (not a redeploy of this task's edits), which materially changed the rule's content; and the harvest suite has 53 assertions, not the report's 39 cases. Plan validates clean at 0 warnings and its own harvest dry-run yields the sentinel plus 5 source paths with no deployed-tree pollution.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/509_redeploy_phase_declaration_and_gate_criterion/plans/01_redeploy-phase-gate-criterion.md",
+      "summary": "Four-phase plan closing half (i)'s VERIFY residue and adding half (ii)'s pre-redeploy drift-gate criterion rule with three-site propagation."
+    }
+  ],
+  "dispatch_seq": 16
+}
