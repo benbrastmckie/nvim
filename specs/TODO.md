@@ -1,5 +1,5 @@
 ---
-next_project_number: 748
+next_project_number: 751
 ---
 
 # TODO
@@ -13,8 +13,8 @@ next_project_number: 748
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,437,439,453,474,480,498,501,502,506,508,511,513,521,525,529,530,533,539,542,545,550,559,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 454,462,481,523,524,540,544,546,552,566,575,576,594,605,674,688,719,728,731 | 390,439,453,480,501,506,511,530,533,539,542,545,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,390,437,439,453,474,480,498,501,502,506,508,511,513,521,525,529,530,533,539,542,545,550,559,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747,748,749 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 454,462,481,523,524,540,544,546,552,566,575,576,594,605,674,688,719,728,731,750 | 390,439,453,480,501,506,511,530,533,539,542,545,586,593,664,718,730,748 | core-agent-system, extensions, neovim, ... |
 | 3 | 509,536,561,595,720,729 | 524,539,552,575,594,719,728 | extensions, neovim, file-scope-lifecycle, ... |
 | 4 | 548,579,588,596,641,721 | 454,509,536,561,595,720 | core-agent-system, neovim, agent-system |
 | 5 | 516,553,598,642,722 | 548,579,641,721 | neovim, lean-extension, agent-system |
@@ -52,6 +52,9 @@ next_project_number: 748
 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 498 [HOLD] — Replace the email preference harvest tally substrate
 747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
+748 [NOT STARTED] — Offer to create a preparation task from /slice
+  └─ 750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
+749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -101,7 +104,7 @@ next_project_number: 748
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
-539 [NOT STARTED] — State the precedence and snapshot-prerequisite rules for a...
+539 [RESEARCHING] — State the precedence and snapshot-prerequisite rules for a...
   └─ 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
   └─ 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
   └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
@@ -111,7 +114,7 @@ next_project_number: 748
     └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
       └─ 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
         └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
-545 [PLANNED] — Report a reversed validate-artifact.sh invocation as an...
+545 [IMPLEMENTING] — Report a reversed validate-artifact.sh invocation as an...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
@@ -132,6 +135,50 @@ next_project_number: 748
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 750. Define re-cutting a slice that already has an open pull request
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: extensions
+- **Dependencies**: Task 748
+
+**Description**: Reslicing is often in order while pull requests are still open. MOST OF THIS IS ALREADY BUILT AND MUST NOT BE REBUILT: slices[].state covers proposed/built/pushed/open/merged; a content-based merged test recognises a squash merge; ss_resolve_unmerged_base resolves a base among unmerged declared dependencies; the derived base is re-derived when a dependency merges; a "continue <series_id>: n of m merged" resume path exists; and a stale plan already prints "Stale plan: re-run /slice --plan to update it before continuing." THE GAP is the open-pull-request case: what happens to a slice already in state "open" when --plan re-cuts the series so that slice's path set changes or it ceases to exist. DONE WHEN: the disposition is defined and implemented -- whether an open slice can be re-cut at all, what the operator is told when a re-cut would invalidate an open pull request, and how the already-merged prefix stays excluded from a fresh cut without being re-reviewed; and the suite covers it. CONSTRAINT: /slice must not close, reopen, or push to a pull request itself; every forge action remains the operator's, per the push and PR prohibition. SOURCE STORE IS THE EDIT TARGET: resolve .extensions.git.source_dir and edit there; never hand-author under any .claude/** deploy tree, and redeploy afterwards under the bounded-wait idiom.
+
+== GROUNDING ALREADY ESTABLISHED -- DO NOT RE-DERIVE ==
+
+The three originally reported defects (hub-file fusion, order_cycle misdiagnosis, closed-milestone selection) were all properties of review-stack-prepare.sh, which has been DELETED OUTRIGHT from the source store; the copy that produced those measurements is a stale deploy artifact in another repository dated 2026-11-25. The current builder (agent-system/extensions/git/scripts/slice-series.sh) has ZERO occurrences of union-find or shared_paths grouping. Do not reintroduce or repair any of that.
+
+== BATCH NOTE ==
+
+This record shares write territory with the sibling record slice_preparation_task_offer (agent-system/extensions/git/commands/slice.md and scripts/tests/test-slice-series.sh). The declared dependency edge onto it is a territory-serialization edge, not a logical prerequisite: the two are batch candidates for a single /orchestrate invocation, serialized rather than excluded.
+
+---
+
+### 749. Record that coherence governs slice boundaries and size is descriptive
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: extensions
+- **Dependencies**: None
+
+**Description**: The operator ruled 2026-12-01 that slice boundaries are governed by natural coherence boundaries, and that the size bar is descriptive reporting only, never a gate: a coherent unit is never split to get under it, and an over-bar slice is not a defect. THE MECHANISM IS ALREADY ADVISORY AND THIS RECORD MUST NOT RE-LITIGATE IT: the over-bar-without-reason condition has already been demoted from a refusal to an advisory, commands/slice.md line 325 states that an over-bar slice is never a reason check or build refuses, and the interactive approve / adjust bar / revise / cancel sign-off is already built at STEP 4 recording a replaced bar as "chosen at prompt". What is unrecorded is the CRITERION: the decision record still frames the bar as the governing test with a recorded-reason escape, rather than as a report subordinate to coherence. DONE WHEN: a dated cross-document amendment note is applied to the size-bar decision in specs/decisions/slice-command-one-path-to-review.md stating the coherence-governs criterion -- an amendment note on the decision the record OWNS, never a competing record and never page-level version language; and task 655 (branch_aware_orchestration_and_squash_landing), which consumes the bar-as-refusal semantics, is reconciled with the amended criterion. The separate requirement that no slice absorb unrelated work still binds in full: relaxing size is not a licence to fuse.
+
+NOTE FOR THE PLANNER: task 655 should gain a dependency edge onto THIS task rather than the reverse, since the criterion must land before 655 consumes it. That edge is therefore NOT declared as a dependency of this record.
+
+---
+
+### 748. Offer to create a preparation task from /slice
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: extensions
+- **Dependencies**: None
+
+**Description**: When /slice determines that preparation is required before a reviewable series can be cut, it must OFFER to create a task for the user to research and prepare the slice, rather than stopping at a refusal or emitting a series the user then has to repair by hand. MEASURED ABSENT 2026-12-01: agent-system/extensions/git/commands/slice.md has zero occurrences of any create-a-task path (searched for "create a task", "/task", "preparation", "prepare"), so this is new surface, not a repair. The offer belongs in the existing STEP 4 prompt family, which already offers approve / adjust bar / revise / cancel and already records a replaced bar as "chosen at prompt"; add the task-creation arm alongside those rather than introducing a separate prompt. /slice is user-only, so the offer is always a prompt and the created task is an ordinary task: /slice never creates one on its own initiative and never dispatches work. DONE WHEN: the trigger conditions for "preparation required" are defined and implemented; the new prompt arm exists alongside the four existing arms; the created task's description is specified to carry enough series state that the preparation work is actionable without re-deriving it; and the suite covers the new arm. SOURCE STORE IS THE EDIT TARGET: resolve .extensions.git.source_dir and edit there; never hand-author under any .claude/** deploy tree, and redeploy afterwards under the bounded-wait idiom.
+
+== WHY THIS SET AND NOT MORE (GROUNDING ALREADY ESTABLISHED -- DO NOT RE-DERIVE) ==
+
+The originating request was to redesign /slice to fix hub-file fusion, order_cycle misdiagnosis and closed-milestone selection. Grounding established that ALL THREE were properties of review-stack-prepare.sh, which the closed record git_extension_extraction's successor work DELETED OUTRIGHT from the source store; the copy that produced those measurements is a stale deploy artifact in another repository dated 2026-11-25. The current builder (agent-system/extensions/git/scripts/slice-series.sh) has ZERO occurrences of union-find or shared_paths grouping. The over-bar refusal is already demoted to an advisory, and the interactive size sign-off already exists at STEP 4. Partly-merged-stack handling already exists (slices[].state, content-based merged test, ss_resolve_unmerged_base, base re-derivation on dependency merge, the continue-series resume path, the stale-plan prompt). None of that is to be rebuilt.
+
+---
 
 ### 747. Bash-to-TypeScript port pipeline: study the sf1-engine port, design the translation extension, emit the work as a task batch
 - **Status**: [NOT STARTED]
@@ -4744,7 +4791,7 @@ as a number resolving to an unrelated record here.
 
 ### 545. Report a reversed validate-artifact.sh invocation as an argument-order fault, not a missing file
 - **Effort**: low
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -5239,7 +5286,7 @@ live in this record only.
 
 ### 539. State the precedence and snapshot-prerequisite rules for a lean plan's pinned Challenge block
 - **Effort**: low
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 399
