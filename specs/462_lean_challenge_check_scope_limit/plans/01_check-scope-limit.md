@@ -396,7 +396,7 @@ the edit itself has no compile or elaboration surface.
 
 ---
 
-### Phase 4: Redeploy and close the source-store boundary [NOT STARTED]
+### Phase 4: Redeploy and close the source-store boundary [COMPLETED]
 
 **Goal**: Regenerate the deployed tree from the source store so the fixed script, its tests, and the
 design record reach `.claude/**`, reconcile the derived `line_count`, and discharge this dispatch's
@@ -404,25 +404,52 @@ own scoped verification obligation while deferring the complete gate set to the 
 
 **Tasks**:
 
-- [ ] Re-read `git status --short` and confirm the only modified paths are this task's own three
+- [x] Re-read `git status --short` and confirm the only modified paths are this task's own three
       source-store files plus whatever the deploy and the regenerator write. A foreign commit, a
       foreign uncommitted modification, or a running build this dispatch did not start is a STOP
       condition: check `git log` to confirm the work is not this task's own, then report rather than
-      proceed.
-- [ ] Run the deploy so the source-store edits reach the deployed tree. `deploy-headless.sh`
+      proceed. *(completed: confirmed via git log that the only commits since the starting commit
+      are this task's own three phase commits; dirty paths at that point were the declared
+      concurrent sibling (task 509, plan phase, disjoint file scope) plus pre-existing untracked
+      batch clutter present before this dispatch began)*
+- [x] Run the deploy so the source-store edits reach the deployed tree. `deploy-headless.sh`
       invokes `generate-context-line-counts.sh` itself before deploying, which reconciles
       `agent-system/extensions/lean/index-entries.json`'s `line_count` for `challenge-snapshot.md`;
       if the deploy path taken does not run it, invoke
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`
-      explicitly and confirm with `--check`.
-- [ ] Confirm the deployed `.claude/scripts/lean-challenge-snapshot.sh` and
+      explicitly and confirm with `--check`. *(completed: deploy-headless.sh resynced 9
+      extension(s); generate-context-line-counts.sh --check confirms 613/613 exact, 0 mismatch,
+      including challenge-snapshot.md's own entry)*
+- [x] Confirm the deployed `.claude/scripts/lean-challenge-snapshot.sh` and
       `.claude/context/project/lean4/domain/challenge-snapshot.md` now mirror the source store, and
       that no hand-authored content was written under `.claude/**` at any point in this task.
-- [ ] Grep this task's own added lines across all three source-store files for task-number
+      *(completed: diff -q confirms all three deployed files byte-identical to their source-store
+      counterparts; no file under `.claude/**` was ever directly edited by this dispatch)*
+- [x] Grep this task's own added lines across all three source-store files for task-number
       references and record-versioning phrasing, since no write-time hook enforces the second rule
-      under `agent-system/**`.
-- [ ] Walk the dispatch's five acceptance criteria (a)-(e) and record, for each, the specific
-      artifact or test case that discharges it.
+      under `agent-system/**`. *(completed: `git diff d0b279f18` on all three files, grepped for
+      the forbidden-phrasing family, clean)*
+- [x] Walk the dispatch's five acceptance criteria (a)-(e) and record, for each, the specific
+      artifact or test case that discharges it. *(completed — see below)*
+
+  **Acceptance walk:**
+  - **(a)** A `--check` run resolving to the library declaration and exiting 0 with a colliding
+    task-directory prototype present — discharged by Case S1 (`--check` site) and Case S3 (R2
+    site), both in `test-lean-challenge-snapshot.sh`.
+  - **(b)** Two library declarations still fail hard — discharged by Case S2 (`--check` site,
+    exit 71 naming `comm`) and Case S4 (R2 site, exit 71 with the R2-specific ambiguity message).
+  - **(c)** Both enumeration sites share the scope notion — discharged by Phase 1's single
+    exported `LEAN_TASK_DIR_PATH_RE` pattern consumed at both sites (no second literal), exercised
+    at the R2 site by Cases S3/S4, and documented in `challenge-snapshot.md`'s new
+    "Identifier-Resolution Scope" subsection.
+  - **(d)** The mechanism documented in the script's own exit-code header and in
+    `challenge-snapshot.md` — discharged by Phase 1's header/flag-description edit and Phase 3's
+    four design-record edit locations (new subsection, extended `71` row, two rejected
+    alternatives, restated promotion paragraph).
+  - **(e)** Test coverage in `test-lean-challenge-snapshot.sh` for (a) and (b) — discharged by
+    Cases S1-S4 directly, with S5/S6 pinning the two path shapes that must remain scannable and
+    AV-S1/AV-S3 proving S1/S3 are non-vacuous (both observed rc=71 against the pre-fix script at
+    the starting commit).
 
 **Timing**: 0.75 hours
 
