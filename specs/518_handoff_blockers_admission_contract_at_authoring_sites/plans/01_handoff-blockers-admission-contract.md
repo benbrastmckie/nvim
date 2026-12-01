@@ -582,32 +582,44 @@ that one invocation runs.
 
 ---
 
-### Phase 5: Fixture Suite for the New Check [NOT STARTED]
+### Phase 5: Fixture Suite for the New Check [COMPLETED]
 
 **Goal**: The new check has a fixture-driven regression suite in the established shape, and the
 suite is reachable by the selector for a future agent-file or lint edit.
 
 **Tasks**:
 
-- [ ] Read `test-lint-agent-contracts-handoff-section.sh` in full first; the new suite mirrors
+- [x] Read `test-lint-agent-contracts-handoff-section.sh` in full first; the new suite mirrors
       its structure (isolated `mktemp -d` scratch repo tree, fixtures run against the REAL
-      unmodified lint via `REPO_ROOT=<scratch>`, one assertion per case, exit 0 on all-pass).
-- [ ] Create `agent-system/extensions/core/scripts/tests/test-lint-agent-contracts-blockers-admission.sh`
+      unmodified lint via `REPO_ROOT=<scratch>`, one assertion per case, exit 0 on all-pass). *(completed)*
+- [x] Create `agent-system/extensions/core/scripts/tests/test-lint-agent-contracts-blockers-admission.sh`
       with at minimum these cases: a writer carrying the paragraph inside its handoff section
       (PASS); a writer missing it entirely (FAIL); a writer carrying it OUTSIDE the bounded
       handoff section (FAIL -- this is the section-scoping regression the check exists to hold);
       a "never write one" non-writer contract (skipped, neither PASS nor FAIL); and a missing or
-      anchor-less fragment file (FAIL with the named fragment-extraction message).
-- [ ] Copy the canonical fragment into each scratch tree the way the existing suite copies its
+      anchor-less fragment file (FAIL with the named fragment-extraction message). *(completed: 6 cases across 3 scratch trees, exit 0, all passing. Discovered and fixed, in Check O itself, a latent `set -e`/`pipefail` crash on the genuinely-anchor-less-fragment path shared with Checks C/L's identical unguarded pattern -- recorded as a separate non-blocking finding, not fixed in C/L since out of this phase's Files to modify)*
+- [x] Copy the canonical fragment into each scratch tree the way the existing suite copies its
       own fragment sources, so the suite exercises the runtime extraction path rather than a
-      hardcoded sentence.
-- [ ] Add the new suite to `agent-system/extensions/core/scripts/tests/suite-selection-noclass.data`
+      hardcoded sentence. *(completed; the MAIN and ANCHOR-LESS trees each copy their own fragment variant, and fixture agent content embeds the anchor text extracted live from the real copied fragment rather than a frozen retyped copy)*
+- [x] Add the new suite to `agent-system/extensions/core/scripts/tests/suite-selection-noclass.data`
       line 51's lint list for `agent-system/extensions/*/agents/*.md`, so a future agent-file
       edit selects it alongside the four existing lint suites. Without this row update the new
       suite is discovered by `run-all.sh` but never selected by a narrowed pass.
-- [ ] Confirm no `run-all.sh` registration is needed -- it auto-discovers
+- [x] Confirm no `run-all.sh` registration is needed -- it auto-discovers
       `scripts/tests/test-*.sh` -- and record that as a checked fact, not an assumption.
-- [ ] Make the new suite executable and confirm it is discovered.
+      *(completed: read run-all.sh's own discovery loop (deployed copy, lines ~379-406) -- a
+      pure `for f in "$DEPLOY_SCRIPTS_ROOT/tests"/test-*.sh` glob, no hardcoded registry of any
+      kind -- confirmed as a checked mechanism, not assumed. The glob targets the DEPLOYED
+      scripts root, so the new file is auto-discovered once Phase 6 deploys it, consistent with
+      this plan's Deploy Ordering section; it is not independently invocable via `run-all.sh`'s
+      own unfiltered scan pre-deploy, which is expected, not a defect.)*
+- [x] Make the new suite executable and confirm it is discovered. *(completed: `chmod +x`
+      applied; the suite runs standalone (6/6 passing) and is correctly selected via
+      `unmapped_fallback_classify` sourced from the source-store lib for an ordinary agent path
+      (founder/agents/market-agent.md); its own touched path classified residual `OWED` via
+      `verify-touched.sh` pre-deploy -- the exact residual-OWED outcome this phase's own Tier
+      Justification measured caveat anticipated -- recorded as deferred to the once-per-
+      invocation close, never as met.)*
 
 **Timing**: 1.25 hours
 

@@ -6013,6 +6013,7 @@
         "agent-system/extensions/core/context/contracts/phase-closure.md",
         "agent-system/extensions/core/context/contracts/wrap-up.md",
         "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+        "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
         "agent-system/extensions/core/scripts/tests/suite-selection-noclass.data",
         "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts-blockers-admission.sh",

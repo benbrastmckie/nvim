@@ -1544,9 +1544,13 @@ check_o_handoff_blockers_admission_presence() {
   fi
 
   # Extract the anchor substring from the fragment's fenced paragraph at runtime, exactly as
-  # Check C and Check L do -- never a hardcoded copy independent of the fragment.
+  # Check C and Check L do -- never a hardcoded copy independent of the fragment. The trailing
+  # `|| true` is load-bearing under this script's `set -euo pipefail`: without it, a fragment
+  # that genuinely lacks the anchor makes `grep -F` exit non-zero, `pipefail` propagates that
+  # through `| head -n1` (which itself exits 0), and `set -e` would abort the whole script on
+  # the assignment instead of letting the very next `if [[ -z "$expected" ]]` guard handle it.
   local expected
-  expected="$(grep -F 'The engine that routes a' "$HANDOFF_BLOCKERS_ADMISSION_FRAGMENT" | head -n1)"
+  expected="$(grep -F 'The engine that routes a' "$HANDOFF_BLOCKERS_ADMISSION_FRAGMENT" | head -n1 || true)"
   if [[ -z "$expected" ]]; then
     log_fail "Check O: could not extract the admission-paragraph anchor from $(rel_path "$HANDOFF_BLOCKERS_ADMISSION_FRAGMENT")"
     return
