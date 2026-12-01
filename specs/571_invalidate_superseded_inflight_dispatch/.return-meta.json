@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796093378_1e6a5d_571",
+  "dispatch_seq": 12,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/571_invalidate_superseded_inflight_dispatch/reports/01_invalidate-superseded-dispatch.md",
+      "summary": "Research on a consumption-time dispatch_seq freshness check: confirms the read-only orchestrate-loop-guard-init.sh --seed primitive already exists, surveys agent tool access, and recommends a shared script-side preflight plus a new no-op classification path in orchestrate-cycle-postflight.sh."
+    }
+  ],
+  "findings_count": 8,
+  "next_steps": "Run /orchestrate 571 to create implementation plan",
+  "memory_candidates": [
+    {
+      "content": "orchestrate-loop-guard-init.sh --seed <task_dir_abs> is a read-only, no-mutation peek at a task's .orchestrator-loop-guard file, returning {cycle_count, pending_dispatch, dispatch_seq_counter}. It is safe to call from inside a dispatched agent (or under --dry-run) to check dispatch freshness without risking a write race, and is already kept fresh at every dispatch_seq mint site in both the single-task and multi-task orchestrate engines.",
+      "category": "PATTERN",
+      "source_artifact": "specs/571_invalidate_superseded_inflight_dispatch/reports/01_invalidate-superseded-dispatch.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["dispatch_seq", "loop-guard", "orchestrate", "freshness-check", "read-only-peek"]
+    },
+    {
+      "content": "Across agent-system/extensions/*/agents/*.md, only spawn-agent, scout-agent, and roadmap-agent carry a tools: frontmatter restriction at all; every research/plan/implement agent (the actual receivers of an orchestrator-minted dispatch_seq) has unrestricted tool access including Bash. spawn-agent's narrowed Bash(jq:*) grant is irrelevant to the dispatch_seq mechanism since spawn-agent is dispatched by /spawn, never by /orchestrate's per-phase dispatch_seq flow.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/571_invalidate_superseded_inflight_dispatch/reports/01_invalidate-superseded-dispatch.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["agent-tools", "frontmatter", "bash-access", "dispatch_seq", "agent-system"]
+    },
+    {
+      "content": "orchestrate-cycle-postflight.sh's existing META_DISPATCH_SEQ_MISMATCH handling explicitly attributes that outcome to the dispatched agent as a fault ('the real fault is agent-side') and records a system defect. This framing is correct for an unexpected late write from a woken predecessor, but wrong for a future self-recognized, deliberate stale-dispatch abort -- that case needs its own, separately classified no-op path (new status or a side-channel boolean field), never folded into the existing mismatch arm.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/571_invalidate_superseded_inflight_dispatch/reports/01_invalidate-superseded-dispatch.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["postflight", "classification", "dispatch_seq", "no-op", "return-meta-status"]
+    }
+  ]
+}
