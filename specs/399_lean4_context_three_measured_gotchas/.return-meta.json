@@ -1,22 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/399_lean4_context_three_measured_gotchas/plans/01_profile-proof-pointer-index-sync.md",
-      "summary": "Two-phase plan narrowing this task to its one genuinely open item: a conservative lean_profile_proof pointer in measurement-harness-strictness.md plus the coupled index-entries.json line_count, then redeploy and an explicit mcp-tools-guide.md follow-up record."
-    }
-  ],
-  "next_steps": "Run /orchestrate 399 to execute the plan",
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796141374_3449cc_399",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 2,
-    "estimated_hours": 0.75,
-    "dependency_waves": 2
-  },
-  "memory_candidates": [],
-  "dispatch_seq": 4
+    "session_id": "sess_1796141374_3449cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

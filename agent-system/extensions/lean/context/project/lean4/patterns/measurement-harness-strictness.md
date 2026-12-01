@@ -48,3 +48,10 @@ sequencing (or an explicit strict-evaluation primitive) orders work relative to 
 actions, including clock reads. Any measurement harness that reports suspiciously uniform or
 suspiciously small durations for stages known to do real work should be checked for exactly this
 shape before any other explanation (a hang, a broken clock call, a cache hit) is pursued.
+
+## See Also
+
+For per-theorem tactic profiling or other proof-cost questions, prefer the lean-lsp MCP server's
+`lean_profile_proof` over a hand-rolled IO timing harness: it sidesteps this pitfall entirely,
+since there is no manual clock read to straddle a floated computation. Reach for a hand-rolled
+harness only when the measurement spans something `lean_profile_proof` does not cover.

@@ -154,7 +154,7 @@
     },
     {
       "path": "project/lean4/patterns/measurement-harness-strictness.md",
-      "line_count": 50,
+      "line_count": 57,
       "load_when": {
         "agents": [
           "lean-implementation-agent"

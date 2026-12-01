@@ -78,7 +78,7 @@ next_project_number: 748
 
 ### Lean Extension
 
-399 [PLANNED] — Record three measured lean4 gotchas: IO-forced timing...
+399 [IMPLEMENTING] — Record three measured lean4 gotchas: IO-forced timing...
 462 [NOT STARTED] — Give lean-challenge-snapshot.sh --check a scope limit so a...
 516 [NOT STARTED] — Stop the Lean plan compliance check failing on...
 
@@ -7730,7 +7730,7 @@ NON-GOALS: no change to the fingerprint computation itself (`stat` vs `hash` mod
 
 ### 399. Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/set_option order, and shadowed decide
 - **Effort**: small
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: lean-extension
 - **Dependencies**: Task 398

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #399
 
 - **Task**: 399 - Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/set_option order, and shadowed decide
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 0.75 hours
 - **Dependencies**: 398 (ordering constraint on `index-entries.json`; confirmed archived/complete)
 - **Research Inputs**: specs/399_lean4_context_three_measured_gotchas/reports/01_three-measured-gotchas-status.md
@@ -129,30 +129,32 @@ consultation performed.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Add the `lean_profile_proof` pointer and reconcile the derived line count [NOT STARTED]
+### Phase 1: Add the `lean_profile_proof` pointer and reconcile the derived line count [COMPLETED]
 
 **Goal**: `patterns/measurement-harness-strictness.md` carries a short pointer steering a future
 agent toward `lean_profile_proof` for proof-cost questions instead of a hand-rolled IO timing
 harness, and `index-entries.json`'s recorded `line_count` for that file matches its new length.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/lean/context/project/lean4/patterns/measurement-harness-strictness.md`
+- [x] Re-read `agent-system/extensions/lean/context/project/lean4/patterns/measurement-harness-strictness.md`
       immediately before editing (sibling-concurrency rule 1), and confirm its current length is
-      still the measured 50 lines.
-- [ ] Append a short closing section (a `## See Also` heading, 2-4 lines of prose) stating: for
+      still the measured 50 lines. *(completed: confirmed 50 lines before editing)*
+- [x] Append a short closing section (a `## See Also` heading, 2-4 lines of prose) stating: for
       per-theorem tactic profiling or proof-cost questions, prefer the lean-lsp MCP server's
       `lean_profile_proof` over a hand-rolled IO timing harness, which sidesteps this file's
       pitfall entirely. Wording constraints: no claim about the tool's output shape, flags, or
       units; no mention of `mcp-tools-guide.md`'s staleness; no task-number reference of any kind
       (`rules/no-task-references-in-deliverables.md` — this file lands under `agent-system/**`);
       no record-versioning or draft-history phrasing
-      (`rules/no-record-versioning-in-deliverables.md`).
-- [ ] Measure the file's new length with `wc -l` and read that number off the output.
-- [ ] Re-read `agent-system/extensions/lean/index-entries.json` immediately before editing, then
+      (`rules/no-record-versioning-in-deliverables.md`). *(completed)*
+- [x] Measure the file's new length with `wc -l` and read that number off the output. *(completed: 57 lines)*
+- [x] Re-read `agent-system/extensions/lean/index-entries.json` immediately before editing, then
       set the `line_count` field of the `project/lean4/patterns/measurement-harness-strictness.md`
       entry to exactly that measured number. Change no other field and no other entry.
-- [ ] Verify the JSON still parses (`python3 -I -c "import json;json.load(open(...))"` or
+      *(completed: 50 -> 57)*
+- [x] Verify the JSON still parses (`python3 -I -c "import json;json.load(open(...))"` or
       equivalent) and that its formatting was not reflowed beyond the one edited field.
+      *(completed: parses clean, diff shows single-line change)*
 
 **Timing**: 0.5 hours
 
