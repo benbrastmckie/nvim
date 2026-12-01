@@ -73,6 +73,7 @@ STATUS_LIB_SRC="$SCRIPT_DIR/../lib/return-meta-status-vocabulary.sh"
 PLAN_STATUS_OWNERSHIP_FRAGMENT_SRC="$SCRIPT_DIR/../../context/contracts/plan-status-ownership.md"
 BOUNDED_WAIT_FRAGMENT_SRC="$SCRIPT_DIR/../../context/patterns/bounded-build-waiter.md"
 MODIFIED_FILES_FRAGMENT_SRC="$SCRIPT_DIR/../../context/contracts/modified-files-bullet.md"
+DISPATCH_FRESHNESS_PRECHECK_FRAGMENT_SRC="$SCRIPT_DIR/../../context/contracts/dispatch-freshness-precheck.md"
 
 PASSED=0
 FAILED=0
@@ -106,6 +107,10 @@ if [ ! -f "$MODIFIED_FILES_FRAGMENT_SRC" ]; then
   echo "ERROR: expected canonical fragment at $MODIFIED_FILES_FRAGMENT_SRC" >&2
   exit 1
 fi
+if [ ! -f "$DISPATCH_FRESHNESS_PRECHECK_FRAGMENT_SRC" ]; then
+  echo "ERROR: expected canonical fragment at $DISPATCH_FRESHNESS_PRECHECK_FRAGMENT_SRC" >&2
+  exit 1
+fi
 
 common_test_workdir_init
 
@@ -121,6 +126,7 @@ cp "$STATUS_LIB_SRC" "$WORKDIR/agent-system/extensions/core/scripts/lib/return-m
 cp "$PLAN_STATUS_OWNERSHIP_FRAGMENT_SRC" "$WORKDIR/agent-system/extensions/core/context/contracts/plan-status-ownership.md"
 cp "$BOUNDED_WAIT_FRAGMENT_SRC" "$WORKDIR/agent-system/extensions/core/context/patterns/bounded-build-waiter.md"
 cp "$MODIFIED_FILES_FRAGMENT_SRC" "$WORKDIR/agent-system/extensions/core/context/contracts/modified-files-bullet.md"
+cp "$DISPATCH_FRESHNESS_PRECHECK_FRAGMENT_SRC" "$WORKDIR/agent-system/extensions/core/context/contracts/dispatch-freshness-precheck.md"
 
 BULLET_LINE='Reference task numbers ("task N", "tasks N-M") in files outside specs/** -- see .claude/rules/no-task-references-in-deliverables.md; reference durable anchors (filenames, section headings) instead'
 OWNERSHIP_BULLET_LINE='Hand-edit the plan METADATA `- **Status**:` field -- it is owned by update-plan-status.sh (invoked from update-task-status.sh postflight), never by this agent; this agent'"'"'s plan-file write authority is limited to `### Phase N: ... [MARKER]` headings and `- [ ]` checklist items'
@@ -132,6 +138,8 @@ BOUNDED_WAIT_MUSTNOT_LINE='Use `Bash(run_in_background: true)` or arm a `Monitor
 MODIFIED_FILES_BULLET_LINE='Emit the top-level `modified_files` field in `.return-meta.json` on every dispatch: repo-relative paths only (never absolute), individual file paths only (never directory prefixes), paths inside this repository only, and `[]` when nothing was touched -- never omit the field -- per the "How Implementation Agents Populate modified_files" section of `.claude/context/formats/return-metadata-file.md`'
 # shellcheck disable=SC2016
 MODIFIED_FILES_TRACK_LINE='Track on write: at the moment of every `Write`/`Edit`, append that file'"'"'s repo-relative path to this run'"'"'s flat touched-paths list immediately -- never reconstruct the list from memory at the end of the run -- then emit the deduped list as `modified_files` at the metadata-writing stage'
+# shellcheck disable=SC2016
+DISPATCH_FRESHNESS_PRECHECK_LINE='Before anything else -- including this agent'"'"'s own Stage 0 early-metadata write -- run this dispatch'"'"'s `## Dispatch Freshness Precheck` command exactly as interpolated there, and act on its verdict per `context/contracts/dispatch-freshness-precheck.md`: a `SUPERSEDED` verdict means abort as a no-op (author no artifact, write no `.return-meta.json`, write no `.orchestrator-handoff.json`, make no status transition -- write the sidecar instead); `FRESH` and `INDETERMINATE` both proceed normally.'
 
 # A correctly-shaped artifacts template, used by every fixture that should PASS Check F (i.e.
 # every fixture not specifically testing a Check F violation). Wrapped in a status-carrying
@@ -289,6 +297,10 @@ $ARTIFACTS_TEMPLATE_BLOCK
 2. $BULLET_LINE
 3. $OWNERSHIP_BULLET_LINE
 4. $BOUNDED_WAIT_MUSTNOT_LINE
+
+## Dispatch File
+
+$DISPATCH_FRESHNESS_PRECHECK_LINE
 EOF
 
 cat > "$WORKDIR/agent-system/extensions/lean/agents/lean-implementation-agent.md" <<EOF
@@ -389,6 +401,10 @@ tools: Read, Write
 
 # Compliant Agent
 
+## Dispatch File
+
+$DISPATCH_FRESHNESS_PRECHECK_LINE
+
 $HANDOFF_SECTION_BLOCK
 
 ## Write Metadata
@@ -459,6 +475,10 @@ model: sonnet
 ---
 
 # Check F Conforming Agent
+
+## Dispatch File
+
+$DISPATCH_FRESHNESS_PRECHECK_LINE
 
 $HANDOFF_SECTION_BLOCK
 
@@ -612,6 +632,10 @@ model: sonnet
 ---
 
 # Check E False-Positive Guard Agent
+
+## Dispatch File
+
+$DISPATCH_FRESHNESS_PRECHECK_LINE
 
 $HANDOFF_SECTION_BLOCK
 
@@ -997,6 +1021,62 @@ cat > "$WORKDIR/agent-system/extensions/collision-fixture-b/manifest.json" <<'EO
     "fixture_shared_value": "must FAIL -- already registered by collision-fixture-a"
   }
 }
+EOF
+
+# =====================================================================
+# Check P fixtures: a fixture agent missing the dispatch-freshness-precheck paragraph (must
+# FAIL) and one carrying it verbatim (must PASS), mirroring Check F's templateless/conforming
+# pair above.
+# =====================================================================
+cat > "$WORKDIR/agent-system/extensions/core/agents/check-p-missing-agent.md" <<EOF
+---
+name: check-p-missing-agent
+description: fixture agent with no dispatch-freshness-precheck paragraph at all
+model: sonnet
+---
+
+# Check P Missing Agent
+
+## Dispatch File
+
+When dispatched by \`/orchestrate\`, the prompt names a dispatch file. Read it in full before
+anything else.
+
+$HANDOFF_SECTION_BLOCK
+
+## Write Metadata
+
+$ARTIFACTS_TEMPLATE_BLOCK
+
+## Critical Requirements
+
+**MUST NOT**:
+1. Do the wrong thing
+EOF
+
+cat > "$WORKDIR/agent-system/extensions/core/agents/check-p-conforming-agent.md" <<EOF
+---
+name: check-p-conforming-agent
+description: fixture agent carrying the dispatch-freshness-precheck paragraph verbatim
+model: sonnet
+---
+
+# Check P Conforming Agent
+
+## Dispatch File
+
+$DISPATCH_FRESHNESS_PRECHECK_LINE
+
+$HANDOFF_SECTION_BLOCK
+
+## Write Metadata
+
+$ARTIFACTS_TEMPLATE_BLOCK
+
+## Critical Requirements
+
+**MUST NOT**:
+1. Do the wrong thing
 EOF
 
 result="$(run_lint)"
@@ -1466,6 +1546,69 @@ if echo "$frag_out" | grep -qF "Check L: canonical fragment not found"; then
   common_test_pass "(f) fragment-missing: Check L fails loudly by name when modified-files-bullet.md is absent"
 else
   common_test_fail "(f) fragment-missing: expected a named Check L fragment-missing failure, not found in output"
+fi
+
+# (g) Fragment-missing fixture: Check P must ALSO fail loudly by name (never a silent pass) when
+# dispatch-freshness-precheck.md specifically is absent from the same bare scratch tree.
+if echo "$frag_out" | grep -qF "Check P: canonical fragment not found"; then
+  common_test_pass "(g) fragment-missing: Check P fails loudly by name when dispatch-freshness-precheck.md is absent"
+else
+  common_test_fail "(g) fragment-missing: expected a named Check P fragment-missing failure, not found in output"
+fi
+
+# =====================================================================
+# Check P assertions: missing-paragraph fixture FAILs by name, conforming fixture PASSes, and
+# the pre-existing shared "no FAIL at all" fixtures (compliant-agent.md, check-f-conforming-
+# agent.md, check-e-falsepositive-guard-agent.md, cslib-implementation-agent.md) continue to
+# produce none now that each carries the paragraph too.
+# =====================================================================
+
+# Positive: check-p-missing-agent.md (no paragraph at all) fails Check P by name.
+if echo "$out" | grep -qF "check-p-missing-agent.md: missing the dispatch-freshness-precheck paragraph"; then
+  common_test_pass "positive: check-p-missing-agent.md fails Check P (no precheck paragraph)"
+else
+  common_test_fail "positive: expected Check P failure for check-p-missing-agent.md, not found in output"
+fi
+
+# Negative: check-p-conforming-agent.md (paragraph present verbatim) passes Check P -- no FAIL
+# line against it anywhere in the output.
+if echo "$out" | grep -F "check-p-conforming-agent.md" | grep -q "FAIL"; then
+  common_test_fail "negative: check-p-conforming-agent.md unexpectedly failed a check"
+else
+  common_test_pass "negative: check-p-conforming-agent.md produces no FAIL against it"
+fi
+if echo "$out" | grep -qF "check-p-conforming-agent.md: carries the dispatch-freshness-precheck paragraph"; then
+  common_test_pass "positive: check-p-conforming-agent.md explicitly passes Check P by name"
+else
+  common_test_fail "positive: expected an explicit Check P PASS line for check-p-conforming-agent.md, not found in output"
+fi
+
+# Repaired shared fixtures: each must still produce no FAIL at all now that Check P scans it too.
+for repaired_fixture in compliant-agent.md check-f-conforming-agent.md check-e-falsepositive-guard-agent.md; do
+  if echo "$out" | grep -F "$repaired_fixture" | grep -q "FAIL"; then
+    common_test_fail "negative: $repaired_fixture unexpectedly failed a check after the Check P repair"
+  else
+    common_test_pass "negative: $repaired_fixture still produces no FAIL against it after the Check P repair"
+  fi
+done
+if echo "$out" | grep -F "cslib/agents/cslib-implementation-agent.md" | grep -q "FAIL"; then
+  common_test_fail "negative: cslib-implementation-agent.md unexpectedly failed a check after the Check P repair"
+else
+  common_test_pass "negative: cslib-implementation-agent.md still produces no FAIL against it after the Check P repair"
+fi
+
+# Exclusion: meta-builder-agent.md (a recorded Check P exclusion) is skipped, never failed, for
+# lacking the paragraph (run_lint passes --verbose, so the recorded-exclusion info line is
+# present in $out).
+if echo "$out" | grep -qF "core/agents/meta-builder-agent.md is a recorded exclusion (never receives an orchestrator-minted dispatch_seq)"; then
+  common_test_pass "negative: meta-builder-agent.md fixture (Check P exclusion) is skipped, not failed"
+else
+  common_test_fail "negative: expected Check P's recorded-exclusion info line for meta-builder-agent.md, not found in output"
+fi
+if echo "$out" | grep -qF "meta-builder-agent.md: missing the dispatch-freshness-precheck paragraph"; then
+  common_test_fail "negative: meta-builder-agent.md unexpectedly failed Check P (should be a recorded exclusion)"
+else
+  common_test_pass "negative: meta-builder-agent.md fixture produces no Check P FAIL"
 fi
 
 # =====================================================================

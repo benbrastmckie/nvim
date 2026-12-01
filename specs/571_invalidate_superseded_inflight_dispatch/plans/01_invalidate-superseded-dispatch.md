@@ -401,24 +401,24 @@ as a reason to re-derive the set rather than to force the uniform replacement.
 
 ---
 
-### Phase 5: Lint check for precheck-paragraph presence [NOT STARTED]
+### Phase 5: Lint check for precheck-paragraph presence [COMPLETED]
 
 **Goal**: The fan-out cannot drift, and a newly added agent file cannot silently omit the
 obligation.
 
 **Tasks**:
-- [ ] Read `lint-agent-contracts.sh` Checks C and F in full first — both read their canonical
-      fragment at runtime and must be mirrored, not re-invented.
-- [ ] Add a new check to `agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` that
+- [x] Read `lint-agent-contracts.sh` Checks C and F in full first — both read their canonical
+      fragment at runtime and must be mirrored, not re-invented. *(completed)*
+- [x] Add a new check to `agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` that
       reads `context/contracts/dispatch-freshness-precheck.md` at runtime, extracts the required
-      paragraph (never hardcoding its text), and scans every dispatchable agent for it.
-- [ ] Follow the existing exclusion idiom (Check F's "recorded exclusion" mechanism) for any agent
+      paragraph (never hardcoding its text), and scans every dispatchable agent for it. *(completed: Check P, added letter after O)*
+- [x] Follow the existing exclusion idiom (Check F's "recorded exclusion" mechanism) for any agent
       that genuinely never receives an orchestrator-minted `dispatch_seq`, rather than inventing a
-      new skip mechanism. Record why each exclusion is one.
-- [ ] Add the fragment path as a named constant beside the existing `FRAGMENT_FILE` and
-      `ARTIFACTS_TEMPLATE_FRAGMENT` constants (~lines 149-150).
-- [ ] Extend `agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh` with a
-      fixture agent missing the paragraph (expect FAIL) and one carrying it (expect PASS).
+      new skip mechanism. Record why each exclusion is one. *(completed: 10 recorded exclusions, confirmed by zero dispatch_seq occurrences in each)*
+- [x] Add the fragment path as a named constant beside the existing `FRAGMENT_FILE` and
+      `ARTIFACTS_TEMPLATE_FRAGMENT` constants (~lines 149-150). *(completed: DISPATCH_FRESHNESS_PRECHECK_FRAGMENT)*
+- [x] Extend `agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh` with a
+      fixture agent missing the paragraph (expect FAIL) and one carrying it (expect PASS). *(completed: check-p-missing-agent.md / check-p-conforming-agent.md, plus a fragment-missing assertion and repair of 4 pre-existing shared "no FAIL at all" fixtures that would otherwise have newly broken under Check P's universal scan)*
 
 **Timing**: 1 hour
 

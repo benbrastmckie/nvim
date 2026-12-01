@@ -152,6 +152,7 @@ PLAN_STATUS_OWNERSHIP_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/
 BOUNDED_WAIT_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/patterns/bounded-build-waiter.md"
 MODIFIED_FILES_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/contracts/modified-files-bullet.md"
 HANDOFF_BLOCKERS_ADMISSION_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/contracts/handoff-blockers-admission.md"
+DISPATCH_FRESHNESS_PRECHECK_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/contracts/dispatch-freshness-precheck.md"
 
 if [[ ! -d "$AGENTS_ROOT" ]]; then
   echo "ERROR: agents root not found at $AGENTS_ROOT" >&2
@@ -1304,6 +1305,94 @@ check_l_modified_files_bullet() {
   done
 }
 
+# ── Check P: dispatch-freshness-precheck paragraph presence ────────────────────────────────
+# Scans EVERY dispatchable agent (enumerate_dispatchable_agents, same universal scan as Check F),
+# not a curated in-scope list -- the classification rule in
+# context/contracts/dispatch-freshness-precheck.md is "every real receiver of an
+# orchestrator-minted dispatch_seq", which is everything EXCEPT the small recorded exclusion set
+# below, mirroring Check F's own "recorded exclusion" mechanism rather than inventing a new skip
+# shape. Recorded exclusions: dispatchable agents that never receive an orchestrator-minted
+# dispatch_seq at all, confirmed by reading each file's full dispatch and terminal-metadata
+# behavior (zero occurrences of "dispatch_seq" anywhere in the file), not inferred from the
+# absence of a "## Dispatch File" header alone:
+#   - core/agents/code-reviewer-agent.md, core/agents/roadmap-agent.md, core/agents/scout-agent.md:
+#     console-only bullet-summary return, no file-based metadata exchange at all (same
+#     justification Check F's own exclusion list already gives these three).
+#   - core/agents/meta-builder-agent.md, core/agents/spawn-agent.md,
+#     cslib/agents/cslib-vet-agent.md, filetypes/agents/document-agent.md,
+#     literature/agents/literature-agent.md, present/agents/pptx-assembly-agent.md,
+#     present/agents/slide-critic-agent.md: dispatched directly by their own skill via the Agent
+#     tool rather than through skill-orchestrate's dispatch table, so no orchestrator-minted
+#     dispatch_seq ever reaches them.
+# core/agents/reviser-agent.md is NOT excluded -- it is the one receiver with no "## Dispatch
+# File" header, carrying the paragraph hand-placed elsewhere in its own body (see that fragment's
+# Placement section); this check's whole-file grep finds it there identically to every other
+# in-scope agent.
+EXCLUDED_DISPATCH_FRESHNESS_PRECHECK_RELATIVE_PATHS=(
+  "agent-system/extensions/core/agents/code-reviewer-agent.md"
+  "agent-system/extensions/core/agents/roadmap-agent.md"
+  "agent-system/extensions/core/agents/scout-agent.md"
+  "agent-system/extensions/core/agents/meta-builder-agent.md"
+  "agent-system/extensions/core/agents/spawn-agent.md"
+  "agent-system/extensions/cslib/agents/cslib-vet-agent.md"
+  "agent-system/extensions/filetypes/agents/document-agent.md"
+  "agent-system/extensions/literature/agents/literature-agent.md"
+  "agent-system/extensions/present/agents/pptx-assembly-agent.md"
+  "agent-system/extensions/present/agents/slide-critic-agent.md"
+)
+
+is_excluded_from_dispatch_freshness_precheck() {
+  local rel="$1"
+  local ex
+  for ex in "${EXCLUDED_DISPATCH_FRESHNESS_PRECHECK_RELATIVE_PATHS[@]}"; do
+    [[ "$rel" == "$ex" ]] && return 0
+  done
+  return 1
+}
+
+check_p_dispatch_freshness_precheck() {
+  echo ""
+  echo "--- Check P: dispatch-freshness-precheck paragraph presence ---"
+
+  if [[ ! -f "$DISPATCH_FRESHNESS_PRECHECK_FRAGMENT" ]]; then
+    log_fail "Check P: canonical fragment not found at ${DISPATCH_FRESHNESS_PRECHECK_FRAGMENT#"$REPO_ROOT"/} -- cannot verify paragraph text"
+    return
+  fi
+
+  # Extract the paragraph from the fragment's fenced code block at runtime -- never hardcoded
+  # here, mirroring Check C/G/L's own read-from-fragment mechanism.
+  local expected
+  expected="$(grep -F 'Before anything else -- including this agent' "$DISPATCH_FRESHNESS_PRECHECK_FRAGMENT" | head -n1)"
+  if [[ -z "$expected" ]]; then
+    log_fail "Check P: could not extract the precheck paragraph from fragment file"
+    return
+  fi
+
+  local any_agent=false
+  while IFS= read -r f; do
+    [[ -z "$f" ]] && continue
+    any_agent=true
+    local rel
+    rel="$(rel_path "$f")"
+    if is_excluded_from_dispatch_freshness_precheck "$rel"; then
+      log_info "Check P: $rel is a recorded exclusion (never receives an orchestrator-minted dispatch_seq) -- skipped"
+      continue
+    fi
+    log_info "Checking $rel"
+    if grep -qF "$expected" "$f"; then
+      log_pass "$rel: carries the dispatch-freshness-precheck paragraph"
+    else
+      log_fail "$rel: missing the dispatch-freshness-precheck paragraph (expected text from $(rel_path "$DISPATCH_FRESHNESS_PRECHECK_FRAGMENT"))"
+    fi
+  done < <(enumerate_dispatchable_agents)
+
+  if [[ "$any_agent" == false ]]; then
+    log_fail "Check P: no dispatchable agents found under $AGENTS_ROOT"
+  else
+    log_pass "Check P: scanned all dispatchable agents for the dispatch-freshness-precheck paragraph"
+  fi
+}
+
 # ── Check M: bounded-wait research-agent contract bullet presence ──────────────────────────
 # (a) Curated, not a filename glob: files matching `*research*agent.md` are added to the
 # in-scope set below by applying bounded-build-waiter.md's "Research-Agent Bounded-Wait Scope
@@ -1647,6 +1736,7 @@ main() {
   check_m_bounded_wait_research_contract_bullet
   check_n_curated_array_completeness
   check_o_handoff_blockers_admission_presence
+  check_p_dispatch_freshness_precheck
 
   echo ""
   echo "========================================"
