@@ -1,7 +1,7 @@
 # Implementation Plan: Task #472
 
 - **Task**: 472 - Stop validate-handoff.sh aborting on a string-shaped blockers array, and stop the defect recorder refusing every consumer-repo attribution
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2 hours
 - **Dependencies**: 328, 378, 428, 435 (serializing-only, shared file territory — no logical dependency in either direction)
 - **Research Inputs**: specs/472_handoff_validator_crash_and_defect_record_gap/reports/01_validator_crash_and_defect_record_gap.md
