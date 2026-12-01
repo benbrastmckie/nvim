@@ -292,31 +292,32 @@ reconcile the header's declared count against the real one before closing the ph
 
 ---
 
-### Phase 3: Prove the new condition is load-bearing with a mutation check [NOT STARTED]
+### Phase 3: Prove the new condition is load-bearing with a mutation check [COMPLETED]
 
 **Goal**: disabling the new condition demonstrably breaks case 35 while leaving case 36's
 sharing intact, pinning non-vacuousness permanently in the suite rather than in a one-time
 observation.
 
 **Tasks**:
-- [ ] Re-read the test suite immediately before editing.
-- [ ] Add **Mutation M**, following Mutation D's two-fixture shape verbatim: `sed` the
+- [x] Re-read the test suite immediately before editing. *(completed)*
+- [x] Add **Mutation M**, following Mutation D's two-fixture shape verbatim: `sed` the
       `pre_fingerprint` self-comparison line out of a copy of the guard into
       `$MUTANT_DIR/no-prepost.sh` (forcing it always-true), `chmod +x` it, then run two
       scenarios against it on two separate fresh fixture roots — the case-35 raced sequence and
-      the case-36 unraced sequence.
-- [ ] Assert: against the mutant, the raced sequence wrongly shares (**1** invocation instead of
+      the case-36 unraced sequence. *(completed)*
+- [x] Assert: against the mutant, the raced sequence wrongly shares (**1** invocation instead of
       2, i.e. case 35's assertion goes red), while the unraced sequence still shares (**1**
       invocation, case 36 unaffected). Report an unexpected pair as an explicit
       `common_test_fail` naming both counts — inconclusive and recorded, never silently
-      skipped, matching Mutation D's failure branch.
-- [ ] Keep the mutant's `sed` pattern anchored to the exact line Phase 1 authored, so a future
+      skipped, matching Mutation D's failure branch. *(completed)*
+- [x] Keep the mutant's `sed` pattern anchored to the exact line Phase 1 authored, so a future
       reformat of that line turns the mutation red (visibly) rather than making it silently
-      vacuous.
-- [ ] Update the suite header's accounting in the same sub-step: the mutation range (`A-L` ->
+      vacuous. *(completed: pattern also verified via grep -c == 1 at test-run time, reported in
+      the mutation's own pass/fail message)*
+- [x] Update the suite header's accounting in the same sub-step: the mutation range (`A-L` ->
       `A-M`), the mutation-check count (12 -> 13), and the total declared `[PASS]` line count
-      (53 -> 54).
-- [ ] Confirm no task-number reference was introduced.
+      (53 -> 54). *(completed)*
+- [x] Confirm no task-number reference was introduced. *(completed: diff grep confirmed clean)*
 
 **Timing**: 0.75 hours
 

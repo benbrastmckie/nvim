@@ -11,9 +11,9 @@
 # condition 3 in lake-build-guard.sh), plus three named tests (Test C: cross-tree replay
 # refusal; Test D/E: the stale-scratch-file fix, where a file named on the lake argument vector
 # -- e.g. `env lean /tmp/scratch.lean` -- changes content between argv-identical invocations),
-# plus a non-vacuousness (mutation) section spanning mutations A-L. Running the suite reports 53
+# plus a non-vacuousness (mutation) section spanning mutations A-M. Running the suite reports 54
 # [PASS] lines: the 36 numbered cases (case 12 splits into 12a/12b and case 27 into 27a/27b, so
-# 38 case-level passes) plus Test C/D/E (3) plus the 12 mutation checks. The script under test is
+# 38 case-level passes) plus Test C/D/E (3) plus the 13 mutation checks. The script under test is
 # invoked as a REAL
 # SUBPROCESS throughout (never sourced): its behavior depends on genuine flock() semantics,
 # process substitution, and PATH-resolved external commands (`lake`, `flock`, optionally
@@ -1519,6 +1519,56 @@ if [ "$MUTANTL_INVOCATIONS" = "1" ] && [ "$MUTANTL2_INVOCATIONS" = "1" ]; then
   common_test_pass "mutation L: neutering compute_scope_key()'s file-content fold reintroduces the stale-scratch-file defect -- an edited scratch file is now wrongly replayed (1 invocation instead of 2, breaking Test D), while the identical-invocation case still shares (1 invocation, Test E unaffected) -- confirms Test D is load-bearing and did not simply disable sharing"
 else
   common_test_fail "mutation L: unexpected invocation counts -- edited-scratch=$MUTANTL_INVOCATIONS (want 1, i.e. wrongly shared) unchanged-scratch=$MUTANTL2_INVOCATIONS (want 1) -- inconclusive, recorded rather than silently skipped"
+fi
+
+# --- Mutation M (result-sharing replay hole fix): remove the pre_fingerprint self-comparison
+# from decide_sharing() (force it always-true) -> case 35's "a raced build is not shared"
+# assertion must go RED (invocation count stays at 1, since the raced result is wrongly
+# shared), while case 36's "an unraced build still shares" stays green (proving the fix is
+# load-bearing AND that it did not simply disable sharing outright). Follows Mutation D's
+# two-fixture shape verbatim.
+MUTM_PATTERN='\[ -n "\$pre_fp" \] && \[ "\$pre_fp" = "\$post_fp" \] || return 1'
+MUTM_MATCHES="$(grep -c "$MUTM_PATTERN" "$GUARD")"
+MUTANT_NOPREPOST="$MUTANT_DIR/no-prepost.sh"
+sed "s/$MUTM_PATTERN/true/" "$GUARD" > "$MUTANT_NOPREPOST"
+chmod +x "$MUTANT_NOPREPOST"
+
+MUTANTM_ROOT="$WORKDIR/mutant_noprepost_fixture"
+build_fixture "$MUTANTM_ROOT"
+MUTANTM_COUNTER="$WORKDIR/mutantm_counter"
+: > "$MUTANTM_COUNTER"
+
+FAKE_LAKE_COUNTER="$MUTANTM_COUNTER" FAKE_LAKE_SLEEP=2 \
+  PATH="$MUTANTM_ROOT/bin:$PATH" "$MUTANT_NOPREPOST" build --dir "$MUTANTM_ROOT" build \
+  > /dev/null 2>&1 &
+MUTANTM_PID=$!
+MUTANTM_WAIT_RC=0
+wait_until 100 '[ "$(read_result_field state "$MUTANTM_ROOT/.lake/build-guard.result")" = "in_flight" ]' \
+  || MUTANTM_WAIT_RC=$?
+echo "def foo := 424242" > "$MUTANTM_ROOT/src/Foo.lean"
+wait "$MUTANTM_PID"
+FAKE_LAKE_COUNTER="$MUTANTM_COUNTER" \
+  PATH="$MUTANTM_ROOT/bin:$PATH" "$MUTANT_NOPREPOST" build --dir "$MUTANTM_ROOT" build \
+  > /dev/null 2>&1
+MUTANTM_INVOCATIONS="$(wc -l < "$MUTANTM_COUNTER" | tr -d ' ')"
+
+MUTANTM2_ROOT="$WORKDIR/mutant_noprepost_fixture2"
+build_fixture "$MUTANTM2_ROOT"
+MUTANTM2_COUNTER="$WORKDIR/mutantm2_counter"
+: > "$MUTANTM2_COUNTER"
+FAKE_LAKE_COUNTER="$MUTANTM2_COUNTER" \
+  PATH="$MUTANTM2_ROOT/bin:$PATH" "$MUTANT_NOPREPOST" build --dir "$MUTANTM2_ROOT" build \
+  > /dev/null 2>&1
+FAKE_LAKE_COUNTER="$MUTANTM2_COUNTER" \
+  PATH="$MUTANTM2_ROOT/bin:$PATH" "$MUTANT_NOPREPOST" build --dir "$MUTANTM2_ROOT" build \
+  > /dev/null 2>&1
+MUTANTM2_INVOCATIONS="$(wc -l < "$MUTANTM2_COUNTER" | tr -d ' ')"
+
+if [ "$MUTM_MATCHES" = "1" ] && [ "$MUTANTM_WAIT_RC" = "0" ] \
+   && [ "$MUTANTM_INVOCATIONS" = "1" ] && [ "$MUTANTM2_INVOCATIONS" = "1" ]; then
+  common_test_pass "mutation M: disabling the pre_fingerprint self-comparison reopens the result-sharing replay hole -- a raced build sequence now wrongly shares (1 invocation instead of 2, breaking case 35), while the unraced sequence still shares (1 invocation, case 36 unaffected) -- confirms case 35 is load-bearing and did not simply disable sharing (sed pattern matched exactly 1 line: $MUTM_MATCHES)"
+else
+  common_test_fail "mutation M: unexpected invocation counts or non-vacuous sed match -- raced=$MUTANTM_INVOCATIONS (want 1, i.e. wrongly shared) unraced=$MUTANTM2_INVOCATIONS (want 1) sed_matches=$MUTM_MATCHES wait_rc=$MUTANTM_WAIT_RC -- inconclusive, recorded rather than silently skipped"
 fi
 
 # --- Remaining cases' non-vacuousness, established by direct inspection (documented, not
