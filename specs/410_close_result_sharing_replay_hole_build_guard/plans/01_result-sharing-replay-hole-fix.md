@@ -231,15 +231,15 @@ in-file condition cross-reference.
 
 ---
 
-### Phase 2: Pin both directions of the narrowing with two regression cases [NOT STARTED]
+### Phase 2: Pin both directions of the narrowing with two regression cases [COMPLETED]
 
 **Goal**: a raced record is provably refused and an unraced record provably still replays, both
 asserted by the suite rather than by inspection.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-lake-build-guard.sh` immediately
-      before editing.
-- [ ] Add **case 35** (raced build is not shared): build a fresh fixture root via
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-lake-build-guard.sh` immediately
+      before editing. *(completed)*
+- [x] Add **case 35** (raced build is not shared): build a fresh fixture root via
       `build_fixture "$WORKDIR/case35"` (a fresh root per case is required, not merely tidy —
       see the suite header's fixture-reuse hazard). Background a first
       `FAKE_LAKE_COUNTER=... FAKE_LAKE_SLEEP=2 run_guard "$CASE35_ROOT" build build &` and
@@ -252,19 +252,19 @@ asserted by the suite rather than by inspection.
       second, following case 5's precedent). `wait "$PID"`. Then issue a second, equivalently
       scoped `run_guard "$CASE35_ROOT" build build`, capturing its stderr. Assert: both guard
       invocations exit 0; the fake-lake counter reads **2** (a real second build ran); and the
-      second invocation's stderr does **not** contain `lake-build-guard: REPLAY:`.
-- [ ] Add **case 36** (unraced build is still shared): a fresh fixture root, two sequential
+      second invocation's stderr does **not** contain `lake-build-guard: REPLAY:`. *(completed)*
+- [x] Add **case 36** (unraced build is still shared): a fresh fixture root, two sequential
       identically-scoped `run_guard ... build build` calls with no edit between them. Assert:
       both exit 0; the counter reads **1**; and the second invocation's stderr **does** contain
       `lake-build-guard: REPLAY:`. This is deliberately its own case rather than a reuse of case
       19 so that the fix's narrowing effect is pinned independently of case 19's continued
-      passing, and it adds the REPLAY-marker assertion case 19 does not make.
-- [ ] Update the suite header's accounting in the same sub-step as each case lands, so every
+      passing, and it adds the REPLAY-marker assertion case 19 does not make. *(completed)*
+- [x] Update the suite header's accounting in the same sub-step as each case lands, so every
       commit is internally consistent: the acceptance-mapped case count (34 -> 36), the
       case-level pass count (36 -> 38, since 12 and 27 each split in two), and the total
       declared `[PASS]` line count (51 -> 53). Add a short clause naming what the two new cases
-      cover.
-- [ ] Confirm no task-number reference was introduced.
+      cover. *(completed)*
+- [x] Confirm no task-number reference was introduced. *(completed: diff grep confirmed clean)*
 
 **Timing**: 1.25 hours
 

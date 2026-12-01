@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # test-lake-build-guard.sh - Toolchain-free regression suite for lake-build-guard.sh.
 #
-# Covers 34 acceptance-mapped cases below (the original 13, 8 added for the truthful-success
+# Covers 36 acceptance-mapped cases below (the original 13, 8 added for the truthful-success
 # fixes: subcommand validation, scope-keyed sharing, the REPLAY marker, and the --help wait
 # idiom, 1 for positive-direction memory-pressure detection, 2 for the killed-holder terminal-
 # record guarantee, 5 for the `result` subcommand's verdict/orphan reporting, 3 for the
-# --expect-pid/--expect-scope ownership assertions, and 2 for the STATUS line and its
-# documentation), plus three named tests (Test C: cross-tree replay refusal; Test D/E: the
-# stale-scratch-file fix, where a file named on the lake argument vector -- e.g. `env lean
-# /tmp/scratch.lean` -- changes content between argv-identical invocations), plus a
-# non-vacuousness (mutation) section spanning mutations A-L. Running the suite reports 51 [PASS]
-# lines: the 34 numbered cases (case 12 splits into 12a/12b and case 27 into 27a/27b, so 36
-# case-level passes) plus Test C/D/E (3) plus the 12 mutation checks. The script under test is
+# --expect-pid/--expect-scope ownership assertions, 2 for the STATUS line and its documentation,
+# and 2 for the result-sharing replay hole fix -- case 35 pins a build raced by a mid-flight
+# source edit as refused, case 36 pins an unraced build as still shared -- see STALENESS POLICY
+# condition 3 in lake-build-guard.sh), plus three named tests (Test C: cross-tree replay
+# refusal; Test D/E: the stale-scratch-file fix, where a file named on the lake argument vector
+# -- e.g. `env lean /tmp/scratch.lean` -- changes content between argv-identical invocations),
+# plus a non-vacuousness (mutation) section spanning mutations A-L. Running the suite reports 53
+# [PASS] lines: the 36 numbered cases (case 12 splits into 12a/12b and case 27 into 27a/27b, so
+# 38 case-level passes) plus Test C/D/E (3) plus the 12 mutation checks. The script under test is
 # invoked as a REAL
 # SUBPROCESS throughout (never sourced): its behavior depends on genuine flock() semantics,
 # process substitution, and PATH-resolved external commands (`lake`, `flock`, optionally
@@ -1003,6 +1005,74 @@ if printf '%s' "$HELP_OUT34" | grep -q 'build-guard.result' \
   common_test_pass "case 34: --help documents all four capture paths, the result mode, --expect-pid/--expect-scope, and the never-a-pipeline rule"
 else
   common_test_fail "case 34: expected --help output to name build-guard.result/.stdout/.stderr/.log, the result mode, --expect-pid, --expect-scope, and 'pipeline'; got=[$HELP_OUT34]"
+fi
+
+# =====================================================================================
+# Case 35: a build raced by a mid-flight source edit is not shared with a later waiter --
+# pins the result-sharing replay hole fix (STALENESS POLICY condition 3: the record's own
+# pre_fingerprint must equal its own post_fingerprint). Deterministically reproduced without
+# timing luck: the mid-build edit is gated on the record's own state reaching "in_flight" (via
+# the bounded wait_until helper on read_result_field, proving pre_fp was already computed and
+# recorded), never a bare fixed sleep.
+# =====================================================================================
+CASE35_ROOT="$WORKDIR/case35"
+build_fixture "$CASE35_ROOT"
+COUNTER35="$WORKDIR/case35_counter"
+: > "$COUNTER35"
+
+FAKE_LAKE_COUNTER="$COUNTER35" FAKE_LAKE_SLEEP=2 run_guard "$CASE35_ROOT" build build \
+  > "$WORKDIR/c35_a.out" 2> "$WORKDIR/c35_a.err" &
+A_PID35=$!
+
+WAIT_RC35=0
+wait_until 100 '[ "$(read_result_field state "$CASE35_ROOT/.lake/build-guard.result")" = "in_flight" ]' \
+  || WAIT_RC35=$?
+
+# Real content edit (size-changing, unambiguous within one wall-clock second, following case
+# 5's precedent) made WHILE the first build is still in flight.
+echo "def foo := 424242" > "$CASE35_ROOT/src/Foo.lean"
+
+wait "$A_PID35"
+A_RC35=$?
+
+B_RC35=0
+FAKE_LAKE_COUNTER="$COUNTER35" run_guard "$CASE35_ROOT" build build \
+  > "$WORKDIR/c35_b.out" 2> "$WORKDIR/c35_b.err" || B_RC35=$?
+
+INVOCATIONS35="$(wc -l < "$COUNTER35" | tr -d ' ')"
+
+if [ "$WAIT_RC35" = "0" ] && [ "$A_RC35" = "0" ] && [ "$B_RC35" = "0" ] \
+   && [ "$INVOCATIONS35" = "2" ] \
+   && ! grep -q 'lake-build-guard: REPLAY:' "$WORKDIR/c35_b.err"; then
+  common_test_pass "case 35: a build raced by a mid-flight source edit is not shared with a later waiter (2 real invocations, no REPLAY: marker on the second call) -- closes the result-sharing replay hole"
+else
+  common_test_fail "case 35: expected 2 invocations with no REPLAY marker on the second call; got wait_rc=$WAIT_RC35 a_rc=$A_RC35 b_rc=$B_RC35 invocations=$INVOCATIONS35 b_stderr=[$(cat "$WORKDIR/c35_b.err" 2>/dev/null)]"
+fi
+
+# =====================================================================================
+# Case 36: an unraced build (no edit between two identically-scoped calls) still shares --
+# the companion to case 35, pinning that the fix narrows sharing precisely rather than
+# disabling it wholesale. Deliberately its own case rather than a reuse of case 19, so the
+# fix's narrowing effect is pinned independently of case 19's continued passing, and it adds
+# the REPLAY-marker assertion case 19 does not make.
+# =====================================================================================
+CASE36_ROOT="$WORKDIR/case36"
+build_fixture "$CASE36_ROOT"
+COUNTER36="$WORKDIR/case36_counter"
+: > "$COUNTER36"
+
+FAKE_LAKE_COUNTER="$COUNTER36" run_guard "$CASE36_ROOT" build build > /dev/null 2>&1
+
+RC36=0
+REPLAY_ERR36="$(FAKE_LAKE_COUNTER="$COUNTER36" run_guard "$CASE36_ROOT" build build 2>&1 1>/dev/null)" \
+  || RC36=$?
+INVOCATIONS36="$(wc -l < "$COUNTER36" | tr -d ' ')"
+
+if [ "$RC36" = "0" ] && [ "$INVOCATIONS36" = "1" ] \
+   && printf '%s' "$REPLAY_ERR36" | grep -q 'lake-build-guard: REPLAY:'; then
+  common_test_pass "case 36: an unraced build (no edit between two identically-scoped calls) still shares with the second call (1 invocation, REPLAY: marker present) -- the pre==post fix narrows sharing without disabling it"
+else
+  common_test_fail "case 36: expected 1 invocation with a REPLAY marker on the second call; got invocations=$INVOCATIONS36 rc=$RC36 stderr=[$REPLAY_ERR36]"
 fi
 
 # =====================================================================================
