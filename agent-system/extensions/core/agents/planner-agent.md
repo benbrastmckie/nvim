@@ -256,6 +256,14 @@ Apply task-breakdown.md guidelines:
    - **MUST NOT**: do not inherit a baseline from dispatch or hand-off prose, and do not phrase an
      absolute criterion over a gate measured non-green at the starting commit — a stale inherited
      baseline fails in the direction of dismissing a real new failure as pre-existing.
+   - When a phase's verification criterion names a deployed-vs-source drift gate and a later
+     phase in the same plan declares `` `__WHOLE_TREE__` ``, phrase that criterion as the phase's
+     own dischargeable suites plus that gate deferred by name to the redeploy phase. See
+     `context/formats/plan-format.md`'s "Pre-redeploy criteria for a deployed-vs-source drift
+     gate" subsection for the full rule.
+   - **MUST NOT**: do not phrase an absolute clean pass on such a gate before the redeploy phase
+     runs, and do not defer a source-store `line_count` fix that the editing phase can make
+     itself.
 
 9. **Declare a Whole-Tree-Claim Phase Honestly**
    - If any phase's steps invoke whole-tree regeneration (the deploy script, or the extension

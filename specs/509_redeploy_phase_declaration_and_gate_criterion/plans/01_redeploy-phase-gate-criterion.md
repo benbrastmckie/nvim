@@ -288,33 +288,36 @@ changed `line_count` line.
 
 ---
 
-### Phase 3: Propagate to the Enforcement Checklist and the Planner Contract [NOT STARTED]
+### Phase 3: Propagate to the Enforcement Checklist and the Planner Contract [COMPLETED]
 
 **Goal**: Mirror task 452's established three-site propagation so a plan author meets the rule in
 the checklist and the planning agent meets it in its own contract, not only in the format file.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/rules/plan-format-enforcement.md` (68 lines at plan
+- [x] Re-read `agent-system/extensions/core/rules/plan-format-enforcement.md` (68 lines at plan
       time; its existing baseline-relative paragraph occupies lines 59-68, ending the file) and
       confirm the paragraph is still present and still carries its own
-      `**Current enforcement level**:` line.
-- [ ] Append one new paragraph after it, pointing at the new `plan-format.md` subsection by its
+      `**Current enforcement level**:` line. *(completed: confirmed unchanged)*
+- [x] Append one new paragraph after it, pointing at the new `plan-format.md` subsection by its
       exact heading name, stating the rule in one or two sentences, and closing with
       `**Current enforcement level**: advisory prose only, with no corresponding
-      scripts/validate-artifact.sh check.`
-- [ ] Re-read `agent-system/extensions/core/agents/planner-agent.md` Stage 4 item 8 and confirm
+      scripts/validate-artifact.sh check.` *(completed)*
+- [x] Re-read `agent-system/extensions/core/agents/planner-agent.md` Stage 4 item 8 and confirm
       the existing baseline-relative `MUST`/`MUST NOT` bullet pair is still present (measured at
       roughly lines 250-258 at plan time) and that item 9 still begins
-      `**Declare a Whole-Tree-Claim Phase Honestly**`.
-- [ ] Insert one `MUST` bullet and one `MUST NOT` bullet into item 8, directly after the existing
+      `**Declare a Whole-Tree-Claim Phase Honestly**`. *(completed: confirmed unchanged)*
+- [x] Insert one `MUST` bullet and one `MUST NOT` bullet into item 8, directly after the existing
       baseline-relative bullets and before item 9. The `MUST` bullet: when a phase's criterion
       names a deployed-vs-source drift gate and a later phase declares `` `__WHOLE_TREE__` ``,
       phrase the criterion as the phase's own dischargeable suites plus that gate deferred by
       name to the redeploy phase. The `MUST NOT` bullet: do not phrase an absolute clean pass on
       such a gate before the redeploy phase, and do not defer a source-store `line_count` fix
       that the editing phase can make itself. Both point at the new subsection by name.
-- [ ] Leave item 9 untouched — it already fully covers half (i) and is a disjoint concern.
-- [ ] Verify no task-number reference and no record-versioning language entered either file.
+      *(completed)*
+- [x] Leave item 9 untouched — it already fully covers half (i) and is a disjoint concern.
+      *(completed: grep -c returns 1)*
+- [x] Verify no task-number reference and no record-versioning language entered either file.
+      *(completed: clean)*
 
 **Timing**: 1 hour
 

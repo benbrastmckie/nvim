@@ -66,3 +66,12 @@ criteria for a gate that is not green at the starting commit" subsection under `
 Tiers` for the full rule, including the escape hatch for a gate that is green at the starting
 commit. **Current enforcement level**: advisory prose only, with no corresponding
 `scripts/validate-artifact.sh` check.
+
+**A phase's verification criterion that invokes a deployed-vs-source drift gate, where the same
+plan contains a later phase declaring `` `__WHOLE_TREE__` ``, must phrase that criterion as the
+phase's own dischargeable suites plus the drift gate deferred by name to the redeploy phase,
+never an absolute clean pass before that phase runs** — see plan-format.md's "Pre-redeploy
+criteria for a deployed-vs-source drift gate" subsection under `## Verification Tiers` for the
+full rule, including the sibling rule it is distinct from and the two-discharge-point
+distinction. **Current enforcement level**: advisory prose only, with no corresponding
+`scripts/validate-artifact.sh` check.
