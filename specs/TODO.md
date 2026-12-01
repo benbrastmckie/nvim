@@ -104,7 +104,7 @@ next_project_number: 751
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
-539 [RESEARCHING] — State the precedence and snapshot-prerequisite rules for a...
+539 [RESEARCHED] — State the precedence and snapshot-prerequisite rules for a...
   └─ 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
   └─ 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
   └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
@@ -5286,10 +5286,11 @@ live in this record only.
 
 ### 539. State the precedence and snapshot-prerequisite rules for a lean plan's pinned Challenge block
 - **Effort**: low
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 399
+- **Research**: [539_lean_plan_challenge_block_authoring_contract/reports/01_plan_challenge_block_authoring_contract.md]
 
 **Description**: Close two plan-authoring contract gaps that a lean plan's pinned `## Lean Challenge Statements` block makes possible: that a plan may state a Verification criterion contradicting its own pinned block, and that a plan may name `lean-challenge-snapshot.sh --check` in a phase's Verification without ever scheduling the snapshot that check requires.
 

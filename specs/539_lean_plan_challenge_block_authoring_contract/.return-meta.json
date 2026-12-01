@@ -1,0 +1,33 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796141374_3449cc_539",
+  "dispatch_seq": 7,
+  "task_number": 539,
+  "findings_count": 6,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/539_lean_plan_challenge_block_authoring_contract/reports/01_plan_challenge_block_authoring_contract.md",
+      "summary": "Confirms the exit-71 research note is already landed by prior unrelated work; resolves item 3's open research question by identifying the lean-challenge-observe post-task observer (wired via manifest.json observers + orchestrate-cycle-postflight.sh) as the already-working plan-phase carrier for the snapshot obligation under /orchestrate, with the /revise-outside-orchestrate gap as the only residual; recommends siting item 1's precedence/authoring-prohibition rule in plan-compliance.md with one optional pointer sentence in core's plan-format.md, and item 2/3's corrected rule in challenge-snapshot.md with no new core pointer needed; flags an 11-task file_scope collision list on plan-format.md."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this repo's lean extension, a post-task observer registered in manifest.json's observers block and dispatched from orchestrate-cycle-postflight.sh's WORK (n) step can serve as a 'plan-phase' action carrier for a task_type without any planner-agent or core code change: the postflight step reads persisted_status from state.json strictly after that cycle's own status-transition write and strictly before any further transition, so an observer keyed on resting_status=='planned' runs reliably at the exact moment a plan phase completes and before any implementation-phase dispatch starts. Useful pattern whenever a plan-authoring contract needs an action taken 'before implementation begins' without adding a step to the implementation plan itself (which is structurally unreachable at that status, since implementation-plan tasks run only after status has already advanced past 'planned').",
+      "category": "PATTERN",
+      "source_artifact": "specs/539_lean_plan_challenge_block_authoring_contract/reports/01_plan_challenge_block_authoring_contract.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["post-task-observer", "orchestrate-cycle-postflight", "plan-phase-obligation", "resting-status", "manifest-observers"]
+    },
+    {
+      "content": "A core-owned format file (e.g. plan-format.md) that already contains a 'see <domain-file> for the full design record' pointer sentence reaches any content later added to that domain file automatically -- no new core edit is needed when extending the domain file's own content, only when the core file lacks a pointer into the relevant section at all. Worth checking for an existing pointer before treating a cross-file siting question as requiring a new core edit.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/539_lean_plan_challenge_block_authoring_contract/reports/01_plan_challenge_block_authoring_contract.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["plan-format", "cross-reference", "siting", "extension-authoring", "discoverability"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 539 to create implementation plan"
+}
