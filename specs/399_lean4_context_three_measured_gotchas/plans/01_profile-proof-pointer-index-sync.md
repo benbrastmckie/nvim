@@ -184,26 +184,28 @@ the edit and writes that measured number, never an estimate carried from this pl
 
 ---
 
-### Phase 2: Redeploy, confirm consistency, and record the follow-up [NOT STARTED]
+### Phase 2: Redeploy, confirm consistency, and record the follow-up [COMPLETED]
 
 **Goal**: the pointer is present in the deployed tree via the sanctioned regeneration path, the
 lean extension's consistency checks are green afterwards, and the `mcp-tools-guide.md`
 reconciliation is recorded as a named follow-up rather than dropped.
 
 **Tasks**:
-- [ ] Before deploying, check `git status --short` and `git log --oneline -3`. If a foreign commit
+- [x] Before deploying, check `git status --short` and `git log --oneline -3`. If a foreign commit
       or a foreign uncommitted modification is present (anything outside this plan's `Files to
       modify`, after confirming via `git log` that it is not this task's own work), STOP and
       report it rather than proceeding — sibling task 545 is scheduled on this same tree this
-      cycle, in `agent-system/extensions/core/scripts/`.
-- [ ] Redeploy with a bounded wait: `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked
+      cycle, in `agent-system/extensions/core/scripts/`. *(completed: no foreign commits; only
+      pre-existing, pre-dispatch uncommitted state and this task's own plan-marker edit)*
+- [x] Redeploy with a bounded wait: `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked
       with the Bash tool's `timeout` parameter raised to 600000 (not its 120000ms default), per
-      `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Confirm the deployed copy at
+      `context/patterns/external-process-wait.md` Rule 1. *(completed: RESULT=landed_verify_clean)*
+- [x] Confirm the deployed copy at
       `.claude/context/project/lean4/patterns/measurement-harness-strictness.md` carries the new
       `## See Also` section, and that its length matches the source-store file. Do NOT hand-patch
       anything under `.claude/**` if it does not — re-run the deploy and report the discrepancy.
-- [ ] Record the follow-up explicitly in the implementation summary's `## Follow-ups` section (the
+      *(completed: diff identical, both 57 lines)*
+- [x] Record the follow-up explicitly in the implementation summary's `## Follow-ups` section (the
       durable carrier; not an orchestration sidecar): reconcile
       `agent-system/extensions/lean/context/project/lean4/tools/mcp-tools-guide.md` against the
       live lean-lsp MCP tool roster declared in the extension's `settings-fragment.json`. Name the
@@ -213,10 +215,12 @@ reconciliation is recorded as a named follow-up rather than dropped.
       is smaller than the raw list; and `lean_minimal_hypotheses` is documented today but absent
       from the live roster, a discrepancy whoever takes the follow-up should resolve rather than
       leave unmentioned. Suggested shape: `task_type: meta`, edit target
-      `.../tools/mcp-tools-guide.md`.
-- [ ] Record at least one issue-log entry for this dispatch's own notable finding (that the task's
+      `.../tools/mcp-tools-guide.md`. *(completed: recorded in the implementation summary)*
+- [x] Record at least one issue-log entry for this dispatch's own notable finding (that the task's
       stated remaining work was already closed by an unrelated commit before this dispatch ran),
-      or attest explicitly in the handoff summary that nothing else arose.
+      or attest explicitly in the handoff summary that nothing else arose. *(completed: a `win`
+      issue-log entry recorded the already-closed-work finding; two additional `issue` entries
+      recorded unrelated, load-induced test flakiness observed during verification)*
 
 **Timing**: 0.25 hours
 
