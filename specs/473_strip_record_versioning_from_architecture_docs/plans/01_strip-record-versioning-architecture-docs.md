@@ -184,6 +184,27 @@ closing measurement names it explicitly. A silent skip is not an available outco
 | `handoff-schema.md:325` | "exactly one entry of `blockers \| length` is treated as withdrawn" | N/A -- accepted residual within this record's own scope (Decision 4) | live engine vocabulary: `withdrawn` mirrors `scripts/orchestrate-cycle-plan.sh`'s own live use of the same term; renaming it would be a contract change dressed as a prose cleanup |
 | `handoff-schema.md:333` | "stays `needs_human` after one is withdrawn" | N/A -- accepted residual within this record's own scope (Decision 4) | live engine vocabulary: same term as the row above, same reason |
 
+### Phase 6 Closing Measurement
+
+Measured 2026-12-01T05:52Z, after Phases 2-5 all landed and before the Phase 6 redeploy:
+
+```
+bash .claude/scripts/check-record-versioning.sh agent-system/extensions/core/docs/architecture
+```
+
+**Final per-scope summary line**: `agent-system/extensions/core/docs/architecture: 0 BLOCKING, 2
+ADVISORY`. Per-file: `batch-admit-schema.md` 0, `extension-system.md` 0, `handoff-schema.md` 2
+(lines 325, 333 -- both attributed in the Deferral Ledger above under Decision 4, live engine
+vocabulary), `orchestrate-cycle-postflight.md` 0, `orchestrate-state-machine.md` 0,
+`system-overview.md` 0.
+
+**Delta from Phase 1's re-measurement** (`0 BLOCKING, 45 ADVISORY`): -43 occurrences rewritten to
+state the current design in present tense; 2 remain, both attributed accepted residuals (not
+silent skips) rather than territory deferrals -- no occurrence in the five in-scope files was
+deferred to another open record. The acceptance bar (`## Goals & Non-Goals`'s first Goal: `0
+BLOCKING, 0 ADVISORY`, or a reduced count whose every survivor is an attributed deferral or a
+permitted durable axis) is met: both survivors are Deferral Ledger rows.
+
 ## Goals & Non-Goals
 
 **Goals**:
@@ -595,38 +616,49 @@ is the covering check; the selector maps this path to `test-handoff-reader-parit
 
 ---
 
-### Phase 6: Regenerate the deployed tree and close the register [NOT STARTED]
+### Phase 6: Regenerate the deployed tree and close the register [COMPLETED]
 
 **Goal**: Land the cleaned source store in the deployed tree, re-run the mechanical detection
 over every file this record claimed, and close the boundary register with the final count and
 every deferral named and attributed.
 
 **Tasks**:
-- [ ] Re-run the architecture-scoped detector over the whole directory:
+- [x] Re-run the architecture-scoped detector over the whole directory:
       `bash .claude/scripts/check-record-versioning.sh agent-system/extensions/core/docs/architecture`.
-      Capture the per-file lines and the per-scope summary.
-- [ ] Confirm the acceptance bar: either `0 BLOCKING, 0 ADVISORY`, or a reduced nonzero count in
+      Capture the per-file lines and the per-scope summary. *(completed: see Phase 6 Closing
+      Measurement block above)*
+- [x] Confirm the acceptance bar: either `0 BLOCKING, 0 ADVISORY`, or a reduced nonzero count in
       which every single survivor is a Deferral Ledger row or a permitted durable axis. A
-      survivor that is neither is a failure of this phase, not an acceptable residue.
-- [ ] Append a `### Phase 6 Closing Measurement` block to this plan recording the final per-file
+      survivor that is neither is a failure of this phase, not an acceptable residue. *(completed:
+      0 BLOCKING, 2 ADVISORY, both are Deferral Ledger rows -- bar met)*
+- [x] Append a `### Phase 6 Closing Measurement` block to this plan recording the final per-file
       counts, the delta from Phase 1's re-measurement, and the Deferral Ledger as finally
-      constituted.
-- [ ] Redeploy from the source store with the bounded-wait idiom -- Bash tool `timeout` raised to
+      constituted. *(completed)*
+- [x] Redeploy from the source store with the bounded-wait idiom -- Bash tool `timeout` raised to
       `600000`, inner bound `timeout 540`:
       `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh`. Grep the output
-      for the `RESULT=` marker; require `RESULT=landed_verify_clean`.
-- [ ] On `RESULT=landed_verify_red` (exit 3) the tree WAS modified -- read the reported findings
+      for the `RESULT=` marker; require `RESULT=landed_verify_clean`. *(completed:
+      RESULT=landed_verify_clean)*
+- [x] On `RESULT=landed_verify_red` (exit 3) the tree WAS modified -- read the reported findings
       and fix forward; do not discard uncommitted work. On `RESULT=not_landed` (exit 1 or 2) or an
       inner-bound exit 124, re-check whether the deploy landed before assuming failure.
-- [ ] Re-run the detector against the deployed mirror as a spot check
+      *(not applicable: clean landing on first attempt)*
+- [x] Re-run the detector against the deployed mirror as a spot check
       (`bash .claude/scripts/check-record-versioning.sh .claude/docs/architecture` reports a
       gitignored skip by design, so confirm the regeneration instead by diffing one rewritten
       hunk between the source-store file and its `.claude/docs/architecture/` counterpart).
-- [ ] Run the scoped touched-path check over all five paths:
-      `bash .claude/scripts/verify-touched.sh` with the five file paths as arguments.
-- [ ] State explicitly in the handoff that the complete gate set is deferred to the orchestration
+      *(completed: diffed line 53 of orchestrate-state-machine.md between source and deployed
+      mirror -- byte-identical; new heading text greps 3/3 rows in the deployed mirror too)*
+- [x] Run the scoped touched-path check over all five paths:
+      `bash .claude/scripts/verify-touched.sh` with the five file paths as arguments. *(completed:
+      all 10 mapped suites passed clean across 2 runs; the extension-system.md OWED free-cost-class
+      fallback (102 suites, already recorded as owed to the batch close) showed one different,
+      non-reproducing flaky suite failure per run, each confirmed passing standalone -- see issue
+      log)*
+- [x] State explicitly in the handoff that the complete gate set is deferred to the orchestration
       close (Move 4 / `context/contracts/batch-gate-stage.md`), and do not invoke the full
-      battery independently from this phase.
+      battery independently from this phase. *(completed: stated in handoff; the complete gate
+      set was not invoked independently from this phase)*
 
 **Timing**: 0.8 hours
 
