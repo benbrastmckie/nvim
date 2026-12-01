@@ -23,14 +23,25 @@
       "category": "PATTERN",
       "source_artifact": "specs/539_lean_plan_challenge_block_authoring_contract/summaries/01_plan-challenge-block-authoring-contract-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["reasoned-exclusions", "deploy-headless", "gate4", "baseline-relative", "out-of-scope"]
+      "suggested_keywords": [
+        "reasoned-exclusions",
+        "deploy-headless",
+        "gate4",
+        "baseline-relative",
+        "out-of-scope"
+      ]
     },
     {
       "content": "generate-context-line-counts.sh --write performs a surgical, line-oriented rewrite of only the line_count field per index-entries.json entry (via awk keyed on the entry's unique path line), rather than round-tripping the whole file through jq's pretty-printer -- this avoids reformatting every extension's own array-layout convention as a side effect of a line_count fix. Useful whenever an index entry's line_count needs reconciling after a content edit.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/539_lean_plan_challenge_block_authoring_contract/summaries/01_plan-challenge-block-authoring-contract-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["generate-context-line-counts", "index-entries", "line_count", "surgical-rewrite"]
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "index-entries",
+        "line_count",
+        "surgical-rewrite"
+      ]
     }
   ],
   "sapience_notes": [
@@ -81,7 +92,11 @@
     "session_id": "sess_1796141374_3449cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 3
   }

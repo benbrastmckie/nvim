@@ -1,7 +1,7 @@
 # Implementation Plan: Task #539
 
 - **Task**: 539 - State the precedence and snapshot-prerequisite rules for a lean plan's pinned Challenge block
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None blocking (see Territory note below for the concurrent-sibling condition)
 - **Research Inputs**: specs/539_lean_plan_challenge_block_authoring_contract/reports/01_plan_challenge_block_authoring_contract.md
