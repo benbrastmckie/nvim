@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 747,
+  "next_project_number": 748,
   "active_projects": [
     {
       "project_number": 745,
@@ -15693,6 +15693,79 @@
       "session_id": "sess_1796007250_af0432",
       "next_artifact_number": 2,
       "completion_summary": "Implemented all 4 plan phases for the terse-default /orchestrate conclusion report: rewrote the batch-results template (13 sections -> 4), amended the conclusion-stage contract and its two descriptive surfaces, fixed two additional dangling references the plan's own research missed, trimmed a context-budget overshoot the work itself introduced, and redeployed clean (42/42 verify-deploy checks)."
+    },
+    {
+      "project_number": 747,
+      "project_name": "port_pipeline_and_translation_extension_design",
+      "title": "Bash-to-TypeScript port pipeline: study the sf1-engine port, design the translation extension, emit the work as a task batch",
+      "status": "not_started",
+      "task_type": "meta",
+      "priority": "high",
+      "topic": "extensions",
+      "description": "Bash-to-TypeScript port pipeline: study the sf1-engine port, design the translation extension, emit the work as a task batch\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.\n\n== WHAT THIS RECORD OWNS ==\n\nThree phases, three distinct deliverables:\n\n1. RESEARCH -- a grounded study of a real, in-flight Bash-to-TypeScript port, not an abstract treatment of porting.\n2. PLAN -- the design of a \"translation\" ADD-ON extension layered over the existing typescript extension at agent-system/extensions/typescript.\n3. IMPLEMENT -- emit the build work as a dependency-wired batch of task records in THIS repository, ready to orchestrate as a unit.\n\nThis record writes NO extension file itself. The extension is DESIGNED here and BUILT by the emitted batch.\n\n== THE EVIDENCE BASE (RESEARCH PHASE) ==\n\nGround every finding in one real port. The subject is the repository at /home/benjamin/Projects/Sapience/sf1-engine, which is at this moment porting its own Bash orchestration kernel to TypeScript under sf1-v2/kernel/. That repository is a SEPARATE checkout from this one: read it READ-ONLY and never write to it, including never writing a scratch file inside it.\n\nRead specifically:\n\n- Its specs/1*_*/ task artifacts for the kernel module records -- reports, plans and summaries. Twenty-nine such directories exist as of this writing (103, 110, 132-154). These carry per-module research findings, phase plans, carried-vs-dropped reference-case lists, and measured figures. specs/151_kernel_outcome_recovery/plans/01_kernel-outcome-recovery.md is the 193-case list named under question 2 below; specs/143_*, specs/144_*, specs/145_*, specs/147_* and specs/149_* reports each carry their own carried/dropped classifications.\n- Its git history on the integration branch (currently integration/work). Each plan phase is one commit with a conventional message of the form \"task {N} phase {P}: {name}\", so real phase granularity, commit size and ordering are recoverable from the log rather than inferred from the plans' intentions.\n- vision/decisions/task-engine-architecture.md -- the architecture record. This carries the layering discipline and the per-module gate.\n- sf1-v2/diagnostics/checks/k-lints/module-map.json -- the module map. NOTE: this is NOT at sf1-v2/kernel/module-map.json; the map lives under the diagnostics lint tree, and sf1-v2/kernel/README.md (around line 89) and sf1-v2/diagnostics/README.md (around line 329) both point at it. Verify the path before citing it; it may have moved again.\n- The shell/native seam: the SHELL_OPERATIONS list, which shrinks as modules land. Live sites are sf1-v2/kernel/src/engine/index.ts, sf1-v2/kernel/src/engine/shell/kernel.ts, sf1-v2/kernel/src/engine/README.md, and sf1-v2/kernel/test/engine/shell-kernel.test.ts.\n- The per-module READMEs under sf1-v2/kernel/src/**, plus sf1-v2/kernel/README.md.\n- sf1-v2/diagnostics/ -- the k-tier check battery, benchmark bands and coverage gate (checks/, gate-verdict.sh, baseline.json, known-failing.json, budgets.json under sf1-v2/kernel/bench/, history.jsonl). This is the worked example of how a port verifies equivalence with the scripts it replaces.\n\n== THE FIVE QUESTIONS THE RESEARCH MUST ANSWER CONCRETELY ==\n\nQ1. WHAT DOES A REPEATABLE PORT PIPELINE LOOK LIKE, STAGE BY STAGE, from a Bash script plus its Markdown contract to a typed module with tests, benchmarks, a case list and a gate? Derive the stages from what those records ACTUALLY DID, including what went wrong -- not from what a clean methodology would prescribe. Account for each of these failure modes, every one observed in that port:\n  - Declared file_scope naming the wrong module directory names, so every research round had to emit a corrected scope.\n  - Missing sibling ordering edges, discovered only at admission time.\n  - Architecture-record and task-description divergence, with research agents repeatedly ruling \"record over description\".\n  - Shared registration files -- one benchmark-registration module and one diagnostics README that every module must edit -- serializing a seven-task batch to width one.\n  - Per-task closing gates dominating wall time: code phases of two to seven minutes against closing-gate phases of fifty to seventy.\nState for each whether the pipeline design prevents it, detects it, or merely tolerates it.\n\nQ2. HOW SHOULD EQUIVALENCE WITH THE REPLACED SCRIPT BE ESTABLISHED AND RECORDED? Study how those records enumerated reference cases from the shell test suites and classified them CARRIED vs DROPPED WITH A REASON PER DROPPED CASE. One module's list ran to 193 cases over seven suites: 126 carried, 67 dropped. Reconcile that figure against the artifact itself rather than restating it. Then study the shell/native seam that lets both implementations run side by side during cutover, and how an operation actually moves across it -- what has to be true for SHELL_OPERATIONS to lose an entry.\n\nQ3. WHAT BELONGS IN THE TRANSLATION EXTENSION ITSELF -- skills, agents, context files, rules, scripts. Consider at minimum:\n  - A port-research skill.\n  - A port-planning skill that SIZES PHASES TO SURVIVE A DROPPED DISPATCH.\n  - A port-implementation skill.\n  - A case-list / equivalence contract.\n  - A module-layering lint.\n  - Context files covering the shell-to-typed idiom mapping: argument parsing; exit-code conventions; jq pipelines becoming typed data; flock becoming a typed lock; and the subprocess-spawning policy question of WHICH LAYER IS ALLOWED TO START A PROCESS.\n\nQ4. HOW THE ADD-ON COMPOSES WITH THE EXISTING typescript EXTENSION. That extension's manifest declares dependencies: [\"core\"], task_type \"typescript\", and provides agents (typescript-research-agent, typescript-implementation-agent), skills (skill-typescript-research, skill-typescript-implementation), rules (typescript-rules.md), context (project/typescript, contracts), scripts (typescript-verify.sh plus its test), hard_contracts, keyword_overrides, merge_targets, and a verification-stage lifecycle hook at scripts/typescript-verify.sh. Settle what the add-on REUSES versus what it must ADD, and whether it declares typescript as a manifest dependency -- noting that dependencies auto-load silently, with circular detection and a depth limit of five.\n\nQ5. WHAT THE AGENT SYSTEM ITSELF GOT WRONG WHILE DRIVING THE PORT, and which failures are fixable in the extension versus only in core. Named candidates, each observed:\n  - Scope declared before research can know it.\n  - proposed_file_scope feedback that UNIONS rather than REPLACES, so a corrected scope keeps the wrong entry alongside the right one.\n  - Phase-blind collision admission that defers a PLAN-phase dispatch behind a sibling IMPLEMENTATION, even though a planner writes only under specs/.\n  - Gates whose fixed timeouts and benchmark bands make them LOAD DETECTORS rather than correctness checks.\n  - Transport-death accounting that charges a dropped dispatch to the work-cycle budget because the agent had already written its early metadata.\nFor each, rule extension-fixable or core-only, with grounds. A core-only ruling is a finding, not a deferral -- name it as such.\n\n== THE DESIGN (PLAN PHASE) ==\n\nThe plan must specify the extension concretely enough to build from, with no design decisions left to the implementer:\n\n- The manifest.json: name, version, dependency declaration, provides keys, any keyword_overrides for routing a port task by description, any lifecycle hooks, and any merge_targets.\n- A PER-FILE INVENTORY: every skill, agent, context file, rule and script, each with its purpose in one line and its real source-store path under agent-system/extensions/<name>/.\n- The routing-table entries the extension merges into the command tables and the context index (EXTENSION.md merge source, index-entries.json, opencode-agents.json where applicable).\n\n== THE TASK BATCH (IMPLEMENT PHASE) ==\n\nEmit the build work as task records in THIS repository, with dependency edges, so the batch can be orchestrated as a unit.\n\n- Use the sanctioned creation path: scripts/state-write.sh with its audit-evidence gate, and scripts/update-task-status.sh --depends-on-add (or the edge_only preflight pair) for edges. NEVER hand-author specs/state.json or specs/TODO.md.\n- --depends-on-add requires an operation/target pair resolving to the task's CURRENT status as a no-op replay; a not_started task takes `preflight <N> edge_only`.\n- Run the backlog-reconciliation audit over the emitted proposals, as the multi-task creation standard requires (docs/reference/standards/multi-task-creation-standard.md, context/patterns/backlog-reconciliation.md), and carry its verdicts into the writes via --audit-verdict with each verdict's proposal.id set to the slug the write will use.\n- Declare each emitted task's file_scope FROM THE DESIGN, not guessed -- and name shared registration files EXPLICITLY, since the research will have established that undeclared shared files are what serialized the batch being studied.\n- Order the batch so shared-file contention is an explicit SEQUENCE OF DEPENDENCY EDGES rather than a chain of admission deferrals.\n\n== PRIOR ART WORTH READING FIRST ==\n\nThree closed records in this repository, cited by slug:\n\n- slice_build_task_set -- the same shape as this record's implement phase: a record that produced a proposal packet, audit verdicts and a foreground runbook for a set of successor records and their edges (six successors, sixteen edges). Read how it structured that output, and note that its own summary records record-creation as owed by a FOREGROUND step rather than by the dispatched agent.\n- file_scope_declaration_hygiene_remediation and narrow_coarse_file_scope_declarations -- both bear directly on the scope-declaration failure mode in Q1 and Q5. RECONCILE their findings with what the sf1-engine port independently hit, rather than rediscovering them.\n\n== SCOPE BOUNDARIES ==\n\n- This record writes no file under agent-system/extensions/**.\n- Do not modify anything in the sf1-engine repository. It is read-only evidence.\n- This record's file_scope declares specs/TODO.md and specs/state.json, which every task-creating record must write. It therefore collides in admission with the open records migrate_mis_sited_agent_system_tasks, migrate_mis_sited_agent_system_task_delta and delete_memory_extension_and_repoint_refs. DO NOT BATCH IT WITH THOSE THREE. The backlog audit's duplicate-of-open / subset-of-open / overlaps-open verdicts against those three are mechanical shared-path artifacts at semantic scores of 0.003-0.017, not subject-matter conflicts; no dependency edge is declared onto any of them.\n\n== VERIFICATION ==\n\n- The research report answers all five questions with citations to SPECIFIC files and commits in the evidence base, and states explicitly anything it could not verify rather than smoothing it over.\n- The plan's per-file inventory is complete enough that each emitted task names real paths.\n- Every emitted task validates: scripts/validate-state.sh passes, each has a non-null title and a declared file_scope, and the dependency graph is acyclic.\n- The emitted batch's edges are present in specs/state.json, verified by READING IT BACK -- not by trusting the write's exit code.",
+      "dependencies": [],
+      "file_scope": [
+        "specs/TODO.md",
+        "specs/state.json"
+      ],
+      "created": "2026-12-01T03:21:41Z",
+      "last_updated": "2026-12-01T03:21:41Z",
+      "session_id": "sess_1796069657_meta747",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "audit_verdict": {
+        "proposal": {
+          "id": "port_pipeline_and_translation_extension_design",
+          "project_number": null,
+          "title": "Bash-to-TypeScript port pipeline: study the sf1-engine port, design the translation extension, emit the work as a task batch"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 21,
+          "duplicate-of-open": 1,
+          "overlaps-open": 1,
+          "scope-blind": 45,
+          "subset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 706,
+            "project_name": "delete_memory_extension_and_repoint_refs",
+            "shared_paths": [
+              "specs/state.json"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.016595110354200457
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 390,
+            "project_name": "migrate_mis_sited_agent_system_tasks",
+            "shared_paths": [
+              "specs/TODO.md",
+              "specs/state.json"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.004253430749730393
+          },
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 481,
+            "project_name": "migrate_mis_sited_agent_system_task_delta",
+            "shared_paths": [
+              "specs/TODO.md",
+              "specs/state.json"
+            ],
+            "mechanical_class": "exact",
+            "semantic_score": 0.0035201819546948725
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      }
     }
   ],
   "completed_projects": [],

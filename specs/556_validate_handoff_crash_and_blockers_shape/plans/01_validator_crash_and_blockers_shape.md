@@ -224,7 +224,7 @@ executable surface outside them.
 
 ---
 
-### Phase 2: Escalate Check 7 to a blocking FAIL and un-swallow its probes [NOT STARTED]
+### Phase 2: Escalate Check 7 to a blocking FAIL and un-swallow its probes [COMPLETED]
 
 **Goal**: Make `validate-handoff.sh` Check 7 report a non-conforming `blockers[]` element as a
 real `[FAIL]` line at exit 1, with a message that names the canonical object shape inline so a
@@ -232,33 +232,37 @@ blocked writer can repair without consulting another file, and remove the error-
 redirects that made the original failure invisible. Turn Phase 1's red green.
 
 **Tasks**:
-- [ ] Read `agent-system/extensions/core/scripts/validate-handoff.sh` Check 7 (the
+- [x] Read `agent-system/extensions/core/scripts/validate-handoff.sh` Check 7 (the
       `# --- Check 7: Blockers array structure` block) and the `artifacts[0]` bare-string
-      `log_fail` at line 161, which is the message precedent to follow.
-- [ ] Replace the `elif [[ "$blocker_type" == "string" ]]` arm's silent `:` acceptance. A
+      `log_fail` at line 161, which is the message precedent to follow. *(completed)*
+- [x] Replace the `elif [[ "$blocker_type" == "string" ]]` arm's silent `:` acceptance. A
       bare-string element is now counted as non-conforming, not accepted as shorthand. Keep the
-      per-entry type probe itself — the crash guard stays.
-- [ ] Track the non-conforming entries by *kind*, not just a single count, so the failure text
+      per-entry type probe itself — the crash guard stays. *(completed)*
+- [x] Track the non-conforming entries by *kind*, not just a single count, so the failure text
       can distinguish them: object-missing-`phase`/`target`, bare string, and other
-      (`null`/number/array/boolean).
-- [ ] Replace the terminal `log_warn "$invalid_blockers blocker(s) missing required fields..."`
+      (`null`/number/array/boolean). *(completed)*
+- [x] Replace the terminal `log_warn "$invalid_blockers blocker(s) missing required fields..."`
       with a `log_fail` whose text names the count, the kinds observed, and the canonical shape
       to repair to — mirroring line 161's shape, e.g. naming
       `{"phase": ..., "target": ...}` with the optional `verbatim_goal`/`what_was_tried`/
       `why_it_failed` fields, and citing `docs/architecture/handoff-schema.md`'s
       `### blockers` section as the authority. Use no task-number reference and no
-      record-versioning language in the text.
-- [ ] Remove the bare `2>/dev/null` from the two field probes (`.phase`, `.target`) that carry no
+      record-versioning language in the text. *(completed)*
+- [x] Remove the bare `2>/dev/null` from the two field probes (`.phase`, `.target`) that carry no
       `||` fallback, and from the per-entry `| type` probe, replacing each with an explicit
       failure branch (`|| { log_fail "..."; }` or a sentinel plus a branch) so a jq error becomes
       a named `[FAIL]` and the Summary block is still reached. Leave the `blockers | length`
       probe's existing `2>/dev/null || echo "0"` fallback alone only if it still cannot abort
-      under `set -e`; confirm by reading it, not by assuming.
-- [ ] Re-derive the header's exit-code list against the real exit paths: grep every `exit N` in
+      under `set -e`; confirm by reading it, not by assuming. *(completed: the length probe's
+      `|| echo "0"` fallback is inside the command substitution, so it cannot abort under set -e
+      and was left unchanged)*
+- [x] Re-derive the header's exit-code list against the real exit paths: grep every `exit N` in
       the file and confirm the set is exactly {0, 1, 3} and that the header's three bullets match.
-      Amend the header only if the sets differ.
-- [ ] Add a one-line comment above the new `log_fail` recording that the blocker-shape verdict is
+      Amend the header only if the sets differ. *(completed: set was {0,1,3} before and after the
+      edit; header already matched, no amendment needed)*
+- [x] Add a one-line comment above the new `log_fail` recording that the blocker-shape verdict is
       blocking, not advisory, and why (the schema's `required` list is a requirement).
+      *(completed)*
 
 **Timing**: 1 hour
 

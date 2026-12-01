@@ -331,27 +331,66 @@ fi
 blockers_count=$(jq -r ".blockers | length" "$HANDOFF_FILE" 2>/dev/null || echo "0")
 if [[ "$blockers_count" -gt 0 ]]; then
   log_pass "Blockers array present with $blockers_count entry(s)"
-  # Validate each blocker has the minimum expected fields
+  # Validate each blocker against the canonical object shape. This verdict is BLOCKING, not
+  # advisory: context/schemas/orchestrator-handoff-schema.json's blockers.items already
+  # requires phase and target, so a non-conforming element is a genuine schema violation, not a
+  # style preference -- and a jq probe failure on a well-typed entry is reported by name rather
+  # than silently discarded, so a shape surprise this check cannot probe degrades to a visible
+  # [FAIL] instead of an undocumented abort.
   invalid_blockers=0
+  invalid_missing_fields=0
+  invalid_bare_string=0
+  invalid_other=0
   for i in $(seq 0 $((blockers_count - 1))); do
-    blocker_type=$(jq -r ".blockers[$i] | type" "$HANDOFF_FILE" 2>/dev/null || echo "unknown")
+    if ! blocker_type=$(jq -r ".blockers[$i] | type" "$HANDOFF_FILE" 2>&1); then
+      log_fail "blockers[$i]: jq could not determine its type ($blocker_type)"
+      invalid_blockers=$((invalid_blockers + 1))
+      invalid_other=$((invalid_other + 1))
+      continue
+    fi
     if [[ "$blocker_type" == "object" ]]; then
-      has_phase=$(jq -r ".blockers[$i].phase // \"__MISSING__\"" "$HANDOFF_FILE" 2>/dev/null)
-      has_target=$(jq -r ".blockers[$i].target // \"__MISSING__\"" "$HANDOFF_FILE" 2>/dev/null)
+      if ! has_phase=$(jq -r ".blockers[$i].phase // \"__MISSING__\"" "$HANDOFF_FILE" 2>&1); then
+        log_fail "blockers[$i].phase: jq probe failed ($has_phase)"
+        invalid_blockers=$((invalid_blockers + 1))
+        invalid_other=$((invalid_other + 1))
+        continue
+      fi
+      if ! has_target=$(jq -r ".blockers[$i].target // \"__MISSING__\"" "$HANDOFF_FILE" 2>&1); then
+        log_fail "blockers[$i].target: jq probe failed ($has_target)"
+        invalid_blockers=$((invalid_blockers + 1))
+        invalid_other=$((invalid_other + 1))
+        continue
+      fi
       if [[ "$has_phase" == "__MISSING__" ]] || [[ "$has_target" == "__MISSING__" ]]; then
         invalid_blockers=$((invalid_blockers + 1))
+        invalid_missing_fields=$((invalid_missing_fields + 1))
       fi
     elif [[ "$blocker_type" == "string" ]]; then
-      # String-form blocker: a valid shorthand with no phase/target fields to check.
-      :
+      # A bare string is never a conforming blockers[] element -- the canonical shape is the
+      # object {phase, target, ...} per docs/architecture/handoff-schema.md's ### blockers
+      # section. Counted as non-conforming, not accepted as shorthand.
+      invalid_blockers=$((invalid_blockers + 1))
+      invalid_bare_string=$((invalid_bare_string + 1))
     else
       invalid_blockers=$((invalid_blockers + 1))
+      invalid_other=$((invalid_other + 1))
     fi
   done
   if [[ "$invalid_blockers" -eq 0 ]]; then
-    log_pass "All blockers well-formed ($blockers_count entry(s); object form checked for phase+target, string shorthand accepted as-is)"
+    log_pass "All blockers well-formed ($blockers_count entry(s); object form checked for phase+target)"
   else
-    log_warn "$invalid_blockers blocker(s) missing required fields (phase and/or target)"
+    kinds_text=""
+    if [[ "$invalid_missing_fields" -gt 0 ]]; then
+      kinds_text="${kinds_text}${invalid_missing_fields} object(s) missing phase and/or target; "
+    fi
+    if [[ "$invalid_bare_string" -gt 0 ]]; then
+      kinds_text="${kinds_text}${invalid_bare_string} bare string(s); "
+    fi
+    if [[ "$invalid_other" -gt 0 ]]; then
+      kinds_text="${kinds_text}${invalid_other} other non-object entry/entries (null/number/array/boolean) or jq probe failure(s); "
+    fi
+    kinds_text="${kinds_text%; }"
+    log_fail "$invalid_blockers blocker(s) are not the canonical object shape ($kinds_text) -- repair to {\"phase\": ..., \"target\": ...} (optionally verbatim_goal/what_was_tried/why_it_failed), per docs/architecture/handoff-schema.md's ### blockers section"
   fi
 else
   log_pass "Blockers array is empty or absent (normal for implemented status)"
