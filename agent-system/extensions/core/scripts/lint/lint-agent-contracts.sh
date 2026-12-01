@@ -151,6 +151,7 @@ ARTIFACTS_TEMPLATE_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/con
 PLAN_STATUS_OWNERSHIP_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/contracts/plan-status-ownership.md"
 BOUNDED_WAIT_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/patterns/bounded-build-waiter.md"
 MODIFIED_FILES_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/contracts/modified-files-bullet.md"
+HANDOFF_BLOCKERS_ADMISSION_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/contracts/handoff-blockers-admission.md"
 
 if [[ ! -d "$AGENTS_ROOT" ]]; then
   echo "ERROR: agents root not found at $AGENTS_ROOT" >&2
@@ -1508,6 +1509,89 @@ check_n_curated_array_completeness() {
   fi
 }
 
+# ── Check O: handoff-blockers admission-prose presence ──────────────────────────────────────
+# WHAT THIS VERIFIES: that every derived handoff writer's bounded handoff-writing section
+# carries the canonical admission paragraph from
+# context/contracts/handoff-blockers-admission.md -- the paragraph stating that the engine
+# length-counts `blockers[]` and never reads entry content, that an entry therefore asserts
+# progress is PREVENTED (a resolved/informational note belongs in `summary` instead), and the
+# continuation-pointer asymmetry. It reuses Check J's population derivation
+# (enumerate_dispatchable_agents, CHECK_J_EXCLUDED_RELATIVE_PATHS,
+# _check_j_locate_handoff_section) rather than reimplementing section location or population
+# enumeration -- the same writer population Check J already verifies carries the artifacts
+# requirement is the population this check verifies also carries the admission paragraph, in
+# the SAME bounded section.
+#
+# WHAT THIS DELIBERATELY DOES NOT VERIFY: it makes no judgment whatsoever about what any actual
+# `blockers[]` entry on any actual handoff asserts -- that is a semantic property of the entry's
+# own text, not a syntactic property checkable at lint time (see the fragment's own "Acceptance
+# Item 4" section for the full reasoning and the worked counterexample). This check is a
+# prose-presence guard on the AUTHORING CONTRACT, never an admission guard on a handoff artifact.
+#
+# WHY THE POPULATION IS DERIVED, NOT CURATED: per the fragment's own Classification Rule, a file
+# carries the admission paragraph if and only if it is a handoff writer as Check J's derivation
+# already determines. No separate 44-entry array exists here or in the fragment, and Check N's
+# two completeness nets need no extension for this check -- they cover only Check G's and Check
+# M's curated arrays, and this check curates no in-scope array of its own (it reuses Check J's
+# exclusion array verbatim rather than introducing a second one).
+check_o_handoff_blockers_admission_presence() {
+  echo ""
+  echo "--- Check O: handoff-blockers admission-prose presence ---"
+
+  if [[ ! -f "$HANDOFF_BLOCKERS_ADMISSION_FRAGMENT" ]]; then
+    log_fail "Check O: canonical fragment not found at ${HANDOFF_BLOCKERS_ADMISSION_FRAGMENT#"$REPO_ROOT"/} -- cannot verify admission-paragraph anchor"
+    return
+  fi
+
+  # Extract the anchor substring from the fragment's fenced paragraph at runtime, exactly as
+  # Check C and Check L do -- never a hardcoded copy independent of the fragment.
+  local expected
+  expected="$(grep -F 'The engine that routes a' "$HANDOFF_BLOCKERS_ADMISSION_FRAGMENT" | head -n1)"
+  if [[ -z "$expected" ]]; then
+    log_fail "Check O: could not extract the admission-paragraph anchor from $(rel_path "$HANDOFF_BLOCKERS_ADMISSION_FRAGMENT")"
+    return
+  fi
+
+  local any_writer=false
+  while IFS= read -r f; do
+    [[ -z "$f" ]] && continue
+    local rel
+    rel="$(rel_path "$f")"
+
+    if is_excluded_from_check_j "$rel"; then
+      log_info "Check O: $rel is a recorded exclusion in CHECK_J_EXCLUDED_RELATIVE_PATHS (never a handoff writer) -- skipped"
+      continue
+    fi
+
+    log_info "Checking $rel"
+
+    if _check_j_locate_handoff_section "$f"; then
+      any_writer=true
+      local window
+      window="$(sed -n "${CHECK_J_START},${CHECK_J_END}p" "$f")"
+      if grep -qF "$expected" <<<"$window"; then
+        log_pass "$rel: handoff-writing section carries the admission-prose paragraph"
+      else
+        log_fail "$rel: handoff-writing section (lines ${CHECK_J_START}-${CHECK_J_END}) does not carry the admission-prose paragraph -- a dispatched agent reading only this section would not learn that \`blockers[]\` is length-counted and admits no non-blocking entry (see $(rel_path "$HANDOFF_BLOCKERS_ADMISSION_FRAGMENT"))"
+      fi
+    else
+      local loc_status=$?
+      if [[ "$loc_status" -eq 2 ]]; then
+        log_info "Check O: $rel is a 'never write one' non-writer contract -- skipped"
+      else
+        any_writer=true
+        log_fail "$rel: has no heading matching either recognized handoff-writing section form -- heading drift, cannot verify the admission paragraph reaches this writer (Check J already fails this file on the same grounds)"
+      fi
+    fi
+  done < <(enumerate_dispatchable_agents)
+
+  if [[ "$any_writer" == false ]]; then
+    log_fail "Check O: no handoff-writing agents found under $AGENTS_ROOT"
+  else
+    log_pass "Check O: scanned all handoff-writing agent sections for the admission-prose paragraph"
+  fi
+}
+
 # ── Deferred follow-up insertion point ──────────────────────────────────────────────────────
 # Check D (required body sections -- ## Agent Metadata, ## Allowed Tools, ## Error Handling) is
 # STILL DEFERRED follow-up work -- see the inline-terminal-status-contracts plan's "Deferred
@@ -1558,6 +1642,7 @@ main() {
   check_l_modified_files_bullet
   check_m_bounded_wait_research_contract_bullet
   check_n_curated_array_completeness
+  check_o_handoff_blockers_admission_presence
 
   echo ""
   echo "========================================"

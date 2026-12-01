@@ -511,7 +511,7 @@ once-per-invocation close.
 
 ---
 
-### Phase 4: Add the Admission-Prose Presence Check to the Agent-Contracts Lint [NOT STARTED]
+### Phase 4: Add the Admission-Prose Presence Check to the Agent-Contracts Lint [COMPLETED]
 
 **Goal**: A new check in `lint-agent-contracts.sh` fails when a derived handoff writer's bounded
 handoff-writing section does not carry the canonical admission paragraph, so the 44 copies cannot
@@ -519,29 +519,29 @@ silently decay.
 
 **Tasks**:
 
-- [ ] Read `lint-agent-contracts.sh`'s Check C (fragment-anchor extraction), Check J
+- [x] Read `lint-agent-contracts.sh`'s Check C (fragment-anchor extraction), Check J
       (`enumerate_dispatchable_agents`, `_check_j_locate_handoff_section`,
       `_check_j_section_has_artifacts_requirement`, `CHECK_J_EXCLUDED_RELATIVE_PATHS`, and
       `_check_j_sweep_stale_exclusions`) in full before writing anything. The new check reuses
-      these; it must not reimplement section location or population enumeration.
-- [ ] Add the new check as the next sequential letter after the highest existing check, with a
+      these; it must not reimplement section location or population enumeration. *(completed)*
+- [x] Add the new check as the next sequential letter after the highest existing check, with a
       header comment stating what it verifies, what it deliberately does NOT verify (it makes no
       judgment about any `blockers[]` entry -- it is a prose-presence guard, not an admission
-      guard), and why the population is derived rather than curated.
-- [ ] Extract the expected anchor substring from the Phase 1 fragment at runtime with `grep -F`,
+      guard), and why the population is derived rather than curated. *(completed: Check O, inserted after Check N)*
+- [x] Extract the expected anchor substring from the Phase 1 fragment at runtime with `grep -F`,
       exactly as Check C and Check L do. Never hardcode the sentence in the lint. Fail the check
-      with a named message if the fragment is missing or the anchor cannot be extracted.
-- [ ] Scope the check to the bounded handoff-writing section via the same locator Check J uses,
-      so a copy of the paragraph elsewhere in the file does not satisfy it.
-- [ ] Reuse Check J's non-writer skip (the "never write one" contract case) and its recorded
+      with a named message if the fragment is missing or the anchor cannot be extracted. *(completed)*
+- [x] Scope the check to the bounded handoff-writing section via the same locator Check J uses,
+      so a copy of the paragraph elsewhere in the file does not satisfy it. *(completed: reuses `_check_j_locate_handoff_section` and its CHECK_J_START/CHECK_J_END window)*
+- [x] Reuse Check J's non-writer skip (the "never write one" contract case) and its recorded
       exclusion array, rather than introducing a second exclusion array. If a separate exclusion
       list proves genuinely necessary, add it with a per-entry reason comment and record why
-      Check J's could not serve.
-- [ ] Register the new check in the script's own check-dispatch sequence and its summary, and
+      Check J's could not serve. *(completed: reuses `is_excluded_from_check_j` and `CHECK_J_EXCLUDED_RELATIVE_PATHS` verbatim, no second array introduced)*
+- [x] Register the new check in the script's own check-dispatch sequence and its summary, and
       confirm Check N needs no new net (its two nets cover only Check G's and Check M's curated
-      arrays; this check curates no in-scope array).
-- [ ] Run the lint over the real corpus and confirm it passes on all writers after Phase 2's
-      propagation, and that the total failure count is still zero.
+      arrays; this check curates no in-scope array). *(completed: registered in main() after check_n_curated_array_completeness; Check O curates no array of its own, so Check N needs no extension)*
+- [x] Run the lint over the real corpus and confirm it passes on all writers after Phase 2's
+      propagation, and that the total failure count is still zero. *(completed: exit 0, 452 passed / 12 warnings / 0 failed, 44 Check O PASS lines; negative control confirmed FAIL-then-restore-to-green on books-implementation-agent.md)*
 
 **Timing**: 1.0 hour
 
