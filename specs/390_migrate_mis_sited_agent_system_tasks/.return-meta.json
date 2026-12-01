@@ -1,46 +1,42 @@
 {
-  "status": "tasks_created",
-  "summary": "Created 2 meta tasks in /home/benjamin/.config/nvim for agent-system task siting, then amended both. #390 migrates SEVEN mis-sited tasks out of BimodalLogic (752 added after re-reading established it is not covered upstream) and transplant-then-abandons 753 into the null-resolution record here. #391 closes the target_root authoring hole in conclusion-stage.md Step 4b; its file_scope scope item was reframed from a defect repair to an open convention question after verification showed all six BimodalLogic records document their .claude/** entries as declared collision surfaces, not edit targets. Assigned 390 and 391 (not the briefed 387/388) after a concurrent writer claimed 387-389 between the counter read and the write.",
+  "status": "researched",
   "artifacts": [
     {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/390_migrate_mis_sited_agent_system_tasks/",
-      "summary": "Task #390 migrate_mis_sited_agent_system_tasks: move seven source-store-targeting tasks (767,768,769,770,730,741,752) out of BimodalLogic into this repo task space, transplant 753 evidence plus its open suggested_channel question into the null-resolution record here before abandoning it, and document the one-shot procedure at context/patterns/cross-repo-task-migration.md."
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/391_agent_system_task_siting_and_target_root/",
-      "summary": "Task #391 agent_system_task_siting_and_target_root: close the authoring hole whereby conclusion-stage.md Step 4b dispatches meta-builder-agent without resolving target_root, and settle the open question of how a cross-repo task declares file_scope. Depends on 372 and 373 for serialization on conclusion-stage.md."
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
-      "summary": "Tasks #390 and #391 added to TODO.md via generate-todo.sh regeneration."
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/state.json",
-      "summary": "Two active_projects entries appended; next_project_number advanced to 392 after repairing a concurrent-collision clobber that had left it at 389."
+      "type": "report",
+      "path": "specs/390_migrate_mis_sited_agent_system_tasks/reports/01_migration-already-complete.md",
+      "summary": "Re-verification finds the full migration this task describes (eleven BimodalLogic records plus the #753 transplant) already executed between 2026-11-05 and 2026-11-16 via independently-numbered records (529,530,532,533,534,535,538,562) outside task #390's own lifecycle; BimodalLogic originals carry terminal status with durable pointers, the #753 transplant correctly followed this task's own named fail-safe, and the procedure document it names (cross-repo-task-migration.md) already exists and matches. Recommends closing #390 as superseded rather than running a plan/implement phase."
     }
   ],
+  "next_steps": "Do not run /orchestrate 390 --plan. Recommend an operator/orchestrator decision to mark #390 ABANDONED (or equivalent terminal status) with a pointer to project_names formal_logic_implement_routing_lean_capable_agent (#529, not_started), agent_system_context_extensions_cslib_survey (#530, not_started), roadmap_integration_regenerate_silent_abort (#532, implemented), lake_build_guard_stale_replay_env_lean_file (#533, not_started), postflight_detail_free_blocking_partial_issue_entry (#534, implemented), phase_commit_drops_own_plan_artifact (#535, implemented), bounded_block_edit_index_and_assert (#538, implemented), conclusion_stage_drops_null_resolution_entries (#562, implemented), and agent-system/extensions/core/context/patterns/cross-repo-task-migration.md. #529/#530/#533 remain not_started and need their own independent research/plan/implement cycles -- unrelated to #390's own disposition.",
   "metadata": {
-    "session_id": "sess_1791737651_7cb97a",
-    "agent_type": "meta-builder-agent",
+    "session_id": "sess_1796167067_871ce4_390",
+    "agent_type": "general-research-agent",
     "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "meta",
-      "skill-meta",
-      "meta-builder-agent"
-    ],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 2,
-    "task_numbers": [
-      390,
-      391
-    ]
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 9
   },
-  "next_steps": "Run /research 390 and /research 391. They are independent of each other; 391 additionally waits on 372 and 373 for serialization on conclusion-stage.md. #390 edits the [planned] null-resolution record description as part of the 753 transplant -- check that record is not mid-dispatch first."
+  "dispatch_seq": 2,
+  "memory_candidates": [
+    {
+      "content": "BimodalLogic (and likely other consuming repos) reuse task_number after archival -- a project_number alone is not a stable key across time in that repo; resolve historical records by project_name/slug in git history (git log --diff-filter=A --name-only -- 'specs/<slug>*' or git log -S'<slug>') rather than trusting a bare number cited in an older task description.",
+      "category": "PATTERN",
+      "source_artifact": "specs/390_migrate_mis_sited_agent_system_tasks/reports/01_migration-already-complete.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["cross-repo", "task-number-reuse", "git-history-resolution", "BimodalLogic", "migration"]
+    },
+    {
+      "content": "A dispatch sitting in a consuming repo CAN in practice read/write an absolute path under another repo's source store (e.g. /home/benjamin/.config/nvim/agent-system/...) even though the consuming repo's own relative-path tooling (git-commit-scoped.sh pathspecs, .claude-extensions.json resolution) cannot see it -- several BimodalLogic tasks completed directly this way rather than needing migration. The documented risk (quiet pathspec drop on commit) is real but does not make absolute-path edits impossible, only commit-fragile.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/390_migrate_mis_sited_agent_system_tasks/reports/01_migration-already-complete.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["source-store", "absolute-path", "cross-repo-edit", "git-commit-scoped", "deploy-boundary"]
+    },
+    {
+      "content": "When a transplant target (absorbing record) has already reached a terminal/archived status by the time a migration runs, the correct move is NOT to amend the archived record -- keep the migrated duplicate open under its own number and close its own remaining narrow item, recording a durable disposition note citing the fail-safe by name. Observed in practice: BimodalLogic #753 -> this repo's #562, left open rather than abandoned into the already-implemented #373.",
+      "category": "PATTERN",
+      "source_artifact": "specs/390_migrate_mis_sited_agent_system_tasks/reports/01_migration-already-complete.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["transplant", "absorbing-record", "terminal-record-amendment", "fail-safe", "duplicate-task"]
+    }
+  ]
 }

@@ -2656,7 +2656,7 @@
     {
       "project_number": 390,
       "project_name": "migrate_mis_sited_agent_system_tasks",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "topic": "agent-system",
       "title": "Migrate seven mis-sited agent-system tasks out of BimodalLogic and retire one duplicated upstream",
@@ -2664,13 +2664,19 @@
       "dependencies": [
         391
       ],
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "artifacts": [
+        {
+          "path": "specs/390_migrate_mis_sited_agent_system_tasks/reports/01_migration-already-complete.md",
+          "type": "report",
+          "summary": "Re-verification finds the full migration this task describes (eleven BimodalLogic records plus the #753 transplant) already executed between 2026-11-05 and 2026-11-16 via independently-numbered records (529,530,532,533,534,535,538,562) outside task #390's own lifecycle; BimodalLogic originals carry terminal status with durable pointers, the #753 transplant correctly followed this task's own named fail-safe, and the procedure document it names (cross-repo-task-migration.md) already exists and matches. Recommends closing #390 as superseded rather than running a plan/implement phase."
+        }
+      ],
+      "next_artifact_number": 2,
       "created": "2026-10-11T17:51:06Z",
-      "last_updated": "2026-12-01T23:18:46Z",
+      "last_updated": "2026-12-01T23:32:23Z",
       "effort": "medium",
       "priority": null,
-      "session_id": "sess_1796167067_871ce4_390",
+      "session_id": "sess_1796167067_871ce4",
       "file_scope": [
         "agent-system/extensions/core/context/patterns/cross-repo-task-migration.md",
         "specs/state.json",
