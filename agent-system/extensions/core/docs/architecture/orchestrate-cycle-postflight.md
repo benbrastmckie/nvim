@@ -10,8 +10,8 @@
 ## Overview
 
 `orchestrate-cycle-postflight.sh` performs everything the `/orchestrate` lead does after a single
-dispatched agent returns, for the now-unified `skill-orchestrate/SKILL.md` Move 3 per-task
-postflight (formerly separate single-task Stage 5 and multi-task Stage MT-4 call sites). It is the third and last of the per-cycle scripts,
+dispatched agent returns, for the unified `skill-orchestrate/SKILL.md` Move 3 per-task
+postflight, serving both the single-task and multi-task dispatch paths. It is the third and last of the per-cycle scripts,
 alongside `orchestrate-build-dispatch.sh` (pre-dispatch) and `orchestrate-cycle-plan.sh`
 (dispatch-plan composition). Before this script existed, single-task Stage 5 and multi-task
 Stage MT-4 each carried an independently-maintained copy of this logic; the two bodies had

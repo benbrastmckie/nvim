@@ -354,29 +354,35 @@ for the plan edit, together with the `prose` row's diff read-through.
 
 ---
 
-### Phase 2: Rewrite extension-system.md and orchestrate-cycle-postflight.md [NOT STARTED]
+### Phase 2: Rewrite extension-system.md and orchestrate-cycle-postflight.md [COMPLETED]
 
 **Goal**: Clear the three low-density occurrences first, establishing the rewrite idiom on the
 two files where a mistake is cheapest to see.
 
 **Tasks**:
-- [ ] Re-run the detector per file:
+- [x] Re-run the detector per file:
       `bash .claude/scripts/check-record-versioning.sh agent-system/extensions/core/docs/architecture/extension-system.md`
-      and the same for `orchestrate-cycle-postflight.md`. Work from that output.
-- [ ] For each finding, read enough surrounding prose to identify what the sentence asserts, then
-      triage it as Category A, B, or C per `## Per-Occurrence Rewrite Rule`.
-- [ ] `extension-system.md:285` -- a table cell describing `unmerge_settings()`. Expect Category
+      and the same for `orchestrate-cycle-postflight.md`. Work from that output. *(completed: 2
+      ADVISORY and 1 ADVISORY respectively, matching baseline exactly)*
+- [x] For each finding, read enough surrounding prose to identify what the sentence asserts, then
+      triage it as Category A, B, or C per `## Per-Occurrence Rewrite Rule`. *(completed)*
+- [x] `extension-system.md:285` -- a table cell describing `unmerge_settings()`. Expect Category
       B: the removal target is tracked merge state, not an earlier draft. Restate the cell so it
-      names what is removed without phrasing it relative to an unstated past.
-- [ ] `extension-system.md:619` -- a claim about a load that overwrites rather than merges its own
-      persisted tracking data. Preserve the hazard claim; restate the tense.
-- [ ] `orchestrate-cycle-postflight.md:14` -- a parenthetical naming the call sites this postflight
+      names what is removed without phrasing it relative to an unstated past. *(completed:
+      Category B -- "Remove previously merged entries" -> "Remove the entries tracked as merged")*
+- [x] `extension-system.md:619` -- a claim about a load that overwrites rather than merges its own
+      persisted tracking data. Preserve the hazard claim; restate the tense. *(completed: Category
+      B -- "previously-persisted tracking data" -> "persisted tracking data", hazard claim intact)*
+- [x] `orchestrate-cycle-postflight.md:14` -- a parenthetical naming the call sites this postflight
       consolidated. Preserve the assertion that one postflight serves both the single-task and
-      multi-task paths; drop the phrasing that names the earlier arrangement.
-- [ ] Re-run the per-file detector and confirm each file's summary line reads `0 BLOCKING, 0
-      ADVISORY`, or that every survivor has a Deferral Ledger row.
-- [ ] Commit per green sub-step, recording the category assigned to each occurrence in the
-      message.
+      multi-task paths; drop the phrasing that names the earlier arrangement. *(completed: Category
+      A -- dropped "(formerly separate single-task Stage 5 and multi-task Stage MT-4 call sites)",
+      replaced with "serving both the single-task and multi-task dispatch paths")*
+- [x] Re-run the per-file detector and confirm each file's summary line reads `0 BLOCKING, 0
+      ADVISORY`, or that every survivor has a Deferral Ledger row. *(completed: both files
+      0 BLOCKING, 0 ADVISORY)*
+- [x] Commit per green sub-step, recording the category assigned to each occurrence in the
+      message. *(completed)*
 
 **Timing**: 0.5 hours
 

@@ -282,7 +282,7 @@ The merger handles shared file modifications.
 | `inject_section()` | Insert section with markers (exists but NOT used for CLAUDE.md) |
 | `remove_section()` | Remove section from file (exists but NOT used for CLAUDE.md) |
 | `merge_settings()` | Deep merge a JSON fragment into a target JSON file -- reused as-is for both `settings` (settings.json) and `mcp` (project-root `.mcp.json`) |
-| `unmerge_settings()` | Remove previously merged entries from a target JSON file -- reused as-is for both `settings` and `mcp` |
+| `unmerge_settings()` | Remove the entries tracked as merged from a target JSON file -- reused as-is for both `settings` and `mcp` |
 | `append_index_entries()` | Add entries to index.json (with dedup and tracking) |
 | `remove_index_entries_tracked()` | Remove tracked entries on unload |
 | `remove_index_entries_by_prefix()` | Remove entries by path prefix (utility) |
@@ -616,7 +616,7 @@ delivers all four of the mechanism's requirements with no `mcp`-specific logic i
   intended, permanent shape of the file, not a limitation to work around.
 
 **Known, pre-existing limitation** (not introduced by `mcp`, shared with the `settings` branch):
-a load that OVERWRITES rather than merges its own previously-persisted tracking data means a
+a load that OVERWRITES rather than merges its own persisted tracking data means a
 `load -> full regenerate -> unload` sequence can fail to retract entries that predate the
 regenerate. Confirmed empirically by this mechanism's own regression harness
 (`agent-system/extensions/core/scripts/tests/test-mcp-merge-target.sh`); a PLAIN `load -> unload`
