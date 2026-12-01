@@ -317,37 +317,37 @@ until/since-primitive translation layer can use it.
 
 ---
 
-### Phase 3: De-specialize the gate-collision checklist and the two single-citation files [NOT STARTED]
+### Phase 3: De-specialize the gate-collision checklist and the two single-citation files [COMPLETED]
 
 **Goal**: The remaining three Route B files lose their repo-specific names. The gate-collision
 checklist keeps all six of its procedural lessons with generalized worked examples; the two
 single-citation files have one line each rephrased.
 
 **Tasks**:
-- [ ] Re-read all three files and re-measure their hits.
-- [ ] In `plan-authoring-gate-collisions.md`, generalize the six hit sites (plan-time lines 19,
+- [x] Re-read all three files and re-measure their hits. *(completed: 6/1/1 hits respectively, unchanged from plan time)*
+- [x] In `plan-authoring-gate-collisions.md`, generalize the six hit sites (plan-time lines 19,
       83, 122, 137, 224, 227): replace the repo-local script names with role descriptions
       ("a module-inventory regeneration script and its `--emit-inventory` mode", "your project's
       typst-sync check", "your project's cycle-import linter", "the allowlist file for this
       permanent-exemption class"), and replace the concrete sweep roots and module paths with
       placeholder shapes. Preserve each lesson's own identity label so the checklist's internal
-      cross-references still resolve.
-- [ ] Read `plan-authoring-gate-collisions.md` end to end and confirm each lesson still has a
-      worked example — a generalized one, not a deleted one.
-- [ ] In `ladder-counter-observables.md`, rephrase the single citation at plan-time line 10 so
+      cross-references still resolve. *(completed)*
+- [x] Read `plan-authoring-gate-collisions.md` end to end and confirm each lesson still has a
+      worked example — a generalized one, not a deleted one. *(completed: confirmed)*
+- [x] In `ladder-counter-observables.md`, rephrase the single citation at plan-time line 10 so
       the admissible ladder carrier is attributed to a role ("your project's ladder-model
       module") rather than a concrete path. The surrounding 338 lines are already parametrized
-      over `Q`/`pend` and need no change.
-- [ ] In `lean/rules/lean4.md`, generalize the "see also" pointer at plan-time line 182 to direct
+      over `Q`/`pend` and need no change. *(completed)*
+- [x] In `lean/rules/lean4.md`, generalize the "see also" pointer at plan-time line 182 to direct
       the reader to record such an instance in the affected module's own docstring, rather than
       citing one project's file. The rule above it is already stated and justified in full and
-      needs no change.
-- [ ] Confirm no record-versioning language and no task-number reference was introduced in any of
-      the three files.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write`, then `--check`.
-- [ ] Review `git diff` for `lean/index-entries.json` and confirm only `line_count` values
-      changed.
-- [ ] Commit this phase's four paths only.
+      needs no change. *(completed)*
+- [x] Confirm no record-versioning language and no task-number reference was introduced in any of
+      the three files. *(completed: confirmed via grep)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write`, then `--check`. *(completed: plan-authoring-gate-collisions.md 272 -> 273; ladder-counter-observables.md unchanged; lean4.md is a rule, no line_count entry)*
+- [x] Review `git diff` for `lean/index-entries.json` and confirm only `line_count` values
+      changed. *(completed: confirmed, single-field diff)*
+- [x] Commit this phase's four paths only. *(completed)*
 
 **Timing**: 1 hour
 

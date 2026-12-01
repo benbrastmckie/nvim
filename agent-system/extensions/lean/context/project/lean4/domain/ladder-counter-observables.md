@@ -7,7 +7,7 @@ mechanisms refute index SHAPES; the other three refute the ORIGIN of the index's
 they are the reason the parameter-origin rule below reads as it does.
 
 The subject is the admissible ladder carrier `LadderState Q pend := {x : Q × ℕ × ℕ // x.2.1 ∈
-Adm pend x.1}` of `FormalSystem/Metalogic/Decidability/RaySummary/LadderModel.lean`, whose states
+Adm pend x.1}` of your project's own ladder-model module, whose states
 are `(q, c, n)`: an object state, a current deadline (countdown) and a next deadline. The realized
 cells of `ladderModel` are `cellAt`, and the open question is a computable INDEX through which
 `cellAt` factors — a `Fintype I` and a map `LadderState Q pend → I` with

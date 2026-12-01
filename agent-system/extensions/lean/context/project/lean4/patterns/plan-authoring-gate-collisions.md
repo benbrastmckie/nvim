@@ -15,9 +15,9 @@ Any change to Lean source line counts — including a pure docstring or comment 
 no declaration — trips two independent generated surfaces, and one of them carries two distinct
 trigger conditions of its own:
 
-- **Surface (a): the module-inventory blocks** in `README.md` and
-  `FormalSystem/Metalogic/README.md`, regenerated via `scripts/check-module-invariants.sh
-  --emit-inventory` and verified via `--emit-inventory --check`.
+- **Surface (a): the module-inventory blocks** in the root `README.md` and a second,
+  layer-scoped `README.md` one level down, regenerated via your project's
+  `check-module-invariants.sh --emit-inventory` and verified via `--emit-inventory --check`.
 - **Surface (b): `typst/generated/status.typ`'s `formalsystem-line-count`**, regenerated via
   `scripts/typst-sync-check.sh --fix` and checked by `scripts/typst-sync-check.sh
   --counts-only`. This surface has two distinct trigger conditions, not two surfaces: the
@@ -80,9 +80,9 @@ fixes only one is still unsatisfiable for the other:
 
 - **(a) Retained refuted bodies.** A repository's refutation-probe paths hold declarations the
   evidence record keeps deliberately — pinning a refuted candidate's body is how the record
-  preserves what was ruled out. Any sweep ranging over `FormalSystem/`, `Tests/` and
-  `specs/evidence/` must EXCLUDE the refutation-probe paths, or it will match bodies the record
-  intentionally keeps.
+  preserves what was ruled out. Any sweep ranging over your project's Lean source tree, its test
+  tree, and its evidence directory must EXCLUDE the refutation-probe paths, or it will match
+  bodies the record intentionally keeps.
 - **(b) Prefix capture.** A `^def` anchor on a short name also matches every sibling name sharing
   that prefix — for example `^def ladderIndex` matches not only `ladderIndex` itself but also
   `ladderIndexRes` and `ladderIndexJnt`, even when the exact name the author cared about is
@@ -119,7 +119,7 @@ phase, with the enumerated pre-existing findings and the evidence that each touc
 individually. It is not a blocker, and it is not grounds to edit an out-of-scope file to force the
 absolute count to zero.
 
-**Worked example.** `FormalSystem/Examples/TemporalStructures.lean`'s `int_domain_universal`
+**Worked example.** A declaration in your project's own examples module, `int_domain_universal`,
 closes with a `trivial` body because its goal reduces to `True` — a legitimate proof, not debt. A
 vacuous-definition grep built to flag exactly that body shape will always match it. This is the
 sharper reason the remedy is a baseline delta or a touched-files scope rather than "clean up the
@@ -134,7 +134,7 @@ This is the most dangerous of the gate-surface conditions below, because it fail
 correct. Assertion B in `scripts/check-metalogic-cycles.sh` asserts that the library-wide upward
 import set EQUALS a frozen allowlist (`_SRC`, `_SRC_OPEN` and the `ALLOWLIST` set built from them)
 — equality, not containment — so it fails on SURPLUS as well as on deficit. A new layer-0 file
-importing a layer-2 `FormalSystem.Theorems.*` module for a legitimate discharge arm produces
+importing a layer-2 module in your project's own theorems namespace for a legitimate discharge arm produces
 surplus upward edges and fails the gate even though the import is intended and correct. State the
 mechanism this way rather than citing the allowlist's current size as a fact to copy: if a plan
 wants to name a concrete count at all, read it live from the script's own header comment at
@@ -221,11 +221,12 @@ each one a `check-module-invariants.sh` finding observed to surface unannounced 
 
 - **C15**: every theorem-index row needs a `Paper:` line in the declaration's own doc comment.
   A batch of new declarations lacking one will all fail together.
-- **C33**: after adding or removing files, `lake exe mk_all --lib FormalSystem` must be re-run to
-  regenerate the library root; a plan adding files carries this step explicitly.
+- **C33**: after adding or removing files, your project's whole-library build command
+  (`lake exe mk_all --lib <YourLib>`) must be re-run to regenerate the library root; a plan
+  adding files carries this step explicitly.
 - **`FAIL INV`**: the module-inventory blocks (Condition 1's surface (a)) go stale the same way a
-  line-count change makes them stale — a file added, removed, or renamed under `FormalSystem/`
-  without a matching `--emit-inventory` run reports as a stale generated block.
+  line-count change makes them stale — a file added, removed, or renamed under your project's
+  Lean source tree without a matching `--emit-inventory` run reports as a stale generated block.
 
 ## Condition 10 — `unusedArguments` From the Batch Env-Linter Is a Ledger-Row Remedy, Not an In-Source `set_option`
 

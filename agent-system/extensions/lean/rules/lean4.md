@@ -178,10 +178,10 @@ load-bearing: take the specific instance as an explicit argument rather than qua
 all of them, or abstract over an explicit function plus its correctness `iff` and record the
 noncomputable term as inhabiting that slot via an existential. Both shapes compile computably.
 
-A worked instance of this trap is recorded in
-`FormalSystem/Metalogic/Expressiveness/OpenFutureElimination.lean`'s module docstring, which
-names the rejected uniform shape, says why its body is forced `noncomputable`, and records that
-every `Decidable`-valued declaration in that module compiles without the keyword.
+When this trap is caught in your own project, record the worked instance in the affected
+module's own docstring: name the rejected uniform shape, say why its body was forced
+`noncomputable`, and record that every `Decidable`-valued declaration in that module compiles
+without the keyword.
 
 ### Why These Are Prohibited
 
