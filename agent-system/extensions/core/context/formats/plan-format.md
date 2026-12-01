@@ -1231,10 +1231,19 @@ Verification Stage spot-check (the step that extracts the backticked identifiers
 - **Goal Polarity**: refutation
 ```
 
-**Default (field absent)**: every existing plan, and every plan that does not need this field,
-is completely unaffected — the spot-check's default behaviour is unchanged: every named
-identifier MUST be present (declared) in the resolved source roots, exactly as documented for
-`## Lean Challenge Statements` above.
+**Default (field absent)**: every named identifier MUST be present (declared) in the resolved
+source roots, exactly as documented for `## Lean Challenge Statements` above, gated on the
+plan's own completion rather than asserted unconditionally. The spot-check reads this plan's
+`### Phase N: {name} [STATUS]` headings (the canonical phase-heading shape this same document
+already mandates — see "Canonical phase-heading shape" above): once every conforming heading
+reads `COMPLETED` or `COMPLETED WITH EXCLUSIONS`, the must-exist verdict is asserted; while any
+conforming heading is still open, a name an unreached phase alone would produce is correctly
+`skipped` rather than `failed`, with a stated reason naming the closed and total phase counts
+(`plan not yet complete: <done>/<total> phases closed`) — an end-state deliverable cannot be
+judged missing before the phase that produces it has run. A plan carrying no conforming phase
+heading at all is unconditional must-exist. This adds no new field and no new authoring
+obligation: a plan that already follows this document's canonical phase-heading grammar is
+already fully expressive here, with nothing further to author.
 
 **`refutation`**: declares that this plan's Goals name identifiers that must be ABSENT from the
 tree, not present — a refutation task, where success means no weakened substitute for the named

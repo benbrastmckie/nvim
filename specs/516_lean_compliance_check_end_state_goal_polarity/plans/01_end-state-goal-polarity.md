@@ -350,7 +350,7 @@ numbers move.
 
 ---
 
-### Phase 3: Correct plan-format.md's Documented Must-Exist Default [NOT STARTED]
+### Phase 3: Correct plan-format.md's Documented Must-Exist Default [COMPLETED]
 
 **Goal**: `plan-format.md`'s `## Goal Polarity` section documents the field-absent default as
 "every named identifier MUST be present (declared) in the resolved source roots", with no timing
@@ -359,29 +359,39 @@ authoring obligation.
 
 **Tasks**:
 
-- [ ] FIRST, before any edit, widen the declared scope for the coupled generated surface:
+- [x] FIRST, before any edit, widen the declared scope for the coupled generated surface:
       `bash .claude/scripts/update-task-status.sh preflight 516 implement "$session_id" --file-scope-add=["agent-system/extensions/core/index-entries.json"]`
       -- that path is outside this task's declared `file_scope`, and without this step
       `git-commit-phase.sh`'s Containment Self-Check silently drops it from this phase's commit
-      with only a warning and a `proposed_file_scope` deposit.
-- [ ] Confirm the coupled surface is in sync before editing:
+      with only a warning and a `proposed_file_scope` deposit. *(completed: ran as a no-op --
+      the path was already present in `file_scope` from task creation, confirmed via `jq` against
+      `specs/state.json` before and after)*
+- [x] Confirm the coupled surface is in sync before editing:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --check` exits 0.
-- [ ] Amend the `**Default (field absent)**` paragraph of `## Goal Polarity` to state the
+      *(completed: deviation -- that exact source-store invocation refuses to run
+      ("must run from a deployed scripts/ tree, not the agent-system source store"); ran
+      `bash .claude/scripts/generate-context-line-counts.sh --check` instead, which is the
+      intended entry point and reported 613/613 exact before this phase's edit)*
+- [x] Amend the `**Default (field absent)**` paragraph of `## Goal Polarity` to state the
       completion condition: the must-exist verdict is asserted once every conforming phase heading
       in the plan reads `COMPLETED` or `COMPLETED WITH EXCLUSIONS`; before that the spot-check
       records `skipped` with a stated reason naming the closed and total phase counts; and a plan
       carrying no conforming phase heading at all keeps the unconditional behaviour unchanged.
-- [ ] State explicitly, in that same paragraph, that this adds no new field and no new authoring
+      *(completed)*
+- [x] State explicitly, in that same paragraph, that this adds no new field and no new authoring
       obligation -- the gate reads the `### Phase N: {name} [STATUS]` grammar this same document
       already mandates, so a plan that follows the existing canonical phase-heading shape is
-      already fully expressive here.
-- [ ] Keep the existing `refutation` and mixed-polarity paragraphs untouched: the gate is
+      already fully expressive here. *(completed)*
+- [x] Keep the existing `refutation` and mixed-polarity paragraphs untouched: the gate is
       conditioned on must-exist polarity only, and the mixed-polarity `skipped` ruling is
-      unaffected.
-- [ ] Regenerate the coupled count:
+      unaffected. *(completed: both paragraphs left byte-identical)*
+- [x] Regenerate the coupled count:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`, then
       re-run `--check` and confirm it exits 0. This phase commits a self-consistent tree rather
       than relying on Phase 4's deploy to fix the count up in a different phase's commit.
+      *(completed: via the deployed invocation -- see the deviation noted two tasks above;
+      `line_count` for `formats/plan-format.md` moved 1488 -> 1497, `--check` now exits 0 at
+      613/613 exact)*
 
 **Timing**: 0.75 hours
 
