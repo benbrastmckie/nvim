@@ -448,16 +448,36 @@ check_backtick_paths() {
 # patterns/bibliography.md: @key, optionally followed by [...] page-ref, not part of a longer
 # identifier.
 check_bib_keys() {
-  local f="$1" cleanf="$2" bibfile="$3" rawline lnum content key
+  local f="$1" cleanf="$2" bibfile="$3" root="$4" rawline lnum content key
   while IFS= read -r rawline; do
     lnum="${rawline%%:*}"
     content="${rawline#*:}"
     while IFS= read -r key; do
       [[ -z "$key" ]] && continue
-      if ! grep -qE "^@[A-Za-z]+\{[[:space:]]*${key}[[:space:]]*," "$bibfile" 2>/dev/null; then
-        emit_blocking "SOURCE GROUNDING" "1.3" "${f}:${lnum}" \
-          "citation key @${key} does not resolve in ${bibfile}."
+      # Strip trailing punctuation the permissive extraction regex below picks up when a key
+      # or label reference abuts a sentence-ending '.', a list-separating ',' or ';', or a
+      # prose ':' immediately after it (e.g. "@smith2020." or "@lean-appendix-tactics,").
+      if [[ "$key" =~ ^(.+[^.,\;:])[.,\;:]+$ ]]; then
+        key="${BASH_REMATCH[1]}"
       fi
+      [[ -z "$key" ]] && continue
+      if grep -qE "^@[A-Za-z]+\{[[:space:]]*${key}[[:space:]]*," "$bibfile" 2>/dev/null; then
+        continue
+      fi
+      # `@name` is also Typst's own native cross-reference syntax, resolving against any
+      # `<name>` label anchored elsewhere in the document (a heading, figure, table, or
+      # equation) -- by whatever naming convention the author used, colon-prefixed like
+      # `@sec:intro`/`@fig:`/`@tbl:`/`@eq:`, or plain like `@lean-appendix-tactics`. Such a
+      # reference is never a bibliography citation, so before failing an unresolved name,
+      # check whether a matching `<name>` label is anchored anywhere under ${root}'s own
+      # *.typ sources; if so this is a genuine internal cross-reference and resolving it is
+      # simply outside this rule's scope -- exempt it rather than failing it against a .bib
+      # file it was never meant to resolve against.
+      if grep -rlF --include='*.typ' -- "<${key}>" "$root" >/dev/null 2>&1; then
+        continue
+      fi
+      emit_blocking "SOURCE GROUNDING" "1.3" "${f}:${lnum}" \
+        "citation key @${key} does not resolve in ${bibfile}."
     done < <(grep -oE '(^|[^A-Za-z0-9_@])@[A-Za-z][A-Za-z0-9_:.-]*' <<<"$content" | sed -E 's/^.*@//')
   done < <(grep -n '@' "$cleanf" 2>/dev/null || true)
 }
@@ -665,7 +685,7 @@ process_file() {
 
   if bibfile="$(resolve_bibliography "$f" "$root")"; then
     $VERBOSE && emit_info "$f" "Rule 1.3 evaluated against ${bibfile}"
-    check_bib_keys "$f" "$clean_tmp" "$bibfile"
+    check_bib_keys "$f" "$clean_tmp" "$bibfile" "$root"
   else
     emit_not_evaluated "1.3" "${f}" \
       "no resolvable .bib file (no #bibliography(...) declaration and zero or multiple *.bib candidates under ${root})"

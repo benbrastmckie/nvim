@@ -308,21 +308,41 @@ with open(pinned_module_file, encoding="utf-8") as f:
 
 IDENT = os.environ["LEAN_IDENT_PATTERN"]
 BOUNDARY_KW = os.environ["LEAN_DECL_BOUNDARY_KW"]
-# BOUNDARY role only here (do_check() reads only chunk[:assign_pos] and is not itself exposed to
-# the swallowing failure mode), widened to agree with extract_r1()/extract_r2() about what counts
-# as a declaration. The identifier is OPTIONAL to admit an anonymous `instance`.
+# BOUNDARY role only here, widened to agree with extract_r1()/extract_r2() about what counts
+# as a declaration. The identifier is OPTIONAL to admit an anonymous `instance`. The modifier
+# group is now CAPTURING (group 1, name is group 2) so headers_by_name() can exclude `private`
+# candidates below: a pinned name can never legitimately resolve to a declaration that is not
+# visible outside its own file, so admitting a private declaration as a match candidate is
+# always a false collision, never the real target (observed: a private helper named
+# `leadsTo?` in a different module was admitted as a second candidate for the pinned name
+# `leadsTo`, producing a false "resolves to more than one declaration" error).
 DECL_HEADER_RE = re.compile(
     r"(?m)^\s*(?:@\[[^\]]*\]\s*\n?\s*)?"
-    r"(?:(?:private|protected|noncomputable)\s+)*"
+    r"((?:(?:private|protected|noncomputable)\s+)*)"
     r"(?:" + BOUNDARY_KW + r")(?:\s+(" + IDENT + r"))?"
 )
 
 
-def find_top_level_assign(s):
+def find_sig_end(s):
+    # End of a declaration's TYPE SIGNATURE -- what a header comparison must capture, never the
+    # proof body. A signature ends at the first top-level ':=' (ordinary def/theorem body) OR at
+    # the first line-initial '|' at depth 0 (an equation-compiler pattern-match arm, which never
+    # follows a ':='). Checking only for ':=' left an equation-compiler-style declaration (no
+    # top-level ':=' anywhere, e.g. `def foo : A -> B | .x => ... | .y => ...`) with
+    # assign_pos == -1, so the caller fell back to the WHOLE chunk -- including every line up to
+    # the next matched declaration boundary, which can run past the declaration's own body into
+    # trailing `end`/`namespace`/`open` lines (observed: exactly this, on `minusSubstContext`,
+    # reported as "statement drift" against a comparison string that was not a signature at all).
     depth = 0
     i = 0
     n = len(s)
     while i < n:
+        if i == 0 or s[i - 1] == "\n":
+            j = i
+            while j < n and s[j] in " \t":
+                j += 1
+            if depth == 0 and j < n and s[j] == "|":
+                return i
         c = s[i]
         if c in "([{":
             depth += 1
@@ -338,11 +358,13 @@ def headers_by_name(text):
     matches = list(DECL_HEADER_RE.finditer(text))
     out = {}
     for idx, m in enumerate(matches):
-        name = m.group(1)
+        modifiers, name = m.group(1), m.group(2)
+        if name is None or "private" in modifiers.split():
+            continue
         start = m.start()
         end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
         chunk = text[start:end]
-        assign_pos = find_top_level_assign(chunk)
+        assign_pos = find_sig_end(chunk)
         header = chunk[:assign_pos] if assign_pos != -1 else chunk
         out.setdefault(name, []).append(header)
     return out
