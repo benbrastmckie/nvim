@@ -255,15 +255,21 @@ AUDIT_OVERRIDE_REASON=""
 # three audit-evidence-gate call sites below, so an arbitrarily large --audit-verdict FILE is
 # always read from disk rather than passed as a process argument. A large payload previously hit
 # the argv-length limit when the normalized JSON was round-tripped through a bash variable and
-# re-passed via `--argjson verdicts "$AUDIT_VERDICT_JSON"`. Populated even when --audit-verdict is
-# not given (holding the literal `[]`), so every call site can use the identical `--slurpfile
-# verdicts ... | $verdicts[0]` binding unconditionally -- no separate small-payload code path.
+# re-passed as a jq --argjson process argument (see the normalization block below, which writes
+# straight to this file, for the observed sizes that triggered the limit). Populated even when
+# --audit-verdict is not given (holding the literal `[]`), so every call site can use the
+# identical `--slurpfile verdicts ... | $verdicts[0]` binding unconditionally -- no separate
+# small-payload code path.
 
 # --- Oversized --argjson transparent spill (D1/D2: report Shape 2, threshold below MAX_ARG_STRLEN) ---
 # Any --argjson value at or under SPILL_THRESHOLD bytes is forwarded to jq exactly as before, byte
 # for byte. A value over the threshold is written to a private mktemp file and bound via
 # `jq --slurpfile` instead, with the caller's own $NAME reference resolved unchanged by an
-# EFFECTIVE_FILTER prefix built below -- no existing or future --argjson call site has to change.
+# EFFECTIVE_FILTER prefix built below -- no existing or future CALLER-SUPPLIED --argjson/
+# --argjson-file CLI flag has to change to benefit from this. This covers only bindings that flow
+# through JQ_ARGS from those two flags; the script's own separate, hardcoded jq invocations (e.g.
+# the three audit-evidence-gate --slurpfile verdicts call sites below, which bind
+# AUDIT_VERDICT_NORMALIZED_FILE directly) are outside this mechanism and unaffected by it.
 SPILL_THRESHOLD=100000
 SPILL_FILES=()          # mktemp paths this process created; removed by cleanup() below. A
                          # caller-supplied --argjson-file PATH must NEVER enter this array -- see
