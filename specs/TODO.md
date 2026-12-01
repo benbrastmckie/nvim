@@ -5787,6 +5787,7 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 - **Dependencies**: Task 435, Task 472, Task 473
 - **Research**: [518_handoff_blockers_admission_contract_at_authoring_sites/reports/01_handoff-blockers-admission-contract.md]
 - **Plan**: [518_handoff_blockers_admission_contract_at_authoring_sites/plans/01_handoff-blockers-admission-contract.md]
+- **Summary**: [518_handoff_blockers_admission_contract_at_authoring_sites/summaries/01_handoff-blockers-admission-contract-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

@@ -1,15 +1,15 @@
 {
-  "status": "planned",
-  "summary": "Authored a six-phase plan for the handoff blockers admission contract. Chose approach (A) prose at every authoring site, canonicalized as a new contract fragment and guarded by a derived-population presence lint plus its fixture suite; rejected (B) on measured host coverage (phase-closure.md reaches 15 of 44 sites) and (C) on the non-decidability of blocking-ness from entry text. Re-measured every carried figure: 44 sites not 43, all three dependency edges (435, 472, 473) now completed, and one new defect found beyond the dispatch's framing (wrap-up.md contradicts its own continuation_path field bullet and its Continuation Handoff Markdown section). Plan passes validate-artifact.sh --strict with zero warnings and harvests all 50 declared paths including the __WHOLE_TREE__ sentinel.",
+  "status": "implemented",
+  "summary": "Implemented all six plan phases: authored a canonical handoff-blockers-admission.md fragment, propagated its admission-criterion paragraph verbatim to all 44 measured handoff-authoring agent files, reconciled wrap-up.md's blocked-vs-partial subsection, added a presence lint (Check O) plus its 6-case fixture suite, and regenerated the deployed tree (two deploy-headless.sh runs; the second landed clean after fixing two incidental manifest/index registration gaps). All prior-phase verification re-confirmed green in this dispatch, and all five acceptance items confirmed against the landed files.",
   "blockers": [],
-  "phases_completed": 0,
+  "phases_completed": 6,
   "phases_total": 6,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/plans/01_handoff-blockers-admission-contract.md",
-      "summary": "Six-phase implementation plan: canonical fragment, 44-site propagation, wrap-up.md reconciliation, presence lint, fixture suite, deploy and close."
+      "type": "summary",
+      "path": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/summaries/01_handoff-blockers-admission-contract-summary.md",
+      "summary": "Canonicalized blockers[] admission criterion propagated to all 44 handoff-authoring sites, guarded by a new presence lint and fixture suite, with wrap-up.md reconciled and the deployed tree regenerated clean."
     }
   ],
-  "dispatch_seq": 10
+  "dispatch_seq": 11
 }

@@ -6014,6 +6014,7 @@
         "agent-system/extensions/core/context/contracts/wrap-up.md",
         "agent-system/extensions/core/docs/architecture/handoff-schema.md",
         "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
         "agent-system/extensions/core/scripts/tests/suite-selection-noclass.data",
         "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts-blockers-admission.sh",
@@ -6068,6 +6069,11 @@
           "path": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/plans/01_handoff-blockers-admission-contract.md",
           "type": "plan",
           "summary": "Six-phase implementation plan: canonical fragment, 44-site propagation, wrap-up.md reconciliation, presence lint, fixture suite, deploy and close."
+        },
+        {
+          "path": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/summaries/01_handoff-blockers-admission-contract-summary.md",
+          "type": "summary",
+          "summary": "Canonicalized blockers[] admission criterion propagated to all 44 handoff-authoring sites, guarded by a new presence lint and fixture suite, with wrap-up.md reconciled and the deployed tree regenerated clean."
         }
       ],
       "audit_verdict": {
@@ -6341,7 +6347,8 @@
       },
       "last_updated": "2026-12-01T06:00:32Z",
       "session_id": "sess_1796093378_1e6a5d",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added a canonical handoff-blockers-admission.md fragment stating the blockers[] admission criterion and continuation-on-partial requirement, propagated it verbatim to all 44 measured handoff-authoring agent files, added Check O (a presence lint) plus its fixture suite to lint-agent-contracts.sh, reconciled wrap-up.md's blocked-vs-partial subsection to explain the routing mechanism instead of a contradictory template, and regenerated the deployed tree (two deploy-headless.sh runs; the second landed clean after fixing two incidental manifest/index registration gaps)."
     },
     {
       "project_number": 521,

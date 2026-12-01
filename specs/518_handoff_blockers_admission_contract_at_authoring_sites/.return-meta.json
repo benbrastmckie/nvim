@@ -1,5 +1,163 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 11,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/summaries/01_handoff-blockers-admission-contract-summary.md",
+      "summary": "Canonicalized blockers[] admission criterion and continuation-on-partial statement propagated to all 44 handoff-authoring sites, guarded by a new presence lint (Check O) and fixture suite, with wrap-up.md's blocked-vs-partial subsection reconciled and the deployed tree regenerated clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a canonical handoff-blockers-admission.md fragment stating the blockers[] admission criterion and continuation-on-partial requirement, propagated it verbatim to all 44 measured handoff-authoring agent files, added Check O (a presence lint) plus its fixture suite to lint-agent-contracts.sh, reconciled wrap-up.md's blocked-vs-partial subsection to explain the routing mechanism instead of a contradictory template, and regenerated the deployed tree (two deploy-headless.sh runs; the second landed clean after fixing two incidental manifest/index registration gaps)."
+  },
+  "modified_files": [
+    "agent-system/extensions/books/agents/books-implementation-agent.md",
+    "agent-system/extensions/core/agents/general-implementation-agent.md",
+    "agent-system/extensions/core/agents/planner-agent.md",
+    "agent-system/extensions/core/agents/reviser-agent.md",
+    "agent-system/extensions/core/context/contracts/handoff-blockers-admission.md",
+    "agent-system/extensions/core/context/contracts/wrap-up.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/tests/suite-selection-noclass.data",
+    "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts-blockers-admission.sh",
+    "agent-system/extensions/cslib/agents/cslib-implementation-agent.md",
+    "agent-system/extensions/cslib/agents/pr-review-implementation-agent.md",
+    "agent-system/extensions/email/agents/email-implementation-agent.md",
+    "agent-system/extensions/epidemiology/agents/epi-implement-agent.md",
+    "agent-system/extensions/filetypes/agents/docx-edit-agent.md",
+    "agent-system/extensions/filetypes/agents/filetypes-router-agent.md",
+    "agent-system/extensions/filetypes/agents/filetypes-spreadsheet-agent.md",
+    "agent-system/extensions/filetypes/agents/presentation-agent.md",
+    "agent-system/extensions/filetypes/agents/scrape-agent.md",
+    "agent-system/extensions/filetypes/agents/sheet-agent.md",
+    "agent-system/extensions/founder/agents/analyze-agent.md",
+    "agent-system/extensions/founder/agents/deck-builder-agent.md",
+    "agent-system/extensions/founder/agents/deck-planner-agent.md",
+    "agent-system/extensions/founder/agents/finance-agent.md",
+    "agent-system/extensions/founder/agents/financial-analysis-agent.md",
+    "agent-system/extensions/founder/agents/founder-implement-agent.md",
+    "agent-system/extensions/founder/agents/founder-plan-agent.md",
+    "agent-system/extensions/founder/agents/founder-spreadsheet-agent.md",
+    "agent-system/extensions/founder/agents/legal-analysis-agent.md",
+    "agent-system/extensions/founder/agents/legal-council-agent.md",
+    "agent-system/extensions/founder/agents/market-agent.md",
+    "agent-system/extensions/founder/agents/meeting-agent.md",
+    "agent-system/extensions/founder/agents/project-agent.md",
+    "agent-system/extensions/founder/agents/strategy-agent.md",
+    "agent-system/extensions/latex/agents/latex-implementation-agent.md",
+    "agent-system/extensions/lean/agents/lean-implementation-agent.md",
+    "agent-system/extensions/nix/agents/nix-implementation-agent.md",
+    "agent-system/extensions/nvim/agents/neovim-implementation-agent.md",
+    "agent-system/extensions/present/agents/budget-agent.md",
+    "agent-system/extensions/present/agents/funds-agent.md",
+    "agent-system/extensions/present/agents/grant-agent.md",
+    "agent-system/extensions/present/agents/slide-planner-agent.md",
+    "agent-system/extensions/present/agents/slidev-assembly-agent.md",
+    "agent-system/extensions/present/agents/timeline-agent.md",
+    "agent-system/extensions/python/agents/python-implementation-agent.md",
+    "agent-system/extensions/rust/agents/rust-implementation-agent.md",
+    "agent-system/extensions/typescript/agents/typescript-implementation-agent.md",
+    "agent-system/extensions/typst/agents/typst-implementation-agent.md",
+    "agent-system/extensions/web/agents/web-implementation-agent.md",
+    "agent-system/extensions/z3/agents/z3-implementation-agent.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A `local v; v=\"$(grep -F 'pattern' \"$file\" | head -n1)\"` extraction line crashes the whole script under `set -euo pipefail` when the fragment genuinely has no match: pipefail propagates grep's exit 1 through the always-exits-0 `head -n1`, and `set -e` aborts the assignment before any following `if [[ -z \"$v\" ]]` guard can run. This is a latent defect in several existing lint-agent-contracts.sh checks (C, L) that has never been hit because their real fragments always contain their anchors -- but any NEW check whose own fixture suite deliberately exercises the missing-anchor path needs the fix: append `|| true` to the pipeline.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/summaries/01_handoff-blockers-admission-contract-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "pipefail",
+        "set-e",
+        "grep-head-pattern",
+        "bash-gotcha",
+        "lint-agent-contracts"
+      ]
+    },
+    {
+      "content": "An idempotent Python insertion script (locate an opening anchor marker, scan forward to the first blank line, insert new content plus a trailing blank line, no-op if a target anchor is already present) is a safe, re-runnable way to propagate identical prose across dozens of files with heterogeneous surrounding content (e.g. three paragraph variants), when keying on the final sentence of existing prose is unsafe because one file reflows it across lines. Test the insertion on a scratch copy of the trickiest variant before running against the real corpus.",
+      "category": "PATTERN",
+      "source_artifact": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/summaries/01_handoff-blockers-admission-contract-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "idempotent-insertion",
+        "mass-propagation",
+        "anchor-based-edit",
+        "scratch-test-first"
+      ]
+    },
+    {
+      "content": "deploy-headless.sh's fast verification gates require a brand-new source-store file (not an edit to an existing one) to be registered TWICE: once in the owning extension's manifest.json `provides.scripts` (or equivalent provides.* array for a non-script file), and, for a context/ file specifically, once as an entry in that extension's index-entries.json (checked by Rule S, a project-wide deployed-index-orphan check). A new context file with no index entry deploys fine but fails verify-deploy.sh's fast gates even though the file itself landed correctly.",
+      "category": "CONFIG",
+      "source_artifact": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/summaries/01_handoff-blockers-admission-contract-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "deploy-headless",
+        "manifest.json",
+        "index-entries.json",
+        "rule-s",
+        "new-file-registration"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lint-agent-contracts.sh's grep-then-head anchor extraction",
+      "value": "The pattern `v=\"$(grep -F 'anchor' \"$f\" | head -n1)\"` crashes the whole script under this script's `set -euo pipefail` when the fragment genuinely lacks the anchor: pipefail propagates grep's non-zero exit through the always-0 `head -n1`, and set -e aborts the assignment before the intended `if [[ -z \"$v\" ]]` graceful-failure branch runs. Checks C and L carry this same latent, never-exercised defect; Check O (added this task) was fixed with a trailing `|| true`.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh:check_o_handoff_blockers_admission_presence"
+    },
+    {
+      "subject": "the blockers[] admission-criterion decision for this repo's orchestrator",
+      "value": "No mechanical check inspects a blockers[] entry's content for blocking-ness, because blocking-ness is a semantic property of the entry's claim, not a syntactic one: the originally observed stranding entry was a well-formed, correctly-shaped object whose own prose ended 'No blocker prevents resuming phases 4-8 in a normal dispatch' -- textually indistinguishable from a genuine open blocker to any keyed predicate. The remedy is prose-plus-presence-lint at all 44 authoring sites instead.",
+      "predicate": "decision and rationale is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/contracts/handoff-blockers-admission.md"
+    },
+    {
+      "subject": "orchestrate-triage-classify.sh's partial-status routing order",
+      "value": "On a partial return, the engine tests the continuation pointer (continuation_path or the deprecated continuation_context.handoff_path) FIRST and routes to implement whenever one is present, regardless of what blockers[] contains. needs_human is reachable only when the pointer is absent AND the effective blocker count is positive. Two independent omissions (an absent pointer, a non-empty blockers[]) are each individually sufficient to strand a task at human escalation.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "scripts/orchestrate-triage-classify.sh lines 488-511"
+    },
+    {
+      "subject": "generate-context-line-counts.sh invocation constraint",
+      "value": "This script refuses to run from the agent-system source-store scripts/ path (it resolves REPO_ROOT assuming a deployed-tree-relative layout) but, once invoked via the DEPLOYED .claude/scripts/ copy, still writes its line_count corrections to the SOURCE agent-system/extensions/<ext>/index-entries.json files regardless of which copy invoked it.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "suite-selection-lib.sh's self-identity resolution stratum for a core path",
+      "value": "For a path under agent-system/extensions/core/**, the self-identity stratum (a touched test file resolving to itself as its own covering suite) checks the DEPLOYED .claude/scripts/tests/ root unconditionally, never the source-store tests/ directory -- so a brand-new source-only test file cannot self-resolve via verify-touched.sh until the next deploy-headless.sh run, and classifies OWED instead in the interim. This is expected transient staleness during a multi-phase plan that defers its single deploy to a final phase, not a defect.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/suite-selection-lib.sh:_ssl_resolve_one"
+    },
+    {
+      "subject": "this repository's loaded extension set",
+      "value": "Only 9 of the ~25 extensions present in the agent-system/extensions/ source-store monorepo are actually loaded/deployed in this repository (.claude-extensions.json): approvals, core, email, git, lean, literature, nix, nvim, sapience. A grep over the deployed .claude/agents/ tree for a corpus-wide pattern will correctly find far fewer matches than a grep over the full agent-system/extensions/ source tree, and that difference is expected, not a deploy defect.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": ".claude-extensions.json"
+    }
+  ],
+  "proposed_file_scope": [
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json"
+  ],
   "metadata": {
     "session_id": "sess_1796093378_1e6a5d",
     "agent_type": "general-implementation-agent",
@@ -8,10 +166,10 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   },
-  "proposed_file_scope": [
-    "agent-system/extensions/core/index-entries.json",
-    "agent-system/extensions/core/manifest.json"
-  ]
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }
