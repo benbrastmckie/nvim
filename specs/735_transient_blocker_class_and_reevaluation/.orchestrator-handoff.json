@@ -1,0 +1,22 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "dispatch_seq": 15,
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Wrote a 7-phase implementation plan choosing Candidate B: a bounded, enumerated, read-only `clears_when` predicate array on a blockers[] entry, re-evaluated by orchestrate-triage-classify.sh's partial branch. Candidate A (a trusted label) is declined on loop-safety grounds (a mislabelled transient would re-dispatch forever with no escalation, and the read-only classifier cannot maintain a counter); C is kept as additive authoring guidance; D is declined as both mechanism and secondary bound. Premise re-validation corrected two description claims: blocker_count IS re-evaluated today via task 577's revision_supersedes sentinel, so the plan composes with that path rather than duplicating it. Plan also adds a phase closing a hazard this change introduces -- a task newly eligible for both the main implement set and the blocker-research aux set in the same cycle.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/735_transient_blocker_class_and_reevaluation/plans/01_transient-blocker-discriminator.md",
+      "summary": "7-phase, 7.75h plan: clears_when predicate contract (schema/doc/wrap-up), a new shared evaluator library, classifier wiring, a 10-fixture three-in-one-run triage demonstration with RED evidence, validator conformance, aux-signal suppression, and redeploy."
+    }
+  ],
+  "blockers": [],
+  "metadata": {
+    "session_id": "sess_1796093378_1e6a5d_735",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  }
+}
