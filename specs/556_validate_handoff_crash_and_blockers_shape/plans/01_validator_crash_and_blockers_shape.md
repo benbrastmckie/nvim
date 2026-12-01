@@ -1,7 +1,7 @@
 # Implementation Plan: Task #556
 
 - **Task**: 556 - Fix validate-handoff.sh crash-as-false-negative and settle the canonical blockers shape
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None (task 472 depends on this task; no new edge needed)
 - **Research Inputs**: specs/556_validate_handoff_crash_and_blockers_shape/reports/01_validator_crash_and_blockers_shape.md
@@ -159,7 +159,7 @@ Why that authority and not the bare string:
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Add blockers element-shape fixtures and capture the measured red [NOT STARTED]
+### Phase 1: Add blockers element-shape fixtures and capture the measured red [COMPLETED]
 
 **Goal**: Extend `test-validate-handoff.sh` with the element-shape coverage that does not exist
 today, and capture the pre-change behavior of each new case against the unmodified validator —
@@ -167,25 +167,28 @@ this is the evidence the acceptance criterion asks for, restated as a red-then-g
 demonstration since the string-shaped case does not currently fail (see Premise Re-Validation).
 
 **Tasks**:
-- [ ] Read `agent-system/extensions/core/scripts/tests/test-validate-handoff.sh` in full,
+- [x] Read `agent-system/extensions/core/scripts/tests/test-validate-handoff.sh` in full,
       including the `assert_accept` / `assert_reject` / `assert_accept_no_warn` helpers and the
-      existing 15 cases. Add nothing that touches an existing case.
-- [ ] Append an ACCEPT fixture `accept-blockers-object-shape`: `status: "partial"`, a
+      existing 15 cases. Add nothing that touches an existing case. *(completed)*
+- [x] Append an ACCEPT fixture `accept-blockers-object-shape`: `status: "partial"`, a
       `continuation_path`, and one `blockers[]` entry carrying the full canonical object
       (`phase`, `target`, `verbatim_goal`, `what_was_tried`, `why_it_failed`). Assert accept.
-- [ ] Append a REJECT fixture `reject-blockers-string-shape`: the same handoff with
+      *(completed)*
+- [x] Append a REJECT fixture `reject-blockers-string-shape`: the same handoff with
       `blockers: ["could not close goal foo", "could not close goal bar"]`. Assert reject.
-- [ ] Append a REJECT fixture `reject-blockers-object-missing-target`: one `blockers[]` entry
+      *(completed)*
+- [x] Append a REJECT fixture `reject-blockers-object-missing-target`: one `blockers[]` entry
       shaped `{"description": ..., "resolution": ...}` — the third live shape, missing both
-      `phase` and `target`. Assert reject.
-- [ ] Append a REJECT fixture `reject-blockers-non-probeable-entry`: `blockers: [null, 42]`.
-      Assert reject.
-- [ ] Update the suite's own header comment to name the new blockers element-shape case class
-      alongside the classes it already lists.
-- [ ] Run the suite against the unmodified validator and record the exact verdict lines in the
+      `phase` and `target`. Assert reject. *(completed)*
+- [x] Append a REJECT fixture `reject-blockers-non-probeable-entry`: `blockers: [null, 42]`.
+      Assert reject. *(completed)*
+- [x] Update the suite's own header comment to name the new blockers element-shape case class
+      alongside the classes it already lists. *(completed)*
+- [x] Run the suite against the unmodified validator and record the exact verdict lines in the
       phase's verification notes. Expected red: the three REJECT cases FAIL (the validator exits
       0 on all three today) and `accept-blockers-object-shape` PASSES, i.e. 16 passed / 3 failed.
-      Record whatever is actually observed, not this prediction.
+      Record whatever is actually observed, not this prediction. *(completed: measured 16
+      passed / 3 failed, exactly matching the prediction — see Verification notes below)*
 
 **Timing**: 0.75 hours
 

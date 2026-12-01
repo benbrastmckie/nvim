@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # test-validate-handoff.sh - Bidirectional fixture suite for validate-handoff.sh, asserting it
 # enforces exactly the schema at context/schemas/orchestrator-handoff-schema.json: the full
-# six-value status vocabulary, the conditional artifacts-non-empty rule, and the required
-# summary field.
+# six-value status vocabulary, the conditional artifacts-non-empty rule, the required
+# summary field, and the blockers[] element shape (canonical object accepted; bare string,
+# {description, resolution}, and a non-probeable entry all rejected).
 #
 # Structural model: scripts/tests/test-phase-heading-patterns.sh /
 # test-corroborate-phase-counts.sh (mktemp -d workdir with an EXIT-trap cleanup, deploy-tree-first
@@ -181,6 +182,69 @@ assert_reject "reject-no-blockers" '{
   ],
   "phases_completed": 1,
   "phases_total": 1
+}'
+
+# =====================================================================
+# blockers element-shape fixtures: the canonical shape is the object {phase, target, ...}
+# per context/schemas/orchestrator-handoff-schema.json and docs/architecture/handoff-schema.md's
+# ### blockers section. A bare string, an object missing phase/target, and a non-probeable
+# entry (null, number) are all non-conforming elements.
+# =====================================================================
+
+# Accept 4: a blockers[] entry carrying the full canonical object shape.
+assert_accept "accept-blockers-object-shape" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with one open blocker.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {
+      "phase": 2,
+      "target": "close goal foo",
+      "verbatim_goal": "foo : P -> Q",
+      "what_was_tried": "rewrite with bar_lemma",
+      "why_it_failed": "motive is not type correct"
+    }
+  ]
+}'
+
+# Reject 7: blockers[] entries are bare strings -- the shape a writer's prose instruction can
+# yield, never a conforming element.
+assert_reject "reject-blockers-string-shape" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with two open blockers.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": ["could not close goal foo", "could not close goal bar"]
+}'
+
+# Reject 8: a blockers[] entry shaped {description, resolution} -- the third live shape, missing
+# both phase and target.
+assert_reject "reject-blockers-object-missing-target" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with one open blocker.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {"description": "goal foo could not be closed", "resolution": "re-check with bar_lemma after refactor"}
+  ]
+}'
+
+# Reject 9: a blockers[] entry that is neither an object nor a string -- null and a bare number.
+assert_reject "reject-blockers-non-probeable-entry" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with malformed blocker entries.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [null, 42]
 }'
 
 # =====================================================================
