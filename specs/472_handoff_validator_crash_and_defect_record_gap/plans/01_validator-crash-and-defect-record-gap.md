@@ -273,31 +273,39 @@ zero-failures half of the claim is load-bearing.
 
 ---
 
-### Phase 3: Record the Already-Met Verdicts, Redeploy, and Close [NOT STARTED]
+### Phase 3: Record the Already-Met Verdicts, Redeploy, and Close [COMPLETED]
 
 **Goal**: The two acceptance items that need no code change carry an explicit verdict a future
 reader can find, the source-store edits are live in the deployed tree, and the task's own scoped
 verification is discharged with the complete gate set deferred to the orchestration close.
 
 **Tasks**:
-- [ ] Carry both verdicts from this plan's `## Decisions` section into the implementation summary,
+- [x] Carry both verdicts from this plan's `## Decisions` section into the implementation summary,
       with the measured evidence attached: (i) the blockers element shape is already stated at both
       surviving authoring sites, and the dispatch's third named site does not exist because `--hard`
       dispatches the same agent as standard mode; (ii) the Check 5 `partial`-without-continuation
       question is settled and coherent across the validator's own comment block,
       `handoff-schema.md`'s `### continuation_path` ruling, and `context/contracts/wrap-up.md`'s
-      authoring-side rule.
-- [ ] Record the write-time-gate explanation in the summary as PROBABLE, not confirmed, naming the
+      authoring-side rule. *(completed: see summaries/01_validator_crash_and_defect_record_gap-summary.md's
+      ## Decisions section)*
+- [x] Record the write-time-gate explanation in the summary as PROBABLE, not confirmed, naming the
       hook's documented blindness to Bash-redirection writes as the mechanism and the unreachable
-      consumer-repo transcript as the reason it cannot be settled from here.
-- [ ] Redeploy the source store with `bash .claude/scripts/deploy-headless.sh` (source-store form:
-      `bash agent-system/extensions/core/scripts/deploy-headless.sh`).
-- [ ] Confirm `diff` is clean between the source-store and deployed copies of each file Phase 1
+      consumer-repo transcript as the reason it cannot be settled from here. *(completed)*
+- [x] Redeploy the source store with `bash .claude/scripts/deploy-headless.sh` (source-store form:
+      `bash agent-system/extensions/core/scripts/deploy-headless.sh`). *(completed:
+      RESULT=landed_verify_clean, 42 checks / 0 failures)*
+- [x] Confirm `diff` is clean between the source-store and deployed copies of each file Phase 1
       touched that the deploy mirrors — at minimum `validate-handoff.sh` and
       `scripts/tests/test-validate-handoff.sh` — so a stale deploy tree is excluded as it was when
-      this defect was first diagnosed.
-- [ ] Run the scoped touched-path check over every path this task touched and record that the
-      complete gate set is deferred to the orchestration close.
+      this defect was first diagnosed. *(completed: diff clean for all four touched files)*
+- [x] Run the scoped touched-path check over every path this task touched and record that the
+      complete gate set is deferred to the orchestration close. *(completed: verify-touched.sh
+      over all four paths selected 13 suites, 13 passed / 0 failed, 0 owed. Note: deploy-headless.sh's
+      own redeploy step independently ran verify-deploy.sh's full 42-check battery as an inherent
+      part of the redeploy mechanism itself, not as an extra sweep chosen by this phase -- its
+      result (0 failures) is recorded here for completeness, but the complete gate set as called
+      for by this task's own Batch Gate Deferral directive still defers to the once-per-invocation
+      orchestration close, attributed back via this task's modified_files.)*
 
 **Timing**: 30 minutes
 

@@ -339,12 +339,12 @@ if [[ "$blockers_count" -gt 0 ]]; then
   # [FAIL] instead of an undocumented abort.
   #
   # Aggregate-line disposition: every non-conforming branch below (missing-fields, bare-string,
-  # other-non-object, and the two jq-probe-failure branches) now calls log_fail once per offending
+  # other-non-object, and the two jq-probe-failure branches) calls log_fail once per offending
   # index, naming that index directly so a writer can find the entry without re-deriving it from
-  # the aggregate count. The post-loop summary line therefore no longer calls log_fail itself --
-  # doing so would double-count every entry already counted by its own per-index log_fail. It
-  # calls log_warn instead, as a non-blocking aggregate restating the kind/count breakdown; the
-  # blocking verdict is carried entirely by the per-index log_fail calls above it.
+  # the aggregate count. The post-loop summary line calls log_warn, not log_fail: calling log_fail
+  # there too would double-count entries already counted by their own per-index log_fail. The
+  # log_warn restates the kind/count breakdown as a non-blocking aggregate; the blocking verdict is
+  # carried entirely by the per-index log_fail calls above it.
   invalid_blockers=0
   invalid_missing_fields=0
   invalid_bare_string=0

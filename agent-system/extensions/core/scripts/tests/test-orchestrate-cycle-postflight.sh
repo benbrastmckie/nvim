@@ -4395,7 +4395,7 @@ run_sut specs/974_candidate --session sess_974 --phase implement --task-type gen
 if echo "$LAST_STDERR" | grep -q "system-defect recording failed"; then
   common_test_fail "case 974: recorder still refuses (non-fatal note present) -- the fallback did not rescue this call, got: $LAST_STDERR"
 else
-  common_test_pass "case 974: no 'system-defect recording failed' note -- the recorder no longer refuses this call"
+  common_test_pass "case 974: no 'system-defect recording failed' note -- the recorder resolves attribution via the fallback path and records the defect"
 fi
 case_974_defect_count=$(jq '.detected_defects | map(select(.defect_class == "HANDOFF_VALIDATION_FAILED")) | length' \
   "$WORKDIR/specs/974_candidate/.orchestrator-loop-guard" 2>/dev/null)
