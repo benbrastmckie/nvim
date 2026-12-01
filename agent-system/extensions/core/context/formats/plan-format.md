@@ -1062,6 +1062,48 @@ either false-flags the legitimate absolute case above, which is worse than the d
 fixes. `input_corpus`'s otherwise-unconsumed state is the plausible future hook should a later
 record choose to wire a mechanical check to it.
 
+### Pre-redeploy criteria for a deployed-vs-source drift gate
+
+**WHEN this rule binds**: a phase's verification criterion invokes a gate that structurally
+compares the deployed tree against the source store — identified from
+`scripts/gate-registry.data` by an `input_corpus` naming both `@extensions` and `.claude` (never
+a gate-number list frozen in prose) — AND the same plan contains a later phase declaring
+`` `__WHOLE_TREE__` ``.
+
+This is the sibling of, not a restatement of, the preceding rule: that rule binds on a gate not
+green at the STARTING commit; this one binds on a gate the task's OWN earlier phases turn red by
+committing correct-but-undeployed source-store edits. A plan can satisfy the preceding rule in
+full — baseline measured, phrased baseline-relative — and still carry this defect, since the two
+triggers are independent.
+
+**WHAT the criterion must say instead**: a verdict the phase can actually discharge — its own
+scoped suites and source-store-only lints — plus the drift gate deferred BY NAME to the later
+redeploy phase, identified by phase number. Never an absolute "exits 0" / "passes cleanly" on
+that gate before the redeploy runs.
+
+Two discharge points, not one, so a criterion does not over-defer: deployed-vs-source CONTENT
+drift for an earlier phase's already-committed source-store edits genuinely waits for the
+redeploy phase. A SOURCE `index-entries.json` `line_count` staleness from THIS phase's own doc
+edit is different — fixable in this same phase via the already-deployed
+`scripts/generate-context-line-counts.sh --write`, which writes to the source store and needs
+only a pre-existing deployed `scripts/` tree, not a redeploy of this phase's own edits. See
+`### Coupled-generated-surface declaration obligation` for the full obligation.
+
+**WHERE legitimately asserted**: at or after the plan's own redeploy phase, the same phase that
+can run a fix requiring a deployed tree.
+
+**Not a deviation**: a deferral stated up front in the plan is the correct shape, not a
+fallback. A phase that defers the drift gate by name and passes everything within its own power
+has met its criterion exactly; recording a deviation there mislabels a correct outcome.
+
+**Enforcement level**: advisory prose only — no corresponding `scripts/validate-artifact.sh`
+check, for two concrete misfire reasons. First, absolute-vs-deferred is a natural-language
+judgment: a legitimately baseline-relative criterion ("gate 3 baseline-unchanged at 1 FAIL")
+carries no deferral keyword yet is correct, so a check keyed on deferral-word absence would
+false-flag it. Second, a criterion may invoke `check-extension-docs.sh` directly rather than
+`verify-deploy.sh --only-gate 3`; a check keyed on gate numbers would pass a plan carrying the
+identical defect, giving false assurance.
+
 ### Verification sweep independence
 
 A phase's verification criteria that re-sweep an enumeration a prior phase or artifact already

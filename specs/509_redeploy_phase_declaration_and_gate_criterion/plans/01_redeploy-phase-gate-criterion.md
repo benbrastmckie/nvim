@@ -195,18 +195,19 @@ the fixture perturbed shared state rather than adding to it.
 
 ---
 
-### Phase 2: Add the Pre-Redeploy Drift-Gate Rule to plan-format.md [NOT STARTED]
+### Phase 2: Add the Pre-Redeploy Drift-Gate Rule to plan-format.md [COMPLETED]
 
 **Goal**: Add one `###`-level sibling subsection stating the half (ii) rule, and rule on
 mechanical enforcement, keeping the coupled `line_count` surface consistent in this same phase.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/context/formats/plan-format.md` lines 987-1072
+- [x] Re-read `agent-system/extensions/core/context/formats/plan-format.md` lines 987-1072
       immediately before editing, confirming `### Baseline-relative criteria for a gate that is
       not green at the starting commit` still ends just before `### Verification sweep
-      independence` (measured at line 1065 at plan time).
-- [ ] Insert the new subsection between those two headings, titled to name its own trigger (for
+      independence` (measured at line 1065 at plan time). *(completed: span unchanged)*
+- [x] Insert the new subsection between those two headings, titled to name its own trigger (for
       example `### Pre-redeploy criteria for a deployed-vs-source drift gate`), covering:
+      *(completed)*
       - **WHEN it binds**: a phase's criterion invokes a gate that structurally compares the
         deployed tree against the source store, AND the same plan contains a later phase
         declaring `` `__WHOLE_TREE__` ``. Identify such a gate from `scripts/gate-registry.data`
@@ -232,21 +233,22 @@ mechanical enforcement, keeping the coupled `line_count` surface consistent in t
         that defers the drift gate and passes everything in its own power has met its criterion
         exactly, and recording a deviation there mislabels a correct outcome.
       - **Enforcement level**: advisory prose only, with the ruling's reasoning (below).
-- [ ] Record the mechanical-enforcement ruling in that `Enforcement level` line, naming two
+- [x] Record the mechanical-enforcement ruling in that `Enforcement level` line, naming two
       concrete misfire mechanisms: (a) absolute-vs-deferred is a natural-language judgment — a
       legitimately baseline-relative criterion such as "gate 3 baseline-unchanged at 1 FAIL"
       contains no deferral keyword yet is correct, so keying on deferral-word absence false-flags
       it; (b) a criterion may invoke `check-extension-docs.sh` directly instead of
       `verify-deploy.sh --only-gate 3`, so a check keyed on gate numbers would pass a plan
       carrying the identical defect and give false assurance. Mirror the sibling sections'
-      phrasing rather than inventing a new one.
-- [ ] Keep the subsection to roughly 45 lines or fewer, pointing at the sibling sections and at
-      `` `__WHOLE_TREE__` `` by name instead of restating their mechanics.
-- [ ] Verify no task-number reference and no record-versioning language ("no longer",
-      "previously", "formerly", "supersedes") entered the new prose.
-- [ ] Regenerate the coupled surface in this same phase:
+      phrasing rather than inventing a new one. *(completed)*
+- [x] Keep the subsection to roughly 45 lines or fewer, pointing at the sibling sections and at
+      `` `__WHOLE_TREE__` `` by name instead of restating their mechanics. *(completed: 42 lines)*
+- [x] Verify no task-number reference and no record-versioning language ("no longer",
+      "previously", "formerly", "supersedes") entered the new prose. *(completed: grep clean)*
+- [x] Regenerate the coupled surface in this same phase:
       `bash .claude/scripts/generate-context-line-counts.sh --write`, then confirm the
       `formats/plan-format.md` entry's `line_count` matches `wc -l` of the edited file.
+      *(completed: 1446 -> 1488, matching `wc -l`)*
 
 **Timing**: 1.5 hours
 
