@@ -16092,7 +16092,11 @@
           "description": "Root the handoff contract at its validator: shape, supersession, transience, then the docs",
           "rationale": "One batch, dependency-closed, ready head 556. 556 and 472 are validate-handoff.sh repairs and belong here by theme, not in the commit-layer milestone where they sat only as chain roots; 473 moves in from the standards milestone because its predecessor 472 and four of its five files (handoff-schema.md among them) are this milestone own territory. Four members share handoff-schema.md with no ordering between 571, 735 and 473; co-batching makes that an in_batch ordering constraint the admission layer self-clears, so no edge is authored for it."
         }
-      ]
+      ],
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-01"
+      }
     },
     {
       "id": "M8",
