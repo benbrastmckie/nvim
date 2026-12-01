@@ -1,7 +1,7 @@
 # Implementation Plan: Task #539
 
 - **Task**: 539 - State the precedence and snapshot-prerequisite rules for a lean plan's pinned Challenge block
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None blocking (see Territory note below for the concurrent-sibling condition)
 - **Research Inputs**: specs/539_lean_plan_challenge_block_authoring_contract/reports/01_plan_challenge_block_authoring_contract.md
@@ -151,7 +151,7 @@ Phases within the same wave can execute in parallel. Phases 1 and 2 edit disjoin
 
 ---
 
-### Phase 1: Item 1 — order precedence and the authoring prohibition [NOT STARTED]
+### Phase 1: Item 1 — order precedence and the authoring prohibition [COMPLETED]
 
 **Goal**: `rules/plan-compliance.md`'s `## Statement Fidelity` section states, as two separately
 checkable conditions plus a divergence behavior, that the pinned `## Lean Challenge Statements`
@@ -160,36 +160,36 @@ contradicting criterion must not be authored in the first place.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/lean/rules/plan-compliance.md` immediately before
-      editing (concurrency precaution).
-- [ ] Insert the new prose into `## Statement Fidelity`, positioned AFTER the existing
+- [x] Re-read `agent-system/extensions/lean/rules/plan-compliance.md` immediately before
+      editing (concurrency precaution). *(completed)*
+- [x] Insert the new prose into `## Statement Fidelity`, positioned AFTER the existing
       paragraph beginning "**When a plan carries a `## Lean Challenge Statements` section**"
       (which governs signature fidelity) and BEFORE the existing "**Mechanical check**:"
-      paragraph (which is about the `--check` tool and is orthogonal to order).
-- [ ] Write condition (a), the precedence rule, as its own labelled unit: when a plan's own
+      paragraph (which is about the `--check` tool and is orthogonal to order). *(completed)*
+- [x] Write condition (a), the precedence rule, as its own labelled unit: when a plan's own
       Verification prose and its pinned `## Lean Challenge Statements` block disagree about
       declaration order — or about anything else the block fixes — the pinned block wins. Give
       the mechanical reason, not a stylistic one: the block is pinned before implementation and
       immutable by design thereafter (this same section already forbids quietly editing a
       recorded Challenge to match what was implemented), whereas a Verification criterion is
       ordinary plan prose. An implementer who resolves such a divergence the other way has
-      silently edited the contract.
-- [ ] Write condition (b), the authoring prohibition, as its own labelled unit: a plan author
+      silently edited the contract. *(completed)*
+- [x] Write condition (b), the authoring prohibition, as its own labelled unit: a plan author
       who pins a Challenge block MUST NOT then write an order-dependent Verification criterion —
       a "precedes", "follows", or "checked by line number" criterion — whose required order
       differs from the order of declarations in that block. The block is the order of record; a
       criterion restating it adds nothing and a criterion contradicting it is unsatisfiable as
-      written.
-- [ ] Write the divergence behavior as a third, distinct statement: because this gap cannot be
+      written. *(completed)*
+- [x] Write the divergence behavior as a third, distinct statement: because this gap cannot be
       closed by authoring discipline alone, an implementer who meets the divergence resolves in
       favour of the pinned block AND records the divergence, rather than silently choosing
-      either prose.
-- [ ] Check the inserted prose against DELIVERABLE HYGIENE: no task numbers, no issue entry
+      either prose. *(completed)*
+- [x] Check the inserted prose against DELIVERABLE HYGIENE: no task numbers, no issue entry
       ids, none of the run-specific declaration names, no declaration count, and no
       record-versioning phrasing ("previously", "no longer", "supersedes", "v1"). State the
       rule as what a plan author does and what an implementer does on divergence — never as a
-      narration of a past run.
-- [ ] Commit this phase's single file with an explicit-file-list `git add`.
+      narration of a past run. *(completed)*
+- [x] Commit this phase's single file with an explicit-file-list `git add`. *(completed)*
 
 **Timing**: 45 minutes
 

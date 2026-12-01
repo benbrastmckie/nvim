@@ -53,6 +53,27 @@ statement of each theorem before implementation begins; an implementation that p
 same-named but different (typically weaker) statement has not executed the plan, regardless of
 whether the declaration name matches.
 
+**Precedence when a Verification criterion disagrees with the pinned block.** A plan's own
+Verification prose can disagree with its pinned `## Lean Challenge Statements` block about
+declaration order, or about anything else the block fixes. When that happens, the pinned block
+wins. The reason is mechanical, not stylistic: the block is pinned before implementation begins
+and is immutable by design thereafter — the paragraph above already forbids quietly editing a
+recorded Challenge to match what was implemented — whereas a Verification criterion is ordinary
+plan prose, authored with no comparable fixity guarantee. An implementer who resolves such a
+divergence by favoring the Verification criterion instead has silently edited the contract.
+
+**Authoring prohibition: do not create the divergence in the first place.** A plan author who
+pins a Challenge block MUST NOT then write an order-dependent Verification criterion — a
+"precedes", "follows", or "checked by line number" criterion — whose required order differs from
+the order of declarations already fixed by that block. The block is the order of record; a
+criterion merely restating it adds nothing, and a criterion contradicting it is unsatisfiable as
+written.
+
+**What an implementer does when the divergence occurs anyway.** This gap cannot be closed by
+authoring discipline alone, so an implementer who meets a plan carrying both a pinned block and
+a contradicting order-dependent criterion resolves the divergence in favour of the pinned block
+and records the divergence, rather than silently choosing between the two prose sources.
+
 **Mechanical check**: `agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh --check`
 compares each named theorem's pinned signature (recorded at snapshot time, before
 implementation) against the current working tree's same-named declaration, independently of
