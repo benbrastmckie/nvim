@@ -13,11 +13,11 @@ next_project_number: 748
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,399,437,439,453,462,474,480,498,501,502,506,508,509,511,513,516,521,525,529,530,533,539,542,545,550,559,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 454,481,523,524,540,544,546,552,566,576,588,594,605,674,688,719,728,731 | 390,399,439,453,480,501,506,509,511,530,533,539,542,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
-| 3 | 536,561,595,720,729 | 524,539,552,594,719,728 | extensions, neovim, agent-system |
-| 4 | 548,596,641,721 | 454,536,561,595,720 | neovim, agent-system |
-| 5 | 553,598,642,722 | 548,641,721 | neovim, agent-system |
+| 1 | 342,384,390,399,437,439,453,474,480,498,501,502,506,508,511,513,521,525,529,530,533,542,545,550,559,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 454,481,523,524,539,546,552,566,575,576,594,605,674,688,719,728,731 | 390,399,439,453,480,501,506,511,530,533,542,545,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
+| 3 | 462,509,536,540,544,561,595,720,729 | 524,539,552,575,594,719,728 | extensions, neovim, file-scope-lifecycle, ... |
+| 4 | 548,579,588,596,641,721 | 454,509,536,561,595,720 | core-agent-system, neovim, agent-system |
+| 5 | 516,553,598,642,722 | 548,579,641,721 | neovim, lean-extension, agent-system |
 | 6 | 655,670 | 513,553,717 | orchestrator |
 | 7 | 672 | 670 | orchestrator |
 
@@ -34,8 +34,6 @@ next_project_number: 748
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
 525 [NOT STARTED] — Repair the always-failing extensions-directory fallback in...
-575 [NOT STARTED] — Stop the cross-phase ceiling check reading a stop-word as a...
-579 [NOT STARTED] — Record the selector's full-path-set aggregation rule in the...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
@@ -44,6 +42,8 @@ next_project_number: 748
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
+575 [NOT STARTED] — Stop the cross-phase ceiling check reading a stop-word as a...
+579 [NOT STARTED] — Record the selector's full-path-set aggregation rule in the...
 588 [NOT STARTED] — Bar a pre-redeploy plan step from naming a...
 
 ### Extensions
@@ -102,11 +102,6 @@ next_project_number: 748
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
-539 [NOT STARTED] — State the precedence and snapshot-prerequisite rules for a...
-  └─ 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
-  └─ 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
-  └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
-    └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 542 [NOT STARTED] — Record the launch-side PID-fidelity condition on the...
   └─ 552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
     └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
@@ -117,13 +112,18 @@ next_project_number: 748
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
-    └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
+    └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
+      └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
   └─ 548 [NOT STARTED] — Harvest a plan's declared contingency files into file\_scope,...
     └─ 553 [NOT STARTED] — Name the typst-sync gate as the cause when...
     └─ 598 [NOT STARTED] — Provide a sanctioned in-dispatch remedy for a mechanically...
+539 [NOT STARTED] — State the precedence and snapshot-prerequisite rules for a...
+  └─ 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
+  └─ 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
+  └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 
 ### Sapience
@@ -2969,7 +2969,7 @@ this record, or narrow it to the one piece still outstanding -- rather than runn
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 564
+- **Dependencies**: Task 509, Task 564
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json -- source_dir is a PER-EXTENSION key, not a top-level one: `jq -r '.extensions.core.source_dir' .claude-extensions.json` yields /home/benjamin/.config/nvim/agent-system/extensions/core. Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -3194,7 +3194,7 @@ a blanket flag instruction. (5) No condition duplicates existing Condition 1 or 
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 545
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve it with `jq -r '.extensions.core.source_dir' .claude-extensions.json` (source_dir is a PER-EXTENSION key, not a top-level one). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -5241,7 +5241,7 @@ live in this record only.
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 399
 
 **Description**: Close two plan-authoring contract gaps that a lean plan's pinned `## Lean Challenge Statements` block makes possible: that a plan may state a Verification criterion contradicting its own pinned block, and that a plan may name `lean-challenge-snapshot.sh --check` in a phase's Verification without ever scheduling the snapshot that check requires.
 
@@ -5903,7 +5903,7 @@ Note additionally that the entry in the second occurrence carried a third elemen
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: lean-extension
-- **Dependencies**: Task 504, Task 515, Task 493
+- **Dependencies**: Task 493, Task 504, Task 515, Task 579
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/lean/**` and `agent-system/extensions/core/**` in THIS repository (never a deployed `.claude/**` tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see `rules/source-store-deploy-boundary.md`). Re-derive the store rather than trusting this note: `source_dir` lives PER-EXTENSION at `.extensions.<name>.source_dir` in a consumer repo's `<project-root>/.claude-extensions.json`, NOT as a top-level key. Edit at the path mirroring the deployed one, then REDEPLOY via `deploy-headless.sh`. No task-number references and no record-versioning language in any file landing under `agent-system/**`; both are permitted in this description and elsewhere in `specs/**`.
 
@@ -6190,7 +6190,7 @@ RE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-lay
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
-- **Dependencies**: Task 446, Task 452
+- **Dependencies**: Task 446, Task 452, Task 575
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -7145,7 +7145,7 @@ Nothing was lost in the observed run, and that is precisely the risk: the failur
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: lean-extension
-- **Dependencies**: Task 385, Task 451
+- **Dependencies**: Task 385, Task 451, Task 539
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: resolve `source_dir` from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description, which lives under specs/**.
 
