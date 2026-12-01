@@ -13,8 +13,8 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,399,437,439,453,462,474,480,498,502,506,508,509,511,513,516,521,525,529,530,533,539,542,545,550,556,559,566,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 454,472,481,523,540,544,546,552,576,588,594,605,674,719,728,731 | 390,399,439,453,506,509,511,530,533,539,542,556,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,390,399,437,439,453,462,474,480,498,502,506,508,509,511,513,516,521,525,529,530,533,539,542,545,550,556,559,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 454,472,481,523,540,544,546,552,566,576,588,594,605,674,719,728,731 | 390,399,439,453,480,506,509,511,530,533,539,542,556,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
 | 3 | 473,501,518,561,595,720,729 | 472,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
@@ -31,11 +31,11 @@ next_project_number: 747
   └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
+  └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
 525 [NOT STARTED] — Repair the always-failing extensions-directory fallback in...
-566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 575 [NOT STARTED] — Stop the cross-phase ceiling check reading a stop-word as a...
 579 [NOT STARTED] — Record the selector's full-path-set aggregation rule in the...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
@@ -119,7 +119,7 @@ next_project_number: 747
         └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 545 [NOT STARTED] — Report a reversed validate-artifact.sh invocation as an...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
-556 [NOT STARTED] — Fix validate-handoff.sh crash-as-false-negative and settle...
+556 [RESEARCHED] — Fix validate-handoff.sh crash-as-false-negative and settle...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
@@ -3244,7 +3244,7 @@ RE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-lay
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 452
+- **Dependencies**: Task 452, Task 480
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -3727,10 +3727,11 @@ repository numbering space and is recorded here as provenance.
 ---
 
 ### 556. Fix validate-handoff.sh crash-as-false-negative and settle the canonical blockers shape
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Research**: [556_validate_handoff_crash_and_blockers_shape/reports/01_validator_crash_and_blockers_shape.md]
 
 **Description**: META TASK. Fix a validator that reports a well-formed handoff as invalid, and settle the
 canonical `blockers` shape that three different authorities currently disagree about.

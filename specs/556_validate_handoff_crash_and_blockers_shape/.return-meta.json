@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796093378_1e6a5d_556",
+  "dispatch_seq": 1,
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/556_validate_handoff_crash_and_blockers_shape/reports/01_validator_crash_and_blockers_shape.md",
+      "summary": "Confirms the validate-handoff.sh crash was already fixed by a prior commit (accepting string-shaped blockers as valid shorthand rather than rejecting cleanly), identifies the real remaining disagreement (schema+docs+hard-mode contract are object-only; the validator alone diverges), finds the true cause of shape drift is an instruction gap in the always-loaded base agent (not a conflicting instruction), and resolves the dispatch's flagged candidate-duplicate question via an existing dependency edge from task 472 onto this task."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this agent-system, a shared hard-mode-only contract file (context/contracts/wrap-up.md) carries explicit sub-shape instructions for handoff fields (e.g. blockers[] as an object with phase/target/verbatim_goal) that the always-loaded base implementation agent (general-implementation-agent.md) does NOT restate for every field -- it explicitly restates artifacts[]'s object-shape rule but omits blockers[]'s. Any field documented only in a --hard-gated contract will be free-lanced by standard-mode writers, producing shape drift that looks like writer inconsistency but is actually an instruction-coverage gap. Check which fields a base agent restates vs. only inherits from a hard-mode-only contract before assuming a shape disagreement is deliberate.",
+      "category": "PATTERN",
+      "source_artifact": "specs/556_validate_handoff_crash_and_blockers_shape/reports/01_validator_crash_and_blockers_shape.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["handoff", "wrap-up.md", "hard-mode contract", "instruction gap", "blockers shape"]
+    },
+    {
+      "content": "When a validator crash-fix resolves a jq type-error by widening acceptance (treating the surprising shape as valid) rather than by converting the crash into a clean rejection, the fix can silently diverge the validator from its own schema/docs without anyone noticing, since the script now exits 0 with no FAIL line. Contrast with continuation-pointer-lib.sh's type-guard fix in the same commit, which fell through to a documented fallback (the flat continuation_path) instead of accepting the deprecated shape as valid -- that is the safer precedent to follow when a jq index crash is fixed.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/556_validate_handoff_crash_and_blockers_shape/reports/01_validator_crash_and_blockers_shape.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["jq type guard", "validator crash fix", "schema divergence", "set -euo pipefail"]
+    },
+    {
+      "content": "To rule on a cross-repo 'candidate duplicate, not yet ruled' note left by a migrated task record, check whether the cited candidate ID already exists as a project_number in this repo's specs/state.json before assuming it is unreachable -- a record can be independently filed or migrated into the same vault under its original number, and its dependencies array may already encode the sequencing question the original note left open.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/556_validate_handoff_crash_and_blockers_shape/reports/01_validator_crash_and_blockers_shape.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["cross-repo migration", "candidate duplicate", "state.json dependencies", "task sequencing"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 556 to create implementation plan"
+}
