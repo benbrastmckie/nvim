@@ -361,6 +361,10 @@ if ! . "${SCRIPT_DIR}/lib/batch-admission-lib.sh" 2>/dev/null; then
   echo "ERROR: orchestrate-cycle-plan.sh: could not source ${SCRIPT_DIR}/lib/batch-admission-lib.sh." >&2
   exit 2
 fi
+if ! . "${SCRIPT_DIR}/lib/transient-blocker-lib.sh" 2>/dev/null; then
+  echo "ERROR: orchestrate-cycle-plan.sh: could not source ${SCRIPT_DIR}/lib/transient-blocker-lib.sh." >&2
+  exit 2
+fi
 
 MAX_INFRA_FAILURES=3
 # Decision 2 (Phase 5) — aux_dispatch[] escalation caps, ported verbatim from single-task Stage
@@ -1506,6 +1510,35 @@ for t in "${task_args[@]}"; do
       aux_clear_pending[$t]="true"
       ;;
     blocker-research)
+      # Discharge guard, BEFORE the MAX_BLOCKER_ESCALATIONS check below: if this candidate's own
+      # .orchestrator-handoff.json now has EVERY blockers[] entry discharged via clears_when
+      # (scripts/lib/transient-blocker-lib.sh -- the same library orchestrate-triage-classify.sh's
+      # partial branch reads), the pending blocker-research obligation this aux_pending[t] entry
+      # represents is stale: the condition it was raised to research has already cleared on its
+      # own, so emitting a fresh aux dispatch would just re-research something no longer true.
+      # Clear aux_pending[t] without emitting a row and without touching blocker_escalation_count
+      # -- nothing was escalated on this path, so the cap counter must not move.
+      #
+      # This guard reads transient_blocker_discharged_count directly rather than the triage
+      # verdict, because the aux-emission loop (this section) runs BEFORE the classification step
+      # further down in this script -- triage_group is not yet populated here. That ordering is
+      # exactly why the shared library exists rather than a reordering of the two steps: both
+      # consumers call the same read-only evaluator independently, at the point in the script
+      # each one actually needs the answer.
+      aux_handoff_path="${aux_task_dir_abs}/.orchestrator-handoff.json"
+      if [ -f "$aux_handoff_path" ]; then
+        aux_handoff_bc=$(jq -r '(.blockers // []) | length' "$aux_handoff_path" 2>/dev/null) || aux_handoff_bc=0
+        case "$aux_handoff_bc" in ''|*[!0-9]*) aux_handoff_bc=0 ;; esac
+        if [ "$aux_handoff_bc" -gt 0 ]; then
+          aux_handoff_disc=$(transient_blocker_discharged_count "$aux_handoff_path" "$STATE_FILE" "$PROJECT_ROOT")
+          case "$aux_handoff_disc" in ''|*[!0-9]*) aux_handoff_disc=0 ;; esac
+          if [ "$aux_handoff_disc" -ge "$aux_handoff_bc" ]; then
+            echo "[orchestrate] task #$t: every handoff blocker ($aux_handoff_bc) carries a satisfied clears_when predicate set -- the pending blocker-research obligation is stale; suppressing the aux dispatch without counting it as an escalation." >&2
+            aux_clear_pending[$t]="true"
+            continue
+          fi
+        fi
+      fi
       aux_cnt=$(mt_get --arg t "$t" '.blocker_escalation_count[$t] // 0')
       if [ "$aux_cnt" -ge "$MAX_BLOCKER_ESCALATIONS" ]; then
         echo "[orchestrate] MAX_BLOCKER_ESCALATIONS ($MAX_BLOCKER_ESCALATIONS) reached for task #$t. Manual intervention required. Suggest: (1) /orchestrate $t --research, (2) /revise $t, (3) /orchestrate $t --implement." >&2

@@ -14359,8 +14359,10 @@
         "agent-system/extensions/core/scripts/lib/transient-blocker-lib.sh",
         "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
         "agent-system/extensions/core/scripts/orchestrate-triage-classify.sh",
+        "agent-system/extensions/core/scripts/tests/test-force-phases.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-triage-classify.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-unwind-dispatch.sh",
         "agent-system/extensions/core/scripts/tests/test-transient-blocker-lib.sh",
         "agent-system/extensions/core/scripts/tests/test-validate-handoff.sh",
         "agent-system/extensions/core/scripts/validate-handoff.sh"

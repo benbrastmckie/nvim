@@ -8121,6 +8121,93 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 46: discharge guard suppresses a stale blocker-research aux signal once every handoff blocker clears via clears_when (scripts/lib/transient-blocker-lib.sh)"
+
+# Case A (suppressed): a candidate's own .orchestrator-handoff.json carries one blockers[] entry
+# whose clears_when predicate (path_absent, pointing at a path that genuinely does not exist
+# under this fixture root) evaluates satisfied, AND a pending aux_pending[t].kind ==
+# "blocker-research" obligation is seeded for it -- the discharge guard must clear aux_pending[t]
+# and emit ZERO aux_dispatch[] rows for it, never counting the suppression as an escalation.
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 1101, "project_name": "g46_discharged", "task_type": "general", "status": "implementing", "description": "Group 46 Case A: a fully-discharged blocker-bearing handoff with a pending blocker-research signal", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/1101_g46_discharged"
+mkdir -p "$WORKDIR/specs/1101_g46_discharged/plans"
+cat > "$WORKDIR/specs/1101_g46_discharged/plans/01_plan.md" <<'EOF'
+# Plan
+
+### Phase 1: One [NOT STARTED]
+EOF
+cat > "$WORKDIR/specs/1101_g46_discharged/.orchestrator-handoff.json" <<'EOF'
+{"status": "partial", "summary": "stopped on a shared-script concurrency stop", "artifacts": [],
+ "phases_completed": 1, "phases_total": 3,
+ "blockers": [{"phase": 1, "target": "x",
+   "clears_when": [{"kind": "path_absent", "path": "does/not/exist/anywhere/g46"}]}]}
+EOF
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g46a.json"
+jq -n --arg t "1101" '{aux_pending: {($t): {kind: "blocker-research", blocker_desc: "shared script held by a sibling"}}}' \
+  > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g46a.json"
+run_sut --session g46a -- 1101
+if [ "$(jqf '.aux_dispatch | map(select(.task == 1101)) | length')" = "0" ]; then
+  common_test_pass "Group 46 Case A: a fully-discharged blocker-bearing candidate emits zero aux_dispatch[] rows"
+else
+  common_test_fail "Group 46 Case A: expected zero aux_dispatch[] rows for the discharged candidate, got: $LAST_STDOUT"
+fi
+if [ "$(jq -r --arg t "1101" '.aux_pending[$t] // "CLEARED"' "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g46a.json")" = "CLEARED" ]; then
+  common_test_pass "Group 46 Case A: aux_pending[t] is cleared once every handoff blocker is discharged"
+else
+  common_test_fail "Group 46 Case A: expected aux_pending[t] cleared, got: $(cat "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g46a.json")"
+fi
+if [ "$(jq -r --arg t "1101" '.blocker_escalation_count[$t] // 0' "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g46a.json")" = "0" ]; then
+  common_test_pass "Group 46 Case A: blocker_escalation_count is NOT incremented on the suppressed path (nothing was escalated)"
+else
+  common_test_fail "Group 46 Case A: expected blocker_escalation_count to stay 0 on the suppressed path, got: $(cat "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g46a.json")"
+fi
+
+# Case B (companion, non-suppressed control): same shape as Case A, but the handoff's one
+# blockers[] entry carries NO clears_when at all -- the guard must NOT fire, and the aux row
+# still emits exactly as it does today (unchanged behavior for the undischarged case).
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 1102, "project_name": "g46_undischarged", "task_type": "general", "status": "implementing", "description": "Group 46 Case B: a still-blocking handoff (no clears_when) with a pending blocker-research signal", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/1102_g46_undischarged"
+mkdir -p "$WORKDIR/specs/1102_g46_undischarged/plans"
+cat > "$WORKDIR/specs/1102_g46_undischarged/plans/01_plan.md" <<'EOF'
+# Plan
+
+### Phase 1: One [NOT STARTED]
+EOF
+cat > "$WORKDIR/specs/1102_g46_undischarged/.orchestrator-handoff.json" <<'EOF'
+{"status": "partial", "summary": "stopped on a genuine blocker", "artifacts": [],
+ "phases_completed": 1, "phases_total": 3,
+ "blockers": [{"phase": 1, "target": "x"}]}
+EOF
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g46b.json"
+jq -n --arg t "1102" '{aux_pending: {($t): {kind: "blocker-research", blocker_desc: "a genuinely unresolved blocker"}}}' \
+  > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g46b.json"
+run_sut --session g46b -- 1102
+if [ "$(jqf '.aux_dispatch | map(select(.task == 1102 and .kind == "blocker-research")) | length')" = "1" ]; then
+  common_test_pass "Group 46 Case B (companion control): a handoff with no clears_when still emits its aux_dispatch[] row, unchanged"
+else
+  common_test_fail "Group 46 Case B: expected exactly one aux_dispatch[] row for the undischarged candidate, got: $LAST_STDOUT"
+fi
+if [ "$(jq -r --arg t "1102" '.aux_pending[$t].kind // "CLEARED"' "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g46b.json")" = "blocker-research" ]; then
+  common_test_pass "Group 46 Case B: aux_pending[t] survives (confirm-then-clear), exactly as the pre-existing Case A behavior"
+else
+  common_test_fail "Group 46 Case B: expected aux_pending[t] to survive emission, got: $(cat "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g46b.json")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then

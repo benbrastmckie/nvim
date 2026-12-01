@@ -624,31 +624,36 @@ is the handoff-and-metadata regression breadth the narrowed run discharges.
 
 ---
 
-### Phase 6: Suppress the stale blocker-research aux signal when the blocker is discharged [NOT STARTED]
+### Phase 6: Suppress the stale blocker-research aux signal when the blocker is discharged [COMPLETED]
 
 **Goal**: Close the one-cycle double-dispatch hazard this change introduces — a task newly
 eligible for both the main `implement` set and the `blocker-research` aux set in the same cycle.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh`'s aux-emission loop
-      and its `blocker-research)` case arm immediately before editing.
-- [ ] Source `lib/transient-blocker-lib.sh` in that script's guarded-source block, following the
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh`'s aux-emission loop
+      and its `blocker-research)` case arm immediately before editing. *(completed)*
+- [x] Source `lib/transient-blocker-lib.sh` in that script's guarded-source block, following the
       exact guarded-source idiom its siblings already use (an explicit error message naming the
-      library on failure), not the classifier's unguarded `source`.
-- [ ] In the `blocker-research)` arm, BEFORE the `MAX_BLOCKER_ESCALATIONS` check, add a guard: if
+      library on failure), not the classifier's unguarded `source`. *(completed)*
+- [x] In the `blocker-research)` arm, BEFORE the `MAX_BLOCKER_ESCALATIONS` check, add a guard: if
       the task's own `.orchestrator-handoff.json` exists and
       `transient_blocker_discharged_count` reports a count equal to its `blockers | length` (every
       blocker discharged), clear `aux_pending[t]` without emitting a row, print one explanatory
       stderr line in the script's existing `[orchestrate]` voice, and `continue`. Do not alter the
-      escalation counter on this path — nothing was escalated.
-- [ ] Note in a block comment at that site why the guard cannot instead read the triage verdict:
+      escalation counter on this path — nothing was escalated. *(completed)*
+- [x] Note in a block comment at that site why the guard cannot instead read the triage verdict:
       the aux-emission loop runs BEFORE the classification step in this script, so `triage_group`
       is not yet populated — which is precisely why the shared library exists rather than a
-      reordering.
-- [ ] Extend `scripts/tests/test-orchestrate-cycle-plan.sh` with a case asserting that a
+      reordering. *(completed)*
+- [x] Extend `scripts/tests/test-orchestrate-cycle-plan.sh` with a case asserting that a
       fully-discharged blocker-bearing `partial` with a pending `blocker-research` signal emits
       zero `aux_dispatch[]` rows and clears `aux_pending`, and a companion case asserting an
-      UNdischarged one still emits its row exactly as today.
+      UNdischarged one still emits its row exactly as today. *(completed: Group 46, 5 new cases,
+      556 total, 0 failed. Deviation: the narrowed run also surfaced the same sandbox-wiring gap
+      in two OTHER suites not named by this phase's own Files to modify --
+      test-force-phases.sh and test-orchestrate-unwind-dispatch.sh, each building an independent
+      sandbox of orchestrate-cycle-plan.sh's collaborators -- fixed by extending each suite's own
+      lib-copy list, see this phase's progress-file deviation entry)*
 
 **Timing**: 1 hour
 
