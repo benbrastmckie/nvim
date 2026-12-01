@@ -1,40 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796167067_871ce4_664",
-  "dispatch_seq": 1,
-  "summary": "Researched the two required /tmp sweeps for /refresh. Found and corrected a stale task premise: task 586 phase 1 already landed a sixth internal claude-refresh.sh pass (run_tmp_fixture_pass, covering the tmp.* litter glob) three days before this task's description was written, and that pass is itself undocumented in both Pass Inventory tables and the systemd unit comment -- pre-existing debt, not caused by this task. Verified CLAUDE_CODE_SESSION_ID as the correct session-exclusion key (distinct from this agent-system's own session_id scheme) and confirmed the newest-content-mtime staleness-key hazard against live data. Recommends /refresh-only skill Step(s) + new standalone script(s) over extending claude-refresh.sh, to satisfy DONE WHEN without the live file-territory conflict with task 586, while naming the counter-case and a split-placement alternative for the plan to weigh.",
-  "findings_count": 9,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/664_refresh_tmp_sweep_pass/reports/01_refresh-tmp-sweep-research.md",
-      "summary": "Research findings on the current /refresh pass architecture, the live /tmp and /tmp/claude-$UID structure, the session-identity exclusion mechanism, the pre-existing run_tmp_fixture_pass/documentation-sync gap, pattern-by-pattern litter coverage, and a weighed-but-not-decided placement recommendation."
+      "type": "plan",
+      "path": "specs/664_refresh_tmp_sweep_pass/plans/01_refresh-tmp-sweep-pass.md",
+      "summary": "5-phase, 5.5-hour plan adding two age-threshold-gated /tmp sweeps to /refresh as skill Steps backed by one new standalone script, with the reserved placement decision committed and both Pass Inventory tables reconciled to 14 rows."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1796167067_871ce4_664",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 5.5,
+    "dependency_waves": 5
+  },
   "memory_candidates": [
     {
-      "content": "On this machine, $CLAUDE_CODE_SESSION_ID (env var set inside any Claude Code Bash tool call) equals exactly the session-UUID directory name under /tmp/claude-$UID/<project-slug>/<session-uuid>/ that holds that session's own scratchpad/started/tasks subtree -- the correct key for a /tmp sweep to exclude 'the invoking session's own dir', distinct from an agent-system's own sess_{timestamp}_{random} session_id, which never appears in that directory structure.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/664_refresh_tmp_sweep_pass/reports/01_refresh-tmp-sweep-research.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["CLAUDE_CODE_SESSION_ID", "scratchpad", "tmp", "session-exclusion", "refresh"]
-    },
-    {
-      "content": "A directory's own mtime does not track writes to its grandchildren (only direct-child add/remove) -- verified live: a session dir's own mtime was older than a file written into its tasks/ subdirectory moments later. Any staleness check over a directory tree (not a single file) must use the recursive maximum of find -printf '%T@' over the whole tree, never the directory's own stat mtime.",
-      "category": "PATTERN",
-      "source_artifact": "specs/664_refresh_tmp_sweep_pass/reports/01_refresh-tmp-sweep-research.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["mtime", "staleness", "directory-mtime", "find", "reap-threshold"]
-    },
-    {
-      "content": "claude-refresh.sh's run_tmp_fixture_pass (added task 586 phase 1, 2026-11-17) is undocumented in commands/refresh.md's and skills/skill-refresh/SKILL.md's Pass Inventory tables and in systemd/claude-refresh.service's header comment (all three still say 'five passes'), even though claude-refresh.sh --help's own print_help() was correctly updated to 'six passes'. The two markdown Pass Inventory tables agree with EACH OTHER but not with the live script -- a reminder that row-for-row table agreement between two docs does not by itself certify agreement with the code.",
+      "content": "Placement decisions for a new /refresh cleanup pass turn on a non-obvious asymmetry in how the two surfaces actually act, not on code locality. claude-refresh.timer's shipped ExecStart always passes --dry-run, so an internal claude-refresh.sh pass is report-only on the hourly cadence and never reclaims anything; the internal passes that do delete are --force-gated because removal is irrecoverable. By contrast, the skill-refresh/SKILL.md Steps (Pass Inventory rows 6-9) use an age-threshold-only gate that deletes past threshold on a plain /refresh with no flag. So for any cleanup target that regenerates faster than an operator remembers to pass --force, the skill-Step placement reclaims strictly more than the in-script placement, despite looking like the weaker option because it loses hourly timer reach. The hourly reach that placement 'loses' was never destructive to begin with. A corollary: one standalone script can back two separate inventory rows and two separate Steps (task-lock.sh does exactly this with its reap and session-reap subcommands), so choosing skill-Step placement does not force duplicating shared helpers across two scripts.",
       "category": "INSIGHT",
-      "source_artifact": "specs/664_refresh_tmp_sweep_pass/reports/01_refresh-tmp-sweep-research.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["documentation-drift", "claude-refresh", "pass-inventory", "refresh.md", "SKILL.md"]
+      "source_artifact": "specs/664_refresh_tmp_sweep_pass/plans/01_refresh-tmp-sweep-pass.md",
+      "confidence": 0.82,
+      "suggested_keywords": ["refresh-pass-placement", "claude-refresh-timer", "dry-run-cadence", "age-threshold-gate", "skill-step-vs-internal-pass"]
     }
   ],
-  "next_steps": "Run /orchestrate 664 to create an implementation plan"
+  "next_steps": "Run /orchestrate 664 to execute the plan",
+  "dispatch_seq": 3
 }

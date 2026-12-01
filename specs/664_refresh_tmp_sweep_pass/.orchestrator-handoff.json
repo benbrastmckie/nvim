@@ -1,0 +1,18 @@
+{
+  "status": "planned",
+  "task_number": 664,
+  "phase": "plan",
+  "session_id": "sess_1796167067_871ce4_664",
+  "dispatch_seq": 3,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a 5-phase, 5.5-hour plan for the /refresh /tmp sweeps. Committed the reserved placement decision to /refresh-only skill Steps backed by one new standalone script (reap-tmp-sweep.sh with scratchpad-reap and litter-reap subcommands), on the decisive ground that the hourly timer always passes --dry-run so an in-script pass would never actually reclaim anything, whereas the age-threshold-only Step gate deletes on a plain /refresh. Re-derived every carried figure in the dispatch description: the core premise is false (run_tmp_fixture_pass already sweeps /tmp for tmp.*) and every volume figure is materially stale (2.2G not 25G; 83 session dirs total not 619 idle; strip-test.json gone), though the structural problem stands at 33,869 litter entries / 1.4G. Plan validates at 0 warnings and harvests a 9-entry file_scope that excludes claude-refresh.sh entirely.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/664_refresh_tmp_sweep_pass/plans/01_refresh-tmp-sweep-pass.md",
+      "summary": "5-phase plan: scratchpad sweep + test harness, litter sweep, manifest/skill wiring, documentation coupling across both Pass Inventory tables, redeploy and end-to-end verification."
+    }
+  ]
+}

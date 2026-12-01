@@ -37,7 +37,7 @@ next_project_number: 752
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 588 [NOT STARTED] — Bar a pre-redeploy plan step from naming a...
-664 [RESEARCHED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
+664 [PLANNED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
@@ -90,7 +90,7 @@ next_project_number: 752
 
 ### Agent System
 
-390 [RESEARCHED] — Migrate seven mis-sited agent-system tasks out of...
+390 [PLANNING] — Migrate seven mis-sited agent-system tasks out of...
   └─ 481 [NOT STARTED] — Rule on and migrate the 32-record mis-sited agent-system task...
 511 [NOT STARTED] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
@@ -1665,11 +1665,12 @@ A dispatching /orchestrate invocation that completes a task leaves exactly one "
 ---
 
 ### 664. Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test litter
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [664_refresh_tmp_sweep_pass/reports/01_refresh-tmp-sweep-research.md]
+- **Plan**: [664_refresh_tmp_sweep_pass/plans/01_refresh-tmp-sweep-pass.md]
 
 **Description**: Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test litter
 
@@ -7950,7 +7951,7 @@ line_count there is now stale (claims 31, actual 32).
 
 ### 390. Migrate seven mis-sited agent-system tasks out of BimodalLogic and retire one duplicated upstream
 - **Effort**: medium
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 391
