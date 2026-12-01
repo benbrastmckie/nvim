@@ -299,41 +299,42 @@ or elaboration surface and no consumer yet (the lint that reads it does not exis
 
 ---
 
-### Phase 2: Propagate the Paragraph to Every Handoff-Authoring Site [NOT STARTED]
+### Phase 2: Propagate the Paragraph to Every Handoff-Authoring Site [COMPLETED]
 
 **Goal**: Every handoff-authoring agent contract carries the canonical paragraph verbatim,
 inserted without disturbing any of the three existing paragraph variants.
 
 **Tasks**:
 
-- [ ] Re-measure the corpus first, before any edit:
+- [x] Re-measure the corpus first, before any edit:
       `grep -rl "BOTH required top-level fields" agent-system/extensions/ | sort`. Record the
       count and the file list. Do not proceed on this plan's figure of 44 without this
-      re-measurement.
-- [ ] Cross-check that list against the derived writer population by running
+      re-measurement. *(completed: re-measured 44, identical to the plan's enumerated list)*
+- [x] Cross-check that list against the derived writer population by running
       `bash agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` and counting
       Check J's handoff-writer PASS lines. If the two populations differ, stop and record the
       difference before editing: a writer that carries no boilerplate paragraph, or a
       boilerplate carrier that Check J does not treat as a writer, is a finding this phase must
-      report rather than silently paper over.
-- [ ] Write a single idempotent insertion script under the scratchpad (not in the repo) that,
+      report rather than silently paper over. *(completed: Check J reports 44 PASS lines, diff against the boilerplate-grep list is empty -- identical populations)*
+- [x] Write a single idempotent insertion script under the scratchpad (not in the repo) that,
       per file: locates the line containing `BOTH required top-level fields`, scans forward to
       the first blank line, and inserts the canonical paragraph (read from the Phase 1 fragment's
       fenced block, never retyped) followed by a blank line at that point. It must be a no-op on
       a file that already carries the paragraph, so a partial run is safely re-runnable.
-- [ ] Apply the script to every file in the measured list. Do not hand-edit any site; do not key
+      *(completed: insert-admission-paragraph.py in the session scratchpad; tested idempotent on a scratch copy before applying to the real corpus)*
+- [x] Apply the script to every file in the measured list. Do not hand-edit any site; do not key
       the insertion on the paragraph's final sentence (that anchor matches 43 of 44 --
-      `core/agents/reviser-agent.md` reflows it across lines).
-- [ ] Verify the inserted text is byte-identical across sites: extract the inserted paragraph
-      from each file, hash it, and confirm exactly one distinct hash.
-- [ ] Verify the paragraph landed inside each site's handoff-writing section, not after it, by
+      `core/agents/reviser-agent.md` reflows it across lines). *(completed: all 44 files, 0 errors)*
+- [x] Verify the inserted text is byte-identical across sites: extract the inserted paragraph
+      from each file, hash it, and confirm exactly one distinct hash. *(completed: exactly 1 distinct sha256 across all 44, matching the fragment's own paragraph hash)*
+- [x] Verify the paragraph landed inside each site's handoff-writing section, not after it, by
       confirming the insertion point still precedes whatever heading followed the original
-      paragraph at each file.
-- [ ] Confirm the two sites carrying 472's element-shape sentence
+      paragraph at each file. *(completed: no `#` heading line falls between the boilerplate open marker and the new anchor in any of the 44 files)*
+- [x] Confirm the two sites carrying 472's element-shape sentence
       (`core/agents/general-implementation-agent.md`, `lean/agents/lean-implementation-agent.md`)
       retain it unchanged, and that `core/agents/reviser-agent.md`'s reflowed variant is
-      otherwise untouched.
-- [ ] Confirm no task-number reference and no record-versioning language entered any edited file.
+      otherwise untouched. *(completed: both element-shape sentences still present verbatim; reviser-agent.md's one-line boilerplate variant unchanged, new paragraph inserted after it)*
+- [x] Confirm no task-number reference and no record-versioning language entered any edited file. *(completed: check-task-references.sh --quiet agent-system reports 0 occurrences; check-record-versioning.sh reports 0 BLOCKING; manual grep for versioning markers confirms all hits are pre-existing lines outside the inserted paragraph)*
 
 **Timing**: 1.0 hour
 

@@ -514,6 +514,18 @@ that schema's `{type, path, summary}` object shape, never a bare path string.
 validator FAILS on either one missing, so write both every time — a handoff carrying only the
 fields enumerated above does not validate. A write-time `PostToolUse` gate (`hooks/validate-handoff-location.sh`) validates the handoff on every Write/Edit and rejects a non-compliant write with `exit 2` plus a remediation banner, so a missing field surfaces immediately at the write rather than later in postflight.
 
+The engine that routes a `partial` return reads only `blockers | length`; it never reads what
+any entry says. An entry in `blockers[]` therefore asserts that progress on this task is
+PREVENTED right now — it is not a place for a resolved or informational retrospective note. A
+note about something that already resolved (a transient failure that was worked around, an
+observation with no open consequence) belongs in `summary`, which the engine does not count
+toward routing. On `status: "partial"`, set `continuation_path` to this dispatch's own handoff
+markdown artifact — see `docs/architecture/handoff-schema.md`'s `### continuation_path` field
+definition. The two omissions are independently sufficient to strand the task: a continuation
+pointer present routes a blocker-bearing `partial` to `implement` regardless of `blockers[]`;
+its absence routes the task to human escalation instead, whether or not anything in `blockers[]`
+is still a live blocker.
+
 ## Error Handling
 
 ### R Script Execution Failure
