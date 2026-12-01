@@ -13,8 +13,8 @@ next_project_number: 752
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,437,439,453,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,544,550,559,583,586,588,631,640,664,671,679,686,717,718,730,745,747,748,751 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 454,481,523,524,542,546,566,576,593,605,663,674,688,706,719,728,731,749,750 | 390,439,453,480,501,511,530,533,583,586,588,664,718,730,747,748 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,390,437,439,453,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,544,550,559,583,586,588,631,640,664,671,679,686,718,730,745,747,748,751 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 454,481,523,524,542,546,566,576,593,605,663,674,688,706,717,719,728,731,749,750 | 390,439,453,480,501,511,530,533,583,586,588,664,718,730,747,748 | core-agent-system, extensions, neovim, ... |
 | 3 | 536,552,594,720,729 | 506,524,542,593,719,728 | extensions, neovim, agent-system |
 | 4 | 548,561,595,721 | 536,552,594,720 | neovim, agent-system |
 | 5 | 553,596,598,641,722 | 454,548,561,595,721 | neovim, agent-system |
@@ -38,11 +38,11 @@ next_project_number: 752
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 588 [NOT STARTED] — Bar a pre-redeploy plan step from naming a...
 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
-717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
+717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
 
 ### Extensions
 
@@ -1285,7 +1285,7 @@ Every module under the five audited subtrees carries a preserve-or-drop verdict 
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 704, Task 716
+- **Dependencies**: Task 501, Task 704, Task 716
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
