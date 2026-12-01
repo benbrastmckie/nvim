@@ -178,38 +178,42 @@ the harvester's reading of this file's authoring-contract text.
 
 ---
 
-### Phase 2: Verify the Already-Compliant Contract Text, Then Redeploy [NOT STARTED]
+### Phase 2: Verify the Already-Compliant Contract Text, Then Redeploy [COMPLETED]
 
 **Goal**: Confirm `plan-format.md` still carries asks (1) and (2) with its accurate citation
 intact, discharge this task's prescribed verification including the selector self-check, and
 redeploy so the deployed tree matches the source store.
 
 **Tasks**:
-- [ ] Read-through verification only, no edit: confirm `plan-format.md`'s measurement-obligation
+- [x] Read-through verification only, no edit: confirm `plan-format.md`'s measurement-obligation
       paragraph still carries the run-once-over-the-whole-set rule, and that its `__FULL_SWEEP__`
       case bullet still carries the mixed-output rule and the three (a)/(b)/(c) sub-cases.
-- [ ] Confirm that paragraph's citation still points at `scripts/lib/suite-selection-lib.sh`'s
+      *(completed: both anchors confirmed present, unedited)*
+- [x] Confirm that paragraph's citation still points at `scripts/lib/suite-selection-lib.sh`'s
       PUBLIC API header and has not been retargeted to
       `context/standards/shell-script-testing.md`. Both files exist and were read at planning
       time; if the citation has been retargeted since, restore the
       `suite-selection-lib.sh` target and record the divergence via `issue-record.sh`.
-- [ ] Run `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`
+      *(completed: citation still targets suite-selection-lib.sh, no retargeting needed)*
+- [x] Run `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`
       with `TARGET` the repository root holding both a deployed `.claude/` tree and the
       `agent-system` source store -- never `<source_dir>`, which has no `.claude/` subdirectory
-      and fails at gate0 before gate selection is consulted.
-- [ ] Compare gate 4's output against the recorded baseline rather than expecting a clean pass:
+      and fails at gate0 before gate selection is consulted. *(completed: gate 3 PASS, gate 4 at baseline)*
+- [x] Compare gate 4's output against the recorded baseline rather than expecting a clean pass:
       1 pre-existing unexempted occurrence, in `.return-meta.json` at the repository root, at
-      starting commit `6d152fd8f`.
-- [ ] Diff read-through of the edited file for the task-reference and record-versioning rules.
-- [ ] Self-check this task's own subject matter: confirm this plan validates with 0 Tier
+      starting commit `6d152fd8f`. *(completed: confirmed exactly 1 occurrence, same file, unchanged)*
+- [x] Diff read-through of the edited file for the task-reference and record-versioning rules.
+      *(completed: no task-number reference, no record-versioning language)*
+- [x] Self-check this task's own subject matter: confirm this plan validates with 0 Tier
       Justification warnings under
       `bash .claude/scripts/validate-artifact.sh specs/579_selector_aggregation_rule_in_plan_authoring/plans/01_selector-aggregation-rule-plan.md plan`.
-- [ ] Redeploy via `deploy-headless.sh` and confirm the deployed copy of
-      `agents/planner-agent.md` matches the source-store copy.
-- [ ] Record, as a follow-up recommendation rather than an edit here, that
+      *(completed: 0 warnings)*
+- [x] Redeploy via `deploy-headless.sh` and confirm the deployed copy of
+      `agents/planner-agent.md` matches the source-store copy. *(completed: diff confirms match)*
+- [x] Record, as a follow-up recommendation rather than an edit here, that
       `context/standards/shell-script-testing.md`'s stratum-3 statement still describes the
       superseded short-circuit model and needs correcting to the compositional
-      union-with-floor-sentinel behavior.
+      union-with-floor-sentinel behavior. *(completed: recorded in summary Follow-ups)*
 
 **Timing**: 0.6 hours
 
