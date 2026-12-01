@@ -1,10 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/556_validate_handoff_crash_and_blockers_shape/summaries/01_validator_crash_and_blockers_shape-summary.md",
+      "summary": "Ruled the blockers[] object shape canonical, escalated validate-handoff.sh Check 7 to a blocking FAIL at exit 1, added four red-then-green element-shape fixtures, and conformed the architecture doc plus two in-territory writer instructions to the ruling; deployed and verified end to end."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Escalated validate-handoff.sh's Check 7 blockers[] shape check from an advisory WARN to a blocking FAIL at exit 1, un-swallowed its error-prone jq probes, ruled the canonical blockers[] shape to be the object {phase, target, ...}, and conformed the architecture doc, schema description, and two in-territory agent instructions to that ruling. Added four additive test fixtures demonstrating red-then-green, redeployed the tree, and confirmed byte-identical source/deploy parity plus all four task acceptance criteria."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/validate-handoff.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-handoff.sh",
+    "agent-system/extensions/core/context/schemas/orchestrator-handoff-schema.json",
+    "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+    "agent-system/extensions/core/agents/general-implementation-agent.md",
+    "agent-system/extensions/lean/agents/lean-implementation-agent.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When escalating a shell validator check from advisory WARN to blocking FAIL, track non-conforming entries by KIND (not just a single count) so the failure message can name which specific shapes were observed and how to repair each -- a self-remediating message (naming the canonical target shape inline) lets a blocked writer repair without consulting a second file. Precedent to follow: an existing adjacent check's own FAIL message in the same file, if one exists, rather than inventing a new message style.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/556_validate_handoff_crash_and_blockers_shape/summaries/01_validator_crash_and_blockers_shape-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "validator",
+        "fail-message",
+        "shape-check",
+        "bash",
+        "jq"
+      ]
+    },
+    {
+      "content": "Under `set -euo pipefail`, a bash command substitution `var=$(jq ... 2>/dev/null)` with NO `||` fallback aborts the whole script if jq exits non-zero -- the 2>/dev/null only discards stderr, it does not neutralize the exit status. The safe pattern is either `var=$(jq ... 2>/dev/null || echo \"default\")` (the `||` sits inside the substitution, so it cannot abort) or `if ! var=$(jq ... 2>&1); then <handle>; fi` (the `if !` context exempts the command from set -e). Confirm which pattern a given probe already uses by reading it, not assuming from its 2>/dev/null alone.",
+      "category": "PATTERN",
+      "source_artifact": "specs/556_validate_handoff_crash_and_blockers_shape/summaries/01_validator_crash_and_blockers_shape-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "bash",
+        "set -e",
+        "jq",
+        "command-substitution",
+        "error-handling"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "validate-handoff.sh blockers[] shape ruling",
+      "value": "The canonical blockers[] element shape is the object {phase, target, verbatim_goal?, what_was_tried?, why_it_failed?}, per context/schemas/orchestrator-handoff-schema.json. Three of four candidate authorities already agreed (schema, docs/architecture/handoff-schema.md, context/contracts/wrap-up.md); the fourth (a prose instruction to emit bare strings) was found to live in a file that no longer exists, and its live replacement specifies the object shape too.",
+      "predicate": "finding is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/docs/architecture/handoff-schema.md:### blockers"
+    },
+    {
+      "subject": "validate-handoff.sh Check 7 crash defect",
+      "value": "A task dispatch describing a jq exit-5 crash on a string-shaped blockers[] entry was stale at the time implementation began: a prior commit had already type-guarded Check 7 to silently ACCEPT a bare string as valid shorthand, which is a different defect (wrong-shape acceptance, not a crash) than the one the dispatch described. Carried-figure claims in a dispatch description must be re-measured live before acting on them, not assumed current.",
+      "predicate": "finding is",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": "specs/556_validate_handoff_crash_and_blockers_shape/issues.jsonl"
+    },
+    {
+      "subject": "boilerplate paragraph cross-file identity in agent-system",
+      "value": "44 files across 20+ extensions (agent-system/extensions/*/agents/*.md and */skills/*/SKILL.md) carry an identical boilerplate paragraph describing the artifacts[]/blockers[] handoff shape, but no lint (scripts/lint/* or the doc_sync_pin registry) enforces their cross-file textual identity. Editing only the in-territory subset is mechanically safe (nothing goes red) but leaves the remainder free to drift from the edited copies.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/agents/general-implementation-agent.md"
+    },
+    {
+      "subject": "verify-touched.sh OWED fallback mechanism",
+      "value": "When a touched path has no suite-map row and no class row, verify-touched.sh does not skip silently or require a hand-assembled full-gate invocation: it automatically runs a --cost-class free fallback suite set and records the obligation as an OWED entry in the invoking task's own records/full-sweep-owed.jsonl (fields: path, reason, recorded_ts, discharged_ts). The same touched path can resolve to SELECT (no OWED needed) when combined with other touched paths whose map rows already pull in the needed suites.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh Containment Self-Check in a multi-task batch",
+      "value": "Across five sequential phase commits in a multi-task /orchestrate batch, two foreign uncommitted modifications by a concurrent sibling dispatch appeared in the shared working tree mid-run (agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh and agent-system/extensions/typst/scripts/chapter-quality-check.sh). Neither was swept into any of this task's phase commits -- confirmed by git show --stat on every commit listing only this task's own declared files -- demonstrating that git-commit-phase.sh's files_touched-derived, per-task-scoped staging holds even under live cross-task concurrency on one shared tree.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/556_validate_handoff_crash_and_blockers_shape/issues.jsonl"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796093378_1e6a5d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 3
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
+  }
 }

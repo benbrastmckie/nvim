@@ -13,15 +13,14 @@ next_project_number: 748
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,399,437,439,453,462,474,480,498,502,506,508,509,511,513,516,521,525,529,530,533,539,542,545,550,556,559,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 454,472,481,523,540,544,546,552,566,576,588,594,605,674,719,728,731 | 390,399,439,453,480,506,509,511,530,533,539,542,556,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
-| 3 | 473,501,518,561,595,720,729 | 472,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
-| 4 | 524,571,596,641,688,721,735 | 454,501,518,561,595,720 | core-agent-system, neovim, orchestrator, ... |
-| 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
-| 6 | 548 | 536 | agent-system |
-| 7 | 553,598 | 548 | agent-system |
-| 8 | 655,670 | 513,553,717 | orchestrator |
-| 9 | 672 | 670 | orchestrator |
+| 1 | 342,384,390,399,437,439,453,462,472,474,480,498,502,506,508,509,511,513,516,521,525,529,530,533,539,542,545,550,559,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 454,473,481,501,518,523,540,544,546,552,566,576,588,594,605,674,719,728,731 | 390,399,439,453,472,480,506,509,511,530,533,539,542,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
+| 3 | 524,561,571,595,688,720,729,735 | 501,518,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
+| 4 | 536,596,641,721 | 454,524,561,595,720 | neovim, agent-system |
+| 5 | 548,642,722 | 536,641,721 | neovim, agent-system |
+| 6 | 553,598 | 548 | agent-system |
+| 7 | 655,670 | 513,553,717 | orchestrator |
+| 8 | 672 | 670 | orchestrator |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -88,14 +87,14 @@ next_project_number: 748
 
 ### Orchestrator
 
+472 [NOT STARTED] — Stop validate-handoff.sh aborting on a string-shaped blockers...
+  └─ 518 [NOT STARTED] — State the blockers] admission contract and...
 513 [NOT STARTED] — Mechanically detect a plan phase that closed without its own...
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
   └─ 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
     └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-472 [NOT STARTED] — Stop validate-handoff.sh aborting on a string-shaped blockers...
-  └─ 518 [NOT STARTED] — State the blockers] admission contract and...
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 688 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 
@@ -120,7 +119,6 @@ next_project_number: 748
         └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 545 [NOT STARTED] — Report a reversed validate-artifact.sh invocation as an...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
-556 [IMPLEMENTING] — Fix validate-handoff.sh crash-as-false-negative and settle...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
@@ -3832,12 +3830,13 @@ repository numbering space and is recorded here as provenance.
 ---
 
 ### 556. Fix validate-handoff.sh crash-as-false-negative and settle the canonical blockers shape
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [556_validate_handoff_crash_and_blockers_shape/reports/01_validator_crash_and_blockers_shape.md]
 - **Plan**: [556_validate_handoff_crash_and_blockers_shape/plans/01_validator_crash_and_blockers_shape.md]
+- **Summary**: [556_validate_handoff_crash_and_blockers_shape/summaries/01_validator_crash_and_blockers_shape-summary.md]
 
 **Description**: META TASK. Fix a validator that reports a well-formed handoff as invalid, and settle the
 canonical `blockers` shape that three different authorities currently disagree about.

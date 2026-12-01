@@ -1,7 +1,7 @@
 # Implementation Plan: Task #556
 
 - **Task**: 556 - Fix validate-handoff.sh crash-as-false-negative and settle the canonical blockers shape
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: None (task 472 depends on this task; no new edge needed)
 - **Research Inputs**: specs/556_validate_handoff_crash_and_blockers_shape/reports/01_validator_crash_and_blockers_shape.md

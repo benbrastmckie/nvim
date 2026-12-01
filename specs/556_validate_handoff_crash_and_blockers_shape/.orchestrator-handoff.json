@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "summary": "Ruled the blockers[] object shape canonical, choosing orchestrator-handoff-schema.json as the authority on the weight of three agreeing authorities and the fact that target and verbatim_goal are actually read by the hard engine. Re-measured every dispatch figure at commit 9f96cb887: the original exit-5 crash is already fixed by a prior type-guard commit, the cited lean hard agent file no longer exists, and Check 7 carries zero log_fail calls so no blocker shape can ever fail validation. Wrote a five-phase plan that escalates Check 7 to a blocking FAIL at the documented exit 1, adds four element-shape fixtures red-then-green, and conforms the architecture doc plus the two in-territory writer instructions, leaving orchestrate-cycle-postflight.sh and system-defect-record.sh untaken.",
-  "phases_completed": 0,
+  "status": "implemented",
+  "summary": "Ruled the blockers[] canonical shape to be the object {phase, target, ...} and conformed the two non-conforming sides to it: validate-handoff.sh's Check 7 now fails a bare-string, {description, resolution}, or other non-object blockers[] element as a named [FAIL] at the already-documented exit 1 (un-swallowing the error-prone jq probes that previously risked an undocumented crash), and docs/architecture/handoff-schema.md plus the two in-territory agent instructions were amended to state the ruling. Added four additive test fixtures demonstrating the red-then-green transition, redeployed the tree via deploy-headless.sh, and confirmed byte-identical source/deploy parity plus all four task acceptance criteria against the deployed validator.",
+  "phases_completed": 5,
   "phases_total": 5,
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/556_validate_handoff_crash_and_blockers_shape/summaries/01_validator_crash_and_blockers_shape-summary.md",
+      "summary": "Ruled the blockers[] object shape canonical, escalated validate-handoff.sh Check 7 to a blocking FAIL at exit 1, added four red-then-green element-shape fixtures, and conformed the architecture doc plus two in-territory writer instructions to the ruling; deployed and verified end to end."
+    },
+    {
       "type": "plan",
       "path": "specs/556_validate_handoff_crash_and_blockers_shape/plans/01_validator_crash_and_blockers_shape.md",
-      "summary": "Five-phase plan with the shape ruling recorded, measured gate baselines, and selector-verified Tier Justifications."
+      "summary": "Five-phase plan with the shape ruling recorded, measured gate baselines, and selector-verified Tier Justifications; all five phases now [COMPLETED]."
     }
   ],
-  "dispatch_seq": 2
+  "dispatch_seq": 3
 }
