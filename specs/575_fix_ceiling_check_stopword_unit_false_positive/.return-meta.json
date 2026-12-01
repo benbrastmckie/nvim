@@ -1,48 +1,29 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/575_fix_ceiling_check_stopword_unit_false_positive/reports/01_ceiling-check-stopword-fix.md",
-      "summary": "Confirms the stop-word/N-of-M ceiling-check false positive live, rules on the stop-word set and ratio-shape exclusion, re-measures the promotion-criterion residue (0 of 2), names covering suites from a real suite_selection_select run, and surveys territory against the four contending open records."
+      "type": "plan",
+      "path": "specs/575_fix_ceiling_check_stopword_unit_false_positive/plans/01_ceiling-check-stopword-fix.md",
+      "summary": "Four-phase plan closing both root causes of the cross-phase ceiling check's stop-word/N-of-M false positive at the token-admission step, with failing-first fixtures, a narrow plan-format.md update, and redeploy."
     }
   ],
-  "next_steps": "Run /orchestrate 575 to create implementation plan",
-  "landing_target": {
-    "resolved": true,
-    "kind": "library-module",
-    "target": "agent-system/extensions/core/scripts/validate-artifact.sh (per-phase ceiling extraction loop, ~lines 1046-1075) and agent-system/extensions/core/context/formats/plan-format.md (Cross-phase ceiling consistency subsections)",
-    "obstruction": null
-  },
-  "dispatch_seq": 8,
   "metadata": {
     "session_id": "sess_1796141374_3449cc_575",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 6
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 3.75,
+    "dependency_waves": 4
   },
   "memory_candidates": [
     {
-      "content": "validate-artifact.sh's cross-phase ceiling check tokenizes a Scope Hypothesis block with grep -oE '[0-9]+(-[0-9]+)?[[:space:]]+(added[[:space:]]+)?[A-Za-z]+' and takes the trailing word as the unit noun. An ordinary 'N of M <noun>' ratio statistic produces two spurious tokens: the N-side's connective word ('of') misread as a unit, AND the M-side's population-size noun misread as a legitimate per-phase added-quantity estimate. A fix must address both independently -- excluding the stop-word alone leaves the M-side noun live whenever it coincides with a real cited unit elsewhere in the plan.",
+      "content": "A plan naming a source-store file must spell it in on-disk repository-relative form (agent-system/extensions/<ext>/path), never a source_dir-relative short form under a prose preamble declaring the base directory. plan-file-scope-harvest.sh harvests the literal text, so a short form like 'scripts/validate-artifact.sh' becomes the harvested file_scope entry verbatim -- and in this repository a real, unrelated top-level scripts/ directory exists, so the short form silently names a DIFFERENT real path to every downstream consumer of that file_scope (the admission overlap gate, containment predicates, staging scope). The prose preamble does not travel with the harvested path. Verify by running plan-file-scope-harvest.sh on the draft plan rather than by inspection.",
       "category": "PATTERN",
-      "source_artifact": "specs/575_fix_ceiling_check_stopword_unit_false_positive/reports/01_ceiling-check-stopword-fix.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["validate-artifact.sh", "ceiling-check", "stopword", "N-of-M", "regex-extraction", "false-positive"]
-    },
-    {
-      "content": "When excluding a closed set of English function words from a bash extraction pipeline that also stems the extracted word (e.g. stripping a trailing 's'), the stop-word membership check must run against the RAW, pre-stemmed word. Checking after stemming is a silent correctness bug: 'was' (which already ends in 's') stems to 'wa', which no longer matches the literal set member 'was'.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/575_fix_ceiling_check_stopword_unit_false_positive/reports/01_ceiling-check-stopword-fix.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["bash", "stemming", "stopword-filter", "order-of-operations", "regex"]
-    },
-    {
-      "content": "specs/state.json's active_projects[] entries carry an 'artifacts' key only when at least one artifact has been linked (not every entry has the key); querying .artifacts[]?.type==\"plan\" with select(has(\"artifacts\")) first is the correct pattern to census non-terminal, plan-linked tasks, and cross-checking against a filesystem glob (specs/${n}_*/plans/*.md) over the same non-terminal project-number set is a cheap second, differently-shaped verification pattern for the same census.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/575_fix_ceiling_check_stopword_unit_false_positive/reports/01_ceiling-check-stopword-fix.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["state.json", "jq", "artifacts", "census", "cross-check"]
+      "source_artifact": "specs/575_fix_ceiling_check_stopword_unit_false_positive/plans/01_ceiling-check-stopword-fix.md",
+      "confidence": 0.86,
+      "suggested_keywords": ["plan-authoring", "file-scope-harvest", "source-store-path", "file_scope", "plan-format"]
     }
-  ]
+  ],
+  "dispatch_seq": 10
 }
