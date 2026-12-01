@@ -34,7 +34,7 @@ next_project_number: 751
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
 525 [NOT STARTED] — Repair the always-failing extensions-directory fallback in...
-575 [PLANNED] — Stop the cross-phase ceiling check reading a stop-word as a...
+575 [IMPLEMENTING] — Stop the cross-phase ceiling check reading a stop-word as a...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
@@ -81,7 +81,7 @@ next_project_number: 751
 
 ### Lean Extension
 
-462 [NOT STARTED] — Give lean-challenge-snapshot.sh --check a scope limit so a...
+462 [RESEARCHING] — Give lean-challenge-snapshot.sh --check a scope limit so a...
 516 [NOT STARTED] — Stop the Lean plan compliance check failing on...
 
 ### Orchestrator
@@ -3234,7 +3234,7 @@ a blanket flag instruction. (5) No condition duplicates existing Condition 1 or 
 ---
 
 ### 575. Stop the cross-phase ceiling check reading a stop-word as a unit and false-positiving on N-of-M prose
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 545
@@ -7193,7 +7193,7 @@ Nothing was lost in the observed run, and that is precisely the risk: the failur
 ---
 
 ### 462. Give lean-challenge-snapshot.sh --check a scope limit so a research prototype under specs/ stops forcing a false ambiguity failure
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: lean-extension
 - **Dependencies**: Task 385, Task 451, Task 539

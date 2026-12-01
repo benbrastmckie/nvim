@@ -1051,6 +1051,23 @@ if [ "$artifact_type" = "plan" ]; then
           if [ -z "$_num_part" ] || [ -z "$_unit_word" ]; then
             continue
           fi
+          # Stop-word exclusion (closed set, checked on the raw, pre-stemming word): a bare
+          # integer in ordinary English prose is routinely followed by a function word ("92 of
+          # 155 call sites", "a cap of 0") that never names a countable unit, and the prior
+          # extraction read that trailing word as the unit anyway -- the defect this guard
+          # closes. The set is deliberately closed and fixed, never inferred or widened by this
+          # change: of, in, to, out, and, or, than, per, through, across, from, by, with, as, at,
+          # is, are, was, were, the, a, an. This runs BEFORE the "%s" stem below on purpose --
+          # the stem mangles several members (was -> wa, is -> i), so a post-stem check would
+          # silently fail to exclude exactly those. Narrowing admission here is never a
+          # weakening of the gate (see the NOTE above): an excluded word becomes, at worst, a
+          # missed warning -- never a suppressed stricter finding -- and the unit vocabulary
+          # otherwise stays fully open (no whitelist of known units such as "line" or "file").
+          case " of in to out and or than per through across from by with as at is are was were the a an " in
+            *" ${_unit_word} "*)
+              continue
+              ;;
+          esac
           # Normalize to a singular stem (strip one trailing "s") so a plural per-phase
           # estimate ("60 added lines") and a singular, hyphen-joined ceiling citation
           # ("a 1500-line limit") are recognized as the SAME unit word -- a substring match on

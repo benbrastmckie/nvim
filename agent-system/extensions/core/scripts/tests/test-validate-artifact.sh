@@ -301,6 +301,69 @@ EOF
   echo "$f"
 }
 
+# ── Cross-phase ceiling consistency FREE-FORM fixture builder: sibling to make_ceiling_fixture
+# above, which it deliberately does NOT alter (existing cases f/g/h/i/j must stay byte-identical
+# regression evidence). Takes verbatim Scope Hypothesis prose for each of two phases -- not a
+# single "N added <unit>" slot -- so a case can exercise ordinary N-of-M statistical prose, a
+# stop-word token, or any other free-form sentence shape alongside a caller-supplied Rollback/
+# Contingency sentence. ───────────────────────────────────────────────────────────────────────
+make_ceiling_freeform_fixture() {
+  local phase1_scope_hyp="$1" phase2_scope_hyp="$2" rollback_sentence="$3"
+  local f
+  f="$(mktemp --tmpdir="$WORKDIR" plan-ceiling-ff-XXXXXX.md)"
+  cat > "$f" <<EOF
+# Plan
+
+- **Task**: 1 - x
+- **Status**: [IMPLEMENTING]
+- **Effort**: 1h
+- **Dependencies**: none
+- **Research Inputs**: none
+- **Artifacts**: none
+- **Standards**: none
+- **Type**: meta
+
+## Overview
+x
+
+## Goals & Non-Goals
+x
+
+## Risks & Mitigations
+x
+
+## Implementation Phases
+
+### Phase 1: X [NOT STARTED]
+
+**Verification Tier**: prose
+
+**Scope Hypothesis**: ${phase1_scope_hyp}
+
+**Files to modify**:
+- \`file.go\`
+
+### Phase 2: Y [NOT STARTED]
+
+**Verification Tier**: prose
+
+**Scope Hypothesis**: ${phase2_scope_hyp}
+
+**Files to modify**:
+- \`file.go\`
+
+## Testing & Validation
+x
+
+## Artifacts & Outputs
+x
+
+## Rollback/Contingency
+${rollback_sentence}
+EOF
+  echo "$f"
+}
+
 make_report_fixture() {
   local extra_headings="$1"
   local f
@@ -496,6 +559,37 @@ f=$(make_ceiling_fixture "017" "0" "This change stays well under the 16-line lim
 out=$("$VALIDATE_SRC" "$f" plan 2>&1)
 if echo "$out" | grep -qF "sum to 17"; then common_test_pass "ceiling(j): '017' token contributes decimal 17, not octal-misread 15"; else common_test_fail "ceiling(j) missing expected decimal-correct warning (octal misread would silently suppress it): $out"; fi
 if echo "$out" | grep -qF "cited 16-line ceiling"; then common_test_pass "ceiling(j): warning names the cited ceiling"; else common_test_fail "ceiling(j) did not name the ceiling: $out"; fi
+
+# ─── Cross-phase ceiling consistency (a): the exact reproduction -- an ordinary "N of M <noun>"
+# ratio-shaped statistic in Scope Hypothesis prose, plus a Rollback/Contingency sentence that
+# (pre-fix) supplies both a ceiling citation and a conformance assertion for the stop-word unit
+# "of" in one line ("...cap of 0.") -- WARNS zero times once "of" can never reach the unit slot.
+# Confirmed failing-first against the unmodified source-store script before this fix landed:
+# `[WARN]  Per-phase of estimates (phases:1) sum to 92 (incl. baseline 0), past the cited 0-of
+# ceiling this plan also asserts it stays within`. ──────────────────────────────────────────────
+f=$(make_ceiling_freeform_fixture \
+  'Measured: 92 of 155 run_sut call sites already pass the fixture root explicitly.' \
+  'No additional changes anticipated for this phase.' \
+  'This change stays well under a cap of 0.')
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "sum to"; then common_test_fail "ceiling(a): N-of-M reproduction incorrectly warned: $out"; else common_test_pass "ceiling(a): N-of-M reproduction (stop-word 'of') draws no ceiling warning"; fi
+if echo "$out" | grep -qF "estimates (phases"; then common_test_fail "ceiling(a): stop-word token reached accumulation: $out"; else common_test_pass "ceiling(a): stop-word token never reached accumulation"; fi
+rc=0; "$VALIDATE_SRC" "$f" plan --strict >/dev/null 2>&1 || rc=$?
+out_strict=$("$VALIDATE_SRC" "$f" plan --strict 2>&1)
+if echo "$out_strict" | grep -qF "estimates (phases"; then common_test_fail "ceiling(a): --strict run still shows the ceiling-check finding: $out_strict"; else common_test_pass "ceiling(a): --strict run carries no ceiling-check finding (any remaining --strict escalation, if present, is this minimal fixture's unrelated pre-existing Dependency Analysis warning, not this check)"; fi
+
+# ─── Cross-phase ceiling consistency (c): every member of the closed 22-word function-word set,
+# each exercised as a "<digit> <stopword>" token, together with a ceiling citation AND a
+# conformance assertion for one member ("was", chosen because the pre-existing "%s" stem turns it
+# into "wa" -- the literal pre-stem-ordering hazard the guard must out-run) -- WARNS zero times
+# for every member. ──────────────────────────────────────────────────────────────────────────
+f=$(make_ceiling_freeform_fixture \
+  'Estimates include 1 of these items, 2 in progress, 3 to review, 4 out items, 5 and more, 6 or fewer, 7 than planned, 8 per cycle, 9 through phases, 10 across teams, 11 from upstream, 12 by hand, 13 with care, 14 as noted, 15 at once, 16 is fine, 17 are fine, 18 was done, 19 were seen, 20 the total, 21 a sample, 22 an example.' \
+  'No additional estimate for this phase.' \
+  'This change stays well under a cap of 5 was-equivalents.')
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "sum to"; then common_test_fail "ceiling(c): a closed-set stop-word token incorrectly warned: $out"; else common_test_pass "ceiling(c): all 22 closed-set stop-word tokens draw no ceiling warning"; fi
+if echo "$out" | grep -qF "estimates (phases"; then common_test_fail "ceiling(c): a stop-word token reached accumulation despite the guard: $out"; else common_test_pass "ceiling(c): no stop-word token reached accumulation"; fi
 
 # ─── Report-heading: near-miss-only FAILs ───────────────────────────────────────────────────
 f=$(make_report_fixture '

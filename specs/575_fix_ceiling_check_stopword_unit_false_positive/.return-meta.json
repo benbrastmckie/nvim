@@ -1,29 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/575_fix_ceiling_check_stopword_unit_false_positive/plans/01_ceiling-check-stopword-fix.md",
-      "summary": "Four-phase plan closing both root causes of the cross-phase ceiling check's stop-word/N-of-M false positive at the token-admission step, with failing-first fixtures, a narrow plan-format.md update, and redeploy."
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796141374_3449cc_575",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 3.75,
-    "dependency_waves": 4
+    "session_id": "sess_1796141374_3449cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "memory_candidates": [
-    {
-      "content": "A plan naming a source-store file must spell it in on-disk repository-relative form (agent-system/extensions/<ext>/path), never a source_dir-relative short form under a prose preamble declaring the base directory. plan-file-scope-harvest.sh harvests the literal text, so a short form like 'scripts/validate-artifact.sh' becomes the harvested file_scope entry verbatim -- and in this repository a real, unrelated top-level scripts/ directory exists, so the short form silently names a DIFFERENT real path to every downstream consumer of that file_scope (the admission overlap gate, containment predicates, staging scope). The prose preamble does not travel with the harvested path. Verify by running plan-file-scope-harvest.sh on the draft plan rather than by inspection.",
-      "category": "PATTERN",
-      "source_artifact": "specs/575_fix_ceiling_check_stopword_unit_false_positive/plans/01_ceiling-check-stopword-fix.md",
-      "confidence": 0.86,
-      "suggested_keywords": ["plan-authoring", "file-scope-harvest", "source-store-path", "file_scope", "plan-format"]
-    }
-  ],
-  "dispatch_seq": 10
+  "dispatch_seq": 12
 }

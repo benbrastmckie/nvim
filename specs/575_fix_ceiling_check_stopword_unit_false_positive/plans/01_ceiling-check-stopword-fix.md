@@ -1,7 +1,7 @@
 # Implementation Plan: Task #575
 
 - **Task**: 575 - Stop the cross-phase ceiling check reading a stop-word as a unit and false-positiving on N-of-M prose
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.75 hours
 - **Dependencies**: None filed. Territory overlap only — see Risks & Mitigations.
 - **Research Inputs**: specs/575_fix_ceiling_check_stopword_unit_false_positive/reports/01_ceiling-check-stopword-fix.md
@@ -168,38 +168,48 @@ of this plan's harvested `file_scope`.
 
 ---
 
-### Phase 1: Exclude stop-words from the unit slot [NOT STARTED]
+### Phase 1: Exclude stop-words from the unit slot [COMPLETED]
 
 **Goal**: No member of the closed function-word set can be read as a unit noun, with the check
 performed before stemming can mangle a set member.
 
 **Tasks**:
-- [ ] Re-run the live reproduction from the Carried-Figure Verification section against the
+- [x] Re-run the live reproduction from the Carried-Figure Verification section against the
       unmodified source-store script and capture its output as the failing-first evidence for
-      fixture (a). Do not commit a red suite — this phase is one atomic batch.
-- [ ] Add a sibling fixture helper alongside `make_ceiling_fixture` in
+      fixture (a). Do not commit a red suite — this phase is one atomic batch. *(completed:
+      confirmed verbatim `[WARN]  Per-phase of estimates (phases:1) sum to 92 (incl. baseline 0),
+      past the cited 0-of ceiling this plan also asserts it stays within` against the unmodified
+      source-store script before any edit landed)*
+- [x] Add a sibling fixture helper alongside `make_ceiling_fixture` in
       `scripts/tests/test-validate-artifact.sh` taking free-form Scope Hypothesis prose for each
       of two phases plus a rollback sentence. Do NOT alter `make_ceiling_fixture` itself —
       existing cases f/g/h/i/j must stay byte-identical so their pass remains regression evidence.
-- [ ] Drive the new cases via `$VALIDATE_SRC`, never `$VALIDATE`, matching the deliberate choice
+      *(completed: added `make_ceiling_freeform_fixture`; `make_ceiling_fixture` untouched and
+      cases f/g/h/i/j still pass unchanged)*
+- [x] Drive the new cases via `$VALIDATE_SRC`, never `$VALIDATE`, matching the deliberate choice
       the suite's own header comment records for the existing ceiling cases: `$VALIDATE` resolves
       deploy-tree-first and would silently test a stale deployed copy ahead of Phase 4's redeploy.
-- [ ] Add fixture **(a)**: the exact reproduction — `Measured: 92 of 155 run_sut call sites
+      *(completed)*
+- [x] Add fixture **(a)**: the exact reproduction — `Measured: 92 of 155 run_sut call sites
       already pass the fixture root explicitly.` plus a rollback sentence containing `a cap of 0`
-      — asserting the per-phase-estimates warning fires **zero** times.
-- [ ] Add fixture **(c)**: a single Scope Hypothesis block carrying one `<digit> <stopword>`
+      — asserting the per-phase-estimates warning fires **zero** times. *(completed)*
+- [x] Add fixture **(c)**: a single Scope Hypothesis block carrying one `<digit> <stopword>`
       token for each of the 21 set members, against a ceiling citation and conformance assertion
-      for one of them, asserting no warning fires for any.
-- [ ] In `scripts/validate-artifact.sh`, immediately after `_unit_word` is lowercased
+      for one of them, asserting no warning fires for any. *(completed: the task description's
+      own enumerated list is 22 distinct words, not 21 — see this phase's deviation note; all 22
+      are exercised, "was" chosen as the ceiling-cited member)*
+- [x] In `scripts/validate-artifact.sh`, immediately after `_unit_word` is lowercased
       (line ~1050) and **strictly before** the `_unit_word="${_unit_word%s}"` stem (line ~1056),
       `continue` past any token whose raw unit word is a member of the closed set: `of, in, to,
       out, and, or, than, per, through, across, from, by, with, as, at, is, are, was, were, the,
       a, an`. Use the space-delimited membership idiom (a `case` over a space-padded literal set
-      matched against `*" $_unit_word "*`) — no subshell, no associative array.
-- [ ] Extend the check's existing inline comment block with one sentence recording that the
+      matched against `*" $_unit_word "*`) — no subshell, no associative array. *(completed)*
+- [x] Extend the check's existing inline comment block with one sentence recording that the
       exclusion is a narrowing of what reaches accumulation, not a weakening of the gate. Leave
       the lossy-heuristic and do-not-promote-to-`log_error` sentences in place verbatim.
-- [ ] Confirm no task-number reference and no record-versioning phrasing in any added line.
+      *(completed)*
+- [x] Confirm no task-number reference and no record-versioning phrasing in any added line.
+      *(completed: grepped the diff's added lines; clean)*
 
 **Timing**: 1.25 hours
 
