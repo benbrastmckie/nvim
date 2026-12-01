@@ -1,7 +1,7 @@
 # Implementation Plan: Task #516
 
 - **Task**: 516 - lean_compliance_check_end_state_goal_polarity
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.25 hours
 - **Dependencies**: 493, 504, 515, 579 (all four resolved -- see Premise Re-Validation below)
 - **Research Inputs**: specs/516_lean_compliance_check_end_state_goal_polarity/reports/01_end-state-goal-polarity.md

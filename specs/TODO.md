@@ -13,7 +13,7 @@ next_project_number: 751
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,437,439,453,474,480,498,501,502,506,508,511,513,516,521,525,529,530,533,540,542,544,550,559,583,586,588,593,631,640,663,664,671,679,686,706,717,718,730,745,747,748,749 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,390,437,439,453,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,542,544,550,559,583,586,588,593,631,640,663,664,671,679,686,706,717,718,730,745,747,748,749 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 454,481,523,524,546,552,566,576,594,605,674,688,719,728,731,750 | 390,439,453,480,501,506,511,530,533,542,586,593,664,718,730,748 | core-agent-system, extensions, neovim, ... |
 | 3 | 536,561,595,720,729 | 524,552,594,719,728 | extensions, neovim, agent-system |
 | 4 | 548,596,641,721 | 454,536,561,595,720 | neovim, agent-system |
@@ -75,10 +75,6 @@ next_project_number: 751
 
 501 [NOT STARTED] — Give the cycle-postflight containment site predicate parity...
 508 [NOT STARTED] — Rule on where shared extension metadata belongs in the...
-
-### Lean Extension
-
-516 [IMPLEMENTING] — Stop the Lean plan compliance check failing on...
 
 ### Orchestrator
 
@@ -5951,12 +5947,13 @@ Note additionally that the entry in the second occurrence carried a third elemen
 ---
 
 ### 516. Stop the Lean plan compliance check failing on not-yet-reached end-state deliverables
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: lean-extension
 - **Dependencies**: Task 493, Task 504, Task 515, Task 579
 - **Research**: [516_lean_compliance_check_end_state_goal_polarity/reports/01_end-state-goal-polarity.md]
 - **Plan**: [516_lean_compliance_check_end_state_goal_polarity/plans/01_end-state-goal-polarity.md]
+- **Summary**: [516_lean_compliance_check_end_state_goal_polarity/summaries/01_end-state-goal-polarity-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/lean/**` and `agent-system/extensions/core/**` in THIS repository (never a deployed `.claude/**` tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see `rules/source-store-deploy-boundary.md`). Re-derive the store rather than trusting this note: `source_dir` lives PER-EXTENSION at `.extensions.<name>.source_dir` in a consumer repo's `<project-root>/.claude-extensions.json`, NOT as a top-level key. Edit at the path mirroring the deployed one, then REDEPLOY via `deploy-headless.sh`. No task-number references and no record-versioning language in any file landing under `agent-system/**`; both are permitted in this description and elsewhere in `specs/**`.
 

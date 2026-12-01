@@ -1,9 +1,97 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 24,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/516_lean_compliance_check_end_state_goal_polarity/summaries/01_end-state-goal-polarity-summary.md",
+      "summary": "All four plan phases completed: fixture preparation, the must-exist-polarity-only plan-completion gate plus six new regression cases (C29-C34), the plan-format.md documentation correction with its coupled line_count, and the redeploy, confirmed byte-identical between source and deployed trees."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a plan-completion gate to lean-plan-compliance-check.sh's MUST-EXIST branch, sourcing the existing scripts/lib/phase-heading-patterns.sh library so a goal only a not-yet-run phase can produce is reported skipped rather than failed, with full enforcement restored automatically once every phase closes. Landed with 6 new regression cases (34/0 total), a plan-format.md documentation correction, and a verified redeploy."
+  },
+  "modified_files": [
+    "agent-system/extensions/lean/scripts/lean-plan-compliance-check.sh",
+    "agent-system/extensions/lean/scripts/tests/test-lean-plan-compliance-check.sh",
+    "agent-system/extensions/core/context/formats/plan-format.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "generate-context-line-counts.sh (core extension) must be invoked from the DEPLOYED .claude/scripts/ tree, never from the agent-system source-store tree, even though the files it checks (index-entries.json, the docs it covers) live in the source store. Its own repo-root derivation (../.. from the script's own location) resolves to a bogus root when run from agent-system/extensions/core/scripts/, and it refuses to run with a clear error naming the deployed entry point. Reusable rule: when a core-extension script errors with 'must run from a deployed scripts/ tree', switch to the .claude/scripts/ invocation of the same script rather than treating it as broken.",
+      "category": "CONFIG",
+      "source_artifact": "specs/516_lean_compliance_check_end_state_goal_polarity/summaries/01_end-state-goal-polarity-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "generate-context-line-counts.sh",
+        "deployed-vs-source-store",
+        "invocation-path",
+        "repo-root-derivation",
+        "core-extension-scripts"
+      ]
+    },
+    {
+      "content": "check-extension-docs.sh performs a deployed-vs-source CONTENT drift check for every extension's scripts (not just a line_count/doc-lint check), and this is the SAME class of check plan-format.md's 'Pre-redeploy criteria for a deployed-vs-source drift gate' subsection already names as an alternate invocation of the verify-deploy.sh --only-gate 3 class (that subsection explicitly anticipates a plan criterion invoking check-extension-docs.sh directly for this reason). A plan phase that defers a drift gate 'by name' to a later redeploy phase must track which literal invocation form its own verification criterion names, since check-extension-docs.sh's FAIL during an interim phase (while the source store is deliberately ahead of the deployed tree) is expected, not a new defect -- confirmed by it returning to PASS immediately after the redeploy phase runs.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/516_lean_compliance_check_end_state_goal_polarity/summaries/01_end-state-goal-polarity-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "check-extension-docs.sh",
+        "deployed-vs-source-drift",
+        "deferred-gate",
+        "pre-redeploy-criteria",
+        "plan-format.md"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "generate-context-line-counts.sh invocation location",
+      "predicate": "constraint is",
+      "value": "Must be invoked via its DEPLOYED path (.claude/scripts/generate-context-line-counts.sh), never the agent-system source-store path, even when the files it regenerates live in the source store -- its own repo-root derivation (../..) resolves to a bogus root from the source-store location and it refuses to run with a clear error.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "check-extension-docs.sh drift-check scope",
+      "predicate": "finding is",
+      "value": "check-extension-docs.sh performs a deployed-vs-source CONTENT drift check for every extension's scripts in addition to its line_count/doc-lint checks, making it an alternate invocation of the same gate class verify-deploy.sh --only-gate 3 covers. plan-format.md's 'Pre-redeploy criteria for a deployed-vs-source drift gate' subsection already names this exact alternate-invocation case.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/formats/plan-format.md"
+    },
+    {
+      "subject": "lean-plan-compliance-check.sh plan-completion gating design",
+      "predicate": "decision is",
+      "value": "The MUST-EXIST branch's end-state-goal-polarity defect was fixed by gating the verdict on plan completion (reading ### Phase N headings via scripts/lib/phase-heading-patterns.sh), rejecting both a per-goal-to-phase attribution (needs a new plan-format authoring obligation) and a third end-state polarity value (discards the divergence signal for a plan's whole remaining life). The gate required no change to the plan format and no change to lean-implementation-agent.md's invocation site, since the existing grep -oP '^COMPLIANCE_CHECK: \\K\\w+' parse already handles a parenthetical-reason skip.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/lean/scripts/lean-plan-compliance-check.sh"
+    },
+    {
+      "subject": "test-lean-plan-compliance-check.sh fixture-preparation necessity",
+      "predicate": "finding is",
+      "value": "Four existing regression cases (C23, C25, C27, C28) carried an incidental '### Phase 1: Fixture [NOT STARTED]' heading inside their inline heredoc plans, which a newly-added plan-completion gate would silently flip to 'skipped', turning four pinned regression tests into no-ops. A dedicated, behaviour-neutral fixture-preparation phase (marker flip plus explanatory comments, verified by the suite's pass count staying byte-identical) landed strictly before the gate to prevent this.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/lean/scripts/tests/test-lean-plan-compliance-check.sh"
+    },
+    {
+      "subject": "task-description carried-figure accuracy",
+      "predicate": "correction is",
+      "value": "A dispatch's carried premise can be right in aggregate (a measured COUNT of 4 affected fixture cases) while wrong in a specific identifying detail (claiming the cases were C23/C25/C26/C28 when they were actually C23/C25/C27/C28 -- C26 has no heredoc of its own, it reuses C23's fixture via an env-var override). Re-measuring directly before editing caught the detail without invalidating the overall scope hypothesis.",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/lean/scripts/tests/test-lean-plan-compliance-check.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796141374_3449cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

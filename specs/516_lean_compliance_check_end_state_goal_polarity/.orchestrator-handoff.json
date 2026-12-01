@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 24,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a 4-phase, 3.25-hour plan adopting the research report's refined option (c): gate lean-plan-compliance-check.sh's MUST-EXIST verdict on the plan's own phase headings by sourcing the existing core scripts/lib/phase-heading-patterns.sh via a fail-soft four-rung ladder, so an end-state deliverable yields `skipped` with a stated reason before its producing phase runs and full enforcement returns automatically once every heading reads closed. Plan-time measurement added one thing the research missed and it shaped the decomposition: four existing cases (C23, C25, C26, C28) carry `### Phase 1: Fixture [NOT STARTED]` in their inline heredoc plans and would have been silently flipped to `skipped` by the new gate, so Phase 1 prepares those fixtures behaviour-neutrally before Phase 2 lands the gate, keeping every phase boundary green. All four carried-figure trigger lines were checked against the report and live state: the defect mechanism and the non-refutation skip message confirmed verbatim by direct read, the cited entry's class corrected from `costly` to the recorded `tooling`/`minor`, and the dispatch's stale territory claims corrected (all four dependency edges are archived or completed, so plan-format.md is not in flight). Every gate the plan names was measured green at starting commit f02b66430, so every criterion is phrased as an absolute clean pass.",
+  "summary": "Implemented all four plan phases for the end-state-goal-polarity gate: prepared four existing regression fixtures (C23, C25, C27, C28 -- a minor case-identity correction from the plan's C26 claim, count unaffected) before the gate landed; added the plan-completion gate to lean-plan-compliance-check.sh's MUST-EXIST branch via a four-rung phase-heading-patterns.sh resolution ladder plus six new regression cases (C29-C34, suite now 34/0); corrected plan-format.md's Goal Polarity default-absent paragraph and its coupled index-entries.json line_count; redeployed and confirmed the deployed mirror is byte-identical to source via direct diff. All phase-local verification criteria discharged green (shellcheck 0 findings, check-extension-docs.sh PASS post-redeploy, verify-deploy.sh --only-gate 3 PASS 2/0, verify-touched.sh green across every touched path). One unrelated foreign artifact (a stray repo-root .return-meta.json from a different, earlier dispatch) was observed tripping deploy-headless.sh's own internal check-task-references.sh gate; confirmed it does not affect this task's own files and was reported, not fixed, per the observation-duty obligation.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/516_lean_compliance_check_end_state_goal_polarity/summaries/01_end-state-goal-polarity-summary.md",
+      "summary": "All four plan phases completed: fixture preparation, the must-exist-polarity-only plan-completion gate plus six new regression cases (C29-C34), the plan-format.md documentation correction with its coupled line_count, and the redeploy, confirmed byte-identical between source and deployed trees."
+    },
+    {
       "type": "plan",
       "path": "specs/516_lean_compliance_check_end_state_goal_polarity/plans/01_end-state-goal-polarity.md",
-      "summary": "4-phase plan gating the Lean plan-compliance MUST-EXIST verdict on plan completion: fixture preparation, the gate plus regression cases, the plan-format.md accuracy correction with its coupled line_count, and the redeploy."
+      "summary": "4-phase plan, all phases now [COMPLETED]: fixture preparation, the gate plus regression cases, the plan-format.md accuracy correction with its coupled line_count, and the redeploy."
     }
-  ],
-  "dispatch_seq": 23
+  ]
 }
