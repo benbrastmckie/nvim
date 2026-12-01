@@ -1,7 +1,7 @@
 # Implementation Plan: Task #575
 
 - **Task**: 575 - Stop the cross-phase ceiling check reading a stop-word as a unit and false-positiving on N-of-M prose
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.75 hours
 - **Dependencies**: None filed. Territory overlap only — see Risks & Mitigations.
 - **Research Inputs**: specs/575_fix_ceiling_check_stopword_unit_false_positive/reports/01_ceiling-check-stopword-fix.md

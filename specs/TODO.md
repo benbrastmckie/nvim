@@ -13,10 +13,10 @@ next_project_number: 751
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,437,439,453,462,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,542,544,550,559,575,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747,748,749 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 454,481,509,523,524,546,552,566,576,594,605,674,688,719,728,731,750 | 390,439,453,480,501,506,511,530,533,542,575,586,593,664,718,730,748 | core-agent-system, extensions, neovim, ... |
-| 3 | 536,561,579,588,595,720,729 | 509,524,552,594,719,728 | core-agent-system, extensions, neovim, ... |
-| 4 | 516,548,596,641,721 | 454,536,561,579,595,720 | neovim, lean-extension, agent-system |
+| 1 | 342,384,390,437,439,453,462,474,480,498,501,502,506,508,509,511,513,521,525,529,530,533,540,542,544,550,559,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747,748,749 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 454,481,523,524,546,552,566,576,579,588,594,605,674,688,719,728,731,750 | 390,439,453,480,501,506,509,511,530,533,542,586,593,664,718,730,748 | core-agent-system, extensions, neovim, ... |
+| 3 | 516,536,561,595,720,729 | 524,552,579,594,719,728 | extensions, neovim, lean-extension, ... |
+| 4 | 548,596,641,721 | 454,536,561,595,720 | neovim, agent-system |
 | 5 | 553,598,642,722 | 548,641,721 | neovim, agent-system |
 | 6 | 655,670 | 513,553,717 | orchestrator |
 | 7 | 672 | 670 | orchestrator |
@@ -34,7 +34,6 @@ next_project_number: 751
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
 525 [NOT STARTED] — Repair the always-failing extensions-directory fallback in...
-575 [IMPLEMENTING] — Stop the cross-phase ceiling check reading a stop-word as a...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
@@ -3234,7 +3233,7 @@ a blanket flag instruction. (5) No condition duplicates existing Condition 1 or 
 ---
 
 ### 575. Stop the cross-phase ceiling check reading a stop-word as a unit and false-positiving on N-of-M prose
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 545
