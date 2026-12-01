@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/457_repo_specific_content_in_shared_source_store/plans/01_repo-specific-content-resolution.md",
-      "summary": "Four-phase plan with a per-file Route Decision Record (2 files retired, 4 de-specialized) and a 30-file Disposition Inventory, ending in a whole-sweep confirmation and redeploy."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 31,
   "metadata": {
-    "session_id": "sess_1796070545_69311b_457",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 3.75,
-    "dependency_waves": 3
-  },
-  "memory_candidates": [
-    {
-      "content": "When a plan edits a markdown file registered in an agent-system extension's index-entries.json, that JSON is a COUPLED GENERATED SURFACE and must be declared in the same phase's Files to modify, with generate-context-line-counts.sh --write run in that same phase. The line_count field is derived from wc -l of the entry's own source file and is checked by check-extension-docs.sh (verify-deploy gate 3), including for UNLOADED extensions. The coupling is bidirectional and gate-blocking in both directions: an edited file with a stale line_count fails the index-truth check, and a DELETED context file whose index row survives is reported as a missing source file. Deleting a context file therefore also needs its extension README's own index line removed -- a tracked-file grep for the bare filename is what finds those carriers, since manifest.json declares provides.context at directory, not file, granularity.",
-      "category": "PATTERN",
-      "source_artifact": "specs/457_repo_specific_content_in_shared_source_store/plans/01_repo-specific-content-resolution.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["index-entries", "line_count", "coupled-generated-surface", "check-extension-docs", "context-file-deletion", "source-store"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 457 to execute the plan",
-  "dispatch_seq": 20
+    "session_id": "sess_1796070545_69311b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

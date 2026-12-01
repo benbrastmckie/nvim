@@ -1,7 +1,7 @@
 # Implementation Plan: Task #457
 
 - **Task**: 457 - Repo-specific content in shared source store
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.75 hours
 - **Dependencies**: None (adjacent records 401/390/391 deliberately not blocking)
 - **Research Inputs**: specs/457_repo_specific_content_in_shared_source_store/reports/01_repo-specific-content-triage.md
@@ -208,27 +208,27 @@ touches only the `formal` extension.
 
 ---
 
-### Phase 1: Retire the two Route A files from the shared store [NOT STARTED]
+### Phase 1: Retire the two Route A files from the shared store [COMPLETED]
 
 **Goal**: The two `formal/context/project/logic/domain/` files whose value is one project's own
 named Lean witnesses stop shipping from the shared store, with every surface that referenced them
 updated in the same commit so no dangling index row or README line is left behind.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/formal/context/project/logic/domain/frame-constraint-landscape.md`
+- [x] Re-read `agent-system/extensions/formal/context/project/logic/domain/frame-constraint-landscape.md`
       and `.../ztime-no-finite-carrier-fmp.md` and confirm each is still present and still matches
-      the sweep pattern (a sibling may have changed the tree since plan time).
-- [ ] `git rm` both files (never a plain `rm` — the row removal below must land in the same commit
-      as the deletion).
-- [ ] Remove each file's entry object from `agent-system/extensions/formal/index-entries.json`
+      the sweep pattern (a sibling may have changed the tree since plan time). *(completed: both confirmed present, 37 and 26 hits respectively, unchanged from plan time)*
+- [x] `git rm` both files (never a plain `rm` — the row removal below must land in the same commit
+      as the deletion). *(completed)*
+- [x] Remove each file's entry object from `agent-system/extensions/formal/index-entries.json`
       (whole entry, not just the `path` line; located at the `"path"` lines measured at plan time
-      as 927 and 1108 — re-locate by grep, do not trust the line numbers).
-- [ ] Remove the two index lines from `agent-system/extensions/formal/context/project/logic/README.md`
-      (measured at plan time as lines 42-43, inside `### Domain Files`; re-locate by filename).
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --check` and confirm it exits 0
-      with no "missing source file" entry for the `formal` extension.
-- [ ] Commit this phase's four paths only (`git add --` with the explicit file list, never a
-      directory or glob).
+      as 927 and 1108 — re-locate by grep, do not trust the line numbers). *(completed: relocated at lines 1108/1107-1135 and 927/926-953; deleted higher range first)*
+- [x] Remove the two index lines from `agent-system/extensions/formal/context/project/logic/README.md`
+      (measured at plan time as lines 42-43, inside `### Domain Files`; re-locate by filename). *(completed: relocated at lines 42-43, unchanged)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --check` and confirm it exits 0
+      with no "missing source file" entry for the `formal` extension. *(completed: also required a --write pass for the README's own stale line_count, see Plan Deviations)*
+- [x] Commit this phase's four paths only (`git add --` with the explicit file list, never a
+      directory or glob). *(completed)*
 
 **Timing**: 0.75 hours
 
