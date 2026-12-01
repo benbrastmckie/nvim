@@ -412,6 +412,7 @@
       "tests/test-issue-record.sh",
       "tests/test-lake-build-guard.sh",
       "tests/test-lint-agent-contracts-await-notification.sh",
+      "tests/test-lint-agent-contracts-blockers-admission.sh",
       "tests/test-lint-agent-contracts-handoff-section.sh",
       "tests/test-lint-agent-contracts-heartbeat.sh",
       "tests/test-lint-agent-contracts.sh",
