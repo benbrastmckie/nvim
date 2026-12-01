@@ -8,13 +8,13 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M6: The handoff a dispatch writes, and what the next one may trust](#milestone-m6) | planned | 6/6 | none |
+| [M6: The handoff a dispatch writes, and what the next one may trust](#milestone-m6) | planned | 6/6 | prepared |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 0/4 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 0/11 | none |
-| [M16: A gate or validator that refuses conforming work](#milestone-m16) | planned | 0/5 | none |
+| [M16: A gate or validator that refuses conforming work](#milestone-m16) | planned | 4/5 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | planned | 0/8 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 0/7 | none |
-| [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 0/14 | none |
+| [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 4/14 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 0/3 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
 | [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 0/7 | none |
@@ -33,15 +33,17 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-01T11:02:14Z -- session sess_1796093378_1e6a5d
+Recorded 2026-12-01T21:14:38Z -- session sess_1796141374_3449cc
 
 ```
-472 completed       Stop validate-handoff.sh aborting on a string-shaped blockers array, and stop...
-473 completed       Strip record-versioning language from the boundary-owned architecture docs
-518 completed       State the blockers[] admission contract and continuation-on-partial requireme...
-556 completed       Fix validate-handoff.sh crash-as-false-negative and settle the canonical bloc...
-571 completed       Invalidate an in-flight dispatch whose dispatch_seq has been superseded, at c...
-735 completed       Distinguish a transient blocker from a permanent one instead of length-counti...
+399 completed       Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/se...
+462 completed       Give lean-challenge-snapshot.sh --check a scope limit so a research prototype...
+509 completed       Make a redeploy phase declarable without polluting file_scope, and bar a pre-...
+516 completed       Stop the Lean plan compliance check failing on not-yet-reached end-state deli...
+539 completed       State the precedence and snapshot-prerequisite rules for a lean plan's pinned...
+545 completed       Report a reversed validate-artifact.sh invocation as an argument-order fault,...
+575 completed       Stop the cross-phase ceiling check reading a stop-word as a unit and false-po...
+579 completed       Record the selector's full-path-set aggregation rule in the Tier Justificatio...
 ```
 
 ### Dispatch order
@@ -53,8 +55,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 390, 399, 437, 439, 453, 462, 474, 480, 498, 501, 502, 506, 508, 509, 511, 513, 516, 521, 525, 529, 530, 533, 539, 542, 545, 550, 559, 575, 579, 583, 586, 593, 631, 640, 663, 664, 671, 679, 686, 706, 717, 718, 730, 745, 747
-2. 454, 481, 523, 524, 540, 544, 546, 552, 566, 576, 588, 594, 605, 674, 688, 719, 728, 731
+1. 342, 384, 390, 437, 439, 453, 474, 480, 498, 501, 502, 506, 508, 511, 513, 521, 525, 529, 530, 533, 540, 542, 544, 550, 559, 583, 586, 588, 593, 631, 640, 663, 664, 671, 679, 686, 706, 717, 718, 730, 745, 747, 748, 749
+2. 454, 481, 523, 524, 546, 552, 566, 576, 594, 605, 674, 688, 719, 728, 731, 750
 3. 536, 561, 595, 720, 729
 4. 548, 596, 641, 721
 5. 553, 598, 642, 722
@@ -69,7 +71,7 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 Make the handoff one dispatch hands the next mean the same thing at every authoring site and every consumer: the validator stops crashing on a conforming blockers array, each site declares the shape it writes, a superseded dispatch is refused, and a transient stop stops reading as permanent.
 
 - **Progress**: planned -- 1/1 batches, 6/6 tasks done -- 556 is the root: 13 open tasks across three milestones wait behind it. The stale handoff and the status vocabulary landed.
-- **Review**: none
+- **Review**: prepared (updated 2026-12-01)
 - **Gate**: validate-handoff.sh reports a string-shaped blockers array without aborting; every handoff-authoring site states the blockers shape it writes; an in-flight dispatch whose dispatch_seq is superseded is refused at consumption time; a transient stop is told from a permanent blocker; and the boundary-owned architecture docs carry no record-versioning language.
 
 **Batch 1** (done) -- Root the handoff contract at its validator: shape, supersession, transience, then the docs
@@ -131,19 +133,19 @@ No command until 513, 717 land -- blocked by out-of-batch predecessors not in th
 
 Stop the checks that fail work which already conforms: two false validator failures, the plan-time record of the path-set rule behind one of them, and a redeploy phase that cannot be declared without polluting its own file scope.
 
-- **Progress**: planned -- 0/1 batches, 0/5 tasks done -- Four of five ready; 588 follows 509 inside the batch. The cycle-check --deep clause moved to M18 with 566.
+- **Progress**: planned -- 0/1 batches, 4/5 tasks done -- Four of five ready; 588 follows 509 inside the batch. The cycle-check --deep clause moved to M18 with 566.
 - **Review**: none
 - **Gate**: A reversed validate-artifact.sh invocation reports an argument-order fault; the cross-phase ceiling check reads N-of-M prose without false-positiving; the selector full-path-set aggregation rule is authorable at plan time; and a redeploy phase is declarable without a file_scope excursion or a drift gate it cannot satisfy.
 
-**Batch 1** -- Two false validator refusals, the path-set rule behind one, and the redeploy declaration
+**Batch 1** -- Two false validator refusals, the path-set rule behind one, and the redeploy declaration (4/5 done)
 
 ```
-/orchestrate 545, 579, 575, 509, 588
-588 blocked:509     Bar a pre-redeploy plan step from naming a deploy-tree-resolved subject unles...
-509 ready           Make a redeploy phase declarable without polluting file_scope, and bar a pre-...
-545 ready           Report a reversed validate-artifact.sh invocation as an argument-order fault,...
-575 ready           Stop the cross-phase ceiling check reading a stop-word as a unit and false-po...
-579 ready           Record the selector's full-path-set aggregation rule in the Tier Justificatio...
+/orchestrate 588
+588 ready           Bar a pre-redeploy plan step from naming a deploy-tree-resolved subject unles...
+509 done            Make a redeploy phase declarable without polluting file_scope, and bar a pre-...
+545 done            Report a reversed validate-artifact.sh invocation as an argument-order fault,...
+575 done            Stop the cross-phase ceiling check reading a stop-word as a unit and false-po...
+579 done            Record the selector's full-path-set aggregation rule in the Tier Justificatio...
 ```
 
 <a id="milestone-m17"></a>
@@ -196,34 +198,34 @@ Make a green battery informative: clear the standing verify-deploy reds, settle 
 
 Stop the compliance check failing on end-state deliverables it cannot yet see, close the build-guard stale-replay hole at both entry points, and make a Lean plan pinned Challenge block authorable and checkable at plan time.
 
-- **Progress**: active -- 0/2 batches, 0/14 tasks done -- Six ready checks first, then the eight-member Challenge-authoring chain behind 539 and 593.
+- **Progress**: active -- 0/2 batches, 4/14 tasks done -- Six ready checks first, then the eight-member Challenge-authoring chain behind 539 and 593.
 - **Review**: none
 - **Gate**: The compliance check passes a plan whose end-state deliverables are unreached; the LSP-index and snapshot-scope probes are in place; lake-build-guard refuses a stale replay at both entry points; the Challenge block has stated precedence, snapshot and measurement rules plus a mechanically checkable fixture-dependent form; and formal:logic implement routing is ruled on.
 
-**Batch 1** -- The checks and the build guard: the end-state blind spot, the replay hole, the routing ruling
+**Batch 1** -- The checks and the build guard: the end-state blind spot, the replay hole, the routing ruling (2/6 done)
 
 ```
-/orchestrate 516, 550, 462, 533, 576, 529
+/orchestrate 550, 533, 576, 529
 576 blocked:533     Record the Lean verification-tier gate-naming rule, the Constraints-consumed ...
-462 ready           Give lean-challenge-snapshot.sh --check a scope limit so a research prototype...
-516 ready           Stop the Lean plan compliance check failing on not-yet-reached end-state deli...
 529 ready           Evaluate whether formal:logic implement routing should resolve to a Lean-capa...
 533 ready           lake-build-guard replays stale result for env lean FILE
 550 ready           Probe the Lean LSP index state at dispatch start and propagate the degraded e...
+462 done            Give lean-challenge-snapshot.sh --check a scope limit so a research prototype...
+516 done            Stop the Lean plan compliance check failing on not-yet-reached end-state deli...
 ```
 
-**Batch 2** -- The Challenge authoring rules and the measured plan records they gate
+**Batch 2** -- The Challenge authoring rules and the measured plan records they gate (2/8 done)
 
 ```
-/orchestrate 539, 593, 399, 540, 544, 594, 595, 596
-540 blocked:399,539 Record five measured lean4 facts: the decide-synthesis working form, the axio...
-544 blocked:539     Make a fixture-dependent Lean gate statement expressible and mechanically che...
+/orchestrate 593, 540, 544, 594, 595, 596
 594 blocked:593     Size symmetric-pair phases and iteration obligations separately
-595 blocked:539,593,594  Define Goal Polarity semantics for decision-gate plans
+595 blocked:593,594 Define Goal Polarity semantics for decision-gate plans
 596 blocked:593,594,595  Separate generator-written files from hand-edited read-only scope declar...
-399 ready           Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/se...
-539 ready           State the precedence and snapshot-prerequisite rules for a lean plan's pinned...
+540 ready           Record five measured lean4 facts: the decide-synthesis working form, the axio...
+544 ready           Make a fixture-dependent Lean gate statement expressible and mechanically che...
 593 ready           Require pinned Lean Challenge signatures to be measured at plan time
+399 done            Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/se...
+539 done            State the precedence and snapshot-prerequisite rules for a lean plan's pinned...
 ```
 
 <a id="milestone-m2"></a>
@@ -417,5 +419,8 @@ Closed 2026-11-30 -- review: none -- A large verdict spills, an oversized plan i
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
+750 blocked:748     Define re-cutting a slice that already has an open pull request
 747 ready           Bash-to-TypeScript port pipeline: study the sf1-engine port, design the trans...
+748 ready           Offer to create a preparation task from /slice
+749 ready           Record that coherence governs slice boundaries and size is descriptive
 ```
