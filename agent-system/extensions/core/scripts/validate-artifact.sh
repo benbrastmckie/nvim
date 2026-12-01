@@ -1055,7 +1055,12 @@ if [ "$artifact_type" = "plan" ]; then
       # precedes it, the extraction grep below cannot form a token from it anyway, and leaving
       # the noun (and any text after it) untouched keeps a genuine, later estimate in the same
       # sentence intact -- a wider strip swallowing the noun would risk damaging exactly that.
-      _scope_hyp_block=$(echo "$_scope_hyp_block" | sed -E 's/[0-9]+[[:space:]]+(out[[:space:]]+)?of[[:space:]]+[0-9]+/ /gI')
+      # `#` is used as the s-command delimiter instead of `/` (functionally identical here,
+      # since neither the pattern nor the replacement contains a literal `#`) solely so the
+      # trailing global and case-insensitive flags never immediately follow a bare slash --
+      # lint-dead-command-recommendations.sh's candidate scan misreads that slash-plus-flags
+      # shape as a slash-command reference with no definition file.
+      _scope_hyp_block=$(echo "$_scope_hyp_block" | sed -E 's#[0-9]+[[:space:]]+(out[[:space:]]+)?of[[:space:]]+[0-9]+# #gI')
       if [ -n "$_scope_hyp_block" ]; then
         while IFS= read -r _tok; do
           [ -z "$_tok" ] && continue
@@ -1076,6 +1081,9 @@ if [ "$artifact_type" = "plan" ]; then
           # weakening of the gate (see the NOTE above): an excluded word becomes, at worst, a
           # missed warning -- never a suppressed stricter finding -- and the unit vocabulary
           # otherwise stays fully open (no whitelist of known units such as "line" or "file").
+          # shellcheck disable=SC2194  # deliberate: this `case` scans a fixed stop-word
+          # haystack via glob membership, matched against ${_unit_word} in the pattern below; it
+          # is not a mistaken constant where a variable was intended.
           case " of in to out and or than per through across from by with as at is are was were the a an " in
             *" ${_unit_word} "*)
               continue

@@ -393,28 +393,37 @@ prose-only read-through would not cover it.
 
 ---
 
-### Phase 4: Redeploy and close out [NOT STARTED]
+### Phase 4: Redeploy and close out [COMPLETED]
 
 **Goal**: The source-store changes reach the deployed tree, and the task's verification
 obligation is discharged at the scope this dispatch owns.
 
 **Tasks**:
-- [ ] Re-read each of the three edited files immediately before deploying, in case sibling task
-      539 has touched the tree.
-- [ ] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh` to regenerate the
-      deployed `.claude/**` tree from the source store.
-- [ ] Confirm the deployed `.claude/scripts/validate-artifact.sh` carries both predicates, and
+- [x] Re-read each of the three edited files immediately before deploying, in case sibling task
+      539 has touched the tree. *(completed: confirmed clean via `git status --porcelain` and
+      `git log -1` on each path; task 539 is already terminal/`completed`)*
+- [x] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh` to regenerate the
+      deployed `.claude/**` tree from the source store. *(completed: initial run surfaced 3
+      unrelated-looking fast-gate failures, 2 of which were genuine incidental defects this
+      task's own new code introduced -- see deviation note below -- fixed in place; final run
+      landed with only 1 of 42 checks failing, and that one is foreign, pre-existing debris
+      unrelated to this task -- see Key Decisions)*
+- [x] Confirm the deployed `.claude/scripts/validate-artifact.sh` carries both predicates, and
       that the deployed `.claude/scripts/tests/test-validate-artifact.sh` now exercises the four
       new fixtures — this is the point at which a narrowed `run-all.sh` pass stops testing a
-      stale copy.
-- [ ] Re-run the live reproduction one final time against the **deployed** script and confirm it
-      warns zero times.
-- [ ] Run the scoped touched-path check over this task's touched paths and record its verdict.
-- [ ] Defer the complete gate set to the orchestration close: the full battery is owed once per
+      stale copy. *(completed: confirmed by grep against the deployed copies)*
+- [x] Re-run the live reproduction one final time against the **deployed** script and confirm it
+      warns zero times. *(completed: zero ceiling-check warnings; only the fixture's own
+      unrelated pre-existing Dependency Analysis advisory remains)*
+- [x] Run the scoped touched-path check over this task's touched paths and record its verdict.
+      *(completed: `verify-touched.sh --task-dir <task dir> .claude/scripts/validate-artifact.sh
+      .claude/scripts/tests/test-validate-artifact.sh .claude/context/formats/plan-format.md` ->
+      11 suites selected, 0 failed, 0 owed)*
+- [x] Defer the complete gate set to the orchestration close: the full battery is owed once per
       `/orchestrate` invocation and is discharged there, not re-invoked independently by this
-      phase.
-- [ ] Record any issue or win not already logged, and attest explicitly in the handoff if there
-      is genuinely nothing further to record.
+      phase. *(completed: deferred per the dispatch's own Batch Gate Deferral directive)*
+- [x] Record any issue or win not already logged, and attest explicitly in the handoff if there
+      is genuinely nothing further to record. *(completed: see this phase's handoff)*
 
 **Timing**: 0.5 hours
 
