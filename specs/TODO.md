@@ -13,9 +13,9 @@ next_project_number: 751
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,437,439,453,474,480,498,501,502,506,508,509,511,513,521,525,529,530,533,540,542,544,550,559,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745,747,748,749 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 454,481,523,524,546,552,566,576,579,588,594,605,674,688,719,728,731,750 | 390,439,453,480,501,506,509,511,530,533,542,586,593,664,718,730,748 | core-agent-system, extensions, neovim, ... |
-| 3 | 516,536,561,595,720,729 | 524,552,579,594,719,728 | extensions, neovim, lean-extension, ... |
+| 1 | 342,384,390,437,439,453,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,542,544,550,559,579,583,586,588,593,631,640,663,664,671,679,686,706,717,718,730,745,747,748,749 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 454,481,516,523,524,546,552,566,576,594,605,674,688,719,728,731,750 | 390,439,453,480,501,506,511,530,533,542,579,586,593,664,718,730,748 | core-agent-system, extensions, neovim, ... |
+| 3 | 536,561,595,720,729 | 524,552,594,719,728 | extensions, neovim, agent-system |
 | 4 | 548,596,641,721 | 454,536,561,595,720 | neovim, agent-system |
 | 5 | 553,598,642,722 | 548,641,721 | neovim, agent-system |
 | 6 | 655,670 | 513,553,717 | orchestrator |
@@ -34,16 +34,16 @@ next_project_number: 751
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
 525 [NOT STARTED] — Repair the always-failing extensions-directory fallback in...
+579 [NOT STARTED] — Record the selector's full-path-set aggregation rule in the...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
+588 [NOT STARTED] — Bar a pre-redeploy plan step from naming a...
 664 [NOT STARTED] — Add a /tmp sweep pass to /refresh for dead scratchpad...
 706 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
-579 [NOT STARTED] — Record the selector's full-path-set aggregation rule in the...
-588 [NOT STARTED] — Bar a pre-redeploy plan step from naming a...
 
 ### Extensions
 
@@ -76,7 +76,6 @@ next_project_number: 751
 
 501 [NOT STARTED] — Give the cycle-postflight containment site predicate parity...
 508 [NOT STARTED] — Rule on where shared extension metadata belongs in the...
-509 [IMPLEMENTING] — Make a redeploy phase declarable without polluting...
 
 ### Lean Extension
 
@@ -6237,12 +6236,13 @@ RE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-lay
 ---
 
 ### 509. Make a redeploy phase declarable without polluting file_scope, and bar a pre-redeploy phase from asserting a deployed-vs-source drift gate
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 446, Task 452, Task 575
 - **Research**: [509_redeploy_phase_declaration_and_gate_criterion/reports/01_redeploy-phase-gate-criterion.md]
 - **Plan**: [509_redeploy_phase_declaration_and_gate_criterion/plans/01_redeploy-phase-gate-criterion.md]
+- **Summary**: [509_redeploy_phase_declaration_and_gate_criterion/summaries/01_redeploy-phase-gate-criterion-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

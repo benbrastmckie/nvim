@@ -2,7 +2,7 @@
 
 - **Task**: 509 - Make a redeploy phase declarable without polluting `file_scope`, and bar a
   pre-redeploy phase from asserting a deployed-vs-source drift gate
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: Task 446 (completed/archived), Task 452 (completed/archived)
 - **Research Inputs**: specs/509_redeploy_phase_declaration_and_gate_criterion/reports/01_redeploy-phase-gate-criterion.md
