@@ -1,7 +1,7 @@
 # Implementation Plan: Task #399
 
 - **Task**: 399 - Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/set_option order, and shadowed decide
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 0.75 hours
 - **Dependencies**: 398 (ordering constraint on `index-entries.json`; confirmed archived/complete)
 - **Research Inputs**: specs/399_lean4_context_three_measured_gotchas/reports/01_three-measured-gotchas-status.md

@@ -2566,7 +2566,7 @@
     {
       "project_number": 399,
       "project_name": "lean4_context_three_measured_gotchas",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "lean-extension",
       "title": "Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/set_option order, and shadowed decide",
@@ -2584,11 +2584,16 @@
           "path": "specs/399_lean4_context_three_measured_gotchas/plans/01_profile-proof-pointer-index-sync.md",
           "type": "plan",
           "summary": "Two-phase plan: lean_profile_proof pointer plus coupled index-entries.json line_count, then redeploy and an explicit mcp-tools-guide.md follow-up record."
+        },
+        {
+          "path": "specs/399_lean4_context_three_measured_gotchas/summaries/01_profile-proof-pointer-index-sync-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering both phases, including the mcp-tools-guide.md follow-up record."
         }
       ],
       "next_artifact_number": 2,
       "created": "2026-10-14T00:15:51Z",
-      "last_updated": "2026-12-01T16:28:03Z",
+      "last_updated": "2026-12-01T16:44:30Z",
       "effort": "small",
       "priority": null,
       "session_id": "sess_1796141374_3449cc",
@@ -2597,7 +2602,8 @@
         "agent-system/extensions/lean/context/project/lean4/domain/lean4-syntax.md",
         "agent-system/extensions/lean/context/project/lean4/patterns/measurement-harness-strictness.md",
         "agent-system/extensions/lean/index-entries.json"
-      ]
+      ],
+      "completion_summary": "Added a conservatively worded lean_profile_proof pointer to measurement-harness-strictness.md (50 -> 57 lines) and reconciled index-entries.json's line_count for that file; redeployed via deploy-headless.sh and confirmed the deployed copy matches the source store. The three gotchas this task was opened to record were already correctly landed and indexed from an earlier commit; this closed the one remaining open item the plan identified."
     },
     {
       "project_number": 410,

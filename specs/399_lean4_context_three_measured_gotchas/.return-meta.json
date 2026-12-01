@@ -1,9 +1,87 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 5,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/399_lean4_context_three_measured_gotchas/summaries/01_profile-proof-pointer-index-sync-summary.md",
+      "summary": "Two-phase implementation: added a lean_profile_proof pointer to measurement-harness-strictness.md, reconciled the coupled index-entries.json line_count, redeployed, and recorded the mcp-tools-guide.md reconciliation as a named follow-up."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a conservatively worded lean_profile_proof pointer to measurement-harness-strictness.md (50 -> 57 lines) and reconciled index-entries.json's line_count for that file; redeployed via deploy-headless.sh and confirmed the deployed copy matches the source store. The three gotchas this task was opened to record were already correctly landed and indexed from an earlier commit; this closed the one remaining open item the plan identified."
+  },
+  "modified_files": [
+    "agent-system/extensions/lean/context/project/lean4/patterns/measurement-harness-strictness.md",
+    "agent-system/extensions/lean/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a verify-touched.sh / run-all.sh scoped sweep surfaces a NEW failure in a suite unrelated to the files actually touched, re-run that one suite standalone immediately before treating it as a regression. Under concurrent /orchestrate batch dispatch load, intermittent flakes in otherwise-stable, scratch-tree-isolated core-extension lint suites (observed: test-lint-agent-contracts.sh, test-lint-state-writer-boundary.sh in this repo) can appear inside a batched run-all.sh sweep while passing cleanly (71/71, 28/28) standalone. This standalone re-run is the fast, cheap way to distinguish a real regression from batch-induced environmental flakiness before escalating or widening the investigation.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/399_lean4_context_three_measured_gotchas/summaries/01_profile-proof-pointer-index-sync-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "verify-touched",
+        "run-all.sh",
+        "flaky-test",
+        "batch-load",
+        "diagnostic"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-lint-agent-contracts.sh and test-lint-state-writer-boundary.sh under batched run-all.sh load",
+      "predicate": "finding is",
+      "value": "Both suites are intermittently flaky when run inside a batched run-all.sh sweep under concurrent /orchestrate dispatch load, despite being scratch-tree-isolated fixture tests with no dependency on the files actually touched by the triggering change; both pass cleanly (71/71 and 28/28 respectively) when run standalone immediately after the flake.",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": ".claude/scripts/tests/test-lint-agent-contracts.sh"
+    },
+    {
+      "subject": "index-entries.json line_count coupling to deploy-headless.sh",
+      "predicate": "finding is",
+      "value": "Each entry in an extension's index-entries.json carries a line_count field for its indexed context file. deploy-headless.sh auto-repairs this field via generate-context-line-counts.sh --write as part of its own pipeline: a manually-set correct value shows no diff after redeploy, while an incorrect value is silently repaired (visible as a post-deploy git diff on index-entries.json).",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/lean/index-entries.json"
+    },
+    {
+      "subject": "lean-lsp MCP tool roster vs. mcp-tools-guide.md documentation coverage",
+      "predicate": "finding is",
+      "value": "As measured, the lean extension's context/project/lean4/tools/mcp-tools-guide.md documents only part of the live lean-lsp MCP tool roster declared in the extension's settings-fragment.json: lean_profile_proof and lean_run_code are both live and undocumented. lean_minimal_hypotheses is documented in the guide but absent from the live roster. Two of the undocumented tool names are separately listed as blocked in blocked-mcp-tools.md, so the undocumented-and-usable count is smaller than the raw undocumented count.",
+      "ko_type": "fact",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/lean/context/project/lean4/tools/mcp-tools-guide.md"
+    },
+    {
+      "subject": "Lean 4 measurement-harness strictness: forcing a value through IO before a clock read",
+      "predicate": "finding is",
+      "value": "A Lean 4 timing harness that binds a measured value with a pure let and then reads a clock (e.g. IO.monoMsNow) a second time without forcing that value through an IO action in between will report a false 0ms reading for every stage: Lean floats the pure computation past the second clock read since nothing orders it there. Fix: force the value through an IO action (e.g. IO.println) between the two clock reads.",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/lean/context/project/lean4/patterns/measurement-harness-strictness.md"
+    },
+    {
+      "subject": "Lean 4 exported-name shadowing and _root_.foo",
+      "predicate": "finding is",
+      "value": "An exported core Lean 4 name (e.g. decide, exported from Decidable.decide) can be shadowed by a same-named definition in a local namespace. _root_.foo does NOT recover an exported name in this situation, because the exported name's real home is its defining namespace, not root -- _root_.decide is not a valid identifier. The general remedy is to use an equivalent construct from the correct namespace (e.g. BEq's == for a decidable-equality test) rather than attempting a _root_.-qualified reference.",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/lean/context/project/lean4/patterns/tactic-patterns.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796141374_3449cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }
