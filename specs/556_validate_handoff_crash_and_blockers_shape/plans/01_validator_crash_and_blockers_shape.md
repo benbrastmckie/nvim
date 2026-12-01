@@ -370,7 +370,7 @@ is the covering check — the selector's output for that path pair names
 
 ---
 
-### Phase 4: Close the writer instruction gap in the two in-territory agent files [NOT STARTED]
+### Phase 4: Close the writer instruction gap in the two in-territory agent files [COMPLETED]
 
 **Goal**: Give the `blockers` bullet in the always-loaded core implementation-agent instruction,
 and in the lean implementation-agent instruction the task description names as in-territory, the
@@ -379,23 +379,26 @@ standard-mode writer has the object shape in hand before it writes, not only aft
 blocks it.
 
 **Tasks**:
-- [ ] Read the `**`summary` and `blockers` are BOTH required top-level fields.**` paragraph in
+- [x] Read the `**`summary` and `blockers` are BOTH required top-level fields.**` paragraph in
       `agent-system/extensions/core/agents/general-implementation-agent.md` and the identical
       paragraph in `agent-system/extensions/lean/agents/lean-implementation-agent.md`, plus the
       `artifacts[]` object-shape sentence immediately above the core one, which is the precedent.
-- [ ] Add one sentence to that paragraph in each file stating that a non-empty `blockers[]`
+      *(completed)*
+- [x] Add one sentence to that paragraph in each file stating that a non-empty `blockers[]`
       entry MUST use the canonical `{phase, target}` object shape (with the optional
       `verbatim_goal`, `what_was_tried`, `why_it_failed` fields), never a bare string, and that
       `validate-handoff.sh` fails a handoff whose entry is not that shape. Point at
       `docs/architecture/handoff-schema.md`'s `### blockers` section as the authority.
-- [ ] Keep the inserted sentence textually identical between the two files, so a future
+      *(completed)*
+- [x] Keep the inserted sentence textually identical between the two files, so a future
       mechanical sweep over the remaining boilerplate carriers has one string to match.
-- [ ] Confirm the insertion sits inside the handoff-writing section both files already have (the
+      *(completed: confirmed via diff)*
+- [x] Confirm the insertion sits inside the handoff-writing section both files already have (the
       section `lint-agent-contracts.sh`'s Check J bounds), not in the `.return-meta.json`
       section — the two sections have different field contracts and the sentence belongs only to
-      the handoff one.
-- [ ] Re-read both edits and confirm no task-number reference and no record-versioning language
-      was introduced.
+      the handoff one. *(completed)*
+- [x] Re-read both edits and confirm no task-number reference and no record-versioning language
+      was introduced. *(completed)*
 
 **Timing**: 0.5 hours
 

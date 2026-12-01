@@ -198,7 +198,11 @@ that schema's `{type, path, summary}` object shape, never a bare path string.
 
 **`summary` and `blockers` are BOTH required top-level fields.** `summary` is 2-4 sentences
 (~100-token budget) describing what this dispatch accomplished; `blockers` is a JSON array, and
-`[]` is normal and expected on a clean `researched`/`planned`/`implemented` return. The handoff
+`[]` is normal and expected on a clean `researched`/`planned`/`implemented` return. A non-empty
+`blockers[]` entry MUST use the canonical `{phase, target}` object shape (optionally
+`verbatim_goal`, `what_was_tried`, `why_it_failed`), never a bare string: `validate-handoff.sh`
+fails a handoff whose entry is not that shape. See `docs/architecture/handoff-schema.md`'s
+`### blockers` section for the full contract. The handoff
 validator FAILS on either one missing, so write both every time — a handoff carrying only the
 fields enumerated above does not validate. A write-time `PostToolUse` gate (`hooks/validate-handoff-location.sh`) validates the handoff on every Write/Edit and rejects a non-compliant write with `exit 2` plus a remediation banner, so a missing field surfaces immediately at the write rather than later in postflight.
 
