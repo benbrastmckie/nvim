@@ -2792,6 +2792,35 @@
       "on_demand": true
     },
     {
+      "path": "contracts/handoff-blockers-admission.md",
+      "domain": "core",
+      "subdomain": "contracts",
+      "summary": "Canonical source text for the blockers[] admission criterion and the continuation-on-partial statement carried by every handoff-writing agent; a generated-copy source read by humans and by lint-agent-contracts.sh Check O, never an @-import resolved at spawn time",
+      "line_count": 109,
+      "keywords": [
+        "blockers",
+        "admission-criterion",
+        "continuation-path",
+        "canonical-fragment",
+        "generated-copy",
+        "agent-contract",
+        "lint",
+        "handoff"
+      ],
+      "topics": [
+        "contracts",
+        "agent-contracts",
+        "deliverable-hygiene",
+        "orchestrator-handoff"
+      ],
+      "load_when": {
+        "agents": [],
+        "commands": [],
+        "task_types": []
+      },
+      "on_demand": true
+    },
+    {
       "path": "contracts/modified-files-bullet.md",
       "domain": "core",
       "subdomain": "contracts",

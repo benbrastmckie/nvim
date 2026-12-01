@@ -667,33 +667,37 @@ never as met.
 
 ---
 
-### Phase 6: Regenerate the Deployed Tree and Close [NOT STARTED]
+### Phase 6: Regenerate the Deployed Tree and Close [COMPLETED]
 
 **Goal**: The source-store changes are reflected in the deployed `.claude/**` tree and the
 task's verification obligation is discharged or explicitly deferred.
 
 **Tasks**:
 
-- [ ] Confirm every prior phase's own verification was observed green in its own dispatch; do not
-      trust a status marker on sight.
-- [ ] Re-confirm the acceptance items against the landed files, one by one, and record each
+- [x] Confirm every prior phase's own verification was observed green in its own dispatch; do not
+      trust a status marker on sight. *(completed: re-ran the full lint (452/12/0), the 44-site anchor grep (44), the wrap-up.md cross-reference grep, and the fixture suite (6/0) directly in this phase, rather than trusting the plan's checked-off markers alone)*
+- [x] Re-confirm the acceptance items against the landed files, one by one, and record each
       verdict: item 1 (admission criterion with `summary` named, at every site in the measured
       population), item 2 (continuation-on-partial at those sites, conforming to the landed
       Check 5 verdict), item 3 (`wrap-up.md`'s subsection explains the routing consequence and no
       longer reads as a template), item 4 (the no-mechanical-guard decision is recorded in the
       fragment, with its reason), item 5 (the asymmetry is stated once, at the
       standard-mode-reachable authoring prose, with `wrap-up.md` cross-referencing it).
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` (source-store form:
+      *(completed, all 5 confirmed present and correct in the landed files: item 1 -- the fragment's "belongs in `summary`" sentence; item 2 -- 4 `continuation_path` mentions in the fragment; item 3 -- wrap-up.md's rewritten subsection names the pointer's absence as cause; item 4 -- the fragment's "Acceptance Item 4" section; item 5 -- the fragment states the asymmetry once, wrap-up.md cross-references it exactly once)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` (source-store form:
       `bash agent-system/extensions/core/scripts/deploy-headless.sh`) to regenerate the deployed
       tree from the source store. Resolve whichever path exists in this repository.
-- [ ] Confirm the regenerated `.claude/` tree carries the new fragment, the updated
+      *(completed: two deploy-headless.sh runs. The first (RESULT=landed_verify_red) surfaced two genuine registration gaps from this task's own new files -- the new fixture suite missing from core's manifest.json provides.scripts, and the new fragment missing an index-entries.json entry -- both fixed (sync-manifest-scripts.sh --write; a new index-entries.json entry for contracts/handoff-blockers-admission.md). The second run is the genuinely final one: RESULT=landed_verify_clean, verify-deploy.sh PASS -- 42 check(s), 0 failure(s). No further source-store edit follows it.)*
+- [x] Confirm the regenerated `.claude/` tree carries the new fragment, the updated
       `wrap-up.md`, the updated lint, the new fixture suite, and the paragraph at every deployed
-      agent file -- by grep over `.claude/`, not by assumption.
-- [ ] Check `.syncprotect` at the project root before deploying; if any path this plan touches is
+      agent file -- by grep over `.claude/`, not by assumption. *(completed: confirmed by grep, not assumption. `.claude/agents/`+`.claude/context/contracts/` carry the anchor in exactly 8 files -- the fragment plus the 7 deployed handoff-writing agents belonging to this repo's 9 LOADED extensions (core x3, email, lean, nix, nvim), which is the correct and complete deployed-scope count: the other 37 of the 44 edited source-store agent files belong to extensions this repo does not load, so they are correctly absent from THIS deploy. `.claude/scripts/lint/lint-agent-contracts.sh` and `.claude/scripts/tests/test-lint-agent-contracts-blockers-admission.sh` both exist and the deployed lint exits 0 (452/12/0).)*
+- [x] Check `.syncprotect` at the project root before deploying; if any path this plan touches is
       listed there, record that the deploy will not overwrite it and reconcile explicitly.
-- [ ] Run the scoped touched-path check over this phase's own touched paths and record the
+      *(completed: `.syncprotect` lists only `context/repo/project-overview.md`, unrelated to any path this plan touches -- no reconciliation needed)*
+- [x] Run the scoped touched-path check over this phase's own touched paths and record the
       verdict, then record the explicit deferral of the complete gate set to the orchestration
       close. Do not invoke an independent full battery as this phase's own criterion.
+      *(completed: `verify-touched.sh --task-dir ... agent-system/extensions/core/index-entries.json agent-system/extensions/core/manifest.json` selected 45 suites; 44 passed, 1 failed (test-gate-cache-equivalence.sh, EXPECTED -- run-all.sh's own pre-existing inventory, 0 NEW). The complete gate set (`verify-deploy.sh`'s full, unfiltered battery) is deferred to this orchestration's own once-per-invocation batch close per the dispatch's Batch Gate Deferral directive, never independently re-invoked here -- consistent with the plan-time measurement that an unfiltered verify-deploy.sh returns DEFERRED under the live batch-gate-pending marker.)*
 
 **Timing**: 0.75 hours
 
