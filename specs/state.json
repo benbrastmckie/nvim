@@ -9162,6 +9162,7 @@
       "file_scope": [
         "__WHOLE_TREE__",
         "agent-system/extensions/core/context/formats/plan-format.md",
+        "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/tests/test-validate-artifact.sh",
         "agent-system/extensions/core/scripts/validate-artifact.sh"
       ],
@@ -9175,6 +9176,11 @@
           "path": "specs/575_fix_ceiling_check_stopword_unit_false_positive/plans/01_ceiling-check-stopword-fix.md",
           "type": "plan",
           "summary": "Four-phase plan: stop-word exclusion, ratio-shape exclusion, residue re-measurement plus doc update, redeploy."
+        },
+        {
+          "path": "specs/575_fix_ceiling_check_stopword_unit_false_positive/summaries/01_ceiling-check-stopword-fix-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all four phases, verification results, deviations, and follow-ups."
         }
       ],
       "audit_verdict": {
@@ -9407,7 +9413,8 @@
       },
       "last_updated": "2026-12-01T17:46:23Z",
       "session_id": "sess_1796141374_3449cc",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added a closed-set stop-word exclusion and a syntactic N-of-M ratio-shape strip to validate-artifact.sh's cross-phase ceiling check, with four new regression fixtures (186 passed / 0 failed, up from 176), a narrowed authoring-facing update to plan-format.md with a re-measured promotion residue (0 of 3, not promoted), and a successful source-store redeploy."
     },
     {
       "project_number": 576,

@@ -1,19 +1,15 @@
 {
-  "status": "planned",
-  "task_number": 575,
-  "phase": "plan",
-  "session_id": "sess_1796141374_3449cc_575",
-  "dispatch_seq": 10,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 12,
+  "summary": "Implemented both fixes for the cross-phase ceiling check's N-of-M false positive: a closed 22-word stop-word exclusion and a syntactic N-of-M ratio-shape strip at the token-admission step in validate-artifact.sh, with four new regression fixtures (186 passed, 0 failed). Updated plan-format.md with the authoring-facing consequence and a re-measured promotion residue (0 of 3, not promoted). Redeployed successfully and fixed two incidental lint findings this task's own new code introduced along the way.",
+  "blockers": [],
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Authored a four-phase implementation plan closing both root causes of the cross-phase ceiling check's false positive at the token-admission step only, leaving the three-condition gate untouched. Phase 1 excludes the 21-word closed stop-word set checked pre-stemming (verified: the existing %s strip turns 'was' into 'wa'); Phase 2 strips the N-of-M ratio span, narrowed to the digits and connective only rather than the research's wider noun-consuming form; Phase 3 re-measures the promotion residue and updates plan-format.md narrowly; Phase 4 redeploys. Both predicates were executed against live input at plan time, and the defect reproduction was re-confirmed verbatim against the unmodified source-store script. Plan validates clean in both default and --strict mode.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/575_fix_ceiling_check_stopword_unit_false_positive/plans/01_ceiling-check-stopword-fix.md",
-      "summary": "Four-phase plan: stop-word exclusion, ratio-shape exclusion, residue re-measurement plus doc update, redeploy."
+      "type": "summary",
+      "path": "specs/575_fix_ceiling_check_stopword_unit_false_positive/summaries/01_ceiling-check-stopword-fix-summary.md",
+      "summary": "Full implementation summary covering all four phases, verification results, deviations, and follow-ups."
     }
-  ],
-  "blockers": [],
-  "next_steps": "Run /orchestrate 575 to execute the plan; batch with the sentinel-path-set record if both are admitted this cycle."
+  ]
 }

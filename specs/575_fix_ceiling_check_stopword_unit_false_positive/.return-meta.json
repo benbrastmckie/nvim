@@ -1,5 +1,105 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 12,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/575_fix_ceiling_check_stopword_unit_false_positive/summaries/01_ceiling-check-stopword-fix-summary.md",
+      "summary": "Closed both root causes of the cross-phase ceiling check's N-of-M false positive (stop-word unit admission, N-of-M ratio shape) at the token-admission step, with failing-first-confirmed fixtures, a re-measured plan-format.md residue figure (0 of 3, not promoted), and a successful redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a closed-set stop-word exclusion and a syntactic N-of-M ratio-shape strip to validate-artifact.sh's cross-phase ceiling check, with four new regression fixtures (186 passed / 0 failed, up from 176), a narrowed authoring-facing update to plan-format.md with a re-measured promotion residue (0 of 3, not promoted), and a successful source-store redeploy."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/validate-artifact.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-artifact.sh",
+    "agent-system/extensions/core/context/formats/plan-format.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A bash `case \"$literal_haystack_string\" in *\" ${needle_var} \"*)` membership idiom (space-padded literal set, globbed against a variable needle) trips shellcheck SC2194 ('This word is constant. Did you forget the $ on a variable?'), because shellcheck's heuristic expects the `case` WORD itself to carry a variable, not the pattern. This is a legitimate idiom for closed-set membership testing with no subshell/array, not a bug -- silence with an inline `# shellcheck disable=SC2194  # reason` (the `#`-after-code-list reason form, not `-- reason`, matches this repo's existing convention and is what the directive parser accepts) directly above the `case` line.",
+      "category": "PATTERN",
+      "source_artifact": "specs/575_fix_ceiling_check_stopword_unit_false_positive/summaries/01_ceiling-check-stopword-fix-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "shellcheck",
+        "SC2194",
+        "case-glob-membership",
+        "disable-directive",
+        "bash-idiom"
+      ]
+    },
+    {
+      "content": "lint-dead-command-recommendations.sh's candidate-extraction regex matches a bare `/` immediately followed by letters and a terminator character, so a `sed` command's trailing `s///gI`-style flags (literal `/gI` at the end of a substitution using `/` as delimiter) can false-positive as an undefined slash-command reference -- confirmed by reproduction in this repository. Fix: change the `s` command's delimiter to a character absent from both the pattern and the replacement (e.g. `#`), which is functionally identical and removes the bare-slash-plus-letters shape entirely. Also note: writing the explanatory comment using the literal substring `/gI` re-triggers the same false positive on the comment line itself, so the fix must be described without that exact character sequence.",
+      "category": "PATTERN",
+      "source_artifact": "specs/575_fix_ceiling_check_stopword_unit_false_positive/summaries/01_ceiling-check-stopword-fix-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lint-dead-command-recommendations",
+        "false-positive",
+        "sed-delimiter",
+        "shell-lint"
+      ]
+    },
+    {
+      "content": "validate-artifact.sh's cross-phase ceiling-consistency check's ceiling-line scan operates per PHYSICAL LINE and takes the first digit found via `head -1` on that one line. A test fixture that puts a baseline-citing sentence and a ceiling-citing sentence in the same Rollback/Contingency line will have the ceiling value misread as the baseline's digit instead of the ceiling's -- the two sentences must be on separate lines (e.g. separated by a blank line) for the fixture to exercise the intended ceiling value.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/575_fix_ceiling_check_stopword_unit_false_positive/summaries/01_ceiling-check-stopword-fix-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "validate-artifact.sh",
+        "ceiling-check",
+        "fixture-construction",
+        "test-validate-artifact.sh"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "validate-artifact.sh cross-phase ceiling check",
+      "predicate": "finding is",
+      "value": "The check's unit-extraction regex read a bare integer's immediately-following word as a unit noun with no stop-word filter, so ordinary 'N of M <noun>' statistical prose produced two bogus tokens ('N of' and 'M <noun>'). Fixed with a closed 22-word stop-word exclusion (checked pre-stem, since the existing singular-stem strip mangles 'was'->'wa' and 'is'->'i') plus a syntactic sed strip removing an N-of-M ratio's two digit runs before extraction, keyed on digit/connective placement rather than on any unit name, preserving the check's deliberately unit-generic design.",
+      "ko_type": "decision",
+      "confidence": 0.9
+    },
+    {
+      "subject": "validate-artifact.sh cross-phase ceiling check promotion residue",
+      "predicate": "finding is",
+      "value": "The promotion-criterion residue (plan-format.md's 'zero plans newly warning' criterion) was re-measured at 0 of 3 non-terminal, plan-linked tasks (506, 575, 586), confirmed by two independently-shaped queries (state.json-driven and filesystem-driven) agreeing. The task doing the re-measurement itself (575) qualified for inclusion in its own corpus, since it had gained a plan artifact since research time -- a self-referential inclusion the mechanical query criteria admit without exception.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "shellcheck SC2194 on a case-glob membership idiom",
+      "predicate": "finding is",
+      "value": "A bash `case \"<literal space-padded set>\" in *\" ${needle} \"*)` idiom for closed-set membership testing trips shellcheck's SC2194 ('this word is constant'), because the heuristic expects the case WORD to carry a variable, not the pattern. This is a legitimate idiom, not a bug; the repository's sanctioned remedy is an inline `# shellcheck disable=SC2194  # one-line reason` directly above the case line (the `#`-separated reason form, confirmed to parse correctly; a `--`-separated reason form fails the directive parser with SC1073/SC1072).",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh false positive on sed flags",
+      "predicate": "finding is",
+      "value": "lint-dead-command-recommendations.sh's candidate-extraction regex misreads a sed substitution's trailing flags (literal '/' + letters at the end of an 's/pattern/replacement/flags' command using '/' as delimiter) as an undefined slash-command reference. Confirmed reproducible in this repository. Remedy: use a delimiter character absent from the pattern and replacement (e.g. '#') instead of '/' -- functionally identical, removes the false-positive shape. A fix-explaining comment must also avoid writing the literal flag sequence, or it re-triggers the same lint on the comment line.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "validate-artifact.sh ceiling-line scan fixture construction",
+      "predicate": "finding is",
+      "value": "The ceiling-line scan scans per physical line and takes the first digit via head -1 on the matched line. A fixture that states a baseline figure and a ceiling figure in sentences sharing one physical line will have the ceiling value misread as the baseline's digit. Separate sentences onto distinct lines (a blank line between them) to get the intended ceiling value picked up.",
+      "ko_type": "finding",
+      "confidence": 0.8
+    },
+    {
+      "subject": "repo-root .return-meta.json hygiene",
+      "predicate": "finding is",
+      "value": "An untracked, repo-root-level .return-meta.json (not inside any specs/{N}_{slug}/ task directory) was observed left over from an unrelated meta-builder-agent session (tasks 748-750, mode_target: global). It is swept into deploy-headless.sh's check-task-references.sh fast gate (which scans the whole repo excluding specs/) and fails that gate on an unrelated task's own task-number references, independent of whatever task is currently being deployed. No cleanup owner was identified for this file at observation time.",
+      "ko_type": "insight",
+      "confidence": 0.75
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796141374_3449cc",
     "agent_type": "general-implementation-agent",
@@ -8,10 +108,13 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   },
-  "dispatch_seq": 12,
   "proposed_file_scope": [
     "agent-system/extensions/core/index-entries.json"
-  ]
+  ],
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

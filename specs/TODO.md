@@ -3240,6 +3240,7 @@ a blanket flag instruction. (5) No condition duplicates existing Condition 1 or 
 - **Dependencies**: Task 545
 - **Research**: [575_fix_ceiling_check_stopword_unit_false_positive/reports/01_ceiling-check-stopword-fix.md]
 - **Plan**: [575_fix_ceiling_check_stopword_unit_false_positive/plans/01_ceiling-check-stopword-fix.md]
+- **Summary**: [575_fix_ceiling_check_stopword_unit_false_positive/summaries/01_ceiling-check-stopword-fix-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve it with `jq -r '.extensions.core.source_dir' .claude-extensions.json` (source_dir is a PER-EXTENSION key, not a top-level one). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
