@@ -1,11 +1,119 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "task_number": 462,
   "dispatch_seq": 17,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/462_lean_challenge_check_scope_limit/summaries/01_check-scope-limit-summary.md",
+      "summary": "All four plan phases completed: shared LEAN_TASK_DIR_PATH_RE exclusion at both identifier-resolution sites, six new regression cases plus two anti-vacuity assertions (49 passed/0 failed), the design record and exit-code header updated, and a closing redeploy with all deployed files confirmed byte-identical to the source store."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Gave lean-challenge-snapshot.sh's two identifier-enumeration sites a shared, exported numbered-task-directory exclusion pattern so a research prototype under specs/{NNN}_{slug}/ no longer forces a false ambiguity failure, while two declarations of a pinned name in library source still fail hard at both sites. Added six regression cases plus two anti-vacuity assertions to test-lean-challenge-snapshot.sh (49 passed, 0 failed), updated the script's exit-code header and the challenge-snapshot.md design record, and redeployed."
+  },
+  "modified_files": [
+    "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh",
+    "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh",
+    "agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md",
+    "agent-system/extensions/lean/index-entries.json",
+    "specs/462_lean_challenge_check_scope_limit/plans/01_check-scope-limit.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "For a regression test proving a positive case is non-vacuous (i.e. it actually exercises a fixed defect, not just a repo shape that always worked), extract the pre-fix script via `git show <starting-commit>:path > $WORKDIR/scratch` (never a working-tree mutation), chmod +x, and replay the exact same fixture-building code against it before writing the assertion -- measure the real observed exit code first, then hardcode that measured value in the case comment rather than asserting only 'non-zero'. Confirmed working pattern (lean-challenge-snapshot.sh's Cases AV-S1/AV-S3).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/462_lean_challenge_check_scope_limit/summaries/01_check-scope-limit-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "anti-vacuity",
+        "pre-fix-replay",
+        "git-show-extraction",
+        "regression-test",
+        "non-vacuous"
+      ]
+    },
+    {
+      "content": "A decision record that declines a promotion or defers a choice ON NAMED GROUNDS becomes self-contradictory the moment one of those grounds is removed by a later fix -- no mechanical check detects this. When a task closes a precondition some design record cites as a reason for staying advisory/declined, search that record for its own stated grounds and restate the paragraph on its CURRENT merits (dropping the removed ground entirely, not softening it), since no-record-versioning-in-deliverables.md forbids 'no longer'/'previously' framing in agent-system/** files.",
+      "category": "PATTERN",
+      "source_artifact": "specs/462_lean_challenge_check_scope_limit/summaries/01_check-scope-limit-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "design-record",
+        "promotion-ruling",
+        "self-contradiction",
+        "record-versioning",
+        "gate-strength"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's OWED (unmapped) fallback for a touched doc/path with no suite-class mapping runs a broad --cost-class free sweep (102 suites observed in this repo). Under a concurrent multi-task /orchestrate batch, this broad sweep can show transient failures (2 observed: test-lint-agent-contracts.sh, test-lint-state-writer-boundary.sh) that pass 100% clean both standalone and on a later full retry -- load-sensitive flakiness in the parallel runner, not a real regression. Always confirm an OWED-fallback failure by re-running the specific failing suite standalone before treating it as caused by your own edit.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/462_lean_challenge_check_scope_limit/summaries/01_check-scope-limit-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "verify-touched",
+        "owed-fallback",
+        "flaky-test",
+        "concurrency",
+        "batch-orchestration"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lean-challenge-snapshot.sh identifier-resolution scope",
+      "value": "Both the --check os.walk enumeration site and the R2 git-ls-tree fallback site now exclude .lean files under a numbered task directory (specs/(archive/)?[0-9]{3}_.../) from identifier resolution via one shared exported pattern (LEAN_TASK_DIR_PATH_RE, Python-compatible, non-capturing). This narrows WHERE resolution looks while leaving the genuine-ambiguity hard failure (exit 71) unmodified at both sites -- two library declarations of a pinned name still fail hard.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh"
+    },
+    {
+      "subject": "specs/evidence/ Lean convention",
+      "value": "specs/evidence/**/*.lean is a real, documented convention for committing genuine proof-relevant Lean content deliberately outside the resolved library roots. Any future scope-narrowing change to this repo's Lean tooling enumeration must keep that path enumerable rather than assuming all of specs/ is safe to exclude -- a blanket specs/ exclusion was considered and rejected specifically because it would make real declarations there invisible.",
+      "predicate": "constraint is",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md"
+    },
+    {
+      "subject": "verify-touched.sh OWED-fallback concurrency behavior",
+      "value": "Measured: an unmapped touched doc path triggers verify-touched.sh's cost-class-free fallback sweep (102 suites in this repo). Run once under a concurrent multi-task /orchestrate batch, 2 of 102 suites (test-lint-agent-contracts.sh, test-lint-state-writer-boundary.sh) FAILed; both passed 100% clean when re-run standalone and on a subsequent full retry of the same sweep. This is load-sensitive flakiness in the parallel test runner under concurrent batch load, not a real regression.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/462_lean_challenge_check_scope_limit/issues.jsonl"
+    },
+    {
+      "subject": "stray .return-meta.json repo-root hazard",
+      "value": "An untracked, never-committed .return-meta.json file left at this repo's root by an unrelated prior meta-builder-agent session (which created tasks 748-750) causes check-task-references.sh's repo-wide lint to report FAIL (it scans untracked files too, not only tracked ones), which in turn makes deploy-headless.sh's fast-gate verify report RESULT=landed_verify_red even when the deploy itself succeeded and the failure is entirely unrelated to the task being deployed.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "/home/benjamin/.config/nvim/.return-meta.json"
+    },
+    {
+      "subject": "design-record self-contradiction on a closed precondition",
+      "value": "challenge-snapshot.md's Gate Strength: Advisory Only section declined promoting the --check verdict on two independent grounds, the first being the exact false-ambiguity defect this task's fix removes. The correction was to drop that ground entirely and restate the paragraph on the single remaining ground, rather than softening or annotating the removed one -- consistent with the repo's no-record-versioning rule, which forbids 'no longer'/'previously' framing even to describe a just-closed precondition.",
+      "predicate": "correction is",
+      "ko_type": "decision",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796141374_3449cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  }
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

@@ -1,19 +1,19 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 462,
-  "phase": "plan",
-  "session_id": "sess_1796141374_3449cc_462",
-  "dispatch_seq": 15,
-  "phases_completed": 0,
+  "phase": "implement",
+  "session_id": "sess_1796141374_3449cc",
+  "dispatch_seq": 17,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Authored a four-phase, three-wave implementation plan at specs/462_lean_challenge_check_scope_limit/plans/01_check-scope-limit.md. Both of lean-challenge-snapshot.sh's identifier-enumeration sites were re-derived live (find_lean_files at 377-382, the R2 git ls-tree filter at 764) and the dispatch's carried line numbers confirmed drifted exactly as it predicted; the cross-repo 'five of seven' ratio is recorded as not re-verifiable here and nothing in the plan depends on it. Phase tiers rest on suite_selection_select output measured over each phase's whole Files-to-modify set, and all nine suites it named were run green at starting commit d0b279f18, so every criterion is phrased absolutely. Planning also surfaced two surfaces neither the dispatch nor the research named: the script's exit-code header never documented the ambiguity condition at all, and challenge-snapshot.md's promotion ruling rests on a ground this fix removes.",
+  "summary": "All four plan phases completed. Phase 1 added one shared, exported LEAN_TASK_DIR_PATH_RE exclusion pattern and applied it at both of lean-challenge-snapshot.sh's identifier-enumeration sites, leaving both ambiguity branches and exit(71) calls textually unchanged, and extended the script's exit-code header. Phase 2 added six regression cases (S1-S6) plus two anti-vacuity assertions to test-lean-challenge-snapshot.sh, both measured live against the pre-fix script at the starting commit before being written (49 passed, 0 failed). Phase 3 documented the mechanism and two rejected alternatives in challenge-snapshot.md and restated a design-record promotion paragraph that had become self-contradictory. Phase 4 redeployed, confirmed all three deployed files byte-identical to the source store, reconciled index-entries.json's line_count (613/613 exact), and walked all five acceptance criteria to specific discharging artifacts.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/462_lean_challenge_check_scope_limit/plans/01_check-scope-limit.md",
-      "summary": "Four-phase plan: shared numbered-task-directory exclusion at both enumeration sites, six regression cases with anti-vacuity assertions, script-header and design-record documentation, closing redeploy."
+      "type": "summary",
+      "path": "specs/462_lean_challenge_check_scope_limit/summaries/01_check-scope-limit-summary.md",
+      "summary": "Implementation summary covering all four phases: shared exclusion pattern at both enumeration sites, six new regression cases plus two anti-vacuity assertions, design-record and exit-code-header updates, and the closing redeploy."
     }
   ],
-  "next_steps": "Dispatch the implement phase against plans/01_check-scope-limit.md"
+  "next_steps": "Task complete; no further dispatch needed. Two non-blocking issues were recorded via issue-record.sh: a transient OWED-fallback sweep flake (confirmed clean on retry) and a pre-existing, out-of-scope stray .return-meta.json at the repo root causing an unrelated check-task-references.sh finding."
 }

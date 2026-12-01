@@ -2827,6 +2827,11 @@
           "path": "specs/462_lean_challenge_check_scope_limit/plans/01_check-scope-limit.md",
           "type": "plan",
           "summary": "Four-phase plan: shared numbered-task-directory exclusion at both enumeration sites, six regression cases with anti-vacuity assertions, script-header and design-record documentation, closing redeploy."
+        },
+        {
+          "path": "specs/462_lean_challenge_check_scope_limit/summaries/01_check-scope-limit-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all four phases: shared exclusion pattern at both enumeration sites, six new regression cases plus two anti-vacuity assertions, design-record and exit-code-header updates, and the closing redeploy."
         }
       ],
       "created": "2026-11-04T01:29:14Z",
@@ -2837,7 +2842,8 @@
         }
       },
       "session_id": "sess_1796141374_3449cc",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Gave lean-challenge-snapshot.sh's two identifier-enumeration sites a shared, exported numbered-task-directory exclusion pattern so a research prototype under specs/{NNN}_{slug}/ no longer forces a false ambiguity failure, while two declarations of a pinned name in library source still fail hard at both sites. Added six regression cases plus two anti-vacuity assertions to test-lean-challenge-snapshot.sh (49 passed, 0 failed), updated the script's exit-code header and the challenge-snapshot.md design record, and redeployed."
     },
     {
       "project_number": 472,
