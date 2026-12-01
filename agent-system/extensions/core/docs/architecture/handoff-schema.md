@@ -336,6 +336,79 @@ exemption in `docs/architecture/orchestrate-state-machine.md`'s "What may be cha
 `failed_tasks`, and by whom" section is what keeps a dependent from being written off while that
 revision is still in flight.
 
+### `clears_when` (optional, per-blocker-entry array)
+A `blockers[]` entry may carry `clears_when`: a non-empty array of bounded, enumerated, read-only
+predicate objects stating the condition whose satisfaction means that entry no longer holds.
+`orchestrate-triage-classify.sh`'s `partial` branch re-evaluates this set at classification time
+and withdraws every entry whose predicates are all satisfied from the effective blocker count,
+routing the task to `implement` instead of `needs_human`. The field is a re-runnable *check*, not
+an author-asserted label the classifier trusts — this is what makes the mechanism self-bounding:
+an uncleared condition evaluates false and the task routes to `needs_human` exactly as it does
+without the field.
+
+**Absence means permanent.** A blocker entry carrying no `clears_when` is never discharged, so
+every handoff written before this field existed routes exactly as it did before. "Permanent" is
+modelled as the field's absence, not as a second `kind: "permanent"` label — there is nothing for
+such a label to add once a predicate-bearing entry already exists for the transient case.
+
+**Predicate vocabulary (exactly two kinds; neither executes anything; both read data the
+classifier already reads):**
+
+1. `{"kind": "task_status_is", "task": <int>, "status": "<taskStatus>"}` — true iff the
+   archive-aware state lookup finds that project number with that status.
+2. `{"kind": "path_absent", "path": "<repo-root-relative>"}` — true iff the path does not exist.
+   Guarded: the path must be relative, must contain no `..` segment, and must resolve inside the
+   project root; otherwise the predicate is treated as unrecognized and fails closed.
+
+**Satisfaction is all-or-nothing and fail-closed.** A blocker is discharged iff `clears_when` is a
+non-empty array AND every element is a recognized kind with its required fields AND every element
+evaluates true. An empty array, an unrecognized `kind`, a missing required field, a malformed
+path, an unparseable handoff, or any evaluation error means *not discharged* — i.e. today's
+routing.
+
+**Deliberately excluded, so a later reader does not mistake the gap for an oversight:**
+
+- Any shell/command string, ever. The classifier's own header states a read-only, no-mutation,
+  no-execution charter; this field keeps that charter textually unchanged.
+- Any git-invoking predicate (e.g. a worktree-cleanliness or log-contains check). These would give
+  the classifier its first subprocess beyond `jq`/`stat`, and the two kinds above already cover
+  the motivating case. Named as a possible later extension conditional on revisiting the charter
+  paragraph first.
+- A return-metadata-status predicate. Tempting, because a blocker's prose sometimes names a
+  sibling's per-dispatch `.return-meta.json` status — but that file is a per-dispatch sidecar, not
+  a durable record, and `task_status_is` reads the durable carrier (`specs/state.json`) for the
+  same fact.
+
+**One-directional by construction.** The discharged count can only grow the set of entries
+withdrawn from the effective blocker count, so routing can only move `needs_human -> implement`
+and never the reverse: a blocker with no `clears_when`, or with an unsatisfied one, is never
+reclassified toward `needs_human` by this mechanism — it simply stays wherever it already was.
+
+**Relation to plan-revision supersession (the existing route, unchanged).** `clears_when` is a
+**second, independent route** to the same `implement` outcome, composed with — not replacing —
+the plan-revision supersession described above:
+
+| | plan-revision supersession | `clears_when` |
+|---|---|---|
+| Latency | two `/orchestrate` cycles minimum | same cycle, zero aux dispatch |
+| Cost | a research-grade aux fork plus a plan-revision aux fork | two file reads already in the classifier's genre |
+| Fits | a blocker whose resolution is genuinely uncertain and must be investigated | a blocker whose exact re-check the authoring agent already knows |
+| Reach | exactly one blocker per sentinel | every entry that carries a satisfied predicate set |
+
+Composition: `undischarged = (blockers | length) - discharged_count`, then
+`eff_bc = max(undischarged - (superseded ? 1 : 0), 0)`. The classifier's branch order in the
+`partial` arm is `continuation -> blockers -> superseded -> transient_cleared -> empty/absent`,
+with `superseded` kept ahead of the new `transient_cleared` branch so a fixture exercising both
+routes together reports `superseded`, not `transient_cleared`.
+
+**Authoring guidance — when to use this versus writing `continuation_path`.** A self-clearing
+concurrency or territory stop (the motivating case: a sibling task holding a shared script or
+file on the working tree) is the case this field exists for. Writing `continuation_path` as well
+remains correct and is not mutually exclusive with `clears_when` — see
+`context/contracts/wrap-up.md`'s `### blocked vs. partial-with-blockers` subsection for the full
+authoring-site guidance, including the instruction to prefer omitting the field over guessing at
+a predicate.
+
 ### `next_action_hint` (optional)
 Suggested next action. The orchestrator's state machine may override this hint. It is advisory only.
 

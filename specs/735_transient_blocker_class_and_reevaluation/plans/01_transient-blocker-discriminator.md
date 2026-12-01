@@ -1,7 +1,7 @@
 # Implementation Plan: Task #735
 
 - **Task**: 735 - Distinguish a transient blocker from a permanent one instead of length-counting both
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.75 hours
 - **Dependencies**: 473 (completed), 518 (completed), 556 (completed), 577 (completed)
 - **Research Inputs**: specs/735_transient_blocker_class_and_reevaluation/reports/01_transient-blocker-reevaluation.md
@@ -269,39 +269,41 @@ discriminating check, not claiming the selection set is smaller than it is.
 
 ---
 
-### Phase 1: Specify the `clears_when` contract (schema, then architecture doc, then authoring contract) [NOT STARTED]
+### Phase 1: Specify the `clears_when` contract (schema, then architecture doc, then authoring contract) [COMPLETED]
 
 **Goal**: Settle the field's exact shape and the predicate vocabulary in the three documents that
 define it, in the schema-then-doc-then-prose order task 556 used, so no two can drift.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/context/schemas/orchestrator-handoff-schema.json` and
+- [x] Re-read `agent-system/extensions/core/context/schemas/orchestrator-handoff-schema.json` and
       `agent-system/extensions/core/docs/architecture/handoff-schema.md` immediately before
-      editing either (concurrent sibling 571 declares the latter).
-- [ ] Add `clears_when` to `.properties.blockers.items.properties` in the schema: an array,
+      editing either (concurrent sibling 571 declares the latter). *(completed)*
+- [x] Add `clears_when` to `.properties.blockers.items.properties` in the schema: an array,
       `minItems: 1`, whose `items` use a two-branch `oneOf` — one branch
       `{"kind": {"const": "task_status_is"}, "task": {"type": "integer"}, "status": {"type": "string"}}`
       with `required: ["kind","task","status"]`, the other
       `{"kind": {"const": "path_absent"}, "path": {"type": "string"}}` with
       `required: ["kind","path"]` — each branch `additionalProperties: false`. Do not touch
-      `items.required`; `phase`/`target` stay the only required per-entry fields.
-- [ ] Verify the edited schema still parses (`jq empty`) and that
-      `.properties.blockers.items.required` is unchanged.
-- [ ] Extend `docs/architecture/handoff-schema.md`'s `### blockers` section with a `clears_when`
+      `items.required`; `phase`/`target` stay the only required per-entry fields. *(completed)*
+- [x] Verify the edited schema still parses (`jq empty`) and that
+      `.properties.blockers.items.required` is unchanged. *(completed)*
+- [x] Extend `docs/architecture/handoff-schema.md`'s `### blockers` section with a `clears_when`
       subsection stating: the field's purpose; the two predicate kinds and their required fields;
       the all-or-nothing, fail-closed satisfaction rule; the containment guard on `path_absent`;
       that absence of the field means "permanent" and is also the pre-change-handoff behavior;
       the one-directional invariant; the relation-to-supersession table; and the three
-      deliberately excluded predicate classes with their reasons.
-- [ ] Extend `context/contracts/wrap-up.md`'s `### blocked vs. partial-with-blockers` subsection
+      deliberately excluded predicate classes with their reasons. *(completed)*
+- [x] Extend `context/contracts/wrap-up.md`'s `### blocked vs. partial-with-blockers` subsection
       with a short paragraph: when a `partial` blocker is a self-clearing concurrency or territory
       stop, state the re-check as `clears_when` rather than leaving it in prose; prefer omitting
       the field over guessing a predicate; and note that writing `continuation_path` as well
       remains correct and is not mutually exclusive with `clears_when`. Add no record-versioning
-      language and no task-number references.
-- [ ] Confirm by inspection that `context/contracts/handoff-blockers-admission.md`'s fenced
-      canonical paragraph is NOT modified (`git diff --stat` must not list it).
-- [ ] Stage and commit by explicit file list only — never a directory or glob pathspec.
+      language and no task-number references. *(completed)*
+- [x] Confirm by inspection that `context/contracts/handoff-blockers-admission.md`'s fenced
+      canonical paragraph is NOT modified (`git diff --stat` must not list it). *(completed:
+      confirmed absent from git diff --stat)*
+- [x] Stage and commit by explicit file list only — never a directory or glob pathspec.
+      *(completed)*
 
 **Timing**: 1 hour
 

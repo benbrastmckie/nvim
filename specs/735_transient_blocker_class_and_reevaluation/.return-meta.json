@@ -1,30 +1,12 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/735_transient_blocker_class_and_reevaluation/plans/01_transient-blocker-discriminator.md",
-      "summary": "7-phase plan adding a bounded, re-evaluated `clears_when` predicate array to blockers[] entries, consumed by orchestrate-triage-classify.sh's partial branch."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 17,
   "metadata": {
-    "session_id": "sess_1796093378_1e6a5d_735",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 7,
-    "estimated_hours": 7.75,
-    "dependency_waves": 5
-  },
-  "memory_candidates": [
-    {
-      "content": "When adding an author-asserted discriminator that a read-only classifier consumes to relax a gate, prefer a field carrying a re-runnable PREDICATE over a trusted LABEL. A trusted label converts a visible failure (a task stranded at a human-escalation row, which an operator sees) into an invisible one (the task re-dispatches every cycle forever, since the mislabelled cause never clears), and a read-only classifier cannot maintain the retry counter that would bound the loop. A predicate the classifier re-evaluates is self-bounding by construction: the label alone never relaxes the gate, so an uncleared condition routes exactly as before. Bound the predicate vocabulary to an enumerated set evaluated against data the classifier already reads -- never a shell string -- and site the evaluator in a shared library so every consumer of the same decision calls one implementation.",
-      "category": "PATTERN",
-      "source_artifact": "specs/735_transient_blocker_class_and_reevaluation/plans/01_transient-blocker-discriminator.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["predicate-over-label", "read-only-classifier", "gate-relaxation", "self-bounding", "discriminator-field", "shared-evaluator-library"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 735 to execute the plan",
-  "dispatch_seq": 15
+    "session_id": "sess_1796093378_1e6a5d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 7
+  }
 }

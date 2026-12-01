@@ -172,6 +172,21 @@ human-escalation row instead of an immediate retry) and raises a blocker-researc
 the next cycle — so returning it this way is the correct signal for this case, not a degraded
 one.
 
+**When the blocker is self-clearing, state the re-check as `clears_when` rather than leaving it
+in prose.** A `partial` blocker that is a concurrency or territory stop — a sibling task holding
+a shared script or file on the working tree, for example — is a condition the authoring agent
+typically already knows how to re-check mechanically. Carrying that re-check only as free text in
+`what_was_tried`/`why_it_failed` gives the classifier nothing to act on, so the condition clearing
+has no effect on routing until a human notices and re-dispatches by hand. Write the entry's
+`clears_when` array instead (see `docs/architecture/handoff-schema.md`'s `clears_when`
+subsection for the two-kind predicate vocabulary), so `orchestrate-triage-classify.sh` can
+withdraw the entry from the effective blocker count on its own once the condition is verifiably
+false. Prefer omitting the field over guessing at a predicate: an absent `clears_when` keeps
+today's `needs_human` routing, which is always the safe default when the re-check cannot be
+stated precisely in the bounded vocabulary. Writing `continuation_path` as well remains correct
+and is not mutually exclusive with `clears_when` — the two serve different cycle-latency
+profiles, not alternatives to pick between.
+
 ## Continuation Handoff Markdown
 
 When `status = "partial"` or `status = "blocked"`, the agent MUST also write a handoff

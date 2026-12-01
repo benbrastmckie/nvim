@@ -87,6 +87,33 @@
           "why_it_failed": {
             "type": "string",
             "description": "Why the attempted approach(es) did not succeed."
+          },
+          "clears_when": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Optional. A non-empty array of bounded, enumerated, read-only predicate objects stating the condition whose satisfaction means this blocker no longer holds. Re-evaluated by orchestrate-triage-classify.sh's partial branch; a fully-satisfied set withdraws the entry from the effective blocker count for that cycle without rewriting this array on disk. Absence means permanent (today's routing, unchanged). Satisfaction is all-or-nothing and fail-closed: an unrecognized kind, a missing required field, or any evaluation error counts as unsatisfied. See docs/architecture/handoff-schema.md's clears_when subsection for the full predicate vocabulary and the one-directional invariant.",
+            "items": {
+              "type": "object",
+              "oneOf": [
+                {
+                  "properties": {
+                    "kind": { "const": "task_status_is" },
+                    "task": { "type": "integer" },
+                    "status": { "type": "string" }
+                  },
+                  "required": ["kind", "task", "status"],
+                  "additionalProperties": false
+                },
+                {
+                  "properties": {
+                    "kind": { "const": "path_absent" },
+                    "path": { "type": "string" }
+                  },
+                  "required": ["kind", "path"],
+                  "additionalProperties": false
+                }
+              ]
+            }
           }
         }
       }
