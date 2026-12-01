@@ -352,25 +352,32 @@ and by confirming item 9's text is absent from the diff.
 
 ---
 
-### Phase 4: Redeploy and Verify [NOT STARTED]
+### Phase 4: Redeploy and Verify [COMPLETED]
 
 **Goal**: Publish the source-store edits into the deployed tree and assert the drift gate at the
 one point in this plan where it is legitimately assertable.
 
 **Tasks**:
-- [ ] Confirm Phases 1-3 are committed and the working tree holds no uncommitted edit of this
-      task's own files.
-- [ ] Check `git log` and `git status` for sibling task 462 activity since the plan-time
+- [x] Confirm Phases 1-3 are committed and the working tree holds no uncommitted edit of this
+      task's own files. *(completed)*
+- [x] Check `git log` and `git status` for sibling task 462 activity since the plan-time
       measurement, and record what the redeploy will carry that is not this task's own.
-- [ ] Redeploy with the bounded-wait idiom the tooling requires:
+      *(completed: sibling task 462 had already run its own redeploy, commit `453c4e41f`,
+      clearing the measured baseline FAIL independently of this task)*
+- [x] Redeploy with the bounded-wait idiom the tooling requires:
       `timeout 540 bash .claude/scripts/deploy-headless.sh`, with the Bash tool timeout raised to
       600000 (not its 120000 ms default), per `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Re-run `bash .claude/scripts/generate-context-line-counts.sh --check` and confirm it still
-      reports 0 mismatch after the redeploy.
-- [ ] Run gate 3 and attribute every residual finding by `git log` to either this task or a
-      sibling, recording the attribution.
-- [ ] Run the scoped touched-path checks for this task's own files, then defer the complete gate
-      battery to the orchestration close.
+      *(completed)*
+- [x] Re-run `bash .claude/scripts/generate-context-line-counts.sh --check` and confirm it still
+      reports 0 mismatch after the redeploy. *(completed: 613/613 exact)*
+- [x] Run gate 3 and attribute every residual finding by `git log` to either this task or a
+      sibling, recording the attribution. *(completed: gate 3 is PASS, 0 FAIL post-redeploy,
+      better than the measured 1-FAIL baseline; deploy-headless.sh's own internal full sanity
+      pass separately surfaced 1 unrelated gate-4 finding, attributed to a pre-existing stray
+      untracked file outside this task's file_scope — see issues.jsonl)*
+- [x] Run the scoped touched-path checks for this task's own files, then defer the complete gate
+      battery to the orchestration close. *(completed: verify-touched.sh, 13 suites, 13 passed,
+      0 owed)*
 
 **Timing**: 0.75 hours
 
@@ -409,16 +416,20 @@ one point in this plan where it is legitimately assertable.
 
 ## Testing & Validation
 
-- [ ] `test-plan-file-scope-harvest.sh`: `Failed: 0`, assertion count above the 53 baseline.
-- [ ] `generate-context-line-counts.sh --check`: 0 mismatch, 0 null, 0 missing source.
-- [ ] Gate 6: PASS, 0 failures (unchanged from baseline).
-- [ ] Gate 3: no new finding relative to the measured 1-FAIL baseline, with residual findings
-      attributed.
-- [ ] `check-task-references.sh`: no new finding for any of the four edited source files.
-- [ ] The new `plan-format.md` subsection is sited between the baseline-relative subsection and
-      `### Verification sweep independence`, and is ≤45 lines.
-- [ ] No task-number reference or record-versioning language in any file landing under
-      `agent-system/**`.
+- [x] `test-plan-file-scope-harvest.sh`: `Failed: 0`, assertion count above the 53 baseline.
+      *(completed: 56 passed, 0 failed)*
+- [x] `generate-context-line-counts.sh --check`: 0 mismatch, 0 null, 0 missing source.
+      *(completed: 613/613 exact)*
+- [x] Gate 6: PASS, 0 failures (unchanged from baseline). *(completed)*
+- [x] Gate 3: no new finding relative to the measured 1-FAIL baseline, with residual findings
+      attributed. *(completed: PASS, 0 FAIL post-redeploy)*
+- [x] `check-task-references.sh`: no new finding for any of the four edited source files.
+      *(completed: confirmed clean for all five edited files; one pre-existing, unrelated
+      repo-root finding recorded separately in issues.jsonl)*
+- [x] The new `plan-format.md` subsection is sited between the baseline-relative subsection and
+      `### Verification sweep independence`, and is ≤45 lines. *(completed: 42 lines)*
+- [x] No task-number reference or record-versioning language in any file landing under
+      `agent-system/**`. *(completed: grep clean across all five edited files)*
 
 ## Artifacts & Outputs
 
