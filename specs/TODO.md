@@ -81,7 +81,7 @@ next_project_number: 751
 
 ### Lean Extension
 
-462 [RESEARCHING] — Give lean-challenge-snapshot.sh --check a scope limit so a...
+462 [RESEARCHED] — Give lean-challenge-snapshot.sh --check a scope limit so a...
 516 [NOT STARTED] — Stop the Lean plan compliance check failing on...
 
 ### Orchestrator
@@ -7194,10 +7194,11 @@ Nothing was lost in the observed run, and that is precisely the risk: the failur
 ---
 
 ### 462. Give lean-challenge-snapshot.sh --check a scope limit so a research prototype under specs/ stops forcing a false ambiguity failure
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: lean-extension
 - **Dependencies**: Task 385, Task 451, Task 539
+- **Research**: [462_lean_challenge_check_scope_limit/reports/01_check_scope_limit.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: resolve `source_dir` from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description, which lives under specs/**.
 

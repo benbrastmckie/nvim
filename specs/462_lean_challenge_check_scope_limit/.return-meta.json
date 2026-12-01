@@ -1,0 +1,33 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "task_number": 462,
+  "session_id": "sess_1796141374_3449cc_462",
+  "dispatch_seq": 13,
+  "findings_count": 6,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/462_lean_challenge_check_scope_limit/reports/01_check_scope_limit.md",
+      "summary": "Confirms the false-ambiguity defect live in both lean-challenge-snapshot.sh enumeration sites; both named dependency tasks are already complete and settled; recommends excluding only the numbered task-directory subtree (not all of specs/) after finding a decisive specs/evidence/ counter-example and a ready-made regex precedent in check-working-tree-residue.sh; rejects the --scope-flag and file_scope-coupling alternatives; no new exit code needed."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this repo's lean extension, specs/evidence/**/*.lean is a real, documented, non-numbered convention for committing proof-relevant .lean content deliberately OUTSIDE lean-src-roots.sh's resolved library roots (see task-creation-standard.md and lean-plan-compliance-check.sh's widening comment, issue iss_1791842368633_NJQxnS). Any future scoping fix for a lean-extension script that walks a project tree for '.lean' candidates must NOT treat 'under specs/' as a uniform signal of 'not real source' -- specs/evidence/ is real and must stay scannable, while specs/{NNN}_{slug}/ task directories (including .../prototype/) are the actual non-authoritative convention. A blanket specs/ exclusion reintroduces the false-negative lean-plan-compliance-check.sh was already fixed for.",
+      "category": "PATTERN",
+      "source_artifact": "specs/462_lean_challenge_check_scope_limit/reports/01_check_scope_limit.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["lean", "specs/evidence", "lean-src-roots", "scope", "challenge-snapshot", "false-negative"]
+    },
+    {
+      "content": "check-working-tree-residue.sh (agent-system/extensions/core/scripts/) already defines an anchored bash ERE for matching a numbered task directory, live or archived: ^specs/(archive/)?([0-9]{3})_([^/]+)/. This is not centralized in a shared lib -- it's a local copy -- but is the correct, already-proven shape to reuse (or centralize) whenever another script needs to distinguish a numbered task directory from other specs/ content like specs/evidence/ or specs/state.json.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/462_lean_challenge_check_scope_limit/reports/01_check_scope_limit.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["regex", "task-directory", "specs", "check-working-tree-residue", "bash-ere"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 462 to create implementation plan"
+}
