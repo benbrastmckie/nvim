@@ -181,6 +181,8 @@ closing measurement names it explicitly. A silent skip is not an available outco
 | File:line | Occurrence (abridged) | Owning record | Reason |
 |---|---|---|---|
 | -- | none at plan time | -- | -- |
+| `handoff-schema.md:325` | "exactly one entry of `blockers \| length` is treated as withdrawn" | N/A -- accepted residual within this record's own scope (Decision 4) | live engine vocabulary: `withdrawn` mirrors `scripts/orchestrate-cycle-plan.sh`'s own live use of the same term; renaming it would be a contract change dressed as a prose cleanup |
+| `handoff-schema.md:333` | "stays `needs_human` after one is withdrawn" | N/A -- accepted residual within this record's own scope (Decision 4) | live engine vocabulary: same term as the row above, same reason |
 
 ## Goals & Non-Goals
 
@@ -467,33 +469,39 @@ is the covering check; the selector maps this path to `test-orchestrate-suggest-
 
 ---
 
-### Phase 4: Rewrite handoff-schema.md [NOT STARTED]
+### Phase 4: Rewrite handoff-schema.md [COMPLETED]
 
 **Goal**: Clear the 17 occurrences in the handoff schema document -- the densest file and the one
 whose territory this plan claimed by ordering rather than by exclusion.
 
 **Tasks**:
-- [ ] Confirm Phase 1's ordering edges are in place before editing (`jq` over
-      `specs/state.json`), since this file is the one with co-claimants.
-- [ ] Re-run `bash .claude/scripts/check-record-versioning.sh agent-system/extensions/core/docs/architecture/handoff-schema.md`
-      and work from that output.
-- [ ] Triage each finding. Expect a large Category A cluster around the deleted nested-form writer
+- [x] Confirm Phase 1's ordering edges are in place before editing (`jq` over
+      `specs/state.json`), since this file is the one with co-claimants. *(completed: 518/571/735
+      all carry 473 in `dependencies[]`)*
+- [x] Re-run `bash .claude/scripts/check-record-versioning.sh agent-system/extensions/core/docs/architecture/handoff-schema.md`
+      and work from that output. *(completed: 17 ADVISORY, matched baseline exactly)*
+- [x] Triage each finding. Expect a large Category A cluster around the deleted nested-form writer
       and the consolidated Move 3 call site (lines 54, 406, 438, 455, 476, 565, 595, 602, 603,
       616, 668, 684, 717, 1014): each of these asserts something true about the current single
-      call site or the current absence of a writer, phrased via what came before.
-- [ ] Rewrite that cluster so each sentence states the present arrangement directly -- one Move 3
+      call site or the current absence of a writer, phrased via what came before. *(completed,
+      triage confirmed as expected)*
+- [x] Rewrite that cluster so each sentence states the present arrangement directly -- one Move 3
       call site, one write form, one reader -- without enumerating the arrangement it replaced.
-      Where a sentence's only content is the lineage, delete it.
-- [ ] Lines 325 and 333 (`treated as withdrawn`, `after one is withdrawn`): apply Decision 4. This
+      Where a sentence's only content is the lineage, delete it. *(completed: 15 of the 17
+      occurrences rewritten)*
+- [x] Lines 325 and 333 (`treated as withdrawn`, `after one is withdrawn`): apply Decision 4. This
       is live engine vocabulary mirrored in `scripts/orchestrate-cycle-plan.sh`. Restate the
       surrounding sentences so the paragraph reads as a present-tense rule about the effective
       blocker count, without renaming the term; if that cannot be done without semantic drift,
-      add a Deferral Ledger row with "live engine vocabulary" as the reason.
-- [ ] Line 262: preserve the claim about what the schema's structural rule covers; drop the
-      phrasing that defines it by the gap it closed.
-- [ ] Re-run the per-file detector; confirm `0 BLOCKING, 0 ADVISORY` or an attributed ledger row
-      for each survivor.
-- [ ] Commit per green sub-step.
+      add a Deferral Ledger row with "live engine vocabulary" as the reason. *(completed: no
+      loss-free synonym exists for the engine's own term; added two Deferral Ledger rows per
+      Decision 4 rather than renaming)*
+- [x] Line 262: preserve the claim about what the schema's structural rule covers; drop the
+      phrasing that defines it by the gap it closed. *(completed)*
+- [x] Re-run the per-file detector; confirm `0 BLOCKING, 0 ADVISORY` or an attributed ledger row
+      for each survivor. *(completed: 0 BLOCKING, 2 ADVISORY, both attributed in the Deferral
+      Ledger)*
+- [x] Commit per green sub-step. *(completed)*
 
 **Timing**: 1.3 hours
 

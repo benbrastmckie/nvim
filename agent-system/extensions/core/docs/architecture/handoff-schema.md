@@ -50,10 +50,10 @@ longer exists.** `validate-handoff-location.sh` reads `tool_input.file_path`, a 
 `Write` and `Edit` calls carry — it is complete coverage for the one live write mechanism. A
 hypothetical Bash-redirect write would expose only the raw, unexpanded command text (the
 redirect target would appear as the literal string `"$handoff_path"`, with its resolved value
-absent from the hook input), so the hook is structurally blind to that class of write. This
-codebase previously had exactly such a writer (a Bash-redirect helper function in
-`scripts/skill-base.sh` with zero callers); it has been deleted rather than rewired, closing the
-coverage gap by removing the class of writer rather than patching the hook. The orchestrator-side
+absent from the hook input), so the hook is structurally blind to that class of write. No
+Bash-redirect writer exists in this codebase: the coverage gap is closed by deleting that class
+of writer entirely (a helper function in `scripts/skill-base.sh` with zero callers) rather than
+patching the hook. The orchestrator-side
 stray-handoff sweep (`skill-orchestrate` Move 3, covering both effort modes) remains the
 mechanism-agnostic backstop should a future Bash-redirect writer ever be introduced.
 
@@ -259,9 +259,9 @@ orchestrator's dispatch summary without failing validation.
 carrying `type` and `path` (with `summary` optional), never a plain path string. This sentence
 does not introduce a second source of truth: `orchestrator-handoff-schema.json` remains the sole
 machine-checkable authority for the shape (`items.type: "object"` already forbids a bare string
-structurally); this sentence closes the gap that the schema's structural rule was previously
-asserted only implicitly, by required-fields listing and worked example, with no prose stating
-the prohibition explicitly.
+structurally); this sentence states the prohibition explicitly in prose, where the schema's
+structural rule otherwise asserts it only implicitly, by required-fields listing and worked
+example.
 
 ### `blockers` (required array; entries populated only when there is a blocker)
 Must be present as a JSON array — `[]` is normal and expected for `implemented` status. Non-empty
@@ -403,7 +403,7 @@ Phase-accounting fields read by the completion-claim verification gate (see belo
 ALWAYS top-level fields on the handoff object — never members of `continuation_context`.
 `continuation_context` carries only `handoff_path` and `orchestrator_mode`. The single active
 handoff writer (the hard-mode implementation agents' H9 wrap-up) and the orchestrator's readers
-at the now-single Move 3 call site (formerly base Stage 5, base Stage MT-4, and hard Stage 5) agree on top level; do not
+at the single Move 3 call site agree on top level; do not
 move these fields into `continuation_context` in either a writer or a reader.
 
 **`[COMPLETED WITH EXCLUSIONS]` accounting**: a phase closed via `[COMPLETED WITH EXCLUSIONS]`
@@ -435,12 +435,10 @@ handoff markdown file the agent wrote. This is the ONLY form any live writer emi
 Read Form" above). `null` when `status = "implemented"`.
 
 **Ruling: absence is reported only when `status` is `partial` or `blocked`.**
-`validate-handoff.sh` used to WARN on absence unconditionally, in a block that ran BEFORE the
-status check further down (Check 5, "Status/continuation consistency") — making the WARN fire on
-every `implemented`-status handoff too, where absence (`null`) is schematically correct per the
-sentence above, not a gap. The unconditioned WARN was dropped; Check 5 remains the single,
-correctly status-conditioned reporting site for this field (it WARNs exactly when `status` is
-`partial`/`blocked` with no continuation pointer set) — nothing about Check 5 itself changed.
+Check 5 ("Status/continuation consistency") is the single, correctly status-conditioned
+reporting site for this field: it WARNs exactly when `status` is `partial`/`blocked` with no
+continuation pointer set, and stays silent on every `implemented`-status handoff, where absence
+(`null`) is schematically correct per the sentence above, not a gap.
 
 The orchestrator resolves this field (or the deprecated nested `continuation_context.handoff_path`
 below, whichever is present) and normalizes the result to `{ handoff_path, orchestrator_mode:
@@ -452,7 +450,7 @@ field of its own (cross-reference: `### orchestrator_mode Flag` below).
 ### `continuation_context` (deprecated, read-only-accepted; no writer emits it)
 The **nested** form of the continuation pointer: a top-level object `{ handoff_path,
 orchestrator_mode }`. This form has NO writer today — its sole writer, a Bash-redirect helper
-function formerly in `scripts/skill-base.sh`, has been deleted (zero callers). It remains a documented,
+function in `scripts/skill-base.sh`, has been deleted (zero callers). It remains a documented,
 `deprecated: true` schema property, and every reader still accepts it, solely for backward
 compatibility with a handoff written by a pre-deletion dispatch; do not write this form. It does
 NOT carry `phases_completed` or `phases_total`.
@@ -473,9 +471,9 @@ phase headings in the plan file carry `[COMPLETED]` after the final verification
 
 **Orchestrator behavior — the completion-claim verification gate**: `plan_markers_verified` is
 a corroborating signal consumed by `skill_gate_completion_claim` (defined once, in
-`skill-base.sh`, and called from the now-single Move 3 call site (formerly base Stage 5, base Stage MT-4, and
-hard Stage 5). The gate itself has three fail-closed cases, evaluated in this order, and its own
-refusal logic is unconditional and unchanged:
+`skill-base.sh`, and called from the single Move 3 call site). The gate itself has three
+fail-closed cases, evaluated in this order, and its own refusal logic is unconditional and
+unchanged:
 
 1. **Case 1 — phase accounting present, incomplete** (`phases_total > 0` and
    `phases_completed < phases_total`): always REFUSES.
@@ -562,9 +560,9 @@ this categorical decision, and they pin the `artifacts[]` element shape (see `##
 ### Writer-Contract Determination (D1) — dispatch-derived, not agent-name-derived
 
 `orchestrate-cycle-postflight.sh` must decide, for every dispatch it postflights, whether "no
-handoff" is a genuine defect. This used to be answered by testing the dispatch's `--agent` name
-against a small, single-site allowlist (`is_contractual_handoff_writer()`), naming exactly the two
-hard-mode agents in the Handoff Writers table above. That allowlist has been **deleted**: it
+handoff" is a genuine defect. A now-removed allowlist approach (`is_contractual_handoff_writer()`)
+answered this by testing the dispatch's `--agent` name against a small, single-site list, naming
+exactly the two hard-mode agents in the Handoff Writers table above. That allowlist has been **deleted**: it
 necessarily drifted behind the agent roster (a live incident recorded an absent-handoff miss from
 `general-implementation-agent` — a base-mode agent, never on the list — going completely
 unrecorded), and every non-listed agent's absent handoff was silently excused regardless of
@@ -592,15 +590,16 @@ distinguish an infra failure from a genuine writer miss. `--handoff-expected fal
 a neutral INFO line and records nothing.
 
 **Registering a new writer**: add a row to the Handoff Writers table above. No script-side
-registration step exists any more — the predicate no longer depends on the agent's name.
+registration step exists — the predicate is derived from the dispatch itself, independent of the
+agent's name.
 
 **No consumer-side dual-shape tolerance exists for this file today.** The direct handoff-artifact
 read in `skill-orchestrate/SKILL.md` (both effort modes, one engine) is a raw, unguarded
 `jq -r '.artifacts[0].path // ""'` — there is no tolerance to remove or retain, and a future
 reader should not search for one.
 
-**The nested-form writer has been deleted.** The Bash-redirect helper function that formerly
-lived in `agent-system/extensions/core/scripts/skill-base.sh` — previously defined with zero
+**The nested-form writer has been deleted.** The Bash-redirect helper function that lived
+in `agent-system/extensions/core/scripts/skill-base.sh` — defined with zero
 callers — has been removed entirely. Its deletion is what collapses the continuation pointer down to one
 canonical writable form (see "One Write Form, Deprecated-But-Accepted Read Form" above); the
 nested `continuation_context` shape survives only as a deprecated, read-only-accepted schema
@@ -613,7 +612,7 @@ array reads them via `jq ".phases_completed"` / `jq ".phases_total"`, not
 six-value `status` vocabulary, and the `artifacts`/`summary` presence-and-shape checks described
 in `context/schemas/orchestrator-handoff-schema.json`.
 
-**`validate-handoff.sh` wiring status**: this script is no longer invoked from
+**`validate-handoff.sh` wiring status**: this script is not invoked from
 `skill_corroborate_phase_counts()` at all — that call was removed (it discarded the exit code via
 `|| true`, and no other consumer read it, so two measured production incidents printed a loud
 `HANDOFF VALIDATION FAILED` and then completed anyway with no durable trace). It now runs at two
@@ -665,7 +664,7 @@ corrected against) this reality is logged as an explicit Non-Goal of the task th
 correction, not resolved here.
 
 `.orchestrator-handoff.json` is the outcome channel Move 3 (covering single-task base/hard mode
-and multi-task alike — formerly separate Stage 5 and Stage MT-4 step 1 sites) reads after a
+and multi-task alike) reads after a
 dispatch, for the writers that produce it under `orchestrator_mode: true` — see Handoff Writers
 above.
 
@@ -681,8 +680,8 @@ introduced at `orchestrate-cycle-postflight.sh`.
 implementation of this fallback — the ONE place that normalizes `.return-meta.json`'s `status`,
 `artifacts[0]`, and phase-accounting fields into the same outcome shape Move 3 already reads from
 a handoff (`recovered`, `status`, `phases_completed`, `phases_total`, `artifact_path/type/summary`,
-plus a `reason` token for the non-recovered case). The now-single Move 3 call site (formerly base Stage 5, hard-mode Stage 5, and multi-task
-Stage MT-4 step 1) calls this one script rather than maintaining three separately-derived
+plus a `reason` token for the non-recovered case). The single Move 3 call site
+calls this one script rather than maintaining three separately-derived
 recovery rules. See that script's own header for its full field/exit-code contract, and see the
 "MUST NOT (Context Flatness Constraint) — Recovery exception (return-meta fallback)" section in
 `skills/skill-orchestrate/SKILL.md` for the token-budget and fail-closed bounds it operates under.
@@ -714,8 +713,8 @@ missing for that dispatch. This matters most for hard mode: its implement dispat
 a handoff (H9 wrap-up), so its `implemented` outcome is read from the handoff-present branch, not
 the recovery branch above — if a future editor assumed the handoff carried completion data (by
 analogy with `status`/`phases_completed`/artifact fields, which it does carry), the propagation
-would silently break again. The now-single `implemented)` postflight call site (formerly base Stage 5, hard Stage 5,
-Stage MT-4 step 3) therefore issues its own `orchestrate-recover-outcome.sh` read for this purpose
+would silently break again. The single `implemented)` postflight call site
+therefore issues its own `orchestrate-recover-outcome.sh` read for this purpose
 independently of which branch supplied `dispatch_status`, reusing that cycle's already-recovered
 JSON when the recovery branch already ran rather than reading the file twice.
 
@@ -1011,7 +1010,7 @@ before passing it to the next implement dispatch — see "Reading Contract" belo
 
 **No live writer produces this shape.** It is shown here only because every reader still accepts
 it for backward compatibility with a handoff written before the nested-form writer function
-(formerly in `scripts/skill-base.sh`) was deleted — see "Handoff Writers" and "One Write Form,
+(in `scripts/skill-base.sh`) was deleted — see "Handoff Writers" and "One Write Form,
 Deprecated-But-Accepted Read Form" above. Do not use this shape as a template for a new writer:
 
 ```json
