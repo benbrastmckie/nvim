@@ -344,27 +344,30 @@ test suite with no change to any production script.
 
 ---
 
-### Phase 3: Deploy and Close [NOT STARTED]
+### Phase 3: Deploy and Close [COMPLETED]
 
 **Goal**: The guard reaches `.claude/**` by deploy rather than by hand-authoring, and the scoped
 touched-path check is green over this task's own files.
 
 **Tasks**:
-- [ ] Confirm no file under `.claude/**` was hand-edited by Phases 1-2: `git status --short`
-      shows no modification under `.claude/` attributable to this task.
-- [ ] Run the deploy with the bounded-wait idiom the dispatch requires:
+- [x] Confirm no file under `.claude/**` was hand-edited by Phases 1-2: `git status --short`
+      shows no modification under `.claude/` attributable to this task. *(completed)*
+- [x] Run the deploy with the bounded-wait idiom the dispatch requires:
       `timeout 540 bash .claude/scripts/deploy-headless.sh`, with the Bash tool `timeout`
-      parameter raised to 600000.
-- [ ] Read the deploy's own RESULT line. Distinguish the deploy landing from its embedded
+      parameter raised to 600000. *(completed)*
+- [x] Read the deploy's own RESULT line. Distinguish the deploy landing from its embedded
       fast-gate verdict: a `landed_verify_red` RESULT caused by a check unrelated to this task's
       two files does not mean the deploy failed. Where the fast gate is red, attribute the red to
-      a specific check and file before concluding anything about this task's work.
-- [ ] Confirm the guard is present in the deployed copy:
+      a specific check and file before concluding anything about this task's work. *(completed:
+      RESULT=landed_verify_red, 1 of 42 checks failed -- the task-reference lint, caused solely
+      by a foreign, unrelated stray file at the repo root; not attributable to this task)*
+- [x] Confirm the guard is present in the deployed copy:
       `diff -q agent-system/extensions/core/scripts/validate-artifact.sh .claude/scripts/validate-artifact.sh`
-      reports no difference.
-- [ ] Confirm the deployed script behaves correctly: a reversed invocation of
-      `.claude/scripts/validate-artifact.sh` names argument order and exits 4.
-- [ ] Run the scoped touched-path check over this task's own files and record the result.
+      reports no difference. *(completed: both this task's files are byte-identical)*
+- [x] Confirm the deployed script behaves correctly: a reversed invocation of
+      `.claude/scripts/validate-artifact.sh` names argument order and exits 4. *(completed)*
+- [x] Run the scoped touched-path check over this task's own files and record the result.
+      *(completed: 6 suite(s) selected, 0 failed, 0 owed, exit 0)*
 
 **Timing**: 0.5 hours
 
@@ -406,22 +409,24 @@ those changes belong to whatever landed them, not to this task.
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/core/scripts/tests/test-validate-artifact.sh` exits 0 with
-      `FAILED: 0` (acceptance criterion 4).
-- [ ] The failing-first case's RED output against the unfixed source-store script is captured and
-      recorded (acceptance criterion 4's demonstration half).
-- [ ] A reversed invocation names argument order as the fault and does not report a missing file,
-      in both the source-store and deployed copies (acceptance criterion 1).
-- [ ] All five enumerated ambiguous cases have a named regression case; a genuinely missing path
+- [x] `bash agent-system/extensions/core/scripts/tests/test-validate-artifact.sh` exits 0 with
+      `FAILED: 0` (acceptance criterion 4). *(completed: PASSED: 176, FAILED: 0)*
+- [x] The failing-first case's RED output against the unfixed source-store script is captured and
+      recorded (acceptance criterion 4's demonstration half). *(completed, in
+      progress/phase-1-progress.json)*
+- [x] A reversed invocation names argument order as the fault and does not report a missing file,
+      in both the source-store and deployed copies (acceptance criterion 1). *(completed)*
+- [x] All five enumerated ambiguous cases have a named regression case; a genuinely missing path
       with a valid type still reports `File not found` at exit 3 (acceptance criterion 3).
-- [ ] The line-4 header comment, the line-126 runtime usage echo, and the exit-code comment block
-      all agree with the implemented behavior (acceptance criterion 5).
-- [ ] The chosen option and the rejected option are recorded in the script's header comment
-      (acceptance criterion 2).
-- [ ] No file under `.claude/**` was hand-authored; the guard reached the deploy tree by deploy
-      (acceptance criterion 6).
-- [ ] The scoped touched-path check is green, and the complete gate set is deferred to the
-      orchestration close.
+      *(completed)*
+- [x] The line-4 header comment, the line-126 runtime usage echo, and the exit-code comment block
+      all agree with the implemented behavior (acceptance criterion 5). *(completed)*
+- [x] The chosen option and the rejected option are recorded in the script's header comment
+      (acceptance criterion 2). *(completed: "ARGUMENT ORDER" header block)*
+- [x] No file under `.claude/**` was hand-authored; the guard reached the deploy tree by deploy
+      (acceptance criterion 6). *(completed)*
+- [x] The scoped touched-path check is green, and the complete gate set is deferred to the
+      orchestration close. *(completed)*
 
 ## Artifacts & Outputs
 
