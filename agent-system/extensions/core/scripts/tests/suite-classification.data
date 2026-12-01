@@ -119,6 +119,7 @@ test-lean-plan-compliance-check.sh	unit	-
 test-lean-sorry-census.sh	unit	-
 test-lean-src-roots.sh	unit	-
 test-lint-agent-contracts-await-notification.sh	unit	-
+test-lint-agent-contracts-blockers-admission.sh	unit	-
 test-lint-agent-contracts-handoff-section.sh	unit	-
 test-lint-agent-contracts-heartbeat.sh	unit	-
 test-lint-agent-contracts.sh	unit	-
@@ -166,6 +167,7 @@ test-orchestrate-batch-admit.sh	unit	-
 test-orchestrate-batch-gate.sh	integration	invokes:verify-deploy.sh
 test-orchestrate-build-aux-dispatch.sh	unit	-
 test-orchestrate-build-dispatch.sh	integration	invokes:deploy-headless.sh,verify-deploy.sh,run-all.sh
+test-orchestrate-check-dispatch-fresh.sh	unit	-
 test-orchestrate-churn.sh	unit	-
 test-orchestrate-close-status-bind.sh	unit	-
 test-orchestrate-conclusion-aggregate.sh	unit	-
@@ -242,6 +244,7 @@ test-task-type-detect.sh	unit	-
 test-title-sim-dedup.sh	unit	-
 test-todo-archived-projects-scan.sh	unit	-
 test-todo-move-pair-staging.sh	unit	-
+test-transient-blocker-lib.sh	unit	-
 test-tts-notify.sh	unit	-
 test-unmapped-fallback-lib.sh	unit	-
 test-update-plan-status.sh	unit	-
