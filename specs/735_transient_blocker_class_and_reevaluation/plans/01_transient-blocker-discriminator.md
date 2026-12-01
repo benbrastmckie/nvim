@@ -1,7 +1,7 @@
 # Implementation Plan: Task #735
 
 - **Task**: 735 - Distinguish a transient blocker from a permanent one instead of length-counting both
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.75 hours
 - **Dependencies**: 473 (completed), 518 (completed), 556 (completed), 577 (completed)
 - **Research Inputs**: specs/735_transient_blocker_class_and_reevaluation/reports/01_transient-blocker-reevaluation.md
