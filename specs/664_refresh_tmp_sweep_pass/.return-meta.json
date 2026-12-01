@@ -1,0 +1,40 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796167067_871ce4_664",
+  "dispatch_seq": 1,
+  "summary": "Researched the two required /tmp sweeps for /refresh. Found and corrected a stale task premise: task 586 phase 1 already landed a sixth internal claude-refresh.sh pass (run_tmp_fixture_pass, covering the tmp.* litter glob) three days before this task's description was written, and that pass is itself undocumented in both Pass Inventory tables and the systemd unit comment -- pre-existing debt, not caused by this task. Verified CLAUDE_CODE_SESSION_ID as the correct session-exclusion key (distinct from this agent-system's own session_id scheme) and confirmed the newest-content-mtime staleness-key hazard against live data. Recommends /refresh-only skill Step(s) + new standalone script(s) over extending claude-refresh.sh, to satisfy DONE WHEN without the live file-territory conflict with task 586, while naming the counter-case and a split-placement alternative for the plan to weigh.",
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/664_refresh_tmp_sweep_pass/reports/01_refresh-tmp-sweep-research.md",
+      "summary": "Research findings on the current /refresh pass architecture, the live /tmp and /tmp/claude-$UID structure, the session-identity exclusion mechanism, the pre-existing run_tmp_fixture_pass/documentation-sync gap, pattern-by-pattern litter coverage, and a weighed-but-not-decided placement recommendation."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "On this machine, $CLAUDE_CODE_SESSION_ID (env var set inside any Claude Code Bash tool call) equals exactly the session-UUID directory name under /tmp/claude-$UID/<project-slug>/<session-uuid>/ that holds that session's own scratchpad/started/tasks subtree -- the correct key for a /tmp sweep to exclude 'the invoking session's own dir', distinct from an agent-system's own sess_{timestamp}_{random} session_id, which never appears in that directory structure.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/664_refresh_tmp_sweep_pass/reports/01_refresh-tmp-sweep-research.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["CLAUDE_CODE_SESSION_ID", "scratchpad", "tmp", "session-exclusion", "refresh"]
+    },
+    {
+      "content": "A directory's own mtime does not track writes to its grandchildren (only direct-child add/remove) -- verified live: a session dir's own mtime was older than a file written into its tasks/ subdirectory moments later. Any staleness check over a directory tree (not a single file) must use the recursive maximum of find -printf '%T@' over the whole tree, never the directory's own stat mtime.",
+      "category": "PATTERN",
+      "source_artifact": "specs/664_refresh_tmp_sweep_pass/reports/01_refresh-tmp-sweep-research.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["mtime", "staleness", "directory-mtime", "find", "reap-threshold"]
+    },
+    {
+      "content": "claude-refresh.sh's run_tmp_fixture_pass (added task 586 phase 1, 2026-11-17) is undocumented in commands/refresh.md's and skills/skill-refresh/SKILL.md's Pass Inventory tables and in systemd/claude-refresh.service's header comment (all three still say 'five passes'), even though claude-refresh.sh --help's own print_help() was correctly updated to 'six passes'. The two markdown Pass Inventory tables agree with EACH OTHER but not with the live script -- a reminder that row-for-row table agreement between two docs does not by itself certify agreement with the code.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/664_refresh_tmp_sweep_pass/reports/01_refresh-tmp-sweep-research.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["documentation-drift", "claude-refresh", "pass-inventory", "refresh.md", "SKILL.md"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 664 to create an implementation plan"
+}
