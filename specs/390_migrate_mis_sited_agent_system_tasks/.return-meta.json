@@ -1,42 +1,31 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/390_migrate_mis_sited_agent_system_tasks/reports/01_migration-already-complete.md",
-      "summary": "Re-verification finds the full migration this task describes (eleven BimodalLogic records plus the #753 transplant) already executed between 2026-11-05 and 2026-11-16 via independently-numbered records (529,530,532,533,534,535,538,562) outside task #390's own lifecycle; BimodalLogic originals carry terminal status with durable pointers, the #753 transplant correctly followed this task's own named fail-safe, and the procedure document it names (cross-repo-task-migration.md) already exists and matches. Recommends closing #390 as superseded rather than running a plan/implement phase."
+      "type": "plan",
+      "path": "specs/390_migrate_mis_sited_agent_system_tasks/plans/01_verify-completion-document-outcome.md",
+      "summary": "Three-phase plan that does not re-perform the already-completed migration: re-derive the completion finding and write a durable disposition record, add the superseded-tracking-record outcome section to cross-repo-task-migration.md, then regenerate the deployed tree."
     }
   ],
-  "next_steps": "Do not run /orchestrate 390 --plan. Recommend an operator/orchestrator decision to mark #390 ABANDONED (or equivalent terminal status) with a pointer to project_names formal_logic_implement_routing_lean_capable_agent (#529, not_started), agent_system_context_extensions_cslib_survey (#530, not_started), roadmap_integration_regenerate_silent_abort (#532, implemented), lake_build_guard_stale_replay_env_lean_file (#533, not_started), postflight_detail_free_blocking_partial_issue_entry (#534, implemented), phase_commit_drops_own_plan_artifact (#535, implemented), bounded_block_edit_index_and_assert (#538, implemented), conclusion_stage_drops_null_resolution_entries (#562, implemented), and agent-system/extensions/core/context/patterns/cross-repo-task-migration.md. #529/#530/#533 remain not_started and need their own independent research/plan/implement cycles -- unrelated to #390's own disposition.",
+  "memory_candidates": [],
+  "user_decision": {
+    "blocking": false,
+    "question": "Should task 390 close as COMPLETED or ABANDONED?",
+    "context": "The research phase found the migration already executed through independently-numbered records (529, 530, 532, 533, 534, 535, 538, 562) and recommended closing 390 as superseded, explicitly leaving the terminal status to whoever applies it. This plan chose COMPLETED as its default because it ships real deliverables under 390's own number (a disposition record plus a new outcome section in cross-repo-task-migration.md), so the ordinary implementation terminus is the honest one and ABANDONED would misdescribe a task that shipped work. Non-blocking: the plan is executable either way and the choice changes only the closing transition, no phase.",
+    "options": [
+      "COMPLETED (plan default) -- 390 ships the disposition record and the procedure-document section, then closes normally",
+      "ABANDONED (research recommendation) -- close as superseded, pointing at the eight migrated records and cross-repo-task-migration.md as the durable anchors"
+    ]
+  },
   "metadata": {
     "session_id": "sess_1796167067_871ce4_390",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 9
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 2.25,
+    "dependency_waves": 3
   },
-  "dispatch_seq": 2,
-  "memory_candidates": [
-    {
-      "content": "BimodalLogic (and likely other consuming repos) reuse task_number after archival -- a project_number alone is not a stable key across time in that repo; resolve historical records by project_name/slug in git history (git log --diff-filter=A --name-only -- 'specs/<slug>*' or git log -S'<slug>') rather than trusting a bare number cited in an older task description.",
-      "category": "PATTERN",
-      "source_artifact": "specs/390_migrate_mis_sited_agent_system_tasks/reports/01_migration-already-complete.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["cross-repo", "task-number-reuse", "git-history-resolution", "BimodalLogic", "migration"]
-    },
-    {
-      "content": "A dispatch sitting in a consuming repo CAN in practice read/write an absolute path under another repo's source store (e.g. /home/benjamin/.config/nvim/agent-system/...) even though the consuming repo's own relative-path tooling (git-commit-scoped.sh pathspecs, .claude-extensions.json resolution) cannot see it -- several BimodalLogic tasks completed directly this way rather than needing migration. The documented risk (quiet pathspec drop on commit) is real but does not make absolute-path edits impossible, only commit-fragile.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/390_migrate_mis_sited_agent_system_tasks/reports/01_migration-already-complete.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["source-store", "absolute-path", "cross-repo-edit", "git-commit-scoped", "deploy-boundary"]
-    },
-    {
-      "content": "When a transplant target (absorbing record) has already reached a terminal/archived status by the time a migration runs, the correct move is NOT to amend the archived record -- keep the migrated duplicate open under its own number and close its own remaining narrow item, recording a durable disposition note citing the fail-safe by name. Observed in practice: BimodalLogic #753 -> this repo's #562, left open rather than abandoned into the already-implemented #373.",
-      "category": "PATTERN",
-      "source_artifact": "specs/390_migrate_mis_sited_agent_system_tasks/reports/01_migration-already-complete.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["transplant", "absorbing-record", "terminal-record-amendment", "fail-safe", "duplicate-task"]
-    }
-  ]
+  "next_steps": "Run /orchestrate 390 to execute the plan",
+  "dispatch_seq": 4
 }

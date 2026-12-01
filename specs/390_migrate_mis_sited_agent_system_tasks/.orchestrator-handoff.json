@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Planned task 390 against the research finding that its migration is already complete via independently-numbered records, so the plan verifies rather than re-performs: Phase 1 re-derives the completion finding and writes a durable disposition record under specs/390_.../records/, Phase 2 adds the superseded-tracking-record outcome section to agent-system/extensions/core/context/patterns/cross-repo-task-migration.md, Phase 3 regenerates the deployed tree. Measured the narrowed gate baseline at starting commit 7f27a6b5c (101 passed / 1 failed; test-stall-reprompt-wiring.sh pre-existing and out of scope) and phrased every gate criterion baseline-relative. Also discharged the one residual the research flagged as unverified by reading 562's records/01_settled-disposition.md directly, which corroborates its account in full.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/390_migrate_mis_sited_agent_system_tasks/plans/01_verify-completion-document-outcome.md",
+      "summary": "Three-phase verify-and-document plan (2.25h) replacing re-performance of the already-completed migration."
+    }
+  ],
+  "dispatch_seq": 4
+}
