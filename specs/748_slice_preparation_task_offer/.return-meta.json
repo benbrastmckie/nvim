@@ -1,0 +1,25 @@
+{
+  "status": "tasks_created",
+  "summary": "Created 3 meta tasks in /home/benjamin/.config/nvim for the /slice work: #748 preparation-task offer, #749 coherence-governs criterion amendment, #750 open-PR re-cut disposition. #750 carries a serialization edge onto #748 for shared write territory.",
+  "artifacts": [
+    {"type": "task_entry", "path": "/home/benjamin/.config/nvim/specs/TODO.md", "summary": "Tasks #748, #749, #750 added to TODO.md"},
+    {"type": "task_entry", "path": "/home/benjamin/.config/nvim/specs/state.json", "summary": "Three active_projects entries with audit_verdict evidence recorded"},
+    {"type": "task_directory", "path": "/home/benjamin/.config/nvim/specs/748_slice_preparation_task_offer/", "summary": "Task directory created"},
+    {"type": "task_directory", "path": "/home/benjamin/.config/nvim/specs/749_slice_coherence_governs_amendment/", "summary": "Task directory created"},
+    {"type": "task_directory", "path": "/home/benjamin/.config/nvim/specs/750_slice_recut_with_open_pull_request/", "summary": "Task directory created"}
+  ],
+  "metadata": {
+    "session_id": "sess_1796135934_68d4b4",
+    "agent_type": "meta-builder-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
+    "mode": "prompt",
+    "mode_target": "global",
+    "target_root": "/home/benjamin/.config/nvim",
+    "tasks_created": 3,
+    "task_numbers": [748, 749, 750],
+    "topic": "extensions",
+    "commit": "2a3fdad22"
+  },
+  "next_steps": "Run /orchestrate 748,750 to batch the two shared-territory tasks serialized by the dependency edge; /orchestrate 749 independently."
+}
