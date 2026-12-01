@@ -1,10 +1,88 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 11,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/539_lean_plan_challenge_block_authoring_contract/summaries/01_plan-challenge-block-authoring-contract-summary.md",
+      "summary": "Closed two (plus a corrected third) lean plan-authoring contract gaps around the pinned Lean Challenge Statements block: an order-precedence rule and authoring prohibition in plan-compliance.md, and a corrected snapshot-prerequisite rule in challenge-snapshot.md, plus index-entry wiring."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added an order-precedence rule, authoring prohibition, and divergence behavior to plan-compliance.md's Statement Fidelity section, and a corrected two-branch snapshot-prerequisite rule (plan-phase obligation, not a plan step, with the exit-73 defective-plan-step case and the --force prohibition) to challenge-snapshot.md, reconciling index-entries.json's line_count and adding the plan-authoring keyword. Deployed to RESULT=landed_verify_red on one pre-existing, out-of-scope gate-4 finding unrelated to this record's edits; the phase's own baseline-relative criterion was satisfied and recorded as a Reasoned Exclusion."
+  },
+  "modified_files": [
+    "agent-system/extensions/lean/rules/plan-compliance.md",
+    "agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md",
+    "agent-system/extensions/lean/index-entries.json",
+    "specs/539_lean_plan_challenge_block_authoring_contract/plans/01_plan-challenge-block-authoring-contract.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When an implementation plan phase's literal, absolute verification criterion conflicts with an adjacent baseline-relative criterion in the same phase because of a known pre-existing, out-of-scope gate finding (e.g. deploy-headless.sh's RESULT=landed_verify_clean vs. a stray untracked repo-root file tripping the task-reference lint), prefer the baseline-relative criterion as the phase's real mechanical bar, leave the out-of-scope file untouched, and close the literal criterion via a #### Reasoned Exclusions record rather than editing/deleting another task's debris to force green.",
+      "category": "PATTERN",
+      "source_artifact": "specs/539_lean_plan_challenge_block_authoring_contract/summaries/01_plan-challenge-block-authoring-contract-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["reasoned-exclusions", "deploy-headless", "gate4", "baseline-relative", "out-of-scope"]
+    },
+    {
+      "content": "generate-context-line-counts.sh --write performs a surgical, line-oriented rewrite of only the line_count field per index-entries.json entry (via awk keyed on the entry's unique path line), rather than round-tripping the whole file through jq's pretty-printer -- this avoids reformatting every extension's own array-layout convention as a side effect of a line_count fix. Useful whenever an index entry's line_count needs reconciling after a content edit.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/539_lean_plan_challenge_block_authoring_contract/summaries/01_plan-challenge-block-authoring-contract-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["generate-context-line-counts", "index-entries", "line_count", "surgical-rewrite"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lean-challenge-snapshot.sh's status gate",
+      "value": "No step inside any implementation plan can ever successfully take a Challenge snapshot: the script admits only the pre-implementation statuses (not_started, researching, researched, planning, planned) without --force, and by the time any implementation-plan phase executes, the task's status has already advanced past planned. A plan step scheduling the snapshot refuses with exit 73 by construction, in every plan and every phase, including the first task of the first phase.",
+      "predicate": "finding is",
+      "ko_type": "constraint",
+      "confidence": 0.9
+    },
+    {
+      "subject": "lean-challenge-observe post-task observer",
+      "value": "Under /orchestrate, the lean-challenge-observe post-task observer already discharges the Challenge-snapshot-before-check obligation automatically and structurally: it calls lean-challenge-snapshot.sh with no --force at the planned resting status, the one plan-cycle status the exit-73 gate admits. The residual gap is strictly the /orchestrate-only reach -- a /revise-produced plan, or any dispatch path outside /orchestrate's own cycle, gets no automatic snapshot.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "deploy-headless.sh's inline fast-gate verify battery",
+      "value": "deploy-headless.sh's inline verify (gate 4, task-reference lint) scans the whole repository, not only .claude/**, so an untracked, leftover .return-meta.json at the repo root from an unrelated, already-consumed dispatch can cause RESULT=landed_verify_red even when the current task's own edits are correct and fully deployed. Confirm via the scoped gate check (verify-deploy.sh --only-gate 3,4,5 --findings) that no new finding names the current task's own files before treating a red RESULT as a real regression.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "verify-touched.sh OWED-NOT-PAID classification",
+      "value": "When a touched path has no mapped test suite or suite class, verify-touched.sh runs a --cost-class free fallback battery and durably records the path to <task-dir>/records/full-sweep-owed.jsonl for discharge at the once-per-batch close, rather than treating the lack of a mapping as a pass or silently skipping it.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8
+    },
+    {
+      "subject": "Lean plan pinned Challenge-block precedence",
+      "value": "When a lean plan's own Verification prose and its pinned ## Lean Challenge Statements block disagree about declaration order, the pinned block is the order of record and wins -- it is pinned before implementation and immutable by design thereafter, whereas a Verification criterion is ordinary plan prose with no comparable fixity guarantee.",
+      "predicate": "finding is",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "generate-context-line-counts.sh write semantics",
+      "value": "generate-context-line-counts.sh --write rewrites only the line_count field of a changed entry via a surgical, path-line-keyed awk substitution, deliberately avoiding a full jq round-trip so other entries' array-formatting conventions are not reflowed as a side effect.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796141374_3449cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

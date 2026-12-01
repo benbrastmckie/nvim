@@ -1,15 +1,15 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a three-phase, documentation-only plan for the lean Challenge-block authoring contract. Phase 1 lands item 1's order-precedence rule, authoring prohibition, and divergence behavior in the lean extension's rules/plan-compliance.md Statement Fidelity section; Phase 2 lands items 2 and 3 together as one corrected snapshot-prerequisite rule in challenge-snapshot.md (branch one restated as a plan-phase obligation, never a plan step, with exit 73 and the five pre-implementation statuses named) plus the coupled index-entries.json line_count and a plan-authoring keyword; Phase 3 deploys and closes against a measured baseline. Siting decision: no core file is edited at all -- core's plan-format.md is claimed by a sibling dispatched this same cycle plus eleven open records, and the Phase 2 keyword wiring delivers the plan-author discoverability instead, which research sanctioned as the cheaper option. Plan validates PASS with 0 warnings in both default and strict mode.",
+  "summary": "Implemented all three phases of the lean plan-authoring contract fixes. Phase 1 landed item 1's order-precedence rule, authoring prohibition, and divergence behavior in plan-compliance.md's Statement Fidelity section. Phase 2 landed the corrected items-2-and-3 snapshot-prerequisite rule in challenge-snapshot.md (plan-phase obligation, not a plan step, with exit 73 and the --force prohibition) plus index-entries.json's line_count reconciliation and the plan-authoring keyword. Phase 3 deployed and closed; deploy-headless.sh reported RESULT=landed_verify_red solely due to one pre-existing, out-of-scope gate-4 finding (an untracked repo-root .return-meta.json left over from an unrelated, already-consumed dispatch), which was left untouched per the plan's own Contingency guidance; the phase's baseline-relative criterion (gates 3 and 5 PASS, no new finding naming any edited file) was satisfied and recorded as a Reasoned Exclusion. No core file was edited; both items stayed in the lean extension's source store.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/539_lean_plan_challenge_block_authoring_contract/plans/01_plan-challenge-block-authoring-contract.md",
-      "summary": "Three-phase documentation-only plan; 2 dependency waves; file_scope unchanged (no core widening required)."
+      "type": "summary",
+      "path": "specs/539_lean_plan_challenge_block_authoring_contract/summaries/01_plan-challenge-block-authoring-contract-summary.md",
+      "summary": "Implementation summary covering all three phases, the deviation on deploy-headless.sh's RESULT, and the siting/research-gap confirmations."
     }
   ],
   "blockers": [],
-  "dispatch_seq": 9
+  "dispatch_seq": 11
 }
