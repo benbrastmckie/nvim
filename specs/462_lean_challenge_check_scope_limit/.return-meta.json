@@ -1,33 +1,31 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "task_number": 462,
-  "session_id": "sess_1796141374_3449cc_462",
-  "dispatch_seq": 13,
-  "findings_count": 6,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/462_lean_challenge_check_scope_limit/reports/01_check_scope_limit.md",
-      "summary": "Confirms the false-ambiguity defect live in both lean-challenge-snapshot.sh enumeration sites; both named dependency tasks are already complete and settled; recommends excluding only the numbered task-directory subtree (not all of specs/) after finding a decisive specs/evidence/ counter-example and a ready-made regex precedent in check-working-tree-residue.sh; rejects the --scope-flag and file_scope-coupling alternatives; no new exit code needed."
+      "type": "plan",
+      "path": "specs/462_lean_challenge_check_scope_limit/plans/01_check-scope-limit.md",
+      "summary": "Four-phase, 3-wave plan giving lean-challenge-snapshot.sh's two identifier-enumeration sites one shared numbered-task-directory exclusion pattern, with six new regression cases (including the specs/evidence/ negative-match guard), the script's own exit-code header and the design record updated, and a closing redeploy."
     }
   ],
+  "task_number": 462,
+  "metadata": {
+    "session_id": "sess_1796141374_3449cc_462",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 4.75,
+    "dependency_waves": 3
+  },
   "memory_candidates": [
     {
-      "content": "In this repo's lean extension, specs/evidence/**/*.lean is a real, documented, non-numbered convention for committing proof-relevant .lean content deliberately OUTSIDE lean-src-roots.sh's resolved library roots (see task-creation-standard.md and lean-plan-compliance-check.sh's widening comment, issue iss_1791842368633_NJQxnS). Any future scoping fix for a lean-extension script that walks a project tree for '.lean' candidates must NOT treat 'under specs/' as a uniform signal of 'not real source' -- specs/evidence/ is real and must stay scannable, while specs/{NNN}_{slug}/ task directories (including .../prototype/) are the actual non-authoritative convention. A blanket specs/ exclusion reintroduces the false-negative lean-plan-compliance-check.sh was already fixed for.",
+      "content": "A decision record that declines a promotion or defers a choice ON NAMED GROUNDS becomes self-contradictory the moment one of those grounds is removed by a later fix -- and no mechanical check in this repo detects it (no lint reads a prose record's stated grounds). Concrete instance: challenge-snapshot.md's 'Gate Strength: Advisory Only' section declines promoting the --check verdict on 'two independent grounds', the first being the false-ambiguity defect that a scope-limit fix removes. Two consequences for planning any task that closes a precondition some record cites: (1) search the design records for the precondition's own wording and add an explicit restatement task, because the dispatch's acceptance criteria will not name it; (2) the repair must restate the paragraph on its own CURRENT merits, since rules/no-record-versioning-in-deliverables.md forbids 'no longer'/'previously'/supersession framing in any file under agent-system/**.",
       "category": "PATTERN",
-      "source_artifact": "specs/462_lean_challenge_check_scope_limit/reports/01_check_scope_limit.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["lean", "specs/evidence", "lean-src-roots", "scope", "challenge-snapshot", "false-negative"]
-    },
-    {
-      "content": "check-working-tree-residue.sh (agent-system/extensions/core/scripts/) already defines an anchored bash ERE for matching a numbered task directory, live or archived: ^specs/(archive/)?([0-9]{3})_([^/]+)/. This is not centralized in a shared lib -- it's a local copy -- but is the correct, already-proven shape to reuse (or centralize) whenever another script needs to distinguish a numbered task directory from other specs/ content like specs/evidence/ or specs/state.json.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/462_lean_challenge_check_scope_limit/reports/01_check_scope_limit.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["regex", "task-directory", "specs", "check-working-tree-residue", "bash-ere"]
+      "source_artifact": "specs/462_lean_challenge_check_scope_limit/plans/01_check-scope-limit.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["decision-record", "stated-grounds", "doc-drift", "no-record-versioning", "precondition", "plan-authoring"]
     }
   ],
-  "next_steps": "Run /orchestrate 462 to create implementation plan"
+  "next_steps": "Run /orchestrate 462 to execute the plan",
+  "dispatch_seq": 15
 }
