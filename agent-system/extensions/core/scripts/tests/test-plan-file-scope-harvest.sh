@@ -862,6 +862,42 @@ EOF
 OUT_32="$(bash "$HARVESTER" "$FIXTURE_32")"
 assert_json_array_eq "$OUT_32" '["scripts/kept.sh","scripts/second.sh"]' "Case 32 (blank line still terminates at a heading and at the next field label)"
 
+# ── Case 33: the redeploy-phase shape -- a single `Files to modify` block declaring the
+# `__WHOLE_TREE__` sentinel, a real source-store path, and three enumerated deployed `.claude/**`
+# paths together (mirroring an honest redeploy phase's own declaration). Pins the chosen
+# representation: the sentinel and the real source-store path both survive, in their declared
+# order, while every enumerated deployed path is refused and named on stderr -- so an honest
+# redeploy phase's declaration cannot pollute file_scope with a deployed-tree entry. ────────────
+FIXTURE_33="$WORKDIR/case33.md"
+cat > "$FIXTURE_33" << 'EOF'
+### Phase 4: Redeploy [NOT STARTED]
+
+**Files to modify**:
+- `__WHOLE_TREE__` - this phase invokes whole-tree regeneration
+- `agent-system/extensions/core/scripts/deploy-headless.sh` - a legitimate source-store path
+- `.claude/scripts/deploy-headless.sh` - deployed mirror, must be refused
+- `.claude/context/formats/plan-format.md` - deployed mirror, must be refused
+- `.claude/rules/plan-format-enforcement.md` - deployed mirror, must be refused
+
+**Verification**:
+- ok
+EOF
+OUT_33="$(bash "$HARVESTER" "$FIXTURE_33" 2>"$WORKDIR/case33.err")"
+EXIT_33=$?
+assert_json_array_eq "$OUT_33" '["__WHOLE_TREE__","agent-system/extensions/core/scripts/deploy-headless.sh"]' "Case 33 (redeploy-phase shape: sentinel and real path survive in order, deployed paths refused)"
+if [[ "$EXIT_33" -eq 0 ]]; then
+  common_test_pass "Case 33: exit code 0"
+else
+  common_test_fail "Case 33: expected exit 0, got $EXIT_33"
+fi
+if grep -q "refused '.claude/scripts/deploy-headless.sh'" "$WORKDIR/case33.err" \
+  && grep -q "refused '.claude/context/formats/plan-format.md'" "$WORKDIR/case33.err" \
+  && grep -q "refused '.claude/rules/plan-format-enforcement.md'" "$WORKDIR/case33.err"; then
+  common_test_pass "Case 33: stderr names each of the three refused deployed paths"
+else
+  common_test_fail "Case 33: stderr did not name all three refused deployed paths: $(cat "$WORKDIR/case33.err")"
+fi
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASSED"

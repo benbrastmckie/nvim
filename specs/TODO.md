@@ -76,7 +76,7 @@ next_project_number: 751
 
 501 [NOT STARTED] — Give the cycle-postflight containment site predicate parity...
 508 [NOT STARTED] — Rule on where shared extension metadata belongs in the...
-509 [PLANNED] — Make a redeploy phase declarable without polluting...
+509 [IMPLEMENTING] — Make a redeploy phase declarable without polluting...
 
 ### Lean Extension
 
@@ -6237,7 +6237,7 @@ RE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-lay
 ---
 
 ### 509. Make a redeploy phase declarable without polluting file_scope, and bar a pre-redeploy phase from asserting a deployed-vs-source drift gate
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 446, Task 452, Task 575

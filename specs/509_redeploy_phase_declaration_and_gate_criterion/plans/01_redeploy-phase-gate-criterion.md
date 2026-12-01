@@ -2,7 +2,7 @@
 
 - **Task**: 509 - Make a redeploy phase declarable without polluting `file_scope`, and bar a
   pre-redeploy phase from asserting a deployed-vs-source drift gate
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: Task 446 (completed/archived), Task 452 (completed/archived)
 - **Research Inputs**: specs/509_redeploy_phase_declaration_and_gate_criterion/reports/01_redeploy-phase-gate-criterion.md
@@ -139,7 +139,7 @@ Phases within the same wave can execute in parallel. Phases 1 and 2 touch disjoi
 
 ---
 
-### Phase 1: Pin the Combined Redeploy-Phase Harvest Shape [NOT STARTED]
+### Phase 1: Pin the Combined Redeploy-Phase Harvest Shape [COMPLETED]
 
 **Goal**: Close the dispatch's half (i) VERIFY clause by pinning, in one fixture, the exact
 three-entry shape a redeploy phase produces — the sentinel, a real source-store path, and an
@@ -147,18 +147,20 @@ explicitly-named deployed `.claude/**` path in the same `Files to modify` block 
 the chosen representation (sentinel survives, deployed paths refused) in a single dry-run.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-plan-file-scope-harvest.sh` Cases
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-plan-file-scope-harvest.sh` Cases
       22, 24, 25 and 29 immediately before editing (sibling-concurrency rule), confirming the
       helper names (`assert_json_array_eq`, `common_test_pass`/`common_test_fail`) and the
-      highest existing case number.
-- [ ] Append one new case, numbered after the current highest, whose fixture is a redeploy phase
+      highest existing case number. *(completed: highest existing case was 32)*
+- [x] Append one new case, numbered after the current highest, whose fixture is a redeploy phase
       declaring in ONE block: `` `__WHOLE_TREE__` ``, a real source-store path, and two or three
-      deployed `.claude/**` paths (mirroring the citing incident's triple).
-- [ ] Assert the harvested array contains exactly the sentinel and the real source-store path,
-      in order; assert exit 0; assert stderr names each refused `.claude/**` entry.
-- [ ] Add a one-line comment above the case recording that this is the redeploy-phase shape, with
-      no task-number reference and no record-versioning language.
-- [ ] Run the suite and confirm every pre-existing assertion still passes unchanged.
+      deployed `.claude/**` paths (mirroring the citing incident's triple). *(completed: Case 33,
+      three deployed paths)*
+- [x] Assert the harvested array contains exactly the sentinel and the real source-store path,
+      in order; assert exit 0; assert stderr names each refused `.claude/**` entry. *(completed)*
+- [x] Add a one-line comment above the case recording that this is the redeploy-phase shape, with
+      no task-number reference and no record-versioning language. *(completed)*
+- [x] Run the suite and confirm every pre-existing assertion still passes unchanged. *(completed:
+      53 -> 56 passed, 0 failed)*
 
 **Timing**: 0.75 hours
 

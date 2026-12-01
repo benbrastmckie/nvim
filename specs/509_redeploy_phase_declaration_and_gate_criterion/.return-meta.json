@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/509_redeploy_phase_declaration_and_gate_criterion/plans/01_redeploy-phase-gate-criterion.md",
-      "summary": "Four-phase plan: half (i) ruled already-closed with one combined redeploy-shape harvest fixture closing the VERIFY clause; half (ii) adds a pre-redeploy drift-gate criterion rule to plan-format.md with three-site propagation and an advisory-only enforcement ruling; final redeploy phase."
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796141374_3449cc_509",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 4,
-    "dependency_waves": 3
+    "session_id": "sess_1796141374_3449cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "memory_candidates": [
-    {
-      "content": "A deployed-vs-source drift gate (verify-deploy.sh gates 3/5/13, identified by an input_corpus naming both @extensions and .claude) reports red for two causes with DIFFERENT discharge points, and conflating them over-defers real work. Deployed-vs-source CONTENT drift for an earlier phase's already-committed source-store edits genuinely cannot clear until a redeploy phase runs. But a SOURCE index-entries.json line_count staleness introduced by a doc edit is fixable in the editing phase itself: generate-context-line-counts.sh writes to the source store by design, and refuses only when invoked as the source-store copy (its '../..' resolves to a bogus repo root) -- the already-deployed copy at .claude/scripts/ runs fine against a pre-existing deployed scripts tree, with no redeploy of the current task's edits needed. Since the line_count check is commit-blocking (INDEX_TRUTH_GATE_MODE defaults to hard), that regeneration belongs in the same phase as the doc edit, not deferred.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/509_redeploy_phase_declaration_and_gate_criterion/plans/01_redeploy-phase-gate-criterion.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["drift-gate", "redeploy", "line_count", "index-entries", "plan-authoring", "deferral"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 509 to execute the plan",
-  "dispatch_seq": 16
+  "dispatch_seq": 18
 }
