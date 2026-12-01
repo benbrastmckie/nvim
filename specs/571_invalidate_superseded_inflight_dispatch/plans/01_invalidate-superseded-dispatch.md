@@ -1,7 +1,7 @@
 # Implementation Plan: Task #571
 
 - **Task**: 571 - Invalidate a superseded in-flight dispatch at consumption time
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.5 hours
 - **Dependencies**: None blocking. Declared territory overlaps with #450, #487 are archived/completed; #518 is completed. Live sibling overlap with #735 is handled by exclusion (see Territory below).
 - **Research Inputs**: specs/571_invalidate_superseded_inflight_dispatch/reports/01_invalidate-superseded-dispatch.md

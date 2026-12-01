@@ -1,21 +1,21 @@
 {
-  "status": "planned",
-  "dispatch_seq": 14,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 16,
+  "phases_completed": 8,
   "phases_total": 8,
-  "summary": "Authored an 8-phase, 5-wave plan for a consumption-time dispatch_seq freshness check. Settled the dispatch's open placement question in favor of both routes: a generated dispatch-file section emitted from one site in orchestrate-build-dispatch.sh, plus one uniform paragraph in the byte-identical '## Dispatch File' boilerplate shared by 64 agent files (reviser-agent.md is a 65th, header-less receiver), kept non-drifting by a new fragment-reading lint check mirroring lint-agent-contracts.sh Checks C/F. Chose no new canonical return-meta status value, since ~8 consumers still enumerate the closed 8-value table in literal case ladders. Corrected one hazard in the dispatch's own Scope: writing the no-op record to the shared per-task .return-meta.json would clobber the authoritative implemented/newer-seq record, so the plan routes it to a per-dispatch sidecar instead and leaves both return-side files untouched.",
+  "summary": "Implemented all 8 phases of the consumption-time dispatch_seq freshness check: a new read-only two-axis verdict script (orchestrate-check-dispatch-fresh.sh), a canonical contract fragment carrying the precheck paragraph plus the D1/D2 design-decision record, an unconditional generated dispatch-file section (with cycle_plan_dispatch_hash() correctly extended so the identical-dispatch guard stays live), a uniform 65-file agent fan-out, a new universal-scan lint check (Check P, 10 recorded exclusions), a per-dispatch sidecar no-op read ahead of every other return-side check in orchestrate-recover-outcome.sh, a separately-classified postflight case arm plus a verdict-resolution fix so the no-op never reads as a work failure, documentation across three files, and a final clean redeploy. All suites green; full touched-path verify-touched.sh run showed 90/91 passing with the one failure a pre-existing (EXPECTED)/0-NEW baseline timeout unrelated to this work.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/571_invalidate_superseded_inflight_dispatch/plans/01_invalidate-superseded-dispatch.md",
-      "summary": "8 phases across 5 waves, 7.5h: read-only verdict script, canonical contract fragment, dispatch-file section emitter, 65-file agent fan-out, lint check, sidecar no-op plus a separately classified postflight arm, docs, redeploy."
+      "type": "summary",
+      "path": "specs/571_invalidate_superseded_inflight_dispatch/summaries/01_invalidate-superseded-dispatch-summary.md",
+      "summary": "All 8 phases completed: a consumption-time dispatch_seq freshness precheck, a per-dispatch sidecar no-op with a separately-classified postflight arm, documentation, and a final clean redeploy."
     }
   ],
   "metadata": {
-    "session_id": "sess_1796093378_1e6a5d_571",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1796093378_1e6a5d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   }
 }

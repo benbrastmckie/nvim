@@ -1,6 +1,195 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 16,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/571_invalidate_superseded_inflight_dispatch/summaries/01_invalidate-superseded-dispatch-summary.md",
+      "summary": "All 8 phases completed: a consumption-time dispatch_seq freshness precheck (new read-only verdict script, canonical fragment, generated dispatch-file section, 65-file agent fan-out with a new lint check), a per-dispatch sidecar no-op with a separately-classified postflight arm, documentation, and a final clean redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented a consumption-time dispatch_seq freshness check (orchestrate-check-dispatch-fresh.sh) carried to all 65 dispatch_seq receivers via a generated dispatch-file section plus a uniform agent-file paragraph, enforced by a new lint check. A superseded dispatch now aborts as a no-op into a per-dispatch sidecar, classified by a new, separate postflight case arm (no defect, no infra charge, verdict=defer) rather than being misrecorded as a work failure. All phases verified green; final deploy landed clean."
+  },
+  "modified_files": [
+    "agent-system/extensions/books/agents/books-implementation-agent.md",
+    "agent-system/extensions/books/agents/books-research-agent.md",
+    "agent-system/extensions/core/agents/general-implementation-agent.md",
+    "agent-system/extensions/core/agents/general-research-agent.md",
+    "agent-system/extensions/core/agents/planner-agent.md",
+    "agent-system/extensions/core/agents/reviser-agent.md",
+    "agent-system/extensions/core/context/contracts/dispatch-freshness-precheck.md",
+    "agent-system/extensions/core/context/formats/return-metadata-file.md",
+    "agent-system/extensions/core/context/patterns/dispatch-report-not-termination.md",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/orchestrate-check-dispatch-fresh.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/orchestrate-recover-outcome.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-check-dispatch-fresh.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-recover-outcome.sh",
+    "agent-system/extensions/cslib/agents/cslib-implementation-agent.md",
+    "agent-system/extensions/cslib/agents/cslib-research-agent.md",
+    "agent-system/extensions/cslib/agents/pr-review-implementation-agent.md",
+    "agent-system/extensions/cslib/agents/pr-review-research-agent.md",
+    "agent-system/extensions/email/agents/email-implementation-agent.md",
+    "agent-system/extensions/epidemiology/agents/epi-implement-agent.md",
+    "agent-system/extensions/epidemiology/agents/epi-research-agent.md",
+    "agent-system/extensions/filetypes/agents/docx-edit-agent.md",
+    "agent-system/extensions/filetypes/agents/filetypes-router-agent.md",
+    "agent-system/extensions/filetypes/agents/filetypes-spreadsheet-agent.md",
+    "agent-system/extensions/filetypes/agents/presentation-agent.md",
+    "agent-system/extensions/filetypes/agents/scrape-agent.md",
+    "agent-system/extensions/filetypes/agents/sheet-agent.md",
+    "agent-system/extensions/formal/agents/formal-research-agent.md",
+    "agent-system/extensions/formal/agents/logic-research-agent.md",
+    "agent-system/extensions/formal/agents/math-research-agent.md",
+    "agent-system/extensions/formal/agents/physics-research-agent.md",
+    "agent-system/extensions/founder/agents/analyze-agent.md",
+    "agent-system/extensions/founder/agents/deck-builder-agent.md",
+    "agent-system/extensions/founder/agents/deck-planner-agent.md",
+    "agent-system/extensions/founder/agents/deck-research-agent.md",
+    "agent-system/extensions/founder/agents/finance-agent.md",
+    "agent-system/extensions/founder/agents/financial-analysis-agent.md",
+    "agent-system/extensions/founder/agents/founder-implement-agent.md",
+    "agent-system/extensions/founder/agents/founder-plan-agent.md",
+    "agent-system/extensions/founder/agents/founder-spreadsheet-agent.md",
+    "agent-system/extensions/founder/agents/legal-analysis-agent.md",
+    "agent-system/extensions/founder/agents/legal-council-agent.md",
+    "agent-system/extensions/founder/agents/market-agent.md",
+    "agent-system/extensions/founder/agents/meeting-agent.md",
+    "agent-system/extensions/founder/agents/project-agent.md",
+    "agent-system/extensions/founder/agents/strategy-agent.md",
+    "agent-system/extensions/latex/agents/latex-implementation-agent.md",
+    "agent-system/extensions/latex/agents/latex-research-agent.md",
+    "agent-system/extensions/lean/agents/lean-implementation-agent.md",
+    "agent-system/extensions/lean/agents/lean-research-agent.md",
+    "agent-system/extensions/nix/agents/nix-implementation-agent.md",
+    "agent-system/extensions/nix/agents/nix-research-agent.md",
+    "agent-system/extensions/nvim/agents/neovim-implementation-agent.md",
+    "agent-system/extensions/nvim/agents/neovim-research-agent.md",
+    "agent-system/extensions/present/agents/budget-agent.md",
+    "agent-system/extensions/present/agents/funds-agent.md",
+    "agent-system/extensions/present/agents/grant-agent.md",
+    "agent-system/extensions/present/agents/slide-planner-agent.md",
+    "agent-system/extensions/present/agents/slides-research-agent.md",
+    "agent-system/extensions/present/agents/slidev-assembly-agent.md",
+    "agent-system/extensions/present/agents/timeline-agent.md",
+    "agent-system/extensions/python/agents/python-implementation-agent.md",
+    "agent-system/extensions/python/agents/python-research-agent.md",
+    "agent-system/extensions/rust/agents/rust-implementation-agent.md",
+    "agent-system/extensions/rust/agents/rust-research-agent.md",
+    "agent-system/extensions/typescript/agents/typescript-implementation-agent.md",
+    "agent-system/extensions/typescript/agents/typescript-research-agent.md",
+    "agent-system/extensions/typst/agents/typst-implementation-agent.md",
+    "agent-system/extensions/typst/agents/typst-research-agent.md",
+    "agent-system/extensions/web/agents/web-implementation-agent.md",
+    "agent-system/extensions/web/agents/web-research-agent.md",
+    "agent-system/extensions/z3/agents/z3-implementation-agent.md",
+    "agent-system/extensions/z3/agents/z3-research-agent.md"
+  ],
+  "proposed_file_scope": [
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When orchestrate-build-dispatch.sh gains a new section containing per-cycle-varying interpolated content (e.g. the live dispatch_seq), orchestrate-cycle-plan.sh's cycle_plan_dispatch_hash() strip pattern MUST be extended in the SAME change, or the IDENTICAL DISPATCH HALT silently goes inert again (exactly as documented in that function's own header, which records a prior real incident of this). Add a regex alternative matching the new line's static prefix/suffix with [0-9]+ for the varying part; a hash-stability test pair (build twice with differing dispatch_seq/dispatch_start_ts and an edited plan file in between, assert hashes equal) is the mechanical proof, not an assertion taken on faith.",
+      "category": "PATTERN",
+      "source_artifact": "specs/571_invalidate_superseded_inflight_dispatch/summaries/01_invalidate-superseded-dispatch-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "cycle_plan_dispatch_hash",
+        "identical-dispatch-halt",
+        "per-cycle-varying",
+        "orchestrate-build-dispatch",
+        "strip-pattern"
+      ]
+    },
+    {
+      "content": "A new per-dispatch ephemeral sidecar file that lives alongside an existing member of a directory-class runtime-file pattern (e.g. anything under .dispatch/) needs NO new scripts/lib/runtime-file-patterns.sh class member -- it is already covered by that directory's existing glob (e.g. **/.dispatch/). Check before adding a new pattern-library entry: confirm the new file's parent directory is already a registered directory-class member first.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/571_invalidate_superseded_inflight_dispatch/summaries/01_invalidate-superseded-dispatch-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "runtime-file-patterns",
+        "directory-class",
+        "sidecar",
+        "dispatch-directory",
+        "ephemeral-files"
+      ]
+    },
+    {
+      "content": "orchestrate-cycle-postflight.sh's decline-reason case arm (recording defects/attribution) and its overall verdict-resolution ladder (resolving ok/defer/failed/blocked/ask_user) are TWO STRUCTURALLY SEPARATE pieces of logic later in the same script. A new decline_reason value added only to the case arm (to avoid recording a defect) can still silently fall through the verdict ladder's final catch-all to verdict=\"failed\" if not ALSO given its own branch there. Always trace have_outcome/offschema_dispatch_status/infra_exempt_cycle all the way to the verdict assignment when adding a new decline_reason, not just to the defect-recording arm.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/571_invalidate_superseded_inflight_dispatch/summaries/01_invalidate-superseded-dispatch-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "orchestrate-cycle-postflight",
+        "verdict-resolution",
+        "decline-reason",
+        "defer",
+        "work-failure-misattribution"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-postflight.sh verdict resolution",
+      "value": "The decline-reason case arm (which records/attributes defects) and the overall verdict-resolution ladder (which resolves ok/defer/failed/blocked/ask_user) are two structurally separate code regions later in the same script. Adding a new decline_reason value that correctly avoids recording a defect in the case arm is NOT sufficient on its own to avoid the outcome being classified verdict=\"failed\" -- the verdict ladder has its own independent final catch-all that must also be given a branch for the new reason.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "cycle_plan_dispatch_hash strip pattern maintenance obligation",
+      "value": "orchestrate-cycle-plan.sh's cycle_plan_dispatch_hash() normalizer strips exactly the per-cycle-varying lines enumerated in its own header comment, and that function's own documented history records a real prior incident where a per-cycle-varying line was added to orchestrate-build-dispatch.sh without the strip pattern being extended, silently disabling the IDENTICAL DISPATCH HALT guard until repaired. Any future per-cycle-varying interpolation added to a composed dispatch file must extend this strip pattern in the same change.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "runtime-file-patterns.sh directory-class coverage",
+      "value": "A new ephemeral file placed inside an already-registered directory-class pattern member's directory (e.g. a new file under .dispatch/) is automatically covered by that directory's existing glob and needs no new scripts/lib/runtime-file-patterns.sh class member of its own.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh"
+    },
+    {
+      "subject": "lint-agent-contracts.sh universal-scan checks and partial extension loading",
+      "value": "In a repository that loads only a subset of agent-system extensions (confirmed: 9 of the full extension set in this repo's deploy), the deployed .claude/agents/ tree contains far fewer agent files (17) than the full source-store set (75). A lint check that scans enumerate_dispatchable_agents() therefore gives a materially different (smaller) result against the deployed tree than against the source store via a REPO_ROOT override -- both are valid, but they answer different questions (what is live here vs. what exists across the whole system) and must not be conflated when verifying a repo-wide agent-contract change.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh"
+    },
+    {
+      "subject": "run-all.sh EXPECTED/NEW failure classification",
+      "value": "run-all.sh classifies a failing suite as (EXPECTED) with a 0/N-NEW count when that failure matches a pre-existing baseline rather than being newly introduced by the current change. A scoped verify-touched.sh run reporting '1 failed' alongside '0 NEW' and an (EXPECTED) tag on the specific failing suite is not itself proof of a regression -- the suite's own content must still be read to confirm it is genuinely unrelated before accepting the classification, since the baseline mechanism trusts a prior measurement, not live re-derivation.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/tests/run-all.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh Containment Self-Check scope-excursion pattern",
+      "value": "A phase that edits a file outside the task's originally declared file_scope (e.g. a shared registry file like index-entries.json, or a sibling script whose strip-pattern must be extended alongside a feature addition) gets that path silently dropped from the phase commit by git-commit-phase.sh's Containment Self-Check, with a WARNING and a proposed_file_scope deposit into .return-meta.json. The correct remedy is the two-step sequence: update-task-status.sh preflight ... --file-scope-add, then a scoped git-commit-scoped.sh follow-up commit for exactly that path -- never a widened pathspec and never re-running git-commit-phase.sh for the same path.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796093378_1e6a5d",
     "agent_type": "general-implementation-agent",
@@ -9,10 +198,8 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
-  },
-  "proposed_file_scope": [
-    "agent-system/extensions/core/index-entries.json",
-    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
-  ]
+    ],
+    "phases_completed": 8,
+    "phases_total": 8
+  }
 }
