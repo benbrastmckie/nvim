@@ -190,22 +190,25 @@ suite selector maps that path to `test-state-write-large-payload.sh` and
 
 ---
 
-### Phase 2: Redeploy and confirm the deployed mirror [NOT STARTED]
+### Phase 2: Redeploy and confirm the deployed mirror [COMPLETED]
 
 **Goal**: The deployed `.claude/scripts/` tree carries the new case, and the task closes with
 the gate set discharged.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
-      source store.
-- [ ] Confirm the deployed mirror matches the source store byte-for-byte:
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
+      source store. *(completed: RESULT=landed_verify_clean)*
+- [x] Confirm the deployed mirror matches the source store byte-for-byte:
       `diff agent-system/extensions/core/scripts/test-state-write-large-payload.sh
-      .claude/scripts/test-state-write-large-payload.sh` is empty.
-- [ ] Run the deployed copy of the suite once
+      .claude/scripts/test-state-write-large-payload.sh` is empty. *(completed: diff empty)*
+- [x] Run the deployed copy of the suite once
       (`bash .claude/scripts/test-state-write-large-payload.sh`) to confirm the new case passes
-      from the deploy target as well as from the source store.
-- [ ] Run the scoped touched-path check over this task's own touched paths, and defer the
-      complete gate set to the orchestration close.
+      from the deploy target as well as from the source store. *(completed: 8 passed, 0 failed)*
+- [x] Run the scoped touched-path check over this task's own touched paths, and defer the
+      complete gate set to the orchestration close. *(completed: verify-touched.sh selected
+      test-state-write-large-payload.sh and test-state-write-spill-names.sh, 2 passed, 0 failed;
+      full gate set deferred to the batch close per the dispatch's Batch Gate Deferral
+      directive)*
 
 **Timing**: 0.5 hours
 
