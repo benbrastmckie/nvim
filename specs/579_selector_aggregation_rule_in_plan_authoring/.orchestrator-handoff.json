@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Planned the authoring-contract amendment after re-verifying every carried figure against the live source store. Two of the record's three asks were already satisfied in context/formats/plan-format.md by a dependency's own contract-text phase, so the plan scopes its one substantive edit to agents/planner-agent.md's tier-bullet pointer and treats plan-format.md as read-only, per ask (1)'s prohibition on restating the mechanism. The description's quoted short-circuit selector behaviour and its cited canonical source (shell-script-testing.md stratum 3) are both stale against the now-compositional library; the accurate suite-selection-lib.sh citation is kept and the stale file is flagged as an out-of-scope follow-up. Gate 4 measured not green at the starting commit, so the final phase's criterion is phrased baseline-relative.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/579_selector_aggregation_rule_in_plan_authoring/plans/01_selector-aggregation-rule-plan.md",
+      "summary": "Two-phase plan: extend the planner-agent.md tier-bullet pointer with the full-path-set invocation rule, then verify the already-compliant plan-format.md text, discharge gates 3,4 baseline-relative, and redeploy."
+    }
+  ],
+  "dispatch_seq": 20
+}

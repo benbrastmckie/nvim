@@ -1,33 +1,22 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796141374_3449cc_579",
-  "task_number": 579,
-  "dispatch_seq": 19,
-  "findings_count": 6,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/579_selector_aggregation_rule_in_plan_authoring/reports/01_selector-aggregation-rule-research.md",
-      "summary": "Confirms task 579's asks (1) and (2) are already satisfied by dependency task 564's own Phase 3 edit to plan-format.md (landed before this dispatch); only ask (3) (planner-agent.md's tier-bullet pointer) remains open. Flags context/standards/shell-script-testing.md's stratum-3 aggregation-rule statement as stale post-564 and out of this task's scope."
+      "type": "plan",
+      "path": "specs/579_selector_aggregation_rule_in_plan_authoring/plans/01_selector-aggregation-rule-plan.md",
+      "summary": "Two-phase plan scoping the one remaining authoring-contract gap to agents/planner-agent.md's tier-bullet pointer, with a verify-and-redeploy final phase; asks (1) and (2) verified already landed."
     }
   ],
-  "memory_candidates": [
-    {
-      "content": "When a plan-authoring-contract task names a prior dependency task as the thing that may change the substance of one of its own asks (here: task 564 making suite_selection_select compositional), check whether that dependency's own implementation already wrote the re-derived guidance as a side effect of its own fix, before assuming the asks remain open. Here, task 564's Phase 3 ('bring plan-format.md Tier Justification contract text into line') already satisfied two of three asks in a dependent task filed against the same file.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/579_selector_aggregation_rule_in_plan_authoring/reports/01_selector-aggregation-rule-research.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["dependency-landed-side-effect", "tier-justification", "suite_selection_select", "plan-format.md", "re-derivation"]
-    },
-    {
-      "content": "context/standards/shell-script-testing.md's 'Mapping a touched file to its suite' stratum-3 statement ('union of per-path selections, except one unmappable path escalates everything') describes the PRE-task-564 short-circuit/discard behavior of suite_selection_select and was not updated when task 564 made the selector compositional (sentinel as floor, not ceiling, for a mixed touched set). It is now stale and should be corrected by a future task scoped to that file.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/579_selector_aggregation_rule_in_plan_authoring/reports/01_selector-aggregation-rule-research.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["shell-script-testing.md", "suite_selection_select", "stale-documentation", "compositional-union", "FULL_SWEEP"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 579 to create implementation plan"
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 579 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1796141374_3449cc_579",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 2,
+    "estimated_hours": 1,
+    "dependency_waves": 2
+  },
+  "dispatch_seq": 20
 }
