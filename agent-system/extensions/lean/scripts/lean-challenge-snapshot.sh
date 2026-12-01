@@ -74,6 +74,14 @@
 #                          each named theorem's pinned (git-committed) signature against the
 #                          same-named declaration in project_root's CURRENT working tree.
 #                          Never writes, commits, or mutates anything, including the manifest.
+#                          Identifier resolution, both here and at the R2 git-tree fallback below,
+#                          excludes any `.lean` file under a numbered task directory (live
+#                          `specs/{NNN}_{slug}/...` or archived `specs/archive/{NNN}_{slug}/...`)
+#                          -- see LEAN_TASK_DIR_PATH_RE's own header comment. A numbered task
+#                          directory may legitimately hold a research prototype re-declaring a
+#                          pinned name; such a file is never a resolution candidate at either
+#                          site. This narrows WHERE identifier resolution looks, never WHETHER a
+#                          genuine ambiguity among LIBRARY declarations fails -- see exit 71 below.
 #
 # Exit codes (see the design record's "Exit-Code Vocabulary" section for the full table and the
 # intentional alignment with lean-comparator-run.sh's own codes):
@@ -83,7 +91,11 @@
 #   65  Statement drift detected (--check mode only)
 #   71  Config error -- identifier-set mismatch between `## Lean Challenge Statements` and
 #       `**Goals**:`, or an identifier resolvable by neither R1 nor R2, or (in --check mode) a
-#       named identifier absent from the current working tree
+#       named identifier absent from the current working tree, or a pinned name that resolves to
+#       more than one declaration (ambiguous resolution, at either the --check site or the R2
+#       fallback site -- a hard failure in both cases, never a best-effort guess, and never
+#       weakened by the task-directory exclusion above, which narrows the candidate set and
+#       leaves this ambiguity check itself unmodified)
 #   72  Zero-goal plan -- the `## Lean Challenge Statements` section carries the
 #       `<!-- lean-challenge-statements:none -->` marker and `**Goals**:` names no identifiers;
 #       intentional, no Challenge/module/manifest/commit produced (no Comparator analogue).
@@ -255,6 +267,31 @@ export LEAN_IDENT_PATTERN="[^\W\d][\w']*"
 export LEAN_DECL_BOUNDARY_KW="theorem|lemma|def|instance|abbrev"
 export LEAN_DECL_NAME_KW="theorem|lemma|def|instance"
 
+# ---------------------------------------------------------------------------
+# Shared identifier-resolution scope exclusion, exported the same way as
+# LEAN_IDENT_PATTERN/LEAN_DECL_BOUNDARY_KW/LEAN_DECL_NAME_KW above (`os.environ`, inside each
+# separately quoted `<<'PYEOF'` heredoc below -- no shell expansion reaches inside a quoted
+# heredoc, so a literal cannot be interpolated directly).
+#
+# Matches a path, relative to the project root, that falls under a numbered task directory
+# (live `specs/{NNN}_{slug}/...` or archived `specs/archive/{NNN}_{slug}/...`). A Python-compatible
+# regex (non-capturing group), since both consuming sites below are Python, not bash.
+#
+# A numbered task directory holds task-management artifacts, which may legitimately include a
+# research prototype re-declaring a pinned name -- such a file is never library source for
+# identifier-resolution purposes at either site below, and is excluded from both candidate lists
+# before any ambiguity logic runs.
+#
+# The `[0-9]{3}_` requirement immediately after the optional `archive/` segment is what keeps a
+# non-numbered sibling -- `specs/evidence/` (a real, documented convention for committing
+# genuine proof-relevant Lean content deliberately outside the resolved library roots, which
+# MUST stay a resolution candidate) and a bare `specs/state.json` -- outside this exclusion. It
+# also stops an optional-group-plus-separator ambiguity: a `specs/archive/state.json`-shaped
+# path cannot satisfy the required `[0-9]{3}_` that follows the optional `archive/` segment, so
+# it is never mistaken for a numbered task directory.
+# ---------------------------------------------------------------------------
+export LEAN_TASK_DIR_PATH_RE="^specs/(?:archive/)?[0-9]{3}_[^/]+/"
+
 normalize_lean_header() {
   # Strips block comments (/- ... -/) and line comments (-- ...), then collapses all whitespace
   # (including newlines) to single spaces and trims. Documented limitation (stated, not papered
@@ -381,11 +418,16 @@ def find_lean_files(root):
             if fn.endswith(".lean"):
                 yield os.path.join(dirpath, fn)
 
+TASK_DIR_RE = re.compile(os.environ["LEAN_TASK_DIR_PATH_RE"])
+
 current_headers = {}  # name -> list of (path, header)
 challenge_abs = os.path.normpath(os.path.join(project_root, challenge_path))
 for path in find_lean_files(project_root):
     if os.path.normpath(path) == challenge_abs:
         continue  # exclude the pinned Challenge artifact itself from the comparison target
+    rel = os.path.relpath(path, project_root).replace(os.sep, "/")
+    if TASK_DIR_RE.match(rel):
+        continue  # exclude .lean files under a numbered task directory -- see LEAN_TASK_DIR_PATH_RE
     try:
         with open(path, encoding="utf-8") as f:
             content = f.read()
@@ -402,7 +444,10 @@ ambiguous = {n: locs for n, locs in current_headers.items() if len(locs) > 1}
 
 if missing:
     sys.stderr.write("ERROR: the following identifier(s) are absent from the current working tree ")
-    sys.stderr.write(f"(searched under {project_root}, excluding the pinned Challenge itself):\n")
+    sys.stderr.write(
+        f"(searched under {project_root}, excluding the pinned Challenge itself and any "
+        ".lean file under a numbered task directory):\n"
+    )
     for n in missing:
         sys.stderr.write(f"  {n}\n")
     sys.exit(71)
@@ -761,7 +806,16 @@ tree = git("ls-tree", "-r", "--name-only", commit)
 if tree.returncode != 0:
     sys.stderr.write(f"ERROR: R2 fallback could not list the tree at commit {commit}: {tree.stderr}\n")
     sys.exit(71)
-lean_files = [p for p in tree.stdout.splitlines() if p.endswith(".lean")]
+TASK_DIR_RE = re.compile(os.environ["LEAN_TASK_DIR_PATH_RE"])
+lean_files = [
+    p for p in tree.stdout.splitlines()
+    if p.endswith(".lean") and not TASK_DIR_RE.match(p)
+]
+# `git ls-tree -r --name-only` already yields repo-relative paths, so LEAN_TASK_DIR_PATH_RE
+# applies directly here with no path computation -- unlike the --check site above, which must
+# first compute a project-root-relative path. See LEAN_TASK_DIR_PATH_RE's own header comment for
+# what this excludes and why (a numbered task directory, live or archived, never library source
+# for identifier-resolution purposes).
 
 IDENT = os.environ["LEAN_IDENT_PATTERN"]
 BOUNDARY_KW = os.environ["LEAN_DECL_BOUNDARY_KW"]

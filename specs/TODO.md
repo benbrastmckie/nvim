@@ -76,11 +76,11 @@ next_project_number: 751
 
 501 [NOT STARTED] — Give the cycle-postflight containment site predicate parity...
 508 [NOT STARTED] — Rule on where shared extension metadata belongs in the...
-509 [RESEARCHED] — Make a redeploy phase declarable without polluting...
+509 [PLANNING] — Make a redeploy phase declarable without polluting...
 
 ### Lean Extension
 
-462 [PLANNED] — Give lean-challenge-snapshot.sh --check a scope limit so a...
+462 [IMPLEMENTING] — Give lean-challenge-snapshot.sh --check a scope limit so a...
 516 [NOT STARTED] — Stop the Lean plan compliance check failing on...
 
 ### Orchestrator
@@ -6238,7 +6238,7 @@ RE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-lay
 ---
 
 ### 509. Make a redeploy phase declarable without polluting file_scope, and bar a pre-redeploy phase from asserting a deployed-vs-source drift gate
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 446, Task 452, Task 575
@@ -7194,7 +7194,7 @@ Nothing was lost in the observed run, and that is precisely the risk: the failur
 ---
 
 ### 462. Give lean-challenge-snapshot.sh --check a scope limit so a research prototype under specs/ stops forcing a false ambiguity failure
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: lean-extension
 - **Dependencies**: Task 385, Task 451, Task 539

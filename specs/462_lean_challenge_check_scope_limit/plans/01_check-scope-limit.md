@@ -1,7 +1,7 @@
 # Implementation Plan: Task #462
 
 - **Task**: 462 - Give `lean-challenge-snapshot.sh` identifier resolution a scope limit so a research prototype parked under a numbered task directory cannot trigger a false ambiguity failure
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.75 hours
 - **Dependencies**: None blocking. Both records named in the dispatch's "Dependencies and why" section (`lean4_plan_with_zero_lean_goals`, `snapshot_lean_challenge_at_plan_time`) are archived `[COMPLETED]`; their shared-file-territory serialization concern has already discharged itself.
 - **Research Inputs**: specs/462_lean_challenge_check_scope_limit/reports/01_check_scope_limit.md
@@ -146,7 +146,7 @@ wave-2 pairing is real rather than nominal.
 
 ---
 
-### Phase 1: Shared task-directory exclusion, consumed by both enumeration sites [NOT STARTED]
+### Phase 1: Shared task-directory exclusion, consumed by both enumeration sites [COMPLETED]
 
 **Goal**: Define the exclusion pattern once and apply it at both identifier-resolution sites, so a
 `.lean` file under a numbered task directory is never a resolution candidate, while every ambiguity
@@ -155,11 +155,12 @@ ambiguity condition in the script's own exit-code header.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh` immediately before
+- [x] Re-read `agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh` immediately before
       editing (a sibling task is dispatched this same cycle) and re-derive the four live anchors:
       `find_lean_files()` (~377-382), the `--check` comparison loop (~384-398), the R2 `.lean`
-      filter (~764), and the R2 ambiguity branch (~822-832).
-- [ ] Add one exported pattern beside the existing `LEAN_DECL_NAME_KW` export (~256), following the
+      filter (~764), and the R2 ambiguity branch (~822-832). *(completed: anchors confirmed at
+      current line numbers before editing)*
+- [x] Add one exported pattern beside the existing `LEAN_DECL_NAME_KW` export (~256), following the
       same documented convention: a single exported shell variable read via `os.environ` inside each
       separately-quoted `<<'PYEOF'` heredoc, because no shell expansion reaches inside a quoted
       heredoc. Suggested name `LEAN_TASK_DIR_PATH_RE`, value
@@ -169,30 +170,34 @@ ambiguity condition in the script's own exit-code header.
       `[0-9]{3}_` requirement is what keeps non-numbered siblings such as `specs/evidence/` and a
       bare `specs/state.json` outside the exclusion; and that a numbered task directory holds
       task-management artifacts, which may legitimately include a research prototype re-declaring a
-      pinned name, so such a file is never library source for resolution purposes.
-- [ ] Apply the exclusion in the `--check` site. `os.walk(project_root)` yields paths prefixed by
+      pinned name, so such a file is never library source for resolution purposes. *(completed)*
+- [x] Apply the exclusion in the `--check` site. `os.walk(project_root)` yields paths prefixed by
       whatever `project_root` was passed (the CLI argument verbatim — often `.`), so the exclusion
       test needs `os.path.relpath(path, project_root)` with separators normalized to `/`, computed
       per yielded file. Keep the existing depth-agnostic `dirnames[:]` membership filter for
       `.git`/`.lake`/`lake-packages` exactly as it is and add the relative-path regex test as a
       separate step rather than folding an anchored, root-relative pattern into that filter.
-- [ ] Apply the same exclusion in the R2 fallback site. `git ls-tree -r --name-only` already yields
+      *(completed)*
+- [x] Apply the same exclusion in the R2 fallback site. `git ls-tree -r --name-only` already yields
       repo-relative paths, so the identical regex applies directly with no path computation.
-- [ ] Verify by reading the resulting diff that both `ambiguous` computations, both ambiguity
+      *(completed)*
+- [x] Verify by reading the resulting diff that both `ambiguous` computations, both ambiguity
       messages, and both `sys.exit(71)` calls are textually unchanged — the input list narrows,
       the ambiguity logic does not. The R2 message's "Extraction ambiguity is a hard error, never a
-      best-effort guess" stance is deliberate and stays verbatim.
-- [ ] Amend the `--check` missing-identifier diagnostic (~404-405), which currently claims it
+      best-effort guess" stance is deliberate and stays verbatim. *(completed: confirmed via diff
+      read-through)*
+- [x] Amend the `--check` missing-identifier diagnostic (~404-405), which currently claims it
       searched "under {project_root}, excluding the pinned Challenge itself", so it also names the
       task-directory exclusion. Without this, a name that exists only under a task directory now
       reports as missing with a diagnostic that does not explain where the tool declined to look.
-- [ ] Update the script's exit-code header (~77-86 and the `--check` flag description ~72-77): add
+      *(completed)*
+- [x] Update the script's exit-code header (~77-86 and the `--check` flag description ~72-77): add
       the ambiguity condition to `71`'s enumeration, which the header does not currently mention at
       either site, and add a short clause stating that identifier resolution excludes `.lean` files
-      under a numbered task directory.
-- [ ] Confirm no added comment or string carries a task-number reference or record-versioning
+      under a numbered task directory. *(completed)*
+- [x] Confirm no added comment or string carries a task-number reference or record-versioning
       phrasing — this file lands under `agent-system/**`, where both rules apply and no write-time
-      hook enforces the second.
+      hook enforces the second. *(completed: grepped added lines, none found)*
 
 **Timing**: 1.5 hours
 
