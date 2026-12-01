@@ -1,10 +1,106 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/472_handoff_validator_crash_and_defect_record_gap/summaries/01_validator_crash_and_defect_record_gap-summary.md",
+      "summary": "Implementation summary: Check 7 index citation, consumer-repo durable-recording test, two recorded verdicts, redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added per-index FAIL citation to validate-handoff.sh Check 7 for non-conforming blockers[] entries (with a mixed-array fixture pinning it), added a new consumer-repo durable-recording test case for HANDOFF_VALIDATION_FAILED, updated handoff-schema.md, and redeployed the source store; recorded two already-met acceptance verdicts without new code."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/validate-handoff.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-handoff.sh",
+    "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "specs/472_handoff_validator_crash_and_defect_record_gap/summaries/01_validator_crash_and_defect_record_gap-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a blocking per-item check already logs each non-conforming item individually via a counter-incrementing log function (e.g. log_fail), a trailing aggregate summary line calling that same function double-counts items already counted per-item. Demote the aggregate line to a non-blocking log level (log_warn) that restates the kind/count breakdown without incrementing the blocking counter again; the blocking verdict stays carried entirely by the per-item lines. Record the retain-or-replace decision explicitly in a comment at the check site.",
+      "category": "PATTERN",
+      "source_artifact": "specs/472_handoff_validator_crash_and_defect_record_gap/summaries/01_validator_crash_and_defect_record_gap-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "log_fail",
+        "log_warn",
+        "double-counting",
+        "aggregate-line",
+        "validator"
+      ]
+    },
+    {
+      "content": "To pin a specific defect class's consumer-repo durable-recording behavior in a bash test suite without duplicating a full sandbox setup, compose an existing trigger-only fixture (the exact handoff shape that drives the defect class) with an existing setup-only fixture (the sandbox conditions that make attribution unresolvable, e.g. no stub_agent_file, no .claude-extensions.json) from two different pre-existing test cases. This proves the defect class's own recording path rather than inferring it from a different defect class's already-passing case.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/472_handoff_validator_crash_and_defect_record_gap/summaries/01_validator_crash_and_defect_record_gap-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "test-composition",
+        "fixture-reuse",
+        "attribution-fallback",
+        "sandbox-setup"
+      ]
+    },
+    {
+      "content": "A source-store redeploy script (deploy-headless.sh) that runs a full verify-deploy.sh battery internally as part of landing changes into the deployed tree is not an independently-chosen 'full sweep' that a Batch Gate Deferral directive's narrowing language is meant to forbid -- it is unavoidable overhead inherent to the required redeploy step itself. Do not substitute a narrowing invocation for a plan task that explicitly calls for the redeploy script.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/472_handoff_validator_crash_and_defect_record_gap/summaries/01_validator_crash_and_defect_record_gap-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "deploy-headless",
+        "verify-deploy",
+        "batch-gate-deferral",
+        "full-sweep"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "validate-handoff.sh Check 7 bare-string blockers handling",
+      "value": "As of commit e4a6fc6ac, Check 7 already type-guards a bare-string blockers[] entry as a counted non-conforming failure rather than aborting via an unguarded jq index into a string. A dispatch's own carried-figure description of a jq exit-5 abort on this exact shape was stale at measurement time and had to be re-verified live before any further work could proceed against it.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/validate-handoff.sh"
+    },
+    {
+      "subject": "orchestrate-cycle-postflight.sh system-defect-record.sh attribution fallback",
+      "value": "--attributed-path-fallback is wired at three call sites in orchestrate-cycle-postflight.sh (confirmed by grep at plan time), resolving the consumer-repo attribution gap for a defect class whose call site passes only --dispatched-agent with no agent-system/ tree present in the invoking repository.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "deploy-headless.sh internal verification scope",
+      "value": "deploy-headless.sh's redeploy step runs the full verify-deploy.sh battery (42 checks observed) as an inherent, unavoidable part of landing a source-store change into the deployed tree. This full run is not an independently-chosen sweep a Batch Gate Deferral directive's narrowing language is meant to prevent; it fires every time the redeploy script itself is invoked.",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "no-record-versioning-in-deliverables enforcement level",
+      "value": "The no-record-versioning-in-deliverables.md rule has no corresponding write-time hook or lint for the 'no longer'/'previously' phrasing family under agent-system/**; it is advisory prose only. A newly-authored comment or test-assertion string can land with forbidden phrasing unless the writer explicitly greps new +lines for the pattern before the final redeploy.",
+      "confidence": 0.75,
+      "source_loc": ".claude/rules/no-record-versioning-in-deliverables.md"
+    },
+    {
+      "subject": "pin_handoff_artifacts_element_shape precedent reuse",
+      "value": "A closed record that pinned the artifacts[] element shape at the research-agent authoring sites (one field, one dispatch kind) is the direct, intentional reason the implementation-agent handoff instruction states artifacts[] object-shape explicitly but has no blockers[] equivalent -- the earlier fix stopped at its own declared scope rather than leaving a gap by oversight. A recurrence at a different field or different dispatch kind should follow the same fix shape rather than inventing a new one.",
+      "confidence": 0.8,
+      "source_loc": "specs/472_handoff_validator_crash_and_defect_record_gap/reports/01_validator_crash_and_defect_record_gap.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796093378_1e6a5d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   },
-  "dispatch_seq": 6
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

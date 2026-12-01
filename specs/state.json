@@ -2843,6 +2843,11 @@
           "path": "specs/472_handoff_validator_crash_and_defect_record_gap/plans/01_validator-crash-and-defect-record-gap.md",
           "type": "plan",
           "summary": "3-phase plan: Check 7 per-index FAIL citation plus mixed fixture, one consumer-repo postflight test case for HANDOFF_VALIDATION_FAILED, then verdict recording and redeploy."
+        },
+        {
+          "path": "specs/472_handoff_validator_crash_and_defect_record_gap/summaries/01_validator_crash_and_defect_record_gap-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: Check 7 index citation, consumer-repo durable-recording test, two recorded verdicts, redeploy."
         }
       ],
       "audit_verdict": {
@@ -3104,7 +3109,8 @@
         "degradations_count": 1
       },
       "session_id": "sess_1796093378_1e6a5d",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added per-index FAIL citation to validate-handoff.sh Check 7 for non-conforming blockers[] entries (with a mixed-array fixture pinning it), added a new consumer-repo durable-recording test case for HANDOFF_VALIDATION_FAILED, updated handoff-schema.md, and redeployed the source store; recorded two already-met acceptance verdicts without new code."
     },
     {
       "project_number": 473,

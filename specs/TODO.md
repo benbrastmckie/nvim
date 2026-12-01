@@ -7039,6 +7039,7 @@ CONCURRENT TERRITORY NOTE: orchestrate-state-machine.md and the surrounding arch
 - **Dependencies**: Task 328, Task 378, Task 428, Task 435, Task 556, Task 570
 - **Research**: [472_handoff_validator_crash_and_defect_record_gap/reports/01_validator_crash_and_defect_record_gap.md]
 - **Plan**: [472_handoff_validator_crash_and_defect_record_gap/plans/01_validator-crash-and-defect-record-gap.md]
+- **Summary**: [472_handoff_validator_crash_and_defect_record_gap/summaries/01_validator_crash_and_defect_record_gap-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/ and agent-system/extensions/lean/ (never .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted in this description.
 

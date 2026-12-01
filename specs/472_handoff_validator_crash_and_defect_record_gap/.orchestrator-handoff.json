@@ -1,16 +1,15 @@
 {
-  "status": "planned",
-  "dispatch_seq": 5,
-  "summary": "Authored a 3-phase plan scoped to the two acceptance items still genuinely open, after re-deriving at commit e4a6fc6ac that both sub-problems the dispatch describes are already repaired in the current source store. Phase 1 adds per-index citation to validate-handoff.sh Check 7's non-conforming-blocker FAIL plus a mixed-array fixture (the only shape that can distinguish naming the index from naming the count); Phase 2 adds one postflight test case proving the consumer-repo durable-recording path for HANDOFF_VALIDATION_FAILED on its own defect class; Phase 3 records the two already-met verdicts, redeploys, and discharges scoped verification. Both suite baselines were measured green at the starting commit (test-validate-handoff.sh 19/0, test-orchestrate-cycle-postflight.sh 404/0), so no phase needs a baseline-relative criterion.",
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "summary": "Added per-index FAIL citation to validate-handoff.sh's Check 7 for non-conforming blockers[] entries, pinned the aggregate-line disposition (log_warn, not a second log_fail) to avoid double-counting, added a mixed-array fixture and a new consumer-repo durable-recording test case for HANDOFF_VALIDATION_FAILED, updated the schema document, and redeployed. Two already-met acceptance items (blockers element shape already stated at authoring sites; Check 5 partial/continuation question already settled) were recorded with their verdicts rather than re-implemented.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/472_handoff_validator_crash_and_defect_record_gap/plans/01_validator-crash-and-defect-record-gap.md",
-      "summary": "3-phase plan: Check 7 per-index FAIL citation plus mixed fixture, one consumer-repo postflight test case for HANDOFF_VALIDATION_FAILED, then verdict recording and redeploy."
+      "type": "summary",
+      "path": "specs/472_handoff_validator_crash_and_defect_record_gap/summaries/01_validator_crash_and_defect_record_gap-summary.md",
+      "summary": "Implementation summary: Check 7 index citation, consumer-repo durable-recording test, two recorded verdicts, redeploy."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 3,
   "phases_total": 3,
-  "blockers": [],
-  "continuation_path": null
+  "blockers": []
 }
