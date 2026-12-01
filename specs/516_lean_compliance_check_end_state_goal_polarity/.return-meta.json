@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796141374_3449cc_516",
+  "dispatch_seq": 22,
+  "findings_count": 9,
+  "next_steps": "Run /orchestrate 516 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/516_lean_compliance_check_end_state_goal_polarity/reports/01_end-state-goal-polarity.md",
+      "summary": "Recommends option (c) (gate the MUST-EXIST verdict on plan completion) implemented entirely inside lean-plan-compliance-check.sh by sourcing the existing scripts/lib/phase-heading-patterns.sh library, requiring no plan-format.md change and no lean-implementation-agent.md invocation-site change; rejects per-phase reachability and a third end-state polarity value on their merits; verifies the originating citation directly against the archived BimodalLogic task and finds a stale class/severity figure plus four stale dependency-status claims (493, 504, 515, 579 are all already implemented)."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "scripts/lib/phase-heading-patterns.sh (core extension) exports PHASE_HEADING_TOTAL_ERE/PHASE_HEADING_DONE_ERE plus has_nonconforming_phase_headings/nonconforming_phase_headings, already consumed by update-task-status.sh's --phase-check backstop to count ### Phase N: ... [STATUS] headings and decide plan completion. Any script that already receives a plan_file path and needs to know 'has this plan finished all its phases' can source this library directly (no set -e/-u side effects, safe to source) rather than re-deriving phase-counting regexes -- mirror the mandatory ordering rule: call has_nonconforming_phase_headings first and take a named INCONCLUSIVE branch on a hit, never trust a partial-match count.",
+      "category": "PATTERN",
+      "source_artifact": "specs/516_lean_compliance_check_end_state_goal_polarity/reports/01_end-state-goal-polarity.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["phase-heading-patterns", "plan-completion", "phase-check", "reusable-library", "lean-plan-compliance-check"]
+    },
+    {
+      "content": "A dispatch description's carried citation fields (class/severity of a cited issues.jsonl entry, and the current status of tasks named in a Territory Edges / dependencies section) can be stale even when the originating repo and entry are still locatable (e.g. moved to specs/archive/ under vault renumbering). Always re-derive these live against the actual repo/task rather than trusting the dispatch's own restatement -- in this task, all four declared dependency tasks had already completed, and one citation's class had been carried incorrectly.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/516_lean_compliance_check_end_state_goal_polarity/reports/01_end-state-goal-polarity.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["carried-figure", "stale-citation", "dependency-staleness", "dispatch-description", "re-measure-live"]
+    }
+  ]
+}

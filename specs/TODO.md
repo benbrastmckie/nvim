@@ -78,7 +78,7 @@ next_project_number: 751
 
 ### Lean Extension
 
-516 [NOT STARTED] — Stop the Lean plan compliance check failing on...
+516 [RESEARCHED] — Stop the Lean plan compliance check failing on...
 
 ### Orchestrator
 
@@ -5951,10 +5951,11 @@ Note additionally that the entry in the second occurrence carried a third elemen
 ---
 
 ### 516. Stop the Lean plan compliance check failing on not-yet-reached end-state deliverables
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: lean-extension
 - **Dependencies**: Task 493, Task 504, Task 515, Task 579
+- **Research**: [516_lean_compliance_check_end_state_goal_polarity/reports/01_end-state-goal-polarity.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/lean/**` and `agent-system/extensions/core/**` in THIS repository (never a deployed `.claude/**` tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see `rules/source-store-deploy-boundary.md`). Re-derive the store rather than trusting this note: `source_dir` lives PER-EXTENSION at `.extensions.<name>.source_dir` in a consumer repo's `<project-root>/.claude-extensions.json`, NOT as a top-level key. Edit at the path mirroring the deployed one, then REDEPLOY via `deploy-headless.sh`. No task-number references and no record-versioning language in any file landing under `agent-system/**`; both are permitted in this description and elsewhere in `specs/**`.
 
