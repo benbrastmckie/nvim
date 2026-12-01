@@ -151,6 +151,40 @@ the last numbered item of a MUST NOT list rather than interleaved with surroundi
 file first reads its dispatch context, as its own short paragraph. Do not renumber, reword, or
 reflow any surrounding text in either case.
 
+## Design Decisions: Why Two Carrier Routes, and Why No New Status Value
+
+**Two carrier routes, for two different reasons, neither sufficient alone.** The precheck
+obligation is carried by BOTH the generated `## Dispatch Freshness Precheck` section
+(`orchestrate-build-dispatch.sh`, emitted unconditionally into every composed dispatch file,
+immediately after `## Identity`) and this paragraph, placed in each agent's own `## Dispatch
+File` section (or hand-placed equivalent). The two routes exist for genuinely different reasons:
+- The generated dispatch-file section is the non-skippable carrier: every agent is contractually
+  required to read its dispatch file in full before anything else, and this is one authoring
+  site that reaches every current and future receiver automatically, with no per-agent file to
+  remember to update.
+- The agent-file paragraph resolves an ordering ambiguity the dispatch-file route alone cannot:
+  each agent's own contract already says its Stage 0 early-metadata write happens "before any
+  substantive work," and an agent reading only its own contract would have no way to know the
+  precheck must run even earlier than that. It also makes the obligation visible in the agent's
+  own system prompt, not only in a file it must remember to act on.
+
+Lint coverage (Check P in `lint-agent-contracts.sh`) is what keeps the two routes from drifting
+apart over time — it is not itself a third carrier, only the mechanism that proves the
+agent-file half of the pair stays correct as agents are added or edited.
+
+**No new canonical `.return-meta.json` status value.** The vocabulary
+`scripts/lib/return-meta-status-vocabulary.sh` defines is deliberately a closed 8-value table,
+and widening it would require touching roughly 8 separate literal `case` ladders across this
+codebase (`validate-return-meta.sh`, `validate-handoff.sh`, `skill-base.sh`,
+`reconcile-task-status.sh`, `orchestrate-cycle-postflight.sh` in two places,
+`orchestrate-stage5-postflight.sh`, plus this schema's own prose documentation) for a case that
+never writes `.return-meta.json` at all. The sidecar file plus `META_SUPERSEDED_NOOP` as a new
+`orchestrate-recover-outcome.sh` reason / `orchestrate-cycle-postflight.sh` decline-reason value
+buys the same outcome — a correct no-op, classified as such, never mistaken for a failure — at a
+fraction of the cost, and it keeps every return-side staleness and identity gate not merely
+preserved but entirely untouched, since the shared return-side files are never written on this
+path at all.
+
 ## Normative Cross-Reference
 
 This fragment records the copyable paragraph and the sidecar/verdict contract it refers to;

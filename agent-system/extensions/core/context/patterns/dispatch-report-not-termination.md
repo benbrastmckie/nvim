@@ -8,7 +8,7 @@ writes a handoff or a territory declaration, and any future author of a mechanis
 dispatched agent is gone once it has reported.
 **Related**: `../standards/orchestrator-runtime-files.md` (handoff tracking rationale),
 `../contracts/territory.md` (Territory Declaration Template), `../formats/handoff-artifact.md`,
-`docs/architecture/handoff-schema.md`
+`docs/architecture/handoff-schema.md`, `../contracts/dispatch-freshness-precheck.md` (Instance 3)
 
 ---
 
@@ -27,7 +27,7 @@ evidence that the process producing that agent's behavior has stopped running. A
 consumer that reads a report and then acts as though the reporting agent is now inert is making
 an assumption the report itself never asserted.
 
-## Two Named Instances
+## Three Named Instances
 
 1. **Late handoff write inside the successor's dispatch window (Defect A)**: a woken predecessor
    writes `.orchestrator-handoff.json` after the orchestrator has already begun its next dispatch
@@ -49,10 +49,25 @@ an assumption the report itself never asserted.
    report anything it observes that contradicts exclusive ownership, rather than asserting a
    global absence of concurrency it cannot verify.
 
+3. **Superseded dispatch proceeding past consumption time**: a dispatch minted at an earlier
+   `dispatch_seq` is still delivered to its receiving agent even though a newer dispatch has
+   since been minted for the same task, or the task's own status has already reached a terminal
+   value — the same woken-predecessor shape as Instances 1 and 2 above, but surfacing at DISPATCH
+   CONSUMPTION rather than at report time. Nothing upstream prevents a stale dispatch from being
+   delivered in the first place (the loop guard can know its own counter has already advanced
+   while the stale dispatch is still in flight), so the receiving agent itself must recognize the
+   staleness before doing any work, rather than the orchestrator discriminating a late report
+   after the fact the way Instances 1 and 2 do. See
+   `context/contracts/dispatch-freshness-precheck.md` for the full verdict/sidecar contract this
+   recognition is built on, and `orchestrate-check-dispatch-fresh.sh` for the read-only script
+   every receiving agent runs to produce the verdict.
+
 ## Tear Down Watchers/Monitors Before Reporting
 
 Because a wake path through a self-armed watcher or monitor is the concrete mechanism behind
-both instances above, every agent that arms a watcher/monitor process during its own dispatch
+Instances 1 and 2 above (Instance 3 is a different mechanism — dispatch delivery timing, not a
+woken process — and is unaffected by this section), every agent that arms a watcher/monitor
+process during its own dispatch
 MUST tear it down before reporting a terminal result. This reduces the wake path at its source
 rather than only tolerating its consequences downstream. An agent that reports while a
 watcher/monitor is still armed leaves exactly the conditions this pattern describes: a process
@@ -76,3 +91,5 @@ they do not restate it:
   surviving lean4 implementation agent; its retired `-hard`-suffixed counterpart carried the
   identical build-verification steps before `--hard` moved to `hard_contracts` contract
   injection on this same agent
+- `context/contracts/dispatch-freshness-precheck.md` — Instance 3's full verdict/sidecar
+  contract

@@ -507,28 +507,28 @@ that every pre-existing call is byte-identical.
 
 ---
 
-### Phase 7: Documentation [NOT STARTED]
+### Phase 7: Documentation [COMPLETED]
 
 **Goal**: The mechanism is discoverable from the three places a future reader would look, and the
 pattern file's own self-description stays accurate.
 
 **Tasks**:
-- [ ] `context/patterns/dispatch-report-not-termination.md`: add the consumption-time check as a
+- [x] `context/patterns/dispatch-report-not-termination.md`: add the consumption-time check as a
       third named instance, and update that file's own "two named instances" self-description,
       which otherwise becomes stale the moment this lands (the research report's own Context
-      Extension Recommendation).
-- [ ] `context/standards/orchestrator-runtime-files.md`: document the
+      Extension Recommendation). *(completed: heading now "Three Named Instances"; also clarified the Tear-Down-Watchers section to scope "both instances" to Instances 1/2 only, since Instance 3 is a different mechanism)*
+- [x] `context/standards/orchestrator-runtime-files.md`: document the
       `.dispatch/{seq}.superseded.json` sidecar — path, fields, writer, readers, lifetime — beside
-      the existing `.orchestrator-loop-guard` documentation.
-- [ ] `context/formats/return-metadata-file.md`: state that a superseded dispatch writes **no**
+      the existing `.orchestrator-loop-guard` documentation. *(completed: added as a Class Table row immediately below the existing `.dispatch/{seq}.md` row; reuses the already-covered `**/.dispatch/` directory-class glob, no new runtime-file-patterns.sh member needed)*
+- [x] `context/formats/return-metadata-file.md`: state that a superseded dispatch writes **no**
       `.return-meta.json` at all and why (the shared-path clobber hazard, R1), so a future reader
-      does not "fix" the apparent omission by adding a write.
-- [ ] Record D1's placement decision and its rationale, and D2's no-new-status decision, in the
+      does not "fix" the apparent omission by adding a write. *(completed: added under the dispatch_seq (optional) field)*
+- [x] Record D1's placement decision and its rationale, and D2's no-new-status decision, in the
       durable record — the dispatch explicitly asks for the placement reasoning to be written
-      down.
-- [ ] Do **not** edit `handoff-schema.md`, `orchestrator-handoff-schema.json`, `wrap-up.md`, or
-      `orchestrate-triage-classify.sh` (sibling #735 territory; see Non-Goals).
-- [ ] No task-number references and no record-versioning language in any edited file.
+      down. *(completed: added a "## Design Decisions" section to dispatch-freshness-precheck.md itself, the most natural durable architectural home for this design's own rationale)*
+- [x] Do **not** edit `handoff-schema.md`, `orchestrator-handoff-schema.json`, `wrap-up.md`, or
+      `orchestrate-triage-classify.sh` (sibling #735 territory; see Non-Goals). *(confirmed: none of the four were touched)*
+- [x] No task-number references and no record-versioning language in any edited file. *(completed: 0 BLOCKING on both checks across all four edited files)*
 
 **Timing**: 0.75 hours
 

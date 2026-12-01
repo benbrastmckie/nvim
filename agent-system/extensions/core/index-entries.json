@@ -351,7 +351,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Metadata file schema for subagent returns",
-      "line_count": 1109,
+      "line_count": 1125,
       "keywords": [
         "format",
         "metadata",
@@ -3095,8 +3095,8 @@
       "path": "patterns/dispatch-report-not-termination.md",
       "domain": "core",
       "subdomain": "patterns",
-      "summary": "Shared root cause: a dispatched agent's report is not proof of termination; two named instances (late handoff write, unsound territory assertion)",
-      "line_count": 78,
+      "summary": "Shared root cause: a dispatched agent's report is not proof of termination; three named instances (late handoff write, unsound territory assertion, superseded dispatch at consumption time)",
+      "line_count": 95,
       "keywords": [
         "dispatch-seq",
         "handoff",
@@ -3363,7 +3363,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Runtime file inventory and cleanup contract for orchestrator-managed processes",
-      "line_count": 851,
+      "line_count": 852,
       "keywords": [
         "runtime-files",
         "cleanup",
@@ -3679,7 +3679,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Canonical copyable paragraph obligating every dispatch_seq-receiving agent to run the consumption-time freshness precheck before any other work, plus the three-verdict and sidecar-no-op contract; generated-copy source read by lint-agent-contracts.sh's dispatch-freshness check, not @-imported at spawn time",
-      "line_count": 160,
+      "line_count": 194,
       "keywords": [
         "dispatch-freshness-precheck",
         "dispatch_seq",

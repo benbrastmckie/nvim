@@ -267,6 +267,22 @@ consumer gating on this field MUST degrade gracefully on an absent value — emi
 and fall back to mtime-only discrimination — never treat absence as a hard failure. See
 `orchestrate-recover-outcome.sh`'s own header for the consumer-side contract.
 
+**A `SUPERSEDED` dispatch writes NO `.return-meta.json` at all — this is deliberate, not an
+omission to "fix".** Before doing any work, a receiving agent runs the consumption-time
+freshness precheck (`orchestrate-check-dispatch-fresh.sh`, per
+`context/contracts/dispatch-freshness-precheck.md`). On a `SUPERSEDED` verdict it aborts as a
+no-op and writes a per-dispatch sidecar (`.dispatch/{seq}.superseded.json`) instead — never this
+file. The reason is the shared-path clobber hazard this precheck exists to close: by the time a
+superseded dispatch runs, this task's single shared `.return-meta.json` path may already hold a
+DIFFERENT, newer dispatch's authoritative record (a higher `dispatch_seq`, a later-stage
+`status`). A stale dispatch writing its own terminal record here — even one that correctly names
+its own supersession — would overwrite that newer record with stale content. A future reader
+tempted to add a write here on this path (e.g. "record the no-op in `.return-meta.json` too, for
+visibility") should read this paragraph first: the sidecar is not a workaround for a missing
+write path, it is the fix for the exact corruption a write here would cause. See
+`context/standards/orchestrator-runtime-files.md`'s sidecar row and
+`orchestrate-recover-outcome.sh`'s own header for the full read-side contract.
+
 ### metadata (required)
 
 **Type**: object
