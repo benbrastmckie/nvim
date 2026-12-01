@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796093378_1e6a5d_472",
+  "dispatch_seq": 4,
+  "findings_count": 6,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/472_handoff_validator_crash_and_defect_record_gap/reports/01_validator_crash_and_defect_record_gap.md",
+      "summary": "Both sub-problems (validator abort on string-shaped blockers[]; defect recorder refusing in every consumer repo) are already substantively resolved by closed tasks 556 and 551, re-verified here by direct execution against fixtures and a scratch consumer-repo reproduction. Two narrow acceptance-criterion gaps remain: Check 7's FAIL message does not cite the offending array index, and no postflight test pins the already-working unresolvable-agent durable-recording behavior specifically for HANDOFF_VALIDATION_FAILED. Acceptance criteria 3 and 4 are already fully met with no code change needed."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "system-defect-record.sh's --attributed-path-fallback (added by task 551) resolves by pure string-prefix match against 'agent-system/extensions/*' -- it does NOT check filesystem existence. A fixed literal fallback path (e.g. the skill-orchestrate/SKILL.md attribution string already used at several orchestrate-cycle-postflight.sh call sites) therefore resolves successfully even from a consumer repo with no agent-system/ tree at all, letting a --dispatched-agent-only call site record durably instead of refusing. Useful pattern for any future Signal-B-style attribution requirement that must work identically in the source-store repo and in every deploy consumer.",
+      "category": "PATTERN",
+      "source_artifact": "specs/472_handoff_validator_crash_and_defect_record_gap/reports/01_validator_crash_and_defect_record_gap.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["system-defect-record.sh", "attributed-path-fallback", "consumer-repo", "Signal B", "attribution"]
+    },
+    {
+      "content": "hooks/validate-handoff-location.sh's write-time content check is STRUCTURALLY BLIND to a handoff write performed via Bash redirection (e.g. jq -n ... > \"$handoff_path\" or a heredoc) because PostToolUse hooks only receive tool_input.file_path for Write/Edit tool calls -- a Bash tool_input carries the raw unexpanded command text, with no resolved path recoverable. This is documented in the hook's own header comment as deliberate, not fixable by widening the matcher. When a handoff-shaped defect appears to have bypassed a write-time gate that should have caught it, check whether the write used Bash redirection before assuming the gate's content logic is shape-blind.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/472_handoff_validator_crash_and_defect_record_gap/reports/01_validator_crash_and_defect_record_gap.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["validate-handoff-location.sh", "write-time gate", "PostToolUse hook", "Bash redirection", "structural blindness"]
+    },
+    {
+      "content": "A task dispatch's provenance/premise section can go stale between authoring and research if a declared dependency (or even an undeclared, independently-landed overlapping task) lands in the interim. Before planning against a dispatch's narrated 'current' behavior, re-run the actual commands/fixtures it describes rather than trusting the narrative -- in this case the dispatch's own exit-code and REFUSING-message claims were accurate when written (2026-11-04) but had already been fixed by the time research ran (2026-11-30/12-01) by tasks 556 and 551.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/472_handoff_validator_crash_and_defect_record_gap/reports/01_validator_crash_and_defect_record_gap.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["carried-figure discipline", "stale premise", "dependency landed", "re-derive", "research-phase verification"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 472 to create implementation plan"
+}
