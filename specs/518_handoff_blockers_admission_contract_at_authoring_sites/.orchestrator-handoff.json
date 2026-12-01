@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "summary": "Authored a six-phase plan for the handoff blockers admission contract. Chose approach (A) prose at every authoring site, canonicalized as a new contract fragment and guarded by a derived-population presence lint plus its fixture suite; rejected (B) on measured host coverage (phase-closure.md reaches 15 of 44 sites) and (C) on the non-decidability of blocking-ness from entry text. Re-measured every carried figure: 44 sites not 43, all three dependency edges (435, 472, 473) now completed, and one new defect found beyond the dispatch's framing (wrap-up.md contradicts its own continuation_path field bullet and its Continuation Handoff Markdown section). Plan passes validate-artifact.sh --strict with zero warnings and harvests all 50 declared paths including the __WHOLE_TREE__ sentinel.",
+  "blockers": [],
+  "phases_completed": 0,
+  "phases_total": 6,
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/plans/01_handoff-blockers-admission-contract.md",
+      "summary": "Six-phase implementation plan: canonical fragment, 44-site propagation, wrap-up.md reconciliation, presence lint, fixture suite, deploy and close."
+    }
+  ],
+  "dispatch_seq": 10
+}
