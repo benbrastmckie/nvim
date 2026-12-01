@@ -4363,6 +4363,65 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 974: Case 970's own trigger (an implemented handoff missing `blockers`) composed with
+# Case 850's setup (deliberately NO stub_agent_file call and NO .claude-extensions.json) --
+# proving the consumer-repo durable-recording path for HANDOFF_VALIDATION_FAILED specifically, on
+# its own defect class, rather than inferring it from Case 850's RETURN_META_SCHEMA_VIOLATION
+# proof. Inside this sandbox neither of system-defect-record.sh's agent-resolution routes (the
+# recorder's own --dispatched-agent glob, nor the SUT's local agent-path glob) can resolve, so
+# this exercises exactly the structural gap a consumer repository hits on every firing.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 974: HANDOFF_VALIDATION_FAILED lands a durable row even when --dispatched-agent cannot resolve by either route"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/974_candidate/summaries"
+echo x > "$WORKDIR/specs/974_candidate/summaries/01_x-summary.md"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 974, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #974 -- HANDOFF_VALIDATION_FAILED consumer-repo durable-recording proof, unresolvable agent", "dependencies": [], "file_scope": [], "next_artifact_number": 1}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/974_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+# Deliberately NO stub_agent_file call and NO .claude-extensions.json -- --dispatched-agent
+# "general-implementation-agent" cannot resolve by either of system-defect-record.sh's routes.
+cat > "$WORKDIR/specs/974_candidate/.orchestrator-handoff.json" <<'EOF'
+{"status": "implemented", "dispatch_seq": 1, "summary": "Implemented everything.", "artifacts": [{"type": "summary", "path": "specs/974_candidate/summaries/01_x-summary.md"}], "phases_completed": 2, "phases_total": 2}
+EOF
+run_sut specs/974_candidate --session sess_974 --phase implement --task-type general \
+  --agent general-implementation-agent --loop-guard-file specs/974_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$(( $(now_ts) - 5 ))" 974
+
+if echo "$LAST_STDERR" | grep -q "system-defect recording failed"; then
+  common_test_fail "case 974: recorder still refuses (non-fatal note present) -- the fallback did not rescue this call, got: $LAST_STDERR"
+else
+  common_test_pass "case 974: no 'system-defect recording failed' note -- the recorder no longer refuses this call"
+fi
+case_974_defect_count=$(jq '.detected_defects | map(select(.defect_class == "HANDOFF_VALIDATION_FAILED")) | length' \
+  "$WORKDIR/specs/974_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$case_974_defect_count" = "1" ]; then
+  common_test_pass "case 974: exactly one HANDOFF_VALIDATION_FAILED defect row recorded in the loop guard"
+else
+  common_test_fail "case 974: expected exactly 1 HANDOFF_VALIDATION_FAILED defect, got $case_974_defect_count"
+fi
+# The direct proof at the durable-ledger level, not just the loop-guard mirror: a system_defect
+# row with defect_class=HANDOFF_VALIDATION_FAILED must land in the sandbox's specs/events.jsonl.
+if [ -f "$WORKDIR/specs/events.jsonl" ] && \
+   jq -e 'select(.event_type == "system_defect" and (.detail.defect_class // "") == "HANDOFF_VALIDATION_FAILED")' \
+     "$WORKDIR/specs/events.jsonl" >/dev/null 2>&1; then
+  common_test_pass "case 974: a durable system_defect row for HANDOFF_VALIDATION_FAILED landed in specs/events.jsonl"
+else
+  common_test_fail "case 974: expected a durable system_defect/HANDOFF_VALIDATION_FAILED row in specs/events.jsonl, found none"
+fi
+case_974_attributed_path=$(jq -r '.detected_defects[] | select(.defect_class == "HANDOFF_VALIDATION_FAILED") | .attributed_source_path' \
+  "$WORKDIR/specs/974_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$case_974_attributed_path" = "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md" ]; then
+  common_test_pass "case 974: attributed to the fallback path (skill-orchestrate/SKILL.md), since neither agent-resolution route could resolve -- distinguishes this case from Case 970, which stubs the agent file and attributes to it directly"
+else
+  common_test_fail "case 974: expected fallback attribution to skill-orchestrate/SKILL.md, got $case_974_attributed_path"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Own-task-directory excursion exemption: regression for the own-directory false positive, plus
 # the surviving aggregator signal and the archived-task-directory resolution path. The pre-
 # existing invariant above (candidate #707, whose declared file_scope ALREADY includes its own

@@ -213,30 +213,34 @@ printed summary against the 19-passed baseline, rather than assuming the delta.
 
 ---
 
-### Phase 2: Pin the Consumer-Repo Durable-Recording Path for HANDOFF_VALIDATION_FAILED [NOT STARTED]
+### Phase 2: Pin the Consumer-Repo Durable-Recording Path for HANDOFF_VALIDATION_FAILED [COMPLETED]
 
 **Goal**: A `HANDOFF_VALIDATION_FAILED` defect raised with only a dispatched-agent name, from a
 sandbox with no `agent-system/` tree and no `.claude-extensions.json`, is proven to land a durable
 row — on its own defect class, not by inference from another class's case.
 
 **Tasks**:
-- [ ] Add one case to `test-orchestrate-cycle-postflight.sh` composing two cases already in the
+- [x] Add one case to `test-orchestrate-cycle-postflight.sh` composing two cases already in the
       suite: Case 970's trigger (an `implemented`-status handoff missing `blockers`, which drives the
       handoff-validation gate) with Case 850's setup — deliberately NO `stub_agent_file` call and NO
       `.claude-extensions.json`, so neither of `system-defect-record.sh`'s agent-resolution routes
-      can resolve inside the sandbox.
-- [ ] Assert, for `HANDOFF_VALIDATION_FAILED`, the three things Case 850 asserts for its own defect
+      can resolve inside the sandbox. *(completed: Case 974)*
+- [x] Assert, for `HANDOFF_VALIDATION_FAILED`, the three things Case 850 asserts for its own defect
       class: no `system-defect recording failed` note on stderr; exactly one
       `HANDOFF_VALIDATION_FAILED` row in the loop guard's `detected_defects`; and a durable
       `system_defect` row carrying that `defect_class` in the sandbox's `specs/events.jsonl`.
-- [ ] Assert `attributed_source_path` equals the fallback path
+      *(completed)*
+- [x] Assert `attributed_source_path` equals the fallback path
       `agent-system/extensions/core/skills/skill-orchestrate/SKILL.md`. This is what distinguishes
       the new case from Case 970, which stubs the agent file and therefore attributes to the agent's
       own file — without this assertion the new case cannot tell the fallback route from the direct
-      one.
-- [ ] Give the case a header comment in the shape Case 850's header already uses, naming what it
+      one. *(completed)*
+- [x] Give the case a header comment in the shape Case 850's header already uses, naming what it
       proves and why the no-stub/no-extensions-json setup is deliberate rather than an oversight.
-- [ ] Re-run `test-orchestrate-cycle-postflight.sh` and compare against the baseline recorded below.
+      *(completed)*
+- [x] Re-run `test-orchestrate-cycle-postflight.sh` and compare against the baseline recorded below.
+      *(completed: 408 passed / 0 failed, matching the baseline + 4 new assertions; both closing
+      invariants PASS; Cases 970 and 850 both still PASS unchanged)*
 
 **Timing**: 45 minutes
 
