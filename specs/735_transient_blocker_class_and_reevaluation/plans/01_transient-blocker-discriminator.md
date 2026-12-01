@@ -338,43 +338,45 @@ prose edits have no mechanical reader at all until Phase 5 wires the validator.
 
 ---
 
-### Phase 2: New shared library `transient-blocker-lib.sh` plus its unit suite and manifest registration [NOT STARTED]
+### Phase 2: New shared library `transient-blocker-lib.sh` plus its unit suite and manifest registration [COMPLETED]
 
 **Goal**: One canonical implementation of predicate evaluation, sourced by both consumers, so the
 logic is never hand-copied — the same shape `continuation-pointer-lib.sh` already established for
 the classifier.
 
 **Tasks**:
-- [ ] Create `agent-system/extensions/core/scripts/lib/transient-blocker-lib.sh` as a Class C
+- [x] Create `agent-system/extensions/core/scripts/lib/transient-blocker-lib.sh` as a Class C
       sourced-only library (sets no shell options of its own, per `shell-strict-mode.md`), modelled
       directly on `scripts/lib/continuation-pointer-lib.sh`'s header and contract style.
-- [ ] Implement one public function,
+      *(completed)*
+- [x] Implement one public function,
       `transient_blocker_discharged_count <handoff_path> <state_file> <project_root>`, echoing a
       single non-negative integer on stdout: the number of `blockers[]` entries whose
       `clears_when` predicate set is fully satisfied. Echo `0` for a missing or unparseable
       handoff, an absent `clears_when`, an empty `clears_when`, an unrecognized `kind`, a missing
       required field, or any internal error — fail closed on every doubt, exactly as
-      `revision_supersedes` already does.
-- [ ] Implement `task_status_is` via `task_lookup_entry "$task" "$state_file"` (archive-aware;
+      `revision_supersedes` already does. *(completed)*
+- [x] Implement `task_status_is` via `task_lookup_entry "$task" "$state_file"` (archive-aware;
       both call sites already source `scripts/lib/task-lookup-lib.sh` — the classifier at its
       lib-sourcing block, `orchestrate-cycle-plan.sh` at its guarded-source block). Document the
       dependency in the library header and state that a caller which has not sourced
-      `task-lookup-lib.sh` gets `0`, never an error.
-- [ ] Implement `path_absent` with the containment guard: reject an absolute path, reject any
+      `task-lookup-lib.sh` gets `0`, never an error. *(completed)*
+- [x] Implement `path_absent` with the containment guard: reject an absolute path, reject any
       `..` segment, reject a path that does not normalize to inside `<project_root>`; a rejected
-      path makes the whole entry undischarged.
-- [ ] Create `agent-system/extensions/core/scripts/tests/test-transient-blocker-lib.sh` following
+      path makes the whole entry undischarged. *(completed)*
+- [x] Create `agent-system/extensions/core/scripts/tests/test-transient-blocker-lib.sh` following
       `context/standards/shell-script-testing.md` (the `common_test_pass`/`common_test_fail`
       helpers, `mktemp -d` workdir with an EXIT-trap cleanup, inline heredoc fixtures, exit 0 iff
       0 failed). Cover at minimum: no `clears_when` -> 0; empty array -> 0; satisfied
       `task_status_is` -> 1; unsatisfied `task_status_is` -> 0; archived-task `task_status_is` ->
       1; satisfied `path_absent` -> 1; existing path -> 0; absolute path -> 0; `..` traversal ->
       0; unrecognized `kind` -> 0; mixed set with one satisfied and one unsatisfied -> 0; two
-      independently discharged entries -> 2; unparseable handoff -> 0.
-- [ ] Register both new files in `agent-system/extensions/core/manifest.json`'s
+      independently discharged entries -> 2; unparseable handoff -> 0. *(completed: 14 cases, all
+      pass)*
+- [x] Register both new files in `agent-system/extensions/core/manifest.json`'s
       `provides.scripts` array as `lib/transient-blocker-lib.sh` and
       `tests/test-transient-blocker-lib.sh`, keeping the array's existing sort order, then confirm
-      `jq empty manifest.json` exits 0.
+      `jq empty manifest.json` exits 0. *(completed: 473 -> 475 entries)*
 
 **Timing**: 1.5 hours
 
