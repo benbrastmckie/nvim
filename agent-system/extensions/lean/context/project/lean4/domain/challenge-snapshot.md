@@ -85,6 +85,33 @@ failure naming the specific missing identifier. The script never emits a partial
 omitting an unresolvable name — Comparator would silently accept that as "no theorem named here
 to check," which is exactly the failure mode this task exists to prevent.
 
+### Identifier-Resolution Scope
+
+Identifier resolution, at both the `--check` site (which walks `project_root` with `os.walk`)
+and the R2 git-tree fallback site (which lists `git ls-tree -r --name-only` at the plan's
+approval commit), excludes any `.lean` file under a numbered task directory — live
+`specs/{NNN}_{slug}/...` or archived `specs/archive/{NNN}_{slug}/...` — from the candidate set
+before any ambiguity logic runs. A numbered task directory holds task-management artifacts,
+which may legitimately include a research prototype re-declaring a pinned name; such a file is
+never library source for identifier-resolution purposes, so it is excluded at the input stage
+rather than treated as a resolution candidate that then happens to collide.
+
+This narrows **WHERE** identifier resolution looks. It never changes **WHETHER** a genuine
+ambiguity among library declarations fails — both sites' `ambiguous` computations and their
+hard `71` exits are unmodified: two declarations of a pinned name outside any numbered task
+directory are still a hard failure, at either site. Both sites consume one shared, exported
+pattern (`LEAN_TASK_DIR_PATH_RE`, defined beside `LEAN_IDENT_PATTERN`/`LEAN_DECL_BOUNDARY_KW`/
+`LEAN_DECL_NAME_KW` in the script itself) rather than two independently maintained copies, so
+the two sites cannot drift on what counts as out of scope.
+
+The exclusion is anchored to the numbered-task-directory shape specifically
+(`specs/(?:archive/)?[0-9]{3}_[^/]+/...`), never to all of `specs/`. `specs/evidence/**/*.lean`
+is a real, documented convention for committing genuine proof-relevant Lean content deliberately
+outside the resolved library roots, and it must stay a resolution candidate: a pinned name
+declared both there and in library source is still genuine ambiguity, not a false positive to
+suppress. A blanket `specs/` exclusion would make a real declaration under `specs/evidence/`
+invisible to resolution — the opposite failure mode from the one this scope limit fixes.
+
 ### Zero-Goal Marker
 
 A lean/lean4 plan with no theorem deliverable declares that intentionally by placing the literal
@@ -261,7 +288,7 @@ the two tools share an operator-facing vocabulary rather than inventing a second
 | `0` | OK | Comparator's own `verified`/pass exit |
 | `64` | Usage error | `lean-comparator-run.sh`'s own `64` usage error |
 | `65` | Statement drift detected (`--check` mode only) | Comparator's `statement_mismatch` verdict |
-| `71` | Config error — identifier-set mismatch between `## Lean Challenge Statements` and `**Goals**:`, an identifier resolvable by neither R1 nor R2, OR (in `--check` mode) no manifest found at the expected path, or the pinned trust anchor at the manifest's recorded commit SHA is unreadable from the target project's git history | Comparator's `config_error` verdict |
+| `71` | Config error — identifier-set mismatch between `## Lean Challenge Statements` and `**Goals**:`, an identifier resolvable by neither R1 nor R2, OR (in `--check` mode) no manifest found at the expected path, the pinned trust anchor at the manifest's recorded commit SHA is unreadable from the target project's git history, a named identifier absent from the current tree, or a pinned name that resolves to more than one declaration (ambiguous resolution, at either the `--check` site or the R2 fallback site — a hard failure in both cases, never a best-effort guess, and never weakened by the Identifier-Resolution Scope exclusion above, which narrows the candidate set and leaves this ambiguity check itself unmodified) | Comparator's `config_error` verdict |
 | `72` | Zero-goal plan — intentional, no Challenge produced (marker-recognized, `**Goals**:` also empty) | (new to this tool; no Comparator analogue) |
 | `73` | Snapshot refused — status-gate refusal (regeneration attempted past `planned`, or an existing manifest without `--force`) | (new to this tool; no Comparator analogue — Comparator has no notion of a status gate) |
 
@@ -275,15 +302,11 @@ the same operator decision already recorded, unchanged, for `lean-comparator-run
 `comparator-integration.md`. Nothing produced by this task wires the snapshot or any drift
 verdict into a completion gate.
 
-**Promotion ruling: DECLINED, on two independent grounds.** First, a known false-ambiguity defect
-in the `--check` verdict (a research prototype under `specs/` can declare a pinned name that is
-never meant to satisfy the drift check) is an open, unlanded precondition for promoting this
-verdict to blocking — a blocking check that can fail on a correct tree because of that defect
-would be worse than no check at all. Second, "evidence from real runs" is this section's own
-pre-existing promotion test, and this seam's `lean-challenge-observe` call site is its first-ever
-real invocation — there is no accumulated evidence yet to promote on. Declining now is therefore
-not deferral by default; promoting before either ground clears would invert the order this
-section already sets. The verdict stays advisory.
+**Promotion ruling: DECLINED.** "Evidence from real runs" is this section's own promotion test,
+and this seam's `lean-challenge-observe` call site is its first-ever real invocation — there is
+no accumulated evidence yet to promote on. Declining now is not deferral by default; promoting
+before that evidence accumulates would invert the order this section already sets. The verdict
+stays advisory.
 
 ## Demonstrated Behaviour
 
@@ -340,3 +363,12 @@ measurement): `landrun` and `comparator` ARE present (`~/.nix-profile/bin/`); `l
   guarantee once the file has been copied or the permission changed. Git content-addressing is
   the mechanism `lean-comparator-run.sh` already trusts; reusing it costs nothing new and is
   strictly stronger.
+- **A `--scope`/`--include` flag for identifier resolution**: rejected because this tool's sole
+  automatic call site (`lean-challenge-observe`'s post-task observer) invokes with a fixed,
+  minimal argument list, and a flag pushes the correctness decision out to every present and
+  future call site — including that one and any manual invocation — instead of fixing the scope
+  once, inside the tool, where every caller gets the correct behaviour for free.
+- **Reading the task's own `state.json` `file_scope`**: rejected because `file_scope` is a
+  descriptive field, never filesystem-validated, whose lifecycle is owned and revised
+  independently of this tool. Coupling a hard-failure identifier-resolution decision to a field
+  with no validation guarantee is not a sound foundation for that decision.

@@ -312,7 +312,7 @@ phase adds, so running it IS the complete check for this edit.
 
 ---
 
-### Phase 3: Document the mechanism and the rejected alternatives in the design record [NOT STARTED]
+### Phase 3: Document the mechanism and the rejected alternatives in the design record [COMPLETED]
 
 **Goal**: Record in `challenge-snapshot.md` what the scope limit is, why it is anchored to the
 numbered-task-directory shape rather than to all of `specs/`, and why the flag and `file_scope`
@@ -321,41 +321,44 @@ removes.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md`
+- [x] Re-read `agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md`
       immediately before editing. Confirmed present at plan time: the `### Fail-loud on partial
       resolution` subsection (line 81), the `## Exit-Code Vocabulary` table (line 254), the
       `## Gate Strength: Advisory Only` section (line 268), and the
       `## Alternatives Evaluated and Rejected` section (line 327). If any heading has moved or been
       renamed, locate its current equivalent and edit that; do not create a parallel section.
-- [ ] Add a new subsection near `### Fail-loud on partial resolution` stating the resolution scope:
+      *(completed: all four headings confirmed present at their predicted lines before editing)*
+- [x] Add a new subsection near `### Fail-loud on partial resolution` stating the resolution scope:
       identifier resolution at both sites ignores `.lean` files under a numbered task directory
       (live or archived), because a numbered task directory holds task-management artifacts that may
       legitimately include a research prototype re-declaring a pinned name. State explicitly that
       the exclusion narrows WHERE the tool looks and never WHETHER genuine ambiguity fails, and that
-      both sites consume one shared pattern rather than two copies.
-- [ ] In that subsection, record the `specs/evidence/` reasoning as the reason the exclusion is
+      both sites consume one shared pattern rather than two copies. *(completed: new "Identifier-
+      Resolution Scope" subsection)*
+- [x] In that subsection, record the `specs/evidence/` reasoning as the reason the exclusion is
       anchored to the numbered shape specifically: that convention commits genuine proof-relevant
       Lean content outside the resolved library roots, so it must stay enumerable, and a blanket
-      `specs/` exclusion would make real declarations there invisible.
-- [ ] Add the two rejected candidates to `## Alternatives Evaluated and Rejected`, each on its own
+      `specs/` exclusion would make real declarations there invisible. *(completed)*
+- [x] Add the two rejected candidates to `## Alternatives Evaluated and Rejected`, each on its own
       merits: a `--scope`/`--include` flag (the tool's sole automatic call site invokes with a fixed
       minimal argument list, so a flag distributes the correctness burden across every present and
       future call site instead of fixing it once inside the tool); and reading `state.json`'s
       `file_scope` (a descriptive, never-filesystem-validated field whose lifecycle is owned
-      elsewhere — not a sound foundation for a hard-failure condition).
-- [ ] Amend the `## Exit-Code Vocabulary` table's `71` row so it enumerates the ambiguity condition
+      elsewhere — not a sound foundation for a hard-failure condition). *(completed)*
+- [x] Amend the `## Exit-Code Vocabulary` table's `71` row so it enumerates the ambiguity condition
       at both sites, matching the script header's own extended wording from Phase 1. The row
-      currently omits it entirely.
-- [ ] Restate the `## Gate Strength: Advisory Only` promotion paragraph. It currently declines
+      currently omits it entirely. *(completed)*
+- [x] Restate the `## Gate Strength: Advisory Only` promotion paragraph. It currently declines
       promotion on "two independent grounds", the first being the false-ambiguity defect this work
       removes, which leaves the paragraph self-contradictory. Rewrite it to stand on its own current
       merits — one ground: accumulated evidence from real runs at the observer call site, which this
       section's own promotion test already requires. Per the record-versioning rule this file is
       subject to, state the current position directly; do not write "no longer", "previously", or
-      any supersession framing, and do not cite a task number.
-- [ ] Describe the scenario generically throughout ("a research prototype parked under a numbered
+      any supersession framing, and do not cite a task number. *(completed: restated on the single
+      accumulated-evidence ground, grepped clean of forbidden phrasing)*
+- [x] Describe the scenario generically throughout ("a research prototype parked under a numbered
       task directory") — never this task's number, never the originating cross-repo issue
-      identifier.
+      identifier. *(completed)*
 
 **Timing**: 1 hour
 
