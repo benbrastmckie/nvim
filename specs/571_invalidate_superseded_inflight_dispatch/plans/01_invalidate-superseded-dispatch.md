@@ -195,28 +195,28 @@ test-orchestrate-check-dispatch-fresh.sh` resolve.
 
 ---
 
-### Phase 2: Canonical contract fragment [NOT STARTED]
+### Phase 2: Canonical contract fragment [COMPLETED]
 
 **Goal**: The precheck obligation exists as one authored paragraph that both the agent files and
 the lint read, so the text has exactly one source.
 
 **Tasks**:
-- [ ] Create `agent-system/extensions/core/context/contracts/dispatch-freshness-precheck.md`,
+- [x] Create `agent-system/extensions/core/context/contracts/dispatch-freshness-precheck.md`,
       mirroring the structure of the existing `no-task-references-bullet.md` and
       `return-meta-artifacts-template.md` fragments (read both first — the lint extracts from them
-      at runtime, so the fragment's shape is load-bearing, not cosmetic).
-- [ ] The fragment states: run the precheck as the literal first action, before Stage 0's early
+      at runtime, so the fragment's shape is load-bearing, not cosmetic). *(completed)*
+- [x] The fragment states: run the precheck as the literal first action, before Stage 0's early
       metadata write; the three verdicts and what each means; that `SUPERSEDED` means author no
       artifact, write no `.return-meta.json`, write no `.orchestrator-handoff.json`, make no
       status transition, and write the sidecar instead; that `INDETERMINATE` proceeds normally
-      after recording the anomaly; and the `issue-record.sh` call to make on a `SUPERSEDED` abort.
-- [ ] Define the sidecar contract in the fragment: path `.dispatch/{seq}.superseded.json`, fields
+      after recording the anomaly; and the `issue-record.sh` call to make on a `SUPERSEDED` abort. *(completed)*
+- [x] Define the sidecar contract in the fragment: path `.dispatch/{seq}.superseded.json`, fields
       `{dispatch_seq, phase, observed_counter, observed_status, verdict_reason, agent_type,
-      session_id, aborted_at}`.
-- [ ] State explicitly that the dispatch file's own `## Dispatch Freshness Precheck` section
-      carries the interpolated command, so the agent does not assemble arguments by hand.
-- [ ] No task-number references and no record-versioning language (both rules apply under
-      `agent-system/**`).
+      session_id, aborted_at}`. *(completed)*
+- [x] State explicitly that the dispatch file's own `## Dispatch Freshness Precheck` section
+      carries the interpolated command, so the agent does not assemble arguments by hand. *(completed)*
+- [x] No task-number references and no record-versioning language (both rules apply under
+      `agent-system/**`). *(completed: verified via check-task-references.sh and check-record-versioning.sh, 0 occurrences)*
 
 **Timing**: 0.75 hours
 
