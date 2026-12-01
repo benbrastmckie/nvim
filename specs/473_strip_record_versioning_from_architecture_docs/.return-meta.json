@@ -1,10 +1,119 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 8,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/473_strip_record_versioning_from_architecture_docs/summaries/01_strip-record-versioning-architecture-docs-summary.md",
+      "summary": "Rewrote 43 of 45 record-versioning occurrences across five core architecture docs, deferred 2 (live engine vocabulary 'withdrawn') to an attributed ledger row, and redeployed the source store to RESULT=landed_verify_clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Rewrote 43 of the 45 detected record-versioning occurrences across handoff-schema.md, orchestrate-state-machine.md (including a heading rename), batch-admit-schema.md, extension-system.md, and orchestrate-cycle-postflight.md, each preserving the original assertion in present tense. The remaining 2 occurrences (live engine vocabulary 'withdrawn') are attributed Deferral Ledger rows per Decision 4. Ordered three co-claimant tasks (518, 571, 735) onto this record via dependencies[] edges, and redeployed the source store to RESULT=landed_verify_clean."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/docs/architecture/extension-system.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-cycle-postflight.md",
+    "agent-system/extensions/core/docs/architecture/batch-admit-schema.md",
+    "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "specs/state.json",
+    "specs/TODO.md",
+    "specs/473_strip_record_versioning_from_architecture_docs/plans/01_strip-record-versioning-architecture-docs.md",
+    "specs/473_strip_record_versioning_from_architecture_docs/summaries/01_strip-record-versioning-architecture-docs-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "For a record-versioning ADVISORY finding (no-record-versioning-in-deliverables.md), a minimal-diff substitution usually suffices and is safer than restructuring the sentence: 'no longer X' -> 'never X' or 'does not X'; 'previously/formerly X' -> drop the word entirely; '(parenthetical naming a replaced arrangement)' -> delete the parenthetical. This preserves the surrounding assertion exactly, keeps the diff reviewable, and is sufficient for the vast majority of occurrences -- full-sentence rewrites were only needed for 'gap claim' sentences whose only content WAS the draft history.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/473_strip_record_versioning_from_architecture_docs/summaries/01_strip-record-versioning-architecture-docs-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "record-versioning",
+        "check-record-versioning",
+        "minimal-diff",
+        "prose-rewrite",
+        "advisory-tier"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's OWED '--cost-class free' fallback set (102 suites, triggered when a touched path has no map/class row) is measurably flaky under parallel run-all.sh execution in this repository: three consecutive invocations each failed exactly one different, unrelated suite (test-stall-reprompt-wiring.sh, test-handoff-dispatch-identity.sh, test-lint-agent-contracts-handoff-section.sh), and every one of those passed cleanly when run standalone. Treat a single OWED-fallback suite failure as suspect-flaky and re-verify standalone before treating it as a regression signal; do not repeatedly re-run the full 102-suite sweep chasing a flake -- the owed record already defers full discharge to the once-per-batch close.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/473_strip_record_versioning_from_architecture_docs/summaries/01_strip-record-versioning-architecture-docs-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-touched",
+        "owed-fallback",
+        "flaky-test",
+        "run-all",
+        "parallel-execution"
+      ]
+    },
+    {
+      "content": "A heading rename that is cross-referenced elsewhere in the same file can be verified mechanically and completely with two greps: 'grep -rn \"<old heading text>\" <dir>' returns zero rows, and a grep for the new text returns exactly the expected row count, all inside the one file. This is a cheap, complete discharge for a rename-affects-multiple-anchors edit without needing to manually track every reference.",
+      "category": "PATTERN",
+      "source_artifact": "specs/473_strip_record_versioning_from_architecture_docs/summaries/01_strip-record-versioning-architecture-docs-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "heading-rename",
+        "cross-reference",
+        "mechanical-verification",
+        "grep"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "handoff-schema.md withdrawn occurrences (Decision 4)",
+      "value": "The word 'withdrawn' in handoff-schema.md (lines 325, 333, describing a blocker entry discounted at triage time) is live engine vocabulary mirrored in scripts/orchestrate-cycle-plan.sh's own --team/--team-size error message ('are withdrawn -- team mode is deleted'). It is deliberately not renamed to satisfy the record-versioning lint; the two occurrences are accepted as permanent Deferral Ledger residuals instead, since renaming live engine vocabulary would be a contract change dressed as a prose cleanup.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/docs/architecture/handoff-schema.md:325"
+    },
+    {
+      "subject": "check-record-versioning.sh baseline stability across a 26-day gap",
+      "value": "The architecture-scoped record-versioning baseline measured at this task's plan dispatch (commit 11f6e977c, 0 BLOCKING/45 ADVISORY) and at its implement dispatch 26 days later (commit 83cfc3e87) were byte-for-byte identical in per-file counts and finding line numbers. Zero drift occurred despite the elapsed time, confirming the detector's output is stable for a scoped, unmodified file set across a notionally stale re-derivation window.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/473_strip_record_versioning_from_architecture_docs/plans/01_strip-record-versioning-architecture-docs.md"
+    },
+    {
+      "subject": "task description concurrent-territory notes going stale",
+      "value": "Task 473's own description named an 8-record boundary-owned set (274, 378, 387, 420, 428, 431, 438, 450) as of task 468's planning time. By the time 473 itself ran, only 431 remained in active_projects[] at all (status completed); the other seven were entirely absent (archived or renumbered by a vault operation). A task description's concurrent-territory note can go fully stale before the dependent task even starts, and must be re-derived against live state rather than trusted as written.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "specs/473_strip_record_versioning_from_architecture_docs/plans/01_strip-record-versioning-architecture-docs.md"
+    },
+    {
+      "subject": "verify-touched.sh OWED free-cost-class fallback flakiness",
+      "value": "The OWED '--cost-class free' fallback set (102 suites, used when a touched path has no map/class row) is measurably flaky under this repository's parallel run-all.sh execution. Three consecutive full-sweep invocations during task 473's Phase 6 each reported exactly one different, unrelated suite as FAILED; every one of those three suites passed cleanly (13/13, 9/9, 24/24 respectively) when re-run standalone outside the parallel sweep. This is load-sensitive test infrastructure flakiness, not a property of any specific suite or of the files that triggered the OWED classification.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/473_strip_record_versioning_from_architecture_docs/progress/phase-6-progress.json"
+    },
+    {
+      "subject": "ordering edge vehicle for an unordered territory overlap",
+      "value": "update-task-status.sh preflight <N> edge_only <session_id> --depends-on-add='[<target>]' is idempotent and safe to call against a task already at a non-terminal resting status (confirmed on three not_started targets): it performs only the dependencies[] union-merge with no status transition, and also regenerates specs/TODO.md as a side effect.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/473_strip_record_versioning_from_architecture_docs/plans/01_strip-record-versioning-architecture-docs.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796093378_1e6a5d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 8
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
+  }
 }

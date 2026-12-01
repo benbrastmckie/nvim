@@ -3115,7 +3115,7 @@
     {
       "project_number": 473,
       "project_name": "strip_record_versioning_from_architecture_docs",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Strip record-versioning language from the boundary-owned architecture docs",
       "description": "Strip record-versioning language from the boundary-owned architecture docs that task 468's plan declared out of scope.\n\nCITATION: {task 468, iss_1793770694906_KA3RHa}, class \"research_gap\": planning re-derivation found that agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md:948-955 and :1393-1397 carry record-versioning prose (\"used to\", \"is retired\", \"unchanged from before this design existed\"). Task 468's plan then recorded a declared boundary adjustment: a corpus-wide sweep is out of scope because roughly 56 forbidden-vocabulary occurrences exist, roughly 53 of them inside architecture files whose territory is owned by other open records, where remediation means restating the protected assertions rather than deleting a phrase. 468 narrowed itself to touched hunks plus three named sites and recorded the remainder for follow-up. This task is that follow-up.\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/. Resolve source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. NEVER hand-author under .claude/**, which is a gitignored, disposable deploy artifact regenerated from the source store -- an edit there appears to succeed and is silently wiped by the next regeneration (rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS via agent-system/extensions/core/scripts/deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout raised to 600000) to RESULT=landed_verify_clean.\n\n--- WHY THIS IS NOT A FIND-AND-REPLACE ---\n\nThe forbidden vocabulary in rules/no-record-versioning-in-deliverables.md (\"no longer\", \"previously\", \"formerly\", \"used to\", \"supersedes\", \"was retired\", \"were deleted\") is forbidden because it phrases a deliverable relative to an unstated past a future reader cannot verify. In these architecture files the offending phrases are frequently load-bearing: they are attached to a real assertion about how the engine behaves, and deleting the phrase deletes the assertion. Each occurrence therefore needs a rewrite that states the CURRENT design on its own terms, keeping whatever the sentence actually asserts.\n\nThree durable, PERMITTED version axes must not be swept: software/toolchain pins (Lean v4.31.0), file-format and schema versions (schema = 2, book-cert-v2.md), and CI cache-key epoch segments (pnpm-v1-, lake-recheck-v3-). A dated cross-document amendment note on a decision a record OWNS is also permitted. Load context/standards/record-version-exemptions.md for the full exemption taxonomy and the version-ok marker convention BEFORE editing, and use scripts/lib/record-version-patterns.sh as the mechanical source of truth for detection and durable-axis discrimination rather than writing a fresh grep.\n\n--- REQUIRED OUTCOMES ---\n\n1. Re-enumerate the occurrence set first and work from what the enumeration returns, not from the counts above. The \"roughly 56 / roughly 53\" figures are a research-time snapshot taken before task 468's own edits landed and before three later tasks were created; treat them as an order-of-magnitude expectation only. Report the real current count.\n\n2. Rewrite each in-scope occurrence so the surrounding assertion survives intact. Where a sentence's only content IS the draft history (\"this replaces an earlier version\"), delete it; where the phrase qualifies a live assertion, restate the assertion in the present tense. Do not introduce a supersession table, a disposition mapping, or a \"(v1 Decision N)\" attribution while fixing -- those are forbidden by the same rule.\n\n3. Resolve the territory question explicitly before editing. The architecture files carrying the bulk of the occurrences are owned by other open records. Establish which occurrences this task may edit and which must be deferred to the owning record, and record the verdict per file as a boundary register in the plan, the way task 468 did. A deferred occurrence is recorded with its owning record number, never silently skipped.\n\n4. Verify by re-running the mechanical detection over the touched files and showing it clean for every occurrence this task claimed, with each deferral named and attributed. A reduced-but-nonzero count is an acceptable outcome ONLY when every remaining occurrence is an explicit, attributed deferral or a permitted durable axis.\n\nCONCURRENT TERRITORY NOTE: orchestrate-state-machine.md and the surrounding architecture/ docs are claimed by several open records (378, 387, 420, 428, 431, 438, 450 were the boundary-owned set at 468's planning time, and 274 claims batch-admit-schema.md). No dependency edge was added at creation time. A batch co-scheduling any of those with this task must serialize them rather than run them as parallel siblings, and the territory verdict in outcome 3 should be re-derived against the record set that is actually open when this task runs.",
@@ -3141,10 +3141,15 @@
           "path": "specs/473_strip_record_versioning_from_architecture_docs/plans/01_strip-record-versioning-architecture-docs.md",
           "type": "plan",
           "summary": "6-phase plan: re-measure and lock ordering edges, then four per-file prose-rewrite phases, then whole-tree redeploy and register closure."
+        },
+        {
+          "path": "specs/473_strip_record_versioning_from_architecture_docs/summaries/01_strip-record-versioning-architecture-docs-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: 43 of 45 occurrences rewritten, 2 attributed as accepted residuals, source store redeployed clean."
         }
       ],
       "created": "2026-11-04T06:55:48Z",
-      "last_updated": "2026-12-01T04:53:40Z",
+      "last_updated": "2026-12-01T05:38:03Z",
       "audit_verdict": {
         "proposal": {
           "id": "strip_record_versioning_from_architecture_docs",
@@ -3319,7 +3324,8 @@
         },
         "degradations_count": 41
       },
-      "session_id": "sess_1796093378_1e6a5d"
+      "session_id": "sess_1796093378_1e6a5d",
+      "completion_summary": "Rewrote 43 of the 45 detected record-versioning occurrences across handoff-schema.md, orchestrate-state-machine.md (including a heading rename), batch-admit-schema.md, extension-system.md, and orchestrate-cycle-postflight.md, each preserving the original assertion in present tense. The remaining 2 occurrences (live engine vocabulary 'withdrawn') are attributed Deferral Ledger rows per Decision 4. Ordered three co-claimant tasks (518, 571, 735) onto this record via dependencies[] edges, and redeployed the source store to RESULT=landed_verify_clean."
     },
     {
       "project_number": 474,

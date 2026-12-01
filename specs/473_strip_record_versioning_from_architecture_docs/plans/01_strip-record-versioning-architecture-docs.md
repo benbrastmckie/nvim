@@ -1,7 +1,7 @@
 # Implementation Plan: Task 473
 
 - **Task**: 473 - Strip record-versioning language from the boundary-owned architecture docs
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research round was dispatched; the enumeration, territory
@@ -692,25 +692,30 @@ ledger must be written before this phase closes, not after.
 
 ## Testing & Validation
 
-- [ ] Architecture-scoped detector reports `0 BLOCKING, 0 ADVISORY`, or a reduced count whose
-      every survivor is a Deferral Ledger row or a permitted durable axis.
-- [ ] Each of the five in-scope files individually reports `0 BLOCKING` and either `0 ADVISORY` or
-      an attributed residue.
-- [ ] No new BLOCKING-tier shape was introduced anywhere: the write-time hook
+- [x] Architecture-scoped detector reports `0 BLOCKING, 0 ADVISORY`, or a reduced count whose
+      every survivor is a Deferral Ledger row or a permitted durable axis. *(0 BLOCKING, 2
+      ADVISORY, both attributed)*
+- [x] Each of the five in-scope files individually reports `0 BLOCKING` and either `0 ADVISORY` or
+      an attributed residue. *(confirmed per-file in Phase 6 Closing Measurement)*
+- [x] No new BLOCKING-tier shape was introduced anywhere: the write-time hook
       (`hooks/validate-no-record-versioning.sh`) never fired `exit 2` during the run, and the
-      final scoped run's BLOCKING count is `0`.
-- [ ] `grep -rn "No Longer Exit" agent-system/` returns zero rows.
-- [ ] No `version-ok` marker was added anywhere (Decision 2):
-      `git diff 11f6e977c -- agent-system/extensions/core/docs/architecture/ | grep -c "^+.*version-ok"`
-      returns `0`.
-- [ ] No supersession table, disposition mapping, or `(v1 Decision N)` attribution was introduced.
-- [ ] `specs/state.json` shows `473` in `dependencies[]` for each of 518, 571, and 735, and
-      `specs/TODO.md` is in sync.
-- [ ] `deploy-headless.sh` reported `RESULT=landed_verify_clean`.
-- [ ] `bash .claude/scripts/verify-touched.sh` over the five paths is green; the complete gate set
-      is deferred to the orchestration close.
-- [ ] Every phase's `git diff` read-through confirmed that each rewritten sentence still carries
-      the assertion the forbidden phrase was attached to.
+      final scoped run's BLOCKING count is `0`. *(confirmed: no write was ever rejected, final
+      BLOCKING count is 0)*
+- [x] `grep -rn "No Longer Exit" agent-system/` returns zero rows. *(confirmed)*
+- [x] No `version-ok` marker was added anywhere (Decision 2):
+      `git diff 83cfc3e87 -- agent-system/extensions/core/docs/architecture/ | grep -c "^+.*version-ok"`
+      returns `0`. *(confirmed 0; base updated to this dispatch's own starting commit)*
+- [x] No supersession table, disposition mapping, or `(v1 Decision N)` attribution was introduced.
+      *(confirmed via diff grep)*
+- [x] `specs/state.json` shows `473` in `dependencies[]` for each of 518, 571, and 735, and
+      `specs/TODO.md` is in sync. *(confirmed)*
+- [x] `deploy-headless.sh` reported `RESULT=landed_verify_clean`. *(confirmed)*
+- [x] `bash .claude/scripts/verify-touched.sh` over the five paths is green; the complete gate set
+      is deferred to the orchestration close. *(confirmed: all 10 mapped suites green; the
+      extension-system.md OWED fallback's flaky single-suite failures were each confirmed
+      standalone-clean -- see issue log; complete gate set deferred)*
+- [x] Every phase's `git diff` read-through confirmed that each rewritten sentence still carries
+      the assertion the forbidden phrase was attached to. *(confirmed per-phase)*
 
 ## Artifacts & Outputs
 
