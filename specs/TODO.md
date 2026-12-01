@@ -1,5 +1,5 @@
 ---
-next_project_number: 751
+next_project_number: 752
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 751
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,437,439,453,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,542,544,550,559,583,586,588,593,631,640,663,664,671,679,686,706,717,718,730,745,747,748,749 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,390,437,439,453,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,542,544,550,559,583,586,588,593,631,640,663,664,671,679,686,706,717,718,730,745,747,748,749,751 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 454,481,523,524,546,552,566,576,594,605,674,688,719,728,731,750 | 390,439,453,480,501,506,511,530,533,542,586,593,664,718,730,748 | core-agent-system, extensions, neovim, ... |
 | 3 | 536,561,595,720,729 | 524,552,594,719,728 | extensions, neovim, agent-system |
 | 4 | 548,596,641,721 | 454,536,561,595,720 | neovim, agent-system |
@@ -84,6 +84,7 @@ next_project_number: 751
     └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
+751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 688 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 
@@ -124,6 +125,16 @@ next_project_number: 751
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 751. Adaptive task orchestration in the core extension, for comparison with the SF-1 task engine
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: Give the Claude Code agent system the counterpart of the adaptive task management being built into the SF-1 task engine, so the two can be compared on the same tasks. It is for comparison only: orchestration is moving to SF-1, so this is the smallest change that makes the comparison fair, not a product line. SPECIFICATION: `vision/decisions/adaptive-tasks.md` in the sf1-engine repository (/home/benjamin/Projects/Sapience/sf1-engine), written by that repository's task `adaptive_tasks_design_record`; this task does not start before that record exists, and no dependency edge can express that across repositories. WHAT, each as that record rules it: (1) the next phase of a task chosen by one policy function in `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh`, linear by default, with an adaptive policy selected by one named switch that is off by default; (2) the postflight in `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` reading an optional `next` proposal from the return metadata and the plan disposing of it against a budget and a depth bound, generalising the existing `needs_research` verdict; (3) `done_when` on a task and a deliver transition in `agent-system/extensions/core/scripts/update-task-status.sh`, with the fields added to `agent-system/extensions/core/context/schemas/state-schema.json`; (4) a split that leaves the parent live, with dependency edges onto its children, in place of what `agent-system/extensions/core/context/patterns/task-expand-mode.md` and `agent-system/extensions/core/skills/skill-spawn/SKILL.md` do to a parent, nothing new writing `expanded`; (5) the status values, the state fields and the task-directory formats staying as the shared contract of the sf1-engine record requires, so a task started on either harness finishes on the other. Edits go to the source store only; `.claude/` is regenerated. DONE WHEN: with the switch off every existing orchestration suite passes unchanged; with it on, a task that researches twice before planning, a task that delivers a report with no implement dispatch, and a split parent that delivers after its children each run end to end; a task that depends on a split parent waits instead of being handed to a person; and a state file written here under the switch is read and rewritten by the SF-1 kernel with no field lost.
+
+---
 
 ### 750. Define re-cutting a slice that already has an open pull request
 - **Status**: [NOT STARTED]

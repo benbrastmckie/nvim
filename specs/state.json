@@ -1,7 +1,107 @@
 {
   "version": "1.1.0",
-  "next_project_number": 751,
+  "next_project_number": 752,
   "active_projects": [
+    {
+      "project_number": 751,
+      "project_name": "adaptive_task_orchestration_for_comparison",
+      "title": "Adaptive task orchestration in the core extension, for comparison with the SF-1 task engine",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Give the Claude Code agent system the counterpart of the adaptive task management being built into the SF-1 task engine, so the two can be compared on the same tasks. It is for comparison only: orchestration is moving to SF-1, so this is the smallest change that makes the comparison fair, not a product line. SPECIFICATION: `vision/decisions/adaptive-tasks.md` in the sf1-engine repository (/home/benjamin/Projects/Sapience/sf1-engine), written by that repository's task `adaptive_tasks_design_record`; this task does not start before that record exists, and no dependency edge can express that across repositories. WHAT, each as that record rules it: (1) the next phase of a task chosen by one policy function in `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh`, linear by default, with an adaptive policy selected by one named switch that is off by default; (2) the postflight in `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` reading an optional `next` proposal from the return metadata and the plan disposing of it against a budget and a depth bound, generalising the existing `needs_research` verdict; (3) `done_when` on a task and a deliver transition in `agent-system/extensions/core/scripts/update-task-status.sh`, with the fields added to `agent-system/extensions/core/context/schemas/state-schema.json`; (4) a split that leaves the parent live, with dependency edges onto its children, in place of what `agent-system/extensions/core/context/patterns/task-expand-mode.md` and `agent-system/extensions/core/skills/skill-spawn/SKILL.md` do to a parent, nothing new writing `expanded`; (5) the status values, the state fields and the task-directory formats staying as the shared contract of the sf1-engine record requires, so a task started on either harness finishes on the other. Edits go to the source store only; `.claude/` is regenerated. DONE WHEN: with the switch off every existing orchestration suite passes unchanged; with it on, a task that researches twice before planning, a task that delivers a report with no implement dispatch, and a split parent that delivers after its children each run end to end; a task that depends on a split parent waits instead of being handed to a person; and a state file written here under the switch is read and rewritten by the SF-1 kernel with no field lost.",
+      "topic": "orchestrator",
+      "created": "2026-12-01T21:42:18Z",
+      "last_updated": "2026-12-01T21:42:18Z",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/update-task-status.sh",
+        "agent-system/extensions/core/context/schemas/state-schema.json",
+        "agent-system/extensions/core/context/patterns/task-expand-mode.md",
+        "agent-system/extensions/core/skills/skill-spawn/SKILL.md"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "adaptive_task_orchestration_for_comparison",
+          "project_number": null,
+          "title": "Adaptive task orchestration in the core extension, for comparison with the SF-1 task engine"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 147,
+          "overlaps-open": 6,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 706,
+            "project_name": "delete_memory_extension_and_repoint_refs",
+            "shared_paths": [
+              "agent-system/extensions/core/context/schemas/state-schema.json"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.09226094329108801
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 688,
+            "project_name": "dispatch_redeploy_clears_staleness_verdict",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.06973472982069012
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 501,
+            "project_name": "cycle_postflight_containment_parity",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.050621306701750884
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 598,
+            "project_name": "v10_containment_remedy_for_coupled_pair_paths",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/update-task-status.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.07676574741812148
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 655,
+            "project_name": "branch_aware_orchestration_and_squash_landing",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.08667686627231576
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 686,
+            "project_name": "batch_worktree_creation_when_isolation_on",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.0707823698764313
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      }
+    },
     {
       "project_number": 745,
       "project_name": "topic_boundary_ruling_and_roster_docs",
