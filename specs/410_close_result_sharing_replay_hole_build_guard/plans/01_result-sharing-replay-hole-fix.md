@@ -1,7 +1,7 @@
 # Implementation Plan: Task #410
 
 - **Task**: 410 - Close the result-sharing replay hole in `lake-build-guard.sh`: gate sharing on pre==post fingerprint
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: 170 (declared; archived with status `implemented` — not a live constraint, see Decisions)
 - **Research Inputs**: specs/410_close_result_sharing_replay_hole_build_guard/reports/01_result-sharing-replay-hole-fix.md

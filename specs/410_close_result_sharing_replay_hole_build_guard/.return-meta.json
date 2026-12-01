@@ -1,10 +1,102 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 30,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/410_close_result_sharing_replay_hole_build_guard/summaries/01_result-sharing-replay-hole-fix-summary.md",
+      "summary": "Closed the result-sharing replay hole: decide_sharing() gains a pre==post fingerprint self-comparison, the header STALENESS POLICY and four in-file cross-references are synced, two regression cases and a mutation check pin the fix, and the deployed tree is redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a fail-closed pre_fingerprint==post_fingerprint sharing condition to decide_sharing() in lake-build-guard.sh, closing a replay hole where a build raced by a mid-flight source edit could be replayed as green to a later waiter. Synced the header STALENESS POLICY and all four in-file condition cross-references, added regression cases 35/36 and Mutation M (suite green at 54/0), and redeployed the source-store edits to the deployed .claude/ tree (byte-identical, deployed suite also green at 54/0)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lake-build-guard.sh",
+    "agent-system/extensions/core/scripts/tests/test-lake-build-guard.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "For a result-sharing/build-guard cache's race-condition regression test, poll the cache's own on-disk state field (e.g. state=in_flight) via a bounded wait_until helper before injecting a concurrent mid-build mutation, rather than a fixed sleep. This proves the snapshot the race depends on (e.g. pre_fingerprint) was already computed and recorded, making the race deterministically reproducible without timing luck. See test-lake-build-guard.sh case 35.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/410_close_result_sharing_replay_hole_build_guard/summaries/01_result-sharing-replay-hole-fix-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "race-condition-test",
+        "wait_until",
+        "bounded-wait",
+        "build-guard",
+        "deterministic-fixture"
+      ]
+    },
+    {
+      "content": "agent-system/extensions/core/scripts/tests/test-lake-build-guard.sh's mutation-check convention (Mutation A-M): sed a targeted fix line out of a copy of the script under test into a scratch mutant, chmod +x it, then run two scenarios (the regression case's shape, and its companion's shape) against it to assert the mutant breaks exactly the first and not the second. Confirm non-vacuousness separately via grep -c on the sed pattern == 1.",
+      "category": "PATTERN",
+      "source_artifact": "specs/410_close_result_sharing_replay_hole_build_guard/summaries/01_result-sharing-replay-hole-fix-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "mutation-testing",
+        "non-vacuousness",
+        "shell-test-suite",
+        "sed-mutant",
+        "load-bearing-assertion"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lake-build-guard.sh decide_sharing()",
+      "value": "The function gated result replay on four conditions (state, post_fingerprint, scope_key, max age) but never read the record's own pre_fingerprint, even though it was already persisted and read back elsewhere in the file. A build raced by a mid-flight source edit could therefore be replayed as green to a later waiter whose own fingerprint also incorporated that same edit. Fixed by adding a fail-closed pre_fingerprint==post_fingerprint self-comparison as STALENESS POLICY condition 3.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9
+    },
+    {
+      "subject": "deploy-headless.sh post-deploy verification",
+      "value": "The deploy itself can land successfully (files copied, byte-identical to source) while deploy-headless.sh's own internal fast-gate verification still reports FAIL and exits with RESULT=landed_verify_red -- a distinct outcome from the deploy failing outright. The failure can be entirely unrelated to the files just deployed (observed cause: a TODO.md/state.json desync from a concurrent multi-task batch, not from the deployed files).",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Bash tool auto-backgrounding",
+      "value": "A foreground Bash call that itself wraps the command in a shell-level `timeout N` can still be auto-backgrounded by the harness if wall time exceeds the Bash tool's own default ~120s parameter -- the shell-level timeout does not prevent this. The remedy is to raise the Bash tool call's own timeout parameter, then poll the backgrounded command's output file and PID liveness directly rather than waiting idle for a completion notification.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "lake-build-guard.sh source-store editing",
+      "value": "A prior research report claimed no in-file cross-references needed updating when renumbering the STALENESS POLICY's conditions, checking only other files. Live re-verification found four in-file cross-reference sites (in the header and in decide_sharing()/compute_scope_key() comments) that did require renumbering -- confirming a report's claim of 'no cross-references elsewhere' should be re-checked within the same file, not just across files.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.9
+    },
+    {
+      "subject": "git-commit-phase.sh Containment Self-Check",
+      "value": "In this repository .claude/ is gitignored (a disposable deploy artifact regenerated from agent-system/extensions/**), so git-commit-phase.sh's Containment Self-Check always drops a deployed-tree path from a phase commit with a WARNING and refuses to deposit it into proposed_file_scope, per rules/source-store-deploy-boundary.md. This is expected, correct behavior after a redeploy phase, not a scope excursion to investigate.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "test-lake-build-guard.sh suite stability",
+      "value": "test-lake-build-guard.sh is a registered load-flaker (run-all.sh's LOAD_SENSITIVE_BASENAMES, deploy-baseline-lib.sh) and genuinely produced one transient, unrelated case-3 failure under a 6-sibling concurrent /orchestrate batch; an immediate isolated re-run passed cleanly. A single red run of this suite under batch load should be re-run in isolation before being attributed to the edit under test.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796070545_69311b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

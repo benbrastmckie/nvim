@@ -6,16 +6,16 @@ next_project_number: 747
 
 ## Task Order
 
-*Updated 2026-11-30. Generated from state.json dependency graph.*
+*Updated 2026-12-01. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,399,410,437,439,453,457,462,474,475,480,498,502,506,508,509,511,513,516,521,525,529,530,539,542,545,550,556,559,566,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 454,472,481,523,533,540,544,546,552,588,594,605,674,719,728,731 | 390,399,410,439,453,506,509,511,530,539,542,556,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
-| 3 | 473,501,518,561,576,595,720,729 | 472,533,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,390,399,437,439,453,457,462,474,475,480,498,502,506,508,509,511,513,516,521,525,529,530,533,539,542,545,550,556,559,566,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 454,472,481,523,540,544,546,552,576,588,594,605,674,719,728,731 | 390,399,439,453,506,509,511,530,533,539,542,556,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
+| 3 | 473,501,518,561,595,720,729 | 472,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,595,720 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 536,642,722 | 524,641,721 | neovim, agent-system |
 | 6 | 548 | 536 | agent-system |
@@ -27,7 +27,6 @@ next_project_number: 747
 
 ### Core Agent System
 
-410 [IMPLEMENTING] — Close the result-sharing replay hole in lake-build-guard.sh:...
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
   └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
@@ -108,6 +107,8 @@ next_project_number: 747
 511 [NOT STARTED] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
+533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
+  └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 539 [NOT STARTED] — State the precedence and snapshot-prerequisite rules for a...
   └─ 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
   └─ 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
@@ -127,8 +128,6 @@ next_project_number: 747
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans (see above)
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
-533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
-  └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
   └─ 548 [NOT STARTED] — Harvest a plan's declared contingency files into file\_scope,...
     └─ 553 [NOT STARTED] — Name the typst-sync gate as the cause when...
@@ -7580,7 +7579,7 @@ INDEX CONTENTION -- NO SERIALIZING EDGE DECLARED, AND WHY. agent-system/extensio
 
 ### 410. Close the result-sharing replay hole in lake-build-guard.sh: gate sharing on pre==post fingerprint
 - **Effort**: small
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: general
 - **Topic**: core-agent-system
 - **Dependencies**: Task 170

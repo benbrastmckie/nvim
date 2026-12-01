@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a 4-phase implementation plan for the lake-build-guard.sh result-sharing replay hole. Phase 1 adds the pre==post fingerprint self-comparison to decide_sharing() and syncs the header's STALENESS POLICY plus four in-file condition cross-references the research report missed. Phases 2-3 add two regression cases (raced build refused, unraced build still replays) and a Mutation M non-vacuousness check; Phase 4 redeploys and declares the whole-tree claim. Every carried figure was re-measured at starting commit 19253550854a9cc40ded47f869819e29aa366343: suite baseline 51/0 confirmed, verify-touched.sh green over both paths, and the deployed tree found byte-identical to source (correcting the report's staleness premise).",
+  "summary": "Closed the result-sharing replay hole in lake-build-guard.sh: decide_sharing() now refuses to share a record whose own pre_fingerprint differs from its post_fingerprint (fail-closed on missing/empty), with the header STALENESS POLICY and all four in-file condition cross-references brought into sync. Pinned both directions with two new regression cases (35 raced-refused, 36 unraced-still-shares) and proved the condition load-bearing with Mutation M; suite is green at 54/0 from both the source store and the redeployed .claude/ tree.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/410_close_result_sharing_replay_hole_build_guard/plans/01_result-sharing-replay-hole-fix.md",
-      "summary": "4-phase plan with recorded plan-time baselines and a whole-tree-claim redeploy phase."
+      "summary": "4-phase plan, all phases COMPLETED."
+    },
+    {
+      "type": "summary",
+      "path": "specs/410_close_result_sharing_replay_hole_build_guard/summaries/01_result-sharing-replay-hole-fix-summary.md",
+      "summary": "Implementation summary: pre==post sharing condition, header sync, regression cases 35/36, Mutation M, redeploy."
     }
   ],
-  "dispatch_seq": 24
+  "dispatch_seq": 30
 }
