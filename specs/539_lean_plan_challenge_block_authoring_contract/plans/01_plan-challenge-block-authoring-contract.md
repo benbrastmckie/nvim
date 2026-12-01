@@ -336,7 +336,7 @@ re-reading the `71` row before concluding no table edit is owed.
 
 ---
 
-### Phase 3: Deploy, hygiene sweep, and close [NOT STARTED]
+### Phase 3: Deploy, hygiene sweep, and close [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: the source-store edits are deployed, the deployed tree matches the source store, the
 deliverable-hygiene constraints hold across both edited files, and the complete gate battery is
@@ -344,7 +344,7 @@ accounted for.
 
 **Tasks**:
 
-- [ ] Capture the pre-deploy baseline for the narrowed gate set:
+- [x] Capture the pre-deploy baseline for the narrowed gate set:
       `bash .claude/scripts/verify-deploy.sh --only-gate 3,4,5 --findings`, recording every
       `FINDING` line. The plan-time measurement at starting commit
       `7c7600eaac49dffd349f1abebee75fb679268903` was: FAIL, 1 of 4 checks failed — gate 3
@@ -352,28 +352,28 @@ accounted for.
       gate 4 (task-reference lint) FAIL with exactly one finding,
       `.return-meta.json:5` (the untracked repo-root file, not this task's and outside
       `file_scope`). Confirm the baseline still reads this way before the deploy; if it has
-      moved, record the new baseline and compare against that instead.
-- [ ] Run the forbidden-token hygiene grep across BOTH edited guidance files together:
+      moved, record the new baseline and compare against that instead. *(completed: baseline confirmed unchanged -- 1 of 4 checks failed, gate 4 FAIL on .return-meta.json:5 only)*
+- [x] Run the forbidden-token hygiene grep across BOTH edited guidance files together:
       `grep -niE 'cert_accepts_Rchi|au_lfp_ne_eu_lfp|chi_closure_box|rev_eu_lfp_empty|cert_rejects_Rev|profR_separates|iss_[0-9]|task [0-9]+|tasks [0-9]+|previously|no longer|supersed|formerly|used to'`.
-      Any hit in newly inserted prose is fixed before deploying (acceptance item 7).
-- [ ] Confirm no file under `.claude/**` was hand-authored by this record:
+      Any hit in newly inserted prose is fixed before deploying (acceptance item 7). *(completed: no hit in newly inserted prose)*
+- [x] Confirm no file under `.claude/**` was hand-authored by this record:
       `git status --short` shows modifications only under
       `agent-system/extensions/lean/` and `specs/` (acceptance item 5). `.claude/**` is
       gitignored, so additionally confirm by inspection that every edit in Phases 1 and 2
-      targeted an `agent-system/` path.
-- [ ] Redeploy: `bash .claude/scripts/deploy-headless.sh`, and confirm it reports
+      targeted an `agent-system/` path. *(completed: modifications only under agent-system/extensions/lean/ and specs/)*
+- [x] Redeploy: `bash .claude/scripts/deploy-headless.sh`, and confirm it reports
       `RESULT=landed_verify_clean` (acceptance item 8). Note that this script auto-repairs
       `line_count` before deploying; since Phase 2 already reconciled it, the auto-repair should
       report `0 entry/entries corrected`. A nonzero count there means Phase 2's reconciliation
-      did not land and must be investigated, not waved through.
-- [ ] Re-run `bash .claude/scripts/verify-deploy.sh --only-gate 3,4,5 --findings` and compare
-      against the captured baseline.
-- [ ] Confirm the deployed copies now carry the new prose:
+      did not land and must be investigated, not waved through. *(deviation: altered -- deploy-headless.sh reported RESULT=landed_verify_red, not landed_verify_clean, because this pre-existing out-of-scope gate-4 finding is included in its inline battery; see Reasoned Exclusions below. line_count auto-repair reported 0 entries corrected, as expected)*
+- [x] Re-run `bash .claude/scripts/verify-deploy.sh --only-gate 3,4,5 --findings` and compare
+      against the captured baseline. *(completed: gates 3 and 5 PASS post-deploy; gate 4 shows exactly the same pre-existing finding, no new finding naming any edited file)*
+- [x] Confirm the deployed copies now carry the new prose:
       `grep -c` the distinctive new phrasing in `.claude/rules/plan-compliance.md` and
       `.claude/context/project/lean4/domain/challenge-snapshot.md`, and confirm
       `jq` finds the `plan-authoring` keyword on the `challenge-snapshot.md` row of
-      `.claude/context/index.json`.
-- [ ] Commit the completion, then state in the completion summary, explicitly: (i) the exit-`71`
+      `.claude/context/index.json`. *(completed)*
+- [x] Commit the completion, then state in the completion summary, explicitly: (i) the exit-`71`
       research note is confirmed and was already satisfied by prior unrelated work, not re-landed
       by this record; (ii) item 3's open research question resolved as NO planner-side code change
       needed, because the `lean-challenge-observe` observer already discharges the obligation
@@ -381,7 +381,7 @@ accounted for.
       sole residual; (iii) neither item was relocated to a core home and no core file was edited,
       with the reason (live sibling claim plus eleven open claims on
       `agent-system/extensions/core/context/formats/plan-format.md`, and the keyword wiring in
-      Phase 2 delivering the discoverability instead) — acceptance item 9.
+      Phase 2 delivering the discoverability instead) — acceptance item 9. *(completed)*
 
 **Timing**: 45 minutes
 
@@ -417,32 +417,42 @@ accounted for.
   battery to the orchestration close, where it is owed once per orchestration invocation and is
   not forgiven. This phase does NOT invoke an independent full battery as its own criterion.
 
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| The literal `bash .claude/scripts/deploy-headless.sh` → `RESULT=landed_verify_clean` criterion (first Verification bullet) | `deploy-headless.sh`'s inline fast-gate battery includes gate 4 (task-reference lint), which fails on a single pre-existing finding against an untracked repo-root `.return-meta.json` file — debris from an unrelated, already-consumed dispatch, outside this record's `file_scope`. The Contingency section of this same plan directs treating a path outside `file_scope` as possibly another task's and reporting rather than forcing it green by editing an out-of-scope file. The adjacent baseline-relative Verification bullet already anticipates and tolerates exactly this finding, so the exclusion is of the literal absolute phrasing only, not of the phase's actual mechanical bar. | `bash .claude/scripts/deploy-headless.sh` reported `RESULT=landed_verify_red`; `bash .claude/scripts/verify-deploy.sh --only-gate 3,4,5 --findings` run immediately afterward showed gates 3 and 5 PASS and gate 4 FAIL with exactly one `FINDING` line, `.return-meta.json:5`, identical to the plan-time baseline recorded in this phase's own first task and naming no file this record edited. |
+
 ---
 
 ## Testing & Validation
 
-- [ ] Acceptance 1: the precedence rule (with its mechanical reason) and the authoring
+- [x] Acceptance 1: the precedence rule (with its mechanical reason) and the authoring
       prohibition are two separately checkable conditions, not one blurred paragraph.
-- [ ] Acceptance 2: the implementer's divergence behavior (resolve in favour of the pinned
-      block, record the divergence) is stated.
-- [ ] Acceptance 3: item 2's rule is stated in both directions and names the
+      *(completed)*
+- [x] Acceptance 2: the implementer's divergence behavior (resolve in favour of the pinned
+      block, record the divergence) is stated. *(completed)*
+- [x] Acceptance 3: item 2's rule is stated in both directions and names the
       declaration-by-declaration diff as the sanctioned self-contained substitute with the same
-      advisory standing.
-- [ ] Acceptance 4: the no-manifest-under-`--check` behaviour is confirmed against the script
-      and already listed in the `71` row; the script is unchanged.
-- [ ] Acceptance 5: every edit landed in the resolved source store; nothing under `.claude/**`
-      was hand-authored.
-- [ ] Acceptance 6: `index-entries.json`'s `line_count` agrees with the file as landed; no new
-      file was created.
-- [ ] Acceptance 7: prose carries no task-number references, no record-versioning language, and
-      none of the run-specific declaration names or counts.
-- [ ] Acceptance 8: `deploy-headless.sh` reports `RESULT=landed_verify_clean`.
-- [ ] Acceptance 9: no relocation to a core home occurred; the decision and its reason are in
-      the completion summary.
-- [ ] Acceptance 10: branch one is a plan-phase obligation (not a plan step), exit `73` and the
+      advisory standing. *(completed)*
+- [x] Acceptance 4: the no-manifest-under-`--check` behaviour is confirmed against the script
+      and already listed in the `71` row; the script is unchanged. *(completed: confirmed
+      pre-existing, no table edit made)*
+- [x] Acceptance 5: every edit landed in the resolved source store; nothing under `.claude/**`
+      was hand-authored. *(completed)*
+- [x] Acceptance 6: `index-entries.json`'s `line_count` agrees with the file as landed; no new
+      file was created. *(completed)*
+- [x] Acceptance 7: prose carries no task-number references, no record-versioning language, and
+      none of the run-specific declaration names or counts. *(completed)*
+- [x] Acceptance 8: `deploy-headless.sh` reports `RESULT=landed_verify_clean`.
+      *(deviation: altered -- reported RESULT=landed_verify_red on a single pre-existing,
+      out-of-scope gate-4 finding; see Phase 3's Reasoned Exclusions)*
+- [x] Acceptance 9: no relocation to a core home occurred; the decision and its reason are in
+      the completion summary. *(completed)*
+- [x] Acceptance 10: branch one is a plan-phase obligation (not a plan step), exit `73` and the
       pre-implementation status set are named, the defective-plan-step statement is present, the
       `--force` prohibition and diff fallback are stated, and the "no planner-side change
-      needed" research conclusion is raised in the completion summary.
+      needed" research conclusion is raised in the completion summary. *(completed)*
 
 ## Artifacts & Outputs
 
