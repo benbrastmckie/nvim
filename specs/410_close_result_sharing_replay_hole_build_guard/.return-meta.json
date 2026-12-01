@@ -1,22 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/410_close_result_sharing_replay_hole_build_guard/plans/01_result-sharing-replay-hole-fix.md",
-      "summary": "4-phase plan: add the pre==post fingerprint sharing condition to decide_sharing(), sync the header STALENESS POLICY and its four in-file cross-references, add two regression cases plus a mutation check, then redeploy."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 30,
   "metadata": {
-    "session_id": "sess_1796070545_69311b_410",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 4,
-    "dependency_waves": [[1], [2], [3], [4]]
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 410 to execute the plan",
-  "dispatch_seq": 24
+    "session_id": "sess_1796070545_69311b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

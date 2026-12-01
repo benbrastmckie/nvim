@@ -185,7 +185,7 @@
 # decide_sharing() below for the implementation; this is the authoritative statement of the
 # policy itself). REVISED: the policy now governs both source-tree change AND build scope -- the
 # prior text below governed source change alone and never claimed to cover scope; scope_key
-# (condition 5) closes that gap.
+# (condition 4) closes that gap.
 #   A session that acquires the build lock -- whether immediately (no contention) or after
 #   waiting on a concurrent holder -- may REPLAY a prior build's result (stdout, stderr, exit
 #   status) instead of running its own, but only when ALL of the following hold -- failing ANY
@@ -198,9 +198,19 @@
 #        becomes acquirable with no PID bookkeeping required; the tell is the record's own
 #        non-`complete` state, and such a record is NEVER shared.
 #     2. The record's POST-build fingerprint equals the WAITER's CURRENT fingerprint -- i.e. the
-#        tree has not moved since that build finished. This is the "result predates the waiter's
-#        own edits" guard.
-#     3. The record's scope_key equals the WAITER's OWN scope key -- a hash of the invocation's
+#        tree has not moved since that build FINISHED. This establishes only that nothing has
+#        changed since the build ended; it says nothing about what the tree looked like while
+#        the build was actually running. Condition 3 below is what rules out a tree that moved
+#        DURING the build.
+#     3. The record's own pre_fingerprint equals its own post_fingerprint -- i.e. the tree did
+#        not move WHILE the build that produced this record was running. The post-build
+#        fingerprint is computed after the wrapped build exits, so it already incorporates any
+#        source edit made mid-build; without this check, a waiter whose own current fingerprint
+#        also incorporates that same mid-build edit would satisfy condition 2 and replay a
+#        result for a tree that was never actually compiled. A missing or empty recorded
+#        pre_fingerprint (e.g. a hand-written or pre-this-fix record) is treated as NOT
+#        shareable (fail closed), matching the scope_key treatment below.
+#     4. The record's scope_key equals the WAITER's OWN scope key -- a hash of the invocation's
 #        lake argument vector, PLUS the content of every argument that resolves to an existing
 #        regular file (see compute_scope_key() below; this content fold closes the stale-
 #        scratch-file defect, where a file named on the command line -- e.g. `env lean
@@ -209,8 +219,8 @@
 #        Foo.Bar`) and a full build (`build`) over an identical, unchanged tree are DIFFERENT
 #        requested work and must never share a result; a missing or empty recorded scope_key
 #        (e.g. a hand-written or pre-scope-key record) is treated as NOT shareable (fail closed).
-#     4. The record is younger than a configurable max age (default 900s / 15 minutes).
-#     5. --no-share was not passed.
+#     5. The record is younger than a configurable max age (default 900s / 15 minutes).
+#     6. --no-share was not passed.
 #   A replayed result announces itself: cmd_build() emits one `lake-build-guard: REPLAY:` line on
 #   stderr, naming the holder pid, the result's age, and the recorded exit status, immediately
 #   before replaying -- see the FAMILY CONVENTIONS silent-when-no-conflict qualification above.
@@ -477,7 +487,7 @@ compute_fingerprint() {
 # could replay the PRIOR (stale, since-corrected) result. Folding the content hash of every
 # argument that resolves to an existing regular file into the scope key closes this: a changed
 # scratch file now changes the scope key itself, so decide_sharing()'s scope-key comparison
-# (condition 3 in the STALENESS POLICY above) fails and a fresh build runs. This generalizes
+# (condition 4 in the STALENESS POLICY above) fails and a fresh build runs. This generalizes
 # past `env lean` to any lake subcommand taking a file-path argument, since the fix lives in
 # argument inspection, not subcommand-specific logic.
 compute_scope_key() {
@@ -598,7 +608,7 @@ _abort_record_trap() {
 }
 
 # --- Sharing decision (waiter path) --------------------------------------------------------------
-# Every one of the five conditions in the header's staleness policy must pass, or this falls
+# Every one of the six conditions in the header's staleness policy must pass, or this falls
 # through to a real build -- see the header comment for the full rationale.
 decide_sharing() {
   local waiter_fp="$1" waiter_scope_key="$2"
@@ -614,8 +624,16 @@ decide_sharing() {
   post_fp="$(get_record_field post_fingerprint "$RESULT_PATH" || true)"
   [ -n "$post_fp" ] && [ "$post_fp" = "$waiter_fp" ] || return 1
 
+  # Pre==post self-comparison (staleness policy condition 3): a missing or empty
+  # pre_fingerprint, or one that differs from the record's own post_fingerprint, means the
+  # tree moved WHILE the build that produced this record was still running -- fail closed,
+  # matching the scope_key treatment immediately below.
+  local pre_fp
+  pre_fp="$(get_record_field pre_fingerprint "$RESULT_PATH" || true)"
+  [ -n "$pre_fp" ] && [ "$pre_fp" = "$post_fp" ] || return 1
+
   # Scope condition (Defect B): a missing or empty recorded scope_key is treated as NOT
-  # shareable -- fail closed, per the header's staleness policy condition 3.
+  # shareable -- fail closed, per the header's staleness policy condition 4.
   local record_scope_key
   record_scope_key="$(get_record_field scope_key "$RESULT_PATH" || true)"
   [ -n "$record_scope_key" ] && [ "$record_scope_key" = "$waiter_scope_key" ] || return 1

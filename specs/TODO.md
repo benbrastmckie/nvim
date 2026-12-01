@@ -27,7 +27,7 @@ next_project_number: 747
 
 ### Core Agent System
 
-410 [PLANNED] — Close the result-sharing replay hole in lake-build-guard.sh:...
+410 [IMPLEMENTING] — Close the result-sharing replay hole in lake-build-guard.sh:...
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
   └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
@@ -7580,7 +7580,7 @@ INDEX CONTENTION -- NO SERIALIZING EDGE DECLARED, AND WHY. agent-system/extensio
 
 ### 410. Close the result-sharing replay hole in lake-build-guard.sh: gate sharing on pre==post fingerprint
 - **Effort**: small
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: general
 - **Topic**: core-agent-system
 - **Dependencies**: Task 170

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #410
 
 - **Task**: 410 - Close the result-sharing replay hole in `lake-build-guard.sh`: gate sharing on pre==post fingerprint
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: 170 (declared; archived with status `implemented` — not a live constraint, see Decisions)
 - **Research Inputs**: specs/410_close_result_sharing_replay_hole_build_guard/reports/01_result-sharing-replay-hole-fix.md
@@ -158,48 +158,51 @@ No `roadmap_path` was provided in this dispatch and no roadmap phases are requir
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Add the pre==post sharing condition and bring the STALENESS POLICY into sync [NOT STARTED]
+### Phase 1: Add the pre==post sharing condition and bring the STALENESS POLICY into sync [COMPLETED]
 
 **Goal**: `decide_sharing()` refuses a record whose tree moved across its own build, and the
 file header's authoritative policy statement describes the code accurately, including every
 in-file condition cross-reference.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/lake-build-guard.sh` immediately before
+- [x] Re-read `agent-system/extensions/core/scripts/lake-build-guard.sh` immediately before
       editing (6 concurrent plan-phase siblings share this tree; none declares this file).
-- [ ] In `decide_sharing()`, immediately after the existing `post_fingerprint` comparison, add
+      *(completed)*
+- [x] In `decide_sharing()`, immediately after the existing `post_fingerprint` comparison, add
       the self-comparison condition: read `pre_fingerprint` via `get_record_field`, then
       `[ -n "$pre_fp" ] && [ "$pre_fp" = "$post_fp" ] || return 1`. `post_fp` is already in
       scope from the preceding block — do not re-read it. Carry a brief comment in the same
       style as the adjacent `scope_key` block, naming the fail-closed treatment and the policy
-      condition number.
-- [ ] In the header's STALENESS POLICY block, insert the new condition as **condition 3**,
+      condition number. *(completed)*
+- [x] In the header's STALENESS POLICY block, insert the new condition as **condition 3**,
       stating that the record's own `pre_fingerprint` must equal its own `post_fingerprint`
       (the tree did not move while the build that produced the record was running), that a
       missing or empty `pre_fingerprint` is treated as not shareable, and why: the post-build
       fingerprint is computed after the wrapped build exits, so it already incorporates an edit
       made mid-build, and a waiter whose own fingerprint incorporates that same edit would
       otherwise satisfy condition 2 and replay a result for a tree that was never compiled.
-- [ ] Renumber the following conditions in that block: `scope_key` 3 -> 4, max-age 4 -> 5,
-      `--no-share` 5 -> 6.
-- [ ] Narrow condition 2's gloss (currently "This is the 'result predates the waiter's own
+      *(completed)*
+- [x] Renumber the following conditions in that block: `scope_key` 3 -> 4, max-age 4 -> 5,
+      `--no-share` 5 -> 6. *(completed)*
+- [x] Narrow condition 2's gloss (currently "This is the 'result predates the waiter's own
       edits' guard") so it claims only what a post-only comparison establishes: that the tree
       has not moved since the build FINISHED. State that condition 3 is what rules out a tree
-      that moved DURING the build.
-- [ ] Update the fingerprint-asymmetry paragraph's "conservative in only one direction" claim
+      that moved DURING the build. *(completed)*
+- [x] Update the fingerprint-asymmetry paragraph's "conservative in only one direction" claim
       if, and only if, the new condition makes its current wording inaccurate; re-read it
-      before deciding, and leave it alone if it is still true as written.
-- [ ] Repair the four in-file cross-reference sites: line 188's `scope_key (condition 5)` ->
+      before deciding, and leave it alone if it is still true as written. *(completed: re-read —
+      still accurate as written, left unchanged)*
+- [x] Repair the four in-file cross-reference sites: line 188's `scope_key (condition 5)` ->
       condition 4 (this corrects a pre-existing error, see Decisions); line 480's `condition 3
       in the STALENESS POLICY above` -> condition 4; line 601's `Every one of the five
       conditions` -> six; line 618's `per the header's staleness policy condition 3` ->
       condition 4. Locate each by content, not by the line number quoted here — line numbers
-      drift as the header block grows.
-- [ ] Sweep for survivors: `grep -n 'condition [0-9]\|five conditions\|six conditions'
+      drift as the header block grows. *(completed)*
+- [x] Sweep for survivors: `grep -n 'condition [0-9]\|five conditions\|six conditions'
       agent-system/extensions/core/scripts/lake-build-guard.sh` and confirm every hit names the
-      post-renumbering number.
-- [ ] Confirm no task-number reference was introduced (nothing landing under `agent-system/**`
-      may cite one).
+      post-renumbering number. *(completed: all hits confirmed post-renumbering)*
+- [x] Confirm no task-number reference was introduced (nothing landing under `agent-system/**`
+      may cite one). *(completed: diff grep confirmed clean)*
 
 **Timing**: 1 hour
 

@@ -2591,7 +2591,7 @@
       "project_number": 410,
       "project_name": "close_result_sharing_replay_hole_build_guard",
       "title": "Close the result-sharing replay hole in lake-build-guard.sh: gate sharing on pre==post fingerprint",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "general",
       "topic": "core-agent-system",
       "effort": "small",
@@ -2611,7 +2611,7 @@
         }
       ],
       "created": "2026-10-15T01:06:56Z",
-      "last_updated": "2026-11-30T21:35:56Z",
+      "last_updated": "2026-11-30T23:50:57Z",
       "session_id": "sess_1796070545_69311b",
       "next_artifact_number": 2,
       "file_scope": [
