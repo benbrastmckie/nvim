@@ -1,7 +1,7 @@
 # The Source-Sentence Translation Contract
 
 The cross-repository contract between a ModelChecker-style source language and the
-until/since-primitive `Formula` of a BimodalLogic-style Lean development: the operator surface, the
+until/since-primitive `Formula` of a Lean development built around that same translation style: the operator surface, the
 elimination table, the four rows that are not the obvious operator, the order-structure caveat on
 `next`/`prev`, the box-clause discrepancy, and the mechanical channel that connects the theorem to
 running code.
@@ -26,7 +26,7 @@ upstream of everything that checks anything.
 ## The operator surface
 
 Nine primitive operators, eight defined, plus atoms — eighteen constructors in the Lean reference
-(`FormalSystem/SourceLanguage/Sentence.lean`'s `Sentence`):
+(the source-language module's own `Sentence` type):
 
 ```
 A, B ::= pᵢ | ⊥ | ¬A | A ∧ B | A ∨ B | □A | GA | HA | U(g, e) | S(g, e)      -- primitive
@@ -85,7 +85,7 @@ them equal.
 
 The Lean reference records all three as inequalities proved, not as comments: `tr_cond_ne`,
 `tr_someFut_ne`, `tr_somePast_ne`. A sibling precedent for the same phenomenon in a different
-translation is `FormalSystem/MinusLanguage/Translation.lean`'s `tr_someFuture_ne`.
+translation is a neighboring primitive-to-primitive translation module's own `tr_someFuture_ne`.
 
 **Range invariant.** No `Formula.imp` in the range of the elimination is the image of a source-level
 implication. `imp` occurs there only inside the encodings of `neg`, `and`, `or`, `top` and the two
@@ -101,7 +101,7 @@ elimination is *for*.
 
 Two consequences. A translated formula does not determine the sentence it came from, so no inverse
 pass exists to check and conformance comparison runs forward only. And an injectivity result for a
-primitive-to-primitive, same-name translation (which `FormalSystem/MinusLanguage/Translation.lean` does have)
+primitive-to-primitive, same-name translation (which that neighboring translation module does have)
 does not transfer to an elimination; expecting it to is a natural mistake to plan into a task and a
 false statement to try to prove.
 
@@ -131,8 +131,8 @@ test.
 The Lean `TruthAt` box clause quantifies over every world history at the **same** time. The source
 repository's reference evaluators quantify over every history **and every position**, which on the
 Lean side is `□△φ` (`Semantics.Truth.box_always_iff`). The two coincide because the certificate
-framework's history family is closed under time shift (`FormalSystem/Semantics/ShiftSet.lean`,
-`FormalSystem/Semantics/TruthTransport.lean`'s `timeShift_preserves_truth`) — but they are **not the
+framework's history family is closed under time shift (the semantics module's own shift-set
+definition and its time-shift transport lemma) — but they are **not the
 same clause**.
 
 Use `TruthAt`'s own clause on the Lean side and record the discrepancy in the module docstring. The
@@ -141,20 +141,20 @@ Lean side to match a Python evaluator that is only extensionally equivalent unde
 
 ## The mechanical channel
 
-Documented in `BimodalTools/README.md` beside the `Formula` wire format and the certificate
-protocol:
+Documented in the export module's own README, beside the `Formula` wire format and the
+certificate protocol:
 
-- **`Sentence.toJson` / `pSentence`** (`BimodalTools/SentenceExport.lean`) — the source-side
+- **The sentence-to-JSON codec and its export entry point** — the source-side
   extension of the existing tag vocabulary. One tag per constructor, spelled as the constructor is;
   `child` for the unary operators, `left`/`right` for the binary Boolean ones, and **named**
   `guard`/`event` for `untl`/`snce`, so the wire is order-free even though the constructor is not.
   Unknown fields are skipped.
-- **`lake exe translate_sentence`** — one source-sentence JSON object on stdin, one translated
+- **The translation executable** — one source-sentence JSON object on stdin, one translated
   formula JSON object on stdout; `{"error": "..."}` on failure, distinguishable because a formula
   object carries `tag` and no `error`.
-- **`Tests/fixtures/sentence-translation-fixtures.jsonl`** — the shared artifact. Fields: `surface`, `kind`
+- **The shared fixture file** — the shared artifact. Fields: `surface`, `kind`
   (`primitive` / `defined` / `asymmetry` / `nesting`), `sentence`, `formula`. The Lean side pins it
-  in `Tests/BimodalToolsTest/SentenceCodecTest.lean`; the source repository asserts its own
+  in the codec round-trip test; the source repository asserts its own
   translation reproduces each line's `formula`.
 
 **Compare parsed JSON, never bytes.** `Formula.toJson` emits `", "` and `": "` separators, which
@@ -193,18 +193,19 @@ document — is the specific failure this section exists to prevent.
 
 ## Where the Lean side lives
 
-| Concern | File |
+| Concern | Location |
 |---|---|
-| `Sentence`, `tr`, the push-through equations, the three `≠` results, `tr_not_injective` | `FormalSystem/SourceLanguage/Sentence.lean` |
-| `Sat`, `sat_iff`, the four `next`/`prev` results | `FormalSystem/SourceLanguage/SentenceTruth.lean` |
-| The elimination table, the caveats, the not-formalized table | `FormalSystem/SourceLanguage/README.md` |
-| The codec and the translation entry point | `BimodalTools/SentenceExport.lean` |
-| The executable root | `BimodalTools/TranslateSentenceMain.lean` |
-| Row-by-row `#guard`s on the table | `Tests/BimodalTest/Syntax/SentenceTranslationTest.lean` |
-| The fixture-file acceptance rows | `Tests/BimodalToolsTest/SentenceCodecTest.lean` |
-| The shared fixture list | `Tests/fixtures/sentence-translation-fixtures.jsonl` |
+| `Sentence`, `tr`, the push-through equations, the three `≠` results, `tr_not_injective` | the source-language module |
+| `Sat`, `sat_iff`, the four `next`/`prev` results | the source-language truth module |
+| The elimination table, the caveats, the not-formalized table | the source-language module's own README |
+| The codec and the translation entry point | the export module |
+| The executable root | the translation executable's main entry point |
+| Row-by-row `#guard`s on the table | the syntax-level translation test |
+| The fixture-file acceptance rows | the codec round-trip test |
+| The shared fixture list | the shared fixture file |
 
-A new file in `FormalSystem/SourceLanguage/` needs a row in `LANGUAGE_FILE_LAYERS`
-(`scripts/measure-refactor-partitions.py`) — 0 for a syntax file, 1 for a semantic module — or
-`check-metalogic-cycles.sh` fails, and the root aggregator must be regenerated with
-`lake exe mk_all --lib FormalSystem`.
+A new file in the source-language directory needs a row in your project's module-layer
+registration (the script that enforces import-direction discipline across layers) — 0 for a
+syntax file, 1 for a semantic module — or your project's cycle-import linter fails, and the root
+aggregator must be regenerated with your project's whole-library build command, scoped to the
+affected library.

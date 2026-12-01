@@ -938,7 +938,7 @@
     },
     {
       "path": "project/lean4/domain/sentence-translation-contract.md",
-      "line_count": 210,
+      "line_count": 211,
       "load_when": {
         "agents": [
           "lean-research-agent",

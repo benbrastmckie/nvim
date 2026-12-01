@@ -257,39 +257,39 @@ updated in the same commit so no dangling index row or README line is left behin
 
 ---
 
-### Phase 2: De-specialize the source-sentence translation contract [NOT STARTED]
+### Phase 2: De-specialize the source-sentence translation contract [COMPLETED]
 
 **Goal**: `sentence-translation-contract.md` keeps its transferable contract guidance and loses
 every repo-specific declaration path and module name, so a Lean consumer building a similar
 until/since-primitive translation layer can use it.
 
 **Tasks**:
-- [ ] Re-read the file in full and re-measure its hits
-      (`grep -nE 'FormalSystem|BimodalLogic|BimodalTools|ProofChecker|PlusLanguage'`).
-- [ ] Rewrite the inline citations (plan-time lines 4, 29, 88, 104, 134, 135) to name the *role*
+- [x] Re-read the file in full and re-measure its hits
+      (`grep -nE 'FormalSystem|BimodalLogic|BimodalTools|ProofChecker|PlusLanguage'`). *(completed: 17 hits on 17 lines, unchanged from plan time)*
+- [x] Rewrite the inline citations (plan-time lines 4, 29, 88, 104, 134, 135) to name the *role*
       rather than the path — e.g. "the source-language `Sentence` module", "the translation
       module's own non-injectivity result", "the semantics module's time-shift transport lemma".
-      Keep each claim's structure and its assertion; replace only the proper noun.
-- [ ] Rewrite the `## The mechanical channel` section (plan-time lines 142-170) so the codec, the
+      Keep each claim's structure and its assertion; replace only the proper noun. *(completed)*
+- [x] Rewrite the `## The mechanical channel` section (plan-time lines 142-170) so the codec, the
       executable root, and the fixture-file acceptance rows are described by role
       ("the source-side JSON codec and its translation entry point", "the executable root", "the
-      codec round-trip test fixture") rather than by one project's file names.
-- [ ] Rewrite the `## Where the Lean side lives` section (plan-time lines 194-210): replace the
+      codec round-trip test fixture") rather than by one project's file names. *(completed)*
+- [x] Rewrite the `## Where the Lean side lives` section (plan-time lines 194-210): replace the
       concrete path table with a generic role table (what each row *is*, with a placeholder path
       shape), and generalize the two closing operational sentences (the layer-registration rule
-      and the `mk_all` re-run) to name the mechanism rather than one project's lib name.
-- [ ] Read the result end to end and confirm every section still carries an intact illustration —
-      a worked example with its names generalized, not a lesson left bare.
-- [ ] Confirm no record-versioning language was introduced (no "previously", "formerly", "no
+      and the `mk_all` re-run) to name the mechanism rather than one project's lib name. *(completed)*
+- [x] Read the result end to end and confirm every section still carries an intact illustration —
+      a worked example with its names generalized, not a lesson left bare. *(completed: confirmed)*
+- [x] Confirm no record-versioning language was introduced (no "previously", "formerly", "no
       longer", "used to") — `rules/no-record-versioning-in-deliverables.md` binds here because
-      the file lands under `agent-system/**`. State the current contract only.
-- [ ] Confirm no task-number reference was introduced
-      (`rules/no-task-references-in-deliverables.md` binds under `agent-system/**`).
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write`, then `--check`, to
-      reconcile this file's `line_count` in `lean/index-entries.json`.
-- [ ] Review `git diff` for `lean/index-entries.json` and confirm only `line_count` values
-      changed.
-- [ ] Commit this phase's two paths only.
+      the file lands under `agent-system/**`. State the current contract only. *(completed: confirmed via grep)*
+- [x] Confirm no task-number reference was introduced
+      (`rules/no-task-references-in-deliverables.md` binds under `agent-system/**`). *(completed: confirmed via grep)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write`, then `--check`, to
+      reconcile this file's `line_count` in `lean/index-entries.json`. *(completed: 210 -> 211)*
+- [x] Review `git diff` for `lean/index-entries.json` and confirm only `line_count` values
+      changed. *(completed: confirmed, single-field diff)*
+- [x] Commit this phase's two paths only. *(completed)*
 
 **Timing**: 1.25 hours
 
