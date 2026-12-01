@@ -2566,7 +2566,7 @@
     {
       "project_number": 399,
       "project_name": "lean4_context_three_measured_gotchas",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "topic": "lean-extension",
       "title": "Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/set_option order, and shadowed decide",
@@ -2583,10 +2583,10 @@
       ],
       "next_artifact_number": 2,
       "created": "2026-10-14T00:15:51Z",
-      "last_updated": "2026-12-01T16:16:41Z",
+      "last_updated": "2026-12-01T16:17:42Z",
       "effort": "small",
       "priority": null,
-      "session_id": "sess_1796141374_3449cc",
+      "session_id": "sess_1796141374_3449cc_399",
       "file_scope": [
         "agent-system/extensions/lean/context/project/lean4/domain/lean4-syntax.md",
         "agent-system/extensions/lean/index-entries.json"
@@ -7668,7 +7668,7 @@
     {
       "project_number": 545,
       "project_name": "validate_artifact_argument_order_fault",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Report a reversed validate-artifact.sh invocation as an argument-order fault, not a missing file",
       "description": "Make `validate-artifact.sh` report an argument-order fault as an argument-order fault, instead of as a missing file that does not exist.\n\nMEASURED. The script's contract is `validate-artifact.sh <artifact_path> <type> [--fix] [--strict]`, with `<type>` one of `report`, `plan`, `summary`. Invoked in the reversed order it fails with `[FAIL] File not found: report` and exit 3 -- naming the TYPE as though it were a path. The reader is pointed at a filesystem problem that does not exist: a path they never passed, reported absent, while the real fault is positional. No deliverable was affected; the re-run in the documented order passed with 0 warnings. The cost is diagnostic misdirection, which is why the severity is minor and the fix should stay small.\n\nWHY IT HAPPENS. The guard sequence in `agent-system/extensions/core/scripts/validate-artifact.sh` is: a both-arguments-non-empty check (empty either side prints the usage line and exits 4), then `[ ! -f \"$artifact_path\" ]` (exit 3, the observed message), then `[ ! -s \"$artifact_path\" ]` (exit 1), and only then the `case \"$artifact_type\"` dispatch whose `*)` arm prints `[FAIL] Unknown artifact type: ... (expected: report, plan, summary)`. A reversed invocation passes the non-empty check with both slots filled, then dies on the file test before the type test is ever reached. The type-validation arm that could have named the real fault is downstream of the file test that cannot.\n\nNOTE THE NEAR-MISS REMEDY. Merely moving the `case` dispatch ahead of the file-existence test does NOT fix this. On a reversed invocation the type slot holds the PATH, so the type check would fire with `[FAIL] Unknown artifact type: specs/.../01_foo.md (expected: report, plan, summary)` -- a different misdirection, not a correction. The fault must be detected as a swap, not inferred from one slot in isolation.\n\nDESIGN SPACE. Two options, both acceptable; the change request approved either:\n  (a) ACCEPT EITHER ORDER. Detect the swap -- the second argument is not one of the three type keywords while the first argument is -- and transparently swap the two before validating. Permissive and friction-free, at the cost of making the documented argument order advisory in practice; if chosen, decide whether to emit an advisory note on the swapped path or stay silent, and say which in the summary.\n  (b) NAME THE REAL FAULT. Keep the documented order strict, but detect the same swap condition and fail with a message that says so -- argument order reversed, expected `<artifact_path> <type>`, naming both received values -- rather than reporting a phantom missing file. If a new exit code is introduced for this, treat it as a vocabulary change and check the existing consumers of exits 1, 3 and 4 first; reusing 4 (the usage/arity code) is the natural choice and needs no new vocabulary.\nWhichever is chosen, the detection predicate must handle the genuinely ambiguous cases deliberately rather than by accident: both arguments being type keywords, neither being one (which should keep today's behaviour -- a real missing-file report is correct then), and a real file on disk literally named `report`, `plan`, or `summary`.\n\nOVERLAP -- CROSS-REPO ONLY, AND NOTHING MECHANICAL WILL CATCH IT. No record in this repository claims this script. The source-store repository (~/.config/nvim) maintains its own task space that no dependency edge or file_scope gate can reach, and two records there are not_started and claim `agent-system/extensions/core/scripts/validate-artifact.sh`: `validate_that_every_carried_unverified_mark_names_a_source` and `extend_the_carried_figure_obligation_to_a_recommendations_mechanical_claim`. The second also claims `agent-system/extensions/core/scripts/tests/test-validate-artifact.sh`, the test suite this record must extend. Both are about CARRIED-UNVERIFIED mark validation -- a different concern from argument parsing, so there is no duplication of substance and neither record subsumes this one. Re-derive their state at implement time rather than trusting this snapshot, read whatever has landed, and coordinate rather than racing. Because the overlap cannot be expressed as a dependency across repositories, this coordination is a human obligation, not a gated one.\n\nACCEPTANCE.\n  (1) A reversed invocation no longer reports a missing file. It either succeeds (option a) or fails with a message naming argument order as the fault (option b).\n  (2) The chosen option is recorded with its reasoning, and the rejected one on its own merits.\n  (3) The ambiguous cases enumerated above each have a decided, tested behaviour -- in particular, a genuinely missing path with a valid type still reports `File not found` at exit 3, unchanged.\n  (4) `agent-system/extensions/core/scripts/tests/test-validate-artifact.sh` reports zero failures, with a failing-first case for the reversed invocation. Demonstrate it fails against the source-store script before the fix.\n  (5) The usage line at the top of the script and its header comment agree with the implemented behaviour. If option (a) is chosen, the usage line must not imply the order is mandatory.\n  (6) The deployed tree is not hand-authored. The edit lands in `agent-system/extensions/core/**` and reaches `.claude/**` only by deploy.\n\nDELIVERABLE PROSE CONSTRAINTS. The edited files lie outside `specs/**`: no task-number references (`.claude/rules/no-task-references-in-deliverables.md`) and no record-versioning language (`.claude/rules/no-record-versioning-in-deliverables.md`). Durable anchors citable freely: the script name `validate-artifact.sh`, the flag spellings (`--fix`, `--strict`), the type keywords (`report`, `plan`, `summary`), the exit codes (`1`, `3`, `4`), and the message texts themselves. MUST NOT appear: the originating task number, the issue entry_id, and the specific artifact path from the measured run.\n\nPROVENANCE. Raised during orchestration and approved at the orchestrate-lead level as an agent-system change request, dispatched through the conclusion stage's agent-system channel. Originating entry: {task: 820, entry_id: iss_1792347398463_OSs9p5}, class `tooling`, severity `minor`, phase `research`, in specs/820_*/issues.jsonl. No `suggested_channel` hint was carried, so there is no hint-versus-decision override to record.\n\n=== MIGRATION PROVENANCE (appended on migration; every line above this marker is the record verbatim) ===\nMigrated from the BimodalLogic repository, where this record was #825 (project_name `validate_artifact_argument_order_fault`), on 2026-11-08, under the ruling that all meta records live in this repository, following\ncontext/patterns/cross-repo-task-migration.md.\n\nCITATION RESOLVABILITY (procedure step 3, discharged by repo-qualified absolute path): the 1 iss_* id(s) cited above resolve ONLY in the source repository. Resolve with:\n  grep -l '<iss_id>' /home/benjamin/Projects/BimodalLogic/specs/*/issues.jsonl\nRead every bare specs/... path above as repo-qualified to /home/benjamin/Projects/BimodalLogic/.\nFILE SCOPE (procedure step 7): deployed .claude/** mirror entries were stripped as a consequence of the move,\nnot as a correction -- they were declared so the source repository overlap gate could see a collision\nsurface, and that rationale does not survive into this repository.\nPARENT: source-repository parent #820 did not migrate; recorded as provenance rather than\nas a number resolving to an unrelated record here.\n",
@@ -7677,18 +7677,24 @@
       "topic": "agent-system",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/core/scripts/validate-artifact.sh",
-        "agent-system/extensions/core/scripts/tests/test-validate-artifact.sh"
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/scripts/tests/test-validate-artifact.sh",
+        "agent-system/extensions/core/scripts/validate-artifact.sh"
       ],
       "artifacts": [
         {
           "path": "specs/545_validate_artifact_argument_order_fault/reports/01_argument-order-fault.md",
           "type": "report",
           "summary": "Confirms the reversed-argument fault live, finds a required refinement to the design-space's proposed swap predicate (must also check the first argument is not an existing file), verifies it against every enumerated ambiguous case, surveys call sites to confirm exit-4 reuse is zero-impact, and finds the dispatch's named cross-repo overlap records are not live in this repo's current task state."
+        },
+        {
+          "path": "specs/545_validate_artifact_argument_order_fault/plans/01_argument-order-fault.md",
+          "type": "plan",
+          "summary": "3-phase plan: swap guard plus usage contract and failing-first case (atomic-batch), five-case ambiguous matrix, deploy and close."
         }
       ],
       "created": "2026-10-18T21:05:24Z",
-      "last_updated": "2026-12-01T16:16:26Z",
+      "last_updated": "2026-12-01T16:27:20Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 825,

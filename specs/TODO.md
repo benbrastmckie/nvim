@@ -78,7 +78,7 @@ next_project_number: 748
 
 ### Lean Extension
 
-399 [RESEARCHED] — Record three measured lean4 gotchas: IO-forced timing...
+399 [PLANNING] — Record three measured lean4 gotchas: IO-forced timing...
 462 [NOT STARTED] — Give lean-challenge-snapshot.sh --check a scope limit so a...
 516 [NOT STARTED] — Stop the Lean plan compliance check failing on...
 
@@ -107,7 +107,7 @@ next_project_number: 748
     └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
       └─ 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
         └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
-545 [RESEARCHED] — Report a reversed validate-artifact.sh invocation as an...
+545 [PLANNED] — Report a reversed validate-artifact.sh invocation as an...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
@@ -4745,11 +4745,12 @@ as a number resolving to an unrelated record here.
 
 ### 545. Report a reversed validate-artifact.sh invocation as an argument-order fault, not a missing file
 - **Effort**: low
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [545_validate_artifact_argument_order_fault/reports/01_argument-order-fault.md]
+- **Plan**: [545_validate_artifact_argument_order_fault/plans/01_argument-order-fault.md]
 
 **Description**: Make `validate-artifact.sh` report an argument-order fault as an argument-order fault, instead of as a missing file that does not exist.
 
@@ -7729,7 +7730,7 @@ NON-GOALS: no change to the fingerprint computation itself (`stat` vs `hash` mod
 
 ### 399. Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/set_option order, and shadowed decide
 - **Effort**: small
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: lean-extension
 - **Dependencies**: Task 398
