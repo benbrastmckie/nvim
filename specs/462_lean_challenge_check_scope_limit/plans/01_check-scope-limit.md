@@ -232,7 +232,7 @@ adds coverage.
 
 ---
 
-### Phase 2: Regression coverage for the narrowed scope and the preserved invariant [NOT STARTED]
+### Phase 2: Regression coverage for the narrowed scope and the preserved invariant [COMPLETED]
 
 **Goal**: Pin acceptance (a) and (b) at both enumeration sites, pin the two path shapes that must
 remain scannable, and prove the positive case is non-vacuous by showing it fails against the
@@ -240,46 +240,48 @@ pre-fix script.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh`
+- [x] Re-read `agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh`
       immediately before editing, and reuse its established fixture conventions (`make_repo`,
       `set_status`, `run_tool`, `pass`/`fail`/`info`/`skip`, the `WORKDIR` mktemp + `trap EXIT`
-      cleanup) rather than inventing a parallel harness.
-- [ ] **Case S1 — acceptance (a), `--check` site, positive.** Build on Case M6's shape:
+      cleanup) rather than inventing a parallel harness. *(completed)*
+- [x] **Case S1 — acceptance (a), `--check` site, positive.** Build on Case M6's shape:
       `make_repo` with `plan_r1.md` (pins `comm`), snapshot it, copy `solution_honest.lean` to
       `Theories/Basic.lean`, and additionally write a colliding
       `theorem comm (n m : Nat) : n + m = m + n := sorry` to
       `specs/{padded}_proj/prototype/helpers.lean` in the same repo. Assert `--check` exits 0.
-- [ ] **Case S2 — acceptance (b), `--check` site, invariant preserved.** Same setup, but the second
+      *(completed)*
+- [x] **Case S2 — acceptance (b), `--check` site, invariant preserved.** Same setup, but the second
       colliding declaration goes to a second LIBRARY path (`Theories/Other.lean`) instead of under
-      `specs/`. Assert exit 71 and that the message names `comm`.
-- [ ] **Case S3 — acceptance (a) and (c), R2 site.** Model on Case R3, which is built manually
+      `specs/`. Assert exit 71 and that the message names `comm`. *(completed)*
+- [x] **Case S3 — acceptance (a) and (c), R2 site.** Model on Case R3, which is built manually
       rather than via `make_repo` precisely because R2 resolves declarations at the plan's approval
       commit, so the baseline declaration and the plan must land in the SAME commit. Add a
       colliding `specs/{padded}_proj/prototype/helpers.lean` declaration to that same commit and
       assert the snapshot resolves the single `Theories/Basic.lean` candidate and succeeds
-      (`--dry-run`, route `git-baseline`).
-- [ ] **Case S4 — R2 site, invariant preserved.** The S3 repo with the second colliding declaration
+      (`--dry-run`, route `git-baseline`). *(completed)*
+- [x] **Case S4 — R2 site, invariant preserved.** The S3 repo with the second colliding declaration
       in a second library path instead, committed alongside; assert exit 71 and that the message is
-      the R2-specific one.
-- [ ] **Case S5 — negative match, the finding this task turns on.** A declaration under
+      the R2-specific one. *(completed)*
+- [x] **Case S5 — negative match, the finding this task turns on.** A declaration under
       `specs/evidence/<name>/helpers.lean` must still be enumerated, so a pinned name declared both
       there and in library source is still a genuine ambiguity (exit 71). This is the assertion that
-      stops a future simplification from widening the exclusion to all of `specs/`.
-- [ ] **Case S6 — negative match, path-shape guard.** Assert the pattern does not match a
+      stops a future simplification from widening the exclusion to all of `specs/`. *(completed)*
+- [x] **Case S6 — negative match, path-shape guard.** Assert the pattern does not match a
       `specs/archive/state.json`-shaped path (an optional-group-plus-separator shape that has been
       observed to resolve unexpectedly in a bash ERE). Test the pattern directly against both
       `specs/archive/state.json` and `specs/evidence/foo.lean` rather than inferring safety from the
-      anchoring.
-- [ ] **Anti-vacuity check for S1 and S3.** Extract the pre-fix script to a scratch path
+      anchoring. *(completed)*
+- [x] **Anti-vacuity check for S1 and S3.** Extract the pre-fix script to a scratch path
       (`git show <starting-commit>:agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh`
       into the suite's own `WORKDIR`, never a working-tree mutation and never a destructive git
       operation) and confirm S1 and S3 FAIL against it while passing against the fixed script.
       Record the observed pre-fix exit codes in the case comments. The suite's existing AV1/Z4
-      cases establish this discipline; these two cases carry it.
-- [ ] Extend the suite's header comment block with a numbered paragraph for the new case family,
-      matching the existing per-family documentation style.
-- [ ] Confirm no added comment or assertion string carries a task-number reference or
-      record-versioning phrasing.
+      cases establish this discipline; these two cases carry it. *(completed: both observed rc=71
+      at the starting commit, recorded in the case comments)*
+- [x] Extend the suite's header comment block with a numbered paragraph for the new case family,
+      matching the existing per-family documentation style. *(completed)*
+- [x] Confirm no added comment or assertion string carries a task-number reference or
+      record-versioning phrasing. *(completed: grepped added lines, none found)*
 
 **Timing**: 1.5 hours
 

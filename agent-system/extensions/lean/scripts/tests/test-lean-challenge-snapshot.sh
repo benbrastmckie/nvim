@@ -69,6 +69,23 @@
 # tell a real drift finding apart from an authoring/config mistake. This proves the exit-code
 # vocabulary is doing real work, not just signalling generic failure.
 #
+# (6) Identifier-resolution scope limit (Cases S1-S6): a `.lean` file under a numbered task
+# directory is excluded from identifier resolution at both enumeration sites, so a research
+# prototype parked there cannot force a false ambiguity failure, while two declarations of a
+# pinned name in LIBRARY source still fail hard at both sites. S1 (positive, --check site) and
+# S2 (invariant preserved, --check site) exercise `os.walk(project_root)`; S3 (positive, R2 site)
+# and S4 (invariant preserved, R2 site) exercise the `git ls-tree` fallback, built manually like
+# Case R3 so the baseline declaration and the task-directory declaration land in the plan's
+# approval commit. S5 is the negative-match finding this task turns on: a declaration under
+# `specs/evidence/<name>/` -- a real, documented convention for proof-relevant Lean content
+# deliberately outside the resolved library roots -- must still be enumerated, so the exclusion
+# is never widened to all of `specs/`. S6 pins the exclusion pattern itself, extracted live from
+# the tool, against an optional-group-plus-separator shape (`specs/archive/state.json`) that has
+# been observed to resolve unexpectedly in a bash ERE. Cases AV-S1 and AV-S3 (anti-vacuity)
+# replay S1's and S3's fixtures against the pre-fix script extracted at this task's own starting
+# commit and confirm both FAIL there (observed rc=71 at both sites), proving the positive cases
+# exercise the real defect rather than a repo shape that already worked.
+#
 # Follows the core shell-test convention (see test-lean-comparator-run.sh and
 # test-lean-sorry-census.sh): pass()/fail()/info()/skip() helpers, PASSED/FAILED counters,
 # mktemp -d workdir with a trap EXIT cleanup, exit 0 on all-pass and exit 1 on any-fail.
@@ -929,6 +946,235 @@ if [ "$before_check_rc" -eq 71 ] && [ "$after_check_rc" -eq 0 ]; then
   pass "M6: --check exits 71 with no manifest, then 0 once a planned-status snapshot has produced one"
 else
   fail "M6: expected 71 then 0, got before=$before_check_rc after=$after_check_rc: $out"
+fi
+
+# ===========================================================================
+# Cases S1-S6: identifier-resolution scope limit (LEAN_TASK_DIR_PATH_RE) at both enumeration
+# sites, plus the two path shapes that must remain scannable. S1/S2 exercise the `--check` site;
+# S3/S4 exercise the R2 git-tree fallback site; S5 pins the `specs/evidence/` negative-match
+# finding that stops a future simplification from widening the exclusion to all of `specs/`; S6
+# pins the pattern's own anchoring against an optional-group-plus-separator shape
+# (`specs/archive/state.json`) that has been observed to resolve unexpectedly in a bash ERE.
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# Case S1 (acceptance (a), --check site, positive): a colliding declaration under a numbered
+# task directory (live `specs/{padded}_proj/prototype/`) must not trigger a false ambiguity
+# failure -- it is excluded from resolution at the --check site.
+# ---------------------------------------------------------------------------
+repo=$(make_repo "s1" 950 plan_r1.md)
+run_tool "$repo" 950 "$repo" >/dev/null 2>&1
+mkdir -p "$repo/Theories" "$repo/specs/950_proj/prototype"
+cp "$FIXTURES_DIR/solution_honest.lean" "$repo/Theories/Basic.lean"
+cat > "$repo/specs/950_proj/prototype/helpers.lean" <<'EOF'
+theorem comm (n m : Nat) : n + m = m + n := sorry
+EOF
+out=$(run_tool "$repo" --check 950 "$repo" 2>&1)
+s1_rc=$?
+if [ "$s1_rc" -eq 0 ]; then
+  pass "S1: a colliding declaration under a numbered task directory (specs/950_proj/prototype/) does not trigger a false ambiguity failure -- --check exits 0"
+else
+  fail "S1: expected exit 0 (task-directory prototype excluded from resolution), got rc=$s1_rc: $out"
+fi
+
+# ---------------------------------------------------------------------------
+# Case S2 (acceptance (b), --check site, invariant preserved): two LIBRARY declarations of a
+# pinned name must still fail hard -- the task-directory exclusion narrows WHERE identifier
+# resolution looks, never WHETHER genuine ambiguity among library declarations fails.
+# ---------------------------------------------------------------------------
+repo=$(make_repo "s2" 951 plan_r1.md)
+run_tool "$repo" 951 "$repo" >/dev/null 2>&1
+mkdir -p "$repo/Theories"
+cp "$FIXTURES_DIR/solution_honest.lean" "$repo/Theories/Basic.lean"
+cat > "$repo/Theories/Other.lean" <<'EOF'
+theorem comm (n m : Nat) : n + m = m + n := sorry
+EOF
+out=$(run_tool "$repo" --check 951 "$repo" 2>&1)
+s2_rc=$?
+if [ "$s2_rc" -eq 71 ] && echo "$out" | grep -q "comm"; then
+  pass "S2: two LIBRARY declarations of 'comm' still fail hard at the --check site (exit 71), invariant preserved"
+else
+  fail "S2: expected exit 71 naming 'comm', got rc=$s2_rc: $out"
+fi
+
+# ---------------------------------------------------------------------------
+# Case S3 (acceptance (a) and (c), R2 site): built manually (not via make_repo), mirroring Case
+# R3's rationale -- R2 resolves declarations at the plan's approval commit, so the baseline
+# declaration and the colliding task-directory declaration must land in the SAME commit as the
+# plan. Assert the R2 fallback resolves the single library candidate and succeeds.
+# ---------------------------------------------------------------------------
+repo="$WORKDIR/repo-s3"
+mkdir -p "$repo/specs/952_proj/plans" "$repo/Theories" "$repo/specs/952_proj/prototype"
+sed "s/{N}/952/" "$FIXTURES_DIR/plan_legacy.md" > "$repo/specs/952_proj/plans/01_test.md"
+cat > "$repo/specs/state.json" <<'EOF'
+{"active_projects":[{"project_number": 952, "project_name": "proj", "status": "planned"}]}
+EOF
+cat > "$repo/Theories/Basic.lean" <<'EOF'
+import Mathlib.Algebra.Group.Basic
+
+theorem comm (n m : Nat) : n + m = m + n := by
+  sorry
+EOF
+cat > "$repo/specs/952_proj/prototype/helpers.lean" <<'EOF'
+theorem comm (n m : Nat) : n + m = m + n := sorry
+EOF
+( cd "$repo" \
+  && git init -q \
+  && git config user.email test@test.com \
+  && git config user.name test \
+  && git add -- specs/state.json specs/952_proj/plans/01_test.md specs/952_proj/prototype/helpers.lean Theories/Basic.lean \
+  && git commit -q -m "init" )
+out=$(run_tool "$repo" 952 "$repo" --dry-run 2>&1)
+s3_rc=$?
+if [ "$s3_rc" -eq 0 ] && echo "$out" | grep -q "route: git-baseline" && echo "$out" | grep -q ":= sorry"; then
+  pass "S3: R2 fallback resolves the single library candidate even with a colliding declaration under a numbered task directory in the same commit -- exit 0"
+else
+  fail "S3: expected exit 0 with route git-baseline, got rc=$s3_rc: $out"
+fi
+
+# ---------------------------------------------------------------------------
+# Case S4 (R2 site, invariant preserved): the S3 repo shape with the second colliding
+# declaration in a second LIBRARY path instead, committed alongside -- still fails hard with the
+# R2-specific ambiguity message.
+# ---------------------------------------------------------------------------
+repo="$WORKDIR/repo-s4"
+mkdir -p "$repo/specs/953_proj/plans" "$repo/Theories"
+sed "s/{N}/953/" "$FIXTURES_DIR/plan_legacy.md" > "$repo/specs/953_proj/plans/01_test.md"
+cat > "$repo/specs/state.json" <<'EOF'
+{"active_projects":[{"project_number": 953, "project_name": "proj", "status": "planned"}]}
+EOF
+cat > "$repo/Theories/Basic.lean" <<'EOF'
+import Mathlib.Algebra.Group.Basic
+
+theorem comm (n m : Nat) : n + m = m + n := by
+  sorry
+EOF
+cat > "$repo/Theories/Other.lean" <<'EOF'
+theorem comm (n m : Nat) : n + m = m + n := sorry
+EOF
+( cd "$repo" \
+  && git init -q \
+  && git config user.email test@test.com \
+  && git config user.name test \
+  && git add -- specs/state.json specs/953_proj/plans/01_test.md Theories/Basic.lean Theories/Other.lean \
+  && git commit -q -m "init" )
+out=$(run_tool "$repo" 953 "$repo" --dry-run 2>&1)
+s4_rc=$?
+if [ "$s4_rc" -eq 71 ] && echo "$out" | grep -q "R2 fallback found more than one declaration named 'comm'"; then
+  pass "S4: two LIBRARY declarations of 'comm' still fail hard at the R2 fallback site (exit 71), invariant preserved"
+else
+  fail "S4: expected exit 71 with the R2-specific ambiguity message, got rc=$s4_rc: $out"
+fi
+
+# ---------------------------------------------------------------------------
+# Case S5 (negative match, the finding this task turns on): a declaration under
+# `specs/evidence/<name>/helpers.lean` -- a real, documented convention for committing genuine
+# proof-relevant Lean content deliberately outside the resolved library roots -- must still be
+# enumerated, so a pinned name declared both there and in library source is still genuine
+# ambiguity. This is the assertion that stops a future simplification from widening the
+# exclusion to all of `specs/`.
+# ---------------------------------------------------------------------------
+repo=$(make_repo "s5" 954 plan_r1.md)
+run_tool "$repo" 954 "$repo" >/dev/null 2>&1
+mkdir -p "$repo/Theories" "$repo/specs/evidence/proj"
+cp "$FIXTURES_DIR/solution_honest.lean" "$repo/Theories/Basic.lean"
+cat > "$repo/specs/evidence/proj/helpers.lean" <<'EOF'
+theorem comm (n m : Nat) : n + m = m + n := sorry
+EOF
+out=$(run_tool "$repo" --check 954 "$repo" 2>&1)
+s5_rc=$?
+if [ "$s5_rc" -eq 71 ] && echo "$out" | grep -q "comm"; then
+  pass "S5: a declaration under specs/evidence/ is still enumerated -- a pinned name declared there and in library source is still genuine ambiguity (exit 71), so the exclusion is never widened to all of specs/"
+else
+  fail "S5: expected exit 71 naming 'comm' (specs/evidence/ must stay enumerable), got rc=$s5_rc: $out"
+fi
+
+# ---------------------------------------------------------------------------
+# Case S6 (negative match, path-shape guard): LEAN_TASK_DIR_PATH_RE, extracted directly from the
+# tool itself (never a hand-duplicated copy, so this case cannot drift from the live pattern), is
+# tested against both path shapes. An optional-group-plus-separator shape
+# (`specs/archive/state.json`) has been observed to resolve unexpectedly in a bash ERE; the
+# `[0-9]{3}_` requirement immediately after the optional `archive/` segment is what keeps it, and
+# `specs/evidence/foo.lean`, outside the exclusion.
+# ---------------------------------------------------------------------------
+task_dir_re=$(grep -o 'LEAN_TASK_DIR_PATH_RE="[^"]*"' "$TOOL_SRC" | head -1 | sed 's/^[^=]*="//; s/"$//')
+s6_result=$(python3 -c "
+import re, sys
+pat = re.compile(sys.argv[1])
+print('archive_state', bool(pat.match('specs/archive/state.json')))
+print('evidence', bool(pat.match('specs/evidence/foo.lean')))
+print('numbered', bool(pat.match('specs/950_proj/prototype/helpers.lean')))
+" "$task_dir_re")
+if echo "$s6_result" | grep -q "^archive_state False$" \
+  && echo "$s6_result" | grep -q "^evidence False$" \
+  && echo "$s6_result" | grep -q "^numbered True$"; then
+  pass "S6: LEAN_TASK_DIR_PATH_RE does not match specs/archive/state.json or specs/evidence/foo.lean, but does match a numbered task-directory path"
+else
+  fail "S6: unexpected pattern match result against the live LEAN_TASK_DIR_PATH_RE value: $s6_result"
+fi
+
+# ---------------------------------------------------------------------------
+# Anti-vacuity check for S1 and S3: extract the pre-fix script at this task's own recorded
+# starting commit (d0b279f18) into this suite's own WORKDIR (never a working-tree mutation, never
+# a destructive git operation) and confirm S1 and S3 FAIL against it while passing against the
+# fixed script above -- proving the positive cases actually exercise the defect, not merely a
+# repo shape that already worked. The suite's existing AV1/Z4 cases establish the general
+# anti-vacuity discipline this carries forward with a concrete pre-fix replay.
+#
+# Observed pre-fix exit codes (recorded here, measured by replaying both fixtures against the
+# extracted starting-commit script before authoring this case): S1-shaped fixture -> 71 (the
+# --check site's "resolves to more than one declaration" message); S3-shaped fixture -> 71 (the
+# R2 fallback's own distinct "R2 fallback found more than one declaration" message).
+# ---------------------------------------------------------------------------
+PREFIX_SCRIPT="$WORKDIR/pre-fix-lean-challenge-snapshot.sh"
+if git show d0b279f18:agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh > "$PREFIX_SCRIPT" 2>/dev/null; then
+  chmod +x "$PREFIX_SCRIPT"
+
+  repo=$(make_repo "s1-prefix" 955 plan_r1.md)
+  ( cd "$repo" && bash "$PREFIX_SCRIPT" 955 "$repo" ) >/dev/null 2>&1
+  mkdir -p "$repo/Theories" "$repo/specs/955_proj/prototype"
+  cp "$FIXTURES_DIR/solution_honest.lean" "$repo/Theories/Basic.lean"
+  cat > "$repo/specs/955_proj/prototype/helpers.lean" <<'EOF'
+theorem comm (n m : Nat) : n + m = m + n := sorry
+EOF
+  out=$(cd "$repo" && bash "$PREFIX_SCRIPT" --check 955 "$repo" 2>&1)
+  s1_prefix_rc=$?
+  if [ "$s1_prefix_rc" -eq 71 ]; then
+    pass "AV-S1: Case S1's fixture fails against the pre-fix script at the starting commit (observed rc=71, the false ambiguity this task fixes), confirming it exercises the real defect"
+  else
+    fail "AV-S1: Case S1's fixture did not reproduce the recorded pre-fix rc=71 (got rc=$s1_prefix_rc) -- it may not exercise the defect"
+  fi
+
+  repo="$WORKDIR/repo-s3-prefix"
+  mkdir -p "$repo/specs/956_proj/plans" "$repo/Theories" "$repo/specs/956_proj/prototype"
+  sed "s/{N}/956/" "$FIXTURES_DIR/plan_legacy.md" > "$repo/specs/956_proj/plans/01_test.md"
+  cat > "$repo/specs/state.json" <<'EOF'
+{"active_projects":[{"project_number": 956, "project_name": "proj", "status": "planned"}]}
+EOF
+  cat > "$repo/Theories/Basic.lean" <<'EOF'
+import Mathlib.Algebra.Group.Basic
+
+theorem comm (n m : Nat) : n + m = m + n := by
+  sorry
+EOF
+  cat > "$repo/specs/956_proj/prototype/helpers.lean" <<'EOF'
+theorem comm (n m : Nat) : n + m = m + n := sorry
+EOF
+  ( cd "$repo" \
+    && git init -q \
+    && git config user.email test@test.com \
+    && git config user.name test \
+    && git add -- specs/state.json specs/956_proj/plans/01_test.md specs/956_proj/prototype/helpers.lean Theories/Basic.lean \
+    && git commit -q -m "init" )
+  out=$(cd "$repo" && bash "$PREFIX_SCRIPT" 956 "$repo" --dry-run 2>&1)
+  s3_prefix_rc=$?
+  if [ "$s3_prefix_rc" -eq 71 ]; then
+    pass "AV-S3: Case S3's fixture fails against the pre-fix script at the starting commit (observed rc=71, the R2-site false ambiguity this task fixes), confirming it exercises the real defect"
+  else
+    fail "AV-S3: Case S3's fixture did not reproduce the recorded pre-fix rc=71 (got rc=$s3_prefix_rc) -- it may not exercise the defect"
+  fi
+else
+  skip "AV-S1/AV-S3: could not extract the pre-fix script at commit d0b279f18 (git show failed) -- anti-vacuity check skipped"
 fi
 
 # ===========================================================================
