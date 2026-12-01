@@ -16874,37 +16874,47 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796093378_1e6a5d",
-    "recorded_at": "2026-12-01T11:02:14Z",
+    "session_id": "sess_1796141374_3449cc",
+    "recorded_at": "2026-12-01T21:14:38Z",
     "tasks": [
       {
-        "number": 472,
-        "title": "Stop validate-handoff.sh aborting on a string-shaped blockers array, and stop the defect recorder refusing every consumer-repo attribution",
+        "number": 399,
+        "title": "Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/set_option order, and shadowed decide",
         "outcome": "completed"
       },
       {
-        "number": 473,
-        "title": "Strip record-versioning language from the boundary-owned architecture docs",
+        "number": 462,
+        "title": "Give lean-challenge-snapshot.sh --check a scope limit so a research prototype under specs/ stops forcing a false ambiguity failure",
         "outcome": "completed"
       },
       {
-        "number": 518,
-        "title": "State the blockers[] admission contract and continuation-on-partial requirement at every handoff-authoring site",
+        "number": 509,
+        "title": "Make a redeploy phase declarable without polluting file_scope, and bar a pre-redeploy phase from asserting a deployed-vs-source drift gate",
         "outcome": "completed"
       },
       {
-        "number": 556,
-        "title": "Fix validate-handoff.sh crash-as-false-negative and settle the canonical blockers shape",
+        "number": 516,
+        "title": "Stop the Lean plan compliance check failing on not-yet-reached end-state deliverables",
         "outcome": "completed"
       },
       {
-        "number": 571,
-        "title": "Invalidate an in-flight dispatch whose dispatch_seq has been superseded, at consumption time",
+        "number": 539,
+        "title": "State the precedence and snapshot-prerequisite rules for a lean plan's pinned Challenge block",
         "outcome": "completed"
       },
       {
-        "number": 735,
-        "title": "Distinguish a transient blocker from a permanent one instead of length-counting both",
+        "number": 545,
+        "title": "Report a reversed validate-artifact.sh invocation as an argument-order fault, not a missing file",
+        "outcome": "completed"
+      },
+      {
+        "number": 575,
+        "title": "Stop the cross-phase ceiling check reading a stop-word as a unit and false-positiving on N-of-M prose",
+        "outcome": "completed"
+      },
+      {
+        "number": 579,
+        "title": "Record the selector's full-path-set aggregation rule in the Tier Justification authoring contract",
         "outcome": "completed"
       }
     ]
