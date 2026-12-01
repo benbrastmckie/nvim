@@ -1,7 +1,7 @@
 # Implementation Plan: Task #472
 
 - **Task**: 472 - Stop validate-handoff.sh aborting on a string-shaped blockers array, and stop the defect recorder refusing every consumer-repo attribution
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2 hours
 - **Dependencies**: 328, 378, 428, 435 (serializing-only, shared file territory — no logical dependency in either direction)
 - **Research Inputs**: specs/472_handoff_validator_crash_and_defect_record_gap/reports/01_validator_crash_and_defect_record_gap.md
@@ -138,43 +138,46 @@ No roadmap context was provided to this dispatch.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Cite the Offending Index in Check 7's Non-Conforming-Blocker FAIL [NOT STARTED]
+### Phase 1: Cite the Offending Index in Check 7's Non-Conforming-Blocker FAIL [COMPLETED]
 
 **Goal**: A non-conforming `blockers[]` entry is named by its own array index, a mixed-array fixture
 pins that behavior, and the schema document states it — with Check 7's verdict still blocking and
 the validator's own exit code still 1.
 
 **Tasks**:
-- [ ] In `validate-handoff.sh` Check 7, emit a per-entry `log_fail "blockers[$i]: ..."` for each
+- [x] In `validate-handoff.sh` Check 7, emit a per-entry `log_fail "blockers[$i]: ..."` for each
       non-conforming entry in the three branches that currently increment a counter silently
       (object present but missing `phase` and/or `target`; bare string; any other non-object), each
       naming the expected `{phase, target}` shape. Mirror the two existing jq-probe-failure
-      branches, which already name their index this way.
-- [ ] Make the aggregate-line disposition an explicit, recorded choice: the existing aggregate
+      branches, which already name their index this way. *(completed)*
+- [x] Make the aggregate-line disposition an explicit, recorded choice: the existing aggregate
       summary `log_fail` and the new per-index lines both call `log_fail`, so retaining both
       double-counts the same entries in the `Failed:` figure. Decide retain-or-replace, and record
       the reason in Check 7's own comment block. No existing fixture asserts the `Failed:` figure
       (`assert_accept`/`assert_reject` key on exit status only), so either choice is test-compatible.
-- [ ] Keep Check 7's verdict BLOCKING. Do not relax, soften, or delete any branch of it (inherited
+      *(completed: replaced the aggregate log_fail with log_warn; blocking verdict now carried
+      entirely by the per-index log_fail calls; reason recorded in Check 7's comment block)*
+- [x] Keep Check 7's verdict BLOCKING. Do not relax, soften, or delete any branch of it (inherited
       non-goal). Preserve the `set -euo pipefail` posture and every existing
       `if ! var=$(...)` failure branch exactly; do not reintroduce a `2>/dev/null`-masked command
-      substitution anywhere in the loop.
-- [ ] Add an `assert_reject_with_pattern <name> <grep-pattern> <json-content>` helper to
+      substitution anywhere in the loop. *(completed)*
+- [x] Add an `assert_reject_with_pattern <name> <grep-pattern> <json-content>` helper to
       `test-validate-handoff.sh`, mirroring the existing `assert_accept_no_warn` helper's shape:
       write the fixture, run the validator, assert a non-zero exit AND that the pattern IS present
-      in the captured output.
-- [ ] Add a MIXED fixture — `blockers` as `[{phase,target}, "<bare string>", {phase,target}]` under
+      in the captured output. *(completed)*
+- [x] Add a MIXED fixture — `blockers` as `[{phase,target}, "<bare string>", {phase,target}]` under
       `status: "partial"` — asserting both the non-zero exit and that `blockers[1]` appears in the
       output. The array must be mixed: a uniformly-bad array cannot distinguish "names the index"
       from "names the count", which is why the four existing element-shape fixtures do not already
-      cover this.
-- [ ] Update the `### blockers` section of `handoff-schema.md` so its existing Check 7 sentence
+      cover this. *(completed: reject-blockers-mixed-shape)*
+- [x] Update the `### blockers` section of `handoff-schema.md` so its existing Check 7 sentence
       states the index-citation behavior. State current behavior only — no task-number references
       and no record-versioning language ("previously", "no longer", "supersedes"), per
       `.claude/rules/no-task-references-in-deliverables.md` and
       `.claude/rules/no-record-versioning-in-deliverables.md`; cite the durable anchors (the script
-      and the check name), never a record number.
-- [ ] Re-run `test-validate-handoff.sh` and compare against the baseline recorded below.
+      and the check name), never a record number. *(completed)*
+- [x] Re-run `test-validate-handoff.sh` and compare against the baseline recorded below.
+      *(completed: 20 passed / 0 failed, matching the plan's predicted delta exactly)*
 
 **Timing**: 45 minutes
 

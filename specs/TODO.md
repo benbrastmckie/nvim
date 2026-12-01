@@ -87,7 +87,7 @@ next_project_number: 748
 
 ### Orchestrator
 
-472 [PLANNED] — Stop validate-handoff.sh aborting on a string-shaped blockers...
+472 [IMPLEMENTING] — Stop validate-handoff.sh aborting on a string-shaped blockers...
   └─ 518 [NOT STARTED] — State the blockers] admission contract and...
 513 [NOT STARTED] — Mechanically detect a plan phase that closed without its own...
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
@@ -7033,7 +7033,7 @@ CONCURRENT TERRITORY NOTE: orchestrate-state-machine.md and the surrounding arch
 
 ### 472. Stop validate-handoff.sh aborting on a string-shaped blockers array, and stop the defect recorder refusing every consumer-repo attribution
 - **Effort**: 4 hours
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 328, Task 378, Task 428, Task 435, Task 556, Task 570

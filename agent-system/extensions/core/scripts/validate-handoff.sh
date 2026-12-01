@@ -337,6 +337,14 @@ if [[ "$blockers_count" -gt 0 ]]; then
   # style preference -- and a jq probe failure on a well-typed entry is reported by name rather
   # than silently discarded, so a shape surprise this check cannot probe degrades to a visible
   # [FAIL] instead of an undocumented abort.
+  #
+  # Aggregate-line disposition: every non-conforming branch below (missing-fields, bare-string,
+  # other-non-object, and the two jq-probe-failure branches) now calls log_fail once per offending
+  # index, naming that index directly so a writer can find the entry without re-deriving it from
+  # the aggregate count. The post-loop summary line therefore no longer calls log_fail itself --
+  # doing so would double-count every entry already counted by its own per-index log_fail. It
+  # calls log_warn instead, as a non-blocking aggregate restating the kind/count breakdown; the
+  # blocking verdict is carried entirely by the per-index log_fail calls above it.
   invalid_blockers=0
   invalid_missing_fields=0
   invalid_bare_string=0
@@ -362,6 +370,7 @@ if [[ "$blockers_count" -gt 0 ]]; then
         continue
       fi
       if [[ "$has_phase" == "__MISSING__" ]] || [[ "$has_target" == "__MISSING__" ]]; then
+        log_fail "blockers[$i]: object missing phase and/or target -- expected {\"phase\": ..., \"target\": ...}"
         invalid_blockers=$((invalid_blockers + 1))
         invalid_missing_fields=$((invalid_missing_fields + 1))
       fi
@@ -369,9 +378,11 @@ if [[ "$blockers_count" -gt 0 ]]; then
       # A bare string is never a conforming blockers[] element -- the canonical shape is the
       # object {phase, target, ...} per docs/architecture/handoff-schema.md's ### blockers
       # section. Counted as non-conforming, not accepted as shorthand.
+      log_fail "blockers[$i]: bare string, not the canonical object shape -- expected {\"phase\": ..., \"target\": ...}"
       invalid_blockers=$((invalid_blockers + 1))
       invalid_bare_string=$((invalid_bare_string + 1))
     else
+      log_fail "blockers[$i]: non-object entry ($blocker_type), not the canonical object shape -- expected {\"phase\": ..., \"target\": ...}"
       invalid_blockers=$((invalid_blockers + 1))
       invalid_other=$((invalid_other + 1))
     fi
@@ -390,7 +401,7 @@ if [[ "$blockers_count" -gt 0 ]]; then
       kinds_text="${kinds_text}${invalid_other} other non-object entry/entries (null/number/array/boolean) or jq probe failure(s); "
     fi
     kinds_text="${kinds_text%; }"
-    log_fail "$invalid_blockers blocker(s) are not the canonical object shape ($kinds_text) -- repair to {\"phase\": ..., \"target\": ...} (optionally verbatim_goal/what_was_tried/why_it_failed), per docs/architecture/handoff-schema.md's ### blockers section"
+    log_warn "$invalid_blockers blocker(s) are not the canonical object shape ($kinds_text) -- repair to {\"phase\": ..., \"target\": ...} (optionally verbatim_goal/what_was_tried/why_it_failed), per docs/architecture/handoff-schema.md's ### blockers section; see the blockers[N] lines above for the offending indices"
   fi
 else
   log_pass "Blockers array is empty or absent (normal for implemented status)"

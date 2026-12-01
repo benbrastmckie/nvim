@@ -84,6 +84,25 @@ assert_accept_no_warn() {
   fi
 }
 
+# ─── assert_reject_with_pattern <name> <grep-pattern> <json-content> ──────────────────────────
+# Writes the fixture, runs the validator, asserts non-zero exit AND that <grep-pattern> IS
+# present in the captured output -- pins that a specific FAIL line (e.g. an offending array
+# index) is actually emitted, not just that the validator rejected for some reason.
+assert_reject_with_pattern() {
+  local name="$1" pattern="$2" content="$3"
+  local f="$WORKDIR/${name}.json"
+  printf '%s' "$content" > "$f"
+  if bash "$VALIDATOR" "$f" >"$WORKDIR/${name}.out" 2>&1; then
+    common_test_fail "$name: validator exited 0 (expected reject) -- see $WORKDIR/${name}.out"
+    return
+  fi
+  if grep -q -- "$pattern" "$WORKDIR/${name}.out"; then
+    common_test_pass "$name: validator exits non-zero (reject) and pattern '$pattern' present"
+  else
+    common_test_fail "$name: validator rejected but pattern '$pattern' absent -- see $WORKDIR/${name}.out"
+  fi
+}
+
 # =====================================================================
 # ACCEPT fixtures
 # =====================================================================
@@ -245,6 +264,24 @@ assert_reject "reject-blockers-non-probeable-entry" '{
   "phases_total": 3,
   "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
   "blockers": [null, 42]
+}'
+
+# Reject 10: a MIXED blockers[] array -- two canonical objects surrounding one bare string at
+# index 1. The four uniformly-bad fixtures above cannot distinguish "names the offending index"
+# from "names the aggregate count", since every entry in them is bad; this fixture can, because
+# only index 1 is bad and the output must say so by that index specifically.
+assert_reject_with_pattern "reject-blockers-mixed-shape" "blockers\[1\]" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with one well-formed and one malformed blocker around it.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {"phase": 1, "target": "close goal foo"},
+    "could not close goal bar",
+    {"phase": 3, "target": "close goal baz"}
+  ]
 }'
 
 # =====================================================================

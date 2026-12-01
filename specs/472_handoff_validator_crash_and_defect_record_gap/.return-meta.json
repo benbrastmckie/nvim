@@ -1,22 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/472_handoff_validator_crash_and_defect_record_gap/plans/01_validator-crash-and-defect-record-gap.md",
-      "summary": "3-phase plan (2 hours): Check 7 per-index FAIL citation plus a mixed-array fixture, one consumer-repo postflight test case for HANDOFF_VALIDATION_FAILED, then verdict recording and redeploy."
-    }
-  ],
-  "memory_candidates": [],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796093378_1e6a5d_472",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 2,
-    "dependency_waves": [[1, 2], [3]]
+    "session_id": "sess_1796093378_1e6a5d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "next_steps": "Run /orchestrate 472 to execute the plan",
-  "dispatch_seq": 5
+  "dispatch_seq": 6
 }

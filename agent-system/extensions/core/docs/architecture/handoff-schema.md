@@ -292,7 +292,12 @@ valid form: `resolution` appears in no schema and is read nowhere, in the same r
 `.severity` below is a dead field. `validate-handoff.sh`'s Check 7 fails any `blockers[]` entry that is not
 the canonical object -- a bare string, `{description, resolution}`, `null`, or any other
 non-object -- as a blocking `[FAIL]` at exit 1, which `hooks/validate-handoff-location.sh`'s
-write-time gate turns into an `exit 2` rejection on the writer.
+write-time gate turns into an `exit 2` rejection on the writer. Each non-conforming entry is cited
+by its own array index (`blockers[N]: ...`, naming the expected `{phase, target}` shape), one
+`[FAIL]` line per offending entry, so a writer can find the exact element without re-deriving it
+from the aggregate count; the aggregate kind/count line that follows is a non-blocking `[WARN]`
+restating the breakdown, with the blocking verdict carried entirely by the per-index `[FAIL]`
+lines.
 
 **The older `{description, phase,
 severity}` shape is retired**: it is not an alternate accepted shape, and an entry written that
