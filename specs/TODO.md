@@ -13,7 +13,7 @@ next_project_number: 747
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,390,399,437,439,453,457,462,474,475,480,498,502,506,508,509,511,513,516,521,525,529,530,533,539,542,545,550,556,559,566,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,390,399,437,439,453,462,474,475,480,498,502,506,508,509,511,513,516,521,525,529,530,533,539,542,545,550,556,559,566,575,579,583,586,593,631,640,663,664,671,679,686,706,717,718,730,745 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 454,472,481,523,540,544,546,552,576,588,594,605,674,719,728,731 | 390,399,439,453,506,509,511,530,533,539,542,556,586,593,664,718,730 | core-agent-system, extensions, neovim, ... |
 | 3 | 473,501,518,561,595,720,729 | 472,539,552,594,719,728 | core-agent-system, extensions, neovim, ... |
 | 4 | 524,571,596,641,688,721,735 | 454,501,518,561,595,720 | core-agent-system, neovim, orchestrator, ... |
@@ -55,7 +55,6 @@ next_project_number: 747
 
 342 [HOLD] — Refactor the books extension's context corpus against the...
 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
-457 [IMPLEMENTING] — Repo-specific content has leaked into the shared agent-system...
 498 [HOLD] — Replace the email preference harvest tally substrate
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
@@ -7090,12 +7089,13 @@ Do not relitigate the advisory-vs-blocking status of the `--check` verdict. Do n
 
 ### 457. Repo-specific content has leaked into the shared agent-system source store
 - **Effort**: medium
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 446, Task 455
 - **Research**: [457_repo_specific_content_in_shared_source_store/reports/01_repo-specific-content-triage.md]
 - **Plan**: [457_repo_specific_content_in_shared_source_store/plans/01_repo-specific-content-resolution.md]
+- **Summary**: [457_repo_specific_content_in_shared_source_store/summaries/01_repo-specific-content-resolution-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/{formal,lean}/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh to RESULT=landed_verify_clean. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md) and no record-versioning language (rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #457
 
 - **Task**: 457 - Repo-specific content in shared source store
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.75 hours
 - **Dependencies**: None (adjacent records 401/390/391 deliberately not blocking)
 - **Research Inputs**: specs/457_repo_specific_content_in_shared_source_store/reports/01_repo-specific-content-triage.md

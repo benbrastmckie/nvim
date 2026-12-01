@@ -1,10 +1,103 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 31,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/457_repo_specific_content_in_shared_source_store/summaries/01_repo-specific-content-resolution-summary.md",
+      "summary": "Route Decision Record (2 files retired, 4 de-specialized) and the 24-file Disposition Inventory carried forward; deploy-headless.sh reported RESULT=landed_verify_clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Retired two Route A files (frame-constraint-landscape.md, ztime-no-finite-carrier-fmp.md) from the formal extension's source store and de-specialized four Route B files in the lean extension (sentence-translation-contract.md, plan-authoring-gate-collisions.md, ladder-counter-observables.md, lean4.md) to zero repo-specific-identifier sweep hits, keeping every index-entries.json/README bookkeeping surface reconciled in the same phase. Live whole-sweep post-work matches the plan's 24-file Disposition Inventory exactly, and deploy-headless.sh landed with a full clean verify (42/42 checks)."
+  },
+  "modified_files": [
+    "agent-system/extensions/formal/context/project/logic/domain/frame-constraint-landscape.md",
+    "agent-system/extensions/formal/context/project/logic/domain/ztime-no-finite-carrier-fmp.md",
+    "agent-system/extensions/formal/index-entries.json",
+    "agent-system/extensions/formal/context/project/logic/README.md",
+    "agent-system/extensions/lean/context/project/lean4/domain/sentence-translation-contract.md",
+    "agent-system/extensions/lean/index-entries.json",
+    "agent-system/extensions/lean/context/project/lean4/patterns/plan-authoring-gate-collisions.md",
+    "agent-system/extensions/lean/context/project/lean4/domain/ladder-counter-observables.md",
+    "agent-system/extensions/lean/rules/lean4.md",
+    "specs/457_repo_specific_content_in_shared_source_store/summaries/01_repo-specific-content-resolution-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Deleting a context file's index lines from its own extension README can stale that README's own tracked line_count entry in index-entries.json, as a second-order coupled-generated-surface effect beyond the direct removal of the deleted file's own index row. generate-context-line-counts.sh --check catches this (reports the README's own entry as a mismatch); run --write again after any README edit, not only after the primary content edit.",
+      "category": "PATTERN",
+      "source_artifact": "specs/457_repo_specific_content_in_shared_source_store/summaries/01_repo-specific-content-resolution-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "index-entries",
+        "line_count",
+        "README",
+        "coupled-generated-surface",
+        "generate-context-line-counts"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's OWED fallback (triggered when a touched path, such as a git-rm'd file, has no suite mapping) runs a broad free-cost sweep of roughly 100 suites rather than a narrow mapped set. In a concurrent multi-task /orchestrate batch, a NEW failure surfacing only in that OWED sweep should be reproduced in isolation and cross-checked against git log on the implicated file/area before being attributed to the dispatching task's own edits -- it is frequently a sibling-attributable, transient condition rather than a real regression.",
+      "category": "PATTERN",
+      "source_artifact": "specs/457_repo_specific_content_in_shared_source_store/summaries/01_repo-specific-content-resolution-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "verify-touched",
+        "OWED-fallback",
+        "sibling-attributable",
+        "multi-task-batch",
+        "flaky-test"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "generate-context-line-counts.sh and README self-tracking",
+      "value": "An extension's own README.md can itself be a tracked context entry in index-entries.json with its own line_count field; trimming index-row lines out of that README (e.g. after deleting the files those rows described) therefore requires a second --write pass to reconcile the README's own line_count, not just removing the deleted files' index rows.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "verify-touched.sh OWED fallback scope",
+      "value": "verify-touched.sh's OWED fallback (for a touched path with no suite mapping, e.g. a deleted file) runs a broad ~100-suite free-cost sweep rather than a narrow mapped set. In a multi-task /orchestrate batch on a shared working tree, a NEW failure surfacing only there is frequently sibling-attributable (caused by a concurrent task's commit) rather than a defect in the dispatching task's own edits; reproduce in isolation and check git log on the implicated area before attributing.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Route A vs Route B decision for repo-specific content in a shared source store",
+      "value": "The test that separates relocating/retiring a file (Route A) from de-specializing it in place (Route B): does the file's value lie in a specific result about one project's own bespoke formalism, where the named declarations ARE the content (favors Route A) -- or transferable guidance merely illustrated with one project's concrete paths, where the proper nouns are replaceable without loss (favors Route B)? A file's own honest opening-line declaration of its scope-coupling is evidence the coupling is real (favoring Route A), not a fixable framing defect.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8
+    },
+    {
+      "subject": "Unloaded extension source-store edits",
+      "value": "When an extension is not loaded in a given repository's .claude-extensions.json, edits to its source store under agent-system/extensions/<ext>/ are source-level only and are not exercised by any deploy-level check in that repository. generate-context-line-counts.sh and check-extension-docs.sh are explicitly designed to cover unloaded extensions' source index-entries.json, so source-level verification remains meaningful even without a deploy-level check.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "deploy-headless.sh verification outcome vs. plan baseline criterion",
+      "value": "A plan's baseline-relative verification criterion for a gate not confirmed green at the starting commit (e.g. 'only gates 3 and 4 must pass') does not preclude deploy-headless.sh actually landing with a fully clean verify (all checks passing) in practice; the baseline-relative phrasing is a floor, not a prediction of exactly which checks will pass.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796070545_69311b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
-  "phases_total": 4,
-  "summary": "Wrote a 4-phase plan resolving repo-specific content in the shared source store, with a per-file Route Decision Record (Route A retiring the two formal/logic domain files; Route B de-specializing four lean files, including two the task description's inventory does not name) and a plan-time Disposition Inventory covering all 30 live sweep hits with a recorded disposition for the 24 retained. Re-verified every carried figure against the live tree at commit 192535508: all hit counts hold, the described dirty-tree note is stale, and a third Route A bookkeeping carrier (formal/context/project/logic/README.md) was found beyond what the research report named. Measured both gates the plan's criteria rely on as green at the starting commit, so per-phase criteria are absolute; only the final phase's whole-tree deploy verdict is phrased per-check, because six sibling tasks share this working tree this cycle. validate-artifact.sh passes with 0 warnings.",
+  "status": "implemented",
+  "dispatch_seq": 31,
+  "summary": "Retired two Route A files from the formal extension's shared source store and de-specialized four Route B files in the lean extension to zero repo-specific-identifier sweep hits, reconciling every coupled index-entries.json/README surface in the same phase as each change. The post-work whole-sweep matches the plan's 24-file Disposition Inventory exactly with zero new drift, and deploy-headless.sh landed with a full clean verify (42/42 checks, RESULT=landed_verify_clean).",
   "blockers": [],
+  "phases_completed": 4,
+  "phases_total": 4,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/457_repo_specific_content_in_shared_source_store/plans/01_repo-specific-content-resolution.md",
-      "summary": "Four-phase plan: Route A retirement of two formal/logic files with their index and README rows, Route B de-specialization of four lean files with line_count reconciliation, and a final whole-sweep disposition confirmation plus redeploy under a __WHOLE_TREE__ claim."
+      "type": "summary",
+      "path": "specs/457_repo_specific_content_in_shared_source_store/summaries/01_repo-specific-content-resolution-summary.md",
+      "summary": "Route Decision Record (2 files retired, 4 de-specialized) and the 24-file Disposition Inventory carried forward; deploy-headless.sh reported RESULT=landed_verify_clean."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/457_repo_specific_content_in_shared_source_store/handoffs/phase-4-handoff-20261201T013147Z.md",
+      "summary": "Final phase-end handoff confirming all four phases complete and committed."
     }
-  ],
-  "dispatch_seq": 20
+  ]
 }
