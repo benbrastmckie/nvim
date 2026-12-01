@@ -27,6 +27,20 @@
 # not read as a presence (C27, Decision D6); and a structure FIELD resolved through
 # find_field_files's own widened grep rather than via find_decl_files (C28).
 #
+# Cases C29-C34 pin PLAN-COMPLETION GATING (must-exist polarity only -- see
+# lean-plan-compliance-check.sh's own header for the full rationale): the inverted regression for
+# the originating symptom, an end-state deliverable absent from the roots reported `skipped`, not
+# `failed`, while one of two phase headings is still open (C29); the same plan with every phase
+# heading closed and the goal still absent, still `[MISSING]`/`failed` -- the required companion
+# proving the gate withholds rather than weakens the verdict (C30); a plan with zero conforming
+# phase headings keeping its exact pre-change `passed` verdict, pinning the TOTAL == 0
+# inconclusive fallback (C31); a non-conforming phase heading alongside a conforming one still
+# reaching the MUST-EXIST branch and failing, with the named NOTE, never a silent skip (C32);
+# refutation polarity with an open phase heading left entirely unaffected, proving the gate never
+# reaches the refutation branch (C33); and the LEAN_PLAN_COMPLIANCE_PHASE_LIB-unresolvable
+# fail-soft fallback degrading to today's unconditional outcome with exactly one NOTE, mirroring
+# C26's harvester-unresolvable case (C34).
+#
 # Exit codes: 0 -- all cases PASS; 1 -- at least one case FAILED.
 
 set -uo pipefail
@@ -938,6 +952,187 @@ if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^  \[OK\] probeField — found as a
   pass "C28: a structure field present only in a widened probe file resolves through find_field_files's own widened grep, passed"
 else
   fail "C28: expected [OK] probeField with the structure/class field fragment and passed, got rc=$rc: $out"
+fi
+
+# ===========================================================================
+# Case C29: the inverted regression for the originating symptom this task exists to fix
+# (iss_1793993819916_UOHnrR) -- a multi-phase must-exist plan whose Goals declare an end-state
+# deliverable absent from the roots, with one phase closed and one still open, evaluated BEFORE
+# completion. Expect `skipped`, exit 0, NOT `failed`: the MUST-EXIST loop must not even run, so
+# no `[MISSING]` line appears at all.
+# ===========================================================================
+plan_c29="$WORKDIR/plan_c29.md"
+cat > "$plan_c29" <<'EOF'
+## Goals & Non-Goals
+
+**Goals**:
+
+- `endStateDecl` -- produced only by this plan's final phase, not yet reached.
+
+**Non-Goals**:
+
+- None.
+
+## Implementation Phases
+
+### Phase 1: Earlier Work [COMPLETED]
+
+### Phase 2: Final Phase (Not Yet Run) [NOT STARTED]
+EOF
+out=$(bash "$TOOL_SRC" "$plan_c29" "$ROOT" 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^COMPLIANCE_CHECK: skipped (plan not yet complete: 1/2 phases closed' \
+   && ! echo "$out" | grep -q '\[MISSING\]' && ! echo "$out" | grep -q '^COMPLIANCE_CHECK: failed$'; then
+  pass "C29: an end-state deliverable absent from the roots is reported skipped, not failed, while a conforming phase heading is still open -- inverted regression for iss_1793993819916_UOHnrR"
+else
+  fail "C29: expected a skipped (plan not yet complete: 1/2 phases closed...) verdict with no [MISSING] line and no failed verdict, got rc=$rc: $out"
+fi
+
+# ===========================================================================
+# Case C30: companion to C29, proving the gate withholds rather than weakens the verdict -- the
+# SAME plan with every phase heading now [COMPLETED] and the goal still absent. Expect
+# `[MISSING]` and `failed`, exit 1. Without this case the change would be indistinguishable from
+# disabling the check.
+# ===========================================================================
+plan_c30="$WORKDIR/plan_c30.md"
+cat > "$plan_c30" <<'EOF'
+## Goals & Non-Goals
+
+**Goals**:
+
+- `endStateDecl` -- produced only by this plan's final phase, not yet reached.
+
+**Non-Goals**:
+
+- None.
+
+## Implementation Phases
+
+### Phase 1: Earlier Work [COMPLETED]
+
+### Phase 2: Final Phase (Not Yet Run) [COMPLETED]
+EOF
+out=$(bash "$TOOL_SRC" "$plan_c30" "$ROOT" 2>&1)
+rc=$?
+if [ "$rc" -eq 1 ] && echo "$out" | grep -q '^  \[MISSING\] endStateDecl' \
+   && echo "$out" | grep -q '^COMPLIANCE_CHECK: failed$'; then
+  pass "C30: a genuinely diverged plan at a fully-closed phase set still fails -- proves the gate withholds the verdict rather than weakening it"
+else
+  fail "C30: expected [MISSING] endStateDecl and failed once every phase heading is closed, got rc=$rc: $out"
+fi
+
+# ===========================================================================
+# Case C31: a must-exist plan with NO '## Implementation Phases' section at all (zero conforming
+# phase headings), goal present and satisfied. Expect unchanged `passed`, pinning the TOTAL == 0
+# inconclusive fallback -- the "no data, pass through" convention update-task-status.sh's own
+# phase-check already applies -- so no legacy plan predating this change acquires a new skip.
+# ===========================================================================
+plan_c31="$WORKDIR/plan_c31.md"
+cat > "$plan_c31" <<'EOF'
+## Goals & Non-Goals
+
+**Goals**:
+
+- `comm` -- a pre-existing declaration, present in the resolved source roots.
+
+**Non-Goals**:
+
+- None.
+EOF
+out=$(bash "$TOOL_SRC" "$plan_c31" "$ROOT" 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^  \[OK\] comm' \
+   && echo "$out" | grep -q '^COMPLIANCE_CHECK: passed$' \
+   && echo "$out" | grep -q 'NOTE:.*no conforming.*INCONCLUSIVE'; then
+  pass "C31: a plan with zero conforming phase headings keeps its exact pre-change passed verdict, pinning the TOTAL == 0 inconclusive fallback"
+else
+  fail "C31: expected [OK] comm, passed, and the TOTAL==0 inconclusive NOTE, got rc=$rc: $out"
+fi
+
+# ===========================================================================
+# Case C32: a must-exist plan carrying a non-conforming phase heading (`### Phase 3a:`) alongside
+# a conforming one, goal absent. Expect `[MISSING]` and `failed` still, with the named NOTE --
+# pinning the INCONCLUSIVE branch as proceeding unconditionally rather than silently skipping a
+# check that should run.
+# ===========================================================================
+plan_c32="$WORKDIR/plan_c32.md"
+cat > "$plan_c32" <<'EOF'
+## Goals & Non-Goals
+
+**Goals**:
+
+- `missingGoal2` -- genuinely absent from the resolved source roots.
+
+**Non-Goals**:
+
+- None.
+
+## Implementation Phases
+
+### Phase 1: Setup [COMPLETED]
+
+### Phase 3a: Oops [NOT STARTED]
+EOF
+out=$(bash "$TOOL_SRC" "$plan_c32" "$ROOT" 2>&1)
+rc=$?
+if [ "$rc" -eq 1 ] && echo "$out" | grep -q '^  \[MISSING\] missingGoal2' \
+   && echo "$out" | grep -q '^COMPLIANCE_CHECK: failed$' \
+   && echo "$out" | grep -q 'NOTE:.*non-conforming phase heading.*INCONCLUSIVE'; then
+  pass "C32: a non-conforming phase heading alongside a conforming one still reaches the MUST-EXIST branch and fails, with the named NOTE -- never a silent skip"
+else
+  fail "C32: expected [MISSING] missingGoal2, failed, and the non-conforming-heading NOTE, got rc=$rc: $out"
+fi
+
+# ===========================================================================
+# Case C33: a refutation-polarity plan with an open (NOT STARTED) phase heading. Expect
+# unaffected `passed` behaviour -- pinning that the plan-completion gate is conditioned on
+# must-exist polarity only and never reaches the refutation branch, even when phase headings are
+# incomplete. A `skipped (plan not yet complete...)` line appearing here would mean the gate
+# leaked into the wrong branch.
+# ===========================================================================
+plan_c33="$WORKDIR/plan_c33.md"
+cat > "$plan_c33" <<'EOF'
+## Goals & Non-Goals
+
+- **Goal Polarity**: refutation
+
+**Goals**:
+
+- `refuteGoal` -- must be absent; the gate must not reach the refutation branch despite an open
+  phase heading below.
+
+**Non-Goals**:
+
+- None.
+
+## Implementation Phases
+
+### Phase 1: Setup [NOT STARTED]
+EOF
+out=$(bash "$TOOL_SRC" "$plan_c33" "$ROOT" 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^  \[OK\] refuteGoal' \
+   && echo "$out" | grep -q '^COMPLIANCE_CHECK: passed$' \
+   && ! echo "$out" | grep -q 'plan not yet complete'; then
+  pass "C33: refutation polarity with an open phase heading is unaffected by the plan-completion gate, proving it never reaches the refutation branch"
+else
+  fail "C33: expected [OK] refuteGoal and passed with no plan-not-yet-complete skip text, got rc=$rc: $out"
+fi
+
+# ===========================================================================
+# Case C34: with LEAN_PLAN_COMPLIANCE_PHASE_LIB pointed at a nonexistent path, C29's own fixture
+# returns to today's unconditional MUST-EXIST outcome -- [MISSING], failed, exit 1 -- with no
+# hard bash error beyond the single fail-soft NOTE, pinning the resolution ladder as a
+# degradation, not a crash, mirroring the existing harvester-unresolvable case (C26).
+# ===========================================================================
+out=$(LEAN_PLAN_COMPLIANCE_PHASE_LIB=/nonexistent/phase-heading-patterns.sh bash "$TOOL_SRC" "$plan_c29" "$ROOT" 2>&1)
+rc=$?
+note_lines=$(echo "$out" | grep -c 'lean-plan-compliance-check.sh: NOTE:')
+if [ "$rc" -eq 1 ] && echo "$out" | grep -q '^  \[MISSING\] endStateDecl' \
+   && echo "$out" | grep -q '^COMPLIANCE_CHECK: failed$' && [ "$note_lines" -eq 1 ]; then
+  pass "C34: LEAN_PLAN_COMPLIANCE_PHASE_LIB pointed at a nonexistent path degrades to the unconditional [MISSING]/failed outcome with exactly one fail-soft NOTE"
+else
+  fail "C34: expected [MISSING] endStateDecl, failed, and exactly one NOTE line, got rc=$rc, note_lines=$note_lines: $out"
 fi
 
 echo ""

@@ -108,6 +108,35 @@
 #   Challenge manifest each degrade silently to today's roots-only behaviour, never to a hard
 #   script failure.
 #
+#   PLAN-COMPLETION GATING (must-exist polarity only): the MUST-EXIST branch used to assert that
+#   every harvested name is already declared, with no notion of when that assertion becomes safe
+#   to make -- a goal only an end-state (final-phase) declaration can produce was reported
+#   [MISSING] and failed the whole check for every phase before that one, indistinguishable from
+#   a genuinely diverged plan (see iss_1793993819916_UOHnrR). The MUST-EXIST branch now withholds
+#   -- never weakens -- its verdict while the plan's own `### Phase N: {name} [STATUS]` headings
+#   (the scripts/lib/phase-heading-patterns.sh grammar plan-format.md already mandates) say work
+#   remains, ordered per that library's own mandatory ordering rule:
+#     - a non-conforming phase heading anywhere in the file -> INCONCLUSIVE, proceeding with
+#       today's unconditional behaviour and one stderr NOTE;
+#     - zero conforming phase headings at all -> the same INCONCLUSIVE branch (the "no data, pass
+#       through" convention update-task-status.sh's own phase-check already applies -- every
+#       legacy plan predating this change keeps its exact current verdict);
+#     - some conforming headings closed, some open -> `COMPLIANCE_CHECK: skipped (plan not yet
+#       complete: <done>/<total> phases closed; ...)`, exit 0, running neither the per-name loop
+#       nor the replacement_targets integrity sweep;
+#     - every conforming heading closed (COMPLETED or COMPLETED WITH EXCLUSIONS) -> the existing
+#       MUST-EXIST loop and integrity sweep, unchanged -- full-strength enforcement returns
+#       automatically, with no further authoring action needed. Deferring the integrity sweep
+#       changes nothing observable: it already no-ops against a declaration that does not yet
+#       exist.
+#   The phase-heading-patterns.sh resolution ladder mirrors plan-file-scope-harvest.sh's own
+#   ladder and terminal-override semantics (env override -> self_dir/lib -> repo-relative ->
+#   source-store sibling-extension rung); unresolvable degrades silently to today's unconditional
+#   behaviour, never to a hard script failure. Refutation polarity is untouched: a refutation
+#   plan's success is verifiable at any point in its execution, so this gate is conditioned on
+#   must-exist polarity only, exactly as the existing search_roots assignment conditions its own
+#   widening.
+#
 # See test-lean-plan-compliance-check.sh's characterization cases (which this phase's new cases
 # sit alongside) for the pre-existing quirks this extraction otherwise still preserves.
 #
@@ -482,6 +511,61 @@ if [ "$goal_polarity" = "refutation" ]; then
   # The replacement_targets integrity sweep assumes a present declaration whose body can be
   # inspected -- it does not apply under refutation polarity and is deliberately skipped.
 else
+  # ---------------------------------------------------------------------------------------------
+  # PLAN-COMPLETION GATING (must-exist polarity only) -- see the header comment's own section for
+  # the full rationale. Resolution ladder for scripts/lib/phase-heading-patterns.sh mirrors
+  # plan-file-scope-harvest.sh's own ladder and terminal-override semantics above: an explicit
+  # env override is terminal (used if readable, else treated as unresolved outright, never
+  # falling through), then the deployed sibling-directory rung, then a repo-relative rung, then
+  # the source-store sibling-extension rung.
+  if [ -n "${LEAN_PLAN_COMPLIANCE_PHASE_LIB:-}" ]; then
+    if [ -r "$LEAN_PLAN_COMPLIANCE_PHASE_LIB" ]; then
+      phase_lib_bin="$LEAN_PLAN_COMPLIANCE_PHASE_LIB"
+    else
+      phase_lib_bin=""
+    fi
+  elif [ -r "$pcc_self_dir/lib/phase-heading-patterns.sh" ]; then
+    phase_lib_bin="$pcc_self_dir/lib/phase-heading-patterns.sh"
+  elif [ -r ".claude/scripts/lib/phase-heading-patterns.sh" ]; then
+    phase_lib_bin=".claude/scripts/lib/phase-heading-patterns.sh"
+  elif [ -r "$pcc_self_dir/../../core/scripts/lib/phase-heading-patterns.sh" ]; then
+    phase_lib_bin="$pcc_self_dir/../../core/scripts/lib/phase-heading-patterns.sh"
+  else
+    phase_lib_bin=""
+  fi
+
+  phase_gate_skip=""
+  if [ -n "$phase_lib_bin" ]; then
+    # shellcheck disable=SC1090
+    source "$phase_lib_bin"
+    # Mandatory ordering rule (see phase-heading-patterns.sh's own header): whole-file
+    # non-conformance check FIRST, named INCONCLUSIVE branch second, filtered count trusted only
+    # in the else branch. The boolean predicate is used; the forbidden
+    # `nonconforming_phase_headings <file> | grep -q .` pipe form never appears here.
+    if has_nonconforming_phase_headings "$plan_file"; then
+      echo "lean-plan-compliance-check.sh: NOTE: $plan_file has a non-conforming phase heading (see scripts/lib/phase-heading-patterns.sh); plan-completion gating is INCONCLUSIVE, proceeding with today's unconditional MUST-EXIST behaviour." >&2
+    else
+      phase_total=$(grep -cE "$PHASE_HEADING_TOTAL_ERE" "$plan_file" 2>/dev/null) || phase_total=0
+      phase_done=$(grep -cE "$PHASE_HEADING_DONE_ERE" "$plan_file" 2>/dev/null) || phase_done=0
+      if [ "$phase_total" -eq 0 ]; then
+        # No conforming phase headings at all -- the "no data, pass through" convention
+        # update-task-status.sh's own phase-check already applies. Every legacy plan predating
+        # this change keeps its exact current verdict.
+        echo "lean-plan-compliance-check.sh: NOTE: $plan_file has no conforming '### Phase N: ... [STATUS]' headings; plan-completion gating is INCONCLUSIVE, proceeding with today's unconditional MUST-EXIST behaviour." >&2
+      elif [ "$phase_done" -lt "$phase_total" ]; then
+        phase_gate_skip="skipped (plan not yet complete: ${phase_done}/${phase_total} phases closed; an end-state deliverable cannot be judged missing before the phase that produces it has run)"
+      fi
+    fi
+  else
+    echo "lean-plan-compliance-check.sh: NOTE: phase-heading-patterns.sh could not be resolved (override via LEAN_PLAN_COMPLIANCE_PHASE_LIB); continuing with today's unconditional MUST-EXIST behaviour." >&2
+  fi
+
+  if [ -n "$phase_gate_skip" ]; then
+    echo "COMPLIANCE_CHECK: $phase_gate_skip"
+    exit 0
+  fi
+  # ---------------------------------------------------------------------------------------------
+
   # MUST-EXIST POLARITY (default, unchanged): every harvested name must be PRESENT. The trailing
   # scope phrase below names the plan's own declared paths too (Decision D8): find_decl_files and
   # find_field_files now search search_roots, which can include a hit outside the resolved source

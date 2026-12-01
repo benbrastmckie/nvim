@@ -235,7 +235,7 @@ either count differs -- a fifth site would mean a fifth case silently at risk.
 
 ---
 
-### Phase 2: Gate the MUST-EXIST Verdict on Plan Completion [NOT STARTED]
+### Phase 2: Gate the MUST-EXIST Verdict on Plan Completion [COMPLETED]
 
 **Goal**: Teach the script to withhold -- not weaken -- its MUST-EXIST verdict while the plan's
 own phase headings say work remains, and pin both the new skip and its companion still-failing
@@ -243,7 +243,7 @@ divergence case.
 
 **Tasks**:
 
-- [ ] Add a `phase-heading-patterns.sh` resolution ladder immediately mirroring the existing
+- [x] Add a `phase-heading-patterns.sh` resolution ladder immediately mirroring the existing
       `plan-file-scope-harvest.sh` ladder's four rungs and its terminal-override semantics: an
       env override (e.g. `LEAN_PLAN_COMPLIANCE_PHASE_LIB`) that is terminal when set -- used if
       readable, else treated as unresolved outright, never falling through -- then
@@ -252,53 +252,62 @@ divergence case.
       (repo-relative), then `$pcc_self_dir/../../core/scripts/lib/phase-heading-patterns.sh` (the
       source-store sibling-extension rung). Unresolvable -> one stderr NOTE in the existing
       fail-soft style and today's unconditional behaviour, never a hard script failure.
-- [ ] `source` the library when resolved. It defines no strict-mode directives and has no
+      *(completed)*
+- [x] `source` the library when resolved. It defines no strict-mode directives and has no
       source-time side effects, so this is safe under the caller's own `set -uo pipefail`.
-- [ ] Insert the gate under MUST-EXIST polarity ONLY, conditioned on `$goal_polarity` exactly as
+      *(completed)*
+- [x] Insert the gate under MUST-EXIST polarity ONLY, conditioned on `$goal_polarity` exactly as
       the existing `search_roots` assignment conditions its own widening, so the refutation branch
       is provably untouched. Order the branches per the library's own mandatory ordering rule:
-      - [ ] `has_nonconforming_phase_headings "$plan_file"` FIRST, over the whole file. A hit ->
+      *(completed)*
+      - [x] `has_nonconforming_phase_headings "$plan_file"` FIRST, over the whole file. A hit ->
             a named INCONCLUSIVE branch that proceeds unconditionally with today's behaviour and
             one stderr NOTE. Use the boolean predicate; the
             `nonconforming_phase_headings <file> | grep -q .` pipe form is forbidden.
-      - [ ] Otherwise count conforming headings with `PHASE_HEADING_TOTAL_ERE` and closed ones
+            *(completed)*
+      - [x] Otherwise count conforming headings with `PHASE_HEADING_TOTAL_ERE` and closed ones
             with `PHASE_HEADING_DONE_ERE`. `TOTAL == 0` (no conforming headings at all) -> the
             same INCONCLUSIVE branch, proceeding unconditionally -- the "no data, pass through"
             convention `update-task-status.sh`'s own phase-check already applies, and what keeps
-            every legacy plan's current verdict intact.
-      - [ ] `DONE < TOTAL` -> emit `COMPLIANCE_CHECK: skipped (plan not yet complete:
+            every legacy plan's current verdict intact. *(completed)*
+      - [x] `DONE < TOTAL` -> emit `COMPLIANCE_CHECK: skipped (plan not yet complete:
             <DONE>/<TOTAL> phases closed; an end-state deliverable cannot be judged missing
             before the phase that produces it has run)` and exit 0, running neither the per-name
-            loop nor the `replacement_targets` integrity sweep.
-      - [ ] `DONE == TOTAL` -> the existing MUST-EXIST loop and integrity sweep, unchanged.
-- [ ] Document the change as a new named paragraph in the script's own header block, in the
+            loop nor the `replacement_targets` integrity sweep. *(completed)*
+      - [x] `DONE == TOTAL` -> the existing MUST-EXIST loop and integrity sweep, unchanged.
+            *(completed)*
+- [x] Document the change as a new named paragraph in the script's own header block, in the
       established style of `GOAL POLARITY`, `COLON-OPTIONAL GOALS RANGE` and the rest -- e.g.
       `PLAN-COMPLETION GATING (must-exist polarity only)` -- naming all three branches, the
       fail-soft ladder, the must-exist-only conditioning, and the fact that deferring the
       integrity sweep changes nothing observable (it already no-ops against a declaration that
       does not yet exist). A future reader must not mistake any of this for original extraction
-      behaviour.
-- [ ] Add the new cases as inline heredocs following C23-C28's idiom, numbered from the next free
-      case number:
-      - [ ] A multi-phase plan whose Goals declare an end-state deliverable absent from the
+      behaviour. *(completed)*
+- [x] Add the new cases as inline heredocs following C23-C28's idiom, numbered from the next free
+      case number: *(completed: C29-C34)*
+      - [x] A multi-phase plan whose Goals declare an end-state deliverable absent from the
             roots, with some phase headings closed and some open, evaluated before completion ->
             `skipped`, exit 0, NOT `failed`. This is the inverted regression for the originating
-            symptom.
-      - [ ] The same plan with every phase heading `[COMPLETED]` and the goal still absent ->
+            symptom. *(completed: C29)*
+      - [x] The same plan with every phase heading `[COMPLETED]` and the goal still absent ->
             `[MISSING]` plus `failed`, exit 1. This is the dispatch's required second fixture:
             without it the change is indistinguishable from disabling the check.
-      - [ ] A plan with no conforming phase heading at all, goal present and satisfied ->
+            *(completed: C30)*
+      - [x] A plan with no conforming phase heading at all, goal present and satisfied ->
             unchanged `passed`. Pins the `TOTAL == 0` inconclusive fallback so no legacy plan
-            acquires a new skip.
-      - [ ] A plan carrying a non-conforming phase heading (e.g. `### Phase 3a:`) alongside
+            acquires a new skip. *(completed: C31)*
+      - [x] A plan carrying a non-conforming phase heading (e.g. `### Phase 3a:`) alongside
             conforming ones, goal absent -> still `failed`, with the named NOTE. Pins the
             INCONCLUSIVE branch as proceeding unconditionally rather than silently skipping.
-      - [ ] A refutation-polarity plan with open phase headings -> unaffected, pinning that the
-            gate never reaches the refutation branch.
-      - [ ] With the env override pointed at a nonexistent path, the first case's fixture returns
+            *(completed: C32)*
+      - [x] A refutation-polarity plan with open phase headings -> unaffected, pinning that the
+            gate never reaches the refutation branch. *(completed: C33)*
+      - [x] With the env override pointed at a nonexistent path, the first case's fixture returns
             today's `failed` outcome with exactly one fail-soft NOTE -- pinning the ladder as a
             degradation, not a crash, mirroring the existing harvester-unresolvable case.
-- [ ] Add the new case block to the suite's own header comment block, in its existing style.
+            *(completed: C34)*
+- [x] Add the new case block to the suite's own header comment block, in its existing style.
+      *(completed)*
 
 **Timing**: 1.5 hours
 
