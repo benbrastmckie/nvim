@@ -100,7 +100,8 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "roadmap_annotation": "waits on a decision record in the sf1-engine repository; no edge can express a cross-repo precondition"
     },
     {
       "project_number": 745,
@@ -13692,6 +13693,7 @@
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== AIM ===\n\nStreamline, simplify and otherwise improve git management across the agent system. RESEARCH-FIRST, and its terminus is a PLAN plus dependency-edge proposals -- not a speculative rewrite of the scripts it audits.\n\n=== SUBJECT MATTER, READ-ONLY ===\n\nThese are inputs to the audit, deliberately NOT in file_scope: the seven git-management scripts scripts/commit-source-store-path.sh, scripts/git-commit-phase.sh, scripts/git-commit-scoped.sh, scripts/git-push-granted.sh, scripts/git-snapshot.sh, scripts/slice-series.sh, scripts/task-landing-verify.sh; plus skills/skill-git-workflow, commands/please.md and commands/slice.md.\n\n=== WHAT TO PRODUCE ===\n\n1. For each of the seven scripts, a verdict on whether it genuinely needs to stay separate or collapses into another. Report findings honestly -- do NOT merge scripts just to reduce the count, and say so plainly where separation is correct.\n\n2. A reconciliation against the open git-management backlog, which is dense and partly overlapping. Cross-check these records by name and report, for each, whether it is already redundant, still needed, or needs a dependency edge: task_landing_target_requirement; shared_extension_metadata_commit_containment; enumeration_grep_sweeps_gitignored_venv; phase_commit_boundary_mechanical_check; scoped_commit_staged_vs_worktree_divergence; source_store_commit_and_registration_review; git_commit_scoped_gate_refusal_diagnostic; stall_signal_counts_unattributed_commits; branch_aware_orchestration_and_squash_landing; and the held two_root_contract_dispatch_and_commit_scripts.\n\n3. Any missing dependency edges among those records, proposed with a direction and a reason.\n\n4. Doc consolidation where the rules and standards files in this record's file_scope duplicate or contradict each other.\n\n=== CONSTRAINTS ===\n\nMust not break the landing-verification chain or the phase-commit boundary detector. This record edits documentation surfaces only; any script change it concludes is warranted becomes a proposed successor record, not work done here.\n\n=== BACKLOG AUDIT (audit-task-proposals.sh, 2026-11-25) ===\n\nHighest real overlap is branch_aware_orchestration_and_squash_landing at 3 shared paths, plus single-shared-path overlaps with cycle_postflight_containment_parity, scoped_commit_staged_vs_worktree_divergence, plan_contingency_file_scope_and_containment_drop, git_commit_scoped_gate_refusal_diagnostic and v10_containment_remedy_for_coupled_pair_paths. Addressed by construction: this record's file_scope was deliberately narrowed to the three documentation surfaces so it does not claim those records' script territory, and those records are its read-only subject matter rather than its edit target. The remaining 40-55% verdicts in the audit carried zero shared paths and are the known weak-predicate false-positive class.\n",
       "topic": "core-agent-system",
       "dependencies": [
+        501,
         704,
         716
       ],
@@ -13934,7 +13936,12 @@
         },
         "degradations_count": 46
       },
-      "roadmap_annotation": "terminus is a plan plus edge proposals, not script edits"
+      "roadmap_annotation": "terminus is a plan plus edge proposals, not script edits",
+      "dependency_rationale": {
+        "501": {
+          "kind": "serialization"
+        }
+      }
     },
     {
       "project_number": 718,
@@ -16526,7 +16533,7 @@
   ],
   "active_goal": "Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.",
   "primary_goals": [
-    "The cut has landed: `/slice` is the only path from a work branch to review. What comes first now is work that deletes a surface the system no longer needs, and the handoff-and-containment chain most of the open backlog waits behind. A net deletion counts as progress.",
+    "The cut has landed: `/slice` is the only path from a work branch to review, and the handoff contract behind it is closed. What comes first now is work that deletes a surface the system no longer needs, and the containment and commit-layer chain most of the open backlog waits behind. A net deletion counts as progress.",
     "`/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.",
     "Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.",
     "Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one."
@@ -16551,7 +16558,7 @@
       "`verify-deploy.sh --skip-slow` — before and after, and compare. **Never concurrently with the battery.** A standing red is not permission to ignore a new one.",
       "To tell a working dispatch from a stranded one, read artifact mtimes and live child processes. Absent `.orchestrator-handoff.json` is NOT a stall signal — research never writes one.",
       "Edges go through `update-task-status.sh preflight <N> edge_only $SID --depends-on-add=\"[M]\"` -- array form, and the `edge_only` arm resolves to `not_started`, so it fits exactly a `not_started` task. Confirm acyclicity after with `validate-state.sh --deep`. No edge-removal flag exists.",
-      "If a dead owner holds `specs/.gate-lock`, release it by its own token (`task-lock.sh gate-release <token>`). Gate 8 now traps `INT`/`TERM`/`HUP`, so only `SIGKILL` leaks it, self-healing after 1800 s.",
+      "If a dead owner holds the gate lock -- `.gate-lock` under `specs/`, which exists only while it is held -- release it by its own token (`task-lock.sh gate-release <token>`). Gate 8 traps `INT`/`TERM`/`HUP`, so only `SIGKILL` leaks it, self-healing after 1800 s.",
       "**Batch of one.** One engine; single-task is a batch of one. Team mode deleted; hard mode kept, per-invocation.",
       "**The orchestrator never asks and never decides.** Only an agent-surfaced `user_decision` reaches the user, once, at cycle end. `blocking: false` proceeds on the agent's recommendation.",
       "**Research-first is the default** for a fresh task; `--fast` restores planner-first.",
@@ -16571,41 +16578,13 @@
   },
   "roadmap_milestones": [
     {
-      "id": "M6",
-      "title": "The handoff a dispatch writes, and what the next one may trust",
-      "aim": "Make the handoff one dispatch hands the next mean the same thing at every authoring site and every consumer: the validator stops crashing on a conforming blockers array, each site declares the shape it writes, a superseded dispatch is refused, and a transient stop stops reading as permanent.",
-      "gate": "validate-handoff.sh reports a string-shaped blockers array without aborting; every handoff-authoring site states the blockers shape it writes; an in-flight dispatch whose dispatch_seq is superseded is refused at consumption time; a transient stop is told from a permanent blocker; and the boundary-owned architecture docs carry no record-versioning language.",
-      "progress": {
-        "status": "planned",
-        "note": "556 is the root: 13 open tasks across three milestones wait behind it. The stale handoff and the status vocabulary landed."
-      },
-      "batches": [
-        {
-          "task_ids": [
-            556,
-            472,
-            518,
-            571,
-            735,
-            473
-          ],
-          "description": "Root the handoff contract at its validator: shape, supersession, transience, then the docs",
-          "rationale": "One batch, dependency-closed, ready head 556. 556 and 472 are validate-handoff.sh repairs and belong here by theme, not in the commit-layer milestone where they sat only as chain roots; 473 moves in from the standards milestone because its predecessor 472 and four of its five files (handoff-schema.md among them) are this milestone own territory. Four members share handoff-schema.md with no ordering between 571, 735 and 473; co-batching makes that an in_batch ordering constraint the admission layer self-clears, so no edge is authored for it."
-        }
-      ],
-      "review": {
-        "state": "prepared",
-        "updated": "2026-12-01"
-      }
-    },
-    {
       "id": "M8",
       "title": "Delete what the agent system no longer needs",
       "aim": "Remove what the operator has ruled out and the residue the system leaves behind: the memory extension and its command, untracked litter and dead scratchpad sessions, and task records sited in a repository that does not own them.",
       "gate": "The memory extension and /distill are gone with every surviving citation repointed; every residue class has a disposition /refresh can sweep, including dead scratchpad sessions; and no agent-system task record or repo-specific domain file remains in the shared store.",
       "progress": {
         "status": "active",
-        "note": "All four members ready. The dead-command lint, the tracked/ignored split and the leaked-domain-file census landed."
+        "note": "390 and 664 lead; 706 and 481 now follow 390 by edge. The dead-command lint and the leaked-domain-file census landed."
       },
       "review": {
         "state": "none"
@@ -16630,7 +16609,7 @@
       "gate": "The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; a phase closing without its own commit is detected against a named expected ref; a dispatch own redeploy no longer invalidates its completion; the git-management surfaces carry one consolidated contract; and generated paths are declared so a slice diff collapses them.",
       "progress": {
         "status": "active",
-        "note": "508, 513 and 717 are ready now; the containment chain behind 472 follows and ends at the generated-path declaration."
+        "note": "472 landed, so 501 is ready: the chain now runs in one batch to 655, the generated-path declaration the size bar waits on."
       },
       "review": {
         "state": "none"
@@ -16638,26 +16617,32 @@
       "batches": [
         {
           "task_ids": [
-            508,
-            513,
-            717
-          ],
-          "description": "The three ready heads: the allowlist ruling, the missing-commit detector, the git-doc audit",
-          "rationale": "Split out from the chain so this milestone has a batch that renders a command an operator can run today. All three are ready and dependency-closed."
-        },
-        {
-          "task_ids": [
             501,
+            513,
+            717,
             524,
             536,
             548,
             553,
-            598,
-            688,
             655
           ],
-          "description": "The containment chain behind 472, ending at the generated-path declaration it gates",
-          "rationale": "Eight members, exactly MAX_TASKS. 501 waits on 472 in the handoff milestone, so the renderer suppresses the command until 472 lands; that is accurate, not a defect. 655 also waits on 513 and 717 from batch 1, so this batch becomes dispatchable as a whole once batch 1 and 472 close. 688 moves in from the retired cycle-budget milestone because its only predecessor, 501, is here. 553 and 598 overlap on git-commit-scoped.sh, a repo-wide gate script the narrowness qualifier exempts."
+          "description": "The containment chain in one dispatch, from the parity repair to the generated-path declaration",
+          "rationale": "Eight members, exactly MAX_TASKS, and exactly the dependency closure of 655 inside this milestone: 655 needs 513, 717 and 553, and 553's own closure is 548-536-524-501. That closure is what makes this the priority batch -- the previous split left 655 behind a seam, so the renderer printed no command for the chain at all while 501 sat ready. Ready heads 501 and 513. An edge 717 <- 501 is authored because the pair overlapped unordered on git-staging-scope.md and the mechanical selector named that edge as the condition of co-admission; 717 against 524 and against 536 still overlap on that one standards document with no ordering between them, which co-batching turns into an in_batch ordering constraint the admission layer self-clears. Every remaining overlap, on git-commit-scoped.sh and its test, is transitively ordered along the 501-to-655 chain."
+        },
+        {
+          "task_ids": [
+            508
+          ],
+          "description": "The allowlist ruling alone: ready today, and ordered against nothing in the chain above it",
+          "rationale": "Width 1, and the reason is in the description: the eight-member ceiling above is exhausted by 655's closure, and 508 shares no file with any member of it. Its own batch is what lets the renderer print a command for it; folded in with the two tails below, that command would be suppressed by their out-of-batch predecessors."
+        },
+        {
+          "task_ids": [
+            598,
+            688
+          ],
+          "description": "The two chain tails past the eight-member ceiling: coupled-pair remedy, redeploy verdict",
+          "rationale": "Width 2 because both members sit past the MAX_TASKS ceiling the chain above consumes: 598 waits on 548 and 688 on 501, both in batch 1. The renderer prints no command until those land, which is the accurate statement about this work, not a defect in the composition."
         }
       ]
     },
@@ -16668,7 +16653,7 @@
       "gate": "A reversed validate-artifact.sh invocation reports an argument-order fault; the cross-phase ceiling check reads N-of-M prose without false-positiving; the selector full-path-set aggregation rule is authorable at plan time; and a redeploy phase is declarable without a file_scope excursion or a drift gate it cannot satisfy.",
       "progress": {
         "status": "planned",
-        "note": "Four of five ready; 588 follows 509 inside the batch. The cycle-check --deep clause moved to M18 with 566."
+        "note": "Four of five landed. 588 is ready and is the last clause; the Lean Challenge chain in M7 waits behind it."
       },
       "review": {
         "state": "none"
@@ -16676,14 +16661,14 @@
       "batches": [
         {
           "task_ids": [
-            545,
-            579,
-            575,
+            588,
             509,
-            588
+            545,
+            575,
+            579
           ],
-          "description": "Two false validator refusals, the path-set rule behind one, and the redeploy declaration",
-          "rationale": "Dependency-closed, four ready heads. 566 left this milestone for M18: it shares validate-state.sh with 480 and the suggester identified 480-then-566 as an ordered sequence, so the pair is co-batched under one milestone with a serializing edge rather than split across two."
+          "description": "Only 588 is left of five: the redeploy declaration, this gate's last unmet clause",
+          "rationale": "Width 1 because the other four members are complete and 588 is the sole remaining clause of the gate, ready now. It stays here rather than folding into M7's Challenge chain, which waits on it, because its subject is the redeploy declaration this gate names and not Lean plan authoring. The cross-milestone wait that creates on M7 batch 3 is an ordering constraint, never grounds to move either task."
         }
       ]
     },
@@ -16694,7 +16679,7 @@
       "gate": "The bounded-waiter hook admits its own contract prose; the lint covers the backgrounded-and-blocked shape as well as Rule 2; the detach form launch-side PID-fidelity condition, the load-sized bound and the diagnostic-preserving capture are recorded; and the amended contract bullets reach every carrying agent with the lint checks reconciled.",
       "progress": {
         "status": "planned",
-        "note": "One batch of eight: 506, 542 and 439 lead and the rest is the chain they unblock. The duplication-exclusion record landed."
+        "note": "506 and 439 lead; 542 now follows 439 by edge, and the rest is the chain they unblock. The duplication-exclusion record landed."
       },
       "review": {
         "state": "none"
@@ -16748,34 +16733,40 @@
       "gate": "The compliance check passes a plan whose end-state deliverables are unreached; the LSP-index and snapshot-scope probes are in place; lake-build-guard refuses a stale replay at both entry points; the Challenge block has stated precedence, snapshot and measurement rules plus a mechanically checkable fixture-dependent form; and formal:logic implement routing is ruled on.",
       "progress": {
         "status": "active",
-        "note": "Six ready checks first, then the eight-member Challenge-authoring chain behind 539 and 593."
+        "note": "Four checks first, then the two Challenge records 539 and 399 unblocked; the authoring chain waits on 588 in M16."
       },
       "batches": [
         {
           "task_ids": [
-            516,
             550,
-            462,
             533,
             576,
-            529
+            529,
+            516,
+            462
           ],
           "description": "The checks and the build guard: the end-state blind spot, the replay hole, the routing ruling",
-          "rationale": "Six members, dependency-closed, five ready. Ordered first because a compliance check that refuses a conforming plan outranks the quality of the records a plan carries."
+          "rationale": "Four members now that 516 and 462 are complete; dependency-closed with three ready heads and 576 behind 533 inside the batch. Ordered first because a compliance check or a build guard that refuses conforming work outranks the quality of the records a plan carries. No in-batch file overlap at all."
         },
         {
           "task_ids": [
-            539,
-            593,
-            399,
             540,
             544,
+            539,
+            399
+          ],
+          "description": "Only two Challenge records are unblocked by the landed precedence and snapshot rules",
+          "rationale": "Width 2, and split out of the authoring chain deliberately: both members' predecessors (539 and 399) are complete, so this batch is dependency-closed and renders a runnable command where the chain below renders none until 588 lands. Folding these two back in would suppress the only command this milestone's Challenge work can print today. Neither overlaps the other or the chain on any file."
+        },
+        {
+          "task_ids": [
+            593,
             594,
             595,
             596
           ],
-          "description": "The Challenge authoring rules and the measured plan records they gate",
-          "rationale": "Eight members, exactly MAX_TASKS, fully dependency-closed with three ready heads, replacing three batches of which one had no ready member. 539 and 593 overlap on plan-compliance.md and 539 and 399 on the lean index-entries manifest; the manifest is a registration file the narrowness qualifier exempts, and the plan-compliance.md pair is co-batched rather than edged, since neither description presupposes the other."
+          "description": "The Challenge-authoring chain proper: measured signatures, phase sizing, polarity, scope split",
+          "rationale": "A strict chain -- 593, then 594, then 595, then 596 -- which wave dispatch serializes correctly as one batch. Its head waits on 588 in M16, placed earlier in the array, so the renderer prints no command until that lands; accurate, not a defect. All four overlap on plan-format.md and the chain's own edges already order every pair of them."
         }
       ]
     },
@@ -16833,7 +16824,7 @@
       "gate": "The agent-system / core-agent-system boundary carries a documented rule or is folded, with every record classified; a low-specificity shared path stops producing duplicate-of-open; stranded research is flagged; a research report names the doc-sync surfaces it stales; the cycle check --deep requirement is stated at every call site; and the census standard names the derived-percentage bug class.",
       "progress": {
         "status": "planned",
-        "note": "All seven ready; 745 leads because two topics carry two thirds of the backlog with no rule dividing them."
+        "note": "Six of seven ready; 566 follows 480 inside the batch. 745 leads: two topics carry two thirds of the backlog with no dividing rule."
       },
       "review": {
         "state": "none"
@@ -16883,7 +16874,7 @@
       "gate": "No load, unload, reload or resync writes .claude-extensions.json to a directory that is not the root of the tree being deployed into; and the loader picker carries a settings-defaults surface.",
       "progress": {
         "status": "planned",
-        "note": "Two ready claimants on one init.lua; the repo-registry ruling landed and its gate clause is retired with it."
+        "note": "One ready head, 583, with 663 behind it by edge. The repo-registry ruling landed and its gate clause retired with it."
       },
       "review": {
         "state": "none"
@@ -16894,8 +16885,61 @@
             663,
             583
           ],
-          "description": "Only two open claimants on one init.lua; array order serializes them, no edge by operator ruling",
-          "rationale": "Width 2, under the 3-7 target band, because only two open non-held tasks touch this file and nothing else in the backlog shares its territory. The operator previously ruled against an edge between them, so array order carries the serialization and the in_batch collision constraint does the rest."
+          "description": "The two open claimants on one init.lua, now ordered by an edge: the picker surface, then the root",
+          "rationale": "Width 2 because only two open non-held tasks touch this file and nothing else in the backlog shares its territory. An edge 663 <- 583 now exists in the graph, so the serialization is carried by the edge rather than by array position, and 583 is the batch's single ready head."
+        }
+      ]
+    },
+    {
+      "id": "M21",
+      "title": "Ground for the SF-1 comparison, and the port off Bash",
+      "aim": "Make the comparison between this agent system and the SF-1 task engine fair on the same tasks, and design the Bash-to-TypeScript port as a translation layer that emits its work as tasks rather than as prose.",
+      "gate": "Adaptive task orchestration exists in the core extension behind one named switch that is off by default, so both engines can run the same tasks; and the Bash-to-TypeScript port is designed as a translation add-on over the typescript extension, with the resulting work emitted as a task batch.",
+      "progress": {
+        "status": "planned",
+        "note": "Both members ready and independent. 751 waits on a decision record in another repository that no edge can express."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            747,
+            751
+          ],
+          "description": "Only two tasks address the SF-1 move: the adaptive-orchestration counterpart and the port design",
+          "rationale": "Width 2, stated in the description: these are the only two open tasks about the relationship between this system and the SF-1 engine, and they share no file outside specs/state.json and specs/TODO.md. Placed before the /slice milestone below because 749 there waits on 747 by an edge the last orchestrate run wrote, so this position keeps the predecessor's milestone ahead of its dependent's. No flag is set: neither member's task_type is a formal-verification type and neither is literature-based implementation, so no state-checkable --hard criterion applies. 751's cross-repository precondition is recorded as its roadmap_annotation, since no dependency edge can express it."
+        }
+      ]
+    },
+    {
+      "id": "M22",
+      "title": "What /slice still owes its operator after the first real series",
+      "aim": "Close what the first pushed series exposed: preparation offered instead of a refusal, a defined disposition for re-cutting a slice whose pull request is already open, and coherence recorded as the boundary criterion.",
+      "gate": "/slice offers to create a preparation task from its existing sign-off prompt instead of stopping at a refusal; the disposition for re-cutting a slice already in state open is defined, implemented and covered by the suite; and the size bar is recorded as descriptive reporting subordinate to coherence.",
+      "progress": {
+        "status": "planned",
+        "note": "748 leads with 750 behind it. The criterion record waits on 747 in the milestone above."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            748,
+            750
+          ],
+          "description": "Only two members are unblocked: offer preparation, then rule on re-cutting an open-PR slice",
+          "rationale": "Width 2 because this milestone's third member waits on a task in the milestone above. Dependency-closed with ready head 748 and 750 behind it; the pair shares slice.md and its suite, and the existing 750 <- 748 edge already orders them."
+        },
+        {
+          "task_ids": [
+            749
+          ],
+          "description": "The coherence-criterion record alone: it waits on 747 in the milestone above",
+          "rationale": "Width 1, and kept out of batch 1 so that batch renders a runnable command. Kept in this milestone rather than beside 747 because its subject is the slice boundary criterion and not the port: the 749 <- 747 edge is a serialization on specs/state.json written by the last orchestrate run, and the Gate Catalogue is explicit that an unmet predecessor is an ordering constraint, never grounds to move a task out of the batch it belongs to."
         }
       ]
     },
@@ -16922,6 +16966,22 @@
           "rationale": "Three members, dependency-closed, two ready heads. Unchanged in composition; only the ordering puts the two ready members ahead of 546."
         }
       ]
+    },
+    {
+      "id": "M6",
+      "title": "The handoff a dispatch writes, and what the next one may trust",
+      "aim": "Make the handoff one dispatch hands the next mean the same thing at every authoring site and every consumer: the validator stops crashing on a conforming blockers array, each site declares the shape it writes, a superseded dispatch is refused, and a transient stop stops reading as permanent.",
+      "gate": "validate-handoff.sh reports a string-shaped blockers array without aborting; every handoff-authoring site states the blockers shape it writes; an in-flight dispatch whose dispatch_seq is superseded is refused at consumption time; a transient stop is told from a permanent blocker; and the boundary-owned architecture docs carry no record-versioning language.",
+      "progress": {
+        "status": "closed",
+        "note": "All six landed: the validator reports a bare-string blockers array without aborting, and every authoring site declares its shape.",
+        "closed": "2026-12-01"
+      },
+      "batches": [],
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-01"
+      }
     },
     {
       "id": "M9",
