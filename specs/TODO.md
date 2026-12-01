@@ -27,7 +27,7 @@ next_project_number: 748
 
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
   └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
-473 [RESEARCHED] — Strip record-versioning language from the boundary-owned...
+473 [PLANNED] — Strip record-versioning language from the boundary-owned...
 474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
@@ -6997,11 +6997,12 @@ CONCURRENT TERRITORY NOTE: agent-frontmatter-standard.md is claimed by at least 
 
 ### 473. Strip record-versioning language from the boundary-owned architecture docs
 - **Effort**: medium
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 472
 - **Parent**: Task 468
+- **Plan**: [473_strip_record_versioning_from_architecture_docs/plans/01_strip-record-versioning-architecture-docs.md]
 
 **Description**: Strip record-versioning language from the boundary-owned architecture docs that task 468's plan declared out of scope.
 

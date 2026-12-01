@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "summary": "Wrote a 6-phase plan for stripping record-versioning language from five core architecture docs. Re-enumerated the occurrence set at the starting commit: 0 BLOCKING, 45 ADVISORY across handoff-schema.md (17), orchestrate-state-machine.md (13), batch-admit-schema.md (12), extension-system.md (2), orchestrate-cycle-postflight.md (1); system-overview.md clean. Territory re-derived: the 468-era boundary-owned set is gone from active_projects, so four files are uncontested and handoff-schema.md is claimed with ordering edges onto tasks 518/571/735 added in Phase 1 rather than deferred. Boundary register and an empty-at-plan-time deferral ledger are recorded in the plan.",
+  "blockers": [],
+  "phases_completed": 0,
+  "phases_total": 6,
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/473_strip_record_versioning_from_architecture_docs/plans/01_strip-record-versioning-architecture-docs.md",
+      "summary": "6-phase plan: re-measure and lock ordering edges, then four per-file prose-rewrite phases, then whole-tree redeploy and register closure."
+    }
+  ],
+  "dispatch_seq": 7
+}

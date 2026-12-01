@@ -1,0 +1,30 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/473_strip_record_versioning_from_architecture_docs/plans/01_strip-record-versioning-architecture-docs.md",
+      "summary": "6-phase plan to rewrite 45 record-versioning occurrences across five core architecture docs, with a per-file boundary register, three ordering edges, and a whole-tree redeploy close."
+    }
+  ],
+  "next_steps": "Run /orchestrate 473 to execute the plan",
+  "phase_count": 6,
+  "estimated_hours": 5,
+  "dependency_waves": [[1], [2, 3, 4, 5], [6]],
+  "memory_candidates": [
+    {
+      "content": "check-record-versioning.sh exits 0 whenever BLOCKING is zero, regardless of the ADVISORY count. A plan or phase criterion written against its exit status passes with every advisory finding intact. Any criterion over this lint must read the printed per-scope 'N BLOCKING, M ADVISORY' summary line instead. Related: the lint is NOT wired into verify-deploy.sh or run-all.sh, so advisory findings make no gate red; the only mechanical enforcement is hooks/validate-no-record-versioning.sh, which blocks (exit 2) on BLOCKING only and is deliberately silent on ADVISORY.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/473_strip_record_versioning_from_architecture_docs/plans/01_strip-record-versioning-architecture-docs.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["record-versioning", "check-record-versioning", "advisory-tier", "exit-status", "verification-criteria", "lint-wiring"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796093378_1e6a5d_473",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 7
+}
