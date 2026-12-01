@@ -320,37 +320,44 @@ interface any other file consumes.
 
 ---
 
-### Phase 3: Re-measure the residue and update plan-format.md [NOT STARTED]
+### Phase 3: Re-measure the residue and update plan-format.md [COMPLETED]
 
 **Goal**: The promotion-criterion residue is measured afresh and recorded, and the obligation
 reflects exactly what authors can now rely on — nothing more.
 
 **Tasks**:
-- [ ] Re-run the default-mode sweep with both independently-shaped queries the research used
+- [x] Re-run the default-mode sweep with both independently-shaped queries the research used
       (state.json-driven and filesystem-driven) and confirm they agree on the non-terminal
       plan-linked task set. Report the re-measured count; do not carry forward 14, 2, or the 3
-      observed at plan time.
-- [ ] Run `validate-artifact.sh <plan> plan` in default mode against each plan in that set and
-      record how many newly warn from the ceiling check specifically.
-- [ ] If the residue is zero, state so and state explicitly whether the promotion criterion is
+      observed at plan time. *(completed: both queries agree on tasks 506, 575, 586 -- 3 tasks.
+      575 itself now qualifies because it gained a plan artifact since research/plan time)*
+- [x] Run `validate-artifact.sh <plan> plan` in default mode against each plan in that set and
+      record how many newly warn from the ceiling check specifically. *(completed: zero of the
+      three plans draw a ceiling-check warning; 575's own plan draws one unrelated Tier
+      Justification warning, out of this task's scope)*
+- [x] If the residue is zero, state so and state explicitly whether the promotion criterion is
       thereby met — then **do not promote**. Note the denominator alongside the numerator, since a
       zero over a small denominator certifies less than the same zero over a large one.
-- [ ] Update `context/formats/plan-format.md`'s "Cross-phase ceiling consistency obligation"
+      *(completed: residue is 0 of 3; the promotion criterion's literal text is numerically
+      satisfied, but the check is explicitly NOT promoted here, per plan-format.md's own updated
+      Enforcement level text)*
+- [x] Update `context/formats/plan-format.md`'s "Cross-phase ceiling consistency obligation"
       subsection with the authoring-facing consequence only: ordinary "N of M" proportion prose
       is recognized as a ratio and excluded from the per-phase accumulation, so an author may
       state such a statistic near ceiling language without inducing a false contradiction. Do not
       restate the `sed`/regex implementation — that lives in the script's own comments.
-- [ ] Update the "Enforcement level (Cross-phase ceiling consistency)" subsection's measured
+      *(completed)*
+- [x] Update the "Enforcement level (Cross-phase ceiling consistency)" subsection's measured
       residue figure to the re-measured count, keeping the existing re-measure-before-promoting
-      caveat and the advisory-first posture intact.
-- [ ] Grep this phase's own added lines for record-versioning phrasing (`no longer`,
+      caveat and the advisory-first posture intact. *(completed)*
+- [x] Grep this phase's own added lines for record-versioning phrasing (`no longer`,
       `previously`, `formerly`, `used to`, `supersedes`) and for task-number references. No
       mechanical gate covers the record-versioning family under `agent-system/**`, so this check
       is the only thing standing between a forbidden phrase and the deployed tree. Replace the
-      prior figure outright rather than narrating the change.
-- [ ] Note for the reader, without acting on it: this subsection's own prose uses the very N-of-M
+      prior figure outright rather than narrating the change. *(completed: grepped; clean)*
+- [x] Note for the reader, without acting on it: this subsection's own prose uses the very N-of-M
       shape the checker misread, which is harmless because `plan-format.md` is a format document
-      and never a plan artifact the checker reads.
+      and never a plan artifact the checker reads. *(completed: noted, not acted on)*
 
 **Timing**: 0.75 hours
 

@@ -789,6 +789,18 @@ roughly 1594 — past the cited ceiling — while the plan's Rollback/Contingenc
 file "stays well under 1500". That plan violates this obligation regardless of which linter or
 unit the ceiling happens to come from.)
 
+**Authoring consequence (stop-words and N-of-M ratios).** The per-phase accumulation this
+obligation's check performs never reads an ordinary function word — "of," "is," "was," and the
+other members of a small closed set of connectives, articles, and prepositions — as a unit noun,
+however it happens to follow a bare integer in prose. It likewise recognizes an ordinary "N of M"
+(or "N out of M") proportion over an existing population as a ratio, not a per-phase quantity
+this phase adds, and excludes both the N-side and the M-side figure from the accumulation. An
+author may therefore state an ordinary statistic in this shape — "92 of 155 call sites already
+pass," "a cap of 0 exceptions" — in the same block as ceiling-citing or conformance-asserting
+prose without inducing a false contradiction; a genuine, non-ratio quantity estimate elsewhere in
+the same block still counts normally, and a genuine same-unit contradiction in the shape of the
+worked example above still warns.
+
 **Decision and rejected alternatives.** This obligation is enforced by a mechanical, advisory
 check added to `scripts/validate-artifact.sh`'s existing per-phase plan loop (see "Enforcement
 level" below), not by an authoring rule alone and not by a planner-agent checklist item. An
@@ -821,11 +833,15 @@ warning alone. `--strict` mode promotes it today through the same pre-existing
 `total_issues = errors + warnings` branch the other two checks already rely on; no new
 strictness logic is added for this check. **Promotion criterion**: promote the warning to an
 error once a default-mode sweep of every non-terminal plan under `specs/` shows zero plans newly
-warning. Measured residue at this check's authoring: **0 of 14 non-terminal plans under `specs/`
-with a linked plan artifact newly warn** in default mode. Re-measure rather than trusting this
+warning. Measured residue: **0 of 3 non-terminal plans under `specs/` with a linked plan artifact
+newly warn** in default mode, confirmed by two independently-shaped queries (state.json-driven
+and filesystem-driven) that agree on the same task set. Re-measure rather than trusting this
 count before promoting — the active-plan corpus turns over continuously, and this count reflects
-only the 14 non-terminal, plan-linked tasks present in `specs/state.json` at authoring time, not
-every non-terminal task (most carry no plan artifact yet).
+only the non-terminal, plan-linked tasks present in `specs/state.json` at measurement time, not
+every non-terminal task (most carry no plan artifact yet). The promotion criterion's literal text
+("zero plans newly warning") is numerically satisfied by this measurement, but the check is not
+promoted here — promotion is a separate decision with its own consumers, and a denominator this
+small is itself a reason for caution about what "zero" actually certifies.
 
 ### Enforcement level (Files to modify)
 
