@@ -49,7 +49,7 @@ test-approve-refusals.sh	unit	-
 test-approve-structural.sh	unit	-
 test-askuserquestion-rehome.sh	unit	-
 test-assess-repo-health.sh	unit	-
-test-audit-task-proposals.sh	unit	-
+test-audit-task-proposals.sh	integration	references:deploy-headless.sh (FXG_BOILERPLATE fixture string literal, not a spawn)
 test-backfill-file-scope.sh	integration	invokes:deploy-headless.sh
 test-backlog-prompt-filter.sh	unit	-
 test-batch-admission-lib.sh	unit	-
@@ -162,7 +162,7 @@ test-milestone-maturity-lib.sh	unit	-
 test-milestone-review-handoff.sh	unit	-
 test-mint-dispatch-seq.sh	unit	-
 test-notification-matcher-parity.sh	unit	-
-test-option-render.sh	unit	-
+test-option-render.sh	integration	references:deploy-headless.sh,verify-deploy.sh,run-all.sh (own classification comment naming all three, not a spawn)
 test-orchestrate-batch-admit.sh	unit	-
 test-orchestrate-batch-gate.sh	integration	invokes:verify-deploy.sh
 test-orchestrate-build-aux-dispatch.sh	unit	-
@@ -177,11 +177,12 @@ test-orchestrate-context-growth.sh	unit	-
 test-orchestrate-cycle-plan.sh	integration	invokes:deploy-headless.sh,verify-deploy.sh
 test-orchestrate-cycle-postflight.sh	unit	-
 test-orchestrate-dispatch-watchdog.sh	unit	-
-test-orchestrate-predispatch-review.sh	unit	-
+test-orchestrate-predispatch-review.sh	integration	references:verify-deploy.sh (gate-number comment, not a spawn)
 test-orchestrate-recap.sh	unit	-
 test-orchestrate-record-decision.sh	unit	-
 test-orchestrate-recover-message-findings.sh	unit	-
 test-orchestrate-recover-outcome.sh	unit	-
+test-orchestrate-retract-blocked-phase.sh	unit	-
 test-orchestrate-suggest-next-batch.sh	unit	-
 test-orchestrate-triage-classify.sh	unit	-
 test-orchestrate-unwind-dispatch.sh	unit	-
@@ -239,6 +240,7 @@ test-task-landing-verify.sh	unit	-
 test-task-lookup-lib.sh	unit	-
 test-task-lock-liveness.sh	unit	-
 test-task-lock-queue.sh	unit	-
+test-task-readiness-lib.sh	unit	-
 test-task-reference-patterns-lib.sh	unit	-
 test-task-type-detect.sh	unit	-
 test-title-sim-dedup.sh	unit	-
