@@ -83,9 +83,10 @@ _tbl_path_absent_satisfied() {
 
   resolved="$project_root/$path"
   # Confirm the (already ".."-free, already relative) resolved path is still textually inside
-  # project_root -- never trust string containment alone (e.g. "/repo-evil/x" string-contains
-  # "/repo" but is not inside it); the trailing-slash/exact-match form on the right rules that
-  # case out.
+  # project_root -- never trust string containment alone (e.g. a sibling directory whose name
+  # merely starts with the same prefix, like "/home/x-evil" against project_root "/home/x",
+  # string-contains "/home/x" but is not inside it); the trailing-slash/exact-match form on the
+  # right rules that case out.
   case "$resolved" in
     "$project_root"/*|"$project_root")
       :

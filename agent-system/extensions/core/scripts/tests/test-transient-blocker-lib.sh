@@ -28,6 +28,7 @@ source "$LIB"
 TASK_LOOKUP_LIB="$(common_test_resolve_subject "task-lookup-lib.sh" "source-store" \
   "$REPO_ROOT/.claude/scripts/lib/task-lookup-lib.sh" \
   "$REPO_ROOT/agent-system/extensions/core/scripts/lib/task-lookup-lib.sh")" || exit 2
+common_test_declare_subject "$TASK_LOOKUP_LIB"
 # shellcheck disable=SC1090
 source "$TASK_LOOKUP_LIB"
 

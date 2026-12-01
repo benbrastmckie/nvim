@@ -14355,6 +14355,7 @@
         "agent-system/extensions/core/context/contracts/wrap-up.md",
         "agent-system/extensions/core/context/schemas/orchestrator-handoff-schema.json",
         "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+        "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/scripts/lib/transient-blocker-lib.sh",
         "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",

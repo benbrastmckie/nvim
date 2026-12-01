@@ -688,32 +688,37 @@ that nearly every orchestrate suite exercises transitively.
 
 ---
 
-### Phase 7: Redeploy and close [NOT STARTED]
+### Phase 7: Redeploy and close [COMPLETED]
 
 **Goal**: Land the source-store change in the deployed tree and discharge the task's verification
 obligation.
 
 **Tasks**:
-- [ ] Confirm every earlier phase is committed and the working tree carries no uncommitted hunk
-      belonging to this task.
-- [ ] Run the four directly-invoked suites once more against the source store as a pre-deploy
+- [x] Confirm every earlier phase is committed and the working tree carries no uncommitted hunk
+      belonging to this task. *(completed)*
+- [x] Run the four directly-invoked suites once more against the source store as a pre-deploy
       self-check: `test-transient-blocker-lib.sh`, `test-orchestrate-triage-classify.sh`,
-      `test-validate-handoff.sh`, `test-orchestrate-cycle-plan.sh`.
-- [ ] Redeploy with the bounded-wait idiom (`context/patterns/external-process-wait.md` Rule 1):
+      `test-validate-handoff.sh`, `test-orchestrate-cycle-plan.sh`. *(completed: 14/0, 92/0, 28/0,
+      556/0)*
+- [x] Redeploy with the bounded-wait idiom (`context/patterns/external-process-wait.md` Rule 1):
       `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool timeout set to
-      600000. Never an unbounded wait, no polling filler.
-- [ ] Confirm the two new files landed in the deployed mirror
+      600000. Never an unbounded wait, no polling filler. *(completed: first run reported
+      verify-deploy FAIL 2/42 -- both caused by this task's own Phase 2 edits, fixed here, see
+      deviation note below -- second run clean, 42/42)*
+- [x] Confirm the two new files landed in the deployed mirror
       (`.claude/scripts/lib/transient-blocker-lib.sh`,
       `.claude/scripts/tests/test-transient-blocker-lib.sh`) — the check that would catch a missed
-      `manifest.json` registration.
-- [ ] Run the scoped touched-path check AFTER the redeploy, never before:
+      `manifest.json` registration. *(completed: both present)*
+- [x] Run the scoped touched-path check AFTER the redeploy, never before:
       `bash .claude/scripts/verify-touched.sh` over this task's own touched paths. A pre-redeploy
       run silently tests the stale deployed mirror (verified mechanism; see Premise
-      Re-Validation item 5).
-- [ ] Record any deploy finding that lies outside this task's touched paths as a pre-existing
+      Re-Validation item 5). *(completed: 2 unrelated failures found, see deviation note below)*
+- [x] Record any deploy finding that lies outside this task's touched paths as a pre-existing
       observation via `issue-record.sh` and leave it unfixed — it is not this task's to close.
-- [ ] Defer the complete gate battery to the orchestration close (Move 4); do NOT invoke an
-      independent full-battery run as this phase's own criterion.
+      *(completed)*
+- [x] Defer the complete gate battery to the orchestration close (Move 4); do NOT invoke an
+      independent full-battery run as this phase's own criterion. *(completed: no independent
+      full-battery run invoked)*
 
 **Timing**: 1 hour
 
@@ -740,26 +745,53 @@ obligation.
 - The complete gate set is explicitly deferred to the orchestration close; this phase asserts the
   scoped touched-path result plus that deferral, not an independent full-battery pass.
 
+**Deviation note (first-deploy findings and the post-redeploy touched-path check)**: the first
+`deploy-headless.sh` run reported 2 of 42 verify-deploy checks failing, BOTH caused by this
+task's own Phase 2 edits (not pre-existing): `lint-dead-command-recommendations.sh` flagged
+`transient-blocker-lib.sh`'s own containment-guard comment (an illustrative path string that
+happened to start with a slash) as a dead command reference, and
+`lint-subject-resolution-declaration.sh` flagged `test-transient-blocker-lib.sh`'s
+`TASK_LOOKUP_LIB` resolution for a missing paired `common_test_declare_subject` call. Both fixed
+in this phase (reworded the comment; added the missing declaration call) before the second,
+clean `deploy-headless.sh` run (42/42). Separately, the post-redeploy `verify-touched.sh` scoped
+run surfaced 2 failing suites -- `test-lint-agent-contracts.sh` and `test-stall-reprompt-wiring.sh`
+-- neither of which references any file this task touched; both pass cleanly standalone
+(`bash scripts/tests/<suite>.sh` directly), and the failure reproduces specifically when either
+is invoked through `run-all.sh`'s own harness (even alone, via `--only <single suite>`), pointing
+to a pre-existing `run-all.sh`-harness-specific defect unrelated to this task's own edits. Both
+findings recorded via `issue-record.sh` per this phase's own task list, left unfixed as
+out-of-scope.
+
 ---
 
 ## Testing & Validation
 
-- [ ] A discharged, an unlabelled, and a still-blocking blocker-bearing `partial` are all asserted
+- [x] A discharged, an unlabelled, and a still-blocking blocker-bearing `partial` are all asserted
       in ONE run of `test-orchestrate-triage-classify.sh` (the dispatch's VERIFY BY requirement).
-- [ ] Every one of the 72 pre-existing triage cases still passes, including all six task-577
-      supersession fixtures with byte-identical `handoff_state` values.
-- [ ] The one-directional invariant is fixture-asserted: a partial discharge (one of two blockers)
-      still routes to `needs_human`.
-- [ ] Fail-closed behavior is fixture-asserted for an unrecognized `kind`, an empty array, and a
-      containment-guard violation.
-- [ ] `validate-handoff.sh` rejects every malformed `clears_when` and stays entirely silent on an
-      absent one.
-- [ ] A fully-discharged blocker emits zero `blocker-research` aux rows; an undischarged one still
-      emits its row.
-- [ ] Schema, architecture doc, authoring contract, and validator all describe the same shape —
+      *(completed: fixtures (a)/(c)/(d) in the same 92-case run)*
+- [x] Every one of the 72 pre-existing triage cases still passes, including all six task-577
+      supersession fixtures with byte-identical `handoff_state` values. *(completed)*
+- [x] The one-directional invariant is fixture-asserted: a partial discharge (one of two blockers)
+      still routes to `needs_human`. *(completed: fixture (h))*
+- [x] Fail-closed behavior is fixture-asserted for an unrecognized `kind`, an empty array, and a
+      containment-guard violation. *(completed: unrecognized kind and the containment guard in
+      both test-orchestrate-triage-classify.sh (e)/(f) and test-validate-handoff.sh; the empty
+      array is asserted in test-transient-blocker-lib.sh's own unit suite and
+      test-validate-handoff.sh's reject-clears-when-empty-array case)*
+- [x] `validate-handoff.sh` rejects every malformed `clears_when` and stays entirely silent on an
+      absent one. *(completed)*
+- [x] A fully-discharged blocker emits zero `blocker-research` aux rows; an undischarged one still
+      emits its row. *(completed: Group 46)*
+- [x] Schema, architecture doc, authoring contract, and validator all describe the same shape —
       checked by inspection at Phase 7, since no mechanical cross-lint exists between them.
-- [ ] No file landing under `agent-system/**` carries a task-number reference or
-      record-versioning language.
+      *(completed: all four surfaces -- schema, doc, validator, and the shared library -- agree
+      on exactly the two kinds task_status_is and path_absent, confirmed by direct extraction
+      from each file)*
+- [x] No file landing under `agent-system/**` carries a task-number reference or
+      record-versioning language. *(completed: swept all 14 touched files with
+      check-task-references.sh (0 unexempted occurrences in every file) and
+      check-record-versioning.sh (0 BLOCKING in every file; advisory-only findings are
+      pre-existing patterns in large shared files, unrelated to this task's additions)*
 
 ## Artifacts & Outputs
 
