@@ -531,33 +531,37 @@ is the covering check; the selector maps this path to `test-validate-handoff.sh`
 
 ---
 
-### Phase 5: Rewrite orchestrate-state-machine.md [NOT STARTED]
+### Phase 5: Rewrite orchestrate-state-machine.md [COMPLETED]
 
 **Goal**: Clear the 13 occurrences in the state-machine document, including the single
 heading-shaped finding and its two in-file cross-references.
 
 **Tasks**:
-- [ ] Re-run `bash .claude/scripts/check-record-versioning.sh agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md`
-      and work from that output.
-- [ ] Rename the heading at line 53 so it states the behavior rather than the change: the section
+- [x] Re-run `bash .claude/scripts/check-record-versioning.sh agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md`
+      and work from that output. *(completed: 13 ADVISORY, matched baseline exactly)*
+- [x] Rename the heading at line 53 so it states the behavior rather than the change: the section
       asserts that `researching` and `planning` dispatch rather than exit. Then update both
       in-file cross-references (lines 27 and 29) to the new heading text in the same edit. Confirm
       with `grep -rn "No Longer Exit" agent-system/` returning zero rows, and with a grep for the
-      new heading text returning exactly 3 rows, all in this file.
-- [ ] Line 29 additionally carries a `(was: wait/re-check, exit with warning; ...)` parenthetical
+      new heading text returning exactly 3 rows, all in this file. *(completed: renamed to
+      "Convergence: `researching`/`planning` Dispatch Rather Than Exit"; both greps confirmed)*
+- [x] Line 29 additionally carries a `(was: wait/re-check, exit with warning; ...)` parenthetical
       -- Category A, delete the parenthetical's lineage content while keeping the row's statement
-      of what `planning` dispatches.
-- [ ] Line 56: the section's opening sentence states what the engine does with a stale lock.
+      of what `planning` dispatches. *(completed: parenthetical removed, "CONVERGED with
+      `researched`" claim preserved)*
+- [x] Line 56: the section's opening sentence states what the engine does with a stale lock.
       Restate it in the present tense, keeping the claim about the four-move loop's behavior.
-- [ ] Lines 339, 361, 702, 1051, 1200, 1448, 1521, 1662: triage individually. Expect Category A
+      *(completed: "used to exit" -> "exited", claim intact)*
+- [x] Lines 339, 361, 702, 1051, 1200, 1448, 1521, 1662: triage individually. Expect Category A
       for 339, 1200, and 1662 (each defines the current mechanism by the one it replaced) and a
-      mix for the rest.
-- [ ] Line 1682 is a single very long paragraph carrying several claims, one of which uses "no
+      mix for the rest. *(completed, triage confirmed as expected)*
+- [x] Line 1682 is a single very long paragraph carrying several claims, one of which uses "no
       longer runs at all on this path". Keep the `--skip-verify` claim and the dead-field claim;
-      restate the tense. Do not restructure the paragraph.
-- [ ] Re-run the per-file detector; confirm `0 BLOCKING, 0 ADVISORY` or an attributed ledger row
-      for each survivor.
-- [ ] Commit per green sub-step.
+      restate the tense. Do not restructure the paragraph. *(completed: minimal in-place
+      substitution "no longer runs" -> "does not run", paragraph otherwise untouched)*
+- [x] Re-run the per-file detector; confirm `0 BLOCKING, 0 ADVISORY` or an attributed ledger row
+      for each survivor. *(completed: 0 BLOCKING, 0 ADVISORY)*
+- [x] Commit per green sub-step. *(completed)*
 
 **Timing**: 1.1 hours
 

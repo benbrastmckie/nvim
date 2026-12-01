@@ -24,9 +24,9 @@ a special case: it is the same loop with `task_numbers` of length one.
 |-------|-------------|--------|--------------|--------------|
 | `not_started`, no `--fast` (default) | `state.json status = "not_started"`, effort ≠ `fast` | `dispatch(research, task_n)` — research-first default: an un-researched task is researched before it is planned (see "The `needs_research` Fork" below, now the `--fast` escape hatch, for how the prior plan-first default is still reachable) | `researching` | increment cycle, loop |
 | `not_started`, `--fast` | `state.json status = "not_started"`, effort = `fast` | `dispatch(plan, task_n)` — `--fast` preserves the pre-research-first plan-first behavior: the planner itself requests a research phase via a `needs_research` verdict when the description does not suffice (see the `needs_research` fork footnote below) | `planned` | increment cycle, loop |
-| `researching` | `status = "researching"` | `dispatch(research, task_n)` — the resting state for BOTH the research-first default's direct `not_started → research` dispatch and a planner's `needs_research` verdict reached under `--fast` (`postflight:needs_research`, see the `needs_research` fork footnote below) — the same resting state, reused rather than minting a new one. `--fast` never skips a research phase already in flight or explicitly requested: only `not_started`'s OWN routing reads effort. Also still reachable from a dead prior session's stale lock (see "Convergence: `researching`/`planning` No Longer Exit" below) | `researched` | increment cycle, loop |
+| `researching` | `status = "researching"` | `dispatch(research, task_n)` — the resting state for BOTH the research-first default's direct `not_started → research` dispatch and a planner's `needs_research` verdict reached under `--fast` (`postflight:needs_research`, see the `needs_research` fork footnote below) — the same resting state, reused rather than minting a new one. `--fast` never skips a research phase already in flight or explicitly requested: only `not_started`'s OWN routing reads effort. Also still reachable from a dead prior session's stale lock (see "Convergence: `researching`/`planning` Dispatch Rather Than Exit" below) | `researched` | increment cycle, loop |
 | `researched` | `status = "researched"` | `dispatch(plan, task_n)` | `planned` | increment cycle, loop |
-| `planning` | `status = "planning"` | `dispatch(plan, task_n)` — CONVERGED with `researched` (was: wait/re-check, exit with warning; see "Convergence: `researching`/`planning` No Longer Exit" below) | `planned` | increment cycle, loop |
+| `planning` | `status = "planning"` | `dispatch(plan, task_n)` — CONVERGED with `researched` (see "Convergence: `researching`/`planning` Dispatch Rather Than Exit" below) | `planned` | increment cycle, loop |
 | `planned` | `status = "planned"` | `dispatch(implement, task_n, orchestrator_mode=true)` | `implemented` | check blockers |
 | `implementing` | `status = "implementing"` | `dispatch(implement, task_n, orchestrator_mode=true)` — resume | `implemented` | check blockers |
 | `partial` (with handoff) | `.orchestrator-handoff.json` has a continuation pointer in either accepted form — nested `continuation_context.handoff_path` or flat top-level `continuation_path` (see `docs/architecture/handoff-schema.md`'s "Two Accepted Forms") | `dispatch(implement, task_n, continuation_context, orchestrator_mode=true)` (normalized to `{ handoff_path, orchestrator_mode: true }`) | `implemented` | check blockers |
@@ -50,10 +50,10 @@ into this one script call site — immediately before that task's corresponding 
 (composed in `skill-orchestrate/SKILL.md`'s Move 2), mirroring the `skill_postflight_update()`
 call `orchestrate-cycle-postflight.sh` makes (Move 3) after the dispatch returns.
 
-### Convergence: `researching`/`planning` No Longer Exit
+### Convergence: `researching`/`planning` Dispatch Rather Than Exit
 
 The single-task engine's `researching` and `planning` state handlers (deleted along with the rest
-of that engine by the four-move loop rewrite) used to exit the whole invocation with a warning
+of that engine by the four-move loop rewrite) exited the whole invocation with a warning
 ("another session is actively researching/planning — wait and re-run"), under the premise that a
 live sibling session owned the in-flight work. That premise was already provably false whenever
 those handlers were reachable at all, and the one surviving engine's design (see "Dependency
@@ -336,7 +336,7 @@ ephemeral multi-state file. When Move 2 (the Agent call) never runs against that
 dispatch — a crash between Move 1 and Move 2, or an operator deciding the prepared round is
 unwanted — all six mutations are stranded. `guard-destructive-git.sh` correctly refuses to let
 git undo them on a dirty tree (see `context/standards/git-safety.md`'s "Recovering an Unconsumed
-Dispatch" subsection), so hand-editing `specs/state.json` used to be the only option.
+Dispatch" subsection), so hand-editing `specs/state.json` was the only option before this script existed.
 
 **`scripts/orchestrate-unwind-dispatch.sh <task_number> --session SID [--dry-run] [--commit]
 [--mt-state FILE]`** is the sanctioned recovery path. It reads the task's `pending_dispatch`
@@ -358,7 +358,7 @@ charge time) and either restores every Move 1 mutation exactly, or refuses and t
   means another run is live right now.
 
 **Run it BEFORE any manual cleanup.** Once the dispatch file is deleted by hand, the script's own
-proof-of-non-consumption gate can no longer confirm the dispatch was never issued, and it refuses.
+proof-of-non-consumption gate cannot confirm the dispatch was never issued, and it refuses.
 
 **By-hand only, never automatic.** The orchestrate loop never calls this script itself. Three
 reasons: (1) the existing UNCONSUMED DISPATCH REPLAY mechanism already gives the automatic answer
@@ -699,7 +699,7 @@ The loop drives every task in the batch through its full lifecycle (research -> 
 ### Lifecycle-Cycling Loop (the Four-Move Loop's Move 1 and Move 3)
 
 Steps 1-5 below, plus the `cycle_count++`/`MAX_CYCLES_MT` accounting and the inter-cycle redeploy
-checkpoint (formerly described as step 8), are not inline `SKILL.md` prose/jq — they are ONE call
+checkpoint, are not inline `SKILL.md` prose/jq — they are ONE call
 to `scripts/orchestrate-cycle-plan.sh`, made once per cycle by the lead (`SKILL.md`'s own text for
 this move is that one call plus a loop of at most ten lines composing the batched Agent-tool
 message from the script's `dispatch[]` rows — see `SKILL.md`'s "Move 1: Plan the cycle" and
@@ -1048,7 +1048,7 @@ the All-terminal check and the eligibility filter, computed from data (`--force-
 `force_phases_remaining[]`) that already exists before either check runs. It deliberately does
 NOT reorder `force_phases_remaining` seeding/consumption ahead of those checks -- that ordering,
 and the `mt_` state-writing sequence built on it, stays exactly as it was. Only ONE additional
-narrow exemption was added: a terminal task with a pending forced phase is no longer treated as
+narrow exemption was added: a terminal task with a pending forced phase is not treated as
 "nothing left to do".
 
 **Status is never regressed.** A terminal task's `state.json` status is the SAME before, during,
@@ -1197,7 +1197,7 @@ Result: no dispatch row, no dispatch file, no lock taken, no status write, no cy
 ### Commit Granularity
 
 One commit per task per phase transition, issued inside `orchestrate-cycle-postflight.sh`'s per-task postflight body (Move 3)
-(step 5.5) — never a combined end-of-batch commit. MT mode used to fire exactly one commit at the
+(step 5.5) — never a combined end-of-batch commit. MT mode fired exactly one commit at the
 very end of a combined batch step, folding every task's diff and index rows into a single,
 unrevertable commit; that batch commit is retired, and each task's own change is committed
 the moment its own phase transition lands, at the same granularity a single implement-phase
@@ -1445,8 +1445,8 @@ sanctioned recovery for either signal is stop-postflight-fresh-dispatch, never a
 `orchestrate-dispatch-watchdog.sh` (launched beside Move 2, never awaited; polls
 `dispatch-strand-probe.sh` per task on its own clock) writes this verdict for every task still
 UNRESOLVED when its `--outer-bound` wall-clock elapses, rather than exiting clean and silent as
-it once did (the defect this mechanism closes: the longest stall of a batch previously had no
-detector running at all once the bound was reached). It means something narrower than
+it once did (the defect this mechanism closes: without it, the longest stall of a batch has no
+detector running at all once the bound is reached). It means something narrower than
 `stranded`: `stranded` is an OBSERVED verdict (the probe's own measured conjunction fired for
 that task); `outer_bound_reached` means only that the watchdog STOPPED WATCHING with the
 dispatch still open — weaker evidence, which is exactly why it contributes its own
@@ -1518,7 +1518,7 @@ The rule, in order:
    never licensed to override a later, more specific instruction sitting elsewhere in the same
    dispatch file.
 3. **A Prior Decision renders `POTENTIALLY SUPERSEDED` exactly when its recorded
-   `description_fingerprint` no longer matches the current description's digest.** Both sides
+   `description_fingerprint` does not match the current description's digest.** Both sides
    compute the identical `printf '%s' "<description>" | sha256sum` digest (the one authoritative
    shape, defined in `handoff-schema.md`'s schema section) — the writer at answer time, the
    composer at render time, over the description then current in each case. A mismatch means the
@@ -1659,7 +1659,7 @@ a composite that can exceed the Bash tool's 600s ceiling even with the `timeout`
 to its maximum. Raising the parameter alone (sufficient for a 3a call) does NOT resolve this one;
 it needs `bounded-build-waiter.md`'s "Sizing a Wait Near the Per-Call Ceiling" shape instead.
 
-A second, sharper reason the formerly-documented `plan_json=$(bash ... )` command-substitution
+A second, sharper reason the `plan_json=$(bash ... )` command-substitution
 shape could not stand as written: if the harness backgrounds that call, the captured stdout is
 lost outright — there is no log to poll and no way back to the JSON. The shape now documented in
 SKILL.md's Move 1 block redirects stdout to a log under the session's own runtime directory and
@@ -1679,7 +1679,7 @@ Core identity and counters: `session_id`, `task_numbers`, `waves` (diagnostic ec
 
 Two invocation-scoped fields backing the inter-cycle redeploy checkpoint (full contract in `context/patterns/batch-orchestration-guardrails.md`'s "The Inter-Cycle Redeploy Checkpoint" subsection; this checkpoint's own `deploy-headless.sh` call passes `--skip-verify`, so a landed deploy on this path exits `4` with `RESULT=landed_verify_skipped` -- a LANDED outcome, routed identically to exit `0`/`3` by the checkpoint's own `-eq 1 || -eq 2` not-landed predicate, never a failure by itself): `deferred_deploy_checkpoint: []` (task numbers excluded for the remainder of the invocation because a checkpoint gate — `deploy-headless.sh` or `verify-deploy.sh` — failed; a distinct set from `deferred_self_modifying`, since the two causes have different operator remedies) and `deployed_critical_paths: []` (critical paths already redeployed this invocation, backing the idempotence guard so the checkpoint does not re-fire on the same path every cycle). Alongside them: `consecutive_no_dispatch_cycles: 0` (increments on any cycle where `eligible_tasks` was non-empty and the cycle emitted zero real dispatch rows — from any cause, admission defer through acquire-time lock failure, build failure, identity mismatch, the identical-dispatch halt, or an H1 hard-mode phase-selection refusal; resets to 0 on any cycle emitting at least one real dispatch row. An aux-only composition counts as zero, consistent with the `plan_cache` write guard's own identical `out_dispatch_rows`-only predicate.), and `verify_deploy_baseline_notices: []` (an append-only observation log of every checkpoint firing that proceeded past a pre-existing, or confirmed flaky/unrelated, `verify-deploy.sh` failure; entries shaped `{"cycle": <int>, "gate": "verify-deploy.sh", "pre_findings": <int>, "post_findings": <int>, "new_findings": <int>, "post_exit": <int>, "filtered": <bool>}`, where `filtered:false` marks the original, temporally-pre-existing case (`new_findings` always `0`) and `filtered:true` marks the confirmation/attribution-filtered case (`new_findings` is the pre-filter candidate count; the entry additionally carries `flaky_count`/`flaky_findings`, `unrelated_count`/`unrelated_findings`, and `blocking_count: 0` — see `context/patterns/batch-orchestration-guardrails.md`'s "Confirmation and attribution filters" subsection for the full filter pipeline); never read by any eligibility check, all-terminal check, circuit breaker, convergence guard, or admission branch — written for reporting only, read and rendered at the batch-postflight move; never merged into `defer_ledger`).
 
-Two more fields back the **forward-progress invariant** (full contract in `context/patterns/batch-orchestration-guardrails.md`'s "The Forward-Progress Invariant" subsection): `defer_ledger: []` (an append-only observation log of every per-cycle defer/exclusion event, entries shaped `{"task": <int>, "defer_reason": <string>, "collision_scope": <string|null>, "cycle": <int>, "detail": <string>}`, with one `defer_reason`-specific extension: a `"deploy_checkpoint"` entry reached via the confirmation/attribution filter pipeline (see `context/patterns/batch-orchestration-guardrails.md`'s "Confirmation and attribution filters" and "Gate depth" subsections) also carries `depth_disagreement: <bool>`, set `true` when `deploy-headless.sh`'s own `--skip-slow` verify passed yet the checkpoint's own (matching-depth, also `--skip-slow`) comparison still found a blocking finding -- EFFECTIVELY DEAD in real operation since the checkpoint's `deploy-headless.sh` call now always passes `--skip-verify` (see `context/patterns/regeneration-is-manual-only.md`'s `--skip-verify` subsection), so `deploy-headless.sh`'s own verify no longer runs at all on this path and this field is always `false` there; retained for the fixture test that exercises it directly and for the operational `--skip-verify` rollback path; never read by any eligibility/admission decision, not a fifth admission gate, additive to `deferred_self_modifying` and `deferred_deploy_checkpoint` rather than a replacement) and `detected_defects: []` (an append-only observation log of every system-defect detection that fired during the run; the single canonical definition of the field's contract across the whole engine, since there is only one engine file). `detected_defects` entries are shaped `{"task": <int>, "defect_class": <string>, "attributed_source_path": <string>, "detecting_site": <string>, "cycle": <int>, "detail": <string>, "record_result": <string|null>}`, and `task` is always populated. The append fires whenever the caller's own detection fires and is never gated on `system-defect-record.sh`'s exit code or a suppression value — the recorder's dedup key is cross-run, while this log answers "what fired during THIS run." Each append emits `[orchestrate] [system-defect:auto] queued for postflight summary — defect_class=<CLASS> attributed_path=<PATH> detecting_site=<SITE>` immediately, so a detection is never a silent no-op. **Absolute constraint**: no site in this mechanism may call `AskUserQuestion` — `orchestrator_mode` means no human is watching mid-run, so accumulate-then-render is the deterministic default (this is a distinct, unrelated mechanism from the `user_decision`/`AskUserQuestion` relay the loop's branch move performs; do not conflate the two). `detected_defects` is additive to `defer_ledger` and to `verify_deploy_baseline_notices`, never merged into either — three separate logs, three separate operator remedies. It is never consulted by `exit_status` branch selection: a batch that succeeded and also observed a defect is still a successful batch.
+Two more fields back the **forward-progress invariant** (full contract in `context/patterns/batch-orchestration-guardrails.md`'s "The Forward-Progress Invariant" subsection): `defer_ledger: []` (an append-only observation log of every per-cycle defer/exclusion event, entries shaped `{"task": <int>, "defer_reason": <string>, "collision_scope": <string|null>, "cycle": <int>, "detail": <string>}`, with one `defer_reason`-specific extension: a `"deploy_checkpoint"` entry reached via the confirmation/attribution filter pipeline (see `context/patterns/batch-orchestration-guardrails.md`'s "Confirmation and attribution filters" and "Gate depth" subsections) also carries `depth_disagreement: <bool>`, set `true` when `deploy-headless.sh`'s own `--skip-slow` verify passed yet the checkpoint's own (matching-depth, also `--skip-slow`) comparison still found a blocking finding -- EFFECTIVELY DEAD in real operation since the checkpoint's `deploy-headless.sh` call now always passes `--skip-verify` (see `context/patterns/regeneration-is-manual-only.md`'s `--skip-verify` subsection), so `deploy-headless.sh`'s own verify does not run at all on this path and this field is always `false` there; retained for the fixture test that exercises it directly and for the operational `--skip-verify` rollback path; never read by any eligibility/admission decision, not a fifth admission gate, additive to `deferred_self_modifying` and `deferred_deploy_checkpoint` rather than a replacement) and `detected_defects: []` (an append-only observation log of every system-defect detection that fired during the run; the single canonical definition of the field's contract across the whole engine, since there is only one engine file). `detected_defects` entries are shaped `{"task": <int>, "defect_class": <string>, "attributed_source_path": <string>, "detecting_site": <string>, "cycle": <int>, "detail": <string>, "record_result": <string|null>}`, and `task` is always populated. The append fires whenever the caller's own detection fires and is never gated on `system-defect-record.sh`'s exit code or a suppression value — the recorder's dedup key is cross-run, while this log answers "what fired during THIS run." Each append emits `[orchestrate] [system-defect:auto] queued for postflight summary — defect_class=<CLASS> attributed_path=<PATH> detecting_site=<SITE>` immediately, so a detection is never a silent no-op. **Absolute constraint**: no site in this mechanism may call `AskUserQuestion` — `orchestrator_mode` means no human is watching mid-run, so accumulate-then-render is the deterministic default (this is a distinct, unrelated mechanism from the `user_decision`/`AskUserQuestion` relay the loop's branch move performs; do not conflate the two). `detected_defects` is additive to `defer_ledger` and to `verify_deploy_baseline_notices`, never merged into either — three separate logs, three separate operator remedies. It is never consulted by `exit_status` branch selection: a batch that succeeded and also observed a defect is still a successful batch.
 
 `forward_progress_violated: false` — initialized false, computed and written once at the batch-postflight move from `dispatch_start_ts`; never read by any loop condition. `idle_overlap_ledger: []` — an append-only observation log of every admitted verdict a cycle carries with a non-empty `idle_overlap_advisory`, entries shaped `{"task": <int>, "colliding_task_number": <int>, "colliding_task_status": <string>, "overlapping_path": <string>, "cycle": <int>}`; follows `defer_ledger`'s exact MUST NOT — never read by any eligibility/admission decision, and never merged into `defer_ledger` since the candidates it names were admitted, not deferred.
 
