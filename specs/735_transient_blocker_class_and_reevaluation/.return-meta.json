@@ -1,0 +1,35 @@
+{
+  "status": "researched",
+  "summary": "Confirmed all three serializing predecessors (518, 556, 577) are completed; mapped the dispatch's four candidate discriminator approaches (A: kind/transient field, B: machine-checkable predicate, C: route via existing continuation-pointer precedence, D: age/expiry) against the currently-shipped orchestrate-triage-classify.sh, which already carries a related but distinct multi-cycle blocker_supersession mechanism from task 577 that the dispatch text did not mention. Recommended the plan state how the new discriminator relates to that existing supersession path rather than duplicating it, favored a bounded/enumerated predicate vocabulary (B) or an author-asserted structured field (A) over prose-content sniffing (foreclosed by 518's Acceptance Item 4), and flagged Candidate C's zero-classifier-change route via continuation-pointer precedence as viable but requiring new authoring guidance.",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/735_transient_blocker_class_and_reevaluation/reports/01_transient-blocker-reevaluation.md",
+      "summary": "Research report mapping candidate blocker-transience discriminator approaches against the shipped state of orchestrate-triage-classify.sh, the settled blockers[] object shape, the admission-criterion fragment, and the existing blocker-research/plan-revision aux supersession chain."
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796093378_1e6a5d_735",
+    "agent_type": "general-research-agent",
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 7
+  },
+  "dispatch_seq": 13,
+  "memory_candidates": [
+    {
+      "content": "orchestrate-triage-classify.sh already carries a blocker-supersession mechanism (blocker_supersession field, handoff_state \"superseded\") driven by a fresh .plan-revised.json sentinel with reason==\"blocker\" whose revised_at postdates the handoff's mtime: it withdraws exactly one blocker from the effective count. It is fed by a two-cycle aux-dispatch chain (blocker-research fork, then plan-revision), bounded by MAX_BLOCKER_ESCALATIONS=2, designed for a blocker whose resolution needs investigation -- not a same-cycle, no-aux-dispatch mechanism for a self-evidently transient blocker.",
+      "category": "PATTERN",
+      "source_artifact": "specs/735_transient_blocker_class_and_reevaluation/reports/01_transient-blocker-reevaluation.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate-triage-classify", "blocker_supersession", "plan-revised.json", "blocker-research aux dispatch", "needs_human routing"]
+    },
+    {
+      "content": "In orchestrate-triage-classify.sh's partial branch, a present continuation_path already routes to implement unconditionally, regardless of blockers[] content or count. Any new blocker-transience discriminator design should state explicitly whether it is an alternative to, or layered alongside, this existing continuation-wins-over-blockers precedence rather than treating it as unrelated.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/735_transient_blocker_class_and_reevaluation/reports/01_transient-blocker-reevaluation.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["continuation_path", "blockers precedence", "triage classify", "handoff routing"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 735 to create an implementation plan"
+}
