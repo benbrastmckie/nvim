@@ -289,27 +289,27 @@ the new section.
 
 ---
 
-### Phase 4: Uniform agent-file fan-out [NOT STARTED]
+### Phase 4: Uniform agent-file fan-out [COMPLETED]
 
 **Goal**: All 65 `dispatch_seq` receivers carry the precheck obligation in their own contract.
 
 **Tasks**:
-- [ ] Re-measure the file set first:
+- [x] Re-measure the file set first:
       `grep -rl '^## Dispatch File' agent-system/extensions/*/agents/*.md | wc -l` and
       `grep -rl 'dispatch_seq' agent-system/extensions/*/agents/*.md`. Proceed against the
-      measured set, not against this plan's recorded count.
-- [ ] Confirm the `## Dispatch File` section is still byte-identical across the set before
+      measured set, not against this plan's recorded count. *(completed: re-measured at 64 + reviser-agent = 65, matching the plan's recorded count exactly)*
+- [x] Confirm the `## Dispatch File` section is still byte-identical across the set before
       attempting a uniform replacement (e.g. hash the extracted section per file and confirm one
-      distinct hash).
-- [ ] Add the fragment's paragraph to the `## Dispatch File` section in every one of those files,
+      distinct hash). *(completed: 1 distinct hash across all 64, confirmed before and after)*
+- [x] Add the fragment's paragraph to the `## Dispatch File` section in every one of those files,
       as a single mechanical uniform replacement. Preserve each file's existing final sentence
-      (the `user-decision-contract.md` pointer) rather than displacing it.
-- [ ] Hand-place the equivalent paragraph in
+      (the `user-decision-contract.md` pointer) rather than displacing it. *(completed: via a Python str.replace script requiring exactly 1 occurrence per file; all 64 changed, 0 errors)*
+- [x] Hand-place the equivalent paragraph in
       `agent-system/extensions/core/agents/reviser-agent.md`, which carries `dispatch_seq` but has
-      no `## Dispatch File` header — site it wherever that file first reads its dispatch context.
-- [ ] Re-run both greps and confirm the per-file count rose by exactly the expected amount with
-      no file left behind and none edited twice.
-- [ ] No task-number references and no record-versioning language in any edited file.
+      no `## Dispatch File` header — site it wherever that file first reads its dispatch context. *(completed: placed verbatim, immediately before Stage 0, under ## Execution Flow)*
+- [x] Re-run both greps and confirm the per-file count rose by exactly the expected amount with
+      no file left behind and none edited twice. *(completed: paragraph present exactly once in all 65 files, 0 elsewhere)*
+- [x] No task-number references and no record-versioning language in any edited file. *(completed: 0 BLOCKING findings across all 65 files via check-task-references.sh/check-record-versioning.sh; a few pre-existing ADVISORY record-versioning findings remain in 6 files at unrelated pre-existing lines, not introduced by this edit)*
 
 **Timing**: 1.25 hours
 

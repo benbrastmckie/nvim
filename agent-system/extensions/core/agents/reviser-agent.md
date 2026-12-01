@@ -22,6 +22,8 @@ Revision agent for synthesizing existing implementation plans with new research 
 
 ## Execution Flow
 
+Before anything else -- including this agent's own Stage 0 early-metadata write -- run this dispatch's `## Dispatch Freshness Precheck` command exactly as interpolated there, and act on its verdict per `context/contracts/dispatch-freshness-precheck.md`: a `SUPERSEDED` verdict means abort as a no-op (author no artifact, write no `.return-meta.json`, write no `.orchestrator-handoff.json`, make no status transition -- write the sidecar instead); `FRESH` and `INDETERMINATE` both proceed normally.
+
 ### Stage 0: Initialize Early Metadata
 
 **CRITICAL**: Create `specs/{NNN}_{SLUG}/.return-meta.json` with `"status": "in_progress"` BEFORE any substantive work. Use `agent_type: "reviser-agent"` and `delegation_path: ["orchestrator", "revise", "reviser-agent"]`. See `return-metadata-file.md` for full schema.

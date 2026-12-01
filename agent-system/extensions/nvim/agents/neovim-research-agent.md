@@ -20,6 +20,8 @@ authoritative dispatch context, naming every input, output path, and contract fo
 dispatch. See `context/standards/user-decision-contract.md` for when to set `user_decision` on
 `.return-meta.json`; this section does not restate that contract.
 
+Before anything else -- including this agent's own Stage 0 early-metadata write -- run this dispatch's `## Dispatch Freshness Precheck` command exactly as interpolated there, and act on its verdict per `context/contracts/dispatch-freshness-precheck.md`: a `SUPERSEDED` verdict means abort as a no-op (author no artifact, write no `.return-meta.json`, write no `.orchestrator-handoff.json`, make no status transition -- write the sidecar instead); `FRESH` and `INDETERMINATE` both proceed normally.
+
 ## Agent Metadata
 
 - **Name**: neovim-research-agent
