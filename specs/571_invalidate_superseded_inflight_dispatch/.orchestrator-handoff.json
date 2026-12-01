@@ -1,0 +1,21 @@
+{
+  "status": "planned",
+  "dispatch_seq": 14,
+  "phases_completed": 0,
+  "phases_total": 8,
+  "summary": "Authored an 8-phase, 5-wave plan for a consumption-time dispatch_seq freshness check. Settled the dispatch's open placement question in favor of both routes: a generated dispatch-file section emitted from one site in orchestrate-build-dispatch.sh, plus one uniform paragraph in the byte-identical '## Dispatch File' boilerplate shared by 64 agent files (reviser-agent.md is a 65th, header-less receiver), kept non-drifting by a new fragment-reading lint check mirroring lint-agent-contracts.sh Checks C/F. Chose no new canonical return-meta status value, since ~8 consumers still enumerate the closed 8-value table in literal case ladders. Corrected one hazard in the dispatch's own Scope: writing the no-op record to the shared per-task .return-meta.json would clobber the authoritative implemented/newer-seq record, so the plan routes it to a per-dispatch sidecar instead and leaves both return-side files untouched.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/571_invalidate_superseded_inflight_dispatch/plans/01_invalidate-superseded-dispatch.md",
+      "summary": "8 phases across 5 waves, 7.5h: read-only verdict script, canonical contract fragment, dispatch-file section emitter, 65-file agent fan-out, lint check, sidecar no-op plus a separately classified postflight arm, docs, redeploy."
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796093378_1e6a5d_571",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  }
+}
