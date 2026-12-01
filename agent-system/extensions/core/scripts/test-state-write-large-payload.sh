@@ -404,6 +404,100 @@ else
 fi
 
 # =====================================================================
+# Case G: the audit-evidence gate's own internal jq invocations read a caller-supplied
+# --audit-verdict FILE via --slurpfile (never --argjson), so a verdict file far above the
+# 131,072-byte per-argument ceiling never becomes a single process argument at the gate's
+# internal jq execve. Drives the same oversized verdict through both the --dry-run and the
+# live-write halves of the gate.
+#
+# Case-local generator: the gate reads `.proposal.id` off each normalized verdict record to
+# build its covered-id set, a shape gen_payload's flat `{i, text}` array never carries, so this
+# case builds its own fixture rather than reusing gen_payload. Measures the actual serialized
+# byte length of the written file (same discipline as gen_payload/PAYLOAD_BYTES above) rather
+# than guessing a row count.
+# =====================================================================
+gen_audit_verdict_file() {
+  local proposal_id="$1"
+  local out_file="$2"
+  local min_bytes="$3"
+  python3 -c "
+import json
+proposal_id = '$proposal_id'
+min_bytes = $min_bytes
+verdicts = []
+record = {
+    'proposal': {'id': proposal_id, 'title': 'audit fixture', 'description': 'synthetic oversized verdict fixture'},
+    'verdicts': verdicts,
+    'passes': [],
+    'degradations': [],
+}
+kinds = ['duplicate-of-open', 'subset-of-open', 'overlaps-open', 'covered-by-closed', 'genuinely-new']
+i = 0
+while len(json.dumps(record, separators=(',', ':'))) < min_bytes:
+    verdicts.append({'verdict': kinds[i % len(kinds)], 'other_id': 'task_%d' % i, 'note': 'x' * 40})
+    i += 1
+with open('$out_file', 'w') as f:
+    json.dump(record, f, separators=(',', ':'))
+"
+}
+
+AUDIT_PROJECT_NAME="case_g_audit"
+AUDIT_VERDICT_FIXTURE="$TMPROOT/audit_verdict.json"
+gen_audit_verdict_file "$AUDIT_PROJECT_NAME" "$AUDIT_VERDICT_FIXTURE" 200000
+AUDIT_VERDICT_BYTES=$(wc -c < "$AUDIT_VERDICT_FIXTURE")
+info "AUDIT_VERDICT_FIXTURE size: ${AUDIT_VERDICT_BYTES} bytes"
+
+AUDIT_FILTER='. + {active_projects: (.active_projects + [{project_number: 3, project_name: "case_g_audit", status: "implementing"}])}'
+
+reset_state_json
+before_state=$(cat "$STATE_FILE")
+(
+  cd "$TMPROOT" || exit 1
+  "$SW" "$AUDIT_FILTER" --session-id "sess_caseG_dry" --audit-verdict "$AUDIT_VERDICT_FIXTURE" --dry-run \
+    > "$TMPROOT/caseG_dry.out" 2>&1
+  echo $? > "$TMPROOT/caseG_dry.exit"
+)
+caseG_dry_exit=$(cat "$TMPROOT/caseG_dry.exit" 2>/dev/null || echo "?")
+after_dry_state=$(cat "$STATE_FILE")
+
+caseG_ok=true
+if [ "$caseG_dry_exit" != "0" ]; then
+  caseG_ok=false
+  info "caseG --dry-run exited ${caseG_dry_exit} (expected 0); stderr:"
+  info "$(cat "$TMPROOT/caseG_dry.out")"
+fi
+[ "$before_state" = "$after_dry_state" ] || { caseG_ok=false; info "caseG: $STATE_FILE changed after --dry-run"; }
+
+(
+  cd "$TMPROOT" || exit 1
+  "$SW" "$AUDIT_FILTER" --session-id "sess_caseG_live" --audit-verdict "$AUDIT_VERDICT_FIXTURE" \
+    > "$TMPROOT/caseG_live.out" 2>&1
+  echo $? > "$TMPROOT/caseG_live.exit"
+)
+caseG_live_exit=$(cat "$TMPROOT/caseG_live.exit" 2>/dev/null || echo "?")
+
+if [ "$caseG_live_exit" != "0" ]; then
+  caseG_ok=false
+  info "caseG live write exited ${caseG_live_exit} (expected 0); stderr:"
+  info "$(cat "$TMPROOT/caseG_live.out")"
+else
+  caseG_recorded_id=$(jq -r --arg pname "$AUDIT_PROJECT_NAME" \
+    '.active_projects[] | select(.project_name == $pname) | .audit_verdict.proposal.id // "MISSING"' \
+    "$STATE_FILE")
+  [ "$caseG_recorded_id" = "$AUDIT_PROJECT_NAME" ] || { caseG_ok=false; info "caseG: recorded audit_verdict.proposal.id was '${caseG_recorded_id}', expected '${AUDIT_PROJECT_NAME}'"; }
+  caseG_has_override=$(jq -r --arg pname "$AUDIT_PROJECT_NAME" \
+    '.active_projects[] | select(.project_name == $pname) | has("audit_override")' \
+    "$STATE_FILE")
+  [ "$caseG_has_override" = "false" ] || { caseG_ok=false; info "caseG: new entry unexpectedly carries audit_override"; }
+fi
+
+if [ "$caseG_ok" = true ]; then
+  pass "G: an over-ceiling --audit-verdict file is accepted by both the dry-run and live halves of the audit-evidence gate, with the matched verdict recorded"
+else
+  fail "G: oversized --audit-verdict case failed (see INFO lines above)"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

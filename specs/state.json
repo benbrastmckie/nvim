@@ -3537,7 +3537,7 @@
     {
       "project_number": 475,
       "project_name": "audit_evidence_gate_internal_argjson_spill_bypass",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "general",
       "title": "Close the audit-evidence gate internal --argjson hole: a large verdict dies with Argument list too long",
       "topic": "core-agent-system",
@@ -3563,7 +3563,7 @@
         }
       ],
       "created": "2026-11-04T14:39:22Z",
-      "last_updated": "2026-11-30T21:36:11Z",
+      "last_updated": "2026-12-01T01:34:11Z",
       "audit_verdict": {
         "proposal": {
           "id": "audit_evidence_gate_internal_argjson_spill_bypass",

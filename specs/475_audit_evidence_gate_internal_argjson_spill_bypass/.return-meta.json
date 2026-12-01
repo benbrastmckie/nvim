@@ -1,22 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/475_audit_evidence_gate_internal_argjson_spill_bypass/plans/01_audit-verdict-regression-test.md",
-      "summary": "Two-phase test-only plan: add one over-ceiling --audit-verdict regression case to test-state-write-large-payload.sh, then redeploy. No state-write.sh change -- the task's premise is stale and the gate already binds the verdict via --slurpfile."
-    }
-  ],
-  "phase_count": 2,
-  "estimated_hours": 1.5,
-  "dependency_waves": 2,
-  "memory_candidates": [],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796070545_69311b_475",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "next_steps": "Run /orchestrate 475 to execute the plan",
-  "dispatch_seq": 25
+    "session_id": "sess_1796070545_69311b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

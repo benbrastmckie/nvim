@@ -1,7 +1,7 @@
 # Implementation Plan: Task #475
 
 - **Task**: 475 - Audit-evidence gate internal --argjson spill bypass
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: 435 (serializing-only file-territory edge; no content dependency)
 - **Research Inputs**: specs/475_audit_evidence_gate_internal_argjson_spill_bypass/reports/01_argjson-spill-already-fixed.md
@@ -100,50 +100,54 @@ No `roadmap_path` and no `roadmap_flag` in the delegation context; no roadmap ph
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Add the oversized `--audit-verdict` regression case [NOT STARTED]
+### Phase 1: Add the oversized `--audit-verdict` regression case [COMPLETED]
 
 **Goal**: One new case in `test-state-write-large-payload.sh` proves that an `--audit-verdict`
 file far above the 131,072-byte per-argument ceiling is accepted by both the dry-run and the
 live-write halves of the audit-evidence gate, with the matched verdict recorded on the new entry.
 
 **Tasks**:
-- [ ] Re-read the three gate call sites in the source store
+- [x] Re-read the three gate call sites in the source store
       (`agent-system/extensions/core/scripts/state-write.sh`, around lines 790-805, 920-940,
       975-1005) and confirm each still binds `--slurpfile verdicts
       "$AUDIT_VERDICT_NORMALIZED_FILE"`. If any has reverted to `--argjson`, STOP and report:
-      the scope narrowing this plan rests on would no longer hold.
-- [ ] Re-read the current `test-state-write-large-payload.sh` immediately before editing (a
+      the scope narrowing this plan rests on would no longer hold. *(completed: confirmed at
+      lines 794, 926, 978 — all three still bind via --slurpfile)*
+- [x] Re-read the current `test-state-write-large-payload.sh` immediately before editing (a
       sibling may have touched `core/scripts/` this cycle), and confirm Case F's closing block
-      and the `Summary` section are where this plan expects them.
-- [ ] Add a verdict-fixture generator local to the new case (do not extend `gen_payload`, whose
+      and the `Summary` section are where this plan expects them. *(completed: confirmed
+      unchanged)*
+- [x] Add a verdict-fixture generator local to the new case (do not extend `gen_payload`, whose
       flat-array output carries no `.proposal`). Emit NDJSON in the shape the gate reads: one
       record with `.proposal.id` set to the new entry's `project_name`, plus a `.verdicts` array
       of plausible rows (mixed `verdict` values drawn from the actionable set
       `duplicate-of-open`/`subset-of-open`/`overlaps-open` and the informational set
       `covered-by-closed`/`genuinely-new`, each row padded) grown until the file exceeds 200,000
       bytes. Measure the serialized byte length rather than guessing the row count, the way
-      `gen_payload` already does.
-- [ ] Add the case after Case F and before the `Summary` block, following the file's established
+      `gen_payload` already does. *(completed: gen_audit_verdict_file)*
+- [x] Add the case after Case F and before the `Summary` block, following the file's established
       shape exactly: a banner comment, `reset_state_json`, the
       `(cd "$TMPROOT" || exit 1; "$SW" ...; echo $? > ...)` subshell capture, an `info` line
-      reporting the fixture's measured byte size, and a single `pass`/`fail` call.
-- [ ] Drive the dry-run half: a filter appending one new `active_projects` entry whose
+      reporting the fixture's measured byte size, and a single `pass`/`fail` call. *(completed:
+      Case G)*
+- [x] Drive the dry-run half: a filter appending one new `active_projects` entry whose
       `project_name` matches the fixture's `.proposal.id`, invoked with `--audit-verdict
       "$VERDICT_FILE" --dry-run`. Assert exit 0 and that `specs/state.json` is unchanged.
-- [ ] Drive the live half: the identical filter and `--audit-verdict` file without `--dry-run`.
+      *(completed)*
+- [x] Drive the live half: the identical filter and `--audit-verdict` file without `--dry-run`.
       Assert exit 0, that the new entry exists, that it carries an `audit_verdict` field, and
       that `audit_verdict.proposal.id` equals the expected id (confirming the slurped verdict was
-      matched, not merely tolerated). Assert the entry carries no `audit_override`.
-- [ ] On a non-zero exit from either half, surface the captured stderr in the `info` line before
+      matched, not merely tolerated). Assert the entry carries no `audit_override`. *(completed)*
+- [x] On a non-zero exit from either half, surface the captured stderr in the `info` line before
       the `fail` call, so an exit 5 (coverage miss) is distinguishable from an exit 3 (jq/argv
-      failure) without a re-run.
-- [ ] Write the case's banner comment in present tense about the current binding: it guards that
+      failure) without a re-run. *(completed)*
+- [x] Write the case's banner comment in present tense about the current binding: it guards that
       the gate reads the verdict from a file via `--slurpfile`, so an oversized verdict never
       becomes a single process argument. Name no earlier draft of the script and no task number
       — `no-record-versioning-in-deliverables.md` and `no-task-references-in-deliverables.md`
-      both apply under `agent-system/**`.
-- [ ] Run the whole suite from the source store and confirm it is green with the new case
-      included.
+      both apply under `agent-system/**`. *(completed)*
+- [x] Run the whole suite from the source store and confirm it is green with the new case
+      included. *(completed: 8 passed, 0 failed)*
 
 **Timing**: 1 hour
 
