@@ -49,7 +49,12 @@
 # specs/{NNN}_{SLUG}/.orchestrator-handoff.json AND, for the SAME candidates, that candidate's own
 # specs/{NNN}_{SLUG}/.plan-revised.json — never a plan, report, or summary file (Context Flatness
 # Constraint; the sentinel is a bounded JSON of the handoff's own genre, not an artifact-prose
-# read, so reading it does not widen the Constraint to a fourth exception).
+# read, so reading it does not widen the Constraint to a fourth exception). The clears_when
+# discharge count (scripts/lib/transient-blocker-lib.sh, sourced below) widens the Constraint to
+# no new document genre either: its two predicate kinds read only specs/state.json (via the SAME
+# task-lookup-lib.sh already sourced here) and a stat() on a path under PROJECT_ROOT -- no
+# subprocess beyond `jq`/`stat`, and no artifact-prose read. The classifier's read-only,
+# no-mutation, no-execution charter above is unchanged by this: the library executes nothing.
 #
 # Precedence for `partial` status (transcribed from the single-task Stage 4 handler's explicit
 # reads, which both engines share):
@@ -83,6 +88,14 @@
 #     status="partial" to state.json when the handoff carries a non-empty blockers[]; without
 #     that write, status stays "implementing" and this row is dead code. See that arm's own
 #     cross-reference comment.
+#   | partial + blockers, all discharged (no continuation, not superseded)       | implement   | implement     |
+#     ^-- NEW row: every blockers[] entry carries a clears_when predicate set
+#     (scripts/lib/transient-blocker-lib.sh) that evaluates fully satisfied, so the effective
+#     blocker count used for the needs_human branch above drops to zero -- see
+#     handoff_state "transient_cleared" below. A PARTIAL discharge (one of two blockers cleared,
+#     the other not) does NOT reach this row; it still routes via the row above
+#     (one-directional invariant: routing can only move needs_human -> implement, never the
+#     reverse, and only when every blockers[] entry clears).
 #   | partial, neither                            | implement   | implement     |
 #   | blocked, discharged (all dependencies[] completed, no handoff blockers)   | previous_status-routed | previous_status-routed |
 #   | blocked, dependency outstanding or empty dependencies[]                    | skip        | needs_human   |
@@ -191,14 +204,24 @@
 #                                 continuation), "superseded" (partial status only: blockers present
 #                                 in the raw handoff, but a fresh reason:"blocker" .plan-revised.json
 #                                 withdrew the one this candidate's partial branch would otherwise
-#                                 escalate on — see blocker_supersession below), "empty" (handoff
-#                                 present, neither continuation nor blockers), or "not_applicable"
-#                                 (status is neither partial nor blocked — no handoff was read).
+#                                 escalate on — see blocker_supersession below), "transient_cleared"
+#                                 (partial status only: blockers present in the raw handoff, no
+#                                 continuation, not superseded, but one or more entries carry a
+#                                 clears_when predicate set that evaluates fully satisfied — see
+#                                 transient_discharged_count below and
+#                                 docs/architecture/handoff-schema.md's clears_when subsection;
+#                                 kept strictly AFTER "superseded" in branch precedence, so a
+#                                 blocker discharged by both routes in the same cycle reports
+#                                 "superseded"), "empty" (handoff present, neither continuation nor
+#                                 blockers), or "not_applicable" (status is neither partial nor
+#                                 blocked — no handoff was read).
 #   blocker_count       int    Length of the handoff's blockers array (0 when status is neither
 #                                 partial nor blocked, or no handoff file exists). Always the RAW
-#                                 array length, even when blocker_supersession is true — this field
-#                                 never reflects the effective (post-supersession) count; it stays a
-#                                 literal transcription of the handoff's own blockers | length.
+#                                 array length, even when blocker_supersession is true or
+#                                 transient_discharged_count is positive — this field never
+#                                 reflects the effective (post-supersession, post-discharge) count;
+#                                 it stays a literal transcription of the handoff's own
+#                                 blockers | length.
 #   blocker_supersession bool   Emitted on every `partial`-status row only (false on every other
 #                                 status). True iff a `.plan-revised.json` sentinel exists, parses,
 #                                 carries reason == "blocker", and its revised_at is an integer
@@ -206,6 +229,18 @@
 #                                 branching effective blocker count used exactly one fewer than
 #                                 blocker_count. See the per-candidate loop below for the full
 #                                 freshness gate.
+#   transient_discharged_count int  Emitted on every row (0 on every status other than `partial`,
+#                                 matching how blocker_count is 0 there too). On a `partial` row:
+#                                 the number of blockers[] entries whose clears_when predicate set
+#                                 (scripts/lib/transient-blocker-lib.sh) evaluates fully satisfied —
+#                                 always 0 for a handoff written before this field existed, or for
+#                                 any entry with no clears_when, an unrecognized predicate kind, a
+#                                 missing required field, or any evaluation error (fail-closed, per
+#                                 the library's own contract). The branching effective blocker count
+#                                 is max(blocker_count - transient_discharged_count - (1 if
+#                                 blocker_supersession else 0), 0) — the two discharge routes
+#                                 compose additively; neither feeds nor replaces the other. See the
+#                                 per-candidate loop below for the full computation.
 #   handoff_age_min     int|null  Handoff file mtime age in minutes; null when no handoff was read.
 #   reason              string  Machine-templated human-readable summary; never the sole carrier
 #                                 of a fact already present as a structured field above.
@@ -230,6 +265,8 @@ source "${SCRIPT_DIR}/lib/common.sh"
 source "${SCRIPT_DIR}/lib/continuation-pointer-lib.sh"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/transient-blocker-lib.sh"
 PROJECT_ROOT="$(common_repo_root "$SCRIPT_DIR" 2)"
 . "${SCRIPT_DIR}/deploy-root-guard.sh" || exit 1
 STATE_FILE="$PROJECT_ROOT/specs/state.json"
@@ -358,7 +395,7 @@ while [ "$idx" -lt "$lookup_count" ]; do
 
   if [ -z "$row_project" ]; then
     handoff_info_json=$(echo "$handoff_info_json" | jq --argjson t "$row_task" \
-      '. + {($t|tostring): {state: "absent", blocker_count: 0, continuation: false, age_min: null, revision_supersedes: false}}')
+      '. + {($t|tostring): {state: "absent", blocker_count: 0, continuation: false, age_min: null, revision_supersedes: false, transient_discharged: 0}}')
     continue
   fi
 
@@ -371,7 +408,7 @@ while [ "$idx" -lt "$lookup_count" ]; do
 
   if [ ! -f "$handoff_path" ]; then
     handoff_info_json=$(echo "$handoff_info_json" | jq --argjson t "$row_task" \
-      '. + {($t|tostring): {state: "absent", blocker_count: 0, continuation: false, age_min: null, revision_supersedes: false}}')
+      '. + {($t|tostring): {state: "absent", blocker_count: 0, continuation: false, age_min: null, revision_supersedes: false, transient_discharged: 0}}')
     continue
   fi
 
@@ -423,10 +460,19 @@ while [ "$idx" -lt "$lookup_count" ]; do
     fi
   fi
 
+  # clears_when discharge count (scripts/lib/transient-blocker-lib.sh, sourced above). Computed
+  # for every candidate reaching this point regardless of status (partial or blocked) -- the
+  # `partial` branch below is the only consumer today, exactly as revision_supersedes above is
+  # computed unconditionally but consumed only by the `partial` branch. Read-only: this library
+  # touches no state beyond STATE_FILE/PROJECT_ROOT, the same genre of read the rest of this loop
+  # already performs.
+  transient_discharged=$(transient_blocker_discharged_count "$handoff_path" "$STATE_FILE" "$PROJECT_ROOT")
+  case "$transient_discharged" in ''|*[!0-9]*) transient_discharged=0 ;; esac
+
   handoff_info_json=$(echo "$handoff_info_json" | jq \
     --argjson t "$row_task" --argjson bc "$blocker_count" --argjson cont "$continuation_ok" --argjson age "$age_min" \
-    --argjson sup "$revision_supersedes" \
-    '. + {($t|tostring): {state: "present", blocker_count: $bc, continuation: $cont, age_min: $age, revision_supersedes: $sup}}')
+    --argjson sup "$revision_supersedes" --argjson disc "$transient_discharged" \
+    '. + {($t|tostring): {state: "present", blocker_count: $bc, continuation: $cont, age_min: $age, revision_supersedes: $sup, transient_discharged: $disc}}')
 done
 
 if verdicts=$(jq -n -c \
@@ -452,18 +498,18 @@ if verdicts=$(jq -n -c \
 
   if ($entry == null) then
     {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:null, group:"skip",
-     handoff_state:"not_applicable", blocker_count:0, handoff_age_min:null,
+     handoff_state:"not_applicable", blocker_count:0, transient_discharged_count:0, handoff_age_min:null,
      reason:("task #" + ($c|tostring) + " not found in state.json; treated as skip")}
   else
   ($entry.status // "") as $status |
   if ($status|is_terminal) then
     {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"terminal",
-     handoff_state:"not_applicable", blocker_count:0, handoff_age_min:null,
+     handoff_state:"not_applicable", blocker_count:0, transient_discharged_count:0, handoff_age_min:null,
      reason:("task #" + ($c|tostring) + " is terminal (" + $status + ")")}
   elif $status == "not_started" then
     (if $effort == "fast" then "plan" else "research" end) as $grp |
     {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:$grp,
-     handoff_state:"not_applicable", blocker_count:0, handoff_age_min:null,
+     handoff_state:"not_applicable", blocker_count:0, transient_discharged_count:0, handoff_age_min:null,
      reason:(if $effort == "fast" then
        ("task #" + ($c|tostring) + " is not_started; --effort fast routes to plan (research-first default skipped -- the planner can still request research via needs_research if the description does not suffice)")
      else
@@ -471,19 +517,19 @@ if verdicts=$(jq -n -c \
      end)}
   elif $status == "researched" then
     {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"plan",
-     handoff_state:"not_applicable", blocker_count:0, handoff_age_min:null,
+     handoff_state:"not_applicable", blocker_count:0, transient_discharged_count:0, handoff_age_min:null,
      reason:("task #" + ($c|tostring) + " is researched; routes to plan")}
   elif ($status == "planned" or $status == "implementing") then
     {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"implement",
-     handoff_state:"not_applicable", blocker_count:0, handoff_age_min:null,
+     handoff_state:"not_applicable", blocker_count:0, transient_discharged_count:0, handoff_age_min:null,
      reason:("task #" + ($c|tostring) + " is " + $status + "; routes to implement")}
   elif $status == "researching" then
     {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"research",
-     handoff_state:"not_applicable", blocker_count:0, handoff_age_min:null,
+     handoff_state:"not_applicable", blocker_count:0, transient_discharged_count:0, handoff_age_min:null,
      reason:("task #" + ($c|tostring) + " is researching (in-flight, possibly stranded by a dead prior session); routes to research")}
   elif $status == "planning" then
     {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"plan",
-     handoff_state:"not_applicable", blocker_count:0, handoff_age_min:null,
+     handoff_state:"not_applicable", blocker_count:0, transient_discharged_count:0, handoff_age_min:null,
      reason:("task #" + ($c|tostring) + " is planning (in-flight, possibly stranded by a dead prior session); routes to plan")}
   elif $status == "partial" then
     (($hinfo.state // "absent")) as $hstate |
@@ -491,22 +537,28 @@ if verdicts=$(jq -n -c \
     (($hinfo.continuation // false)) as $cont |
     (($hinfo.age_min // null)) as $age |
     (($hinfo.revision_supersedes // false)) as $sup |
-    (if $sup then ([$bc - 1, 0] | max) else $bc end) as $eff_bc |
+    (($hinfo.transient_discharged // 0)) as $disc |
+    (([$bc - $disc, 0] | max)) as $undisch |
+    (if $sup then ([$undisch - 1, 0] | max) else $undisch end) as $eff_bc |
     if $cont then
       {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"implement",
-       handoff_state:"continuation", blocker_count:$bc, blocker_supersession:$sup, handoff_age_min:$age,
+       handoff_state:"continuation", blocker_count:$bc, blocker_supersession:$sup, transient_discharged_count:$disc, handoff_age_min:$age,
        reason:("task #" + ($c|tostring) + " is partial with a valid continuation pointer; routes to implement")}
     elif ($eff_bc > 0) then
       {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"needs_human",
-       handoff_state:"blockers", blocker_count:$bc, blocker_supersession:$sup, handoff_age_min:$age,
+       handoff_state:"blockers", blocker_count:$bc, blocker_supersession:$sup, transient_discharged_count:$disc, handoff_age_min:$age,
        reason:("task #" + ($c|tostring) + " is partial with " + ($bc|tostring) + " unresolved blocker(s) and no continuation; needs human (if a handoffs/*.md continuation artifact exists for this task, the cause may be an unpopulated continuation_path on the handoff rather than a genuine dead end -- check the RECOVERABLE line emitted by validate-handoff.sh in the prior cycle output before treating this as human-only)")}
     elif $sup then
       {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"implement",
-       handoff_state:"superseded", blocker_count:$bc, blocker_supersession:$sup, handoff_age_min:$age,
+       handoff_state:"superseded", blocker_count:$bc, blocker_supersession:$sup, transient_discharged_count:$disc, handoff_age_min:$age,
        reason:("task #" + ($c|tostring) + " is partial with " + ($bc|tostring) + " handoff blocker(s), but a fresh plan revision withdrew the one blocking blocker; routes to implement")}
+    elif ($disc > 0) then
+      {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"implement",
+       handoff_state:"transient_cleared", blocker_count:$bc, blocker_supersession:$sup, transient_discharged_count:$disc, handoff_age_min:$age,
+       reason:("task #" + ($c|tostring) + " is partial with " + ($bc|tostring) + " handoff blocker(s), but " + ($disc|tostring) + " of them carry a satisfied clears_when predicate set; routes to implement")}
     else
       {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"implement",
-       handoff_state:(if $hstate == "absent" then "absent" else "empty" end), blocker_count:$bc, blocker_supersession:$sup, handoff_age_min:$age,
+       handoff_state:(if $hstate == "absent" then "absent" else "empty" end), blocker_count:$bc, blocker_supersession:$sup, transient_discharged_count:$disc, handoff_age_min:$age,
        reason:("task #" + ($c|tostring) + " is partial with neither continuation nor blockers; routes to implement")}
     end
   elif $status == "blocked" then
@@ -572,11 +624,11 @@ if verdicts=$(jq -n -c \
   elif $status == "hold" then
     (($entry.hold_reason // "no reason recorded")) as $hr |
     {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"hold",
-     handoff_state:"not_applicable", blocker_count:0, handoff_age_min:null,
+     handoff_state:"not_applicable", blocker_count:0, transient_discharged_count:0, handoff_age_min:null,
      reason:("task #" + ($c|tostring) + " is held (" + $hr + "); excluded from dispatch until a human lifts the hold (update-task-status.sh preflight unhold), or admitted for exactly one dispatch via an explicit --research/--plan/--implement forcing flag")}
   else
     {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"skip",
-     handoff_state:"not_applicable", blocker_count:0, handoff_age_min:null,
+     handoff_state:"not_applicable", blocker_count:0, transient_discharged_count:0, handoff_age_min:null,
      reason:("task #" + ($c|tostring) + " status \"" + $status + "\" is transitional/unknown; skip")}
   end
   end

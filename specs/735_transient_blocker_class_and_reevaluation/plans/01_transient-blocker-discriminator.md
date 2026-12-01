@@ -420,34 +420,35 @@ the cover for a library nothing sources until Phase 3.
 
 ---
 
-### Phase 3: Wire the classifier, asserting the existing 72 cases are unchanged [NOT STARTED]
+### Phase 3: Wire the classifier, asserting the existing 72 cases are unchanged [COMPLETED]
 
 **Goal**: Make `orchestrate-triage-classify.sh` compute and consume the discharge count, with the
 no-regression invariant asserted *before* any new fixture exists to mask it.
 
 **Tasks**:
-- [ ] Source `lib/transient-blocker-lib.sh` in the classifier's existing lib-sourcing block,
-      alongside `continuation-pointer-lib.sh` and `task-lookup-lib.sh`.
-- [ ] In the per-partial-or-blocked-candidate loop, compute
+- [x] Source `lib/transient-blocker-lib.sh` in the classifier's existing lib-sourcing block,
+      alongside `continuation-pointer-lib.sh` and `task-lookup-lib.sh`. *(completed)*
+- [x] In the per-partial-or-blocked-candidate loop, compute
       `transient_discharged_count` via the library and add it to every `handoff_info_json` entry —
       including both early-`continue` "absent" writes, which must carry `0` so the jq program's
-      `// 0` default is never the thing doing the work.
-- [ ] In the jq program's `partial` arm, derive
+      `// 0` default is never the thing doing the work. *(completed)*
+- [x] In the jq program's `partial` arm, derive
       `$disc` (the new count), `$undisch = ($bc - $disc)`, and
       `$eff_bc = (if $sup then [$undisch - 1, 0] | max else $undisch end)`. Replace the existing
       `$eff_bc` derivation. Add the new `transient_cleared` branch AFTER the `$sup` branch, and
-      emit `transient_discharged_count: $disc` on all four `partial` rows.
-- [ ] Emit `transient_discharged_count: 0` on every non-`partial` row, matching how
-      `blocker_count: 0` is already emitted there.
-- [ ] Update the classifier's header: the precedence table (add the
+      emit `transient_discharged_count: $disc` on all four `partial` rows. *(completed)*
+- [x] Emit `transient_discharged_count: 0` on every non-`partial` row, matching how
+      `blocker_count: 0` is already emitted there. *(completed)*
+- [x] Update the classifier's header: the precedence table (add the
       `partial + blockers, all discharged` row), the emitted-field documentation (add
       `transient_discharged_count`, and add `"transient_cleared"` to the `handoff_state` value
       list), and the Context Flatness Constraint note (state that the library reads state.json and
       stats paths — no new document genre, no subprocess beyond `jq`/`stat`, charter unchanged).
-- [ ] Confirm the `blocked` arm's own `($bc > 0)` discharge test still reads the raw, unsuperseded,
-      undischarged `$bc` — it must be untouched.
-- [ ] Run the existing suite directly against the source store and confirm 72 passed / 0 failed,
-      unchanged from the measured baseline.
+      *(completed)*
+- [x] Confirm the `blocked` arm's own `($bc > 0)` discharge test still reads the raw, unsuperseded,
+      undischarged `$bc` — it must be untouched. *(completed: confirmed unchanged by inspection)*
+- [x] Run the existing suite directly against the source store and confirm 72 passed / 0 failed,
+      unchanged from the measured baseline. *(completed: 72 passed, 0 failed)*
 
 **Timing**: 1.25 hours
 
