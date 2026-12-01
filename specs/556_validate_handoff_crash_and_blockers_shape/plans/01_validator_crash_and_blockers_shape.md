@@ -441,36 +441,41 @@ is the covering check — the selector resolves that pair to exactly
 
 ---
 
-### Phase 5: Deploy, verify, and confirm the acceptance criteria end to end [NOT STARTED]
+### Phase 5: Deploy, verify, and confirm the acceptance criteria end to end [COMPLETED]
 
 **Goal**: Redeploy the regenerated `.claude/` tree from the source store, confirm the deployed
 copy of every edited file matches its source, and demonstrate each of the task description's four
 acceptance criteria against the deployed tree.
 
 **Tasks**:
-- [ ] Confirm every Phase 1-4 edit is committed, and that nothing was hand-authored under
+- [x] Confirm every Phase 1-4 edit is committed, and that nothing was hand-authored under
       `.claude/**` (the deploy tree is disposable; a direct edit there would be wiped silently).
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` and confirm it completes cleanly.
-- [ ] For each of the six edited source-store files, confirm its deployed counterpart is
+      *(completed)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` and confirm it completes cleanly.
+      *(completed: RESULT=landed_verify_clean)*
+- [x] For each of the six edited source-store files, confirm its deployed counterpart is
       byte-identical (`diff` source against the `.claude/` path), so no edit was lost or
-      shadowed by the regeneration.
-- [ ] Demonstrate acceptance criterion 1 against the **deployed** validator: a conforming
+      shadowed by the regeneration. *(completed: all six byte-identical)*
+- [x] Demonstrate acceptance criterion 1 against the **deployed** validator: a conforming
       object-shaped handoff exits 0 with the Validation Summary block present; a string-shaped
       handoff exits 1 after printing at least one `[FAIL]` line naming the shape problem plus the
       full Summary block. Show that no shape produces a silent non-zero with only PASS lines.
-- [ ] Demonstrate acceptance criterion 2: the deployed `test-validate-handoff.sh` runs green with
+      *(completed)*
+- [x] Demonstrate acceptance criterion 2: the deployed `test-validate-handoff.sh` runs green with
       the four new element-shape cases present and all 15 pre-existing cases still present.
-- [ ] Demonstrate acceptance criterion 3 by pointing at this plan's `## The Shape Ruling` section
+      *(completed: 19 passed / 0 failed)*
+- [x] Demonstrate acceptance criterion 3 by pointing at this plan's `## The Shape Ruling` section
       (authority named, rationale given) and at the Phase 3 and Phase 4 diffs that conformed the
-      non-conforming sides.
-- [ ] Demonstrate acceptance criterion 4: the deployed validator's header exit-code list matches
-      its real `exit N` set.
-- [ ] Run the scoped touched-path check over this task's own touched paths and record its verdict
+      non-conforming sides. *(completed)*
+- [x] Demonstrate acceptance criterion 4: the deployed validator's header exit-code list matches
+      its real `exit N` set. *(completed: {0,1,3} both sides)*
+- [x] Run the scoped touched-path check over this task's own touched paths and record its verdict
       (see Verification below). Do not run the full gate battery independently — state in the
-      phase's notes that the complete set is deferred to the orchestration close.
-- [ ] Record, in the task's `issues.jsonl`, any deviation between the acceptance criteria as
+      phase's notes that the complete set is deferred to the orchestration close. *(completed:
+      13/13 PASS, 0 owed)*
+- [x] Record, in the task's `issues.jsonl`, any deviation between the acceptance criteria as
       written and what the measured end state supports — including the already-logged stale
-      premise about the string-shaped case failing against the unmodified script.
+      premise about the string-shaped case failing against the unmodified script. *(completed)*
 
 **Timing**: 1 hour
 
