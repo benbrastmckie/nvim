@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/390_migrate_mis_sited_agent_system_tasks/plans/01_verify-completion-document-outcome.md",
-      "summary": "Three-phase plan that does not re-perform the already-completed migration: re-derive the completion finding and write a durable disposition record, add the superseded-tracking-record outcome section to cross-repo-task-migration.md, then regenerate the deployed tree."
-    }
-  ],
-  "memory_candidates": [],
-  "user_decision": {
-    "blocking": false,
-    "question": "Should task 390 close as COMPLETED or ABANDONED?",
-    "context": "The research phase found the migration already executed through independently-numbered records (529, 530, 532, 533, 534, 535, 538, 562) and recommended closing 390 as superseded, explicitly leaving the terminal status to whoever applies it. This plan chose COMPLETED as its default because it ships real deliverables under 390's own number (a disposition record plus a new outcome section in cross-repo-task-migration.md), so the ordinary implementation terminus is the honest one and ABANDONED would misdescribe a task that shipped work. Non-blocking: the plan is executable either way and the choice changes only the closing transition, no phase.",
-    "options": [
-      "COMPLETED (plan default) -- 390 ships the disposition record and the procedure-document section, then closes normally",
-      "ABANDONED (research recommendation) -- close as superseded, pointing at the eight migrated records and cross-repo-task-migration.md as the durable anchors"
-    ]
-  },
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796167067_871ce4_390",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 2.25,
-    "dependency_waves": 3
+    "session_id": "sess_1796167067_871ce4",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "next_steps": "Run /orchestrate 390 to execute the plan",
-  "dispatch_seq": 4
+  "dispatch_seq": 5
 }

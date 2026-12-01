@@ -1,0 +1,10 @@
+[
+  {
+    "question": "Should task 390 close as COMPLETED or ABANDONED?",
+    "answer": "COMPLETED (plan default) -- 390 ships the disposition record and the procedure-document section, then closes normally",
+    "cycle": 2,
+    "timestamp": "2026-12-01T23:47:15Z",
+    "description_fingerprint": "28d61c461ac98aa09de190d44ed14a66be2c24afdbe49077577ae287ef5e4da1",
+    "obligation": "The implement phase must ship both named deliverables under 390's own number (the records/01_disposition.md disposition record and the superseded-tracking-record outcome section in cross-repo-task-migration.md) before the closing transition; if either is not shipped, COMPLETED is not the honest terminus."
+  }
+]

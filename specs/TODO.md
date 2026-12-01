@@ -90,7 +90,7 @@ next_project_number: 752
 
 ### Agent System
 
-390 [PLANNED] — Migrate seven mis-sited agent-system tasks out of...
+390 [IMPLEMENTING] — Migrate seven mis-sited agent-system tasks out of...
   └─ 481 [NOT STARTED] — Rule on and migrate the 32-record mis-sited agent-system task...
 511 [NOT STARTED] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
@@ -7951,7 +7951,7 @@ line_count there is now stale (claims 31, actual 32).
 
 ### 390. Migrate seven mis-sited agent-system tasks out of BimodalLogic and retire one duplicated upstream
 - **Effort**: medium
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 391

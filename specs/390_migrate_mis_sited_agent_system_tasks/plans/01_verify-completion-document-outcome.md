@@ -1,7 +1,7 @@
 # Implementation Plan: Task #390
 
 - **Task**: 390 - Migrate mis-sited agent-system tasks out of BimodalLogic and retire the duplicated upstream record
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.25 hours
 - **Dependencies**: 391 (agent_system_task_siting_and_target_root) — archived/terminal, satisfied
 - **Research Inputs**: specs/390_migrate_mis_sited_agent_system_tasks/reports/01_migration-already-complete.md
@@ -169,7 +169,7 @@ inheriting these numbers, since another task may legitimately fix or add to them
 
 Phases within the same wave can execute in parallel; this plan is a strict chain, so none do.
 
-### Phase 1: Re-derive the completion finding and author the disposition record [NOT STARTED]
+### Phase 1: Re-derive the completion finding and author the disposition record [COMPLETED]
 
 **Goal**: Confirm against live state that the migration is complete and the dispositions still
 stand, then leave a durable artifact under this task's own number carrying the cross-reference
@@ -177,29 +177,36 @@ chain to where the work went.
 
 **Tasks**:
 
-- [ ] Re-derive this repository's side: for each of `529`, `530`, `532`, `533`, `534`, `535`, `538`,
+- [x] Re-derive this repository's side: for each of `529`, `530`, `532`, `533`, `534`, `535`, `538`,
       `562`, read its status from `specs/state.json` (`active_projects`) or confirm its archived
       directory under `specs/archive/`. Expected at plan time: `529`, `530`, `533` active and
-      `not_started`; `532`, `534`, `535`, `538`, `562` archived.
-- [ ] Re-derive the BimodalLogic side read-only: confirm none of `730`, `741`, `752`, `753`, `767`,
+      `not_started`; `532`, `534`, `535`, `538`, `562` archived. *(completed: confirmed exactly as
+      expected on 2026-12-01 — 529/530/533 active/not_started, 532/534/535/538/562 present under
+      specs/archive/ with full lifecycle directories)*
+- [x] Re-derive the BimodalLogic side read-only: confirm none of `730`, `741`, `752`, `753`, `767`,
       `768`, `769`, `770`, `772`, `774`, `777`, `783` is present in that repository's
       `active_projects`, resolving by `project_name` slug and not by number (numbers are reused
-      there after archival, so a number lookup resolves to unrelated later tasks).
-- [ ] Confirm no duplicate `project_number` exists in this repository's `state.json`, and record
+      there after archival, so a number lookup resolves to unrelated later tasks). *(completed: all
+      twelve project_name slugs confirmed absent from BimodalLogic's active_projects on 2026-12-01)*
+- [x] Confirm no duplicate `project_number` exists in this repository's `state.json`, and record
       `next_project_number`'s current value as read in this phase (do not carry a value read
       earlier — the description records two measured collisions from exactly that mistake).
-- [ ] Confirm `agent-system/extensions/core/context/patterns/cross-repo-task-migration.md` exists
-      and note its line count as read now (159 at plan time).
-- [ ] Write `specs/390_migrate_mis_sited_agent_system_tasks/records/01_disposition.md` recording:
+      *(completed: 113 active_projects, 113 distinct project_number values, no duplicates;
+      next_project_number read as 752, max active number 751)*
+- [x] Confirm `agent-system/extensions/core/context/patterns/cross-repo-task-migration.md` exists
+      and note its line count as read now (159 at plan time). *(completed: confirmed present,
+      still 159 lines, immediately before Phase 2's edit)*
+- [x] Write `specs/390_migrate_mis_sited_agent_system_tasks/records/01_disposition.md` recording:
       the finding that the migration completed outside this task's lifecycle; the mapping from each
       BimodalLogic original to its counterpart here; the procedure document as the durable anchor;
       the duplicate-transplant fail-safe outcome (including that `562`'s own
       `records/01_settled-disposition.md` was read directly at plan time and corroborates it); the
       re-derived figures from the steps above with the date they were taken; and the three migrated
-      records that remain legitimately open work of their own.
-- [ ] If any re-derivation above contradicts the research's tables, STOP: do not write a
+      records that remain legitimately open work of their own. *(completed)*
+- [x] If any re-derivation above contradicts the research's tables, STOP: do not write a
       disposition record asserting a completion that no longer holds. Record the mismatch via
-      `issue-record.sh` and report it in the handoff as a blocker instead.
+      `issue-record.sh` and report it in the handoff as a blocker instead. *(completed: no
+      contradiction found; all re-derivations matched the research's tables exactly)*
 
 **Timing**: 0.75 hours
 
