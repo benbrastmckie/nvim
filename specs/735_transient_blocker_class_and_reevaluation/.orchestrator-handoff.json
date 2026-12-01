@@ -1,22 +1,21 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "dispatch_seq": 15,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 17,
+  "phases_completed": 7,
   "phases_total": 7,
-  "summary": "Wrote a 7-phase implementation plan choosing Candidate B: a bounded, enumerated, read-only `clears_when` predicate array on a blockers[] entry, re-evaluated by orchestrate-triage-classify.sh's partial branch. Candidate A (a trusted label) is declined on loop-safety grounds (a mislabelled transient would re-dispatch forever with no escalation, and the read-only classifier cannot maintain a counter); C is kept as additive authoring guidance; D is declined as both mechanism and secondary bound. Premise re-validation corrected two description claims: blocker_count IS re-evaluated today via task 577's revision_supersedes sentinel, so the plan composes with that path rather than duplicating it. Plan also adds a phase closing a hazard this change introduces -- a task newly eligible for both the main implement set and the blocker-research aux set in the same cycle.",
+  "summary": "Added clears_when, a bounded two-kind (task_status_is, path_absent) read-only predicate array on a blockers[] entry, re-evaluated by orchestrate-triage-classify.sh's partial branch via a new shared library (transient-blocker-lib.sh); a fully-discharged blocker now routes to implement instead of being stranded at needs_human. Also wired into orchestrate-cycle-plan.sh's blocker-research aux-emission arm to suppress the stale aux signal, and into validate-handoff.sh for write-time conformance. All 7 plan phases completed; redeployed cleanly (42/42 verify-deploy checks).",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/735_transient_blocker_class_and_reevaluation/plans/01_transient-blocker-discriminator.md",
-      "summary": "7-phase, 7.75h plan: clears_when predicate contract (schema/doc/wrap-up), a new shared evaluator library, classifier wiring, a 10-fixture three-in-one-run triage demonstration with RED evidence, validator conformance, aux-signal suppression, and redeploy."
+      "type": "summary",
+      "path": "specs/735_transient_blocker_class_and_reevaluation/summaries/01_transient-blocker-discriminator-summary.md",
+      "summary": "All 7 plan phases completed: a new clears_when predicate field on blockers[] entries, a shared evaluator library, classifier wiring with a new transient_cleared route, a 10-fixture three-in-one-run triage demonstration with RED evidence, validator conformance, blocker-research aux-signal suppression, and a clean redeploy."
     }
   ],
   "blockers": [],
   "metadata": {
-    "session_id": "sess_1796093378_1e6a5d_735",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1796093378_1e6a5d",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   }
 }

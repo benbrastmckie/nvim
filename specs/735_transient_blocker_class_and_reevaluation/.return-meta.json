@@ -1,12 +1,117 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 17,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/735_transient_blocker_class_and_reevaluation/summaries/01_transient-blocker-discriminator-summary.md",
+      "summary": "All 7 plan phases completed: a new clears_when predicate field on blockers[] entries, a shared evaluator library, classifier wiring with a new transient_cleared route, a 10-fixture three-in-one-run triage demonstration with RED evidence, validator conformance, blocker-research aux-signal suppression, and a clean redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added clears_when, a bounded two-kind (task_status_is, path_absent) read-only predicate array on a blockers[] entry, re-evaluated by orchestrate-triage-classify.sh's partial branch via a new shared library (transient-blocker-lib.sh); a fully-discharged blocker now routes to implement instead of being stranded at needs_human forever. Also wired into orchestrate-cycle-plan.sh's blocker-research aux-emission arm to suppress the stale aux signal, and into validate-handoff.sh's Check 7 for write-time conformance. All 7 phases completed, redeployed cleanly (42/42 verify-deploy checks)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/contracts/wrap-up.md",
+    "agent-system/extensions/core/context/schemas/orchestrator-handoff-schema.json",
+    "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/lib/transient-blocker-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/orchestrate-triage-classify.sh",
+    "agent-system/extensions/core/scripts/tests/test-force-phases.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-triage-classify.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-unwind-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-transient-blocker-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-handoff.sh",
+    "agent-system/extensions/core/scripts/validate-handoff.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a plan adds a new shared library that an existing script sources, a plan's own 'Files to modify' list for the WIRING phase names only the suites that cover the new behavior directly -- but every OTHER test suite that builds its own INDEPENDENT sandbox mirroring that same script's collaborator-lib set (copying each lib file by hand into a synthetic .claude/scripts/lib/ tree) will also fail with 'could not source .../new-lib.sh' once the wiring lands, even though that suite is unrelated to the new feature. This recurred twice on one task (two different suites, two different phases) despite running the plan's own named Tier Justification suites each time. Running the FULL suite_selection_select narrowed set for the touched script (not a hand-trimmed subset) is what surfaces every affected sandbox at once, rather than discovering them one at a time across several redeploy cycles.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/735_transient_blocker_class_and_reevaluation/summaries/01_transient-blocker-discriminator-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["shared-library-wiring", "sandbox-fixture-drift", "test-suite-collaborator-copy", "suite-selection-full-run", "new-field-false-fail"]
+    },
+    {
+      "content": "A RED-evidence mutation check for a brand-new JSON field must be framed at the ROUTING/outcome level, never as a literal strict-equality match including the new field's own value. The pre-change code never emits a field that did not exist yet, so jq reads it as the string 'null', which trivially fails to equal ANY expected value -- including the field's own 'nothing changed' default like 0. A strict assertion therefore makes every fixture look like it 'fails' pre-change, masking which fixtures actually exercise new behavior (routing differs) versus which are unaffected regression controls (routing is identical, only the new field's presence differs).",
+      "category": "PATTERN",
+      "source_artifact": "specs/735_transient_blocker_class_and_reevaluation/summaries/01_transient-blocker-discriminator-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["red-evidence", "mutation-check", "new-field-null-trap", "routing-level-assertion"]
+    },
+    {
+      "content": "git-commit-phase.sh derives its staged-file list from a phase's own progress-file files_touched arrays, not from git status. An edit made mid-phase but not yet recorded in files_touched (a late sandbox-wiring fix discovered by a test run, for example) is SILENTLY omitted from that phase's commit -- no warning, no error, just a smaller diff than expected. The commit still succeeds (exit 0), so the gap is only caught by checking 'git show --stat HEAD' immediately after each phase commit and comparing against the files actually edited that phase. Update files_touched the moment a fix lands, not retrospectively.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/735_transient_blocker_class_and_reevaluation/summaries/01_transient-blocker-discriminator-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["git-commit-phase", "files_touched", "silent-omission", "post-commit-verification"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-triage-classify.sh blocker transience",
+      "predicate": "decision and rationale is",
+      "value": "Chose a re-evaluated predicate (clears_when, two kinds: task_status_is, path_absent) over a trusted author-asserted label for blocker transience, because a trusted label is unboundable by a read-only classifier: the classifier has no way to maintain a retry counter, so a mislabelled-transient blocker would re-dispatch every cycle forever rather than eventually escalating. A re-evaluated predicate is self-bounding by construction -- an uncleared condition still routes to needs_human exactly as before.",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "run-all.sh test harness",
+      "predicate": "measured fact is",
+      "value": "test-lint-agent-contracts.sh and test-stall-reprompt-wiring.sh both fail when invoked through run-all.sh's own --only harness, even when run ALONE via --only <that single suite>, but pass cleanly when invoked directly as `bash scripts/tests/<suite>.sh`. This is a run-all.sh-harness-specific defect (not suite-content-specific, not caused by batch size, not caused by concurrent sibling interference), reproducible deterministically, unrelated to any particular task's own edits.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/run-all.sh"
+    },
+    {
+      "subject": "run-all.sh --only piped through tail",
+      "predicate": "measured fact is",
+      "value": "A run-all.sh --only <large suite list> call piped through `tail -N` buffers ALL output until the whole command exits, so a `timeout 540` kill produces zero captured output even after several minutes of real progress. A manifest.json-touching narrowed run resolved to 39 suites and exceeded 540s under this host's load. Redirecting to a file (and reading the file, or checking the writer PID's liveness) instead of piping through tail avoids losing all interim output when a long run gets killed.",
+      "ko_type": "finding",
+      "confidence": 0.8
+    },
+    {
+      "subject": "sync-manifest-scripts.sh / test-manifest-scripts-sync.sh",
+      "predicate": "non-obvious constraint is",
+      "value": "The 'on disk' count these checks report is derived from `git ls-files`, not raw filesystem presence. A newly-created file that physically exists but has not yet been `git add`ed reports as 'declared but not tracked on disk' and fails the check, even though manifest.json correctly names it. Staging the file (git add, no commit needed) before re-running the check resolves it.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/sync-manifest-scripts.sh"
+    },
+    {
+      "subject": "blocker_count re-evaluation, prior assumption",
+      "predicate": "correction is",
+      "value": "A task description claimed 'blocker_count is never re-evaluated'. Measured against the live orchestrate-triage-classify.sh: this was only half true. A separate, already-shipped mechanism (a fresh reason:\"blocker\" .plan-revised.json sentinel, newer than the handoff's own mtime) already withdraws exactly one blocker from the effective count for classification purposes. The accurate claim is narrower: there was no re-evaluation of whether the blocker's OWN NAMED CONDITION still holds, which a new, independent, composable mechanism now adds.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh",
+      "predicate": "non-obvious constraint is",
+      "value": "This lint scans comment prose for slash-prefixed tokens shaped like a command reference. An illustrative example path string in a code comment that happens to start with a slash (e.g. a containment-guard comment reading \\\"/repo-evil/x\\\" as a negative example) can false-positive-trigger it as a 'command with no definition file'. Rewording the example to avoid a leading slash resolves it without any lint-exemption mechanism.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "lint-subject-resolution-declaration.sh",
+      "predicate": "non-obvious constraint is",
+      "value": "This lint requires EVERY common_test_resolve_subject call in a test file to be paired with its own common_test_declare_subject call -- not just the file's primary/first subject. A test file resolving two collaborator libraries (its main subject plus a secondary dependency it also needs to source) must declare both, or the lint flags the undeclared second one as a silently-ordered subject-resolution site.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-subject-resolution-declaration.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796093378_1e6a5d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
     "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "phases_completed": 7,
     "phases_total": 7
   }
 }
