@@ -243,26 +243,26 @@ shapes this fragment to one of those two proven forms before Phase 5 depends on 
 
 ---
 
-### Phase 3: Emit the precheck section into every generated dispatch file [NOT STARTED]
+### Phase 3: Emit the precheck section into every generated dispatch file [COMPLETED]
 
 **Goal**: Every dispatch file carries the interpolated precheck command, from one authoring site.
 
 **Tasks**:
-- [ ] In `agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh`, add an
+- [x] In `agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh`, add an
       unconditional `## Dispatch Freshness Precheck` section emitter. Place it immediately after
       the `## Identity` block (~line 711-717, where `dispatch_seq` is already emitted) so the
-      section sits beside the value it is about and ahead of every other contract section.
-- [ ] Interpolate the full command, mirroring the `## Issue Log` block's existing idiom
+      section sits beside the value it is about and ahead of every other contract section. *(completed)*
+- [x] Interpolate the full command, mirroring the `## Issue Log` block's existing idiom
       (~line 1085): `bash .claude/scripts/orchestrate-check-dispatch-fresh.sh "<task_dir_abs>"
-      <dispatch_seq> <task_number>`.
-- [ ] State the three verdicts and the no-op contract inline, and point to
+      <dispatch_seq> <task_number>`. *(completed; also extended cycle_plan_dispatch_hash()'s strip pattern in orchestrate-cycle-plan.sh for this new per-cycle-varying line, per that function's own STANDING OBLIGATION)*
+- [x] State the three verdicts and the no-op contract inline, and point to
       `context/contracts/dispatch-freshness-precheck.md` for the full detail — matching how the
       existing `## Wait Discipline` and `## User-Decision Contract` sections point rather than
-      restate.
-- [ ] Extend `agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh`:
+      restate. *(completed)*
+- [x] Extend `agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh`:
       the section is present in every generated dispatch file; the command's three arguments are
       correctly interpolated; the section appears for every phase (research, plan, implement) and
-      for an aux dispatch; and it is emitted unconditionally (no flag gates it).
+      for an aux dispatch; and it is emitted unconditionally (no flag gates it). *(deviation: altered — added Group 27 covering research/plan/implement presence, interpolation, ordering, single-occurrence, and hash-stability; "for an aux dispatch" was not implemented because orchestrate-build-dispatch.sh hard-rejects any phase other than research|plan|implement and aux dispatches are composed by a wholly separate script not named in this phase's Files-to-modify list — see Plan Deviations)*
 
 **Timing**: 1 hour
 

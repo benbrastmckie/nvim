@@ -2462,6 +2462,104 @@ fi
 build_fixture
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 27: ## Dispatch Freshness Precheck -- unconditional (research/plan/implement alike, no
+# flag gates it), the three positional arguments correctly interpolated, and hash-stable across
+# differing dispatch_seq (proving the strip-pattern extension to cycle_plan_dispatch_hash() keeps
+# the IDENTICAL DISPATCH HALT live rather than going inert again, the same regression class
+# documented in that function's own header comment).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 27: ## Dispatch Freshness Precheck (unconditional, interpolated, hash-stable)"
+
+run_sut research --clean --seq 27a
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content" "## Dispatch Freshness Precheck" "research: precheck section present"
+  assert_contains "$content" "context/contracts/dispatch-freshness-precheck.md" "research: pointer to dispatch-freshness-precheck.md present"
+  assert_contains "$content" "orchestrate-check-dispatch-fresh.sh \"$FIXTURE/${TASK_DIR_REL}\" 27a 999" "research: command interpolated with task_dir_abs, dispatch_seq, task_number"
+else
+  common_test_fail "(a) research: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+run_sut plan --clean --seq 27b
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content" "## Dispatch Freshness Precheck" "plan: precheck section present"
+  assert_contains "$content" "orchestrate-check-dispatch-fresh.sh \"$FIXTURE/${TASK_DIR_REL}\" 27b 999" "plan: command interpolated"
+else
+  common_test_fail "(b) plan: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+run_sut implement --clean --seq 27c
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content" "## Dispatch Freshness Precheck" "implement: precheck section present"
+  assert_contains "$content" "orchestrate-check-dispatch-fresh.sh \"$FIXTURE/${TASK_DIR_REL}\" 27c 999" "implement: command interpolated"
+
+  # Ordering guard: the section sits immediately after "## Identity" and ahead of
+  # "## Description", mirroring the plan's own placement instruction.
+  identity_line="$(grep -n "^## Identity$" "$LAST_DISPATCH_FILE" | head -1 | cut -d: -f1)"
+  precheck_line="$(grep -n "^## Dispatch Freshness Precheck$" "$LAST_DISPATCH_FILE" | head -1 | cut -d: -f1)"
+  description_line="$(grep -n "^## Description$" "$LAST_DISPATCH_FILE" | head -1 | cut -d: -f1)"
+  if [ -n "$identity_line" ] && [ -n "$precheck_line" ] && [ -n "$description_line" ] \
+    && [ "$identity_line" -lt "$precheck_line" ] && [ "$precheck_line" -lt "$description_line" ]; then
+    common_test_pass "implement: precheck section sits between Identity and Description"
+  else
+    common_test_fail "implement: expected Identity ($identity_line) < Precheck ($precheck_line) < Description ($description_line)"
+  fi
+
+  # Single-occurrence guard.
+  precheck_occurrence_count="$(grep -c "## Dispatch Freshness Precheck" "$LAST_DISPATCH_FILE")"
+  if [ "$precheck_occurrence_count" -eq 1 ]; then
+    common_test_pass "implement: precheck section appears exactly once"
+  else
+    common_test_fail "implement: expected exactly 1 occurrence, got $precheck_occurrence_count"
+  fi
+else
+  common_test_fail "(c) implement: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# (d) hash-stability companion pin -- same harness as Group 18/24/26: build two implement
+# dispatches with the plan file edited and dispatch_seq/dispatch_start_ts differing between them,
+# and assert the digests EQUAL -- the mechanical proof that cycle_plan_dispatch_hash()'s strip
+# pattern was correctly extended to cover this section's interpolated command line.
+if [ -n "$g18_hash_fn" ]; then
+  run_sut implement --clean --seq 2701 --dispatch-start-ts 6666666666
+  if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+    g27_f1="$WORKDIR/g27-dispatch-1.md"
+    cp "$LAST_DISPATCH_FILE" "$g27_f1"
+  else
+    common_test_fail "(d) hash-stability: first implement build did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+  fi
+
+  echo "### Phase 4: Added between Group 27 builds [NOT STARTED]" >> "$FIXTURE/${TASK_DIR_REL}/plans/01_fixture-plan.md"
+
+  run_sut implement --clean --seq 2702 --dispatch-start-ts 7777777777
+  if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+    g27_f2="$WORKDIR/g27-dispatch-2.md"
+    cp "$LAST_DISPATCH_FILE" "$g27_f2"
+  else
+    common_test_fail "(d) hash-stability: second implement build did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+  fi
+
+  if [ -n "${g27_f1:-}" ] && [ -n "${g27_f2:-}" ]; then
+    g27_h1=$(bash -c "$g18_hash_fn"$'\n''cycle_plan_dispatch_hash "$1"' _ "$g27_f1")
+    g27_h2=$(bash -c "$g18_hash_fn"$'\n''cycle_plan_dispatch_hash "$1"' _ "$g27_f2")
+    if [ -n "$g27_h1" ] && [ "$g27_h1" = "$g27_h2" ]; then
+      common_test_pass "(d) hash-stability: implement dispatch hashes equal across differing dispatch_seq with the precheck section present (strip pattern correctly extended)"
+    else
+      common_test_fail "(d) hash-stability: implement dispatch hashes differ (h1=$g27_h1 h2=$g27_h2) -- the precheck command line's strip pattern may be missing or wrong"
+    fi
+  else
+    common_test_fail "(d) hash-stability: could not compute hashes (missing a build)"
+  fi
+else
+  common_test_fail "Group 27 (d): cycle_plan_dispatch_hash() extraction unavailable (g18_hash_fn empty) -- cannot run hash-stability pin"
+fi
+
+# Restore fixture state (this group appended a phase to the plan file).
+build_fixture
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Summary
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""

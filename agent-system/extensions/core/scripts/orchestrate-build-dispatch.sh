@@ -725,6 +725,37 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
     echo "- gate_flag: true"
   fi
   echo ""
+  # Unconditional (no flag gates this -- every composed dispatch carries it, research/plan/
+  # implement alike): the consumption-time dispatch_seq freshness precheck. See
+  # context/contracts/dispatch-freshness-precheck.md for the full verdict/sidecar contract this
+  # section's receiving agent is obligated to follow (the "## Dispatch File" boilerplate's own
+  # precheck paragraph points back here for the interpolated command, rather than reconstructing
+  # it by hand). Placed immediately after "## Identity", beside the dispatch_seq value it is
+  # about and ahead of every other contract section.
+  #
+  # FORWARD-POINTER: the interpolated command line below is per-cycle-varying (its
+  # `${dispatch_seq}` argument changes every cycle), exactly like the "## Identity" block's own
+  # `dispatch_seq`/`dispatch_start_ts` lines and the "## Issue Log" block's `--dispatch-seq`
+  # boilerplate line above. orchestrate-cycle-plan.sh's cycle_plan_dispatch_hash() strips all
+  # per-cycle-varying lines before hashing a composed dispatch file, so two genuinely identical
+  # dispatches hash equal and the IDENTICAL DISPATCH HALT can fire; this line's strip pattern was
+  # added to that function in the SAME change that added this section. Any future edit to this
+  # line's shape MUST update that strip pattern too, or the halt goes inert again exactly as it
+  # did for the Issue Log line before its own repair (see that function's header comment).
+  echo "## Dispatch Freshness Precheck"
+  echo ""
+  echo "Before anything else — including this agent's own Stage 0 early-metadata write — run"
+  echo "this exact command and act on its verdict; full contract:"
+  echo "\`context/contracts/dispatch-freshness-precheck.md\`."
+  echo ""
+  echo "  bash .claude/scripts/orchestrate-check-dispatch-fresh.sh \"${TASK_DIR_ABS}\" ${dispatch_seq} ${task_number}"
+  echo ""
+  echo "\`FRESH\` and \`INDETERMINATE: <reason>\` both proceed normally. \`SUPERSEDED: <reason>\`"
+  echo "means abort as a no-op: author no artifact, write no \`.return-meta.json\`, write no"
+  echo "\`.orchestrator-handoff.json\`, make no status transition. Write"
+  echo "\`.dispatch/<own_dispatch_seq>.superseded.json\` instead and record the abort via"
+  echo "\`issue-record.sh\` (see the contract file above for the exact call)."
+  echo ""
   echo "## Description"
   echo ""
   # Resolve-on-compose: a prior-art citation to a since-archived task's live specs/{NNN}_{SLUG}/
