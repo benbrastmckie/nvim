@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
-  "phases_total": 3,
-  "summary": "Authored a 3-phase plan implementing design option (b): detect the argument swap and fail with a message naming argument order, reusing exit 4. Adopted the research report's refined predicate (keyword-on-left, non-keyword-on-right, AND left-is-not-an-existing-file), whose third conjunct is load-bearing against the real-file-named-report case. Re-derived every carried figure live against starting commit 0ef7433a3: the guard sequence and both usage-text line numbers confirmed exact, exit-4 reuse confirmed zero-impact at skill-base.sh's *) arm, and the scoped touched-path gate measured GREEN (6 suites, 0 failed), so all criteria are phrased absolutely. Two corrections to inherited claims: the deployed copy of this script is byte-identical to the source store despite the tree-wide core staleness banner, and the description's cross-repo-only overlap claim is wrong -- three live not_started in-repo records (509, 575, 588) claim both of this task's files, gate-visible, none dispatched this cycle.",
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "summary": "Implemented design option (b) for the validate-artifact.sh argument-order fault: a reversed <type> <path> invocation is now diagnosed by name (exit 4) instead of a phantom missing-file report. All 3 plan phases completed -- swap guard plus failing-first case, a five-case ambiguous-case matrix, and a deploy that landed both files byte-identical into the deployed tree. Test suite: 176 passed, 0 failed.",
   "blockers": [],
+  "phases_completed": 3,
+  "phases_total": 3,
   "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/545_validate_artifact_argument_order_fault/summaries/01_argument-order-fault-summary.md",
+      "summary": "Implementation summary covering the swap guard, the test matrix, and the deploy."
+    },
     {
       "type": "plan",
       "path": "specs/545_validate_artifact_argument_order_fault/plans/01_argument-order-fault.md",
-      "summary": "3-phase plan: swap guard plus usage contract and failing-first case (atomic-batch), five-case ambiguous matrix, deploy and close."
+      "summary": "All 3 phases marked [COMPLETED] with per-task completion annotations."
     }
-  ],
-  "dispatch_seq": 3
+  ]
 }

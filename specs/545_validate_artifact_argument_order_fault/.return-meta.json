@@ -1,10 +1,112 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/545_validate_artifact_argument_order_fault/summaries/01_argument-order-fault-summary.md",
+      "summary": "All 3 plan phases completed: argument-order-reversed swap guard with a failing-first regression case, a five-case ambiguous-case matrix, and a deploy that landed both files byte-identical into the deployed tree."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a three-conjunct argument-order-reversed guard to validate-artifact.sh so a reversed <type> <artifact_path> invocation is diagnosed by name instead of reported as a phantom missing file, reusing exit code 4. Added a failing-first regression case plus a five-case ambiguous-case matrix to test-validate-artifact.sh (176 passed, 0 failed), and deployed the fix -- confirmed byte-identical between the source store and the deployed tree."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/validate-artifact.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-artifact.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A reversed two-positional-argument invocation (<type> <path> instead of <path> <type>) that fails on a downstream file-existence check before a type-dispatch case is ever reached is diagnosable as a swap without a new exit vocabulary: detect arg1-is-a-keyword AND arg2-is-not-a-keyword AND arg1-does-not-exist-as-a-file (the third conjunct is required -- without it, a real file literally named after a keyword paired with an invalid type is misdiagnosed as a swap instead of correctly as an unknown-type error), then fail with a message naming the swap and reusing an existing exit code whose consumers are confirmed indifferent to the message text.",
+      "category": "PATTERN",
+      "source_artifact": "specs/545_validate_artifact_argument_order_fault/summaries/01_argument-order-fault-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "argument-order",
+        "swap-detection",
+        "cli-diagnostics",
+        "exit-code-reuse",
+        "shell-guard-ordering"
+      ]
+    },
+    {
+      "content": "To demonstrate a failing-first (RED) test case against an unfixed script when the fix has already been written to the same working tree, `git stash push -- <single-file-path>` cleanly isolates just that one file's changes (leaving the test file's new case and any other edits in place), run the suite to capture RED, then `git stash pop` to restore. This is the scoped, non-bare form explicitly permitted by this repo's git-safety rules (bare `git stash`/`git stash push` with no pathspec is forbidden under concurrency) and avoids ever having to write the test case before the fix exists on disk.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/545_validate_artifact_argument_order_fault/summaries/01_argument-order-fault-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "git-stash",
+        "failing-first",
+        "red-green",
+        "tdd",
+        "scoped-stash"
+      ]
+    },
+    {
+      "content": "In this repo, `specs/{task}/progress/` is gitignored (`specs/.gitignore`'s `**/progress/` rule) and `.claude/` is entirely gitignored (root `.gitignore`'s `/.claude/` rule). An implementation agent's per-phase commit via `git-commit-phase.sh` never actually stages progress files or deploy-mirrored `.claude/**` files, regardless of how thoroughly they are written -- `git status --short` after such a commit correctly shows them absent, which is by design, not a staging gap to investigate.",
+      "category": "CONFIG",
+      "source_artifact": "specs/545_validate_artifact_argument_order_fault/summaries/01_argument-order-fault-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "gitignore",
+        "progress-files",
+        "deploy-tree",
+        "git-staging-scope"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "validate-artifact.sh argument-order-reversed guard",
+      "value": "A reversed <type> <path> invocation of validate-artifact.sh is now diagnosed by name (\"Argument order reversed: ...\") and exits 4, instead of reporting a phantom \"File not found\" at exit 3. The swap predicate requires three conjuncts (arg1 is a type keyword, arg2 is not, and arg1 does not exist as a file) -- dropping the third conjunct misdiagnoses a real file literally named report/plan/summary paired with an invalid type.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/validate-artifact.sh"
+    },
+    {
+      "subject": "deploy-headless.sh fast-gate false attribution risk",
+      "value": "deploy-headless.sh's embedded fast-gate battery can report RESULT=landed_verify_red for a reason entirely unrelated to the files a given task edited -- in one measured instance, a stray foreign .return-meta.json file left at the repo root by an unrelated session tripped the task-reference lint. The deploy itself still landed correctly; attribute a red fast-gate result to a specific check and file before concluding anything about the dispatching task's own work.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "deploy-headless.sh RESULT line, task-reference lint (check-task-references.sh)"
+    },
+    {
+      "subject": "git stash for isolated RED demonstration",
+      "value": "`git stash push -- <single-file>` cleanly isolates one file's edits from the rest of a shared working tree's in-progress changes, letting a failing-first test case (already written against a fix already applied elsewhere) be re-demonstrated RED against the unfixed file, then restored with `git stash pop`. This is the scoped, non-bare stash form, distinct from a bare `git stash`, which is forbidden under concurrent writers in this repo.",
+      "predicate": "technique is",
+      "ko_type": "technique",
+      "confidence": 0.8,
+      "source_loc": "specs/545_validate_artifact_argument_order_fault/progress/phase-1-progress.json"
+    },
+    {
+      "subject": "specs/{task}/progress/ and .claude/ gitignore scope",
+      "value": "In this repository, specs/{task}/progress/ (via specs/.gitignore's **/progress/ rule) and the entire .claude/ deployed tree (via the root .gitignore's /.claude/ rule) are gitignored. A per-phase commit never stages either, by design -- their absence from git status after a commit is not a staging defect.",
+      "predicate": "fact is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "specs/.gitignore, .gitignore"
+    },
+    {
+      "subject": "Overlap re-derivation via file_scope sweep, not name search",
+      "value": "Re-deriving which other in-repo task records claim the same files as a given task requires a structured jq sweep of specs/state.json's active_projects[].file_scope arrays, not a search for the project-name strings a task description happens to name. In one measured instance three live not_started in-repo records claiming the same two files were found this way, after a prior research pass searching only the named project strings had concluded (incorrectly) that the overlap was cross-repo-only and moot.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/state.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796141374_3449cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 6
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }

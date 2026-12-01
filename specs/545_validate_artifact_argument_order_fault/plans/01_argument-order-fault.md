@@ -1,7 +1,7 @@
 # Implementation Plan: Task #545
 
 - **Task**: 545 - Make `validate-artifact.sh` report an argument-order fault as an argument-order fault
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/545_validate_artifact_argument_order_fault/reports/01_argument-order-fault.md
