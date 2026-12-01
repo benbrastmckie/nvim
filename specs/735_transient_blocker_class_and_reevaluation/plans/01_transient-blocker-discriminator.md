@@ -564,29 +564,35 @@ wrapper function; a deletion anywhere in the diff contradicts the hypothesis.
 
 ---
 
-### Phase 5: Conform the validator to the chosen shape [NOT STARTED]
+### Phase 5: Conform the validator to the chosen shape [COMPLETED]
 
 **Goal**: Make `validate-handoff.sh` validate `clears_when` when present, so a malformed predicate
 is rejected at write time instead of silently failing closed at triage — the VERIFY BY line's
 "validator and schema conformed, rather than left to drift."
 
 **Tasks**:
-- [ ] Extend `scripts/validate-handoff.sh`'s Check 7 per-entry loop: when `clears_when` is present
+- [x] Extend `scripts/validate-handoff.sh`'s Check 7 per-entry loop: when `clears_when` is present
       on a `blockers[i]`, require it to be a non-empty array each of whose elements is an object
       with a recognized `kind` and that kind's required fields; cite each offender by its own
       index path (`blockers[N].clears_when[M]: ...`), one `[FAIL]` line per offender, matching
-      Check 7's existing per-index citation convention.
-- [ ] Keep an ABSENT `clears_when` entirely silent — no `[FAIL]`, no `[WARN]`, no `[PASS]` noise.
-      Absence is the normal case and the backward-compatible one.
-- [ ] Add the aggregate restatement as a non-blocking `[WARN]` only, with the blocking verdict
+      Check 7's existing per-index citation convention. *(completed)*
+- [x] Keep an ABSENT `clears_when` entirely silent — no `[FAIL]`, no `[WARN]`, no `[PASS]` noise.
+      Absence is the normal case and the backward-compatible one. *(completed)*
+- [x] Add the aggregate restatement as a non-blocking `[WARN]` only, with the blocking verdict
       carried entirely by the per-index `[FAIL]` lines — the same split Check 7 already uses.
-- [ ] Extend `scripts/tests/test-validate-handoff.sh` with cases for: absent `clears_when` (passes
+      *(completed)*
+- [x] Extend `scripts/tests/test-validate-handoff.sh` with cases for: absent `clears_when` (passes
       silently); a well-formed `task_status_is`; a well-formed `path_absent`; an empty array
       (fails); an unrecognized `kind` (fails); `task_status_is` missing `status` (fails);
-      `path_absent` missing `path` (fails); a non-object element (fails). Extend only.
-- [ ] Confirm the write-time path still behaves: `hooks/validate-handoff-location.sh` turns Check
+      `path_absent` missing `path` (fails); a non-object element (fails). Extend only. *(completed:
+      8 new cases, 28 total, 0 failed)*
+- [x] Confirm the write-time path still behaves: `hooks/validate-handoff-location.sh` turns Check
       7's exit 1 into an `exit 2` rejection, so no hook change is needed — verify by inspection and
-      state the finding in the phase commit body.
+      state the finding in the phase commit body. *(completed: confirmed by inspection --
+      hooks/validate-handoff-location.sh's content-check arm calls validate-handoff.sh and maps
+      any non-zero exit to exit 2 regardless of which check produced it, so Check 7's new
+      clears_when failures are already covered with no hook edit needed;
+      test-validate-handoff-location.sh's 14 cases are unaffected, still 14/0)*
 
 **Timing**: 1 hour
 

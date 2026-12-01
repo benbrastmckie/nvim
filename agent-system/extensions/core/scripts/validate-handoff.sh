@@ -349,6 +349,7 @@ if [[ "$blockers_count" -gt 0 ]]; then
   invalid_missing_fields=0
   invalid_bare_string=0
   invalid_other=0
+  invalid_clears_when_entries=0
   for i in $(seq 0 $((blockers_count - 1))); do
     if ! blocker_type=$(jq -r ".blockers[$i] | type" "$HANDOFF_FILE" 2>&1); then
       log_fail "blockers[$i]: jq could not determine its type ($blocker_type)"
@@ -373,6 +374,63 @@ if [[ "$blockers_count" -gt 0 ]]; then
         log_fail "blockers[$i]: object missing phase and/or target -- expected {\"phase\": ..., \"target\": ...}"
         invalid_blockers=$((invalid_blockers + 1))
         invalid_missing_fields=$((invalid_missing_fields + 1))
+      fi
+      # clears_when (optional; see docs/architecture/handoff-schema.md's clears_when
+      # subsection). ABSENT is entirely silent -- no [FAIL], no [WARN], no [PASS] noise; absence
+      # is the normal, backward-compatible case. When PRESENT, it must be a non-empty array each
+      # of whose elements is an object carrying a recognized `kind` and that kind's required
+      # fields. Cited by its own index path (blockers[N].clears_when[M]), one [FAIL] line per
+      # offender, matching this check's existing per-index citation convention -- tracked in a
+      # SEPARATE counter (invalid_clears_when_entries) from invalid_blockers above, since the two
+      # are independent sub-checks (the canonical {phase, target} shape vs. the optional
+      # clears_when predicate shape) and a defect in one must not be folded into the other's own
+      # "well-formed" accounting.
+      if ! cw_present=$(jq -r ".blockers[$i] | has(\"clears_when\")" "$HANDOFF_FILE" 2>&1); then
+        log_fail "blockers[$i].clears_when: jq probe failed ($cw_present)"
+        invalid_clears_when_entries=$((invalid_clears_when_entries + 1))
+      elif [[ "$cw_present" == "true" ]]; then
+        cw_type=$(jq -r ".blockers[$i].clears_when | type" "$HANDOFF_FILE" 2>/dev/null)
+        if [[ "$cw_type" != "array" ]]; then
+          log_fail "blockers[$i].clears_when: must be a non-empty array, got $cw_type"
+          invalid_clears_when_entries=$((invalid_clears_when_entries + 1))
+        else
+          cw_len=$(jq -r ".blockers[$i].clears_when | length" "$HANDOFF_FILE" 2>/dev/null)
+          if [[ "$cw_len" -eq 0 ]]; then
+            log_fail "blockers[$i].clears_when: must be a non-empty array, got an empty one"
+            invalid_clears_when_entries=$((invalid_clears_when_entries + 1))
+          else
+            for j in $(seq 0 $((cw_len - 1))); do
+              elem_type=$(jq -r ".blockers[$i].clears_when[$j] | type" "$HANDOFF_FILE" 2>/dev/null)
+              if [[ "$elem_type" != "object" ]]; then
+                log_fail "blockers[$i].clears_when[$j]: non-object element ($elem_type), expected a recognized predicate object"
+                invalid_clears_when_entries=$((invalid_clears_when_entries + 1))
+                continue
+              fi
+              cw_kind=$(jq -r ".blockers[$i].clears_when[$j].kind // \"\"" "$HANDOFF_FILE" 2>/dev/null)
+              case "$cw_kind" in
+                task_status_is)
+                  cw_has_task=$(jq -r ".blockers[$i].clears_when[$j] | (has(\"task\") and (.task | type) == \"number\")" "$HANDOFF_FILE" 2>/dev/null)
+                  cw_has_status=$(jq -r ".blockers[$i].clears_when[$j] | (has(\"status\") and (.status | type) == \"string\")" "$HANDOFF_FILE" 2>/dev/null)
+                  if [[ "$cw_has_task" != "true" ]] || [[ "$cw_has_status" != "true" ]]; then
+                    log_fail "blockers[$i].clears_when[$j]: kind task_status_is requires an integer task and a string status"
+                    invalid_clears_when_entries=$((invalid_clears_when_entries + 1))
+                  fi
+                  ;;
+                path_absent)
+                  cw_has_path=$(jq -r ".blockers[$i].clears_when[$j] | (has(\"path\") and (.path | type) == \"string\")" "$HANDOFF_FILE" 2>/dev/null)
+                  if [[ "$cw_has_path" != "true" ]]; then
+                    log_fail "blockers[$i].clears_when[$j]: kind path_absent requires a string path"
+                    invalid_clears_when_entries=$((invalid_clears_when_entries + 1))
+                  fi
+                  ;;
+                *)
+                  log_fail "blockers[$i].clears_when[$j]: unrecognized kind '${cw_kind}' -- expected task_status_is or path_absent"
+                  invalid_clears_when_entries=$((invalid_clears_when_entries + 1))
+                  ;;
+              esac
+            done
+          fi
+        fi
       fi
     elif [[ "$blocker_type" == "string" ]]; then
       # A bare string is never a conforming blockers[] element -- the canonical shape is the
@@ -402,6 +460,13 @@ if [[ "$blockers_count" -gt 0 ]]; then
     fi
     kinds_text="${kinds_text%; }"
     log_warn "$invalid_blockers blocker(s) are not the canonical object shape ($kinds_text) -- repair to {\"phase\": ..., \"target\": ...} (optionally verbatim_goal/what_was_tried/why_it_failed), per docs/architecture/handoff-schema.md's ### blockers section; see the blockers[N] lines above for the offending indices"
+  fi
+  # clears_when aggregate restatement -- non-blocking [WARN] only, same split as the blockers
+  # shape check above: the blocking verdict is carried entirely by the per-index [FAIL] lines
+  # emitted inside the loop. Entirely silent (no line at all) when every present clears_when is
+  # well-formed and no blocker carries one at all -- absence is the normal case.
+  if [[ "$invalid_clears_when_entries" -gt 0 ]]; then
+    log_warn "$invalid_clears_when_entries clears_when element(s) are malformed -- see the blockers[N].clears_when[M] lines above for the offending indices; per docs/architecture/handoff-schema.md's clears_when subsection, each element must be an object with a recognized kind (task_status_is or path_absent) and that kind's required fields"
   fi
 else
   log_pass "Blockers array is empty or absent (normal for implemented status)"

@@ -377,6 +377,124 @@ assert_reject "reject-dispatch-seq-non-integer" '{
 }'
 
 # =====================================================================
+# clears_when element-shape fixtures: optional per-blocker field (see
+# docs/architecture/handoff-schema.md's clears_when subsection and
+# context/schemas/orchestrator-handoff-schema.json's blockers.items.properties.clears_when).
+# Absence must stay entirely silent (no [FAIL]/[WARN]/[PASS] mentioning the field at all); a
+# present-but-malformed value is rejected with a per-index [FAIL] citing blockers[N].clears_when.
+# =====================================================================
+
+# Accept 6 (silence pin): a blocker with NO clears_when at all -- validator accepts, and the
+# string "clears_when" never appears anywhere in the output.
+assert_accept_no_warn "accept-blockers-no-clears-when-silent" "clears_when" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with one open blocker, no clears_when.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {"phase": 2, "target": "close goal foo"}
+  ]
+}'
+
+# Accept 7: a well-formed task_status_is predicate.
+assert_accept "accept-clears-when-task-status-is" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with one self-clearing blocker.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {"phase": 2, "target": "close goal foo",
+     "clears_when": [{"kind": "task_status_is", "task": 123, "status": "completed"}]}
+  ]
+}'
+
+# Accept 8: a well-formed path_absent predicate.
+assert_accept "accept-clears-when-path-absent" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with one self-clearing blocker.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {"phase": 2, "target": "close goal foo",
+     "clears_when": [{"kind": "path_absent", "path": "specs/123_x/.lock/holder.json"}]}
+  ]
+}'
+
+# Reject 11: clears_when is an empty array -- never valid; must be non-empty.
+assert_reject_with_pattern "reject-clears-when-empty-array" "blockers\[0\].clears_when" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with a malformed clears_when.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {"phase": 2, "target": "close goal foo", "clears_when": []}
+  ]
+}'
+
+# Reject 12: an unrecognized kind.
+assert_reject_with_pattern "reject-clears-when-unrecognized-kind" "blockers\[0\].clears_when\[0\]" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with a malformed clears_when.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {"phase": 2, "target": "close goal foo",
+     "clears_when": [{"kind": "git_worktree_clean_at_path", "path": "x"}]}
+  ]
+}'
+
+# Reject 13: task_status_is missing its required status field.
+assert_reject_with_pattern "reject-clears-when-task-status-is-missing-status" "blockers\[0\].clears_when\[0\]" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with a malformed clears_when.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {"phase": 2, "target": "close goal foo",
+     "clears_when": [{"kind": "task_status_is", "task": 123}]}
+  ]
+}'
+
+# Reject 14: path_absent missing its required path field.
+assert_reject_with_pattern "reject-clears-when-path-absent-missing-path" "blockers\[0\].clears_when\[0\]" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with a malformed clears_when.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {"phase": 2, "target": "close goal foo",
+     "clears_when": [{"kind": "path_absent"}]}
+  ]
+}'
+
+# Reject 15: a non-object element inside clears_when.
+assert_reject_with_pattern "reject-clears-when-non-object-element" "blockers\[0\].clears_when\[0\]" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with a malformed clears_when.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {"phase": 2, "target": "close goal foo", "clears_when": ["not-an-object"]}
+  ]
+}'
+
+# =====================================================================
 # Summary
 # =====================================================================
 common_test_info "Validator resolved to: $VALIDATOR"
