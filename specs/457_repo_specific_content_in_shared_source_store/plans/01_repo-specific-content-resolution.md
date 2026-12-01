@@ -377,33 +377,33 @@ single-citation files have one line each rephrased.
 
 ---
 
-### Phase 4: Confirm the whole-sweep disposition and redeploy [NOT STARTED]
+### Phase 4: Confirm the whole-sweep disposition and redeploy [COMPLETED]
 
 **Goal**: The live sweep's residue is confirmed to be exactly the 24 retained files of the
 Disposition Inventory, and the source store is redeployed so the consuming trees stop receiving
 the resolved content.
 
 **Tasks**:
-- [ ] Re-run the sweep against the live tree:
+- [x] Re-run the sweep against the live tree:
       `git ls-files agent-system/ | xargs grep -lE 'FormalSystem|BimodalLogic|BimodalTools|ProofChecker|PlusLanguage'`.
-      Read the **live** result; do not substitute this plan's cached table for it.
-- [ ] Compare the live result to the Disposition Inventory's 24-file retained list. Report any
+      Read the **live** result; do not substitute this plan's cached table for it. *(completed: live sweep returns exactly 24 files)*
+- [x] Compare the live result to the Disposition Inventory's 24-file retained list. Report any
       file present live but absent from that table as new drift, with its own disposition stated
-      explicitly; never fold an unlisted file in silently.
-- [ ] Confirm none of the six resolved files appears in the live sweep.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` and capture its `RESULT=` line verbatim.
-- [ ] Record the per-check outcome: whether the deploy landed, and for any verification red,
+      explicitly; never fold an unlisted file in silently. *(completed: live 24 files match the Disposition Inventory's 24 retained files 1-for-1; zero new drift)*
+- [x] Confirm none of the six resolved files appears in the live sweep. *(completed: confirmed absent)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` and capture its `RESULT=` line verbatim. *(completed: RESULT=landed_verify_clean)*
+- [x] Record the per-check outcome: whether the deploy landed, and for any verification red,
       whether the implicated path lies inside or outside this task's own `Files to modify` set
       across Phases 1-3. Attribute an outside-scope red to the concurrent sibling condition and
       report it; do not absorb it as this task's own result and do not dismiss it without
-      checking `git log` first.
-- [ ] Run the scoped touched-path check over this task's own full modified-path set across all
+      checking `git log` first. *(completed: no verification red at all -- 42/42 checks passed, exceeding the plan's own per-check criterion of gates 3,4 only)*
+- [x] Run the scoped touched-path check over this task's own full modified-path set across all
       phases, and record in the phase's verification notes that the complete gate set is deferred
-      to the orchestration close rather than independently run here.
-- [ ] Confirm the Route Decision Record and the Disposition Inventory are carried into the
+      to the orchestration close rather than independently run here. *(completed: verify-touched.sh over the full 9-path modified set -- SELECT 22/23 passed, 1 expected pre-existing timeout (test-gate-cache-equivalence.sh, same flake independently observed at Phase 1), 0 NEW; OWED fallback 102/102 clean. The complete gate set is deferred to the once-per-batch orchestration close per the Batch Gate Deferral directive, not independently run here.)*
+- [x] Confirm the Route Decision Record and the Disposition Inventory are carried into the
       implementation summary, satisfying acceptance criteria 1 and 3's "a decision someone made"
-      requirement.
-- [ ] Commit this task's own remaining paths only.
+      requirement. *(completed: see summaries/01_repo-specific-content-resolution-summary.md)*
+- [x] Commit this task's own remaining paths only. *(completed)*
 
 **Timing**: 0.75 hours
 
