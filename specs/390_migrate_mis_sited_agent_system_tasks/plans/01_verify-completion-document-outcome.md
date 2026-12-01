@@ -238,7 +238,7 @@ live state before the record is written, and a mismatch stops the phase.
 
 ---
 
-### Phase 2: Add the superseded-tracking-record outcome to the procedure document [NOT STARTED]
+### Phase 2: Add the superseded-tracking-record outcome to the procedure document [COMPLETED]
 
 **Goal**: Name, in the migration procedure document, the outcome class this migration actually
 exhibited — a tracking record whose goal is achieved by independently-numbered records — so a
@@ -246,27 +246,34 @@ future reader recognizes and reports it without re-deriving the conclusion from 
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/context/patterns/cross-repo-task-migration.md` in full
+- [x] Re-read `agent-system/extensions/core/context/patterns/cross-repo-task-migration.md` in full
       immediately before editing (a sibling task is dispatched this same cycle; its declared scope
-      is disjoint, but re-reading is the territory contract's requirement regardless).
-- [ ] Add one new section describing the outcome: the individual records that need moving may be
+      is disjoint, but re-reading is the territory contract's requirement regardless). *(completed:
+      re-read in full on 2026-12-01, confirmed 159 lines before this phase's edit)*
+- [x] Add one new section describing the outcome: the individual records that need moving may be
       filed, carried through their own lifecycles, and closed under their own numbers
       independently of the record that tracks the migration, leaving the tracking record's goal
       achieved with none of its own artifacts showing it. State how to recognize it (resolve each
       candidate by `project_name` slug in both repositories rather than by number, since numbers
       are reused after archival) and what to do (report the chain and close the tracking record,
       rather than re-performing steps that would duplicate the already-migrated records).
-- [ ] Place the section under its own heading, outside the three non-movable classes — it is an
+      *(completed: added "When the tracking record's own goal outlives its own artifacts" section)*
+- [x] Place the section under its own heading, outside the three non-movable classes — it is an
       outcome, not a reason a record cannot move. Keep the document's existing heading structure
-      and its "When a record must move" readability test untouched.
-- [ ] Observe both deliverable-content rules for this path, which lies outside `specs/**`: no task
+      and its "When a record must move" readability test untouched. *(completed: new section placed
+      after "## Order of operations" at the end of the document; diff confirms pure addition, no
+      existing heading touched)*
+- [x] Observe both deliverable-content rules for this path, which lies outside `specs/**`: no task
       numbers of either repository (use durable anchors — `project_name` slugs, the named
       source-store file), and no record-versioning or relative-to-the-past framing ("previously",
-      "no longer", "this is now a fourth case"). State the current design only.
-- [ ] Do not edit `agent-system/extensions/core/index-entries.json` in this phase. Its
+      "no longer", "this is now a fourth case"). State the current design only. *(completed:
+      check-task-references.sh reports 0 occurrences; diff read-through confirms no
+      record-versioning framing)*
+- [x] Do not edit `agent-system/extensions/core/index-entries.json` in this phase. Its
       `patterns/cross-repo-task-migration.md` entry's `line_count` (159 at plan time) drifts as a
       consequence of the edit above; it is declared here because the quantity moves here, and
-      reconciled by Phase 3's regeneration.
+      reconciled by Phase 3's regeneration. *(completed: index-entries.json left untouched this
+      phase; file now 184 lines, up from 159, reconciliation deferred to Phase 3)*
 
 **Timing**: 1 hour
 

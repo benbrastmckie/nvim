@@ -157,3 +157,28 @@ records that exist in neither repository if the second write fails.
 3. Move task directories, skipping empty ones.
 4. Source repository: set each vacated record terminal with its pointer.
 5. Verify both trees, then commit each repository separately with its own scoped path list.
+
+## When the tracking record's own goal outlives its own artifacts
+
+A record that tracks a cross-repo migration can reach its goal without ever carrying the moved
+work itself. The individual records needing migration are filed, carried through their own
+lifecycles, and closed under their own numbers in the receiving repository, independently of the
+record that tracked the migration. The tracking record's own task directory may show none of
+this — no migrated artifact under its own number, no state mutation of its own beyond its status
+transition — because the work landed elsewhere, on a schedule the tracking record did not
+control.
+
+**Recognizing it**: do not look for the moved work inside the tracking record's own artifacts.
+Resolve each candidate record, in both repositories, by its `project_name` slug rather than by
+number — numbers are reused after archival in each repository's own space, so a number lookup
+can resolve to an unrelated later record. If every candidate the tracking record named is
+confirmed terminal in the repository it moved out of (abandoned with a pointer, or completed
+directly), and each has a counterpart present in the repository it moved into, the goal is
+achieved regardless of what the tracking record's own directory contains.
+
+**What to do**: write a durable disposition record under the tracking record's own number,
+naming the full cross-reference chain — the counterpart for each migrated record, this procedure
+document as the mechanism anchor, and any duplicate-transplant outcome reached along the way —
+then close the tracking record. Do not re-perform any migration step to manufacture evidence
+under the tracking record's own number: renumbering, re-filing, or re-abandoning a record that is
+already terminal would create a duplicate colliding with the one that already exists.
