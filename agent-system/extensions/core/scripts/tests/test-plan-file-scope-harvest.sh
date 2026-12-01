@@ -819,6 +819,49 @@ OUT_30_BARE="$(PLAN_FILE_SCOPE_HARVEST_ROOT="$BARE_REPO_30" bash "$HARVESTER" "$
 assert_json_array_eq "$OUT_30_BARE" '["FormalSystem/OpenLanguage/OpenTruth.lean","FormalSystem/OpenLanguage/README.md","docs/theorem-index.md"]' "Case 30 (inert: capability gate closed appends nothing)"
 rm -rf "$FAKE_REPO_30" "$BARE_REPO_30"
 
+# ── Case 31: a prose lead-in bullet after the blank line must not truncate the field ─────────
+# Regression guard. The blank-line branch used to close the block whenever the successor line was
+# not itself a backticked-path entry, so a prose lead-in bullet between the field label and its
+# first path silently dropped every remaining declared path and returned an empty set, with no
+# warning on any stream.
+FIXTURE_31="$WORKDIR/case31.md"
+cat > "$FIXTURE_31" << 'EOF'
+### Phase 1: Example [NOT STARTED]
+
+- **Files to modify**:
+
+- The measured corpus, enumerated as:
+- `scripts/a.sh`
+- `scripts/b.sh`
+- `scripts/c.sh`
+
+- **Verification**: ok
+EOF
+OUT_31="$(bash "$HARVESTER" "$FIXTURE_31")"
+assert_json_array_eq "$OUT_31" '["scripts/a.sh","scripts/b.sh","scripts/c.sh"]' "Case 31 (prose lead-in bullet after blank line does not truncate the field)"
+
+# ── Case 32: a blank line still terminates at a real terminator ──────────────────────────────
+# The complement of Case 31: the two conditions that DO close the block (a "### " heading and the
+# next "**Field**:" label) must keep closing it across a blank line, so widening Case 31 does not
+# let the block run past the end of its own field.
+FIXTURE_32="$WORKDIR/case32.md"
+cat > "$FIXTURE_32" << 'EOF'
+### Phase 1: Example [NOT STARTED]
+
+**Files to modify**:
+- `scripts/kept.sh`
+
+**Verification**:
+- `scripts/not-a-declared-path.sh`
+
+### Phase 2: Other [NOT STARTED]
+
+**Files to modify**:
+- `scripts/second.sh`
+EOF
+OUT_32="$(bash "$HARVESTER" "$FIXTURE_32")"
+assert_json_array_eq "$OUT_32" '["scripts/kept.sh","scripts/second.sh"]' "Case 32 (blank line still terminates at a heading and at the next field label)"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASSED"

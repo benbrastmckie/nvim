@@ -215,13 +215,19 @@ extract_paths() {
         next
       }
       if (line ~ /^[ \t]*$/) {
-        # Blank line: only stays inside the block if the very next line is another entry.
+        # Blank line: the block ends only at a REAL terminator -- a "### " heading or the next
+        # "**Field**:" label (the same two conditions checked above for a non-blank line). Any
+        # other successor (an entry, a prose lead-in bullet, wrapped description text) leaves the
+        # block open, because a prose bullet between the field label and its first backticked
+        # path must not truncate the field. Closing here on a non-entry successor silently
+        # dropped every remaining declared path with no warning.
         if ((getline nextline) > 0) {
+          if (nextline ~ /^### /) { in_block = 0; next }
+          if (strip_marker(nextline) ~ /^\*\*[A-Za-z]/) { in_block = 0; next }
           if (nextline ~ /^[ \t]*-[ \t]*`/) {
             emit_entry(nextline)
             next
           }
-          in_block = 0
           next
         }
         in_block = 0
