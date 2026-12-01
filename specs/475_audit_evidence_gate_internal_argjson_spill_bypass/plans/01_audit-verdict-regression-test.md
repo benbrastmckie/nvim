@@ -1,7 +1,7 @@
 # Implementation Plan: Task #475
 
 - **Task**: 475 - Audit-evidence gate internal --argjson spill bypass
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: 435 (serializing-only file-territory edge; no content dependency)
 - **Research Inputs**: specs/475_audit_evidence_gate_internal_argjson_spill_bypass/reports/01_argjson-spill-already-fixed.md

@@ -3537,7 +3537,7 @@
     {
       "project_number": 475,
       "project_name": "audit_evidence_gate_internal_argjson_spill_bypass",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "general",
       "title": "Close the audit-evidence gate internal --argjson hole: a large verdict dies with Argument list too long",
       "topic": "core-agent-system",
@@ -3560,10 +3560,15 @@
           "path": "specs/475_audit_evidence_gate_internal_argjson_spill_bypass/plans/01_audit-verdict-regression-test.md",
           "type": "plan",
           "summary": "Two-phase test-only plan: one over-ceiling --audit-verdict regression case in test-state-write-large-payload.sh, then a redeploy."
+        },
+        {
+          "path": "specs/475_audit_evidence_gate_internal_argjson_spill_bypass/summaries/01_audit-verdict-regression-test-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: test-only fix, no state-write.sh change, new regression case added and verified."
         }
       ],
       "created": "2026-11-04T14:39:22Z",
-      "last_updated": "2026-12-01T01:34:11Z",
+      "last_updated": "2026-12-01T01:42:47Z",
       "audit_verdict": {
         "proposal": {
           "id": "audit_evidence_gate_internal_argjson_spill_bypass",
@@ -3660,7 +3665,8 @@
         "degradations_count": 41
       },
       "session_id": "sess_1796070545_69311b",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Re-verified the audit-evidence gate's three internal jq call sites already bind the verdict via --slurpfile (no state-write.sh change needed), added a new regression case (Case G) plus a case-local fixture generator to test-state-write-large-payload.sh exercising a ~200KB --audit-verdict file through both the dry-run and live-write halves of the gate (8 passed, 0 failed, up from 7), and redeployed with the deployed mirror confirmed byte-identical."
     },
     {
       "project_number": 480,
