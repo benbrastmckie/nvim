@@ -1,0 +1,42 @@
+{
+  "status": "researched",
+  "dispatch_seq": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/reports/01_handoff-blockers-admission-contract.md",
+      "summary": "Confirms the 44-site (not 43) handoff-authoring gap, reads task 472's landed rulings (element-shape and Check 5 already closed/coherent), falsifies candidate approach (B) by measurement (29/44 sites never load the proposed shared host), and recommends approach (A) plus a targeted wrap-up.md fix."
+    }
+  ],
+  "findings_count": 7,
+  "next_steps": "Run /orchestrate 518 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796093378_1e6a5d_518",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "memory_candidates": [
+    {
+      "content": "When a dispatch proposes a 'centralize into shared host file X, then point N sites at it' refactor as a candidate approach, do not accept the host's universal-loading premise on the dispatch's own caution alone -- run a direct comm -23 set-difference between grep -rl of the duplicated-paragraph marker string and grep -rl of the proposed host filename across the same corpus. This is a cheap, decisive falsification check that can rule out a centralization approach in one research pass before any plan commits to it.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/reports/01_handoff-blockers-admission-contract.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["centralization-falsification", "comm-set-difference", "shared-host-coverage", "candidate-approach-measurement"]
+    },
+    {
+      "content": "In this orchestrator architecture, the set of agent files obligated to write .orchestrator-handoff.json is exactly: every implementation-flavored agent across all loaded extensions, plus planner-agent.md and reviser-agent.md (both write the handoff when orchestrator_mode is true). Research agents (general-research-agent.md and its per-domain siblings) never write this file in any mode and carry none of the handoff-field boilerplate -- confirmed by grep showing zero matches for the handoff boilerplate phrase in any research-agent file.",
+      "category": "PATTERN",
+      "source_artifact": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/reports/01_handoff-blockers-admission-contract.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["handoff-authoring-sites", "orchestrator-handoff-json", "research-agent-exemption", "planner-reviser-handoff"]
+    },
+    {
+      "content": "validate-handoff.sh Check 5 (status/continuation consistency) is deliberately non-fatal (log_warn, never log_fail) by design: the script's own inline comment states it stays non-fatal because rejecting the handoff would discard real work, and the WARN is load-bearing for a later, permanent escalation performed by orchestrate-triage-classify.sh (partial + blockers + no continuation routes to needs_human) rather than by the validator itself. A future task encountering this WARN should not treat it as an oversight to fix by making it blocking -- that question was explicitly raised and settled (task 472, Check 5 acceptance item) as already-coherent.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/518_handoff_blockers_admission_contract_at_authoring_sites/reports/01_handoff-blockers-admission-contract.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["check-5", "validate-handoff", "non-fatal-warn", "triage-escalation-asymmetry"]
+    }
+  ]
+}
