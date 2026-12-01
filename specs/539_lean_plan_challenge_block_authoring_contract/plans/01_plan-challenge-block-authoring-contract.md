@@ -220,7 +220,7 @@ both runnable against the edited file alone.
 
 ---
 
-### Phase 2: Items 2 and 3 — the corrected snapshot-prerequisite rule, plus its index wiring [NOT STARTED]
+### Phase 2: Items 2 and 3 — the corrected snapshot-prerequisite rule, plus its index wiring [COMPLETED]
 
 **Goal**: `context/project/lean4/domain/challenge-snapshot.md` states the corrected
 snapshot-prerequisite rule in both directions, names the exit codes and the pre-implementation
@@ -230,57 +230,57 @@ forbids `--force` as the remedy, and sanctions the declaration-by-declaration di
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md`
-      immediately before editing (concurrency precaution).
-- [ ] Add a new subsection immediately after the existing `## Producing and Consuming Call Sites`
+- [x] Re-read `agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md`
+      immediately before editing (concurrency precaution). *(completed)*
+- [x] Add a new subsection immediately after the existing `## Producing and Consuming Call Sites`
       section — which already documents the observer's `planned`-status producing call site and
       the `/orchestrate`-only reach limitation this corrected rule depends on — and before
-      `## Manifest Schema`.
-- [ ] State the distinction the whole subsection rests on: pinning a Challenge block in a plan
+      `## Manifest Schema`. *(completed)*
+- [x] State the distinction the whole subsection rests on: pinning a Challenge block in a plan
       file and taking a Challenge snapshot are two different acts, and only the second produces
-      the manifest `--check` reads.
-- [ ] Write branch one as a PLAN-PHASE OBLIGATION, never as a plan step: if any phase's
+      the manifest `--check` reads. *(completed)*
+- [x] Write branch one as a PLAN-PHASE OBLIGATION, never as a plan step: if any phase's
       Verification names `--check`, the snapshot MUST already have been taken before the task's
       status leaves `planned` — an obligation on whoever produces the plan, discharged by the
       planner or in plan postflight. Do NOT write "an earlier step in the same plan runs
-      `lean-challenge-snapshot.sh`" or any paraphrase of it.
-- [ ] Write branch two unchanged: otherwise the plan MUST NOT name `--check` at all. A criterion
-      naming a check that cannot run is not an advisory check, it is dead prose.
-- [ ] State explicitly that a plan which schedules the snapshot as one of its own phase tasks is
+      `lean-challenge-snapshot.sh`" or any paraphrase of it. *(completed)*
+- [x] Write branch two unchanged: otherwise the plan MUST NOT name `--check` at all. A criterion
+      naming a check that cannot run is not an advisory check, it is dead prose. *(completed)*
+- [x] State explicitly that a plan which schedules the snapshot as one of its own phase tasks is
       DEFECTIVE, and say why mechanically: the script admits only the pre-implementation statuses
       `not_started`, `researching`, `researched`, `planning`, `planned` without `--force`, and by
       the time any implementation-phase task executes the status has already advanced past
       `planned`, so such a step refuses with exit `73` and is unreachable by construction — in
       every plan, in every phase, including the first task of the first phase. Name the exit code
-      so a reader who meets the refusal recognises it as this defect rather than as a broken tool.
-- [ ] State that under `/orchestrate` branch one is already discharged automatically by the
+      so a reader who meets the refusal recognises it as this defect rather than as a broken tool. *(completed)*
+- [x] State that under `/orchestrate` branch one is already discharged automatically by the
       producing call site documented in the preceding section (no `--force`, at `planned`), so a
       plan author neither needs to nor should write any plan or implementation task to take the
       snapshot; and state plainly that outside that cycle — a `/revise`-produced plan or any
       other dispatch path — no automatic snapshot occurs and `--check` must not be named unless
-      some other explicit action took the snapshot before status left `planned`.
-- [ ] State the implementer's behavior when `--check` cannot run for either reason: `--force`
+      some other explicit action took the snapshot before status left `planned`. *(completed)*
+- [x] State the implementer's behavior when `--check` cannot run for either reason: `--force`
       MUST NOT be used, because a Challenge produced after implementation has started certifies
       nothing about what the implementation agent actually saw and a forced manifest would commit
       misleading provenance to satisfy an advisory check. Fall back instead to a
       declaration-by-declaration diff of the implemented declarations against the plan's own
       pinned `## Lean Challenge Statements` block, which carries the same advisory standing as
-      `--check` (cross-reference the existing `## Gate Strength: Advisory Only` section).
-- [ ] Confirm, without editing, that the exit-code table's `71` row already names the
+      `--check` (cross-reference the existing `## Gate Strength: Advisory Only` section). *(completed)*
+- [x] Confirm, without editing, that the exit-code table's `71` row already names the
       no-manifest-under-`--check` case, and that `73`'s row already names the status-gate
-      refusal. Make NO edit to the table. Record the confirmation for the completion summary.
-- [ ] Check the inserted prose against DELIVERABLE HYGIENE, with the same forbidden-token list
-      as Phase 1.
-- [ ] Reconcile the index entry: run `bash .claude/scripts/generate-context-line-counts.sh --write`
+      refusal. Make NO edit to the table. Record the confirmation for the completion summary. *(completed)*
+- [x] Check the inserted prose against DELIVERABLE HYGIENE, with the same forbidden-token list
+      as Phase 1. *(completed)*
+- [x] Reconcile the index entry: run `bash .claude/scripts/generate-context-line-counts.sh --write`
       and confirm the `challenge-snapshot.md` entry's `line_count` now equals `wc -l` of the
-      edited file. Review the diff to confirm only `line_count` values changed.
-- [ ] Add `"plan-authoring"` to that entry's `keywords[]` array. This is the wiring that makes
+      edited file. Review the diff to confirm only `line_count` values changed. *(completed)*
+- [x] Add `"plan-authoring"` to that entry's `keywords[]` array. This is the wiring that makes
       the corrected rule reachable by a lean4 plan dispatch's own domain-gotcha query (which
       matches on `task_types[]` containing the dispatch's task type AND a `plan-authoring`
       keyword). The entry already carries `task_types: ["lean4"]`, so no `agents[]` change is
       made or needed — mirroring the convention `plan-authoring-gate-collisions.md`'s own entry
-      already uses, which likewise omits `planner-agent` from `agents[]`.
-- [ ] Commit this phase's two files with an explicit-file-list `git add`.
+      already uses, which likewise omits `planner-agent` from `agents[]`. *(completed)*
+- [x] Commit this phase's two files with an explicit-file-list `git add`. *(completed)*
 
 **Timing**: 1 hour
 

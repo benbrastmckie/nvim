@@ -184,6 +184,50 @@ other dispatch outside `/orchestrate`'s own cycle gets no snapshot from this sea
 is the only dispatch path that produces a lean4 plan today (the lean extension provides no
 standalone plan skill), so this gap is latent rather than live.
 
+## Snapshot-Prerequisite Rule for `--check` in a Plan's Verification
+
+Pinning a Challenge block in a plan file and taking a Challenge snapshot are two different acts.
+The pin is prose written into the plan file itself; the snapshot is this script's own run,
+producing the `specs/{NNN}_{SLUG}/challenge/manifest.json` that `--check` reads. Only the second
+act produces the manifest. A plan can therefore pin a block and still have no manifest for any
+phase's `--check` criterion to compare against — pinning the block does not cause the snapshot to
+happen.
+
+**Branch one: the snapshot is a plan-phase obligation, never a step inside the plan it covers.**
+If any phase's Verification names `--check`, the snapshot MUST already have been taken before the
+task's status leaves `planned` — an obligation on whoever produces the plan (the planner, or plan
+postflight), not a task the plan schedules for its own implementer to run. Under `/orchestrate`,
+this obligation is already discharged automatically: the `lean-challenge-observe` producing call
+site above runs this script with no `--force` at the `planned` resting status, so a plan author
+using `/orchestrate` neither needs to nor should add any plan or implementation task to take the
+snapshot. Outside that cycle — a `/revise`-produced plan, or any other dispatch path that is not
+`/orchestrate`'s own cycle — no automatic snapshot occurs, and `--check` MUST NOT be named in that
+plan's Verification unless some other explicit action took the snapshot before the task's status
+left `planned`.
+
+**A plan that schedules the snapshot as one of its own phase tasks is DEFECTIVE.** This script
+admits only the pre-implementation statuses — `not_started`, `researching`, `researched`,
+`planning`, `planned` — without `--force`, and refuses any other status with exit `73`. By the
+time any phase of an implementation plan executes, the task's status has already advanced past
+`planned` to an implementing-side status, so a plan step that tries to take the snapshot refuses
+with exit `73` and is unreachable by construction — in every plan, in every phase, including the
+first task of the first phase. A reader who meets this exit `73` refusal from a plan-scheduled
+snapshot step should recognise it as this defect in the plan, not as a broken tool.
+
+**Branch two, unchanged: no snapshot, no `--check` criterion.** If a plan's author has not
+arranged for the snapshot to be taken before status leaves `planned` — whether via the
+`/orchestrate` producing call site or by some other explicit action — the plan MUST NOT name
+`--check` at all in any phase's Verification. A criterion naming a check that cannot run is not an
+advisory check, it is dead prose.
+
+**What an implementer does when `--check` cannot run, for either reason above.** `--force` MUST
+NOT be used as the remedy: a Challenge produced after implementation has already started
+certifies nothing about what the implementation agent actually saw, and a forced manifest would
+commit misleading provenance into git history to satisfy an advisory check. Fall back instead to
+a declaration-by-declaration diff of the implemented declarations against the plan's own pinned
+`## Lean Challenge Statements` block — this fallback is a legitimate self-contained substitute
+for `--check`, carrying the same advisory standing (see `## Gate Strength: Advisory Only` below).
+
 ## Manifest Schema
 
 `specs/{NNN}_{SLUG}/challenge/manifest.json`, read verbatim by the Comparator compare step:

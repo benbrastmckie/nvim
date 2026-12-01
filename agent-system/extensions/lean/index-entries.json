@@ -915,7 +915,7 @@
     },
     {
       "path": "project/lean4/domain/challenge-snapshot.md",
-      "line_count": 298,
+      "line_count": 342,
       "load_when": {
         "agents": [
           "lean-implementation-agent",
@@ -933,7 +933,8 @@
         "snapshot",
         "statement-fidelity",
         "immutability",
-        "r1-vs-r2"
+        "r1-vs-r2",
+        "plan-authoring"
       ]
     },
     {
