@@ -42,6 +42,17 @@
 #     paragraph's sibling incident, evt_1788246742189_Fodegl).
 #   - file field present, matches -> proceed exactly as the pre-D2 path.
 #
+# Supersession sidecar (consumption-time freshness, a sibling addition to D2 above, not a
+# widening of it): BEFORE any of the above, when <expected_dispatch_seq> is supplied, this script
+# also checks for `<task_dir>/.dispatch/<expected_dispatch_seq>.superseded.json`. Its presence
+# means THIS dispatch recognized its own supersession at the consumption-time precheck (per
+# context/contracts/dispatch-freshness-precheck.md) and aborted before writing anything shared
+# -> recovered=false, reason=META_SUPERSEDED_NOOP, checked ahead of META_MISSING/META_STALE/
+# META_UNPARSEABLE/META_DISPATCH_SEQ_MISMATCH precisely because the shared `.return-meta.json`
+# this script would otherwise read belongs to a DIFFERENT dispatch on this superseded path, not
+# to the one under judgement. See orchestrate-cycle-postflight.sh's own META_SUPERSEDED_NOOP case
+# arm for how this is classified downstream (a correct no-op, never a work failure).
+#
 # Forbidden calls (this script is read-only; it must never be the mechanism by which a Stage 5 or
 # Stage MT-4 caller mutates anything):
 #   - task-lock.sh (acquire/heartbeat/release)
@@ -82,7 +93,8 @@
 #                                partial/failed/blocked/in_progress outcome without acting on it.
 #   reason             string  one of: NONE (recovered=true), META_MISSING, META_STALE,
 #                                META_UNPARSEABLE, META_DISPATCH_SEQ_MISMATCH,
-#                                STATUS_IN_PROGRESS, STATUS_NOT_SUCCESS, USAGE.
+#                                META_SUPERSEDED_NOOP, STATUS_IN_PROGRESS, STATUS_NOT_SUCCESS,
+#                                USAGE.
 #   artifact_path       string  .artifacts[0].path, or "" when absent/not recovered.
 #   artifact_type       string  .artifacts[0].type, or "".
 #   artifact_summary    string  .artifacts[0].summary, or "".
@@ -206,6 +218,29 @@ emit() {
       completion_summary: $completion_summary, roadmap_items: $roadmap_items,
       evidence_suspect: $evidence_suspect, evidence_reason: $evidence_reason}'
 }
+
+# ── Supersession sidecar check (precedes every meta_file-presence/staleness/parseability check
+# below, including META_DISPATCH_SEQ_MISMATCH) ──────────────────────────────────────────────────
+# A superseded dispatch (orchestrate-check-dispatch-fresh.sh's SUPERSEDED verdict, enforced per
+# context/contracts/dispatch-freshness-precheck.md) aborts writing NO .return-meta.json at all,
+# recording its own outcome in a per-dispatch sidecar instead -- see
+# context/standards/orchestrator-runtime-files.md's sidecar subsection. Detecting this FIRST is
+# deliberate: by the time this script runs, the shared .return-meta.json this script would
+# otherwise read was almost certainly written by a DIFFERENT dispatch (the one that actually
+# ran) -- judging IT as if it were THIS (superseded) dispatch's own report would misattribute
+# whatever state it happens to hold, including a case where the file is altogether absent and
+# would otherwise be misread as META_MISSING. Only consulted when a third argument was supplied
+# -- the sidecar path is keyed by dispatch_seq, so there is nothing to look up without one; a
+# 2-arg call (pre-D2 shape) skips this block exactly as it skips the dispatch_seq identity check
+# further below.
+if [ -n "$expected_dispatch_seq" ]; then
+  supersede_sidecar="${task_dir}/.dispatch/${expected_dispatch_seq}.superseded.json"
+  if [ -f "$supersede_sidecar" ]; then
+    sidecar_mtime=$(stat -c %Y "$supersede_sidecar" 2>/dev/null || stat -f %m "$supersede_sidecar" 2>/dev/null || echo 0)
+    emit false "unknown" "META_SUPERSEDED_NOOP" "" "" "" 0 0 "$sidecar_mtime" "" "[]" false "NONE"
+    exit 1
+  fi
+fi
 
 if [ ! -f "$meta_file" ]; then
   emit false "unknown" "META_MISSING" "" "" "" 0 0 0 "" "[]" false "NONE"

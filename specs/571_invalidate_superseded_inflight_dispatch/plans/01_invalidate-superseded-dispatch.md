@@ -444,39 +444,39 @@ obligation.
 
 ---
 
-### Phase 6: Sidecar no-op and its separate classification [NOT STARTED]
+### Phase 6: Sidecar no-op and its separate classification [COMPLETED]
 
 **Goal**: A superseded abort is recorded durably without touching any shared return-side file,
 and is classified as a correct no-op rather than a failure or a defect.
 
 **Tasks**:
-- [ ] Teach `agent-system/extensions/core/scripts/orchestrate-recover-outcome.sh` to look for
+- [x] Teach `agent-system/extensions/core/scripts/orchestrate-recover-outcome.sh` to look for
       `.dispatch/<expected_dispatch_seq>.superseded.json` and, when present, emit
       `recovered=false, reason=META_SUPERSEDED_NOOP`. Check it **before** the existing
       `META_DISPATCH_SEQ_MISMATCH` branch (~line 231-238), since a superseded sidecar is a more
-      specific finding than a seq mismatch.
-- [ ] MUST NOT weaken the existing gates: the mtime-window check, the
+      specific finding than a seq mismatch. *(completed: placed before every meta_file-based check, including META_MISSING/META_STALE/META_UNPARSEABLE, the most defensive placement since the shared file belongs to a different dispatch on this path)*
+- [x] MUST NOT weaken the existing gates: the mtime-window check, the
       `META_DISPATCH_SEQ_MISMATCH` branch, and the `STATUS_IN_PROGRESS`/`STATUS_NOT_SUCCESS`
       branches all keep their current behavior for every input that does not present a sidecar
       for the seq under judgement. The new branch adds a reader, never a widening of an existing
-      predicate.
-- [ ] In `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh`, add
+      predicate. *(completed: verified via test cases 7/8 -- no sidecar, and sidecar for a different seq, both leave existing behavior unchanged)*
+- [x] In `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh`, add
       `META_SUPERSEDED_NOOP` as a **new, separate case arm** in the decline-reason ladder
       (~line 1079) — MUST NOT be folded into the existing
       `STATUS_IN_PROGRESS|STATUS_NOT_SUCCESS|META_DISPATCH_SEQ_MISMATCH` arm, whose own comment
-      reads "The real fault is agent-side" and whose attribution is specifically wrong here.
-- [ ] The new arm: records **no** system defect, charges **no** infra failure, makes **no** status
+      reads "The real fault is agent-side" and whose attribution is specifically wrong here. *(completed)*
+- [x] The new arm: records **no** system defect, charges **no** infra failure, makes **no** status
       transition, advances **no** artifact round, and emits a detail string stating the opposite
       of the mismatch arm's — that the dispatch correctly recognized its own supersession and
-      aborted as designed.
-- [ ] Observe the `set -uo pipefail` constraint: the `rd_*` corroboration variables are assigned
+      aborted as designed. *(completed; additionally discovered and closed a related gap not spelled out in this bullet's own text: the overall verdict-resolution ladder further down the same script fell through to its final `else: verdict="failed"` branch for this decline_reason, which is exactly the "recorded as a work failure" outcome the dispatch's own Scope section says to avoid -- added a new `elif [ "$decline_reason" = "META_SUPERSEDED_NOOP" ]` branch resolving `verdict="defer"` instead, ahead of that final else)*
+- [x] Observe the `set -uo pipefail` constraint: the `rd_*` corroboration variables are assigned
       only inside the existing nested arm. The new arm MUST NOT read any `rd_*` variable without a
       dominating pre-initialization, or it is a hard unbound-variable abort rather than a
-      silently-false read.
-- [ ] Extend `test-orchestrate-recover-outcome.sh` (sidecar present -> `META_SUPERSEDED_NOOP`;
+      silently-false read. *(completed: the new arm reads no rd_* variable at all)*
+- [x] Extend `test-orchestrate-recover-outcome.sh` (sidecar present -> `META_SUPERSEDED_NOOP`;
       sidecar absent -> every existing reason unchanged; sidecar for a *different* seq ->
       existing behavior unchanged) and `test-orchestrate-cycle-postflight.sh` (the new arm records
-      no defect, charges no failure, makes no status transition).
+      no defect, charges no failure, makes no status transition). *(completed: cases 6/7/8 in the former; a new Fixture (META_SUPERSEDED) in the latter, also asserting verdict=defer)*
 
 **Timing**: 1.5 hours
 

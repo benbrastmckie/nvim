@@ -148,6 +148,55 @@ else
   fi
 fi
 
+# ── Case 6: supersession sidecar present -> META_SUPERSEDED_NOOP ──────────────────────────────
+# The shared .return-meta.json holds a DIFFERENT (newer) dispatch's authoritative record -- the
+# sidecar check must fire ahead of every meta_file-based check, never misreading that file as
+# though it belonged to this (superseded) dispatch.
+task_dir=$(new_task_dir)
+write_meta "$task_dir" '{"status":"implemented","dispatch_seq":9,"artifacts":[{"type":"summary","path":"x","summary":"y"}],"metadata":{"phases_completed":3,"phases_total":3}}'
+mkdir -p "$task_dir/.dispatch"
+echo '{"dispatch_seq":2,"phase":"plan"}' > "$task_dir/.dispatch/2.superseded.json"
+window_start=$(now_ts)
+out=$(bash "$SUT" "$task_dir" "$window_start" 2 2>/tmp/case6.stderr)
+rc=$?
+recovered=$(echo "$out" | jq -r '.recovered')
+reason=$(echo "$out" | jq -r '.reason')
+if [ "$rc" -eq 1 ] && [ "$recovered" = "false" ] && [ "$reason" = "META_SUPERSEDED_NOOP" ]; then
+  common_test_pass "case 6: supersession sidecar present yields reason=META_SUPERSEDED_NOOP, never misreading the shared newer-dispatch .return-meta.json"
+else
+  common_test_fail "case 6: expected rc=1 recovered=false reason=META_SUPERSEDED_NOOP, got rc=$rc recovered=$recovered reason=$reason"
+fi
+
+# ── Case 7: sidecar absent -> every existing reason unchanged (mismatch case still fires) ──────
+task_dir=$(new_task_dir)
+write_meta "$task_dir" '{"status":"planned","dispatch_seq":4,"artifacts":[{"type":"plan","path":"x","summary":"y"}]}'
+window_start=$(now_ts)
+out=$(bash "$SUT" "$task_dir" "$window_start" 1 2>/tmp/case7.stderr)
+rc=$?
+recovered=$(echo "$out" | jq -r '.recovered')
+reason=$(echo "$out" | jq -r '.reason')
+if [ "$rc" -eq 1 ] && [ "$recovered" = "false" ] && [ "$reason" = "META_DISPATCH_SEQ_MISMATCH" ]; then
+  common_test_pass "case 7: no sidecar present -- existing META_DISPATCH_SEQ_MISMATCH behavior unchanged"
+else
+  common_test_fail "case 7: expected rc=1 recovered=false reason=META_DISPATCH_SEQ_MISMATCH (no sidecar), got rc=$rc recovered=$recovered reason=$reason"
+fi
+
+# ── Case 8: sidecar present but for a DIFFERENT seq -> existing behavior unchanged ─────────────
+task_dir=$(new_task_dir)
+write_meta "$task_dir" '{"status":"planned","dispatch_seq":4,"artifacts":[{"type":"plan","path":"x","summary":"y"}]}'
+mkdir -p "$task_dir/.dispatch"
+echo '{"dispatch_seq":1,"phase":"plan"}' > "$task_dir/.dispatch/1.superseded.json"
+window_start=$(now_ts)
+out=$(bash "$SUT" "$task_dir" "$window_start" 7 2>/tmp/case8.stderr)
+rc=$?
+recovered=$(echo "$out" | jq -r '.recovered')
+reason=$(echo "$out" | jq -r '.reason')
+if [ "$rc" -eq 1 ] && [ "$recovered" = "false" ] && [ "$reason" = "META_DISPATCH_SEQ_MISMATCH" ]; then
+  common_test_pass "case 8: sidecar present for a DIFFERENT seq (1, not the expected 7) -- existing behavior unchanged, sidecar ignored"
+else
+  common_test_fail "case 8: expected rc=1 recovered=false reason=META_DISPATCH_SEQ_MISMATCH (mismatched sidecar seq), got rc=$rc recovered=$recovered reason=$reason"
+fi
+
 echo ""
 echo "==================================================================="
 echo "Results: $PASSED passed, $FAILED failed"

@@ -1076,6 +1076,26 @@ else
     if [ ! -f "$handoff_file" ]; then
       if [ "$handoff_expected" = "true" ]; then
         case "$decline_reason" in
+          META_SUPERSEDED_NOOP)
+            # ─── META_SUPERSEDED_NOOP: a SEPARATE case arm from STATUS_IN_PROGRESS|
+            # STATUS_NOT_SUCCESS|META_DISPATCH_SEQ_MISMATCH below -- MUST NOT be folded into it.
+            # That arm's own comment reads "The real fault is agent-side"; here the attribution is
+            # the opposite. orchestrate-recover-outcome.sh found a per-dispatch sidecar
+            # (`.dispatch/<seq>.superseded.json`) proving THIS dispatch recognized its own
+            # supersession at the consumption-time freshness precheck (per
+            # context/contracts/dispatch-freshness-precheck.md) and correctly aborted before
+            # writing anything shared -- no handoff, no .return-meta.json, no status transition.
+            # There is nothing to recover, nothing stale, and nothing to retry.
+            #
+            # MUST NOT in this arm: no system-defect-record.sh call, no
+            # skill_orchestrate_append_detected_defect call, no issue-record.sh "orchestration
+            # defect" call, no artifact-round advancement, and no read/write of any rd_* stall or
+            # strand corroboration variable (rd_transport_recoverable keeps its pre-initialized
+            # `false`, exactly as every other decline_reason not matched by the case arm below
+            # already leaves it). This is a pure, loud, benign notice -- the sidecar itself is the
+            # durable record; this is only visibility for the cycle's own stderr trace.
+            echo "${notice_prefix} NOTE: dispatch ${expected_dispatch_seq:-<unknown>} (phase=${phase}) correctly recognized its own supersession at the freshness precheck and aborted as a no-op before doing any work -- no defect, no infra-failure charge, and no status transition result from this." >&2
+            ;;
           STATUS_IN_PROGRESS|STATUS_NOT_SUCCESS|META_DISPATCH_SEQ_MISMATCH)
             # ─── RECOVERY_DECLINED: a .return-meta.json exists, was read, and recovery declined
             # because the reported status could not be accepted as a terminal outcome — this is
@@ -2100,6 +2120,15 @@ elif [ "$have_outcome" = "true" ]; then
     *)       verdict="failed" ;;
   esac
 elif [ "$infra_exempt_cycle" = "true" ]; then
+  verdict="defer"
+elif [ "$decline_reason" = "META_SUPERSEDED_NOOP" ]; then
+  # This dispatch correctly recognized its own supersession at the freshness precheck and
+  # aborted before doing any work -- see the META_SUPERSEDED_NOOP case arm above. "defer" (this
+  # script's own established "in-flight, retry the SAME phase next cycle" meaning) is the
+  # correct verdict, not "failed": nothing went wrong, there is nothing to charge, and a fresh
+  # dispatch at a NEW (non-superseded) dispatch_seq trivially supersedes this one in turn. MUST
+  # NOT fall through to the final else branch below, which exists specifically for the
+  # genuinely-failed case and feeds the historical "Add to failed_tasks" fallback.
   verdict="defer"
 else
   # Genuinely missing handoff, recovery also declined, not an infra-exempt cycle — the historical

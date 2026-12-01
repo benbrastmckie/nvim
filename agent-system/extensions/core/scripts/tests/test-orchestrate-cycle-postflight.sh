@@ -5850,6 +5850,74 @@ else
 fi
 # task-ref-ok:end
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture (META_SUPERSEDED): a per-dispatch supersession sidecar
+# (`.dispatch/<seq>.superseded.json`) is present for the dispatch_seq under judgement. The shared
+# `.return-meta.json` deliberately carries a DIFFERENT (newer) dispatch's own authoritative
+# record, proving this is read correctly as belonging to someone else, not misattributed to the
+# superseded dispatch. Records NO defect of any class, charges NO infra failure, makes NO status
+# transition, and resolves verdict="defer" (never "failed") -- the direct opposite of the
+# META_DISPATCH_SEQ_MISMATCH arm's attribution.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture (META_SUPERSEDED): supersession sidecar records no defect, no infra charge, no status transition, verdict=defer"
+setup_sandbox
+stub_agent_file general-research-agent
+mkdir -p "$WORKDIR/specs/920_candidate/reports" "$WORKDIR/specs/920_candidate/.dispatch"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 920, "project_name": "candidate", "task_type": "general", "status": "researching", "description": "candidate #920 -- META_SUPERSEDED_NOOP fixture", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/920_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 3, "detected_defects": [], "infra_failures": 0}
+EOF
+window_start=$(( $(now_ts) - 5 ))
+# The shared file carries dispatch_seq=3 (a NEWER dispatch's own record) -- this dispatch's own
+# seq under judgement is 1, deliberately mismatched, to prove the sidecar check pre-empts any
+# meta_file-based read rather than misreading this newer record as belonging to seq 1.
+cat > "$WORKDIR/specs/920_candidate/.return-meta.json" <<'EOF'
+{"status":"researched","dispatch_seq":3,"artifacts":[{"type":"report","path":"specs/920_candidate/reports/01_x.md","summary":"y"}]}
+EOF
+echo '{"dispatch_seq":1,"phase":"research","observed_counter":3,"observed_status":"researching","verdict_reason":"own_dispatch_seq=1 < dispatch_seq_counter=3","agent_type":"general-research-agent","session_id":"sess_920","aborted_at":"2026-01-01T00:00:00Z"}' \
+  > "$WORKDIR/specs/920_candidate/.dispatch/1.superseded.json"
+run_sut specs/920_candidate --session sess_920 --phase research --task-type general \
+  --agent general-research-agent --loop-guard-file specs/920_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" 920
+
+if [ "$(jqf '.verdict')" = "defer" ]; then
+  common_test_pass "fixture (META_SUPERSEDED): verdict=defer, never failed"
+else
+  common_test_fail "fixture (META_SUPERSEDED): expected verdict=defer, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+ms_defect_count=$(jq '.detected_defects | length' "$WORKDIR/specs/920_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$ms_defect_count" = "0" ]; then
+  common_test_pass "fixture (META_SUPERSEDED): zero detected_defects rows of any class recorded"
+else
+  common_test_fail "fixture (META_SUPERSEDED): expected 0 detected_defects, got $ms_defect_count"
+fi
+ms_infra_failures=$(jq -r '.infra_failures // 0' "$WORKDIR/specs/920_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$ms_infra_failures" = "0" ]; then
+  common_test_pass "fixture (META_SUPERSEDED): zero infra_failures charged"
+else
+  common_test_fail "fixture (META_SUPERSEDED): expected 0 infra_failures, got $ms_infra_failures"
+fi
+new_status_920=$(jq -r --argjson n 920 '.active_projects[] | select(.project_number == $n) | .status' "$WORKDIR/specs/state.json")
+if [ "$new_status_920" = "researching" ]; then
+  common_test_pass "fixture (META_SUPERSEDED): task status unchanged (no status transition attempted)"
+else
+  common_test_fail "fixture (META_SUPERSEDED): expected status to remain researching, got: $new_status_920"
+fi
+if echo "$LAST_STDERR" | grep -q "correctly recognized its own supersession"; then
+  common_test_pass "fixture (META_SUPERSEDED): stderr states the dispatch correctly recognized its own supersession, the opposite of the mismatch arm's attribution"
+else
+  common_test_fail "fixture (META_SUPERSEDED): expected the benign supersession notice on stderr, got: $LAST_STDERR"
+fi
+if echo "$LAST_STDERR" | grep -qi "dispatch_seq mismatch\|the real fault is agent-side"; then
+  common_test_fail "fixture (META_SUPERSEDED): stderr must never read as a mismatch/agent-fault attribution for this case"
+else
+  common_test_pass "fixture (META_SUPERSEDED): stderr carries no mismatch/agent-fault attribution"
+fi
+
 # ─── Source-store invariants: unconditional, never skipped -- the whole point of each check is
 # that it must run every time, so a check that could silently no-op would provide no guarantee.
 # ────────────────────────────────────────────────────────────────────────────────────────────────
