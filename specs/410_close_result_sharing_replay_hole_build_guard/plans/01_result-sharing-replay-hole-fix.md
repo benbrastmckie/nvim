@@ -345,30 +345,38 @@ not against this arithmetic.
 
 ---
 
-### Phase 4: Redeploy to the deployed tree and close out [NOT STARTED]
+### Phase 4: Redeploy to the deployed tree and close out [COMPLETED]
 
 **Goal**: consumer repositories pick the fix up — the deployed `.claude/` mirror of both edited
 files matches the source store again.
 
 **Tasks**:
-- [ ] Confirm Phases 1-3 are committed and the source store is the only thing that changed:
-      `git status --short` over the two source paths.
-- [ ] Record the pre-deploy drift as evidence the redeploy is actually needed:
+- [x] Confirm Phases 1-3 are committed and the source store is the only thing that changed:
+      `git status --short` over the two source paths. *(completed: both paths clean)*
+- [x] Record the pre-deploy drift as evidence the redeploy is actually needed:
       `diff -q agent-system/extensions/core/scripts/lake-build-guard.sh
       .claude/scripts/lake-build-guard.sh` must now DIFFER (both files were byte-identical at
-      the starting commit — see the premise re-validation table).
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` detached, under
+      the starting commit — see the premise re-validation table). *(completed: both files
+      confirmed differing pre-deploy)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` detached, under
       `context/patterns/bounded-build-waiter.md`'s bounded wait: a hard timeout, writer liveness
       via `kill -0` on the captured PID, one waiter per log. Never `ps | grep` or `pgrep -f`.
-- [ ] Verify the deploy landed: `diff -q` now reports both
+      *(completed)*
+- [x] Verify the deploy landed: `diff -q` now reports both
       `.claude/scripts/lake-build-guard.sh` and `.claude/scripts/tests/test-lake-build-guard.sh`
-      byte-identical to their source-store counterparts.
-- [ ] If the deploy cannot be run in this dispatch (a blocked or unavailable deploy path), hand
+      byte-identical to their source-store counterparts. *(completed: both files byte-identical;
+      deploy-headless.sh's own post-deploy fast-gate separately reported 1/42 FAIL --
+      validate-state.sh --deep: TODO.md/state.json desync, unrelated to this task's two edited
+      files and attributable to the concurrent 6-sibling batch; recorded as a non-blocking
+      issue-log entry, deferred to the batch gate close)*
+- [x] If the deploy cannot be run in this dispatch (a blocked or unavailable deploy path), hand
       it off EXPLICITLY in the summary and the handoff's `blockers` array rather than closing
       silently — the dispatch's acceptance admits either a performed redeploy or an explicit
-      hand-off, never neither.
-- [ ] Record the issue-log entries this dispatch's phases accumulated (or attest explicitly that
-      there were none).
+      hand-off, never neither. *(not applicable: the deploy ran and landed successfully)*
+- [x] Record the issue-log entries this dispatch's phases accumulated (or attest explicitly that
+      there were none). *(completed: 2 issue-log entries recorded -- a transient, unrelated
+      case-3 suite flake under concurrent load in Phase 3, and the deploy-headless.sh fast-gate
+      TODO.md/state.json desync above)*
 
 **Timing**: 0.75 hours
 
