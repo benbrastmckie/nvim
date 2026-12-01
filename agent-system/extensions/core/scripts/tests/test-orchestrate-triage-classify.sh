@@ -732,6 +732,215 @@ check_fixture_full "mt" 155 "blockers" "needs_human" "2" "true" \
   "Fixture 6 (multi-blocker non-goal) cross-engine agreement"
 
 # =====================================================================
+# clears_when discharge: a blockers[] entry may carry a bounded, enumerated, read-only predicate
+# set (scripts/lib/transient-blocker-lib.sh) stating the condition whose satisfaction means that
+# entry no longer holds. This block is the dispatch's own "VERIFY BY" demonstration: a
+# discharged, an unlabelled, and a still-blocking case are all exercised in this SAME run (see
+# fixtures (a)/(c)/(d) below). Helper projects 190 (completed) and 191 (implementing) exist
+# purely so a task_status_is predicate has something real to read via task_lookup_entry --
+# neither is itself a triage candidate in this block. LOAD-BEARING MUTATION CHECK, measured
+# against the pre-change classifier (git show 0a1e70123:.../orchestrate-triage-classify.sh; full
+# breakdown recorded in this phase's own commit body, never re-asserted here): fixtures (a), (b),
+# and (g) fail on ROUTING (handoff_state/group) -- the pre-change classifier has no
+# transient_cleared branch at all, so it reports blockers/needs_human where the fixed classifier
+# reports transient_cleared/implement. Fixtures (i) and (j) pass on routing (continuation and
+# supersession precedence are pre-existing, unchanged behavior) but fail on
+# transient_discharged_count alone, which the pre-change classifier never emits (reads as the
+# jq string "null", never "1"). Fixtures (c), (d), (e), (f), and (h) are the regression
+# controls: routing is identical before and after (needs_human/blockers in every case), so they
+# exercise the fail-closed/one-directional paths without depending on any new behavior.
+# =====================================================================
+
+mkdir -p "$WORKDIR/specs/160_fixture_transient_task_status_sat" \
+         "$WORKDIR/specs/161_fixture_transient_path_absent_sat" \
+         "$WORKDIR/specs/162_fixture_transient_no_clears_when" \
+         "$WORKDIR/specs/163_fixture_transient_unsatisfied_task_status" \
+         "$WORKDIR/specs/164_fixture_transient_unrecognized_kind" \
+         "$WORKDIR/specs/165_fixture_transient_path_guard" \
+         "$WORKDIR/specs/166_fixture_transient_two_discharged" \
+         "$WORKDIR/specs/167_fixture_transient_partial_discharge" \
+         "$WORKDIR/specs/168_fixture_transient_continuation" \
+         "$WORKDIR/specs/169_fixture_transient_superseded"
+
+cat > "$WORKDIR/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 190, "project_name": "fixture_transient_helper_completed", "status": "completed"},
+    {"project_number": 191, "project_name": "fixture_transient_helper_implementing", "status": "implementing"},
+    {"project_number": 160, "project_name": "fixture_transient_task_status_sat", "status": "partial"},
+    {"project_number": 161, "project_name": "fixture_transient_path_absent_sat", "status": "partial"},
+    {"project_number": 162, "project_name": "fixture_transient_no_clears_when", "status": "partial"},
+    {"project_number": 163, "project_name": "fixture_transient_unsatisfied_task_status", "status": "partial"},
+    {"project_number": 164, "project_name": "fixture_transient_unrecognized_kind", "status": "partial"},
+    {"project_number": 165, "project_name": "fixture_transient_path_guard", "status": "partial"},
+    {"project_number": 166, "project_name": "fixture_transient_two_discharged", "status": "partial"},
+    {"project_number": 167, "project_name": "fixture_transient_partial_discharge", "status": "partial"},
+    {"project_number": 168, "project_name": "fixture_transient_continuation", "status": "partial"},
+    {"project_number": 169, "project_name": "fixture_transient_superseded", "status": "partial"}
+  ]
+}
+EOF
+
+# Fixture (a) (LOAD-BEARING): one blocker, a satisfied task_status_is predicate (helper project
+# 190 really is "completed") -> implement, handoff_state=transient_cleared, blocker_count=1,
+# transient_discharged_count=1.
+cat > "$WORKDIR/specs/160_fixture_transient_task_status_sat/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null,
+ "blockers": [{"phase": 1, "target": "x", "clears_when": [{"kind": "task_status_is", "task": 190, "status": "completed"}]}]}
+EOF
+
+# Fixture (b) (LOAD-BEARING): one blocker, a satisfied path_absent predicate -> implement,
+# transient_cleared, blocker_count=1, transient_discharged_count=1.
+cat > "$WORKDIR/specs/161_fixture_transient_path_absent_sat/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null,
+ "blockers": [{"phase": 1, "target": "x", "clears_when": [{"kind": "path_absent", "path": "does/not/exist/anywhere"}]}]}
+EOF
+
+# Fixture (c) (the unlabelled / permanent case, and simultaneously the pre-change-handoff case):
+# one blocker, no clears_when at all -> needs_human, blockers, blocker_count=1,
+# transient_discharged_count=0.
+cat > "$WORKDIR/specs/162_fixture_transient_no_clears_when/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null,
+ "blockers": [{"phase": 1, "target": "x"}]}
+EOF
+
+# Fixture (d) (the still-blocking case): one blocker, an UNSATISFIED task_status_is predicate
+# (helper project 191 is "implementing", not "completed") -> needs_human, blockers,
+# blocker_count=1, transient_discharged_count=0.
+cat > "$WORKDIR/specs/163_fixture_transient_unsatisfied_task_status/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null,
+ "blockers": [{"phase": 1, "target": "x", "clears_when": [{"kind": "task_status_is", "task": 191, "status": "completed"}]}]}
+EOF
+
+# Fixture (e) (fail-closed: unrecognized kind): -> needs_human, blockers, blocker_count=1,
+# transient_discharged_count=0.
+cat > "$WORKDIR/specs/164_fixture_transient_unrecognized_kind/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null,
+ "blockers": [{"phase": 1, "target": "x", "clears_when": [{"kind": "git_worktree_clean_at_path", "path": "x"}]}]}
+EOF
+
+# Fixture (f) (containment guard: an absolute path_absent path) -> needs_human, blockers,
+# blocker_count=1, transient_discharged_count=0.
+cat > "$WORKDIR/specs/165_fixture_transient_path_guard/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null,
+ "blockers": [{"phase": 1, "target": "x", "clears_when": [{"kind": "path_absent", "path": "/etc/definitely-not-a-real-path-xyz-735"}]}]}
+EOF
+
+# Fixture (g) (LOAD-BEARING: reach beyond supersession's one-at-a-time limit): two blockers, BOTH
+# discharged (one via task_status_is, one via path_absent) -> implement, transient_cleared,
+# blocker_count=2, transient_discharged_count=2.
+cat > "$WORKDIR/specs/166_fixture_transient_two_discharged/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null,
+ "blockers": [
+   {"phase": 1, "target": "x", "clears_when": [{"kind": "task_status_is", "task": 190, "status": "completed"}]},
+   {"phase": 2, "target": "y", "clears_when": [{"kind": "path_absent", "path": "does/not/exist/anywhere"}]}
+ ]}
+EOF
+
+# Fixture (h) (the one-directional invariant: a partial discharge never over-clears): two
+# blockers, one discharged and one NOT -> needs_human, blockers, blocker_count=2,
+# transient_discharged_count=1.
+cat > "$WORKDIR/specs/167_fixture_transient_partial_discharge/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null,
+ "blockers": [
+   {"phase": 1, "target": "x", "clears_when": [{"kind": "task_status_is", "task": 190, "status": "completed"}]},
+   {"phase": 2, "target": "y", "clears_when": [{"kind": "task_status_is", "task": 191, "status": "completed"}]}
+ ]}
+EOF
+
+# Fixture (i) (LOAD-BEARING: continuation still outranks everything): a discharged blocker
+# alongside a continuation pointer -> implement, handoff_state=continuation, blocker_count=1,
+# transient_discharged_count=1 (the discharge count is still computed and emitted even though the
+# continuation branch wins the routing decision).
+cat > "$WORKDIR/specs/168_fixture_transient_continuation/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": "specs/168_fixture_transient_continuation/handoffs/phase-1-handoff-TS.md",
+ "blockers": [{"phase": 1, "target": "x", "clears_when": [{"kind": "task_status_is", "task": 190, "status": "completed"}]}]}
+EOF
+
+# Fixture (j) (branch order: superseded wins over transient_cleared when both routes fire in the
+# same cycle): a discharged blocker alongside a FRESH reason:"blocker" .plan-revised.json ->
+# implement, handoff_state=superseded (NOT transient_cleared), blocker_count=1,
+# transient_discharged_count=1.
+cat > "$WORKDIR/specs/169_fixture_transient_superseded/.orchestrator-handoff.json" <<'EOF'
+{"continuation_context": null, "continuation_path": null,
+ "blockers": [{"phase": 1, "target": "x", "clears_when": [{"kind": "task_status_is", "task": 190, "status": "completed"}]}]}
+EOF
+touch -d "@${HANDOFF_EPOCH}" "$WORKDIR/specs/169_fixture_transient_superseded/.orchestrator-handoff.json"
+cat > "$WORKDIR/specs/169_fixture_transient_superseded/.plan-revised.json" <<EOF
+{"revised_at": ${SENTINEL_NEWER}, "dispatch_seq": 1, "reason": "blocker", "plan_path": "specs/169_fixture_transient_superseded/plans/01_x.md", "summary": "withdrew the blocker"}
+EOF
+
+# Sibling of check_fixture_full, not a widening of its ~40-call-site signature: additionally
+# asserts transient_discharged_count.
+check_fixture_transient() {
+  # check_fixture_transient <engine> <task> <expected_handoff_state> <expected_group> <expected_bc> <expected_disc> <label>
+  local engine="$1" task="$2" expected_state="$3" expected_group="$4" expected_bc="$5" expected_disc="$6" label="$7"
+  local out
+  out="$(bash "$TOOL" "$engine" "$task" 2>&1)"
+  local got_state got_group got_bc got_disc
+  got_state="$(echo "$out" | jq -r '.handoff_state' 2>/dev/null)"
+  got_group="$(echo "$out" | jq -r '.group' 2>/dev/null)"
+  got_bc="$(echo "$out" | jq -r '.blocker_count' 2>/dev/null)"
+  got_disc="$(echo "$out" | jq -r '.transient_discharged_count' 2>/dev/null)"
+  if [ "$got_state" = "$expected_state" ] && [ "$got_group" = "$expected_group" ] && \
+     [ "$got_bc" = "$expected_bc" ] && [ "$got_disc" = "$expected_disc" ]; then
+    common_test_pass "$label (engine=$engine): handoff_state=$got_state group=$got_group blocker_count=$got_bc transient_discharged_count=$got_disc"
+  else
+    common_test_fail "$label (engine=$engine): expected handoff_state=$expected_state group=$expected_group blocker_count=$expected_bc transient_discharged_count=$expected_disc, got handoff_state=$got_state group=$got_group blocker_count=$got_bc transient_discharged_count=$got_disc (raw: $out)"
+  fi
+}
+
+check_fixture_transient "single" 160 "transient_cleared" "implement" "1" "1" \
+  "Fixture (a) (LOAD-BEARING: satisfied task_status_is discharges the one blocker)"
+check_fixture_transient "mt" 160 "transient_cleared" "implement" "1" "1" \
+  "Fixture (a) cross-engine agreement"
+
+check_fixture_transient "single" 161 "transient_cleared" "implement" "1" "1" \
+  "Fixture (b) (LOAD-BEARING: satisfied path_absent discharges the one blocker)"
+check_fixture_transient "mt" 161 "transient_cleared" "implement" "1" "1" \
+  "Fixture (b) cross-engine agreement"
+
+check_fixture_transient "single" 162 "blockers" "needs_human" "1" "0" \
+  "Fixture (c) (unlabelled/permanent: no clears_when -> today's routing, unchanged)"
+check_fixture_transient "mt" 162 "blockers" "needs_human" "1" "0" \
+  "Fixture (c) cross-engine agreement"
+
+check_fixture_transient "single" 163 "blockers" "needs_human" "1" "0" \
+  "Fixture (d) (still-blocking: unsatisfied task_status_is -> needs_human, not transient_cleared)"
+check_fixture_transient "mt" 163 "blockers" "needs_human" "1" "0" \
+  "Fixture (d) cross-engine agreement"
+
+check_fixture_transient "single" 164 "blockers" "needs_human" "1" "0" \
+  "Fixture (e) (fail-closed: unrecognized predicate kind)"
+check_fixture_transient "mt" 164 "blockers" "needs_human" "1" "0" \
+  "Fixture (e) cross-engine agreement"
+
+check_fixture_transient "single" 165 "blockers" "needs_human" "1" "0" \
+  "Fixture (f) (containment guard: an absolute path_absent path is rejected, not evaluated)"
+check_fixture_transient "mt" 165 "blockers" "needs_human" "1" "0" \
+  "Fixture (f) cross-engine agreement"
+
+check_fixture_transient "single" 166 "transient_cleared" "implement" "2" "2" \
+  "Fixture (g) (LOAD-BEARING: two independently discharged blockers, beyond supersession's one-at-a-time reach)"
+check_fixture_transient "mt" 166 "transient_cleared" "implement" "2" "2" \
+  "Fixture (g) cross-engine agreement"
+
+check_fixture_transient "single" 167 "blockers" "needs_human" "2" "1" \
+  "Fixture (h) (one-directional invariant: a partial discharge of one of two blockers never over-clears)"
+check_fixture_transient "mt" 167 "blockers" "needs_human" "2" "1" \
+  "Fixture (h) cross-engine agreement"
+
+check_fixture_transient "single" 168 "continuation" "implement" "1" "1" \
+  "Fixture (i) (LOAD-BEARING: a continuation pointer still outranks a discharged blocker)"
+check_fixture_transient "mt" 168 "continuation" "implement" "1" "1" \
+  "Fixture (i) cross-engine agreement"
+
+check_fixture_transient "single" 169 "superseded" "implement" "1" "1" \
+  "Fixture (j) (branch order: a fresh plan-revision sentinel wins over clears_when discharge when both fire)"
+check_fixture_transient "mt" 169 "superseded" "implement" "1" "1" \
+  "Fixture (j) cross-engine agreement"
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

@@ -487,21 +487,22 @@ greps at implementation time before relying on it.
 
 ---
 
-### Phase 4: Extend the triage fixture suite with the three-in-one-run demonstration and the RED evidence [NOT STARTED]
+### Phase 4: Extend the triage fixture suite with the three-in-one-run demonstration and the RED evidence [COMPLETED]
 
 **Goal**: Satisfy the dispatch's VERIFY BY requirement — discharged, unlabelled, and
 still-blocking cases all in one run — and record the mutation-check evidence that the new cases
 fail against the pre-change classifier.
 
 **Tasks**:
-- [ ] Extend `scripts/tests/test-orchestrate-triage-classify.sh` with a new fixture block
+- [x] Extend `scripts/tests/test-orchestrate-triage-classify.sh` with a new fixture block
       following the existing supersession block's exact style: a fresh `specs/` fixture set in one
       shared `state.json`, literal epoch constants with `touch -d @<epoch>` (never a `sleep` or a
       wall-clock read), and assertions through the existing `check_fixture_full` helper. Extend
-      only — delete and rewrite nothing, and leave all 72 existing cases in place.
-- [ ] Add a `check_fixture_transient` wrapper (a sibling of `check_fixture_full`, not a widening of
+      only — delete and rewrite nothing, and leave all 72 existing cases in place. *(completed)*
+- [x] Add a `check_fixture_transient` wrapper (a sibling of `check_fixture_full`, not a widening of
       its ~40-call-site signature) that additionally asserts `transient_discharged_count`.
-- [ ] Fixtures, each asserted for both engines:
+      *(completed)*
+- [x] Fixtures, each asserted for both engines:
       (a) one blocker with a satisfied `task_status_is` -> `implement`, `handoff_state=transient_cleared`, count 1;
       (b) one blocker with a satisfied `path_absent` -> `implement`, `transient_cleared`, count 1;
       (c) one blocker with no `clears_when` -> `needs_human`, `handoff_state=blockers`, count 0 (the unlabelled / permanent case, and simultaneously the pre-change-handoff case);
@@ -512,16 +513,22 @@ fail against the pre-change classifier.
       (h) two blockers, one discharged and one not -> `needs_human`, `blockers`, count 1 (the one-directional invariant: a partial discharge never over-clears);
       (i) a discharged blocker alongside a continuation pointer -> `implement`, `handoff_state=continuation` (continuation still outranks everything);
       (j) a discharged blocker alongside a fresh `reason: "blocker"` sentinel -> `implement`, `handoff_state=superseded` (branch order pins which label wins when both routes fire).
-- [ ] Capture the RED evidence without touching the working tree: write the pre-change classifier
+      *(completed: 10 fixtures x 2 engines = 20 new cases, 92 total, 0 failed)*
+- [x] Capture the RED evidence without touching the working tree: write the pre-change classifier
       to a scratch path with
       `git show 0a1e70123:agent-system/extensions/core/scripts/orchestrate-triage-classify.sh`,
       point the suite's `TOOL` resolution at that copy for one run, and record that fixtures (a),
       (b), (g), (i-as-count) fail against it while (c)-(f) and (h) pass. Put that evidence in this
       phase's commit body, following the precedent the existing supersession block's own comment
-      cites.
-- [ ] Add a block comment to the new fixture block naming which fixture is the load-bearing
+      cites. *(completed with a correction — see this phase's progress-file deviation entry and
+      the commit body: the literal 4-field match fails for every fixture pre-change, since the
+      transient_discharged_count field did not exist at all; the routing-level breakdown, which is
+      the semantically meaningful mutation check, is (a)/(b)/(g) fail on handoff_state/group,
+      (i)/(j) pass on routing but fail on the count field alone, (c)/(d)/(e)/(f)/(h) are
+      routing-identical regression controls)*
+- [x] Add a block comment to the new fixture block naming which fixture is the load-bearing
       mutation check and stating that the RED run is recorded in the commit body, not re-asserted
-      at runtime — matching the existing block's convention.
+      at runtime — matching the existing block's convention. *(completed)*
 
 **Timing**: 1 hour
 
