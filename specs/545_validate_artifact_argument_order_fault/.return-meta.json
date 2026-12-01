@@ -1,0 +1,35 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/545_validate_artifact_argument_order_fault/reports/01_argument-order-fault.md",
+      "summary": "Confirms the reversed-argument fault live, finds a required refinement to the design-space's proposed swap predicate (must also check the first argument is not an existing file), verifies it against every enumerated ambiguous case, surveys call sites to confirm exit-4 reuse is zero-impact, and finds the dispatch's named cross-repo overlap records are not live in this repo's current task state."
+    }
+  ],
+  "next_steps": "Run /orchestrate 545 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796141374_3449cc_545",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "dispatch_seq": 1,
+  "findings_count": 7,
+  "memory_candidates": [
+    {
+      "content": "When adding a positional-argument swap-detection guard to a two-positional-argument CLI script where one argument is a small closed keyword set and the other is a free-form path, a bare 'the other side is not a keyword while this side is' predicate is insufficient: it misfires when a real file happens to be literally named one of the keywords and the paired argument is merely an invalid/mistyped value (not the swapped path). The fix is one extra conjunct: also require that the keyword-matching side is NOT itself an existing file. Verified live against agent-system/extensions/core/scripts/validate-artifact.sh's <artifact_path> <type> contract.",
+      "category": "PATTERN",
+      "source_artifact": "specs/545_validate_artifact_argument_order_fault/reports/01_argument-order-fault.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["argument-parsing", "swap-detection", "validate-artifact", "cli-contract", "shell-script"]
+    },
+    {
+      "content": "In this repository's skill-base.sh, validate-artifact.sh's exit codes 3, 4, and 5 (file not found, unknown type, missing shared library) all fall through one shared catch-all arm that records exactly one error without parsing any message text. Any new validate-artifact.sh failure mode that reuses one of these exit codes for a new message (rather than a new counted shape like exit 1/2) is automatically zero-impact on every known consumer -- no caller-side change needed.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/545_validate_artifact_argument_order_fault/reports/01_argument-order-fault.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["validate-artifact", "exit-codes", "skill-base", "consumer-compatibility"]
+    }
+  ]
+}
