@@ -3675,6 +3675,32 @@
       "on_demand": true
     },
     {
+      "path": "contracts/dispatch-freshness-precheck.md",
+      "domain": "core",
+      "subdomain": "contracts",
+      "summary": "Canonical copyable paragraph obligating every dispatch_seq-receiving agent to run the consumption-time freshness precheck before any other work, plus the three-verdict and sidecar-no-op contract; generated-copy source read by lint-agent-contracts.sh's dispatch-freshness check, not @-imported at spawn time",
+      "line_count": 160,
+      "keywords": [
+        "dispatch-freshness-precheck",
+        "dispatch_seq",
+        "superseded-dispatch",
+        "lint-agent-contracts",
+        "generated-copy",
+        "sidecar"
+      ],
+      "topics": [
+        "contracts",
+        "dispatch-lifecycle",
+        "orchestration"
+      ],
+      "load_when": {
+        "agents": [],
+        "commands": [],
+        "task_types": []
+      },
+      "on_demand": true
+    },
+    {
       "path": "patterns/ci-deploy-tree-bootstrap.md",
       "domain": "core",
       "subdomain": "patterns",
