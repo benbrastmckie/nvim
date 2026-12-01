@@ -1,10 +1,94 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 21,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/579_selector_aggregation_rule_in_plan_authoring/summaries/01_selector-aggregation-rule-summary.md",
+      "summary": "Extended agents/planner-agent.md's tier-bullet pointer with the selector's run-once-over-the-whole-declared-path-set invocation rule; verified plan-format.md's already-compliant text unedited; redeployed and confirmed deployed/source-store parity."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Extended agent-system/extensions/core/agents/planner-agent.md's existing tier-bullet pointer sentence with the selector's invocation-shape rule (run ONCE over a phase's whole declared Files-to-modify path set, never per path with results composed by hand), closing the one authoring-contract gap that remained after a dependency's own contract-text phase had already landed the other two asks in plan-format.md. Verified and redeployed with no new gate findings."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/agents/planner-agent.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a task's own description cites prior behavior of a mechanism (e.g. a selector library's short-circuit semantics), re-verify that description against the LIVE implementation before writing or implementing guidance text -- the library can have changed (e.g. to compositional union-with-floor-sentinel semantics) since the citation was filed, and guidance written against the stale description would be immediately wrong. A plan's 'Scope Hypothesis' grep-anchor pattern (grep for two short literal phrases that must both still be present) is a cheap, repeatable way to re-confirm a dependency's prior contract-text edit is still live before skipping a redundant edit.",
+      "category": "PATTERN",
+      "source_artifact": "specs/579_selector_aggregation_rule_in_plan_authoring/summaries/01_selector-aggregation-rule-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "scope-hypothesis",
+        "staleness-check",
+        "authoring-contract",
+        "plan-format",
+        "selector-aggregation"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "suite_selection_select aggregation semantics (live, as of this task)",
+      "value": "The live suite_selection_select accumulates compositionally: an unmappable path contributes the __FULL_SWEEP__ sentinel as one more member of a running union and the loop continues, rather than short-circuiting and discarding already-accumulated real suites for earlier paths. A task description citing the older short-circuit/discard behavior is now stale against the live library.",
+      "predicate": "correction is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/suite-selection-lib.sh"
+    },
+    {
+      "subject": "context/standards/shell-script-testing.md stratum-3 statement",
+      "value": "Still describes the superseded short-circuit selector model ('a single unmappable path among several touched paths escalates the entire multi-path call'), inconsistent with the live compositional union-with-floor-sentinel behavior. Needs correcting; flagged as a follow-up, deliberately out of scope for this task's two-file edit surface.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/standards/shell-script-testing.md"
+    },
+    {
+      "subject": "plan-format.md Verification Tiers section, Tier Justification authoring-contract asks",
+      "value": "Two of a three-ask authoring-contract task had already landed as a side effect of an unrelated dependency's own contract-text phase, before this task's implementation dispatch ever ran. The task's effective scope collapsed from three asks to one well before implementation; both plan and implementation independently re-verified this by direct read rather than trusting the research/plan claim on sight.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/formats/plan-format.md"
+    },
+    {
+      "subject": "repository gate-4 (task-reference lint) baseline as of commit 6d152fd8f",
+      "value": "verify-deploy.sh --only-gate 4 fails with exactly 1 unexempted occurrence, in the repository-root .return-meta.json (an untracked stray orchestrator runtime file), unrelated to any agent-system source-store content. This is a pre-existing baseline failure, not introduced by this task, and persisted unchanged through this task's redeploy.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "/home/benjamin/.config/nvim/.return-meta.json"
+    },
+    {
+      "subject": "deploy-headless.sh exit behavior when the deployed tree fails fast-gate verification",
+      "value": "deploy-headless.sh still lands the deploy (RESULT=landed_verify_red) even when post-deploy verification fails; the deploy itself succeeds and the deployed/source-store copies match, but the script's own exit communicates the verification failure separately from deploy success. A caller must not conflate a non-zero/landed_verify_red result with a failed deploy when the only failing gate is a known pre-existing baseline.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "agents/planner-agent.md tier-bullet pointer (post-edit)",
+      "value": "The tier bullet now carries three things by reference, in one sentence: the two narrowing mechanisms (run-all.sh --only, verify-deploy.sh --only-gate), the __FULL_SWEEP__ honesty case, and the invocation-shape rule (selector called ONCE over a phase's whole declared Files-to-modify path set, never per path with results composed by hand). This closes the authoring gap that originally produced a fabricated-suite-name finding in a sibling task's plan.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/agents/planner-agent.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796141374_3449cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #579
 
 - **Task**: 579 - Record the selector's full-path-set aggregation rule in the Tier Justification authoring contract
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1 hour
 - **Dependencies**: 509 (completed), 564 (completed) -- both verified landed
 - **Research Inputs**: specs/579_selector_aggregation_rule_in_plan_authoring/reports/01_selector-aggregation-rule-research.md
