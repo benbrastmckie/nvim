@@ -1,0 +1,49 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": [
+    "orchestrator",
+    "research",
+    "general-research-agent"
+  ],
+  "task_number": 509,
+  "session_id": "sess_1796141374_3449cc_509",
+  "dispatch_seq": 14,
+  "findings_count": 15,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/509_redeploy_phase_declaration_and_gate_criterion/reports/01_redeploy-phase-gate-criterion.md",
+      "summary": "Half (i) already fully discharged by completed task 446 (deployed-tree refusal + __WHOLE_TREE__ sentinel); half (ii) (pre-redeploy phase asserting a deployed-vs-source drift-gate criterion) is genuinely open and needs a new sibling plan-format.md subsection plus propagation, with a recommendation to defer to the existing engine-level Inter-Cycle Redeploy Checkpoint rather than inventing a new baseline convention, and to keep mechanical enforcement advisory-only for this round."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this repo, scripts/gate-registry.data's declared input_corpus field (cross-checked against each gate_N_run's own runtime SKIP-message text in verify-deploy.sh) mechanically identifies which verify-deploy.sh gates are genuine deployed-vs-source drift comparisons (today: gates 3, 5, 13 -- all declare input_corpus spanning both @extensions and .claude) versus gates that merely require the source store for unrelated reasons (requires_source_store=true alone is not sufficient; e.g. gate 9's corpus is deployed-tree-only despite requires_source_store=true).",
+      "category": "PATTERN",
+      "source_artifact": "specs/509_redeploy_phase_declaration_and_gate_criterion/reports/01_redeploy-phase-gate-criterion.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "gate-registry",
+        "drift-gate",
+        "verify-deploy",
+        "input_corpus",
+        "requires_source_store"
+      ]
+    },
+    {
+      "content": "This repo's orchestration engine already has a baseline-relative pre/post-redeploy comparison mechanism independent of plan-authored criteria: scripts/lib/deploy-baseline-lib.sh's three-branch (a)/(b)/(c) contract (documented as the Inter-Cycle Redeploy Checkpoint in batch-orchestration-guardrails.md), consumed by command-gate-out.sh's rc==6 handler and orchestrate-cycle-plan.sh. A plan phase that needs a deployed-vs-source drift-gate verdict should defer to this existing engine mechanism by name rather than having the implementer invoke verify-deploy.sh directly and demand an absolute pass, which bypasses the baseline-aware engine checkpoint entirely.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/509_redeploy_phase_declaration_and_gate_criterion/reports/01_redeploy-phase-gate-criterion.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "redeploy-checkpoint",
+        "deploy-baseline-lib",
+        "command-gate-out",
+        "plan-format",
+        "drift-gate"
+      ]
+    }
+  ],
+  "next_steps": "Run /orchestrate 509 to create implementation plan"
+}
