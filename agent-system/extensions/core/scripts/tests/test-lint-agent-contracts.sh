@@ -926,6 +926,30 @@ A deliberately unclassified fixture -- proves Check N catches a glob match accou
 nowhere.
 EOF
 
+# rogue-widget-implement-agent.md guards the `-implement-agent.md` naming variant specifically
+# (as opposed to the `-implementation-agent.md` variant above): the pre-widening glob
+# (`*implementation*agent.md`) never reached this naming shape at all, which is exactly how
+# epi-implement-agent.md and founder-implement-agent.md escaped Check N's net before the glob
+# was widened to `*implement*agent.md`. If the glob ever narrows back, this fixture's two
+# assertions below FAIL loudly.
+cat > "$WORKDIR/agent-system/extensions/core/agents/rogue-widget-implement-agent.md" <<EOF
+---
+name: rogue-widget-implement-agent
+description: fixture agent matching the *implement*agent.md glob's -implement-agent.md naming variant, in neither Check G's in-scope array nor its recorded exclusions
+model: sonnet
+---
+
+# Rogue Widget Implement Agent
+
+## Write Metadata
+
+$ARTIFACTS_TEMPLATE_BLOCK
+"modified_files": []
+
+A deliberately unclassified fixture guarding the -implement-agent.md naming variant -- proves
+Check N's widened glob still catches a glob match accounted for nowhere.
+EOF
+
 cat > "$WORKDIR/agent-system/extensions/core/agents/rogue-widget-research-agent.md" <<EOF
 ---
 name: rogue-widget-research-agent
@@ -1458,6 +1482,23 @@ if echo "$out" | grep -qF "core/agents/rogue-widget-implementation-agent.md: mat
   common_test_pass "(a2) positive: rogue-widget-implementation-agent.md fixture also fails Check N's Check-C net"
 else
   common_test_fail "(a2) positive: expected a Check N failure for rogue-widget-implementation-agent.md against Check C's net, not found in output"
+fi
+
+# (a3) Regression guard for the -implement-agent.md naming variant specifically: an unclassified
+# rogue-widget-implement-agent.md FAILs Net 1 by name. If the glob ever narrows back to
+# *implementation*agent.md, this assertion FAILs because the fixture is never enumerated at all.
+if echo "$out" | grep -qF "core/agents/rogue-widget-implement-agent.md: matches *implement*agent.md but is in neither Check G's in-scope array nor its recorded exclusions"; then
+  common_test_pass "(a3) positive: rogue-widget-implement-agent.md fixture fails Check N's Check-G net"
+else
+  common_test_fail "(a3) positive: expected a Check N failure for rogue-widget-implement-agent.md against Check G's net, not found in output"
+fi
+
+# (a4) The same -implement-agent.md fixture also matches Check C's unconditional subset net and
+# FAILs it too -- the same narrowing regression this guards against.
+if echo "$out" | grep -qF "core/agents/rogue-widget-implement-agent.md: matches *implement*agent.md but is not in Check C's in-scope array"; then
+  common_test_pass "(a4) positive: rogue-widget-implement-agent.md fixture also fails Check N's Check-C net"
+else
+  common_test_fail "(a4) positive: expected a Check N failure for rogue-widget-implement-agent.md against Check C's net, not found in output"
 fi
 
 # (b) Positive: an unclassified *research*agent.md (in neither Check M's in-scope array nor its

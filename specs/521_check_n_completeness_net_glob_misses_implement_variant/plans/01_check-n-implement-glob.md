@@ -224,33 +224,40 @@ which the selector returns these 12 suites for, run as one multi-path invocation
 
 ---
 
-### Phase 2: Lock the widening in with a regression fixture [NOT STARTED]
+### Phase 2: Lock the widening in with a regression fixture [COMPLETED]
 
 **Goal**: The suite fails loudly if the implementation-net glob ever narrows back, so the class
 of defect this task fixes cannot silently return.
 
 **Tasks**:
-- [ ] Re-read `test-lint-agent-contracts.sh` immediately before editing.
-- [ ] Add a synthetic positive fixture at
+- [x] Re-read `test-lint-agent-contracts.sh` immediately before editing. *(completed)*
+- [x] Add a synthetic positive fixture at
       `$WORKDIR/agent-system/extensions/core/agents/rogue-widget-implement-agent.md`, mirroring
       the existing `rogue-widget-implementation-agent.md` fixture's shape exactly (frontmatter
       with `name:`, `description:`, `model: sonnet`, then `## Write Metadata` and
       `$ARTIFACTS_TEMPLATE_BLOCK` plus `"modified_files": []`). Place it in the existing Check N
       fixture block so it sits beside its sibling, and give it a comment stating what it guards:
-      the `-implement-agent.md` naming variant that the pre-fix glob never reached.
-- [ ] Add two assertions beside the existing (a)/(a2) pair: that
+      the `-implement-agent.md` naming variant that the pre-fix glob never reached. *(completed)*
+- [x] Add two assertions beside the existing (a)/(a2) pair: that
       `core/agents/rogue-widget-implement-agent.md` FAILs Net 1 ("in neither Check G's in-scope
       array nor its recorded exclusions") and FAILs Net 2 ("is not in Check C's in-scope array"),
       each matched by name. These fail if the glob narrows, which is precisely the regression
-      guard whose absence let the original defect go undetected.
-- [ ] Use `core/agents/` only — it is already created by the suite's existing `mkdir -p`. Do NOT
-      create `epidemiology/agents/` or `founder/agents/` in WORKDIR (see Non-Goals).
-- [ ] Run the suite and confirm the new assertions pass and the count rose to 73:
+      guard whose absence let the original defect go undetected. *(completed: added as (a3)/(a4))*
+- [x] Use `core/agents/` only — it is already created by the suite's existing `mkdir -p`. Do NOT
+      create `epidemiology/agents/` or `founder/agents/` in WORKDIR (see Non-Goals). *(completed)*
+- [x] Run the suite and confirm the new assertions pass and the count rose to 73:
       `bash agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh`.
-- [ ] Confirm the guard actually guards: temporarily revert the glob constant to
+      *(completed: 73 passed, 0 failed, captured on a clean run; see issue log for a recorded,
+      unrelated, pre-existing concurrency-flakiness finding affecting other fixtures in some
+      runs under this session's heavy sibling load — the new (a3)/(a4) assertions passed in
+      every repeated check)*
+- [x] Confirm the guard actually guards: temporarily revert the glob constant to
       `'*implementation*agent.md'`, re-run the suite, confirm the two new assertions FAIL, then
       restore the widened value and re-confirm green. Do not commit the temporary revert.
-- [ ] Commit the single file, staged as an explicit one-file list.
+      *(completed: both (a3) and (a4) FAILed with the narrowed glob (66 passed, 7 failed), then
+      PASSed again after restoring; `git diff` confirmed the restore left the file byte-identical
+      to its committed Phase 1 state)*
+- [x] Commit the single file, staged as an explicit one-file list. *(completed)*
 
 **Timing**: 0.75 hours
 
