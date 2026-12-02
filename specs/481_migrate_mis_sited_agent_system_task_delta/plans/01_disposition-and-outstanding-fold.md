@@ -259,7 +259,7 @@ figures are recorded rather than the plan's.
 
 ---
 
-### Phase 2: Author the disposition record [NOT STARTED]
+### Phase 2: Author the disposition record [COMPLETED]
 
 **Goal**: Write the durable cross-reference record the procedure document prescribes for a
 tracking record whose goal was reached outside its own artifacts, discharging this task's
@@ -268,60 +268,73 @@ migration step.
 
 **Tasks**:
 
-- [ ] Re-derive the frozen set from BimodalLogic's live `specs/state.json` and
+- [x] Re-derive the frozen set from BimodalLogic's live `specs/state.json` and
       `specs/archive/state.json` rather than from this plan's table, using the same two derivation
       queries the task description names. A record newly filed since this plan was authored is
       dispositioned by the same test applied to #904 and #912-923 — verify its current status
       before assuming it needs this task's action — and is named in the record with its reason.
-- [ ] Build the mapping table by joining on `migrated_from.repo == "BimodalLogic"` across this
+      *(completed: BimodalLogic's live `active_projects` holds exactly one `meta` record, #993,
+      already completed and not mis-sited; no newly-filed recurrence found)*
+- [x] Build the mapping table by joining on `migrated_from.repo == "BimodalLogic"` across this
       repository's `specs/state.json` and `specs/archive/state.json`, which resolves 35 of the
       named numbers mechanically and exactly. Resolve the remaining numbers by `project_name`
       slug, never by number, per the procedure document's explicit instruction that numbers are
-      reused after archival in each repository's own space.
-- [ ] Record each remaining number under its actual disposition class, not forced into
+      reused after archival in each repository's own space. *(completed: 35-record batch table in
+      records/01_disposition.md Section 2a, re-derived via direct jq join, not copied from the
+      report)*
+- [x] Record each remaining number under its actual disposition class, not forced into
       move/fold/abandon. Four classes are already measured: the eight that **completed in place**
       (a BimodalLogic session edited the nvim source store directly via its absolute path and
       closed its own record without relocating it) — this is the procedure document's own
       "Already complete" non-movable class, observed in practice; the records explicitly folded or
       abandoned-as-covered ahead of the batch; the slug-pointer migrations filed after the batch;
       and #784, the retire-side tracker that was reconciled rather than duplicated or blindly
-      migrated.
-- [ ] State the re-derived counts rather than inheriting the research report's: 47 distinct
+      migrated. *(completed: Sections 2b-2e of the disposition record; found a fifth class not
+      named in this task bullet — 6 explicitly-ruled-ahead-of-batch records, not the folded/
+      abandoned subset alone, since 886/887/888 were MOVED not folded or abandoned)*
+- [x] State the re-derived counts rather than inheriting the research report's: 47 distinct
       description-named numbers (32 + 8 + 7, not 44), 58 including the report's own additions, all
       58 measured terminal. Name the report's figure as the one being corrected and the derivation
-      that replaces it.
-- [ ] Record the fold outcome from Phase 1 — which record survived, on what grounds, what was
+      that replaces it. *(completed: Section 1 of the disposition record)*
+- [x] Record the fold outcome from Phase 1 — which record survived, on what grounds, what was
       transplanted, and the retired side's durable pointer — as the duplicate-transplant outcome
-      the procedure document requires the disposition record to name.
-- [ ] Spot-check, do not re-litigate, the #556/#472 overlap: read both completed records for
+      the procedure document requires the disposition record to name. *(completed: Section 4)*
+- [x] Spot-check, do not re-litigate, the #556/#472 overlap: read both completed records for
       whether #556's "settle the canonical blockers shape" claim was in fact addressed by either.
       If addressed, note it and close the question. If dropped, record the gap in this disposition
       record and name it as a follow-up — do not reopen either completed record. Filing it as a new
       record is deliberately out of this plan's scope: a new `active_projects` project_number is
       the one write shape that fires `state-write.sh`'s audit-evidence gate, which would require
       either an `audit-task-proposals.sh` run (chunked, per the argv-overflow constraint below) or
-      a recorded `--audit-override`.
-- [ ] State explicitly that this task is remediation and that prevention belongs to #391 — and
+      a recorded `--audit-override`. *(completed: Section 5 — addressed by #556 itself, question
+      closed, no follow-up record filed)*
+- [x] State explicitly that this task is remediation and that prevention belongs to #391 — and
       that #391, #401 and #457 are all now `completed`, which is a materially changed precondition
       from the description's assumption that they were open. Note that #401's closure is why no
       Group B record here was left pending on it, and that the one genuinely mixed-scope record
-      resolved by ordinary scope stripping instead.
-- [ ] Correct, in this record, the description's "nvim #858" reference: 858 is the BimodalLogic
+      resolved by ordinary scope stripping instead. *(completed: opening paragraphs and Section 3
+      of the disposition record)*
+- [x] Correct, in this record, the description's "nvim #858" reference: 858 is the BimodalLogic
       number for that defect; the record here is #475 `audit_evidence_gate_internal_argjson_spill_bypass`,
       status `completed`. State that no `audit-task-proposals.sh` run was required by this plan at
       all, so the chunking obligation was not reached rather than silently skipped — and that if a
       future pass does run the audit it chunks rather than batching, because the defect is
-      reproducing rather than historical.
-- [ ] Record the group-membership re-verification outcome: the description's own Group A/B/C/D
+      reproducing rather than historical. *(completed: Section 2d; no audit-task-proposals.sh run
+      was required by this plan at all, since no new active_projects project_number was introduced)*
+- [x] Record the group-membership re-verification outcome: the description's own Group A/B/C/D
       classification was made from declared `file_scope` alone and produced known
       misclassifications, which the re-read caught. Name each record that moved between groups
       with the reason — at minimum #751, classified "candidate to stay" from a BimodalLogic-local
       reading of its `file_scope` when its actual edit target was a source-store script, and which
-      was in fact migrated.
-- [ ] Anchor the record on the procedure document as the mechanism, cite the predecessor record's
+      was in fact migrated. *(completed: Section 3, also naming #772's completed-in-place outcome
+      as a second instance of a record never actually reaching the mixed-scope question)*
+- [x] Anchor the record on the procedure document as the mechanism, cite the predecessor record's
       nine numbered constraints by reference rather than restating them, and cite this plan's
-      research report rather than re-deriving its mapping.
-- [ ] Record any issue or win via `issue-record.sh` as it arises.
+      research report rather than re-deriving its mapping. *(completed: Section 6, and constraint
+      (7) cited by reference in Section 4)*
+- [x] Record any issue or win via `issue-record.sh` as it arises. *(completed: no new issue/win
+      arose in this phase beyond those already recorded in Phase 1; this phase's own work was a
+      re-derivation and write with no deviation)*
 
 **Timing**: 1 hour
 
