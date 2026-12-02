@@ -1,7 +1,7 @@
 # Implementation Plan: Task #706
 
 - **Task**: 706 - Delete memory extension and repoint refs
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 11 hours
 - **Dependencies**: None open. The sibling sweep `sweep_stale_command_and_submode_references` is
   completed and archived; its scope is settled below and deliberately not duplicated.

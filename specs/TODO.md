@@ -13,7 +13,7 @@ next_project_number: 753
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,544,546,550,559,583,586,588,631,640,671,674,679,686,706,718,730,745,747,748,751 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,544,546,550,559,583,586,588,631,640,671,674,679,686,718,730,745,747,748,751 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 454,523,524,542,566,576,593,605,663,688,717,719,728,731,749,750 | 439,480,501,511,530,533,583,586,588,718,730,747,748 | core-agent-system, extensions, neovim, ... |
 | 3 | 536,552,594,720,729,752 | 506,524,542,593,719,728,750 | extensions, neovim, agent-system |
 | 4 | 548,561,595,721 | 536,552,594,720 | neovim, agent-system |
@@ -37,7 +37,6 @@ next_project_number: 753
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 588 [NOT STARTED] — Bar a pre-redeploy plan step from naming a...
-706 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/ in...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
@@ -1339,7 +1338,7 @@ Highest real overlap is branch_aware_orchestration_and_squash_landing at 3 share
 ---
 
 ### 706. Delete memory extension and repoint refs
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 390, Task 684
