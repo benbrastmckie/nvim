@@ -8,7 +8,7 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 0/4 | none |
+| [M8: Delete what the agent system no longer needs](#milestone-m8) | active | 4/4 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 0/11 | none |
 | [M16: A gate or validator that refuses conforming work](#milestone-m16) | planned | 4/5 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | planned | 0/8 | none |
@@ -21,7 +21,7 @@
 | [M19: The extension loader trusts its project root](#milestone-m19) | planned | 0/2 | none |
 | [M21: Ground for the SF-1 comparison, and the port off Bash](#milestone-m21) | planned | 0/2 | none |
 | [M22: What /slice still owes its operator after the first real series](#milestone-m22) | planned | 0/3 | none |
-| [M20: Literature retrieval reports what actually happened](#milestone-m20) | planned | 0/3 | none |
+| [M20: Literature retrieval reports what actually happened](#milestone-m20) | planned | 0/2 | none |
 | [M6: The handoff a dispatch writes, and what the next one may trust](#milestone-m6) | closed 2026-12-01 | - | prepared |
 | [M9: Cut slices from milestones one at a time, verified, until the branch is covered](#milestone-m9) | closed 2026-11-25 | - | prepared |
 | [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | closed 2026-11-30 | - | prepared |
@@ -35,17 +35,13 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-01T21:14:38Z -- session sess_1796141374_3449cc
+Recorded 2026-12-02T04:06:24Z -- session sess_1796167067_871ce4
 
 ```
-399 completed       Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/se...
-462 completed       Give lean-challenge-snapshot.sh --check a scope limit so a research prototype...
-509 completed       Make a redeploy phase declarable without polluting file_scope, and bar a pre-...
-516 completed       Stop the Lean plan compliance check failing on not-yet-reached end-state deli...
-539 completed       State the precedence and snapshot-prerequisite rules for a lean plan's pinned...
-545 completed       Report a reversed validate-artifact.sh invocation as an argument-order fault,...
-575 completed       Stop the cross-phase ceiling check reading a stop-word as a unit and false-po...
-579 completed       Record the selector's full-path-set aggregation rule in the Tier Justificatio...
+390 completed       Migrate seven mis-sited agent-system tasks out of BimodalLogic and retire one...
+481 completed       Rule on and migrate the 32-record mis-sited agent-system task delta accumulat...
+664 completed       Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test...
+706 completed       delete_memory_extension_and_repoint_refs
 ```
 
 ### Dispatch order
@@ -57,9 +53,9 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 390, 437, 439, 453, 474, 480, 498, 501, 502, 506, 508, 511, 513, 521, 525, 529, 530, 533, 540, 544, 550, 559, 583, 586, 588, 631, 640, 664, 671, 679, 686, 718, 730, 745, 747, 748, 751
-2. 454, 481, 523, 524, 542, 546, 566, 576, 593, 605, 663, 674, 688, 706, 717, 719, 728, 731, 749, 750
-3. 536, 552, 594, 720, 729
+1. 342, 384, 437, 439, 474, 480, 498, 501, 502, 506, 508, 511, 513, 521, 525, 529, 530, 533, 540, 544, 546, 550, 559, 583, 586, 588, 631, 640, 671, 674, 679, 686, 718, 730, 745, 747, 748, 751
+2. 454, 523, 524, 542, 566, 576, 593, 605, 663, 688, 717, 719, 728, 731, 749, 750
+3. 536, 552, 594, 720, 729, 752
 4. 548, 561, 595, 721
 5. 553, 596, 598, 641, 722
 6. 642, 655, 670
@@ -72,19 +68,11 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Remove what the operator has ruled out and the residue the system leaves behind: the memory extension and its command, untracked litter and dead scratchpad sessions, and task records sited in a repository that does not own them.
 
-- **Progress**: active -- 0/1 batches, 0/4 tasks done -- 390 and 664 lead; 706 and 481 now follow 390 by edge. The dead-command lint and the leaked-domain-file census landed.
+- **Progress**: active -- 1/1 batches, 4/4 tasks done -- 390 and 664 lead; 706 and 481 now follow 390 by edge. The dead-command lint and the leaked-domain-file census landed.
 - **Review**: none
 - **Gate**: The memory extension and /distill are gone with every surviving citation repointed; every residue class has a disposition /refresh can sweep, including dead scratchpad sessions; and no agent-system task record or repo-specific domain file remains in the shared store.
 
-**Batch 1** -- Delete the memory extension, sweep the scratchpad residue, re-site the stray task records
-
-```
-/orchestrate 706, 664, 390, 481
-481 blocked:390     Rule on and migrate the 32-record mis-sited agent-system task delta accumulat...
-706 blocked:390     delete_memory_extension_and_repoint_refs
-390 ready           Migrate seven mis-sited agent-system tasks out of BimodalLogic and retire one...
-664 ready           Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test...   <- 586 is whole-tree and shares claude-refresh.sh; serialize, never co-admit -- the operator declined the edge
-```
+**Batch 1** (done) -- Delete the memory extension, sweep the scratchpad residue, re-site the stray task records
 
 <a id="milestone-m4"></a>
 ## M4: Close the commit-layer and detector chain the slice size bar waits on
@@ -375,17 +363,16 @@ No command until 747 lands -- blocked by an out-of-batch predecessor not in this
 
 Stop a degraded retrieval reading as a clean zero result, settle the degraded-signal contract the briefing must carry, and repair the Zotero export path that loses CSL fields.
 
-- **Progress**: planned -- 0/1 batches, 0/3 tasks done -- Bounded to --lit dispatches, which is why it ranks last among the open milestones.
+- **Progress**: planned -- 0/1 batches, 0/2 tasks done -- Bounded to --lit dispatches, which is why it ranks last among the open milestones.
 - **Review**: none
 - **Gate**: The zero-result case carries the degraded-retrieval signal through to the briefing, the contract behind it is settled against a diagnosed live failure, and the Zotero sqlite-reconstruction export keeps its CSL fields behind a shrink guard calibrated on a corrupt baseline.
 
-**Batch 1** -- The degraded-retrieval contract, the zero-result case, and the Zotero export
+**Batch 1** -- The zero-result degraded-signal contract and the Zotero export
 
 ```
-/orchestrate 453, 437, 546
-546 blocked:453     Diagnose the zero-result literature retrieval and settle the degraded-signal ...
+/orchestrate 437, 546
 437 ready           Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a sh...
-453 ready           Carry the degraded-retrieval signal into the zero-result case, where the brie...
+546 ready           Diagnose the zero-result literature retrieval and settle the degraded-signal ...
 ```
 
 <a id="milestone-m6"></a>
@@ -470,4 +457,5 @@ Closed 2026-11-30 -- review: none -- A large verdict spills, an oversized plan i
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
+752 blocked:750     Give ss_cmd_next a series-order fallback when no slice id matches a milestone id
 ```
