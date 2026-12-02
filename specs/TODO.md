@@ -80,7 +80,7 @@ next_project_number: 753
 
 ### Orchestrator
 
-513 [PLANNING] — Mechanically detect a plan phase that closed without its own...
+513 [PLANNED] — Mechanically detect a plan phase that closed without its own...
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
     └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
   └─ 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
@@ -6105,11 +6105,12 @@ DUPLICATE CHECK PERFORMED against the full open backlog and the closed corpus vi
 ---
 
 ### 513. Mechanically detect a plan phase that closed without its own commit
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 418, Task 446, Task 449, Task 479
 - **Research**: [513_phase_commit_boundary_mechanical_check/reports/01_phase_commit_boundary_detection.md]
+- **Plan**: [513_phase_commit_boundary_mechanical_check/plans/01_phase-commit-boundary-detector.md]
 
 **Description**: ONE gap: the phase-checkpoint protocol's one-commit-per-phase rule is a behavioral requirement
 with NO mechanical check anywhere. A phase can close without its own commit and nothing notices --

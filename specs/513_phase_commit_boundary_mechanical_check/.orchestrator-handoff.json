@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "summary": "Authored a four-phase plan for the phase-commit-boundary detector, siting it inside skill_corroborate_phase_counts with an optional fifth expected-ref argument so no call site and no contended file is edited. Re-measured both of the research report's load-bearing figures and found one materially wrong: this store carries 72 coalesced phase commits, not the reported zero, so it is a positive-case population too. Also found the report's chosen surfacing channel unavailable -- system-defect-record.sh validates --defect-class against a closed seventeen-value enum -- so Phase 1 adds an eighteenth Signal A instance as a prerequisite. Measured both narrowed verification baselines at the starting commit: the 22-suite set is NOT green (2 pre-existing failures) and is phrased baseline-relative; the 13-suite set is green and is phrased absolute.",
+  "blockers": [],
+  "phases_completed": 0,
+  "phases_total": 4,
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/513_phase_commit_boundary_mechanical_check/plans/01_phase-commit-boundary-detector.md",
+      "summary": "Four-phase plan: eighteenth Signal A instance, unwired predicate/resolver primitives, red-first wiring into the corroborator, then real-history validation plus the third-direction statement in the phase-closure contract."
+    }
+  ],
+  "dispatch_seq": 11
+}

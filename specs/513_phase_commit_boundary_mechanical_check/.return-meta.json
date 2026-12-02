@@ -1,39 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796198692_973fe2_513",
-  "dispatch_seq": 3,
-  "findings_count": 7,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/513_phase_commit_boundary_mechanical_check/reports/01_phase_commit_boundary_detection.md",
-      "summary": "Designs a single detector (inside skill_corroborate_phase_counts) that checks, per closed plan phase, whether a conforming task-{N}-phase-{P} closing commit exists and is reachable from an expected ref, using subject-only matching and a gitignored-specs skip gate; confirms the function's existing stdout contract need not change, and finds this task's four dependency edges already satisfied by predecessor completion."
+      "type": "plan",
+      "path": "specs/513_phase_commit_boundary_mechanical_check/plans/01_phase-commit-boundary-detector.md",
+      "summary": "Four-phase plan siting a per-phase commit-existence-and-branch-target detector inside skill_corroborate_phase_counts, preceded by an eighteenth Signal A instance the research-specified surfacing channel requires but does not yet have."
     }
   ],
-  "next_steps": "Run /orchestrate 513 to create implementation plan",
   "memory_candidates": [
     {
-      "content": "scripts/lib/commit-attribution-lib.sh's commit_attribution_count selects candidate commits via 'git log --grep', which matches the full commit message body, not just the subject. It only gets away with this because its deny-list/fail-open design tolerates over-counting; a NEW detector that must answer 'does phase P specifically have its own closing commit' cannot reuse --grep as the decision mechanism and must re-test each candidate's subject text locally (e.g. via 'git log --format=%s' + a bash regex), or a squash commit listing phases in its body will produce a false match.",
+      "content": "A research report's chosen surfacing channel can be structurally unavailable without the report noticing: system-defect-record.sh validates --defect-class against a CLOSED enum and exits 1 on an unknown value, so a detector wired to it under the house '|| echo Note: ... (non-fatal)' idiom silently drops every finding. When a plan adopts a recorder/validator call a report specifies, check that call's own accept-list before sizing the work -- extending a closed vocabulary is a prerequisite phase, not scope creep, and context/patterns/system-defect-discrimination.md documents the sanctioned way to add an instance (Signal A row, Class (a) registry row, named-instance paragraph, plus the recorder enum and its cardinality wording).",
       "category": "PATTERN",
-      "source_artifact": "specs/513_phase_commit_boundary_mechanical_check/reports/01_phase_commit_boundary_detection.md",
+      "source_artifact": "specs/513_phase_commit_boundary_mechanical_check/plans/01_phase-commit-boundary-detector.md",
       "confidence": 0.85,
-      "suggested_keywords": ["git log --grep", "commit-attribution-lib", "subject-only matching", "squash commit", "phase commit"]
-    },
-    {
-      "content": "scripts/lib/specs-ignore-lib.sh's specs_tree_is_gitignored tests only whether the literal 'specs' directory itself is gitignored (the WHOLLY-ignored posture). A repository that merely gitignores specific sub-paths under specs/ (issues.jsonl, dotfiles, archive/) while still tracking plan/report/summary files -- the PARTLY-ignored posture -- reports false from this predicate, which is correct: git-commit-scoped.sh's V13 all-ignored exit (8) for a phase-closing commit can only fire when the plan file itself is untracked, which in practice only happens under the wholly-ignored posture, since the plan file is always a positive pathspec on that commit.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/513_phase_commit_boundary_mechanical_check/reports/01_phase_commit_boundary_detection.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["specs-ignore-lib", "specs_tree_is_gitignored", "V13", "git-commit-scoped", "gitignored specs"]
-    },
-    {
-      "content": "skill_corroborate_phase_counts (scripts/skill-base.sh) has exactly one documented stdout line and no existing caller parses anything beyond it -- a new diagnostic finding can be added to this function entirely through its existing stderr channel plus a non-blocking system-defect-record.sh call, with zero change needed to any caller (orchestrate-cycle-postflight.sh, orchestrate-stage5-gates.sh). Worth checking for any future addition to a shared skill-base.sh function before assuming a caller-side edit is required.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/513_phase_commit_boundary_mechanical_check/reports/01_phase_commit_boundary_detection.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["skill_corroborate_phase_counts", "skill-base.sh", "stdout contract", "no caller edit needed"]
+      "suggested_keywords": ["system-defect-record", "closed-enum", "surfacing-channel", "plan-authoring", "non-fatal-idiom", "signal-a"]
     }
-  ]
+  ],
+  "metadata": {
+    "session_id": "sess_1796198692_973fe2_513",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 5.75,
+    "dependency_waves": 3
+  },
+  "next_steps": "Run /orchestrate 513 to execute the plan",
+  "dispatch_seq": 11
 }
