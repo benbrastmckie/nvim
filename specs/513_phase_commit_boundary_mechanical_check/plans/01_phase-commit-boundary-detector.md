@@ -1,7 +1,7 @@
 # Implementation Plan: Task #513
 
 - **Task**: 513 - Mechanically detect a plan phase that closed without its own commit
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.75 hours
 - **Dependencies**: 418, 446, 449, 479 — all four terminal (`[COMPLETED]`, archived). Verified by
   the research report against `specs/state.json`; none of their landed work touched this plan's
@@ -159,36 +159,38 @@ no roadmap phases are added.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Eighteenth Signal A instance [NOT STARTED]
+### Phase 1: Eighteenth Signal A instance [COMPLETED]
 
 **Goal**: Give the finding a durable, validated home before any detector tries to write one.
 `system-defect-record.sh` accepts a new `--defect-class` value, and the discrimination document
 names the instance in both the places it owns.
 
 **Tasks**:
-- [ ] Re-read `scripts/system-defect-record.sh`'s enum `case` block and its usage text, and
+- [x] Re-read `scripts/system-defect-record.sh`'s enum `case` block and its usage text, and
       `context/patterns/system-defect-discrimination.md`'s Signal A table, Class (a) registry, and
       the paragraph introducing the most recent prior instance — a concurrent sibling may have
-      changed any of them since this plan was authored.
-- [ ] Add `PHASE_COMMIT_BOUNDARY_ELIDED` to the enum `case` block in
+      changed any of them since this plan was authored. *(completed)*
+- [x] Add `PHASE_COMMIT_BOUNDARY_ELIDED` to the enum `case` block in
       `scripts/system-defect-record.sh`, and to the usage/`--help` text's class list. Update the
       two cardinality words in that script (the `--defect-class` description and the invalid-value
-      error message) from seventeen to eighteen.
-- [ ] Add a Signal A table row to `context/patterns/system-defect-discrimination.md` defining the
+      error message) from seventeen to eighteen. *(completed: measured 3 cardinality-word lines,
+      not 2 as hypothesized -- all 3 updated; see progress notes)*
+- [x] Add a Signal A table row to `context/patterns/system-defect-discrimination.md` defining the
       instance: a plan phase whose heading is marked closed has no commit whose **subject** matches
       that phase's sanctioned closing shape, or has one that is not reachable from the expected
-      ref. Name the detecting site.
-- [ ] Add the Class (a) registry row for the new site (`scripts/skill-base.sh`, detecting site
+      ref. Name the detecting site. *(completed)*
+- [x] Add the Class (a) registry row for the new site (`scripts/skill-base.sh`, detecting site
       `skill-base-phase-commit-boundary`), stating that Signal B is deliberately unresolved
       (`--attributed-path "unresolved:scripts/skill-base.sh"`), on the precedent already set by
       `hooks/validate-handoff-location.sh`'s two calls, because the function receives no
-      agent identity.
-- [ ] Add the named-instance paragraph in the document's own house style for a new instance,
+      agent identity. *(completed)*
+- [x] Add the named-instance paragraph in the document's own house style for a new instance,
       including the explicit sentence that no pre-existing instance was reworded or reinterpreted
       to cover this shape. Update that document's own cardinality wording where it states the
-      count.
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` and
-      review the diff: only `line_count` values may have changed.
+      count. *(completed)*
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` and
+      review the diff: only `line_count` values may have changed. *(completed: line_count 644 ->
+      668 for system-defect-discrimination.md; nothing else changed)*
 
 **Timing**: 1 hour
 

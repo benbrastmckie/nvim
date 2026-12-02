@@ -120,6 +120,7 @@ decision, not silently done by a detection site):
 | `AMBIENT_BINDING_MISMATCH` — a downstream guard keyed to an ambient/global shell variable that only some callers populate, so the guard's condition silently evaluates false instead of erroring, and the guarded behavior is skipped without any signal | **not currently computed anywhere** |
 | `RECOVERY_DECLINED` — a dispatch wrote no handoff, but `orchestrate-recover-outcome.sh`'s `.return-meta.json` recovery declined for a reason that means a terminal marker was written and read, not that nothing was produced: `STATUS_IN_PROGRESS` (a terminal write never happened — the interrupted-fan-out shape) or `STATUS_NOT_SUCCESS` (an out-of-vocabulary terminal status value, e.g. `"completed"`). Distinguished from `HANDOFF_STALE_OR_ABSENT`, which stays handoff-shaped and covers the case where recovery declines because nothing usable exists at all (`META_MISSING`, `META_STALE`, `META_DISPATCH_SEQ_MISMATCH`, or the genuinely stale-mtime handoff) | `orchestrate-cycle-postflight.sh`'s WORK (d) absent-handoff branch, discriminated on `recover_json`'s `.reason` field — see registry below |
 | `RETURN_META_SCHEMA_VIOLATION` — a `.return-meta.json` field that violates its documented type or conditional-presence rule — concretely, a `partial_progress` that is not an object, or that is present under a status other than `in_progress`/`partial` | `orchestrate-cycle-postflight.sh`'s return-meta schema probe, detecting site `cycle-postflight-return-meta-schema` — see registry below |
+| `PHASE_COMMIT_BOUNDARY_ELIDED` — a plan phase whose heading is marked closed (`COMPLETED` or `COMPLETED WITH EXCLUSIONS`) has no commit whose **subject** matches that phase's sanctioned closing shape (`task {N} phase {P}: {phase_name}`), or has one that exists but is not reachable from the expected ref | `scripts/skill-base.sh`'s per-phase commit-boundary resolver, detecting site `skill-base-phase-commit-boundary` — see registry below |
 
 Not every instance above yet has a working detector — see the `ARTIFACTS_MISSING_ON_SUCCESS` row:
 it defines what counts as a violation of this kind, not what currently fires everywhere it could.
@@ -262,6 +263,28 @@ exactly as its existing `HANDOFF_MISLOCATED` call already does for the same hook
 sixteen pre-existing instances was reworded or reinterpreted to cover this shape; this paragraph
 is where this document first names it.
 
+An eighteenth instance, `PHASE_COMMIT_BOUNDARY_ELIDED`, was added deliberately, to give the
+one-commit-per-phase rule (owned by `context/standards/git-staging-scope.md`'s `### implement`
+section and `rules/git-workflow.md` — restated nowhere by this instance) a mechanical check it
+had never had. The gap is a third shape neither existing marker/commit synchrony direction
+covers: a commit can carry one phase's marker promotion together with the next phase's own work,
+satisfying promotion-on-commit literally while still coalescing two phase boundaries into one
+commit, and nothing short of correlating a closed phase heading against the set of per-phase
+commits for that task can see it. The detecting function resolves, per closed phase heading, one
+of three outcomes — `ok` (a conforming closing subject exists and is reachable from the expected
+ref), `missing` (no matching subject exists at all), or `wrong-branch` (a matching subject exists
+but is not reachable from the expected ref) — matching on the commit **subject** only, never the
+body, so a squash commit that merely lists several phases in its message body cannot produce a
+false `ok`. The check reads a pre-squash ref: after a squash landing, per-phase commits are by
+design absent from the integration branch, so a post-squash ref is never a valid input. A phase
+whose only changes were gitignored `specs/` paths is not counted as missing a commit, because
+that posture is the one case under which a genuine closing-commit attempt yields no commit at
+all by design. None of the seventeen pre-existing instances was reworded or reinterpreted to
+cover this shape; this paragraph is where this document first names it. Attribution for this
+instance is deliberately **unresolved** (`--attributed-path "unresolved:scripts/skill-base.sh"`),
+on the precedent `validate-handoff-location.sh`'s own calls already set, because the detecting
+function receives no agent identity to resolve Signal B against.
+
 ### Signal B — attribution
 
 Detection alone is not enough: the violation must resolve to a **named** file under
@@ -373,6 +396,7 @@ beside the existing banner** — the diagnosis is already in hand.
 | Recovery-declined sub-branch, detecting site `cycle-postflight-recovery-declined` | `scripts/orchestrate-cycle-postflight.sh` (WORK (d) absent-handoff branch, discriminated on `recover_json`'s `.reason`) | a `.return-meta.json` exists, was read, and recovery declined because the reported status could not be accepted as terminal (`STATUS_IN_PROGRESS`, `STATUS_NOT_SUCCESS`, `META_DISPATCH_SEQ_MISMATCH`) — attributed to the dispatched agent's own file via `--dispatched-agent`, never to `skill-orchestrate/SKILL.md`. The sibling `META_MISSING` sub-case (nothing usable produced at all) stays on the pre-existing `HANDOFF_STALE_OR_ABSENT` row above, unchanged. The recording site also computes a record-time-only stall/strand corroboration (named `rd_stall_*`/`rd_strand_*` in the script's own comments) and carries it in this row's message and in `issue-record.sh`'s `--tags-json`, so a reader can tell an abandoned wrap-up or a heartbeat-strand from an uncorroborated agent-contract violation; these record-time values are a pre-WORK-(i)-commit snapshot and can legitimately differ from the emitted `stall_suspected`/`stranded_suspected` fields computed later in the same script. A third, named kind sits alongside those two: a transport death with nothing lost — `decline_reason = STATUS_IN_PROGRESS` with `dispatch_was_transport_error = true` and NEITHER record-time corroboration signal set (no commit landed inside the dispatch window, no stranded heartbeat). Its remedy is not a re-prompt (there is nothing committed to resume) but a fresh dispatch at the same `dispatch_seq`, trivially re-doing the lost work; `rd_transport_recoverable` (computed at this same site) carries this discrimination into the infra-exemption condition further down the script, resolving the cycle to an uncharged `verdict=defer` rather than charging it as this row's `RECOVERY_DECLINED` defect class would otherwise imply. This kind still gets the same `RECOVERY_DECLINED` record above — the refinement changes only whether the *cycle* is charged, never whether the defect is recorded | `RECOVERY_DECLINED` |
 | Return-meta schema probe, detecting site `cycle-postflight-return-meta-schema` | `scripts/orchestrate-cycle-postflight.sh` (warn-only probe, gated on `validate-return-meta.sh`'s `partial_progress`-specific `[FAIL]` output, never on its aggregate exit code) | a `.return-meta.json`'s `partial_progress` field violates its documented type or conditional-presence rule — attributed to the dispatched agent's own file via `--dispatched-agent` | `RETURN_META_SCHEMA_VIOLATION` |
 | Handoff validation probe, detecting site `cycle-postflight-handoff-validation` | `scripts/orchestrate-cycle-postflight.sh` (handoff-present read path; invokes `validate-handoff.sh` once per handoff-writing phase, replacing the discarded `|| true` call formerly inside `skill_corroborate_phase_counts`) | a `.orchestrator-handoff.json` fails `validate-handoff.sh`'s required-field checks (`status`, `summary`, `artifacts`, `blockers`, `phases_completed`, `phases_total`) — attributed to the dispatched agent's own file via `--dispatched-agent`, non-gating for task completion | `HANDOFF_VALIDATION_FAILED` |
+| Per-phase commit-boundary resolver, detecting site `skill-base-phase-commit-boundary` | `scripts/skill-base.sh` (invoked from `skill_corroborate_phase_counts`, after the counts are computed and before its stdout line is echoed) | a closed phase heading has no commit whose subject matches its sanctioned closing shape, or has one unreachable from the expected ref — Signal B is deliberately left unresolved (`--attributed-path "unresolved:scripts/skill-base.sh"`), on the precedent `validate-handoff-location.sh`'s two calls already set, because the function receives no agent identity | `PHASE_COMMIT_BOUNDARY_ELIDED` |
 
 **Return-meta schema probe row, class fit**: classified here by analogy to Class (a) — loud via a
 `WARN:`-prefixed stderr notice at the point of detection, with the defect record as the

@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/513_phase_commit_boundary_mechanical_check/plans/01_phase-commit-boundary-detector.md",
-      "summary": "Four-phase plan siting a per-phase commit-existence-and-branch-target detector inside skill_corroborate_phase_counts, preceded by an eighteenth Signal A instance the research-specified surfacing channel requires but does not yet have."
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "A research report's chosen surfacing channel can be structurally unavailable without the report noticing: system-defect-record.sh validates --defect-class against a CLOSED enum and exits 1 on an unknown value, so a detector wired to it under the house '|| echo Note: ... (non-fatal)' idiom silently drops every finding. When a plan adopts a recorder/validator call a report specifies, check that call's own accept-list before sizing the work -- extending a closed vocabulary is a prerequisite phase, not scope creep, and context/patterns/system-defect-discrimination.md documents the sanctioned way to add an instance (Signal A row, Class (a) registry row, named-instance paragraph, plus the recorder enum and its cardinality wording).",
-      "category": "PATTERN",
-      "source_artifact": "specs/513_phase_commit_boundary_mechanical_check/plans/01_phase-commit-boundary-detector.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["system-defect-record", "closed-enum", "surfacing-channel", "plan-authoring", "non-fatal-idiom", "signal-a"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 19,
   "metadata": {
-    "session_id": "sess_1796198692_973fe2_513",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 5.75,
-    "dependency_waves": 3
-  },
-  "next_steps": "Run /orchestrate 513 to execute the plan",
-  "dispatch_seq": 11
+    "session_id": "sess_1796198692_973fe2",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
