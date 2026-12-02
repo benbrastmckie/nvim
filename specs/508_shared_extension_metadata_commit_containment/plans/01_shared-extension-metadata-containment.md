@@ -239,7 +239,7 @@ library's own suite so the phase closes green.
 
 ---
 
-### Phase 2: Add entry-level `--only` narrowing to `generate-context-line-counts.sh --write` [NOT STARTED]
+### Phase 2: Add entry-level `--only` narrowing to `generate-context-line-counts.sh --write` [COMPLETED]
 
 **Goal**: Land half (2) for the line_count regenerator: a `--write --only PATH[,PATH...]` mode
 that corrects and writes only the entries the caller's own touched context-doc paths resolve to,
@@ -247,35 +247,37 @@ leaving every other entry — including other entries in the same extension's fi
 
 **Tasks**:
 
-- [ ] Re-read the script immediately before editing.
-- [ ] Replace the single `case "${1:-}"` argument parse with a `while` loop over `"$@"`. This is
+- [x] Re-read the script immediately before editing. *(completed)*
+- [x] Replace the single `case "${1:-}"` argument parse with a `while` loop over `"$@"`. This is
       required, not cosmetic: today `$2` onward is silently ignored, so a `--write --only X` call
       against the current parser performs an unnarrowed whole-corpus write with no error. Reject
       any unrecognized argument via the existing `Usage:`/exit-2 convention instead of ignoring
-      it.
-- [ ] Add `--only PATH[,PATH...]`: comma-separated, repo-root-relative context-doc paths the
+      it. *(completed)*
+- [x] Add `--only PATH[,PATH...]`: comma-separated, repo-root-relative context-doc paths the
       caller itself touched. Resolve each to the one `(extension, entry)` pair it belongs to,
       reusing the existing `context_dir` / `entry.path` resolution (`<ext>/context/<entry.path>`)
-      rather than a second resolver.
-- [ ] Narrow the write, not the scan: keep the per-extension iteration and the per-entry
+      rather than a second resolver. *(completed)*
+- [x] Narrow the write, not the scan: keep the per-extension iteration and the per-entry
       `wc -l` comparison as they are, and gate only the two `*_tsv` appends (and the
       `ext_changed` / `TOTAL_CHANGED` increments) on the entry being a member of the resolved
       narrowing set. An extension with no narrowed-set member must not reach the `awk` rewrite at
-      all, so its file is never rewritten and never `mtime`-touched.
-- [ ] Preserve the `awk` rewrite mechanics verbatim — both the replace path and the
+      all, so its file is never rewritten and never `mtime`-touched. *(completed)*
+- [x] Preserve the `awk` rewrite mechanics verbatim — both the replace path and the
       insert-after-`"path"`-line path for an absent `line_count` key. Narrowing changes which
-      entries enter the TSVs, never how a selected entry is rewritten.
-- [ ] Refuse a malformed `--only` with exit 2 and a `Usage:` line, performing **no write**:
+      entries enter the TSVs, never how a selected entry is rewritten. *(completed)*
+- [x] Refuse a malformed `--only` with exit 2 and a `Usage:` line, performing **no write**:
       an empty or missing value; a value with no parseable path; a named path that resolves to no
       known entry in any extension; `--only` given without `--write`; and `--only` given with
-      `--check`.
-- [ ] Leave `--check` whole-corpus and unnarrowed, unconditionally.
-- [ ] Leave the unnarrowed `--write` path behaviorally identical, including the summary block's
+      `--check`. *(completed: all five conditions hand-verified)*
+- [x] Leave `--check` whole-corpus and unnarrowed, unconditionally. *(completed)*
+- [x] Leave the unnarrowed `--write` path behaviorally identical, including the summary block's
       `Changed: N` line and the per-extension `..., N changed` line, both of which
-      `deploy-headless.sh` greps.
-- [ ] Document the new mode in the script's `Usage:` header block alongside the existing two
-      modes, and state there that `--check` is never narrowed and why.
-- [ ] Verify, then commit.
+      `deploy-headless.sh` greps. *(completed)*
+- [x] Document the new mode in the script's `Usage:` header block alongside the existing two
+      modes, and state there that `--check` is never narrowed and why. *(completed)*
+- [x] Verify, then commit. *(completed: four hand-run scratch-tree assertions all passed;
+      verify-touched.sh selection (test-gate-cache-equivalence.sh) matched its EXPECTED baseline
+      failure exactly)*
 
 **Timing**: 1.5 hours
 

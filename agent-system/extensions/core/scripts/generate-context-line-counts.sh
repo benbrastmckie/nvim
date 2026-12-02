@@ -16,6 +16,26 @@
 #                                                     exit nonzero if any entry is wrong
 #   bash generate-context-line-counts.sh --write      rewrite each index-entries.json in place
 #                                                     with corrected line_count values
+#   bash generate-context-line-counts.sh --write --only PATH[,PATH...]
+#                                                     narrowed write: correct and write ONLY the
+#                                                     entries the given repo-root-relative
+#                                                     context-doc paths resolve to, leaving every
+#                                                     other entry -- including other entries in
+#                                                     the SAME extension's index-entries.json --
+#                                                     untouched and un-rewritten. For a per-task
+#                                                     invocation sharing this tree with concurrent
+#                                                     siblings, so this tool cannot sweep a
+#                                                     sibling's unrelated drift into one commit.
+#                                                     A malformed --only (empty, unparseable, a
+#                                                     path matching no known entry) is refused
+#                                                     with exit 2 and NO write performed, never
+#                                                     silently widened to the whole corpus.
+#                                                     --only is only valid together with --write;
+#                                                     `--check` is NEVER narrowed -- it always
+#                                                     reports the whole corpus, in every
+#                                                     invocation shape, so a narrowed `--write`
+#                                                     can never hide real drift elsewhere from a
+#                                                     caller who only ever runs `--check`.
 #
 # `line_count: null` and a numeric mismatch are treated identically: both recompute from
 # `wc -l`. A missing source file is always reported as a problem, never silently skipped and
@@ -55,15 +75,88 @@ if [[ ! -d "$EXT_DIR" ]]; then
   exit 1
 fi
 
+USAGE="Usage: $(basename "$0") [--check|--write] [--only PATH[,PATH...]]"
+
 MODE="check"
-case "${1:-}" in
-  --write) MODE="write" ;;
-  --check|"") MODE="check" ;;
-  *)
-    echo "Usage: $(basename "$0") [--check|--write]" >&2
+ONLY_RAW=""
+HAVE_ONLY=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --write)
+      MODE="write"
+      shift
+      ;;
+    --check)
+      MODE="check"
+      shift
+      ;;
+    --only)
+      HAVE_ONLY=1
+      shift
+      if [[ $# -eq 0 ]]; then
+        echo "$USAGE" >&2
+        echo "  --only requires a comma-separated PATH[,PATH...] value" >&2
+        exit 2
+      fi
+      ONLY_RAW="$1"
+      shift
+      ;;
+    *)
+      echo "$USAGE" >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [[ "$HAVE_ONLY" -eq 1 && "$MODE" != "write" ]]; then
+  echo "$USAGE" >&2
+  echo "  --only is only valid together with --write (never with --check, including the" >&2
+  echo "  default check mode)" >&2
+  exit 2
+fi
+
+declare -A NARROW_SET=()
+if [[ "$HAVE_ONLY" -eq 1 ]]; then
+  if [[ -z "$ONLY_RAW" ]]; then
+    echo "$USAGE" >&2
+    echo "  --only was given an empty value" >&2
     exit 2
-    ;;
-esac
+  fi
+
+  # Build the set of every known entry's resolved absolute source path across all extensions, so
+  # each --only path can be validated against it before any write is attempted.
+  declare -A KNOWN_FULL_PATHS=()
+  for _idx_file in "$EXT_DIR"/*/index-entries.json; do
+    [[ -f "$_idx_file" ]] || continue
+    _ctx_dir="$(dirname "$_idx_file")/context"
+    while IFS= read -r _p; do
+      [[ -n "$_p" ]] || continue
+      KNOWN_FULL_PATHS["$_ctx_dir/$_p"]=1
+    done < <(jq -r '.entries[]?.path // empty' "$_idx_file" 2>/dev/null)
+  done
+
+  IFS=',' read -r -a _only_tokens <<< "$ONLY_RAW"
+  if [[ ${#_only_tokens[@]} -eq 0 ]]; then
+    echo "$USAGE" >&2
+    echo "  --only value '$ONLY_RAW' contains no parseable path" >&2
+    exit 2
+  fi
+  for _tok in "${_only_tokens[@]}"; do
+    if [[ -z "$_tok" ]]; then
+      echo "$USAGE" >&2
+      echo "  --only value '$ONLY_RAW' contains an empty path" >&2
+      exit 2
+    fi
+    _abs="$REPO_ROOT/$_tok"
+    if [[ -z "${KNOWN_FULL_PATHS[$_abs]:-}" ]]; then
+      echo "$USAGE" >&2
+      echo "  --only path '$_tok' does not resolve to any known index-entries.json entry" >&2
+      exit 2
+    fi
+    NARROW_SET["$_abs"]=1
+  done
+fi
 
 info() { echo "  $*"; }
 fail() { echo "  FAIL: $*"; }
@@ -135,7 +228,7 @@ for index_file in "$EXT_DIR"/*/index-entries.json; do
       continue
     fi
 
-    if [[ "$MODE" == "write" ]]; then
+    if [[ "$MODE" == "write" ]] && { [[ "$HAVE_ONLY" -eq 0 ]] || [[ -n "${NARROW_SET[$full_path]:-}" ]]; }; then
       if [[ "$has_key" == "true" ]]; then
         printf '%s\t%s\n' "$path" "$actual" >> "$replace_tsv"
       else
