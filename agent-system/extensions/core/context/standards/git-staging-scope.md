@@ -440,9 +440,17 @@ separate mechanism, at a separate layer: `agents/general-implementation-agent.md
 Containment Self-Check" heading.
 
 **Three Containment sites, not one.** With `git-commit-scoped.sh`'s own V10 gate landed (see
-"Exit-Code Contract and Safety Gates" below), the same Containment predicate — one concrete path
-tested against one task's own declared `file_scope` — is now checked at three independent
-sites, each reaching a different commit surface:
+"Exit-Code Contract and Safety Gates" below), the same Containment INTENT — one concrete path
+tested against one task's own declared `file_scope` for boundary-correct, trailing-slash-
+normalizing membership — is checked at three independent sites, each reaching a different
+commit surface. Sites 1 and 3 share ONE library function
+(`scripts/lib/containment-predicate-lib.sh`'s `containment_predicate_is_contained`, consumed by
+`orchestrate-cycle-postflight.sh`'s `compute_scope_excursions` and by `git-commit-scoped.sh`'s
+`is_contained_v10`); site 2 carries an independent, behaviorally-equivalent implementation
+(`git-commit-phase.sh`'s own `is_contained()`), with its migration onto the shared library a
+disclosed, separately-scoped follow-up, not performed here. See "A second, mid-dispatch
+consumer point exists" below for the sanctioned route that lands a path one of these sites
+correctly dropped.
 
 1. **This postflight-sited filter** (`orchestrate-cycle-postflight.sh`'s WORK (h)/(i), described
    above) — reaches only the per-cycle whole-task completion commit, never a mid-dispatch phase
@@ -463,6 +471,19 @@ sites, each reaching a different commit surface:
    already supplies `--task` for the V5 contended-path lease, which includes both sites above
    (both already pass `--task`) plus every other caller of `git-commit-scoped.sh` that does the
    same, with zero call-site edits required.
+
+`scripts/lib/containment-predicate-lib.sh`'s shared rule, consumed by sites 1 and 3: reduce both
+the candidate path and each scope entry by stripping every trailing slash, then test exact
+match, a literal `/**`-suffix deep-glob prefix, child-of-entry, and the reverse ancestor-of-entry
+direction. This is boundary-correct where a bare `startswith` test is not (a declared entry that
+is a string prefix of a non-child sibling path is rejected, not wrongly admitted) and
+trailing-slash-normalizing where neither pre-existing bash copy fully was. Site 2's own
+`is_contained()` remains behaviorally equivalent to this rule on every realistic input, with one
+documented divergence: the shared library additionally normalizes a CANDIDATE path carrying a
+double (or deeper) trailing slash, which site 2 does not. This divergence is unreachable from
+either site's real input — a `modified_files`/`files_touched` entry is always a concrete file
+path, never a directory candidate carrying a trailing slash — and is recorded here rather than
+left for a reader to discover by diffing the two implementations.
 
 All three sites now test a candidate path against the SAME shared definition of the
 engine-written-state path set, `scripts/lib/engine-written-state-paths-lib.sh` (see "The
@@ -528,7 +549,7 @@ invoked, so V10 can neither see nor restore a derived-output path site 2 has alr
 upstream of that call. A regenerated declared derived-output surface therefore needed this
 splice at site 2 specifically; being already widened at sites 1 and 3 was never sufficient.
 
-**A fourth per-site widening, at sites 2 and 3 only: the extension-manifest member.** Whenever a
+**A fourth per-site widening, now at all three sites: the extension-manifest member.** Whenever a
 commit's own candidate path set (`files_touched` at site 2, `pathspecs` at site 3) names a path
 under one extension's own `scripts/` tree (`scripts/deprecated/` excluded), that SAME
 extension's own `manifest.json` is admitted into that check's scope for this commit alone. The
@@ -553,11 +574,14 @@ shared library (unlike the engine-written-state and derived-output-prefix wideni
 library-shared): the underlying rule here is a derivation, not a static list, so there is no
 shared list for a library to hold — only glue code, which the three pre-existing widenings
 already duplicate per-site in exactly this way. Like every widening above, this one is local to
-each site's own in-memory scope array for the one check it runs; neither site ever writes it
-back to the task's own declared `file_scope`, so the batch-admission gate's conflict-detection
-input is untouched. Site 1 (`orchestrate-cycle-postflight.sh`'s whole-task completion commit) is
-deliberately NOT covered — a different surface outside this widening's scope, matching the
-asymmetry already noted for site 1 elsewhere in this section. Two narrower mechanisms were
+each site's own in-memory scope array (or, at site 1, its own `effective_file_scope_json`) for
+the one check it runs; no site ever writes it back to the task's own declared `file_scope`, so
+the batch-admission gate's conflict-detection input is untouched. Site 1
+(`orchestrate-cycle-postflight.sh`'s whole-task completion commit) carries this same widening
+too: `compute_scope_excursions` splices the manifest member into `effective_file_scope_json`
+under the identical matching rule, local to that comparison alone — the same posture sites 2 and
+3 already hold, so every surface this widening reaches is covered. Two
+narrower mechanisms were
 considered and rejected in favor of this widening: a pre-commit nag surfacing a MISSING
 registration before the commit fires (duplicates `sync-manifest-scripts.sh`/Rule Q's own
 post-redeploy enforcement of the same pairing) and relying solely on the general
@@ -644,6 +668,23 @@ points are complementary, never redundant — the mid-dispatch call is what make
 commit for that path succeed; the end-of-task postflight write-back is what makes the task's
 own declared `file_scope` durable for any later dispatch, whether or not the mid-dispatch call
 was ever reached.
+
+**The recovery route for a path one of these sites correctly dropped is checked by the SAME
+predicate that dropped it.** The mid-dispatch consumer point described above — widen via
+`update-task-status.sh preflight <N> implement <session_id> --file-scope-add='["<path>"]'`, then
+land a `--task`-bearing scoped commit through `git-commit-scoped.sh` — is the one sanctioned
+route: because the follow-up commit always supplies `--task`, V10's resolution runs against the
+newly-widened declared `file_scope` and checks the recovered path exactly as it checked the
+commit that dropped it. A commit issued with `--task` OMITTED is unchecked by V10 by design —
+`--task` omission is the documented, deliberate single disable switch that leaves
+`containment_scope_arr` empty — so the sanctioned route is distinguished from an unchecked
+recovery precisely by always supplying that flag; arming a refusal or warning on `--task`
+omission would make V10 fatal, which this standard's own fail-open posture bars. Site 1 needs no
+agent-driven analog of this mechanism: `commit_leftover_work()` merges a dropped-and-deposited
+`proposed_file_scope` entry into the task's declared `file_scope` via the same mutex-guarded
+`state-write.sh` path, THEN calls `compute_scope_excursions`, so a path site 1 dropped on one
+cycle is checked against its own widened scope on the very next cycle with no agent adherence
+required at all.
 
 **The engine-written-state allowlist is one shared, canonical definition.** All three
 Containment sites widen their own effective scope with the same fixed path set before testing a

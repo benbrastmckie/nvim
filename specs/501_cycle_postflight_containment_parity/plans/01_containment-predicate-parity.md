@@ -573,7 +573,7 @@ test-orchestrate-recover-message-findings.sh test-stall-reprompt-wiring.sh.
 
 ---
 
-### Phase 6: The Standard Stops Misdescribing Itself [NOT STARTED]
+### Phase 6: The Standard Stops Misdescribing Itself [COMPLETED]
 
 **Goal**: `git-staging-scope.md` states the predicate situation accurately, records this plan's
 rulings and the follow-up-commit verdict, and its coupled `line_count` entry is reconciled in the
@@ -581,41 +581,49 @@ same phase.
 
 **Tasks**:
 
-- [ ] Re-read the "Three Containment sites, not one", "A fourth per-site widening", and "A second,
-      mid-dispatch consumer point exists" sections immediately before editing.
-- [ ] Replace the opening claim that "the same Containment predicate ... is now checked at three
+- [x] Re-read the "Three Containment sites, not one", "A fourth per-site widening", and "A second,
+      mid-dispatch consumer point exists" sections immediately before editing. *(completed)*
+- [x] Replace the opening claim that "the same Containment predicate ... is now checked at three
       independent sites" with an accurate statement: the three sites test the same containment
       INTENT; sites 1 and 3 share one library function
       (`scripts/lib/containment-predicate-lib.sh`), and site 2 carries an independent,
       behaviorally-equivalent implementation of the same rule, with its migration to the library
-      an open, separately-scoped item.
-- [ ] Correct the "fourth per-site widening" paragraph's sentence saying site 1 is "deliberately
+      an open, separately-scoped item. *(completed)*
+- [x] Correct the "fourth per-site widening" paragraph's sentence saying site 1 is "deliberately
       NOT covered" — site 1 carries the extension-manifest widening after Phase 4, so that
       sentence is wrong the moment this plan lands, and must be corrected in this same edit.
-- [ ] Add a one-line cross-reference from the "Three Containment sites, not one" section to the
+      *(completed: heading and body both corrected)*
+- [x] Add a one-line cross-reference from the "Three Containment sites, not one" section to the
       "A second, mid-dispatch consumer point exists" section, so a reader of the three-sites
-      overview reaches the recovery route without reading further down the document.
-- [ ] State the recovery-route ruling explicitly: the sanctioned route for landing a path the
+      overview reaches the recovery route without reading further down the document. *(completed)*
+- [x] State the recovery-route ruling explicitly: the sanctioned route for landing a path the
       predicate correctly dropped is the mid-dispatch widening call through `state-write.sh`
       followed by a `--task`-bearing scoped commit, so the recovery commit is checked by the same
       predicate that dropped the path; this covers site 2's window rather than leaving it
       ambiguous; and site 1's own analog is `commit_leftover_work()`'s automatic
-      `proposed_file_scope` merge ahead of its excursion check.
-- [ ] Record the follow-up-commit verdict: a direct `git-commit-scoped.sh` invocation with `--task`
+      `proposed_file_scope` merge ahead of its excursion check. *(completed: new paragraph added)*
+- [x] Record the follow-up-commit verdict: a direct `git-commit-scoped.sh` invocation with `--task`
       omitted leaves `containment_scope_arr` empty, which is the documented single disable switch,
       so such a commit is unchecked by design; the sanctioned route always supplies `--task`.
-- [ ] Record the one documented divergence Decision 3 names, and the boundary-correctness and
-      trailing-slash-normalization properties the shared rule now guarantees.
-- [ ] Write every amendment as a current-state statement. No `previously`, `no longer`, `used to`,
+      *(completed, in the same new paragraph)*
+- [x] Record the one documented divergence Decision 3 names, and the boundary-correctness and
+      trailing-slash-normalization properties the shared rule now guarantees. *(completed: new
+      paragraph after the three-sites numbered list)*
+- [x] Write every amendment as a current-state statement. No `previously`, `no longer`, `used to`,
       `formerly`, `supersedes`, or any other phrasing relative to an unstated past, and no task
       numbers — `agent-system/**` is covered by both
       `rules/no-record-versioning-in-deliverables.md` and
       `rules/no-task-references-in-deliverables.md`. Name the widening, the library and the
-      recovery route by their own durable names, never by a record number.
-- [ ] Reconcile the coupled surface: run
+      recovery route by their own durable names, never by a record number. *(completed: verified
+      via check-record-versioning.sh and check-task-references.sh against the deployed copy --
+      0 BLOCKING findings and 0 task-reference occurrences on every line this phase added; a
+      stray "used to be" phrase introduced mid-edit was caught by the same check and corrected
+      before this row was checked off)*
+- [x] Reconcile the coupled surface: run
       `REPO_ROOT=<repo> bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`
       and confirm the only changed `line_count` is the one for `standards/git-staging-scope.md`,
-      reverting any unrelated entry the sweep touches.
+      reverting any unrelated entry the sweep touches. *(completed: 604 entries, 604 exact after
+      write; `git diff` confirms exactly one changed line_count, 1320 -> 1361)*
 
 **Timing**: 1.5 hours
 
