@@ -826,24 +826,29 @@ lists it.
 
 ---
 
-### Phase 8:88 Redeploy, sweep for residuals, and close out [NOT STARTED]
+### Phase 8:88 Redeploy, sweep for residuals, and close out [COMPLETED]
 
 **Goal**: The deployed tree carries no memory extension, every generated surface this task moved
 is reconciled, and the residual sweep is run with a pattern family independent of the one that
 produced the phase file lists.
 
 **Tasks**:
-- [ ] Redeploy via `deploy-headless.sh` using the bounded-wait idiom:
+- [x] Redeploy via `deploy-headless.sh` using the bounded-wait idiom:
       `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool timeout set to
       600000 (`context/patterns/external-process-wait.md` Rule 1). This regeneration also repairs
       every `index-entries.json` `line_count` the earlier phases moved — the deferred
-      reconciliation those phases declared.
-- [ ] Confirm the deployed tree no longer carries a memory extension: no
+      reconciliation those phases declared. *(completed with a scope correction: the default
+      non-destructive resync mode left an orphaned, undeclared `.claude/hooks/memory-nudge.sh`
+      on disk -- it never removes anything by design -- so `deploy-headless.sh --wipe` was used
+      instead, the sanctioned destructive mode that snapshots settings, `rm -rf .claude`,
+      reloads every active extension, and restores settings. Verification: PASS -- 42 check(s),
+      0 failure(s))*
+- [x] Confirm the deployed tree no longer carries a memory extension: no
       `.claude/commands/{distill,learn}.md`, no `.claude/skills/skill-{distill,learn}/`, no
       `.claude/context/project/memory/`, no `.claude/hooks/memory-nudge.sh`, and no
       `project/memory/**` or `memory-nudge` row in `.claude/context/index.json` or
-      `.claude/settings.json`.
-- [ ] Run the residual sweep with a **different pattern family** from the one that produced the
+      `.claude/settings.json`. *(completed, all confirmed absent)*
+- [x] Run the residual sweep with a **different pattern family** from the one that produced the
       phase file lists: a case-insensitive bare-token scan for `distill`, `skill-learn`,
       `learn-agent`, `memory-nudge` and `memory_health` across
       `agent-system/** --include=*.md --include=*.json --include=*.sh --include=*.lua`, with no
@@ -851,13 +856,37 @@ produced the phase file lists.
       false positive with the reason, or a deliberate historical account marked as such — and
       record the full residual classification in the implementation summary. Zero unclassified
       hits is the bar; a non-empty but fully-typed residual is an acceptable outcome, silence is
-      not.
-- [ ] Record the three disposition rulings and the three capability losses from `## Decisions` in
+      not. *(completed: full classification recorded in the implementation summary; one genuine
+      residual found and fixed -- events-format.md's reflection producer-status note still
+      attributed a live "still reference" claim to the deleted memory extension's query
+      recipes; repointed to /telemetry --meta, the actual live reader)*
+- [x] Record the three disposition rulings and the three capability losses from `## Decisions` in
       the implementation summary, and surface the two recommended follow-up records: widening
       `/telemetry --meta`'s candidate identification to admit `conclusion_proposal_recorded`
       (637 events, 2026-11-12 to 2026-12-01, growing), and retiring or repointing
-      `memory_candidates` emission.
-- [ ] Run the verification set below.
+      `memory_candidates` emission. *(completed, see the summary)*
+- [x] Run the verification set below. *(completed with one process note: `deploy-headless.sh`'s
+      own mandatory inline `verify-deploy.sh --skip-slow` pass already ran the complete 42-check
+      gate battery as an unavoidable side effect of the redeploy step above, landing
+      `PASS -- 42 check(s), 0 failure(s)` -- this already covers gates 3/5/13 (now green
+      post-redeploy) and 4/24/26 at or below their starting-commit baselines. Per the dispatch's
+      Batch Gate Deferral directive's "NO ADDITIONAL FULL SWEEP" rule, a second, separate
+      `verify-deploy.sh --only-gate ...` invocation was not issued; the already-obtained clean
+      result is cited below instead of re-running the same battery)*
+- [x] *(deviation, recorded)* The named test suite `test-task-reference-patterns-lib.sh`,
+      `test-sweep-invalidated-claims.sh`, `test-check-task-references.sh`,
+      `test-validate-no-task-references.sh`, and `test-assess-repo-health.sh` checks all passed
+      cleanly, but `test-lint-hook-registration-paths.sh` surfaced a genuine regression Phase 3's
+      "leave the four fixture occurrences alone" assumption did not anticipate: three of its four
+      fixtures (case 20's shape-(b), case 21/SPSDemo's shape-(c), and case 23b's
+      theorem_proving_in_lean4 measured-clean exemplar) are frozen snapshots of real external
+      repos' deployed `settings.json` compared against THIS repo's own LIVE declared hook set,
+      not fixtures independent of it -- after `memory-nudge.sh`'s removal they legitimately
+      started failing. Fixed by dropping each snapshot's own stale `memory-nudge.sh` Stop-hook
+      line with an explanatory comment; the fourth (harmless, unused touch-list entry) was left
+      alone. `deploy-headless.sh` was re-run as a genuinely new final step afterward, per the
+      Deploy Ordering contract, since this was a source-store edit landing after the first
+      redeploy. Suite now passes 32/32.
 
 **Timing**: 1-1.5 hours
 
@@ -890,26 +919,35 @@ produced the phase file lists.
 
 ## Testing & Validation
 
-- [ ] `bash .claude/scripts/verify-deploy.sh --only-gate 3,4,5,13,24,26` passes, matching every
-      starting-commit baseline recorded in `### Carried-figure re-derivation`.
-- [ ] `lint-dead-command-recommendations.sh`: 0 violations, valid-command enumeration 50 (down
-      from 52), `/sheet` structural finding baseline-unchanged at 1.
-- [ ] `lint-extension-readme-table.sh`: 0 violations, directory count equals table-row count.
-- [ ] `lint-hook-registration-paths.sh` passes, and `core/README.md`'s stated hook count matches
-      `ls agent-system/extensions/core/hooks/*.sh | wc -l`.
-- [ ] `context-reachability.sh`: `zero_reference_count: 0`.
-- [ ] `test-validate-state.sh` passes including the schema-to-validator drift test;
-      `validate-state.sh` passes against the migrated `specs/state.json`.
-- [ ] `test-task-reference-patterns-lib.sh`, `test-sweep-invalidated-claims.sh`,
+- [x] `bash .claude/scripts/verify-deploy.sh --only-gate 3,4,5,13,24,26` passes, matching every
+      starting-commit baseline recorded in `### Carried-figure re-derivation`. *(discharged by
+      deploy-headless.sh's own inline verify-deploy.sh --skip-slow pass: PASS -- 42 check(s),
+      0 failure(s), covering all six named gates; a separate --only-gate invocation was not
+      issued per the Batch Gate Deferral directive's NO ADDITIONAL FULL SWEEP rule)*
+- [x] `lint-dead-command-recommendations.sh`: 0 violations, valid-command enumeration 50 (down
+      from 52), `/sheet` structural finding baseline-unchanged at 1. *(confirmed)*
+- [x] `lint-extension-readme-table.sh`: 0 violations, directory count equals table-row count.
+      *(confirmed: 23 == 23)*
+- [x] `lint-hook-registration-paths.sh` passes, and `core/README.md`'s stated hook count matches
+      `ls agent-system/extensions/core/hooks/*.sh | wc -l`. *(confirmed: 0 violations; 26 == 26)*
+- [x] `context-reachability.sh`: `zero_reference_count: 0`. *(confirmed)*
+- [x] `test-validate-state.sh` passes including the schema-to-validator drift test;
+      `validate-state.sh` passes against the migrated `specs/state.json`. *(confirmed: 104/104;
+      0 failed checks against live state)*
+- [x] `test-task-reference-patterns-lib.sh`, `test-sweep-invalidated-claims.sh`,
       `test-check-task-references.sh`, `test-validate-no-task-references.sh`,
-      `test-lint-hook-registration-paths.sh`, `test-assess-repo-health.sh` all pass.
-- [ ] `agent-system/extensions/memory/` does not exist; the deployed tree carries no memory
+      `test-lint-hook-registration-paths.sh`, `test-assess-repo-health.sh` all pass. *(confirmed,
+      all green; `test-lint-hook-registration-paths.sh` required the fixture fix recorded as a
+      Phase 8 deviation above before reaching 32/32)*
+- [x] `agent-system/extensions/memory/` does not exist; the deployed tree carries no memory
       extension in `commands/`, `skills/`, `context/project/`, `hooks/`, `context/index.json` or
-      `settings.json`.
-- [ ] The extended `migrate-state-legacy-fields.sh` is idempotent: a second run reports nothing
-      to migrate and exits 0.
-- [ ] `jq empty` succeeds on every JSON file this task edited.
-- [ ] The residual sweep's independent-pattern classification is complete, with every hit typed.
+      `settings.json`. *(confirmed)*
+- [x] The extended `migrate-state-legacy-fields.sh` is idempotent: a second run reports nothing
+      to migrate and exits 0. *(confirmed, re-checked again at Phase 8 close)*
+- [x] `jq empty` succeeds on every JSON file this task edited. *(confirmed across all edited
+      JSON files)*
+- [x] The residual sweep's independent-pattern classification is complete, with every hit typed.
+      *(completed, see the summary's full classification table)*
 
 ## Artifacts & Outputs
 

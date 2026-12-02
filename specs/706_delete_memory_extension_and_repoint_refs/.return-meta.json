@@ -14,6 +14,8 @@
   "proposed_file_scope": [
     "agent-system/extensions/cslib/skills/skill-pr-review-implementation/SKILL.md",
     "agent-system/extensions/cslib/skills/skill-pr-review-research/SKILL.md",
-    "agent-system/extensions/literature/agents/literature-agent.md"
+    "agent-system/extensions/literature/agents/literature-agent.md",
+    "agent-system/extensions/core/context/formats/events-format.md",
+    "agent-system/extensions/core/scripts/tests/test-lint-hook-registration-paths.sh"
   ]
 }

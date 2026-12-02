@@ -184,9 +184,12 @@
         "agent-system/extensions/core/scripts/tests/test-validate-no-task-references.sh",
         "agent-system/extensions/core/scripts/validate-context-budgets.sh",
         "agent-system/extensions/core/scripts/validate-state.sh",
+        "agent-system/extensions/cslib/skills/skill-pr-review-implementation/SKILL.md",
+        "agent-system/extensions/cslib/skills/skill-pr-review-research/SKILL.md",
         "agent-system/extensions/email/context/project/email/design/email-to-memory-preferences.md",
         "agent-system/extensions/email/index-entries.json",
         "agent-system/extensions/email/skills/skill-email-cleanup/SKILL.md",
+        "agent-system/extensions/literature/agents/literature-agent.md",
         "agent-system/extensions/memory",
         "agent-system/extensions/memory/",
         "specs/state.json"
