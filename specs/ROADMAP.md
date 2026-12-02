@@ -8,14 +8,14 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 0/11 | none |
-| [M16: A gate or validator that refuses conforming work](#milestone-m16) | planned | 4/5 | none |
+| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 3/11 | none |
+| [M16: A gate or validator that refuses conforming work](#milestone-m16) | planned | 5/5 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | planned | 0/8 | none |
-| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 0/7 | none |
+| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 3/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 4/14 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 0/3 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
-| [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 0/7 | none |
+| [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 1/7 | none |
 | [M14: Extension-owned gates and hooks: promote cslib, rule the books hook](#milestone-m14) | planned | 0/4 | none |
 | [M19: The extension loader trusts its project root](#milestone-m19) | planned | 0/2 | none |
 | [M21: Ground for the SF-1 comparison, and the port off Bash](#milestone-m21) | planned | 0/2 | none |
@@ -35,13 +35,17 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-02T04:06:24Z -- session sess_1796167067_871ce4
+Recorded 2026-12-02T21:39:55Z -- session sess_1796198692_973fe2
 
 ```
-390 completed       Migrate seven mis-sited agent-system tasks out of BimodalLogic and retire one...
-481 completed       Rule on and migrate the 32-record mis-sited agent-system task delta accumulat...
-664 completed       Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test...
-706 completed       delete_memory_extension_and_repoint_refs
+474 completed       Repair the broken relative links in agent-frontmatter-standard.md
+501 completed       Give the cycle-postflight containment site predicate parity and a guarded rec...
+508 completed       Rule on where shared extension metadata belongs in the containment allowlist,...
+513 completed       Mechanically detect a plan phase that closed without its own commit
+521 completed       Fix the agent glob to match the -implement-agent.md variant
+525 completed       Repair the always-failing extensions-directory fallback in the task-type dete...
+588 completed       Bar a pre-redeploy plan step from naming a deploy-tree-resolved subject unles...
+631 completed       Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundar...
 ```
 
 ### Dispatch order
@@ -53,15 +57,14 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 474, 480, 498, 501, 502, 506, 508, 511, 513, 521, 525, 529, 530, 533, 540, 544, 546, 550, 559, 583, 586, 588, 631, 640, 671, 674, 679, 686, 718, 730, 745, 747, 748
-2. 523, 542, 566, 576, 593, 663, 688, 717, 719, 728, 731, 749, 750
-3. 524, 552, 594, 605, 720, 729, 752
-4. 536, 561, 595, 721
-5. 454, 548, 596, 722
-6. 553, 641
-7. 598, 642, 670
-8. 655, 672
-9. 751
+1. 342, 384, 437, 439, 480, 498, 502, 506, 511, 529, 530, 533, 540, 544, 546, 550, 559, 583, 586, 593, 640, 671, 674, 679, 686, 688, 717, 718, 730, 745, 747, 748
+2. 523, 524, 542, 566, 576, 594, 663, 719, 728, 731, 749, 750
+3. 536, 552, 595, 605, 720, 729, 752
+4. 548, 561, 596, 721
+5. 454, 553, 722
+6. 598, 641, 670
+7. 642, 655, 672
+8. 751
 
 See also: [Rules, conventions and repo context](#roadmap-context)
 
@@ -70,38 +73,33 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Settle which paths a phase commit may drop and from which root, detect a phase that closed without its commit, stop a dispatch own redeploy invalidating its completion, and declare generated paths so a slice diff counts hand-written lines.
 
-- **Progress**: active -- 0/3 batches, 0/11 tasks done -- The ten-task chain splits at 524: head and the git-commit-scoped.sh tail, both territory-coherent. 508 is independent and ready today.
+- **Progress**: active -- 1/3 batches, 3/11 tasks done -- The ten-task chain splits at 524: head and the git-commit-scoped.sh tail, both territory-coherent. 508 is independent and ready today.
 - **Review**: none
 - **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; a phase closing without its own commit is detected against a named expected ref; a dispatch own redeploy no longer invalidates its completion; the git-management surfaces carry one consolidated contract; and generated paths are declared so a slice diff collapses them.
 
-**Batch 1** -- The containment chain head: the parity repair, the phase-commit detector, and what follows them
+**Batch 1** -- The containment chain head: the parity repair, the phase-commit detector, and what follows them (2/5 done)
 
 ```
-/orchestrate 501, 513, 717, 524, 688
-524 blocked:501,717 Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and...
-688 blocked:501     dispatch_redeploy_clears_staleness_verdict
-717 blocked:501     Audit and consolidate the agent system's git-management surfaces   <- terminus is a plan plus edge proposals, not script edits
-501 ready           Give the cycle-postflight containment site predicate parity and a guarded rec...
-513 ready           Mechanically detect a plan phase that closed without its own commit
+/orchestrate 717, 524, 688
+524 blocked:717     Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and...
+688 ready           dispatch_redeploy_clears_staleness_verdict
+717 ready           Audit and consolidate the agent system's git-management surfaces   <- terminus is a plan plus edge proposals, not script edits
+501 done            Give the cycle-postflight containment site predicate parity and a guarded rec...
+513 done            Mechanically detect a plan phase that closed without its own commit
 ```
 
-**Batch 2** -- The allowlist ruling alone: ready today, and ordered against nothing in the chain above it
-
-```
-/orchestrate 508
-508 ready           Rule on where shared extension metadata belongs in the containment allowlist,...
-```
+**Batch 2** (done) -- The allowlist ruling alone: ready today, and ordered against nothing in the chain above it
 
 **Batch 3** -- The chain tail on git-commit-scoped.sh: one territory, every blocker in batch 1 above
 
-No command until 513, 524, 688, 717 land -- blocked by out-of-batch predecessors not in this batch.
+No command until 524, 688, 717 land -- blocked by out-of-batch predecessors not in this batch.
 
 ```
 536 blocked:524     Source-store-aware commit path and plan-time registration-description review
 548 blocked:536     Harvest a plan's declared contingency files into file_scope, and stop the con...
 553 blocked:536,548 Name the typst-sync gate as the cause when git-commit-scoped.sh reports a ref...
 598 blocked:548,553 Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
-655 blocked:513,553,598,688,717  Declare generated paths so they collapse in review
+655 blocked:553,598,688,717  Declare generated paths so they collapse in review
 ```
 
 <a id="milestone-m16"></a>
@@ -109,20 +107,11 @@ No command until 513, 524, 688, 717 land -- blocked by out-of-batch predecessors
 
 Stop the checks that fail work which already conforms: two false validator failures, the plan-time record of the path-set rule behind one of them, and a redeploy phase that cannot be declared without polluting its own file scope.
 
-- **Progress**: planned -- 0/1 batches, 4/5 tasks done -- Four of five landed. 588 is ready and is the last clause; the Lean Challenge chain in M7 waits behind it.
+- **Progress**: planned -- 1/1 batches, 5/5 tasks done -- Four of five landed. 588 is ready and is the last clause; the Lean Challenge chain in M7 waits behind it.
 - **Review**: none
 - **Gate**: A reversed validate-artifact.sh invocation reports an argument-order fault; the cross-phase ceiling check reads N-of-M prose without false-positiving; the selector full-path-set aggregation rule is authorable at plan time; and a redeploy phase is declarable without a file_scope excursion or a drift gate it cannot satisfy.
 
-**Batch 1** -- Only 588 is left of five: the redeploy declaration, this gate's last unmet clause (4/5 done)
-
-```
-/orchestrate 588
-588 ready           Bar a pre-redeploy plan step from naming a deploy-tree-resolved subject unles...
-509 done            Make a redeploy phase declarable without polluting file_scope, and bar a pre-...
-545 done            Report a reversed validate-artifact.sh invocation as an argument-order fault,...
-575 done            Stop the cross-phase ceiling check reading a stop-word as a unit and false-po...
-579 done            Record the selector's full-path-set aggregation rule in the Tier Justificatio...
-```
+**Batch 1** (done) -- Only 588 is left of five: the redeploy declaration, this gate's last unmet clause
 
 <a id="milestone-m17"></a>
 ## M17: The bounded wait: no stranded dispatch, no self-refusing contract
@@ -152,21 +141,21 @@ Make a bounded wait survive: stop the hook refusing a write that documents the a
 
 Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
 
-- **Progress**: planned -- 0/1 batches, 0/7 tasks done -- 605 now follows 523 so the three shell-script-testing.md writers run as a sequence. Narrowing is miscalibrated; no task is filed.
+- **Progress**: planned -- 0/1 batches, 3/7 tasks done -- 605 now follows 523 so the three shell-script-testing.md writers run as a sequence. Narrowing is miscalibrated; no task is filed.
 - **Review**: none
 - **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a narrow edit resolves to a stated, materially smaller suite set.
 
-**Batch 1** -- The standing reds, the enforcement that silently never runs, and the battery own cost
+**Batch 1** -- The standing reds, the enforcement that silently never runs, and the battery own cost (3/7 done)
 
 ```
-/orchestrate 631, 511, 521, 525, 586, 605, 523
+/orchestrate 511, 586, 605, 523
 586 PARTIAL         Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
 523 blocked:511     Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring m...
 605 blocked:523,586 Flag an advisory known-failures roster row whose named suite now passes
 511 ready           Require git grep, not plain grep, for scope-hypothesis counts
-521 ready           Fix the agent glob to match the -implement-agent.md variant
-525 ready           Repair the always-failing extensions-directory fallback in the task-type dete...
-631 ready           Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundar...   <- gate 29 reports 0 violations and the fixed-depth walk is already replaced -- confirm before dispatch
+521 done            Fix the agent glob to match the -implement-agent.md variant
+525 done            Repair the always-failing extensions-directory fallback in the task-type dete...
+631 done            Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundar...
 ```
 
 <a id="milestone-m7"></a>
@@ -202,13 +191,12 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, c
 
 **Batch 3** -- The Challenge-authoring chain proper: measured signatures, phase sizing, polarity, scope split
 
-No command until 588 lands -- blocked by an out-of-batch predecessor not in this batch.
-
 ```
-593 blocked:588     Require pinned Lean Challenge signatures to be measured at plan time
+/orchestrate 593, 594, 595, 596
 594 blocked:593     Size symmetric-pair phases and iteration obligations separately
 595 blocked:593,594 Define Goal Polarity semantics for decision-gate plans
 596 blocked:593,594,595  Separate generator-written files from hand-edited read-only scope declar...
+593 ready           Require pinned Lean Challenge signatures to be measured at plan time
 ```
 
 <a id="milestone-m2"></a>
@@ -254,21 +242,21 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 
 Make the system self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and standards documents that conform to the rules they state.
 
-- **Progress**: planned -- 0/1 batches, 0/7 tasks done -- Six of seven ready; 566 follows 480 inside the batch. 745 leads: two topics carry two thirds of the backlog with no dividing rule.
+- **Progress**: planned -- 0/1 batches, 1/7 tasks done -- Six of seven ready; 566 follows 480 inside the batch. 745 leads: two topics carry two thirds of the backlog with no dividing rule.
 - **Review**: none
 - **Gate**: The agent-system / core-agent-system boundary carries a documented rule or is folded, with every record classified; a low-specificity shared path stops producing duplicate-of-open; stranded research is flagged; a research report names the doc-sync surfaces it stales; the cycle check --deep requirement is stated at every call site; and the census standard names the derived-percentage bug class.
 
-**Batch 1** -- Seven self-description defects: the topic rule, the false verdicts, then the doc conformance
+**Batch 1** -- Seven self-description defects: the topic rule, the false verdicts, then the doc conformance (1/7 done)
 
 ```
-/orchestrate 745, 559, 480, 566, 502, 640, 474
+/orchestrate 745, 559, 480, 566, 502, 640
 566 blocked:480     Document that the validate-state.sh cycle check requires --deep at every call...
-474 ready           Repair the broken relative links in agent-frontmatter-standard.md
 480 ready           Advisory detector for research tasks stranded at RESEARCHED with artifacts bu...
 502 ready           Require research reports to enumerate generated doc-sync surfaces
 559 ready           Stop one low-specificity shared path from producing duplicate-of-open, and se...
 640 ready           Add a derived-percentage bug class to the census methodology standard
 745 ready           Rule on the agent-system / core-agent-system topic boundary and document it o...
+474 done            Repair the broken relative links in agent-frontmatter-standard.md
 ```
 
 <a id="milestone-m14"></a>
