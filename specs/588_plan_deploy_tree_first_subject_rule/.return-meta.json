@@ -1,32 +1,22 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796198692_973fe2_588",
-  "dispatch_seq": 1,
-  "findings_count": 3,
-  "next_steps": "Run /orchestrate 588 to create implementation plan",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/588_plan_deploy_tree_first_subject_rule/reports/01_deploy-tree-first-subject-rule.md",
-      "summary": "Decides the new rule is a sibling clause (not a generalized rewrite) of task 509's landed drift-gate clause in plan-format.md, covering task instructions and any deployed-tree-resolved subject rather than only a gate-registry-identified comparison gate; rules mechanical enforcement advisory-prose-only; specifies the exact insertion point and three-site propagation (plan-format.md, plan-format-enforcement.md, planner-agent.md)."
+      "type": "plan",
+      "path": "specs/588_plan_deploy_tree_first_subject_rule/plans/01_deploy-tree-first-subject-rule.md",
+      "summary": "Three-phase plan landing one new sibling subsection in plan-format.md stating the true-read obligation for a pre-redeploy step naming a deployed-tree subject, propagating pointers to plan-format-enforcement.md and planner-agent.md, then redeploying."
     }
   ],
-  "memory_candidates": [
-    {
-      "content": "scripts/lib/common.sh's common_test_resolve_subject (agent-system/extensions/core) defines the canonical three-value mode vocabulary for 'which tree does this subject resolve from': deployed and source-store are correctness requirements never overridden by CORE_TEST_SUBJECT_MODE; deploy-tree-first is the default preference, overridable by that env var, and its default-first ordering is load-bearing for the Inter-Cycle Redeploy Checkpoint's pre/post divergence signal. Any new plan-authoring rule about deployed-vs-source-store subject resolution should cite these three terms by name rather than inventing parallel vocabulary.",
-      "category": "PATTERN",
-      "source_artifact": "specs/588_plan_deploy_tree_first_subject_rule/reports/01_deploy-tree-first-subject-rule.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["common_test_resolve_subject", "deploy-tree-first", "source-store", "plan-format", "redeploy"]
-    },
-    {
-      "content": "plan-format.md's advisory-only rules (Naming a tool's entry point, Pre-redeploy criteria for a deployed-vs-source drift gate) have no corresponding validate-artifact.sh check today, by deliberate design: both document concrete misfire reasons (a legitimate baseline-relative criterion carries no deferral keyword; a criterion may invoke the underlying checker directly rather than a gate-numbered wrapper). A new rule covering free-form task-instruction prose (as opposed to a structured criterion/Files-to-modify field) is an even weaker candidate for a text-scan check, since nearly every meta-task phase legitimately mentions a deployed .claude/** path descriptively.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/588_plan_deploy_tree_first_subject_rule/reports/01_deploy-tree-first-subject-rule.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["validate-artifact", "advisory-enforcement", "plan-format", "false-positive", "mechanical-check"]
-    }
-  ]
+  "metadata": {
+    "session_id": "sess_1796198692_973fe2_588",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 1.75,
+    "dependency_waves": [[1], [2], [3]]
+  },
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 588 to execute the plan",
+  "dispatch_seq": 9
 }

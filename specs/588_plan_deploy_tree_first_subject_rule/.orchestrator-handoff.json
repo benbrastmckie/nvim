@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "dispatch_seq": 9,
+  "summary": "Authored a three-phase plan for the true-read obligation covering a plan step whose subject resolves from the deployed tree. Phase 1 inserts one new sibling subsection into the source-store plan-format.md (sited between the landed drift-gate clause and the verification-sweep-independence section) and regenerates the coupled index-entries.json line_count; Phase 2 propagates a pointer to plan-format-enforcement.md and planner-agent.md; Phase 3 redeploys and discharges the deferred drift gate. Both judgment calls the record owed are settled in the plan: two sibling clauses rather than one generalized rule, and advisory prose only with no validate-artifact.sh check. Plan-time baselines were measured rather than inherited: gates 3 and 4 both PASS and the line_count census is 604/604 exact at commit 0ab4bbdeb.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/588_plan_deploy_tree_first_subject_rule/plans/01_deploy-tree-first-subject-rule.md",
+      "summary": "Three-phase implementation plan: author the new plan-format.md subsection plus coupled line_count regeneration, propagate the pointer to the enforcement rule and the planner contract, then redeploy and discharge the deferred drift gate."
+    }
+  ]
+}
