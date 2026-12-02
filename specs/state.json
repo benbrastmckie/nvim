@@ -2656,7 +2656,7 @@
     {
       "project_number": 390,
       "project_name": "migrate_mis_sited_agent_system_tasks",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "agent-system",
       "title": "Migrate seven mis-sited agent-system tasks out of BimodalLogic and retire one duplicated upstream",
@@ -2683,7 +2683,7 @@
       ],
       "next_artifact_number": 2,
       "created": "2026-10-11T17:51:06Z",
-      "last_updated": "2026-12-01T23:47:26Z",
+      "last_updated": "2026-12-02T00:04:30Z",
       "effort": "medium",
       "priority": null,
       "session_id": "sess_1796167067_871ce4",

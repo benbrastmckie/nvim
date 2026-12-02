@@ -1,7 +1,7 @@
 # Implementation Plan: Task #390
 
 - **Task**: 390 - Migrate mis-sited agent-system tasks out of BimodalLogic and retire the duplicated upstream record
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.25 hours
 - **Dependencies**: 391 (agent_system_task_siting_and_target_root) — archived/terminal, satisfied
 - **Research Inputs**: specs/390_migrate_mis_sited_agent_system_tasks/reports/01_migration-already-complete.md
