@@ -13,7 +13,7 @@ next_project_number: 753
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,544,546,550,559,583,586,588,631,640,671,674,679,686,718,730,745,747,748 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,501,502,506,508,511,513,521,525,529,530,533,540,544,546,550,559,583,586,588,631,640,671,674,679,686,718,730,745,747,748 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 523,542,566,576,593,663,688,717,719,728,731,749,750 | 439,480,501,511,530,533,583,588,718,730,747,748 | core-agent-system, extensions, neovim, ... |
 | 3 | 524,552,594,605,720,729,752 | 506,523,542,586,593,717,719,728,750 | core-agent-system, extensions, neovim, ... |
 | 4 | 536,561,595,721 | 524,552,594,720 | neovim, agent-system |
@@ -28,7 +28,6 @@ next_project_number: 753
 ### Core Agent System
 
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
-474 [IMPLEMENTING] — Repair the broken relative links in agent-frontmatter-standard.md
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
@@ -7139,12 +7138,13 @@ core/scripts/, this edge can be dropped safely without re-planning this task.
 
 ### 474. Repair the broken relative links in agent-frontmatter-standard.md
 - **Effort**: small
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 431
 - **Parent**: Task 468
 - **Plan**: [474_repair_agent_frontmatter_standard_links/plans/01_repair-agent-frontmatter-links.md]
+- **Summary**: [474_repair_agent_frontmatter_standard_links/summaries/01_repair-agent-frontmatter-links-summary.md]
 
 **Description**: Repair the three broken relative links in reference/standards/agent-frontmatter-standard.md, which an earlier audit could not reach because that file is excluded from its file_scope.
 

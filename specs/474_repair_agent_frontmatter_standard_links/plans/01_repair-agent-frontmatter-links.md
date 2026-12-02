@@ -1,7 +1,7 @@
 # Implementation Plan: Task #474
 
 - **Task**: 474 - Repair the broken relative links in agent-frontmatter-standard.md
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.25 hours
 - **Dependencies**: 431 (satisfied -- see Ownership Resolution below)
 - **Research Inputs**: None (no research artifact; Stage 1.5 assessment found the description plus direct codebase reads sufficient -- every required outcome was re-derived during planning, recorded below)

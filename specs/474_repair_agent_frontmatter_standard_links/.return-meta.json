@@ -1,10 +1,90 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 16,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/474_repair_agent_frontmatter_standard_links/summaries/01_repair-agent-frontmatter-links-summary.md",
+      "summary": "Repaired three broken relative markdown links in agent-frontmatter-standard.md (source store) and redeployed; both deployed-vs-source drift gates (5, 13) restored to green."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Rewrote three repo-root-relative .claude/... markdown link targets in agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md to directory-relative paths, verified zero unresolved links in both source and deployed trees, and discharged the deployed-vs-source drift gates (5, 13) via a clean redeploy."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a plan phase declares the reserved __WHOLE_TREE__ file_scope sentinel for a deploy-only phase and the deployed tree (.claude/**) is entirely gitignored, the redeploy's regenerated deployed-tree files produce zero git diff -- the phase commit legitimately contains only source-store/task-artifact changes, and git-commit-scoped.sh drops the __WHOLE_TREE__ pathspec with a benign 'unmatched pathspec' warning (not a scope-excursion drop) because it was never a real file.",
+      "category": "PATTERN",
+      "source_artifact": "specs/474_repair_agent_frontmatter_standard_links/summaries/01_repair-agent-frontmatter-links-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "__WHOLE_TREE__",
+        "deploy-headless",
+        "gitignore",
+        "file_scope",
+        "git-commit-phase"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "task 474 citation line-number drift",
+      "value": "A task citation recorded 28 days earlier named broken links at agent-frontmatter-standard.md:352-354; at implementation time the same three links had drifted two lines to 354-356 due to unrelated edits earlier in the file. Confirms the file/line citation needed re-derivation rather than trust.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md:354-356"
+    },
+    {
+      "subject": "task 474 resolution traps",
+      "value": "Neither of two previously documented link-resolution traps (a README.md ambiguity between core/README.md and docs-README.md; a CLAUDE.md reference that only resolves in the deployed tree) applied to agent-frontmatter-standard.md -- the file has no README reference at all, and its sole CLAUDE.md occurrence (line 166) is prose, not markdown link syntax. Verified empirically rather than assumed.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "record 431 ownership conflict",
+      "value": "Record 431, whose declared file_scope previously blocked a fix to agent-frontmatter-standard.md, is now [completed] (terminal). Task 474 already carried dependencies: [431] in state.json, and no other open record claims this file, so the edit proceeded directly under 474's own scope with no new dependency edge needed.",
+      "predicate": "decision is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": ".claude/ gitignore scope",
+      "value": "The entire .claude/ directory is gitignored (.gitignore:6: '/.claude/'), confirmed via git check-ignore. A deploy-only phase that redeploys the tree therefore produces zero git diff for any deployed-tree file, however many files the regeneration rewrites -- this is expected, not a sign the deploy failed to land.",
+      "predicate": "measured fact is",
+      "ko_type": "fact",
+      "confidence": 0.95,
+      "source_loc": ".gitignore:6"
+    },
+    {
+      "subject": "verify-deploy gate 5/13 baseline for absolute criteria",
+      "value": "Gates 5 (declared-vs-deployed parity/content-hash equality) and 13 (whole-tree orphan detection) were measured green at the task's starting commit before any edit, which is what justified phrasing their post-redeploy discharge as an absolute PASS/0-failures criterion rather than baseline-relative, per plan-format.md's rule for a gate not green at the starting commit.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "__WHOLE_TREE__ sentinel vs real wide path",
+      "value": "The __WHOLE_TREE__ file_scope sentinel is a non-path token used purely to let orchestrate-batch-admit.sh serialize whole-tree-regenerating tasks against each other; it is never matched against a real file. Using a real wide path like 'agent-system/' instead would trip validate-state.sh Check 8's coarse-declaration lint and loosen containment for every downstream file_scope consumer.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796198692_973fe2",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }
