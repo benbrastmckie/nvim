@@ -1,7 +1,7 @@
 # Implementation Plan: Task #664
 
 - **Task**: 664 - Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test litter
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.5 hours
 - **Dependencies**: None declared. Live shared file territory with open task 586
   (`suite_gate_cost_standing_consumer`, `[PARTIAL]`) over the `` `__WHOLE_TREE__` `` claim only --
@@ -202,47 +202,49 @@ run in parallel.
 
 ---
 
-### Phase 1: Scratchpad-session sweep and its test harness [NOT STARTED]
+### Phase 1: Scratchpad-session sweep and its test harness [COMPLETED]
 
 **Goal**: `reap-tmp-sweep.sh scratchpad-reap` exists, correctly identifies dead session dirs by
 recursive newest content mtime, excludes the invoking session by id, and is covered by a new
 fixture-driven suite that is registered and discovered.
 
 **Tasks**:
-- [ ] Create `agent-system/extensions/core/scripts/reap-tmp-sweep.sh` with the header-comment
+- [x] Create `agent-system/extensions/core/scripts/reap-tmp-sweep.sh` with the header-comment
       shape `reap-session-runtime-files.sh` establishes: purpose, what is swept, the staleness
       criterion, each threshold with its derivation stated inline, usage, and exit codes.
-- [ ] Implement the shared helpers: a root resolver honouring an overridable
+      *(completed)*
+- [x] Implement the shared helpers: a root resolver honouring an overridable
       `TMP_SWEEP_CLAUDE_ROOT` (defaulting to `/tmp/claude-$(id -u)`) so the suite can point at a
       synthetic fixture and never the real `/tmp`; an ownership test against the current UID; an
       epoch-second age cut computed from a minute threshold; and a batched sizer that pipes
-      `find -print0` into `du --files0-from=-`.
-- [ ] Implement `scratchpad-reap`: enumerate depth-1 dirs whose basename matches `^-`; within
+      `find -print0` into `du --files0-from=-`. *(completed)*
+- [x] Implement `scratchpad-reap`: enumerate depth-1 dirs whose basename matches `^-`; within
       each, enumerate depth-1 children that contain a `scratchpad` subdirectory; compute each
       candidate's staleness key as the **maximum** `find -printf '%T@'` over the whole subtree;
       skip the candidate whose basename equals `$CLAUDE_CODE_SESSION_ID`, treating an unset or
-      empty value as "nothing to exclude" rather than an error.
-- [ ] Implement the three-mode output contract: `--dry-run` reports per-item path, age in minutes
+      empty value as "nothing to exclude" rather than an error. *(completed)*
+- [x] Implement the three-mode output contract: `--dry-run` reports per-item path, age in minutes
       and size without deleting; the no-flag path reports the same detail and then deletes past
       threshold (the age-threshold-only rows 6-9 gate, not a `--force` gate); exit 0 whether or
-      not anything qualified.
-- [ ] Add `SCRATCHPAD_SESSION_REAP_MIN="${SCRATCHPAD_SESSION_REAP_MIN:-2880}"` with its
-      derivation (D3) in the header.
-- [ ] Create `agent-system/extensions/core/scripts/tests/test-reap-tmp-sweep.sh` using the
+      not anything qualified. *(completed)*
+- [x] Add `SCRATCHPAD_SESSION_REAP_MIN="${SCRATCHPAD_SESSION_REAP_MIN:-2880}"` with its
+      derivation (D3) in the header. *(completed)*
+- [x] Create `agent-system/extensions/core/scripts/tests/test-reap-tmp-sweep.sh` using the
       repository's common test harness and its subject-resolution helper, against a synthetic
-      `TMP_SWEEP_CLAUDE_ROOT` built with `mktemp -d` -- never the real `/tmp`.
-- [ ] Assert each candidacy gate independently: a `^-`-named depth-1 dir is admitted and a
+      `TMP_SWEEP_CLAUDE_ROOT` built with `mktemp -d` -- never the real `/tmp`. *(completed)*
+- [x] Assert each candidacy gate independently: a `^-`-named depth-1 dir is admitted and a
       non-`^-` one (the `bash-edit-diff` shape) is not; a depth-2 dir lacking `scratchpad` is not
       a candidate; a dir whose own mtime is old but whose *descendant* content is fresh is
       **spared** (the 2.9 h divergence case, driven in the dangerous direction); a dir past
       threshold is reaped; and the dir named by `$CLAUDE_CODE_SESSION_ID` is spared even when past
       threshold. Include the non-vacuousness check: drive each gate's opposite direction and
-      confirm it trips.
-- [ ] Assert `--dry-run` deletes nothing, via a before/after `find` manifest of the fixture root
-      that must be byte-identical.
-- [ ] Add the suite's row to `agent-system/extensions/core/scripts/tests/suite-classification.data`.
-- [ ] Run `bash .claude/scripts/lint/lint-shellcheck.sh` and resolve any finding in the two new
-      files.
+      confirm it trips. *(completed: 21 assertions, all PASS)*
+- [x] Assert `--dry-run` deletes nothing, via a before/after `find` manifest of the fixture root
+      that must be byte-identical. *(completed)*
+- [x] Add the suite's row to `agent-system/extensions/core/scripts/tests/suite-classification.data`.
+      *(completed)*
+- [x] Run `bash .claude/scripts/lint/lint-shellcheck.sh` and resolve any finding in the two new
+      files. *(completed: 0 findings)*
 
 **Timing**: 1.5 hours
 

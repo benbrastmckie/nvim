@@ -1,0 +1,2 @@
+{"path":"agent-system/extensions/core/scripts/reap-tmp-sweep.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-02T00:11:28Z","discharged_ts":null}
+{"path":"agent-system/extensions/core/scripts/tests/test-reap-tmp-sweep.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-02T00:11:28Z","discharged_ts":null}

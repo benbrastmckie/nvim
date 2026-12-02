@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/664_refresh_tmp_sweep_pass/plans/01_refresh-tmp-sweep-pass.md",
-      "summary": "5-phase, 5.5-hour plan adding two age-threshold-gated /tmp sweeps to /refresh as skill Steps backed by one new standalone script, with the reserved placement decision committed and both Pass Inventory tables reconciled to 14 rows."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 6,
   "metadata": {
-    "session_id": "sess_1796167067_871ce4_664",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 5.5,
-    "dependency_waves": 5
-  },
-  "memory_candidates": [
-    {
-      "content": "Placement decisions for a new /refresh cleanup pass turn on a non-obvious asymmetry in how the two surfaces actually act, not on code locality. claude-refresh.timer's shipped ExecStart always passes --dry-run, so an internal claude-refresh.sh pass is report-only on the hourly cadence and never reclaims anything; the internal passes that do delete are --force-gated because removal is irrecoverable. By contrast, the skill-refresh/SKILL.md Steps (Pass Inventory rows 6-9) use an age-threshold-only gate that deletes past threshold on a plain /refresh with no flag. So for any cleanup target that regenerates faster than an operator remembers to pass --force, the skill-Step placement reclaims strictly more than the in-script placement, despite looking like the weaker option because it loses hourly timer reach. The hourly reach that placement 'loses' was never destructive to begin with. A corollary: one standalone script can back two separate inventory rows and two separate Steps (task-lock.sh does exactly this with its reap and session-reap subcommands), so choosing skill-Step placement does not force duplicating shared helpers across two scripts.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/664_refresh_tmp_sweep_pass/plans/01_refresh-tmp-sweep-pass.md",
-      "confidence": 0.82,
-      "suggested_keywords": ["refresh-pass-placement", "claude-refresh-timer", "dry-run-cadence", "age-threshold-gate", "skill-step-vs-internal-pass"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 664 to execute the plan",
-  "dispatch_seq": 3
+    "session_id": "sess_1796167067_871ce4",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

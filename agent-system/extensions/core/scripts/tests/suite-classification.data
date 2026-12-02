@@ -195,6 +195,7 @@ test-postflight-landing-gate.sh	unit	-
 test-postflight-marker-schema.sh	unit	-
 test-postflight-sapience-notes.sh	unit	-
 test-quality-gate-notation.sh	unit	-
+test-reap-tmp-sweep.sh	unit	-
 test-reconcile-demote-stranded.sh	unit	-
 test-reconcile-handoff-status.sh	unit	-
 test-record-stash-provenance.sh	unit	-
