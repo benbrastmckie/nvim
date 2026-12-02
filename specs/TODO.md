@@ -34,7 +34,7 @@ next_project_number: 753
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [RESEARCHED] — Fix the agent glob to match the -implement-agent.md variant
-525 [RESEARCHING] — Repair the always-failing extensions-directory fallback in...
+525 [RESEARCHED] — Repair the always-failing extensions-directory fallback in...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 588 [RESEARCHED] — Bar a pre-redeploy plan step from naming a...
@@ -5666,11 +5666,12 @@ repository before being written.
 ---
 
 ### 525. Repair the always-failing extensions-directory fallback in the task-type detection suite
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Parent**: Task 418
+- **Research**: [525_task_type_detect_ext_root_dir_fallback/reports/01_ext-root-dir-fallback-status.md]
 
 **Description**: Repair the always-failing extensions-directory fallback in the task-type detection suite
 

@@ -1,0 +1,36 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/525_task_type_detect_ext_root_dir_fallback/reports/01_ext-root-dir-fallback-status.md",
+      "summary": "Finds the task's described defect (common_test_resolve_candidate testing [ -f ] against a directory) was already fixed by commit 2730547c3d on 2026-11-09, two days after the issue was recorded; both the source-store and deployed copies of test-task-type-detect.sh now pass 12/12 with the real-manifest assertion actually executing. Recommends closing the task rather than planning/implementing a repair against an already-resolved defect."
+    }
+  ],
+  "next_steps": "The described defect is already fixed in HEAD (commit 2730547c3d, 2026-11-09). Recommend closing/abandoning task 525 rather than running /orchestrate 525 --plan; see the research report's Recommendations section for the full rationale.",
+  "dispatch_seq": 7,
+  "metadata": {
+    "session_id": "sess_1796198692_973fe2_525",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 1
+  },
+  "memory_candidates": [
+    {
+      "content": "common_test_resolve_candidate (agent-system/extensions/core/scripts/lib/common.sh) was broadened from [ -f ] to [ -e ] by commit 2730547c3d ('orchestrate conclusion: channel (a) direct fixes', 2026-11-09) specifically so it can resolve either a file or a directory candidate with one function. test-task-type-detect.sh's REAL_EXT_ROOT fallback lookup is the one caller that resolves a directory with it, and is explicitly allowlisted in lint-subject-resolution-declaration.sh (around line 170) as staying on common_test_resolve_candidate 'by design' rather than migrating to common_test_resolve_subject (which is file-only, deployed/source-store pair resolution, and not meant for this directory case).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/525_task_type_detect_ext_root_dir_fallback/reports/01_ext-root-dir-fallback-status.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["common_test_resolve_candidate", "REAL_EXT_ROOT", "test-task-type-detect.sh", "common.sh", "directory-vs-file-resolution"]
+    }
+  ],
+  "claim_invalidations": [
+    {
+      "declaration_names": ["REAL_EXT_ROOT", "common_test_resolve_candidate", "extensions-directory fallback"],
+      "kind": "refutation",
+      "claim": "common_test_resolve_candidate (scripts/lib/common.sh) no longer tests [ -f ]; it tests [ -e ] as of commit 2730547c3df2ee8bc1a3b58e8c0bed769ce73efa (2026-11-09), so test-task-type-detect.sh's REAL_EXT_ROOT fallback branch already succeeds against a directory, and both the source-store and deployed copies of the suite pass 12/12 with the real-manifest assertion observed actually executing.",
+      "evidence_path": "specs/525_task_type_detect_ext_root_dir_fallback/reports/01_ext-root-dir-fallback-status.md"
+    }
+  ]
+}
