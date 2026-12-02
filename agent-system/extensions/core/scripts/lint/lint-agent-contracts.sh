@@ -1536,6 +1536,13 @@ _check_n_in_array() {
   return 1
 }
 
+# Single named constant for Check N's implementation-net glob (Net 1 and Net 2 below). Both
+# enumeration call sites and both nets' FAIL messages reference this constant rather than a
+# literal, so the enumeration and the FAIL-message prose cannot drift apart again. Matches
+# both the `*-implementation-agent.md` and `*-implement-agent.md` naming variants; Net 3's
+# research-agent glob is intentionally separate and untouched.
+readonly CHECK_N_IMPLEMENT_GLOB='*implement*agent.md'
+
 # Enumerates $AGENTS_ROOT/*/agents/<glob> and prints each match as an AGENTS_ROOT-relative path
 # (the same convention IN_SCOPE_RELATIVE_PATHS/OWNERSHIP_IN_SCOPE_RELATIVE_PATHS/
 # BOUNDED_WAIT_IN_SCOPE_RELATIVE_PATHS already use), one per line, sorted.
@@ -1552,8 +1559,8 @@ check_n_curated_array_completeness() {
 
   local rel found_any=false
 
-  # Net 1: every *implementation*agent.md must be in Check G's OWNERSHIP_IN_SCOPE_RELATIVE_PATHS
-  # or the newly-promoted CHECK_G_EXCLUDED_RELATIVE_PATHS.
+  # Net 1: every file matching CHECK_N_IMPLEMENT_GLOB must be in Check G's
+  # OWNERSHIP_IN_SCOPE_RELATIVE_PATHS or the newly-promoted CHECK_G_EXCLUDED_RELATIVE_PATHS.
   while IFS= read -r rel; do
     [[ -z "$rel" ]] && continue
     found_any=true
@@ -1562,11 +1569,11 @@ check_n_curated_array_completeness() {
     elif _check_n_in_array "$rel" "${CHECK_G_EXCLUDED_RELATIVE_PATHS[@]}"; then
       log_pass "$rel: accounted for in Check G's recorded exclusions"
     else
-      log_fail "$rel: matches *implementation*agent.md but is in neither Check G's in-scope array nor its recorded exclusions -- classify it explicitly"
+      log_fail "$rel: matches $CHECK_N_IMPLEMENT_GLOB but is in neither Check G's in-scope array nor its recorded exclusions -- classify it explicitly"
     fi
-  done < <(_check_n_enumerate '*implementation*agent.md')
+  done < <(_check_n_enumerate "$CHECK_N_IMPLEMENT_GLOB")
 
-  # Net 2: the *implementation*agent.md subset of Check C's scope is unconditional per
+  # Net 2: the CHECK_N_IMPLEMENT_GLOB subset of Check C's scope is unconditional per
   # no-task-references-bullet.md's own classification rule ("Every dispatchable implementation
   # agent ... and any future addition") -- no exclusion array exists or is needed for this
   # subset, so a glob match not in IN_SCOPE_RELATIVE_PATHS is a straight FAIL.
@@ -1575,9 +1582,9 @@ check_n_curated_array_completeness() {
     if _check_n_in_array "$rel" "${IN_SCOPE_RELATIVE_PATHS[@]}"; then
       log_pass "$rel: accounted for in Check C's in-scope array"
     else
-      log_fail "$rel: matches *implementation*agent.md but is not in Check C's in-scope array -- this subset is unconditional, add it"
+      log_fail "$rel: matches $CHECK_N_IMPLEMENT_GLOB but is not in Check C's in-scope array -- this subset is unconditional, add it"
     fi
-  done < <(_check_n_enumerate '*implementation*agent.md')
+  done < <(_check_n_enumerate "$CHECK_N_IMPLEMENT_GLOB")
 
   # Net 3: every *research*agent.md must be in Check M's BOUNDED_WAIT_RESEARCH_IN_SCOPE_RELATIVE_PATHS
   # or CHECK_M_EXCLUDED_RELATIVE_PATHS.

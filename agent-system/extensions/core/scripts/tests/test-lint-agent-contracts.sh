@@ -902,7 +902,7 @@ EOF
 
 # =====================================================================
 # Check N fixtures (added alongside Check N's implementation): two positive FAILs (an
-# unclassified *implementation*agent.md and *research*agent.md, in neither in-scope nor
+# unclassified *implement*agent.md and *research*agent.md, in neither in-scope nor
 # exclusion array -- each only subject to the glob-wide Check E/F and Check N, since neither is
 # a member of any curated in-scope array) and two negatives (a real
 # CHECK_G_EXCLUDED_RELATIVE_PATHS entry and a real CHECK_M_EXCLUDED_RELATIVE_PATHS entry, each
@@ -911,7 +911,7 @@ EOF
 cat > "$WORKDIR/agent-system/extensions/core/agents/rogue-widget-implementation-agent.md" <<EOF
 ---
 name: rogue-widget-implementation-agent
-description: fixture agent matching the *implementation*agent.md glob but in neither Check G's in-scope array nor its recorded exclusions
+description: fixture agent matching the *implement*agent.md glob but in neither Check G's in-scope array nor its recorded exclusions
 model: sonnet
 ---
 
@@ -1444,17 +1444,17 @@ fi
 # Check N assertions (curated-array completeness net)
 # =====================================================================
 
-# (a) Positive: an unclassified *implementation*agent.md (in neither Check G's in-scope array
+# (a) Positive: an unclassified *implement*agent.md (in neither Check G's in-scope array
 # nor its recorded exclusions) FAILs Check N by name.
-if echo "$out" | grep -qF "core/agents/rogue-widget-implementation-agent.md: matches *implementation*agent.md but is in neither Check G's in-scope array nor its recorded exclusions"; then
+if echo "$out" | grep -qF "core/agents/rogue-widget-implementation-agent.md: matches *implement*agent.md but is in neither Check G's in-scope array nor its recorded exclusions"; then
   common_test_pass "(a) positive: rogue-widget-implementation-agent.md fixture fails Check N's Check-G net"
 else
   common_test_fail "(a) positive: expected a Check N failure for rogue-widget-implementation-agent.md against Check G's net, not found in output"
 fi
 
-# (a2) The same fixture also matches Check C's unconditional *implementation*agent.md subset
+# (a2) The same fixture also matches Check C's unconditional *implement*agent.md subset
 # net and FAILs it too -- Check N applies both nets to every glob match, independently.
-if echo "$out" | grep -qF "core/agents/rogue-widget-implementation-agent.md: matches *implementation*agent.md but is not in Check C's in-scope array"; then
+if echo "$out" | grep -qF "core/agents/rogue-widget-implementation-agent.md: matches *implement*agent.md but is not in Check C's in-scope array"; then
   common_test_pass "(a2) positive: rogue-widget-implementation-agent.md fixture also fails Check N's Check-C net"
 else
   common_test_fail "(a2) positive: expected a Check N failure for rogue-widget-implementation-agent.md against Check C's net, not found in output"
@@ -1471,7 +1471,7 @@ fi
 # (c) Negative: pr-review-implementation-agent.md (a real CHECK_G_EXCLUDED_RELATIVE_PATHS entry)
 # produces no Check N FAIL against Check G's net, and explicitly PASSes via the recorded-
 # exclusions branch by name.
-if echo "$out" | grep -qF "cslib/agents/pr-review-implementation-agent.md: matches *implementation*agent.md but is in neither"; then
+if echo "$out" | grep -qF "cslib/agents/pr-review-implementation-agent.md: matches *implement*agent.md but is in neither"; then
   common_test_fail "(c) negative: pr-review-implementation-agent.md unexpectedly failed Check N's Check-G net (should be a recorded exclusion)"
 else
   common_test_pass "(c) negative: pr-review-implementation-agent.md fixture produces no Check N FAIL against Check G's net"

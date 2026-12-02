@@ -31,7 +31,7 @@ next_project_number: 753
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-521 [PLANNED] — Fix the agent glob to match the -implement-agent.md variant
+521 [IMPLEMENTING] — Fix the agent glob to match the -implement-agent.md variant
 525 [PLANNED] — Repair the always-failing extensions-directory fallback in...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
@@ -5905,7 +5905,7 @@ BACKLOG RECONCILIATION: the audit returned one real mechanical hit, subset-of-op
 
 ### 521. Fix the agent glob to match the -implement-agent.md variant
 - **Effort**: low
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None

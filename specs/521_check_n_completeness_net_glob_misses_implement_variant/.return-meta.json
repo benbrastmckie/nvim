@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/521_check_n_completeness_net_glob_misses_implement_variant/plans/01_check-n-implement-glob.md",
-      "summary": "Three-phase plan widening Check N's implementation-net glob to *implement*agent.md behind a single named constant, adding a regression fixture, and redeploying to discharge the gate 5 drift."
-    }
-  ],
-  "next_steps": "Run /orchestrate 521 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 2.5,
-  "dependency_waves": 3,
-  "memory_candidates": [
-    {
-      "content": "A lint script's FAIL-message prose can be load-bearing on its own test suite: test-lint-agent-contracts.sh asserts on lint stdout via `grep -qF` over verbatim substrings that embed the enumeration glob literal (e.g. \"matches *implementation*agent.md\"). Changing what a check enumerates therefore couples the script's message text and the suite's assertions into one indivisible edit, and a plan that treats the script change as isolated leaves the suite red between commits. The structural remedy is to bind the glob to a single named constant used by both the enumeration call sites and the message interpolation, so the two cannot drift; the process remedy is Commit Mode: atomic-batch for the lockstep pair. Generalizes to any lint whose regression suite asserts on its human-readable output rather than on a structured verdict.",
-      "category": "PATTERN",
-      "source_artifact": "specs/521_check_n_completeness_net_glob_misses_implement_variant/plans/01_check-n-implement-glob.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["lint-agent-contracts", "fail-message-coupling", "atomic-batch", "glob-constant", "verbatim-assertion"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796198692_973fe2_521",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1796198692_973fe2",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 14
+  "dispatch_seq": 21
 }

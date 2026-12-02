@@ -2,7 +2,7 @@
 
 - **Task**: 521 - lint-agent-contracts.sh Check N completeness-net glob does not match the
   `-implement-agent.md` naming variant
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/521_check_n_completeness_net_glob_misses_implement_variant/reports/01_check-n-glob-implement-variant.md
@@ -128,36 +128,43 @@ consultation applies and no roadmap phases are added.
 Phases within the same wave can execute in parallel. This plan is a strict chain, so each wave
 holds one phase.
 
-### Phase 1: Widen the implementation-net glob and bind it to one constant [NOT STARTED]
+### Phase 1: Widen the implementation-net glob and bind it to one constant [COMPLETED]
 
 **Goal**: Check N's Net 1 and Net 2 enumerate `*implement*agent.md`, the glob literal lives in
 exactly one place, and every FAIL message and test assertion names the glob the script actually
 uses.
 
 **Tasks**:
-- [ ] Re-confirm the superset relationship still holds at implementation time, before editing:
+- [x] Re-confirm the superset relationship still holds at implementation time, before editing:
       `diff <(find agent-system/extensions -path "*/agents/*implement*agent.md" -type f | sort) <(find agent-system/extensions -path "*/agents/*implementation*agent.md" -type f | sort)`.
       Expect exactly two `<` lines (`epidemiology/agents/epi-implement-agent.md`,
       `founder/agents/founder-implement-agent.md`) and no `>` lines. Anything else is a
-      stop-and-report, not a proceed.
-- [ ] Re-read both files immediately before editing — seven sibling tasks share this working
-      tree.
-- [ ] In `lint-agent-contracts.sh`, declare a single readonly constant for the implementation-net
+      stop-and-report, not a proceed. *(completed: re-ran, got exactly the two expected `<`
+      lines and no `>` lines)*
+- [x] Re-read both files immediately before editing — seven sibling tasks share this working
+      tree. *(completed)*
+- [x] In `lint-agent-contracts.sh`, declare a single readonly constant for the implementation-net
       glob (e.g. `CHECK_N_IMPLEMENT_GLOB='*implement*agent.md'`) adjacent to
       `_check_n_enumerate`, and use it at both enumeration call sites (lines 1567 and 1580) and
       inside both nets' FAIL messages. Leave Net 3's `'*research*agent.md'` call untouched.
-- [ ] Update the two Net 1/Net 2 header comments in the same function, which currently name
-      `*implementation*agent.md` in prose, to name the widened glob.
-- [ ] In `test-lint-agent-contracts.sh`, update the three verbatim-substring assertions that
+      *(completed)*
+- [x] Update the two Net 1/Net 2 header comments in the same function, which currently name
+      `*implementation*agent.md` in prose, to name the widened glob. *(completed)*
+- [x] In `test-lint-agent-contracts.sh`, update the three verbatim-substring assertions that
       grep the FAIL-message prose (lines 1449, 1457, 1474) so each matches the corrected message,
       plus the surrounding comments at lines 905, 914, 1447, and 1455 that name the old glob.
-- [ ] Run the suite and confirm it still reports 71 passed / 0 failed:
+      *(completed)*
+- [x] Run the suite and confirm it still reports 71 passed / 0 failed:
       `bash agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh`.
-- [ ] Run the lint over the real source store and confirm the two previously-unreached files now
+      *(completed: 71 passed, 0 failed)*
+- [x] Run the lint over the real source store and confirm the two previously-unreached files now
       appear with PASS lines against both nets:
       `bash agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh`.
-- [ ] Commit both files in ONE commit, staged as an explicit two-file list — never `git add -A`,
-      never a directory or glob pathspec.
+      *(completed: 522 passed, 12 warnings, 0 failed; both new files PASS Net 1 and Net 2,
+      epi-implement-agent.md via Check G's recorded exclusions, founder-implement-agent.md via
+      Check G's in-scope array)*
+- [x] Commit both files in ONE commit, staged as an explicit two-file list — never `git add -A`,
+      never a directory or glob pathspec. *(completed)*
 
 **Timing**: 1 hour
 
