@@ -17467,27 +17467,47 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796167067_871ce4",
-    "recorded_at": "2026-12-02T04:06:24Z",
+    "session_id": "sess_1796198692_973fe2",
+    "recorded_at": "2026-12-02T21:39:55Z",
     "tasks": [
       {
-        "number": 390,
-        "title": "Migrate seven mis-sited agent-system tasks out of BimodalLogic and retire one duplicated upstream",
+        "number": 474,
+        "title": "Repair the broken relative links in agent-frontmatter-standard.md",
         "outcome": "completed"
       },
       {
-        "number": 481,
-        "title": "Rule on and migrate the 32-record mis-sited agent-system task delta accumulated since the first migration record",
+        "number": 501,
+        "title": "Give the cycle-postflight containment site predicate parity and a guarded recovery route for a dropped path",
         "outcome": "completed"
       },
       {
-        "number": 664,
-        "title": "Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test litter",
+        "number": 508,
+        "title": "Rule on where shared extension metadata belongs in the containment allowlist, and narrow the repo-wide sync tools' writes",
         "outcome": "completed"
       },
       {
-        "number": 706,
-        "title": "delete_memory_extension_and_repoint_refs",
+        "number": 513,
+        "title": "Mechanically detect a plan phase that closed without its own commit",
+        "outcome": "completed"
+      },
+      {
+        "number": 521,
+        "title": "Fix the agent glob to match the -implement-agent.md variant",
+        "outcome": "completed"
+      },
+      {
+        "number": 525,
+        "title": "Repair the always-failing extensions-directory fallback in the task-type detection suite",
+        "outcome": "completed"
+      },
+      {
+        "number": 588,
+        "title": "Bar a pre-redeploy plan step from naming a deploy-tree-resolved subject unless it declares how it gets a true read",
+        "outcome": "completed"
+      },
+      {
+        "number": 631,
+        "title": "Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundary-safe resolver",
         "outcome": "completed"
       }
     ]
