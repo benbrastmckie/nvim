@@ -2287,15 +2287,21 @@
       "project_number": 631,
       "project_name": "gate29_typescript_test_fixed_depth_walk",
       "title": "Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundary-safe resolver",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/typescript/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh.\n\nverify-deploy.sh gate 29 (lint-test-root-resolution.sh) reports exactly ONE violation across 200 files, and it is agent-system/extensions/typescript/scripts/tests/test-typescript-verify.sh: an unconditional fixed-depth walk assigns/uses REPO_ROOT at effective depth 5 against this file's safe extension-root boundary of 2. The lint's own message names the remedy: use common_test_repo_root / common_test_ext_root from scripts/lib/common.sh, or add a git-first fallback / validated-candidate guard if a fixed walk is genuinely required.\n\nWHY IT MATTERS BEYOND THE LINT: a 2-level divergence between the source-store original and the deployed mirror is precisely the depth that makes a path resolve differently in the two trees. This is the same hazard class the source-store/deploy boundary rule exists to prevent.\n\nKNOWN CASCADE: this single violation is also the sole cause of test-gate-registry-resolution.sh's case32 failure (that case invokes verify-deploy.sh --only-gate 29 and checks its exit status). Fixing this clears both.\n\nACCEPTANCE: lint-test-root-resolution.sh reports 0 violations; test-typescript-verify.sh still passes standalone.",
       "effort": "small",
       "topic": "agent-system",
       "dependencies": [],
       "created": "2026-11-14T09:49:33Z",
-      "last_updated": "2026-12-02T08:06:16Z",
-      "artifacts": [],
+      "last_updated": "2026-12-02T08:18:57Z",
+      "artifacts": [
+        {
+          "path": "specs/631_gate29_typescript_test_fixed_depth_walk/reports/01_fixed-depth-walk-already-fixed.md",
+          "type": "report",
+          "summary": "Confirms the task's described gate-29 violation in test-typescript-verify.sh was already fixed by commit a4e32ff9e before this dispatch; lint, standalone test, gate 29, and the named cascade suite are all currently green with no code change."
+        }
+      ],
       "file_scope": [
         "agent-system/extensions/typescript/scripts/tests/test-typescript-verify.sh"
       ],
@@ -2519,7 +2525,8 @@
         "degradations_count": 43
       },
       "roadmap_annotation": "gate 29 reports 0 violations and the fixed-depth walk is already replaced -- confirm before dispatch",
-      "session_id": "sess_1796198692_973fe2_631"
+      "session_id": "sess_1796198692_973fe2",
+      "next_artifact_number": 2
     },
     {
       "project_number": 456,

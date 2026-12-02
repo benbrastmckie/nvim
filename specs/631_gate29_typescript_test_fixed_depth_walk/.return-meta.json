@@ -1,0 +1,27 @@
+{
+  "status": "researched",
+  "task_number": 631,
+  "session_id": "sess_1796198692_973fe2_631",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "dispatch_seq": 5,
+  "findings_count": 1,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/631_gate29_typescript_test_fixed_depth_walk/reports/01_fixed-depth-walk-already-fixed.md",
+      "summary": "Confirms the task's described gate-29 violation in test-typescript-verify.sh was already fixed by commit a4e32ff9e before this dispatch; lint, standalone test, gate 29, and the named cascade suite are all currently green with no code change."
+    }
+  ],
+  "claim_invalidations": [
+    {
+      "declaration_names": ["631_gate29_typescript_test_fixed_depth_walk"],
+      "kind": "superseded",
+      "claim": "lint-test-root-resolution.sh (verify-deploy.sh gate 29) reports exactly ONE violation, in agent-system/extensions/typescript/scripts/tests/test-typescript-verify.sh, and that violation is also the sole cause of test-gate-registry-resolution.sh's case32 failure.",
+      "evidence_path": "specs/631_gate29_typescript_test_fixed_depth_walk/reports/01_fixed-depth-walk-already-fixed.md"
+    }
+  ],
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 631 to create implementation plan",
+  "user_decision": null
+}
