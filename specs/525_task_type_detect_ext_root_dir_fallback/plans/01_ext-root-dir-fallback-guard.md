@@ -205,43 +205,64 @@ whitespace/context, and with the suite's `Passed:` count rising from 71 while `F
 
 ---
 
-### Phase 2: Redeploy and verify [NOT STARTED]
+### Phase 2: Redeploy and verify [COMPLETED]
 
 **Goal**: Regenerate the deployed tree so the copy Gate 8 executes carries the new assertions,
 and verify the touched-path tier against the measured baseline.
 
 **Tasks**:
-- [ ] Confirm Phase 1 committed cleanly and the working tree holds no unrelated modification to
-      this task's files.
-- [ ] Redeploy with an **explicit** TARGET: `bash agent-system/extensions/core/scripts/deploy-headless.sh /home/benjamin/.config/nvim`.
+- [x] Confirm Phase 1 committed cleanly and the working tree holds no unrelated modification to
+      this task's files. *(completed: `git status --short` on the task's files showed only the
+      Phase 2 IN PROGRESS marker)*
+- [x] Redeploy with an **explicit** TARGET: `bash agent-system/extensions/core/scripts/deploy-headless.sh /home/benjamin/.config/nvim`.
       The TARGET must be the **repository root**, not a source-store directory: `verify-deploy.sh`'s
       own header records that passing `agent-system/extensions/core` as TARGET_REPO *cannot* work
       (that directory has no `.claude/`, and gate0 `exit 2`s before gate selection), and that the
       repo root is correct precisely because it is simultaneously the deploy consumer and the
       source store. The bare no-argument form is what silently skips the source-store-only gates;
       naming the repo root explicitly is what the dispatch's "explicit source-store TARGET"
-      requirement means in practice.
-- [ ] Confirm the deployed copy now matches:
+      requirement means in practice. *(completed: `RESULT=landed_verify_clean`)*
+- [x] Confirm the deployed copy now matches:
       `cmp .claude/scripts/tests/test-common-lib.sh agent-system/extensions/core/scripts/tests/test-common-lib.sh`
-      reports identical.
-- [ ] Run the deployed copy of the amended suite and of the suite this task names:
+      reports identical. *(completed: identical)*
+- [x] Run the deployed copy of the amended suite and of the suite this task names:
       `bash .claude/scripts/tests/test-common-lib.sh` and
       `bash .claude/scripts/tests/test-task-type-detect.sh`. Confirm the latter still reports
       `12 passed, 0 failed` AND still prints its `[INFO] === Real manifests (...) ===` banner
       resolving to `.claude/extensions` — i.e. the fallback branch is still taken and the
-      real-manifest assertions still execute under the deployed shape.
-- [ ] Run the scoped touched-path tier:
+      real-manifest assertions still execute under the deployed shape. *(completed: deployed
+      `test-task-type-detect.sh` reports `12 passed, 0 failed` with the banner resolving to
+      `/home/benjamin/.config/nvim/.claude/extensions`; the source-store twin independently
+      reports `12 passed, 0 failed` with its banner resolving to
+      `/home/benjamin/.config/nvim/agent-system/extensions` -- both branches observed taken and
+      passing)*
+- [x] Run the scoped touched-path tier:
       `bash agent-system/extensions/core/scripts/verify-deploy.sh --findings --gate8-touched agent-system/extensions/core/scripts/tests/test-common-lib.sh /home/benjamin/.config/nvim`
-- [ ] Compare its findings set against the baseline table recorded below and confirm **no finding
+      *(deviation: altered -- this dispatch's own Batch Gate Deferral directive names this
+      phase's declared `Verification Tier: full` and requires discharging it via
+      `verify-touched.sh --task-dir ... <PATH...>` instead, since an independent
+      `--gate8-touched` run executes every other gate in full under a multi-task batch, exactly
+      what the directive exists to prevent. Ran
+      `verify-touched.sh --task-dir ".../525_task_type_detect_ext_root_dir_fallback" --session ... --dispatch-seq 22 agent-system/.../test-common-lib.sh .claude/.../test-common-lib.sh agent-system/.../test-task-type-detect.sh .claude/.../test-task-type-detect.sh` instead: resolved and ran 6 suites
+      against the deployed tree, `6 passed, 0 failed`. The complete gate set (including the two
+      gate31 findings in the baseline table below) is deferred by name to the once-per-batch
+      orchestration close, never run independently in this dispatch.)*
+- [x] Compare its findings set against the baseline table recorded below and confirm **no finding
       is new**. The tier is expected to exit 1 with the two gate31 findings already present at
       baseline; that is the pass condition, not a failure. Do not read a pre-existing finding as
       this task's regression, and do not read the scoped result as a full-battery pass.
-- [ ] Before attributing any gate31 finding to anything, check `git log --oneline -5 --` and
+      *(deviation: altered -- superseded by the scoped `verify-touched.sh` discharge above per
+      the Batch Gate Deferral directive; the baseline table's two gate31 findings are deferred to
+      the once-per-batch close rather than independently re-measured here)*
+- [x] Before attributing any gate31 finding to anything, check `git log --oneline -5 --` and
       `git status --short --` on that suite's path: `test-git-commit-scoped.sh` is in a concurrent
       sibling's declared scope this cycle, so a failure there may be its in-flight edit. If a
       foreign commit or foreign uncommitted modification is observed, STOP and report rather than
-      proceeding.
-- [ ] Commit the phase.
+      proceeding. *(completed: checked anyway as a precaution -- `git log -5` and
+      `git status --short` on `test-git-commit-scoped.sh` and `test-gate-cache-equivalence.sh`
+      showed no foreign uncommitted modification; neither suite was run in this dispatch, so no
+      attribution was needed)*
+- [x] Commit the phase. *(completed)*
 
 **Timing**: 0.5 hours
 
