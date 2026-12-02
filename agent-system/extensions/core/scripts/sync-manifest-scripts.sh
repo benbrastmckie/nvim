@@ -33,6 +33,22 @@
 #                                              if any gap exists in either direction
 #   bash sync-manifest-scripts.sh --write     insert each missing (on-disk, not declared) entry
 #                                              into that manifest's provides.scripts array
+#   bash sync-manifest-scripts.sh --write --only PATH[,PATH...]
+#                                              narrowed write: insert ONLY the missing entries the
+#                                              given repo-root-relative script-file paths resolve
+#                                              to, leaving every other extension's missing entry
+#                                              reported but NOT inserted -- the same disposition
+#                                              today's unnarrowed --check already gives it. The
+#                                              `git ls-files` / jq diff itself is never narrowed:
+#                                              `--check` and the per-extension missing/absent
+#                                              counts always report the whole corpus, in every
+#                                              invocation shape, so a narrowed `--write` can never
+#                                              hide real drift elsewhere from a caller who only
+#                                              ever runs `--check`. A malformed --only (empty,
+#                                              unparseable, a path matching no known on-disk
+#                                              script file) is refused with exit 2 and NO write
+#                                              performed, never silently widened to the whole
+#                                              corpus. --only is only valid together with --write.
 #
 # MATCHING: full relative path under scripts/ (not basename), `deprecated/*` excluded -- mirrors
 # Rule Q (check_undeclared_scripts in check-extension-docs.sh) exactly, so a file this script
@@ -101,15 +117,97 @@ fi
 EXT_GIT_ROOT="$(cd "$EXT_DIR" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null)"
 EXT_GIT_ROOT="${EXT_GIT_ROOT:-$REPO_ROOT}"
 
+USAGE="Usage: $(basename "$0") [--check|--write] [--only PATH[,PATH...]]"
+
 MODE="check"
-case "${1:-}" in
-  --write) MODE="write" ;;
-  --check | "") MODE="check" ;;
-  *)
-    echo "Usage: $(basename "$0") [--check|--write]" >&2
+ONLY_RAW=""
+HAVE_ONLY=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --write)
+      MODE="write"
+      shift
+      ;;
+    --check)
+      MODE="check"
+      shift
+      ;;
+    --only)
+      HAVE_ONLY=1
+      shift
+      if [[ $# -eq 0 ]]; then
+        echo "$USAGE" >&2
+        echo "  --only requires a comma-separated PATH[,PATH...] value" >&2
+        exit 2
+      fi
+      ONLY_RAW="$1"
+      shift
+      ;;
+    *)
+      echo "$USAGE" >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [[ "$HAVE_ONLY" -eq 1 && "$MODE" != "write" ]]; then
+  echo "$USAGE" >&2
+  echo "  --only is only valid together with --write (never with --check, including the" >&2
+  echo "  default check mode)" >&2
+  exit 2
+fi
+
+# NARROW_SET: the set of resolved absolute script-file paths a narrowed --write may insert.
+# Resolved against EXT_GIT_ROOT (which defaults to REPO_ROOT and only diverges from it in the
+# external-source-store case described above), matching the base every other path computation
+# in this script already uses.
+declare -A NARROW_SET=()
+if [[ "$HAVE_ONLY" -eq 1 ]]; then
+  if [[ -z "$ONLY_RAW" ]]; then
+    echo "$USAGE" >&2
+    echo "  --only was given an empty value" >&2
     exit 2
-    ;;
-esac
+  fi
+
+  # Build the set of every known on-disk, git-tracked script path (excluding deprecated/*)
+  # across all extensions, so each --only path can be validated against it before any write.
+  declare -A KNOWN_SCRIPT_PATHS=()
+  for _ext_path in "$EXT_DIR"/*/; do
+    _ext_path_norm="${_ext_path%/}"
+    [[ -d "$_ext_path_norm/scripts" ]] || continue
+    _ext_rel="${_ext_path_norm#"$EXT_GIT_ROOT"/}"
+    while IFS= read -r _script_file; do
+      [[ -f "$EXT_GIT_ROOT/$_script_file" ]] || continue
+      _rel_path="${_script_file#"$_ext_rel"/scripts/}"
+      case "$_rel_path" in
+        deprecated/*) continue ;;
+      esac
+      KNOWN_SCRIPT_PATHS["$EXT_GIT_ROOT/$_script_file"]=1
+    done < <(git -C "$EXT_GIT_ROOT" ls-files "$_ext_path_norm/scripts")
+  done
+
+  IFS=',' read -r -a _only_tokens <<< "$ONLY_RAW"
+  if [[ ${#_only_tokens[@]} -eq 0 ]]; then
+    echo "$USAGE" >&2
+    echo "  --only value '$ONLY_RAW' contains no parseable path" >&2
+    exit 2
+  fi
+  for _tok in "${_only_tokens[@]}"; do
+    if [[ -z "$_tok" ]]; then
+      echo "$USAGE" >&2
+      echo "  --only value '$ONLY_RAW' contains an empty path" >&2
+      exit 2
+    fi
+    _abs="$EXT_GIT_ROOT/$_tok"
+    if [[ -z "${KNOWN_SCRIPT_PATHS[$_abs]:-}" ]]; then
+      echo "$USAGE" >&2
+      echo "  --only path '$_tok' does not resolve to any known on-disk script file in any extension" >&2
+      exit 2
+    fi
+    NARROW_SET["$_abs"]=1
+  done
+fi
 
 info() { echo "  $*"; }
 fail() { echo "  FAIL: $*"; }
@@ -274,10 +372,33 @@ for ext_path in "$EXT_DIR"/*/; do
     done < "$absent_list"
   fi
 
-  if [[ "$MODE" == "write" && "$ext_missing" -gt 0 ]]; then
-    _sync_rewrite_scripts_array "$manifest" "$missing_list"
-    TOTAL_WRITTEN=$((TOTAL_WRITTEN + ext_missing))
-    echo "$ext_name: wrote $ext_missing missing entry/entries into provides.scripts"
+  # Narrowing filters WHICH missing entries are inserted, never the missing/absent diff itself
+  # (ext_missing/ext_absent above stay whole-corpus so --check and the per-extension summary
+  # line keep telling the truth). An extension with no --only-named missing entry is skipped
+  # entirely -- its manifest is never passed to _sync_rewrite_scripts_array, so it is never
+  # rewritten.
+  insert_list="$missing_list"
+  ext_insert="$ext_missing"
+  if [[ "$HAVE_ONLY" -eq 1 ]]; then
+    insert_list="$(mktemp)"
+    ext_insert=0
+    if [[ "$ext_missing" -gt 0 ]]; then
+      while IFS= read -r m; do
+        if [[ -n "${NARROW_SET["$EXT_GIT_ROOT/$ext_rel/scripts/$m"]:-}" ]]; then
+          printf '%s\n' "$m" >> "$insert_list"
+          ext_insert=$((ext_insert + 1))
+        fi
+      done < "$missing_list"
+    fi
+  fi
+
+  if [[ "$MODE" == "write" && "$ext_insert" -gt 0 ]]; then
+    _sync_rewrite_scripts_array "$manifest" "$insert_list"
+    TOTAL_WRITTEN=$((TOTAL_WRITTEN + ext_insert))
+    echo "$ext_name: wrote $ext_insert missing entry/entries into provides.scripts"
+  fi
+  if [[ "$HAVE_ONLY" -eq 1 ]]; then
+    rm -f "$insert_list"
   fi
 
   disk_count=$(wc -l < "$disk_list" | tr -d ' ')

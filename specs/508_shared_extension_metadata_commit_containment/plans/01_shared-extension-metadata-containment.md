@@ -390,7 +390,7 @@ phase that creates it.
 
 ---
 
-### Phase 4: Add entry-level `--only` narrowing to `sync-manifest-scripts.sh --write` [NOT STARTED]
+### Phase 4: Add entry-level `--only` narrowing to `sync-manifest-scripts.sh --write` [COMPLETED]
 
 **Goal**: Land half (2) for the manifest-scripts sync tool under the same flag name and parsing
 convention Phase 2 establishes, keeping its surgical line-oriented `awk` insertion mechanics
@@ -398,29 +398,32 @@ entirely intact.
 
 **Tasks**:
 
-- [ ] Re-read the script immediately before editing.
-- [ ] Replace the single `case "${1:-}"` parse with the same `while`-loop shape Phase 2 landed,
+- [x] Re-read the script immediately before editing. *(completed)*
+- [x] Replace the single `case "${1:-}"` parse with the same `while`-loop shape Phase 2 landed,
       for the same reason (`$2` onward is silently ignored today), rejecting unrecognized
-      arguments via `Usage:`/exit 2.
-- [ ] Add `--only PATH[,PATH...]` with the identical convention Phase 2 settled: comma-separated,
+      arguments via `Usage:`/exit 2. *(completed)*
+- [x] Add `--only PATH[,PATH...]` with the identical convention Phase 2 settled: comma-separated,
       repo-root-relative paths. Here each path is a script file the caller itself added, e.g.
-      `agent-system/extensions/core/scripts/lib/foo.sh`.
-- [ ] Narrow only which missing entries are inserted: filter `missing_list` to the entries the
+      `agent-system/extensions/core/scripts/lib/foo.sh`. *(completed)*
+- [x] Narrow only which missing entries are inserted: filter `missing_list` to the entries the
       named paths resolve to before `_sync_rewrite_scripts_array` is called, and skip the rewrite
       entirely for an extension with no surviving member. Do **not** narrow the `git ls-files` /
       `jq '.provides.scripts[]?'` diff itself — reporting stays whole-corpus so `--check` and the
-      per-extension summary lines keep telling the truth.
-- [ ] Leave `_sync_rewrite_scripts_array` untouched: the alphabetical-position insertion, the
+      per-extension summary lines keep telling the truth. *(completed)*
+- [x] Leave `_sync_rewrite_scripts_array` untouched: the alphabetical-position insertion, the
       verbatim reproduction of existing lines, and the previously-last-entry trailing-comma case
-      all stay as they are. No `jq` round-trip is introduced.
-- [ ] A missing entry belonging to an extension named by no `--only` path is reported, never
+      all stay as they are. No `jq` round-trip is introduced. *(completed: function body
+      byte-identical to its pre-Phase-4 form)*
+- [x] A missing entry belonging to an extension named by no `--only` path is reported, never
       silently inserted — the same disposition today's unnarrowed `--check` gives it.
-- [ ] Refuse a malformed `--only` with exit 2 and no write, on the same five conditions Phase 2
-      enumerates.
-- [ ] Leave `--check` whole-corpus and unnarrowed, unconditionally, including the
-      declared-but-absent reporting direction, which is never auto-removed.
-- [ ] Document the new mode in the `Usage:` header block.
-- [ ] Verify, then commit.
+      *(completed)*
+- [x] Refuse a malformed `--only` with exit 2 and no write, on the same five conditions Phase 2
+      enumerates. *(completed: all five hand-verified)*
+- [x] Leave `--check` whole-corpus and unnarrowed, unconditionally, including the
+      declared-but-absent reporting direction, which is never auto-removed. *(completed)*
+- [x] Document the new mode in the `Usage:` header block. *(completed)*
+- [x] Verify, then commit. *(completed: hand-run scratch-tree narrowed/unnarrowed/check/malformed
+      assertions all passed; verify-touched.sh exits 0, both selected suites PASS)*
 
 **Timing**: 1 hour
 
