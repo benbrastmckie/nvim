@@ -13,15 +13,14 @@ next_project_number: 753
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,501,502,506,508,511,513,521,525,529,530,533,540,544,546,550,559,583,586,588,631,640,671,674,679,686,718,730,745,747,748 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 523,542,566,576,593,663,688,717,719,728,731,749,750 | 439,480,501,511,530,533,583,588,718,730,747,748 | core-agent-system, extensions, neovim, ... |
-| 3 | 524,552,594,605,720,729,752 | 506,523,542,586,593,717,719,728,750 | core-agent-system, extensions, neovim, ... |
-| 4 | 536,561,595,721 | 524,552,594,720 | neovim, agent-system |
-| 5 | 454,548,596,722 | 536,561,595,721 | core-agent-system, neovim, agent-system |
-| 6 | 553,641 | 454,548 | agent-system |
-| 7 | 598,642,670 | 513,553,641 | orchestrator, agent-system |
-| 8 | 655,672 | 513,598,670,688 | orchestrator |
-| 9 | 751 | 655 | orchestrator |
+| 1 | 342,384,437,439,480,498,502,506,508,511,513,521,525,529,530,533,540,544,546,550,559,583,586,588,631,640,671,674,679,686,688,717,718,730,745,747,748 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 523,524,542,566,576,593,663,719,728,731,749,750 | 439,480,511,530,533,583,588,717,718,730,747,748 | core-agent-system, extensions, neovim, ... |
+| 3 | 536,552,594,605,720,729,752 | 506,523,524,542,586,593,719,728,750 | core-agent-system, extensions, neovim, ... |
+| 4 | 548,561,595,721 | 536,552,594,720 | neovim, agent-system |
+| 5 | 454,553,596,722 | 548,561,595,721 | core-agent-system, neovim, agent-system |
+| 6 | 598,641,670 | 454,513,553 | orchestrator, agent-system |
+| 7 | 642,655,672 | 513,598,641,670,688 | orchestrator, agent-system |
+| 8 | 751 | 655 | orchestrator |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -37,13 +36,12 @@ next_project_number: 753
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 588 [PLANNED] — Bar a pre-redeploy plan step from naming a...
+717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
+  └─ 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
-524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
-717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
-  └─ 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a... (see above)
 
 ### Extensions
 
@@ -74,7 +72,6 @@ next_project_number: 753
 
 ### File Scope Lifecycle
 
-501 [IMPLEMENTING] — Give the cycle-postflight containment site predicate parity...
 508 [PLANNED] — Rule on where shared extension metadata belongs in the...
 
 ### Orchestrator
@@ -6638,12 +6635,13 @@ change); NO cited entry carries a contrary `suggested_channel` hint -- every one
 ---
 
 ### 501. Give the cycle-postflight containment site predicate parity and a guarded recovery route for a dropped path
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 328, Task 430, Task 435, Task 448, Task 461, Task 472, Task 476, Task 484, Task 486, Task 570
 - **Research**: [501_cycle_postflight_containment_parity/reports/01_containment-predicate-parity-and-recovery.md]
 - **Plan**: [501_cycle_postflight_containment_parity/plans/01_containment-predicate-parity.md]
+- **Summary**: [501_cycle_postflight_containment_parity/summaries/01_containment-predicate-parity-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json (that file carries NO top-level source_dir, only per-extension entries) and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

@@ -2,7 +2,7 @@
 
 - **Task**: 501 - Give the cycle-postflight containment site predicate parity and a guarded
   recovery route for a dropped path
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9 hours
 - **Dependencies**: 328, 430, 435, 448, 461, 472, 476, 484, 486, 570 (all settled at plan time)
 - **Research Inputs**: specs/501_cycle_postflight_containment_parity/reports/01_containment-predicate-parity-and-recovery.md

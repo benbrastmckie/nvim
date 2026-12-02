@@ -1,18 +1,125 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 17,
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/501_cycle_postflight_containment_parity/plans/01_containment-predicate-parity.md",
       "summary": "Seven-phase plan giving the cycle-postflight containment site predicate parity via a new shared library, porting the extension-manifest widening to it, and correcting the standard; outcome 3 ruled already-landed territory."
+    },
+    {
+      "type": "summary",
+      "path": "specs/501_cycle_postflight_containment_parity/summaries/01_containment-predicate-parity-summary.md",
+      "summary": "All 7 phases completed: new shared containment predicate library consumed at the postflight and git-commit-scoped.sh sites, extension-manifest widening ported to the postflight site, the standard corrected, and the deployed tree redeployed clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Extracted a shared, boundary-correct, trailing-slash-normalizing Containment predicate into a new library, migrated the git-commit-scoped.sh site onto it, replaced the cycle-postflight site's bare jq startswith filter with it (with a deliberate malformed-scope fail-open guard), ported the extension-manifest widening to the postflight site, added a 36-fixture battery (including a 12-case cross-site agreement battery proving the postflight and phase-commit sites agree on every row), and corrected git-staging-scope.md's three-sites description. Redeployed clean after fixing one shellcheck finding."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/git-staging-scope.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+    "agent-system/extensions/core/scripts/lib/containment-predicate-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-containment-predicate-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When replacing a jq-only predicate with a bash implementation, check whether jq's own type coercion was accidentally providing a safety property the bash replacement must now provide deliberately. Example: jq's 'length' on a bare JSON string counts characters, not treating it as empty/absent, so a guard written as '[ $(jq length) -gt 0 ]' silently ADMITS a non-array malformed value into a branch meant only for a real array. And suppressing jq errors with '.[]?' when converting a JSON value into a bash array silently produces an EMPTY array on malformed input, which can invert a required fail-open posture into a narrowing one. Add an explicit 'type == array and all string members' check before trusting untrusted JSON shape.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/501_cycle_postflight_containment_parity/summaries/01_containment-predicate-parity-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "jq",
+        "fail-open",
+        "malformed-input",
+        "type-check",
+        "bash-migration"
+      ]
+    },
+    {
+      "content": "To pin that two independent implementations of 'the same rule' at different call sites actually agree, drive each site's REAL production code path end to end in the test (never a re-implementation of either), and extract the second implementation's literal source text (e.g. via awk) with an assertion that the extraction itself is non-empty and contains a characteristic fragment -- so a future rename or restructure at that site fails the comparison loudly instead of passing vacuously against an empty extracted body.",
+      "category": "PATTERN",
+      "source_artifact": "specs/501_cycle_postflight_containment_parity/summaries/01_containment-predicate-parity-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "cross-site-testing",
+        "awk-extraction",
+        "regression-pinning",
+        "containment-predicate"
+      ]
+    },
+    {
+      "content": "shellcheck SC2034 ('appears unused') false-positives on a bash variable that is assigned and then consumed only inside a string later passed to `eval`, since shellcheck cannot see into the eval'd text. Suppress with an inline '# shellcheck disable=SC2034 # <one-line reason>' entirely on ONE line; never wrap the reason onto a second comment line that itself begins with the word 'shellcheck', since shellcheck's own directive parser misreads that continuation as a second, malformed directive (SC1072/SC1073).",
+      "category": "CONFIG",
+      "source_artifact": "specs/501_cycle_postflight_containment_parity/summaries/01_containment-predicate-parity-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "shellcheck",
+        "SC2034",
+        "eval",
+        "directive-parsing"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "jq's length builtin on a malformed (non-array) JSON value",
+      "value": "jq's `length`, applied to a bare JSON string as a cheap emptiness guard for a value expected to be an array, returns the STRING's character count rather than erroring or returning 0 -- so a guard shaped `[ $(echo \"$v\" | jq length) -gt 0 ]` wrongly treats a non-empty malformed string as passing the 'is this a real, non-empty array' test.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "Suppressing jq errors with .[]? when building a bash array from untrusted JSON",
+      "value": "Reading a JSON value into a bash array via `jq -r '.[]?' 2>/dev/null` with error-suppression, intended to tolerate a malformed (non-array) input, instead silently produces an EMPTY array for that malformed input. If the surrounding logic then treats 'not found in this array' as 'reject', a malformed input flips from the intended fail-open (admit everything) into a fail-narrow (reject everything) -- the opposite of the safety property usually wanted. An explicit `type == \"array\" and (all(.[]?; type == \"string\"))` check must gate entry into that code path instead.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "Decision: shared containment-predicate library uses a bash nameref parameter",
+      "value": "scripts/lib/containment-predicate-lib.sh's containment_predicate_is_contained(path, scope_array_name) takes the NAME of the caller's scope array as its second argument and binds it via `local -n`, so two call sites with differently-named arrays (file_scope_arr at one site, containment_scope_arr at another) can share one predicate implementation with zero call-site renaming. This follows an existing precedent in the same codebase (generate-todo.sh, gate-registry-lib.sh) rather than introducing a new pattern.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    },
+    {
+      "subject": "verify-touched.sh / run-all.sh resolution before a source-store edit is redeployed",
+      "value": "Running a repo's touched-path test selector against an UNDEPLOYED source-store edit resolves and runs the DEPLOYED copy of the affected test suite, whose own fixture-building helper copies production scripts from a path relative to the deployed suite's OWN location -- so it exercises the stale deployed code and the stale deployed test harness, not the in-flight edit at all, even though it reports a clean pass. The authoritative check for an in-flight source-store edit is a direct invocation of the source-store test file itself; the touched-path selector pre-redeploy is only a supplementary, non-authoritative confirmation.",
+      "predicate": "finding is",
+      "ko_type": "constraint",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Two independently-authored bash containment predicates differ in normalization depth",
+      "value": "In this codebase, git-commit-phase.sh's is_contained() fully reduces a trailing-slash SCOPE ENTRY via a while loop (e.g. 'dir///' -> 'dir'), while git-commit-scoped.sh's is_contained_v10() strips at most ONE trailing slash from each side. Both were described in documentation as 'the same predicate', but they are not byte-identical rules -- they only agree because a realistic file_scope entry rarely carries more than one trailing slash. A library consolidating both should adopt the stronger (full-reduction) rule as the canonical one, since it is a strict superset that cannot disagree with either pre-existing copy on any input where they currently agree.",
+      "predicate": "finding is",
+      "ko_type": "correction",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Decision: extension-manifest widening is a third inline copy, not a shared library",
+      "value": "When porting a containment-scope widening rule (admit an extension's manifest.json when a sibling scripts/ path is touched) to a third call site, the rule was implemented as a third independent inline copy of the same ~6-line case-pattern derivation rather than factored into a shared library function, on the grounds that the underlying rule is a pure DERIVATION over paths already in hand, not a static list -- there is no shared list for a library to hold, only glue code, and the two pre-existing copies already duplicate it the same way.",
+      "predicate": "finding is",
+      "ko_type": "decision",
+      "confidence": 0.8
     }
   ],
   "metadata": {
     "session_id": "sess_1796198692_973fe2",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "memory_candidates": [],
-  "dispatch_seq": 17
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 7,
+    "phases_total": 7
+  }
 }

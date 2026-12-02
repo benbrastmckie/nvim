@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 17,
+  "phases_completed": 7,
   "phases_total": 7,
-  "summary": "Authored a seven-phase plan for containment-predicate parity. Outcome 1 is implemented as a new shared scripts/lib/containment-predicate-lib.sh consumed by site 1 and site 3 (site 2 stays a disclosed hand-copy, being outside file_scope); outcome 2 ports the extension-manifest widening to site 1 as a fourth inline scope splice; outcome 3 is ruled already-landed territory via the dispatch's own off-ramp and is not reimplemented; outcome 4 corrects git-staging-scope.md and records the follow-up-commit verdict. Both in-scope test suites were measured non-green at starting commit 0ab4bbdeb, so every affected criterion is phrased baseline-relative with the measured FAIL clusters recorded in the plan.",
+  "summary": "All 7 plan phases completed: extracted a shared, boundary-correct, trailing-slash-normalizing Containment predicate into scripts/lib/containment-predicate-lib.sh, migrated git-commit-scoped.sh's V10 onto it, replaced the cycle-postflight site's bare jq startswith filter with it (adding a deliberate malformed-scope fail-open guard), ported the extension-manifest widening to the postflight site, added a 36-fixture battery including a 12-case cross-site agreement battery, and corrected git-staging-scope.md's three-sites description plus its coupled line_count. Redeployed clean after fixing one shellcheck SC2034 finding the first deploy run caught.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/501_cycle_postflight_containment_parity/summaries/01_containment-predicate-parity-summary.md",
+      "summary": "Full implementation summary: what changed, decisions, verification results, impacts, and two disclosed follow-ups."
+    },
+    {
       "type": "plan",
       "path": "specs/501_cycle_postflight_containment_parity/plans/01_containment-predicate-parity.md",
-      "summary": "Seven-phase implementation plan, 9h estimate, 6 dependency waves."
+      "summary": "Seven-phase plan, all phases marked [COMPLETED]."
     }
-  ],
-  "dispatch_seq": 10
+  ]
 }
