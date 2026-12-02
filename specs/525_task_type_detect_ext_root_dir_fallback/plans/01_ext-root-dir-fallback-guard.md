@@ -1,7 +1,7 @@
 # Implementation Plan: Task #525
 
 - **Task**: 525 - Repair the always-failing extensions-directory fallback in the task-type detection suite
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/525_task_type_detect_ext_root_dir_fallback/reports/01_ext-root-dir-fallback-status.md

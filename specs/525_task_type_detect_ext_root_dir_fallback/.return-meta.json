@@ -1,6 +1,97 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 22,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/525_task_type_detect_ext_root_dir_fallback/summaries/01_ext-root-dir-fallback-guard-summary.md",
+      "summary": "Added directory-candidate regression coverage to common_test_resolve_candidate's own suite (test-common-lib.sh) and redeployed; both phases committed and verified."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added three regression assertions (directory resolves; mixed-ordering directory-first and file-first) to test-common-lib.sh's common_test_resolve_candidate polarity block, confirmed with a falsification check that the guard actually guards, then redeployed via deploy-headless.sh so the deployed tree carries the coverage. Both phases committed; test-task-type-detect.sh passes 12/12 under both the source-store and deployed tree shapes."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/tests/test-common-lib.sh",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a plan was authored before a task was swept into a multi-task /orchestrate batch, a dispatch's own Batch Gate Deferral directive can instruct discharging a phase's literal verify-deploy.sh-based verification criterion via the narrower verify-touched.sh --task-dir ... <PATH...> invocation instead -- the plan's declared Verification Tier field stays exactly as written, but the dispatch's actual discharge mechanism differs. The directive explicitly bans the plan's own --gate8-touched/--only-gate forms under a batch because they run every other gate in full and queue single-file behind Gate 8's mutex, stalling every sibling dispatch. Recognize this split (declared tier vs. actual discharge mechanism) rather than treating the plan's literal command as authoritative when a Batch Gate Deferral section is present.",
+      "category": "PATTERN",
+      "source_artifact": "specs/525_task_type_detect_ext_root_dir_fallback/summaries/01_ext-root-dir-fallback-guard-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "batch-gate-deferral",
+        "verify-touched",
+        "verification-tier",
+        "multi-task-batch",
+        "scoped-discharge"
+      ]
+    },
+    {
+      "content": "git-commit-phase.sh's Containment Self-Check drops any files_touched path not in the task's declared file_scope, warns, and deposits the path into .return-meta.json's proposed_file_scope rather than failing the commit. Observed concretely when deploy-headless.sh regenerated .claude-extensions.json (a registry file outside a task's declared file_scope) as a side effect of a redeploy phase: the remedy is a two-step mechanical follow-up -- widen file_scope via `update-task-status.sh preflight <N> implement <session> --file-scope-add='[\"<path>\"]'` (a no-status-transition call), then land the path with a direct, separate `git-commit-scoped.sh --task <N> -- <path>` call. A second git-commit-phase.sh call for the same path is unnecessary ceremony once the widening has already admitted it.",
+      "category": "PATTERN",
+      "source_artifact": "specs/525_task_type_detect_ext_root_dir_fallback/summaries/01_ext-root-dir-fallback-guard-summary.md",
+      "confidence": 0.78,
+      "suggested_keywords": [
+        "git-commit-phase",
+        "containment-self-check",
+        "proposed-file-scope",
+        "file-scope-add",
+        "redeploy-side-effect"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "scripts/lib/common.sh common_test_resolve_candidate predicate",
+      "value": "Uses [ -e ] (a plain existence test), not [ -f ], confirmed by direct read at agent-system/extensions/core/scripts/lib/common.sh line 353. It correctly serves both file-resolving callers and directory-resolving callers (e.g. an extensions/ root) through one shared predicate -- the historical [ -f ]-only defect this task was opened against had already been fixed by an unrelated prior commit.",
+      "predicate": "measured fact is",
+      "ko_type": "fact",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/lib/common.sh:353"
+    },
+    {
+      "subject": "test-common-lib.sh's common_test_resolve_candidate coverage gap",
+      "value": "Before this task, the helper's own regression suite covered only a file-found case and a none-found-miss case -- the directory-resolution behavior that test-task-type-detect.sh's deployed-tree fallback branch depends on was unguarded at its own home, detectable only as a confusing hard-abort in a different suite several files away if the predicate were ever silently re-narrowed.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-common-lib.sh:281-299 (pre-edit)"
+    },
+    {
+      "subject": "Falsification testing as a guard-quality check",
+      "value": "Temporarily reverting a correct predicate to the historically broken form, confirming the new assertion actually fails, then restoring and confirming an empty git diff before committing, is an effective and cheap way to prove a new regression assertion is not cosmetic -- i.e. that it actually exercises the code path it claims to guard.",
+      "predicate": "technique is",
+      "ko_type": "technique",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Batch Gate Deferral vs. a plan's own literal gate invocation",
+      "value": "A dispatch's Batch Gate Deferral directive can require discharging a phase's declared full Verification Tier via a different, narrower command (verify-touched.sh --task-dir ... <PATH...>) than the one the plan itself names (verify-deploy.sh --gate8-touched), because the plan was authored without knowledge that this invocation would later run inside a multi-task batch. The declared tier field in the plan is left unedited; only the discharge mechanism for this one dispatch changes.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/525_task_type_detect_ext_root_dir_fallback/.dispatch/22.md (Batch Gate Deferral section)"
+    },
+    {
+      "subject": "shellcheck -x exit status on test-common-lib.sh",
+      "value": "shellcheck -x exits 1 on this file at baseline (pre-task), due to a style-level SC2181 finding at line 187, not merely the info-level SC2016/SC2030/SC2031 set some prior documentation assumed was the complete finding set. Confirmed by diffing shellcheck's output against git show HEAD's copy of the file before editing: identical, so the exit-1/SC2181 is pre-existing and unrelated to this task's edit.",
+      "predicate": "measured fact is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-common-lib.sh:187"
+    },
+    {
+      "subject": "deploy-headless.sh side effect on .claude-extensions.json",
+      "value": "Running deploy-headless.sh against the repo root regenerates .claude-extensions.json's registry content even when no extension manifest semantically changed -- this is a routine deploy-time byte refresh, not a sign of an unintended edit, but it does land outside a task's declared file_scope unless pre-declared, triggering git-commit-phase.sh's drop-and-widen mechanism.",
+      "predicate": "measured fact is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": ".claude-extensions.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796198692_973fe2",
     "agent_type": "general-implementation-agent",
@@ -9,7 +100,9 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   },
   "proposed_file_scope": [
     ".claude-extensions.json"
