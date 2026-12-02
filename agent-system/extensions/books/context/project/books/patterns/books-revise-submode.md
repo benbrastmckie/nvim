@@ -7,11 +7,11 @@ stub pointer, which sends an agent here whenever `--revise` is dispatched.
 
 Interactive proposal of research-and-revision tasks against the books convention, evaluated from
 observation evidence accumulated since the last `--revise` run. Follows the Shared Sub-Mode
-Skeleton in `skill-books-review/SKILL.md`; deltas below. Structural models for this file are
-`telemetry-meta-submode.md` (the AskUserQuestion / create-note-skip / confirmation-gate shape,
-and delegation-rather-than-reimplementation discipline), in core's own pattern directory, and
-`distill-revise-submode.md` (the watermark mechanism), in the memory extension's own pattern
-directory.
+Skeleton in `skill-books-review/SKILL.md`; deltas below. The structural model for this file's
+AskUserQuestion / create-note-skip / confirmation-gate shape, and its
+delegation-rather-than-reimplementation discipline, is `telemetry-meta-submode.md`, in core's
+own pattern directory; this sub-mode's own watermark mechanism is stated in full below, in
+`## Watermark Advance`.
 
 ## Books Telemetry Posture
 
@@ -20,8 +20,8 @@ principles from it apply directly to this sub-mode:
 
 - **Evaluator outside the loop.** Propose-then-human-review, never auto-apply. `--revise` never
   treats its own prior output as evidence, and no candidate becomes a task without the
-  Interactive Selection gate below. This is the same rule that governs `/distill --revise` and
-  `/telemetry --meta`; it governs this sub-mode identically.
+  Interactive Selection gate below. This is the same rule that governs `/telemetry --meta`; it
+  governs this sub-mode identically.
 - **CAPTURE ONLY.** The observation records this sub-mode reads are what each task's postflight
   captured, not a live telemetry read. `--revise` reports its evidence dated and sourced
   accordingly — never implying the observation evidence was gathered just now.

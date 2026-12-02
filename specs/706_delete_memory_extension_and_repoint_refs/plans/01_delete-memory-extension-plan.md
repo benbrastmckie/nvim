@@ -373,28 +373,29 @@ live (opt-in but built and script-backed) procedure.
 
 ---
 
-### Phase 2:22 Make the books extension's `skill-distill` citations self-contained [NOT STARTED]
+### Phase 2:22 Make the books extension's `skill-distill` citations self-contained [COMPLETED]
 
 **Goal**: The books review/revise skill and its two sub-mode pattern files state their own shape
 without citing a file being deleted.
 
 **Tasks**:
-- [ ] Rewrite `books/skills/skill-books-review/SKILL.md`'s four `skill-distill` citations
+- [x] Rewrite `books/skills/skill-books-review/SKILL.md`'s four `skill-distill` citations
       (lines 10, 50, 74, 83) to state the hub shape, the shared sub-mode skeleton, the
       Watermark-Advance batching rule, and the non-mutating-sub-mode gate deviation on their own
       terms. The books file already states each shape — only the provenance pointer needs to go.
-- [ ] Rewrite `books/context/project/books/patterns/books-revise-submode.md` lines 13 and 23:
+      *(completed)*
+- [x] Rewrite `books/context/project/books/patterns/books-revise-submode.md` lines 13 and 23:
       line 13 cites `distill-revise-submode.md` "in the memory extension's own pattern directory"
       as the watermark-mechanism model; line 23 cites `/distill --revise` as co-governed by the
       same rule. State the watermark rule directly and drop `/distill --revise` from the
       co-governed list, leaving `/telemetry --meta` (which the sibling sweep already corrected
-      there).
-- [ ] Rewrite `books/context/project/books/patterns/books-review-submode.md` line 253's
+      there). *(completed)*
+- [x] Rewrite `books/context/project/books/patterns/books-review-submode.md` line 253's
       `.memory/distill-log.json` shape citation to describe the shape itself rather than pointing
-      at a log file whose writer is gone.
-- [ ] Rewrite `books/commands/books.md` lines 7 and 25, both of which position `/books`'s
-      sub-mode flag parsing relative to `/distill`'s.
-- [ ] No record-versioning language, per the same rule named in Phase 1.
+      at a log file whose writer is gone. *(completed)*
+- [x] Rewrite `books/commands/books.md` lines 7 and 25, both of which position `/books`'s
+      sub-mode flag parsing relative to `/distill`'s. *(completed)*
+- [x] No record-versioning language, per the same rule named in Phase 1. *(completed: confirmed)*
 
 **Timing**: 1-1.5 hours
 

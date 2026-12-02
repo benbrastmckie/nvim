@@ -4,7 +4,7 @@ description: Review the books convention's accumulated observation evidence, or 
 
 # Command: /books
 
-**Purpose**: Turns the accumulated books observation records into (i) a read-only performance review of the books convention (`--review`) or (ii) an interactive proposal of research-and-revision tasks against that convention (`--revise`). Mirrors `/distill`'s sub-mode shape: this file parses flags only, every sub-mode's full behavior lives in `skill-books-review`.
+**Purpose**: Turns the accumulated books observation records into (i) a read-only performance review of the books convention (`--review`) or (ii) an interactive proposal of research-and-revision tasks against that convention (`--revise`). This file parses flags only; every sub-mode's full behavior lives in `skill-books-review`.
 **Layer**: 2 (Command File - Argument Parsing Agent)
 **Delegates To**: skill-books-review mode=books (direct execution)
 
@@ -22,9 +22,8 @@ description: Review the books convention's accumulated observation evidence, or 
     1. `--review` -> Review mode (strictly read-only convention performance review)
     2. `--revise` -> Revise mode (interactive proposal of research-and-revision tasks)
 
-    **No default.** Unlike `/distill`'s bare invocation (which defaults to a health-report
-    mode), a bare `/books` invocation prints a usage message and exits non-zero rather than
-    defaulting to either sub-mode. This is a deliberate divergence, not an oversight: no "books
+    **No default.** A bare `/books` invocation prints a usage message and exits non-zero rather
+    than defaulting to either sub-mode. This is a deliberate design choice, not an oversight: no "books
     health report" analogue is specified anywhere in this command's deliverable set, so there is
     nothing a default could sensibly run.
 

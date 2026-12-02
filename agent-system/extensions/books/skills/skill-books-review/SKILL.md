@@ -7,9 +7,9 @@ allowed-tools: Bash, Grep, Read, Write, Edit, AskUserQuestion
 # Books Review Skill (Direct Execution)
 
 Direct execution skill paired with `/books`. Handles both of `/books`'s sub-modes
-(`--review`/`--revise`) by reproducing `skill-distill/SKILL.md`'s proven hub shape: one shared
-sub-mode skeleton stated once, plus a one-line stub pointer per sub-mode out to that sub-mode's
-own complete specification. This file deliberately carries **no `Agent` tool** in its
+(`--review`/`--revise`) with a proven hub shape: one shared sub-mode skeleton stated once, plus
+a one-line stub pointer per sub-mode out to that sub-mode's own complete specification. This
+file deliberately carries **no `Agent` tool** in its
 frontmatter above, so no interactive gate in `--revise` can be pushed into a dispatched
 subagent — `AskUserQuestion` is not reachable from one on this harness (measured). Every
 multiSelect, per-candidate choice, and confirmation gate in this skill's sub-modes executes
@@ -46,9 +46,8 @@ Both sub-modes are available. No placeholder responses needed.
 
 ## Shared Sub-Mode Skeleton
 
-Every `/books` sub-mode follows the same seven-step shape, the books-domain analogue of
-`skill-distill/SKILL.md`'s own `## Shared Sub-Mode Skeleton`. This section states that shape
-once, with named, generic placeholders; each sub-mode's own specification — in its extracted
+Every `/books` sub-mode follows the same seven-step shape, a shared skeleton stated once below
+with named, generic placeholders; each sub-mode's own specification — in its extracted
 `books-<submode>-submode.md` file, reached via the stub pointer at that sub-mode's heading below
 — states only its deltas from this skeleton: its specific candidate logic, prompts, execution
 steps, and log payload, rather than restating the shape itself.
@@ -71,7 +70,7 @@ steps, and log payload, rather than restating the shape itself.
    selection at this step.
 5. **Execution** — Apply the confirmed operation. This step's actual content is the most
    sub-mode-specific of the seven and is stated in full in each sub-mode's own section.
-6. **Watermark Advance** — the books analogue of `skill-distill`'s Batch Index Regeneration:
+6. **Watermark Advance** — a batched cursor advance, analogous to a batch index regeneration:
    after the entire batch of confirmed operations completes (not after each individual one),
    advance the watermark cursor recording which observations this run considered. Batched once
    after the confirmed set, never per-candidate.
@@ -80,8 +79,8 @@ steps, and log payload, rather than restating the shape itself.
 
 **Non-mutating sub-mode (`--review`) does not carry step 4's mandatory stop, since nothing is
 proposed for the user to confirm — this is stated here explicitly, rather than left as a silent
-omission.** This is the identical sanctioned deviation `skill-distill/SKILL.md`'s own `report`/
-`auto`/`--review` sub-modes already document for themselves: the absence of a mutation gate is a
+omission.** This is the same class of sanctioned deviation a non-mutating sub-mode of any
+shared-skeleton skill documents for itself: the absence of a mutation gate is a
 considered design decision (there is nothing to confirm before writing, because `--review`
 writes only its own dated report), not an oversight. `--revise` carries step 4 in full, and its
 own specification additionally places a second, explicit confirmation gate after backlog

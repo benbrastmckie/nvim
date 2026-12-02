@@ -250,7 +250,8 @@ because it is the single most important behavioral boundary between the two sub-
 ## Log Entry
 
 Optional and lightweight: `--review` MAY log a `review` operation to a sub-mode-local log
-(`specs/books-evidence/review-log.json`, mirroring `.memory/distill-log.json`'s shape with
-`pre_metrics` and `post_metrics` identical, matching the general Distill Log Schema's existing
-read-only convention for `report`-equivalent sub-modes), recording the report path and the digest
+(`specs/books-evidence/review-log.json`, shaped as one JSON record per run — `id`, `timestamp`,
+`type: "review"`, `session_id`, and a `pre_metrics`/`post_metrics` pair of before/after vault
+snapshot metrics, the same read-only before/after-metrics convention any report-equivalent
+sub-mode log follows), recording the report path and the digest
 lines consulted, for audit purposes only. This is not required for the sub-mode to function.
