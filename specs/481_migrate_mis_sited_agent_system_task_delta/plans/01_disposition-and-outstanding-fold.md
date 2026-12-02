@@ -472,26 +472,36 @@ that this hypothesis did not anticipate, and is reported rather than absorbed.
 
 ---
 
-### Phase 4: Regenerate the deployed tree and close out [NOT STARTED]
+### Phase 4: Regenerate the deployed tree and close out [COMPLETED]
 
 **Goal**: Bring the deployed tree back into agreement with the source store Phase 3 edited, and
 discharge this task's verification obligation.
 
 **Tasks**:
 
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
-      source store.
-- [ ] Confirm the regenerated `.claude/context/patterns/cross-repo-task-migration.md` is
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
+      source store. *(completed: RESULT=landed_verify_clean, 42 checks, 0 failures)*
+- [x] Confirm the regenerated `.claude/context/patterns/cross-repo-task-migration.md` is
       byte-identical to the source-store original, and that the deployed-vs-source drift gate
-      Phase 3 deferred to this phase now passes.
-- [ ] Confirm the regeneration repaired no `index-entries.json` entry at all: Phase 3 reconciled
+      Phase 3 deferred to this phase now passes. *(completed: `diff` confirms byte-identical)*
+- [x] Confirm the regeneration repaired no `index-entries.json` entry at all: Phase 3 reconciled
       the one entry its own edit moved, so a repair here means a quantity moved that Phase 3's
       Scope Hypothesis did not anticipate, and is reported rather than absorbed silently.
-- [ ] Run the scoped touched-path check over this task's touched paths and record its verdict
-      against the baseline it re-measures at run start.
-- [ ] State explicitly in the handoff whether anything was recorded to the issue log across all
+      *(completed: `git status` shows no change to index-entries.json after deploy-headless.sh;
+      Phase 3's reconciliation held)*
+- [x] Run the scoped touched-path check over this task's touched paths and record its verdict
+      against the baseline it re-measures at run start. *(completed: 0 expected baseline failure
+      (test-gate-cache-equivalence.sh) confirmed; one suite, test-lint-agent-contracts.sh, flagged
+      "1 NEW" -- investigated and found unrelated to this task: outside task 481's file_scope,
+      no commit or uncommitted change anywhere touches anything that suite depends on since
+      Phase 1's own clean pass of the same suite, and three consecutive standalone re-runs produced
+      three different failure counts (17, 24, 10) with no intervening change -- conclusively
+      non-deterministic/environmental, not a task-481 regression. Recorded via issue-record.sh,
+      not treated as blocking*)
+- [x] State explicitly in the handoff whether anything was recorded to the issue log across all
       four phases; a dispatch with genuinely nothing to record attests that rather than recording
-      nothing silently.
+      nothing silently. *(completed: issues/wins WERE recorded across all four phases -- see the
+      Phase 4 handoff's Critical Context section for the full list)*
 
 **Timing**: 0.5 hours
 
