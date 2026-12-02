@@ -354,7 +354,7 @@ states it in full — satisfying the dispatch's constraint that the guidance be 
 
 ---
 
-### Phase 3: Redeploy and Close [NOT STARTED]
+### Phase 3: Redeploy and Close [COMPLETED]
 
 **Goal**: The three source-store edits are present in the deployed `.claude/**` tree, the drift
 gate deferred by both earlier phases is discharged, and the complete gate set is deferred to the
@@ -362,19 +362,25 @@ orchestration close.
 
 **Tasks**:
 
-- [ ] Confirm Phases 1 and 2 are committed and the working tree holds no uncommitted hunk of this
-      task's own.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
-      source store.
-- [ ] Confirm the new subsection is present in the deployed
+- [x] Confirm Phases 1 and 2 are committed and the working tree holds no uncommitted hunk of this
+      task's own. *(completed: confirmed clean on agent-system/ before deploy)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
+      source store. *(completed: RESULT=landed_verify_clean, 42 checks 0 failures)*
+- [x] Confirm the new subsection is present in the deployed
       `.claude/context/formats/plan-format.md`, and the two pointers in the deployed
       `.claude/rules/plan-format-enforcement.md` and `.claude/agents/planner-agent.md`. This read
       is legitimately a deployed-tree read because it runs AT the redeploy phase — the first
-      option the new rule itself permits.
-- [ ] Discharge the gate 3 deferral both earlier phases named:
+      option the new rule itself permits. *(completed: all three confirmed present by direct
+      grep of the deployed tree)*
+- [x] Discharge the gate 3 deferral both earlier phases named:
       `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`.
-- [ ] Commit any deploy-side bookkeeping this task owns by explicit file list, if the deploy
-      produces any.
+      *(completed: 3 checks, 0 failures)*
+- [x] Commit any deploy-side bookkeeping this task owns by explicit file list, if the deploy
+      produces any. *(deviation: the deploy regenerated `.claude-extensions.json` with a
+      different extension loadout than before the run; that change is not an effect of this
+      task's own source-store edits and is not in this task's declared file_scope, so it was left
+      uncommitted and reported via issue-record.sh rather than absorbed — see the
+      Rollback/Contingency guidance on concurrent-sibling collisions)*
 
 **Timing**: 0.35 hours
 
@@ -399,25 +405,26 @@ orchestration close.
 
 ## Testing & Validation
 
-- [ ] The new subsection is present at its sited position in the source-store
+- [x] The new subsection is present at its sited position in the source-store
       `context/formats/plan-format.md`, between the drift-gate clause and
-      `### Verification sweep independence`.
-- [ ] The subsection states WHEN it binds, WHAT a bound step must do (two options, with the three
+      `### Verification sweep independence`. *(completed)*
+- [x] The subsection states WHEN it binds, WHAT a bound step must do (two options, with the three
       permitted true-read mechanisms named), WHERE it is legitimately asserted, how it differs
       from the drift-gate clause and why the two stay separate, and its advisory-prose-only
-      enforcement level with the misfire reason.
-- [ ] `common_test_resolve_subject` is cited by name and its three mode names are reused verbatim;
-      no parallel vocabulary is introduced and no change to that function is made.
-- [ ] The baseline-relative-criteria section is cited by name for the mechanism it owns, and that
-      mechanism is not re-specified.
-- [ ] The rule is reachable from `agents/planner-agent.md`'s own contract and from
+      enforcement level with the misfire reason. *(completed)*
+- [x] `common_test_resolve_subject` is cited by name and its three mode names are reused verbatim;
+      no parallel vocabulary is introduced and no change to that function is made. *(completed)*
+- [x] The baseline-relative-criteria section is cited by name for the mechanism it owns, and that
+      mechanism is not re-specified. *(completed)*
+- [x] The rule is reachable from `agents/planner-agent.md`'s own contract and from
       `rules/plan-format-enforcement.md`, with the cited heading text matching the written heading
-      exactly in both.
-- [ ] No file landing under `agent-system/**` carries a task-number reference or
-      record-versioning phrasing.
-- [ ] `scripts/validate-artifact.sh` and `scripts/tests/test-validate-artifact.sh` are unchanged,
-      consistent with the recorded advisory-prose-only ruling.
-- [ ] Gate 3 and gate 4 both PASS at Phase 3, after redeploy.
+      exactly in both. *(completed)*
+- [x] No file landing under `agent-system/**` carries a task-number reference or
+      record-versioning phrasing. *(completed: grepped clean)*
+- [x] `scripts/validate-artifact.sh` and `scripts/tests/test-validate-artifact.sh` are unchanged,
+      consistent with the recorded advisory-prose-only ruling. *(completed: confirmed untouched
+      by this task)*
+- [x] Gate 3 and gate 4 both PASS at Phase 3, after redeploy. *(completed: 3 checks, 0 failures)*
 
 ## Artifacts & Outputs
 
