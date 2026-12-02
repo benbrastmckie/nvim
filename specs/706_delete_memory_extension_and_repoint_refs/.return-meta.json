@@ -1,0 +1,33 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796167067_871ce4_706",
+  "dispatch_seq": 10,
+  "task_number": 706,
+  "findings_count": 14,
+  "next_steps": "Run /orchestrate 706 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/706_delete_memory_extension_and_repoint_refs/reports/01_delete-memory-extension-research.md",
+      "summary": "Confirms the memory extension is safe to delete per the dispatch's own evidence, settles the /learn capability-gap and division-of-labor-with-task-684 questions, and surfaces two findings beyond the dispatch's named evidence: a load-bearing email-extension Stage 7 dependency on skill-learn's near-miss-suggestion spec requiring migration (not just deletion), and a memory_candidates stranded-evidence disposition question (1,189 candidates across 504/600 archived tasks, still actively growing) of comparable weight to the dispatch's named 320-events question."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a dispatch instructs deleting an extension and 'repointing surviving citations,' grep for the target command/skill names across the WHOLE source store with multiple pattern shapes (bare name, quoted, backticked, as part of a longer identifier) before trusting the dispatch's own named evidence list -- this task's dispatch named 3 files needing repoint but a corpus-wide search found at least 10 more, including one load-bearing cross-extension spec dependency (email extension's Stage 7 harvest citing skill-learn/SKILL.md's near-miss algorithm) that would have silently broken a live, opt-in feature if the deletion had proceeded as a pure rm -rf plus the dispatch's named fixes.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/706_delete_memory_extension_and_repoint_refs/reports/01_delete-memory-extension-research.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["extension-deletion", "reference-hygiene", "cross-extension-dependency", "corpus-wide-grep"]
+    },
+    {
+      "content": "A field written by every agent dispatch into .return-meta.json / state.json (here: memory_candidates) can accumulate a large stranded-evidence backlog with zero live consumer long before anyone notices, because each individual write looks harmless. Measuring the true scale requires scanning every archived task's own .return-meta.json directly (state.json's live active_projects mirror had zero entries despite 504/600 archived tasks carrying 1,189 total candidates) -- the live state mirror and the historical archive can diverge silently.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/706_delete_memory_extension_and_repoint_refs/reports/01_delete-memory-extension-research.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["stranded-evidence", "memory_candidates", "state-json-drift", "archival-consumer-gap"]
+    }
+  ]
+}
