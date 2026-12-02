@@ -220,16 +220,16 @@ editing, and correct the task list in place if the count differs.
 
 ---
 
-### Phase 2: Positive closing-subject predicate and per-phase commit resolver [NOT STARTED]
+### Phase 2: Positive closing-subject predicate and per-phase commit resolver [COMPLETED]
 
 **Goal**: The two new primitives exist in `scripts/skill-base.sh`, with their own direct fixtures,
 but are wired into nothing. The phase is behaviour-neutral by construction: no existing function
 changes.
 
 **Tasks**:
-- [ ] Re-read `scripts/skill-base.sh` around `skill_corroborate_phase_counts` and
-      `scripts/tests/test-corroborate-phase-counts.sh`'s helper block immediately before editing.
-- [ ] Add `skill_phase_closing_subject_matches <task_number> <phase_number> <subject>` to
+- [x] Re-read `scripts/skill-base.sh` around `skill_corroborate_phase_counts` and
+      `scripts/tests/test-corroborate-phase-counts.sh`'s helper block immediately before editing. *(completed)*
+- [x] Add `skill_phase_closing_subject_matches <task_number> <phase_number> <subject>` to
       `scripts/skill-base.sh`: returns 0 only when the subject matches the sanctioned closing shape
       `task {N} phase {P}: ` exactly, colon-anchored. Document in the function header that the
       colon anchor is what structurally excludes both the sanctioned per-objective sub-step form
@@ -237,8 +237,8 @@ changes.
       latter matches neither of its constituent phase numbers, which is precisely how a strict test
       detects it with no special-casing. Document why the predicate is NOT in
       `commit-attribution-lib.sh`: that library's header forbids an allow-list shape because its
-      fail-open direction is toward counting, and this predicate's direction is the opposite.
-- [ ] Add `skill_phase_commit_boundary_check <repo_root> <task_number> <plan_path> <expected_ref> <log_prefix>`
+      fail-open direction is toward counting, and this predicate's direction is the opposite. *(completed)*
+- [x] Add `skill_phase_commit_boundary_check <repo_root> <task_number> <plan_path> <expected_ref> <log_prefix>`
       to `scripts/skill-base.sh`, resolving `scripts/lib/specs-ignore-lib.sh` and
       `scripts/lib/phase-heading-patterns.sh` through the same deploy-tree-first / source-store
       candidate loop the neighbouring functions already use, and returning 0 unconditionally.
@@ -260,28 +260,31 @@ changes.
          otherwise `ok`.
       5. Emit one stderr line per non-`ok` phase, naming the task number, the phase number, the
          finding class, and the expected ref. Emit nothing for an `ok` phase.
-      Leave the `system-defect-record.sh` call out of this phase — it arrives with the wiring.
-- [ ] Document in the function header that the check reads a **pre-squash** ref: after a squash
+      Leave the `system-defect-record.sh` call out of this phase — it arrives with the wiring. *(completed)*
+- [x] Document in the function header that the check reads a **pre-squash** ref: after a squash
       landing, per-phase commits are absent from the integration branch by design, so a post-squash
       ref would report every phase `missing`. State that the function cannot enforce this and the
-      caller supplies a still-valid ref.
-- [ ] Extend `scripts/tests/test-corroborate-phase-counts.sh` with direct fixtures for both new
+      caller supplies a still-valid ref. *(completed)*
+- [x] Extend `scripts/tests/test-corroborate-phase-counts.sh` with direct fixtures for both new
       functions, never replacing an existing fixture: the predicate accepts the conforming closing
       subject; rejects the sub-step form; rejects the coalesced form for both constituent phase
       numbers; and does not confuse a one-digit phase with a two-digit one sharing its prefix. For
       the resolver, build a throwaway git repository under the suite's own `WORKDIR` using the
       `mktemp -d` + EXIT-trap pattern this suite already uses, and assert `ok`, `missing`, and
       `wrong-branch` each resolve correctly, including the case where passing the side branch
-      itself as the expected ref turns a `wrong-branch` into an `ok`.
-- [ ] Add the subject-only regression guard: a commit whose **body** mentions a phase while its
-      subject does not must not yield `ok`.
-- [ ] Do NOT fixture the wholly-gitignored-`specs/` skip. That branch is validated by reading
+      itself as the expected ref turns a `wrong-branch` into an `ok`. *(completed: Fixtures L/M,
+      wrapped in a task-ref-ok marker since the literal commit-subject strings under test trigger
+      the task-reference pattern by shape, independent of digit value)*
+- [x] Add the subject-only regression guard: a commit whose **body** mentions a phase while its
+      subject does not must not yield `ok`. *(completed: Fixture M's phase-4 case)*
+- [x] Do NOT fixture the wholly-gitignored-`specs/` skip. That branch is validated by reading
       `scripts/git-commit-scoped.sh`'s all-ignored classification and `rules/git-workflow.md`'s
       skip-is-not-a-gap paragraph, and recording that reading — reproducing a gitignored-repo
-      commit flow in a fixture is explicitly out of scope.
-- [ ] Record in the resolver's header that the expected-ref parameter exists so a branch-aware
+      commit flow in a fixture is explicitly out of scope. *(completed: read both; Fixture N only
+      confirms the resolver's own early-return notice, not a reproduction of the commit flow)*
+- [x] Record in the resolver's header that the expected-ref parameter exists so a branch-aware
       caller can pass a resolved work branch; name the parameter and its default, not any
-      prospective caller.
+      prospective caller. *(completed)*
 
 **Timing**: 1.5 hours
 

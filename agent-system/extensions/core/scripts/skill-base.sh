@@ -1535,6 +1535,184 @@ skill_gate_completion_claim() {
 }
 
 # ───────────────────────────────────────────────────────────────────────────
+# Positive closing-subject predicate -- never a counting/attribution function. See the
+# commit-attribution-lib.sh paragraph below for why this predicate lives beside its one consumer
+# instead of in that library.
+#
+# Usage: skill_phase_closing_subject_matches <task_number> <phase_number> <subject>
+#
+# Returns 0 only when <subject> matches the sanctioned per-phase closing shape EXACTLY,
+# colon-anchored: "task <task_number> phase <phase_number>: " followed by any phase-name text.
+# Returns 1 for anything else, including an empty subject.
+#
+# The colon immediately after <phase_number> is what structurally excludes BOTH shapes this
+# predicate exists to reject, with no special-casing required:
+#   - the sanctioned per-objective sub-step form `task {N} phase {P}.{O}: {objective}` -- the
+#     character immediately after the phase-number digits is `.`, never `:`, so it never reaches
+#     the colon anchor at all.
+#   - the coalesced form that motivates this work (`task {N} phase {P}-{Q}: ...`) -- it matches
+#     NEITHER of its own constituent phase numbers, because the character immediately after each
+#     one is `-`, never `:`. Testing phase P against a coalesced "P-Q" subject, or testing phase Q
+#     against the same subject, both correctly get a non-match; this is precisely how a strict,
+#     colon-anchored test detects a coalesced commit with no special-casing for the coalesced
+#     shape itself.
+# A one-digit phase number is likewise never confused with a two-digit one sharing its leading
+# digit (phase 1 vs. phase 10): the character immediately after "1" in a "phase 10:" subject is
+# "0", never ":", so "task {N} phase 1: " never matches it.
+#
+# NOT in scripts/lib/commit-attribution-lib.sh: that library's own header names a positive
+# allow-list as "the one shape this library must never become" -- its fail-open direction is
+# toward COUNTING a commit (under-counting a genuine abandoned wrap-up is the failure it guards
+# against). This predicate's fail-open direction is the opposite: a commit this predicate cannot
+# positively confirm is treated as NOT a closing commit for the phase under test, which is the
+# correct direction for a detector whose job is to notice an ABSENT closing commit. The two
+# functions answer structurally different questions and must not share a home.
+skill_phase_closing_subject_matches() {
+  local task_number="$1"
+  local phase_number="$2"
+  local subject="$3"
+  local prefix="task ${task_number} phase ${phase_number}: "
+  [[ "$subject" == "${prefix}"* ]]
+}
+
+# ───────────────────────────────────────────────────────────────────────────
+# Per-phase commit-boundary resolver
+#
+# Usage: skill_phase_commit_boundary_check <repo_root> <task_number> <plan_path> <expected_ref> <log_prefix>
+#
+#   $1 = repo_root     : repository root to run `git` against
+#   $2 = task_number   : task number, named in every stderr diagnostic line
+#   $3 = plan_path     : path to the plan file whose closed phase headings are checked
+#   $4 = expected_ref   : the ref a conforming closing commit must be reachable from. Defaults to
+#                        "HEAD" when absent or empty -- a branch-aware caller (see
+#                        branch_aware_orchestration_and_squash_landing) passes a resolved work
+#                        branch instead of relying on ambient HEAD.
+#   $5 = log_prefix    : "[orchestrate]" or "[hard-orchestrate]" (same convention as
+#                        skill_corroborate_phase_counts's own log_prefix)
+#
+# Returns 0 UNCONDITIONALLY -- this function only ever emits diagnostics; it never fails its
+# caller's own control flow. For every phase heading `plan_path` marks closed (COMPLETED or
+# COMPLETED WITH EXCLUSIONS), resolves one of three outcomes:
+#   ok           -- a commit whose subject conforms (skill_phase_closing_subject_matches) exists
+#                   and is reachable from expected_ref.
+#   missing      -- no commit with a conforming subject for this phase exists at all.
+#   wrong-branch -- a commit with a conforming subject exists but is NOT reachable from
+#                   expected_ref (visible under `--all`, but not an ancestor of expected_ref).
+# Emits one stderr line per non-ok phase, naming the task number, the phase number, the finding
+# class, and the expected ref. Emits nothing for an ok phase.
+#
+# PRE-SQUASH-REF PRECONDITION: this function reads whatever ref the caller names in expected_ref.
+# After a squash landing, per-phase commits are by design absent from the post-squash integration
+# branch, so a post-squash ref is never a valid input -- every phase would report `missing`. This
+# function cannot enforce that precondition itself; the caller is responsible for supplying a
+# still-valid, pre-squash ref.
+#
+# WHOLLY-GITIGNORED specs/ SKIP: when `specs_tree_is_gitignored` succeeds for repo_root, this
+# function emits one named not-applicable notice and returns without examining any phase. This is
+# the ONLY posture under which a genuine closing-commit attempt yields no commit at all, because
+# the closing commit's own staging set always includes the plan file itself (under specs/) --
+# see rules/git-workflow.md's skip-is-not-a-gap paragraph.
+skill_phase_commit_boundary_check() {
+  local repo_root="$1"
+  local task_number="$2"
+  local plan_path="$3"
+  local expected_ref="${4:-HEAD}"
+  local log_prefix="$5"
+
+  # Deploy-tree-first / source-store-fallback candidate resolution, matching
+  # skill_corroborate_phase_counts's own resolution immediately below so this function works
+  # both post-deploy (.claude/scripts/lib/...) and in a source-store-only checkout
+  # (agent-system/extensions/core/scripts/lib/...).
+  local _pcb_ignore_candidates=(
+    ".claude/scripts/lib/specs-ignore-lib.sh"
+    "$(dirname "${BASH_SOURCE[0]}")/lib/specs-ignore-lib.sh"
+  )
+  local _pcb_ignore_lib=""
+  local _pcb_candidate
+  for _pcb_candidate in "${_pcb_ignore_candidates[@]}"; do
+    if [ -f "$_pcb_candidate" ]; then
+      _pcb_ignore_lib="$_pcb_candidate"
+      break
+    fi
+  done
+  if [ -z "$_pcb_ignore_lib" ]; then
+    echo "${log_prefix} Phase commit boundary: specs-ignore-lib.sh not found at any candidate path for task ${task_number} — skipping check." >&2
+    return 0
+  fi
+  # shellcheck disable=SC1090
+  . "$_pcb_ignore_lib"
+
+  local _pcb_heading_candidates=(
+    ".claude/scripts/lib/phase-heading-patterns.sh"
+    "$(dirname "${BASH_SOURCE[0]}")/lib/phase-heading-patterns.sh"
+  )
+  local _pcb_heading_lib=""
+  for _pcb_candidate in "${_pcb_heading_candidates[@]}"; do
+    if [ -f "$_pcb_candidate" ]; then
+      _pcb_heading_lib="$_pcb_candidate"
+      break
+    fi
+  done
+  if [ -z "$_pcb_heading_lib" ]; then
+    echo "${log_prefix} Phase commit boundary: phase-heading-patterns.sh not found at any candidate path for task ${task_number} — skipping check." >&2
+    return 0
+  fi
+  # shellcheck disable=SC1090
+  . "$_pcb_heading_lib"
+
+  if specs_tree_is_gitignored "$repo_root"; then
+    echo "${log_prefix} Phase commit boundary: not applicable — specs tree wholly gitignored for task ${task_number}." >&2
+    return 0
+  fi
+
+  if [ -z "$plan_path" ] || [ ! -f "$plan_path" ]; then
+    return 0
+  fi
+
+  local _pcb_closed_numbers=()
+  local _pcb_line _pcb_num
+  while IFS= read -r _pcb_line; do
+    [ -z "$_pcb_line" ] && continue
+    _pcb_num="$(extract_phase_number "$_pcb_line")" || continue
+    _pcb_closed_numbers+=("$_pcb_num")
+  done < <(grep -E "$PHASE_HEADING_DONE_ERE" "$plan_path" 2>/dev/null)
+
+  if [ "${#_pcb_closed_numbers[@]}" -eq 0 ]; then
+    return 0
+  fi
+
+  # Candidate set captured ONCE per call (never once per phase) -- a performance pre-filter
+  # only. The --grep hit is never the decision; skill_phase_closing_subject_matches re-tests
+  # every candidate's own subject text below.
+  local _pcb_candidates
+  _pcb_candidates="$(git -C "$repo_root" log --all --format='%H %s' --extended-regexp \
+    --grep="^task ${task_number} phase " 2>/dev/null)" || _pcb_candidates=""
+
+  local _pcb_phase_num _pcb_sha _pcb_subject _pcb_class
+  for _pcb_phase_num in "${_pcb_closed_numbers[@]}"; do
+    _pcb_class="missing"
+    if [ -n "$_pcb_candidates" ]; then
+      while IFS=' ' read -r _pcb_sha _pcb_subject; do
+        [ -z "$_pcb_sha" ] && continue
+        if skill_phase_closing_subject_matches "$task_number" "$_pcb_phase_num" "$_pcb_subject"; then
+          if git -C "$repo_root" merge-base --is-ancestor "$_pcb_sha" "$expected_ref" 2>/dev/null; then
+            _pcb_class="ok"
+            break
+          else
+            _pcb_class="wrong-branch"
+          fi
+        fi
+      done <<< "$_pcb_candidates"
+    fi
+    if [ "$_pcb_class" != "ok" ]; then
+      echo "${log_prefix} Phase commit boundary: task ${task_number} phase ${_pcb_phase_num} — ${_pcb_class} (expected ref: ${expected_ref})." >&2
+    fi
+  done
+
+  return 0
+}
+
+# ───────────────────────────────────────────────────────────────────────────
 # Shared plan-heading corroboration
 # Usage: skill_corroborate_phase_counts "$task_number" "$plan_path" "$log_prefix" ["$handoff_path"]
 #

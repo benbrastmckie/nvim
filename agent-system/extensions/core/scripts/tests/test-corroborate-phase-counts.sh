@@ -493,6 +493,179 @@ else
   common_test_fail "Fixture K: expected the defect-recording predicate to fire for an under-reported 0/0, got phases_total=$COG_TOTAL plan_markers_verified=$COG_VERIFIED"
 fi
 
+# task-ref-ok:begin category 6 analog: literal fixture commit subjects exercising the
+# phase-commit-boundary detector's own commit-subject matching (skill_phase_closing_subject_matches
+# / skill_phase_commit_boundary_check); a placeholder would not match the literal git log output
+# under test. Fixture task number is 968, same fictional value corroborate_and_gate already uses
+# above.
+# =====================================================================
+# Fixture L: direct fixtures for skill_phase_closing_subject_matches -- the positive
+# closing-subject predicate, never a counting/attribution function (see its own header in
+# skill-base.sh for why it does not live in commit-attribution-lib.sh).
+# =====================================================================
+if skill_phase_closing_subject_matches 968 3 "task 968 phase 3: do the thing"; then
+  common_test_pass "Fixture L: accepts the conforming closing subject"
+else
+  common_test_fail "Fixture L: rejected a conforming closing subject"
+fi
+if skill_phase_closing_subject_matches 968 3 "task 968 phase 3.1: objective"; then
+  common_test_fail "Fixture L: wrongly accepted the per-objective sub-step form"
+else
+  common_test_pass "Fixture L: rejects the per-objective sub-step form (task N phase P.O: ...)"
+fi
+if skill_phase_closing_subject_matches 968 1 "task 968 phase 1-2: thing"; then
+  common_test_fail "Fixture L: wrongly accepted the coalesced form for its first constituent phase number"
+else
+  common_test_pass "Fixture L: rejects the coalesced form for its first constituent phase number"
+fi
+if skill_phase_closing_subject_matches 968 2 "task 968 phase 1-2: thing"; then
+  common_test_fail "Fixture L: wrongly accepted the coalesced form for its second constituent phase number"
+else
+  common_test_pass "Fixture L: rejects the coalesced form for its second constituent phase number"
+fi
+if skill_phase_closing_subject_matches 968 1 "task 968 phase 10: thing"; then
+  common_test_fail "Fixture L: phase 1 wrongly matched a phase-10 subject sharing its leading digit"
+else
+  common_test_pass "Fixture L: does not confuse a one-digit phase with a two-digit one sharing its prefix"
+fi
+
+# =====================================================================
+# Fixture M: skill_phase_commit_boundary_check over a throwaway git repository -- built under
+# this suite's own $WORKDIR using the mktemp -d + EXIT-trap pattern already installed by
+# common_test_workdir_init above. Exercises all three outcomes (ok, missing, wrong-branch), the
+# wrong-branch -> ok transition when the expected ref is the side branch itself, and the
+# subject-only regression guard (a commit whose BODY mentions a phase while its subject does not
+# must not yield ok).
+#
+# Commit layout:
+#   C0 (master)        "init"
+#   C1 (master)        "task 968 phase 1: alpha"            -- closing commit for phase 1
+#   <branch "side" created here, at C1>
+#   C2 (master)        "task 968: unrelated change"          -- subject does NOT name a phase;
+#                       body "task 968 phase 4: sneaky in the body" -- so the --grep
+#                       pre-filter DOES surface this commit as a candidate (confirmed live:
+#                       git's --grep matches a `^`-anchored pattern against each line of the
+#                       full message, body included), but the subject-only extraction
+#                       (--format='%H %s') must still reject it for phase 4.
+#   C3 (side)          "task 968 phase 3: gamma"              -- closing commit for phase 3,
+#                       reachable from "side" but NOT from "master"
+# Plan: phases 1-4 all [COMPLETED]. Phase 2 has no commit anywhere -- genuinely missing.
+# =====================================================================
+RESOLVER_REPO="$WORKDIR/resolver-repo"
+mkdir -p "$RESOLVER_REPO"
+(
+  cd "$RESOLVER_REPO" || exit 1
+  git init -q -b master
+  git config user.email "t@t.com"
+  git config user.name "t"
+  echo "x" > f.txt
+  git add f.txt
+  git commit -q -m "init"
+  echo "y" >> f.txt
+  git add f.txt
+  git commit -q -m "task 968 phase 1: alpha"
+  git branch side
+  echo "z" >> f.txt
+  git add f.txt
+  git commit -q -m "task 968: unrelated change" -m "task 968 phase 4: sneaky in the body"
+  git checkout -q side
+  echo "w" >> f.txt
+  git add f.txt
+  git commit -q -m "task 968 phase 3: gamma"
+  git checkout -q master
+) > "$WORKDIR/resolver-repo-build.log" 2>&1
+if [ $? -ne 0 ]; then
+  common_test_fail "Fixture M: failed to build the throwaway resolver repository" "$(cat "$WORKDIR/resolver-repo-build.log")"
+fi
+
+resolver_plan="$WORKDIR/resolver-plan.md"
+cat > "$resolver_plan" << 'EOF'
+### Phase 1: Alpha [COMPLETED]
+### Phase 2: Beta [COMPLETED]
+### Phase 3: Gamma [COMPLETED]
+### Phase 4: Delta [COMPLETED]
+EOF
+
+: > "$WORKDIR/resolver-master.stderr"
+skill_phase_commit_boundary_check "$RESOLVER_REPO" 968 "$resolver_plan" "master" "[test]" \
+  2> "$WORKDIR/resolver-master.stderr"
+resolver_master_out="$(cat "$WORKDIR/resolver-master.stderr")"
+
+if ! grep -q "phase 1 " <<< "$resolver_master_out"; then
+  common_test_pass "Fixture M (expected_ref=master): phase 1 reports ok (no finding emitted)"
+else
+  common_test_fail "Fixture M (expected_ref=master): phase 1 unexpectedly produced a finding" "$resolver_master_out"
+fi
+if grep -q "phase 2 — missing" <<< "$resolver_master_out"; then
+  common_test_pass "Fixture M (expected_ref=master): phase 2 (no commit anywhere) classifies missing"
+else
+  common_test_fail "Fixture M (expected_ref=master): expected a phase 2 missing finding" "$resolver_master_out"
+fi
+if grep -q "phase 3 — wrong-branch" <<< "$resolver_master_out"; then
+  common_test_pass "Fixture M (expected_ref=master): phase 3's side-branch-only commit classifies wrong-branch"
+else
+  common_test_fail "Fixture M (expected_ref=master): expected a phase 3 wrong-branch finding" "$resolver_master_out"
+fi
+if grep -q "phase 4 — missing" <<< "$resolver_master_out"; then
+  common_test_pass "Fixture M (expected_ref=master): subject-only guard -- a body-only phase-4 mention classifies missing, never ok"
+else
+  common_test_fail "Fixture M (expected_ref=master): expected the subject-only guard to classify phase 4 missing" "$resolver_master_out"
+fi
+
+: > "$WORKDIR/resolver-side.stderr"
+skill_phase_commit_boundary_check "$RESOLVER_REPO" 968 "$resolver_plan" "side" "[test]" \
+  2> "$WORKDIR/resolver-side.stderr"
+resolver_side_out="$(cat "$WORKDIR/resolver-side.stderr")"
+
+if ! grep -q "phase 3 " <<< "$resolver_side_out"; then
+  common_test_pass "Fixture M (expected_ref=side): passing the side branch itself as the expected ref turns phase 3's wrong-branch into ok"
+else
+  common_test_fail "Fixture M (expected_ref=side): expected phase 3 to resolve ok against its own branch" "$resolver_side_out"
+fi
+if grep -q "phase 1 " <<< "$resolver_side_out"; then
+  common_test_fail "Fixture M (expected_ref=side): phase 1 unexpectedly produced a finding" "$resolver_side_out"
+else
+  common_test_pass "Fixture M (expected_ref=side): phase 1 still resolves ok (side descends from phase 1's commit)"
+fi
+
+# =====================================================================
+# Fixture N: wholly-gitignored specs/ tree -- the one posture under which a genuine
+# closing-commit attempt yields no commit at all by design. Not a reproduction of a
+# gitignored-repo commit flow (that is read from git-commit-scoped.sh and
+# rules/git-workflow.md instead, per the plan's own scope note); this fixture only confirms
+# the resolver's own early-return notice fires and no per-phase classification is attempted.
+# =====================================================================
+IGNORED_REPO="$WORKDIR/ignored-repo"
+mkdir -p "$IGNORED_REPO"
+(
+  cd "$IGNORED_REPO" || exit 1
+  git init -q -b master
+  git config user.email "t@t.com"
+  git config user.name "t"
+  echo "specs/" > .gitignore
+  git add .gitignore
+  git commit -q -m "init"
+) > "$WORKDIR/ignored-repo-build.log" 2>&1
+if [ $? -ne 0 ]; then
+  common_test_fail "Fixture N: failed to build the wholly-gitignored throwaway repository" "$(cat "$WORKDIR/ignored-repo-build.log")"
+fi
+ignored_plan_dir="$IGNORED_REPO/specs"
+mkdir -p "$ignored_plan_dir"
+ignored_plan="$ignored_plan_dir/plan.md"
+cat > "$ignored_plan" << 'EOF'
+### Phase 1: Alpha [COMPLETED]
+EOF
+: > "$WORKDIR/ignored.stderr"
+skill_phase_commit_boundary_check "$IGNORED_REPO" 968 "$ignored_plan" "master" "[test]" \
+  2> "$WORKDIR/ignored.stderr"
+ignored_out="$(cat "$WORKDIR/ignored.stderr")"
+if grep -q "not applicable" <<< "$ignored_out"; then
+  common_test_pass "Fixture N: wholly-gitignored specs/ tree emits the not-applicable notice and skips every phase"
+else
+  common_test_fail "Fixture N: expected the not-applicable notice for a wholly-gitignored specs/ tree" "$ignored_out"
+fi
+# task-ref-ok:end
+
 # =====================================================================
 # Summary
 # =====================================================================
