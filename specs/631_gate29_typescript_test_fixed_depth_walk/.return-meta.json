@@ -1,30 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/631_gate29_typescript_test_fixed_depth_walk/plans/01_gate29-already-green-closure.md",
-      "summary": "Single-phase verification-and-closure plan: the described gate-29 fixed-depth-walk defect is already fixed at the starting commit, so the phase re-confirms four green signals on live code and writes the durable no-change verdict with zero source-store edits."
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796198692_973fe2_631",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 1,
-    "estimated_hours": 0.5,
-    "dependency_waves": 1
-  },
-  "memory_candidates": [
-    {
-      "content": "When a plan-phase dispatch re-measures its task's acceptance criteria and finds them already green at the starting commit, the correct plan shape is a single verification-and-closure phase, not a no-op return and not a code-edit plan written anyway. That phase re-runs the acceptance signals at implementation time (phase-closure.md forbids trusting a declared verification on sight), writes the durable no-change verdict to the summary artifact citing the commit that actually satisfied the criteria, and explicitly forbids editing the already-correct file in its own task list. The prohibition matters: the stale task description remains in the dispatch an implementer reads, so the plan is the only place that can head off a regression-risk 'fix' to correct code. The dispatch-era description is never the correction target -- the summary artifact is the durable carrier.",
-      "category": "PATTERN",
-      "source_artifact": "specs/631_gate29_typescript_test_fixed_depth_walk/plans/01_gate29-already-green-closure.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["stale-premise", "plan-authoring", "verification-and-closure", "carried-figure-discipline", "no-change-verdict"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 631 to execute the plan",
-  "dispatch_seq": 13
+    "session_id": "sess_1796198692_973fe2",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

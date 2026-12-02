@@ -1,7 +1,7 @@
 # Implementation Plan: Task #631
 
 - **Task**: 631 - Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundary-safe resolver
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 0.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/631_gate29_typescript_test_fixed_depth_walk/reports/01_fixed-depth-walk-already-fixed.md
@@ -105,28 +105,33 @@ already-correct code.
 
 Single-phase plan; Phase 1 is therefore the final phase.
 
-### Phase 1: Re-confirm green signals and record the no-change verdict [NOT STARTED]
+### Phase 1: Re-confirm green signals and record the no-change verdict [COMPLETED]
 
 **Goal**: Independently re-measure all four acceptance signals on live code, then write the
 durable record that this task's criteria were satisfied by a prior, independent commit and that no
 further work is warranted.
 
 **Tasks**:
-- [ ] Re-run the gate-29 lint and capture its exact verdict line:
+- [x] Re-run the gate-29 lint and capture its exact verdict line:
       `bash agent-system/extensions/core/scripts/lint/lint-test-root-resolution.sh`
-- [ ] Re-run the gate through its aggregator and capture the verdict:
+      *(completed: [PASS] 0 violation(s) across 251 file(s))*
+- [x] Re-run the gate through its aggregator and capture the verdict:
       `bash .claude/scripts/verify-deploy.sh --only-gate 29`
-- [ ] Re-run the standalone acceptance test and capture its pass/fail counts:
+      *(completed: PASS -- 1 check(s), 0 failure(s))*
+- [x] Re-run the standalone acceptance test and capture its pass/fail counts:
       `bash agent-system/extensions/typescript/scripts/tests/test-typescript-verify.sh`
-- [ ] Re-run the suite the description named as a cascade and capture its counts:
+      *(completed: Passed: 15, Failed: 0)*
+- [x] Re-run the suite the description named as a cascade and capture its counts:
       `bash agent-system/extensions/core/scripts/tests/test-gate-registry-resolution.sh`
-- [ ] Read lines 34-41 of
+      *(completed: 44 passed, 0 failed)*
+- [x] Read lines 34-41 of
       `agent-system/extensions/typescript/scripts/tests/test-typescript-verify.sh` and confirm the
       git-first resolver and the `${REPO_ROOT:+...}` guard are both present. **Do not edit this
       file.** If a measurement above comes back red, STOP and report it rather than editing: with
       seven siblings active on this tree, a red signal outside this task's own `file_scope` is
       reported per the dispatch's concurrency note, not repaired here.
-- [ ] Write `specs/631_gate29_typescript_test_fixed_depth_walk/summaries/01_gate29-already-green-closure-summary.md`
+      *(completed: confirmed present at lines 33-42, not edited)*
+- [x] Write `specs/631_gate29_typescript_test_fixed_depth_walk/summaries/01_gate29-already-green-closure-summary.md`
       per `context/formats/summary-format.md`, recording: the four captured verdicts with their
       real numbers; that commit `a4e32ff9e` ("core: clear batch-gate findings (gate8 suites,
       gate10 timeout, gate29 lint)", 2026-11-15) replaced the fixed-depth walk with the git-first
@@ -134,8 +139,10 @@ further work is warranted.
       satisfied at the starting commit; and that zero source-store files were modified. Cite
       `a4e32ff9e`, the file path, and the lint/gate/suite names as the durable anchors — never a
       task number, per `rules/no-task-references-in-deliverables.md`.
-- [ ] Confirm no source-store file was modified: `git status --short` shows no entry under
+      *(completed)*
+- [x] Confirm no source-store file was modified: `git status --short` shows no entry under
       `agent-system/extensions/typescript/`.
+      *(completed: empty output)*
 
 **Timing**: 0.5 hours
 
@@ -185,14 +192,14 @@ concurrent edit is in play, and both outcomes are reports, not repairs.
 
 ## Testing & Validation
 
-- [ ] All four acceptance signals re-measured green on live code at implementation time, with
-      their real output captured (not asserted).
-- [ ] The git-first resolver and its `${REPO_ROOT:+...}` guard confirmed present by reading the
-      file.
-- [ ] Zero files modified under `agent-system/extensions/typescript/`.
-- [ ] Summary artifact written, validating against `validate-artifact.sh`, citing `a4e32ff9e` and
-      the file path as durable anchors with no task-number reference.
-- [ ] Scoped touched-path check green for the one modified path.
+- [x] All four acceptance signals re-measured green on live code at implementation time, with
+      their real output captured (not asserted). *(completed)*
+- [x] The git-first resolver and its `${REPO_ROOT:+...}` guard confirmed present by reading the
+      file. *(completed)*
+- [x] Zero files modified under `agent-system/extensions/typescript/`. *(completed)*
+- [x] Summary artifact written, validating against `validate-artifact.sh`, citing `a4e32ff9e` and
+      the file path as durable anchors with no task-number reference. *(completed)*
+- [x] Scoped touched-path check green for the one modified path. *(completed: 1 passed, 0 failed via test-specs-artifact-corpus.sh)*
 
 ## Artifacts & Outputs
 
