@@ -908,10 +908,6 @@ cat > "$CASE20_DIR/settings.json" << 'EOF'
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/memory-nudge.sh 2>/dev/null || echo '{}'"
-          },
-          {
-            "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
           }
         ],
@@ -1123,7 +1119,10 @@ fi
 # orphan-sweep-record-cited `scripts/claude-ready-signal.sh` orphan under `SessionStart|startup`,
 # undeclared by any source surface AND absent from this deploy target's own filesystem (the
 # companion `hooks/` directory below plants SPSDemo's other real hook scripts present, with the
-# cited one deliberately never created at `scripts/claude-ready-signal.sh`).
+# cited one deliberately never created at `scripts/claude-ready-signal.sh`). This snapshot's own
+# `memory-nudge.sh` Stop-hook registration was dropped (the hook was retired from this repo's own
+# declared set) to keep this exemplar isolated to shape (c) alone, against the live comparison
+# target rather than asserting a stale declared set.
 # =====================================================================
 common_test_info "=== FAILING (acceptance criterion 1, shape (c)): SPSDemo live-drift exemplar ==="
 
@@ -1316,10 +1315,6 @@ cat > "$CASE21_DIR/settings.json" << 'EOF'
             "type": "command"
           },
           {
-            "command": "bash .claude/hooks/memory-nudge.sh 2>/dev/null || echo '{}'",
-            "type": "command"
-          },
-          {
             "command": "bash .claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'",
             "type": "command"
           }
@@ -1401,7 +1396,10 @@ fi
 # the Phase 1 record (specs/527_hook_registration_set_lint_assertion/records/
 # 01_live-drift-baseline.md) measured clean on 2026-11-17 -- `~/Projects/protocol` (23a) and
 # `~/Projects/theorem_proving_in_lean4` (23b) -- each produce zero findings against the real
-# source declared set.
+# source declared set. This comparison is against THIS repo's current declared hook set, not a
+# frozen one: case 23b's snapshot had its own `memory-nudge.sh` Stop-hook registration dropped
+# (the hook was retired from this repo's own declared set) to keep the exemplar clean against
+# the live comparison target rather than leaving it to assert a stale declared set.
 # =====================================================================
 common_test_info "=== PASSING (acceptance criterion 3): measured-clean-repo exemplars produce zero findings ==="
 
@@ -1561,10 +1559,6 @@ cat > "$CASE23B_DIR/settings.json" << 'EOF'
           },
           {
             "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null || echo '{}'",
-            "type": "command"
-          },
-          {
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/memory-nudge.sh 2>/dev/null || echo '{}'",
             "type": "command"
           },
           {

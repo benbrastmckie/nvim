@@ -125,10 +125,9 @@ as of the per-task `issues.jsonl` log's introduction -- its one-time writer, the
 `reflection` field's companion event emission in `scripts/orchestrator-postflight.sh`, was
 removed when that dead field was retired (see `context/formats/issue-log.md`'s relation table).
 `issues.jsonl`'s `kind: "win"` (positive) and `kind: "issue"` (negative) is the live home for the
-same completion-time signal now. This row is **retained, not deleted**, because the memory
-extension's documented query recipes (`--revise`, `--meta`, `distill-usage.md`) still reference
-`--event-type reflection` against any historical rows already written before the retirement; a
-future reader should not expect NEW rows of this type to appear.
+same completion-time signal now. This row is **retained, not deleted**, because `/telemetry
+--meta` still reads historical rows of this type via `--event-type reflection`, written before
+the retirement; a future reader should not expect NEW rows of this type to appear.
 
 ## `checkpoint` Open String -- Common Values
 
