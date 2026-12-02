@@ -4166,7 +4166,7 @@
       "path": "standards/telemetry-guardrails.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "Binding design constraints for telemetry-consuming sub-modes across /telemetry and /distill: four-tier source model, evaluator-outside-the-loop rule, six failure modes, gen_ai borrowing rule, and cross-repo invocation discipline",
+      "summary": "Binding design constraints for /telemetry's telemetry-consuming sub-modes: four-tier source model, evaluator-outside-the-loop rule, six failure modes, gen_ai borrowing rule, and cross-repo invocation discipline",
       "line_count": 176,
       "keywords": [
         "telemetry",
@@ -4220,7 +4220,7 @@
       "path": "patterns/telemetry-review-submode.md",
       "domain": "core",
       "subdomain": "patterns",
-      "summary": "Complete specification for /telemetry --review sub-mode (read-only ad hoc inquiry over all four telemetry source tiers, funneling actionable findings to --meta/distill --revise/learn) -- extracted from skill-telemetry/SKILL.md per the mode-gated section loading convention",
+      "summary": "Complete specification for /telemetry --review sub-mode (read-only ad hoc inquiry over all four telemetry source tiers, funneling actionable findings to --meta or the hosted knowledge store) -- extracted from skill-telemetry/SKILL.md per the mode-gated section loading convention",
       "line_count": 89,
       "keywords": [
         "telemetry",

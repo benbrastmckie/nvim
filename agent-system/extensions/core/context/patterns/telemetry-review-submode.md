@@ -8,10 +8,11 @@ Follows the Shared Sub-Mode Skeleton in `skill-telemetry/SKILL.md`, with one san
 stated explicitly below.
 
 **Strictly read-only.** `--review` never proposes and never writes. This is what distinguishes it
-from `--meta` (which does propose writes) and from `/distill`'s `report` sub-mode (fixed
-structured output over the knowledge store only). Any action arising from a review funnels to
-`--meta` (a system-improvement proposal), `/distill --revise` (a memory change), or `/learn` (a
-new memory) -- `--review` never acts directly.
+from `--meta` (which does propose writes); no surviving sub-mode performs a fixed structured
+report over the knowledge store. Any action arising from a review funnels to
+`--meta` (a system-improvement proposal) or to the hosted knowledge store directly
+(`mcp__sapience__sapience_remember`, a memory change or new memory) -- `--review` never acts
+directly.
 
 ## MANDATORY STOP Exemption (Stated, Not Omitted)
 
@@ -67,9 +68,10 @@ Evidence:
 - [Tier 4 / transcript] {transcript_path}#{line or turn reference}
 
 If this points at something actionable:
-  - Memory correction -> run `/distill --revise` to review and apply.
+  - Memory correction -> no current command performs event-correlated memory revision; ask the
+    agent to update the relevant knowledge-store note directly.
   - System-improvement proposal -> run `/telemetry --meta` to propose a task.
-  - New memory worth capturing -> run `/learn` to create it.
+  - New memory worth capturing -> ask the agent to remember it (`mcp__sapience__sapience_remember`).
 ```
 
 **Funnel rule, stated explicitly**: `--review` performs none of the three actions above itself.

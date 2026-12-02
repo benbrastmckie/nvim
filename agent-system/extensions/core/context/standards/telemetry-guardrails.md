@@ -1,9 +1,8 @@
 # Telemetry Guardrails
 
 Binding design constraints for every sub-mode that consumes telemetry or event signal across
-`/telemetry` (`--meta`, `--review`, `--dream`) and `/distill` (`--revise`, `--learn`). Stated
-once here and cited by name from each sub-mode's own specification rather than restated five
-times.
+`/telemetry` (`--meta`, `--review`, `--dream`). Stated once here and cited by name from each
+sub-mode's own specification rather than restated three times.
 
 ## The Four-Tier Source Model
 
@@ -172,5 +171,3 @@ it from a transcript parse.
 - `skills/skill-telemetry/SKILL.md` — the shared sub-mode skeleton and per-sub-mode
   specifications for `--meta`, `--review` and `--dream`, the three sub-modes this file was
   written for
-- The memory extension's own distillation skill also cites this file for its own
-  telemetry-consuming sub-modes (`--revise`, `--learn`)

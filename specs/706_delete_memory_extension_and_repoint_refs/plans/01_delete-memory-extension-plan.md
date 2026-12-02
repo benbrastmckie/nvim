@@ -496,40 +496,43 @@ without citing a file being deleted.
 
 ---
 
-### Phase 4:44 Repoint core's live `/distill` and `/learn` routing recommendations [NOT STARTED]
+### Phase 4:44 Repoint core's live `/distill` and `/learn` routing recommendations [COMPLETED]
 
 **Goal**: No loaded command's own specification instructs a user or an agent to invoke a deleted
 command. This is the highest-severity residual class in the corpus — an executable instruction,
 not stale prose.
 
 **Tasks**:
-- [ ] `core/commands/telemetry.md` lines 111 and 118: both "Funnel any actionable finding to..."
+- [x] `core/commands/telemetry.md` lines 111 and 118: both "Funnel any actionable finding to..."
       lists name `/distill --revise` and/or `/learn` as funnel targets. Rewrite each to name only
       targets that exist. Where the only honest remaining target for a memory-capture finding is
       the hosted store's own write path, say so by naming that path
       (`mcp__sapience__sapience_remember`, or the postflight note mechanism in
-      `scripts/postflight-sapience-notes.sh`), never by inventing a command.
-- [ ] `core/context/patterns/telemetry-dream-submode.md` lines 13, 20, 91, 103, 136: rewrite the
+      `scripts/postflight-sapience-notes.sh`), never by inventing a command. *(completed)*
+- [x] `core/context/patterns/telemetry-dream-submode.md` lines 13, 20, 91, 103, 136: rewrite the
       charter boundary (13), the funnel targets (20), the on-screen suggested-next-step string
       (91), the index-regeneration ownership claim (103), and the classification-ownership
       disclaimer (136). Line 91 is user-visible output text, so it must name a real next step.
-- [ ] `core/context/patterns/telemetry-review-submode.md` lines 11, 13, 70, 72: rewrite the
+      *(completed)*
+- [x] `core/context/patterns/telemetry-review-submode.md` lines 11, 13, 70, 72: rewrite the
       distinction from `/distill`'s `report` sub-mode (11), the funnel-target list (13), and the
       two on-screen recommendation strings (70, 72). Lines 70 and 72 are user-visible output.
-- [ ] `core/context/standards/telemetry-guardrails.md` lines 4 and 175: line 4 declares the
+      *(completed)*
+- [x] `core/context/standards/telemetry-guardrails.md` lines 4 and 175: line 4 declares the
       file's scope as governing `/telemetry` **and** `/distill`; narrow it to `/telemetry` alone
       plus any other still-live consumer. Line 175 names the memory extension's distillation
-      skill as a citing consumer; remove that consumer from the list.
-- [ ] `core/context/patterns/context-discovery.md` line 357: remove `/learn` from the
+      skill as a citing consumer; remove that consumer from the list. *(completed: no other
+      still-live consumer found, so line 4 narrows to /telemetry alone)*
+- [x] `core/context/patterns/context-discovery.md` line 357: remove `/learn` from the
       "Domain-specific commands (OK in `project/*` entries)" prose allowlist. Confirmed
       doc-only — no code-level counterpart array enforces this list, so no script change pairs
-      with it.
-- [ ] `core/index-entries.json` lines 4169 and 4223: both are hand-authored `summary` strings
+      with it. *(completed)*
+- [x] `core/index-entries.json` lines 4169 and 4223: both are hand-authored `summary` strings
       (for `telemetry-guardrails.md` and `telemetry-review-submode.md`) that name `/distill`.
       Edit the summary text directly here; this is authored content, distinct from the derived
       `line_count` reconciliation deferred to Phase 8. Confirm the file still parses as JSON
-      after the edit.
-- [ ] No record-versioning language, per the rule named in Phase 1.
+      after the edit. *(completed, confirmed valid JSON)*
+- [x] No record-versioning language, per the rule named in Phase 1. *(completed: confirmed)*
 
 **Timing**: 1.5-2 hours
 

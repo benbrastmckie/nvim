@@ -354,7 +354,7 @@ multi-task-capable, generic lifecycle driver today, superseding the retired `/pl
 
 **Domain-specific commands (OK in project/* entries)**:
 `/market`, `/analyze`, `/strategy`, `/legal`, `/project`, `/sheet`, `/convert`, `/table`,
-`/slides`, `/scrape`, `/grant`, `/deck`, `/learn`
+`/slides`, `/scrape`, `/grant`, `/deck`
 
 ```bash
 # Detect project/* entries with generic workflow commands (should return 0)

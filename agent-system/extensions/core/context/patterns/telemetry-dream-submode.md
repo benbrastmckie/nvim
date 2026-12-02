@@ -9,16 +9,17 @@ exemption `--review` states).
 **Charter**: surface recurring themes and interests in the user's own prompt history
 (`history.jsonl`) that have no corresponding memory or task yet. This is brainstorming, not
 event-correlated memory revision or system-improvement proposal generation -- `dream` carries no
-event-correlation machinery and no task-creation machinery of its own. Event-and-OTel-correlated
-memory revision is `/distill --revise`'s charter; cross-repo agent-system improvement proposals
-are `--meta`'s charter.
+event-correlation machinery and no task-creation machinery of its own. No current sub-mode
+performs event-and-OTel-correlated memory revision; cross-repo agent-system improvement
+proposals are `--meta`'s charter.
 
 ## MANDATORY STOP Exemption (Stated, Not Omitted)
 
 No `AskUserQuestion` mutation gate is needed at the surfacing step, because nothing mutates at
 that step. Like `--review`, this exemption is stated explicitly rather than left as a silent
-omission. Any resulting action funnels to `--meta` (a system-improvement proposal) or `/learn` (a
-new memory), never applied directly by `dream` itself.
+omission. Any resulting action funnels to `--meta` (a system-improvement proposal) or to the hosted
+knowledge store directly (`mcp__sapience__sapience_remember`, a new memory), never applied
+directly by `dream` itself.
 
 ## Edge Case Checks
 
@@ -88,7 +89,8 @@ Terminal-only narrative, never written to disk:
 ```
 {theme_summary} -- recurring interest, no existing memory or task found.
   Sample prompts: "{display excerpt 1}", "{display excerpt 2}"
-  Suggested next step: /telemetry --meta to propose a task, or /learn to capture as a memory.
+  Suggested next step: /telemetry --meta to propose a task, or ask the agent to remember it as
+  a new knowledge-store note.
 ```
 
 `dream` does **not** write a dated run-report file to any vault index directory: a vault's own
@@ -100,7 +102,8 @@ command's output themselves.
 
 Not applicable -- `dream` performs no mutation of any kind (no UPDATE/TOMBSTONE/CREATE), so there
 is no batch to regenerate an index over. Any memory write a surfaced theme leads to happens
-through `/learn`, which owns its own index regeneration.
+through the hosted knowledge store's own write path (`mcp__sapience__sapience_remember`), which
+has no local vault index to regenerate.
 
 ## Dream Log Schema
 
@@ -133,5 +136,5 @@ below are the only place the cursor lives:
 ```
 
 This schema carries no `classification`, `affected_memories`, or `proposals` fields: `dream`
-does not classify memories or create tasks itself -- those belong to `/distill --revise`'s and
-`--meta`'s own logs respectively.
+does not classify memories or create tasks itself -- task creation belongs to `--meta`'s own
+log; no surviving sub-mode performs event-correlated memory classification.

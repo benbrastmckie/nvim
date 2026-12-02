@@ -108,14 +108,16 @@ over the user's own prompt history). None of these three touches the memory vaul
         - No AskUserQuestion mutation gate (nothing mutates) -- state this exemption in output
         - When Tier 1 (OTel) is unavailable, announce the degraded path explicitly: "OTel not
           enabled for this session/repo -- outcome evidence unavailable for this question."
-        - Funnel any actionable finding to --meta, /distill --revise, or /learn -- never act
-          directly
+        - Funnel any actionable finding to --meta, or to the hosted knowledge store directly
+          (`mcp__sapience__sapience_remember`, or the postflight note mechanism in
+          `scripts/postflight-sapience-notes.sh`) -- never act directly
 
       Dream mode:
         - Read history.jsonl (global), sliced to this repo via each line's `project` field
         - Surface recurring themes/interests with no existing memory or task coverage
         - No AskUserQuestion mutation gate (nothing mutates) -- state this exemption in output
-        - Funnel any actionable finding to --meta or /learn -- never act directly
+        - Funnel any actionable finding to --meta, or to the hosted knowledge store directly
+          (`mcp__sapience__sapience_remember`) -- never act directly
         - Log the dream operation to specs/telemetry/dream-log.json (type: "dream")
     </process>
   </step_3>
