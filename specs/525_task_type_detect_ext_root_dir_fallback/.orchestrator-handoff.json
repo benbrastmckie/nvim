@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Re-measured the task's premise and refuted it independently: common_test_resolve_candidate uses [ -e ], not [ -f ], and test-task-type-detect.sh passes 12/12 under BOTH tree shapes with the real-manifest assertions observed executing. The described repair is already in the tree from an unrelated commit. The plan therefore delivers the half of the task's own VERIFICATION requirement that was never done: directory-candidate regression assertions at common_test_resolve_candidate's own suite home (which today covers only a file candidate and a none-found miss), plus a redeploy-and-verify final phase. Plan validates clean under --strict.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/525_task_type_detect_ext_root_dir_fallback/plans/01_ext-root-dir-fallback-guard.md",
+      "summary": "Two-phase plan: add directory-candidate regression coverage to test-common-lib.sh (local tier, 5-suite covering roster measured green), then redeploy with explicit repo-root TARGET and verify the scoped touched-path tier baseline-relative (final phase, __WHOLE_TREE__, complete gate set deferred to the orchestration close)."
+    }
+  ],
+  "dispatch_seq": 15
+}
