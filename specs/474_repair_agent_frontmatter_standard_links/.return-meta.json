@@ -1,22 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/474_repair_agent_frontmatter_standard_links/plans/01_repair-agent-frontmatter-links.md",
-      "summary": "2-phase plan to repair three non-resolving markdown link targets in the core agent-frontmatter standard (source-store edit) and redeploy to discharge the deployed-vs-source drift gates."
-    }
-  ],
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 474 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 16,
   "metadata": {
-    "session_id": "sess_1796198692_973fe2_474",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 2,
-    "estimated_hours": 1.25,
-    "dependency_waves": 2
-  },
-  "dispatch_seq": 8
+    "session_id": "sess_1796198692_973fe2",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

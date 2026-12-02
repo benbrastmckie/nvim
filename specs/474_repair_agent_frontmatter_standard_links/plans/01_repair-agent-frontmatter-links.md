@@ -1,7 +1,7 @@
 # Implementation Plan: Task #474
 
 - **Task**: 474 - Repair the broken relative links in agent-frontmatter-standard.md
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.25 hours
 - **Dependencies**: 431 (satisfied -- see Ownership Resolution below)
 - **Research Inputs**: None (no research artifact; Stage 1.5 assessment found the description plus direct codebase reads sufficient -- every required outcome was re-derived during planning, recorded below)
@@ -132,34 +132,34 @@ phases are added.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Repair the three link targets in the source store [NOT STARTED]
+### Phase 1: Repair the three link targets in the source store [COMPLETED]
 
 **Goal**: The three `.claude/...`-prefixed markdown link targets resolve from the file's own
 directory, edited in the source store, with a resolver run over the whole file showing zero
 unexplained unresolved links.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md`
-      immediately before editing (a sibling may have touched the tree since plan time).
-- [ ] Re-derive the broken-link set rather than trusting this plan's table: extract every markdown
+- [x] Re-read `agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md`
+      immediately before editing (a sibling may have touched the tree since plan time). *(completed)*
+- [x] Re-derive the broken-link set rather than trusting this plan's table: extract every markdown
       inline link target (`](...)`, excluding `http*`/`mailto:`, stripping any `#fragment`) and test
       each for existence relative to the file's own directory. Confirm the failing set is exactly the
-      three links named below. If it differs, stop and reconcile before editing.
-- [ ] Apply three `Edit` calls, each anchored on the full unique link text (not a line number):
+      three links named below. If it differs, stop and reconcile before editing. *(completed: confirmed exactly the same 3 links, still at lines 354-356)*
+- [x] Apply three `Edit` calls, each anchored on the full unique link text (not a line number):
       - `[Creating Agents Guide](.claude/docs/guides/creating-agents.md)`
         -> `[Creating Agents Guide](../../guides/creating-agents.md)`
       - `[Agent Template](.claude/docs/templates/agent-template.md)`
         -> `[Agent Template](../../templates/agent-template.md)`
       - `[Context Discovery Patterns](.claude/context/patterns/context-discovery.md)`
-        -> `[Context Discovery Patterns](../../../context/patterns/context-discovery.md)`
-- [ ] Leave line 166's prose `CLAUDE.md` mention and every backticked path reference untouched; add
-      no explanatory or historical note about the change anywhere in the file.
-- [ ] Re-run the resolver over the whole source-store file and record its output, classifying every
-      remaining unresolved entry (expected: none; the two documented traps do not arise in this file).
-- [ ] Confirm the edit is line-count-neutral (`wc -l` unchanged) and that the file has no `line_count`
+        -> `[Context Discovery Patterns](../../../context/patterns/context-discovery.md)` *(completed)*
+- [x] Leave line 166's prose `CLAUDE.md` mention and every backticked path reference untouched; add
+      no explanatory or historical note about the change anywhere in the file. *(completed)*
+- [x] Re-run the resolver over the whole source-store file and record its output, classifying every
+      remaining unresolved entry (expected: none; the two documented traps do not arise in this file). *(completed: zero unresolved)*
+- [x] Confirm the edit is line-count-neutral (`wc -l` unchanged) and that the file has no `line_count`
       entry in `agent-system/extensions/core/index-entries.json` or the merged
       `.claude/context/index.json` -- both were confirmed absent at plan time, so no coupled generated
-      surface needs regenerating in this phase.
+      surface needs regenerating in this phase. *(completed: 356 lines before and after, no line_count coupling)*
 - [ ] Commit scoped to exactly this one source-store path.
 
 **Timing**: 0.5 hours

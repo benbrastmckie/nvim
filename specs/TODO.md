@@ -28,16 +28,16 @@ next_project_number: 753
 ### Core Agent System
 
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
-474 [PLANNED] — Repair the broken relative links in agent-frontmatter-standard.md
+474 [IMPLEMENTING] — Repair the broken relative links in agent-frontmatter-standard.md
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-521 [RESEARCHED] — Fix the agent glob to match the -implement-agent.md variant
-525 [RESEARCHED] — Repair the always-failing extensions-directory fallback in...
+521 [PLANNING] — Fix the agent glob to match the -implement-agent.md variant
+525 [PLANNING] — Repair the always-failing extensions-directory fallback in...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
-588 [RESEARCHED] — Bar a pre-redeploy plan step from naming a...
+588 [PLANNING] — Bar a pre-redeploy plan step from naming a...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
@@ -75,12 +75,12 @@ next_project_number: 753
 
 ### File Scope Lifecycle
 
-501 [RESEARCHED] — Give the cycle-postflight containment site predicate parity...
-508 [RESEARCHED] — Rule on where shared extension metadata belongs in the...
+501 [PLANNING] — Give the cycle-postflight containment site predicate parity...
+508 [PLANNING] — Rule on where shared extension metadata belongs in the...
 
 ### Orchestrator
 
-513 [RESEARCHED] — Mechanically detect a plan phase that closed without its own...
+513 [PLANNING] — Mechanically detect a plan phase that closed without its own...
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
     └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
   └─ 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
@@ -103,7 +103,7 @@ next_project_number: 753
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
-631 [RESEARCHED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
+631 [PLANNING] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
   └─ 548 [NOT STARTED] — Harvest a plan's declared contingency files into file\_scope,...
@@ -2047,7 +2047,7 @@ TERRITORY CONTENTION: none. No open record in this repository declares
 
 ### 631. Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundary-safe resolver
 - **Effort**: small
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -2795,7 +2795,7 @@ not be carried across.
 ---
 
 ### 588. Bar a pre-redeploy plan step from naming a deploy-tree-resolved subject unless it declares how it gets a true read
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 509
@@ -5666,7 +5666,7 @@ repository before being written.
 ---
 
 ### 525. Repair the always-failing extensions-directory fallback in the task-type detection suite
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -5912,7 +5912,7 @@ BACKLOG RECONCILIATION: the audit returned one real mechanical hit, subset-of-op
 
 ### 521. Fix the agent glob to match the -implement-agent.md variant
 - **Effort**: low
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -6104,7 +6104,7 @@ DUPLICATE CHECK PERFORMED against the full open backlog and the closed corpus vi
 ---
 
 ### 513. Mechanically detect a plan phase that closed without its own commit
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 418, Task 446, Task 449, Task 479
@@ -6406,7 +6406,7 @@ MECHANICAL OVERLAP FROM BROAD-PREFIX DECLARATIONS, no edge filed: reword_dead_li
 ---
 
 ### 508. Rule on where shared extension metadata belongs in the containment allowlist, and narrow the repo-wide sync tools' writes
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 486
@@ -6633,7 +6633,7 @@ change); NO cited entry carries a contrary `suggested_channel` hint -- every one
 ---
 
 ### 501. Give the cycle-postflight containment site predicate parity and a guarded recovery route for a dropped path
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 328, Task 430, Task 435, Task 448, Task 461, Task 472, Task 476, Task 484, Task 486, Task 570
@@ -7132,7 +7132,7 @@ core/scripts/, this edge can be dropped safely without re-planning this task.
 
 ### 474. Repair the broken relative links in agent-frontmatter-standard.md
 - **Effort**: small
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 431

@@ -351,6 +351,6 @@ No other changes are required - the Agent tool will respect the model field when
 
 ## Related Documentation
 
-- [Creating Agents Guide](.claude/docs/guides/creating-agents.md)
-- [Agent Template](.claude/docs/templates/agent-template.md)
-- [Context Discovery Patterns](.claude/context/patterns/context-discovery.md)
+- [Creating Agents Guide](../../guides/creating-agents.md)
+- [Agent Template](../../templates/agent-template.md)
+- [Context Discovery Patterns](../../../context/patterns/context-discovery.md)
