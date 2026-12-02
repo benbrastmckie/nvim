@@ -1,16 +1,87 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 21,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/521_check_n_completeness_net_glob_misses_implement_variant/summaries/01_check-n-implement-glob-summary.md",
+      "summary": "All three plan phases completed: widened Check N's implementation-net glob to *implement*agent.md behind a single named constant, added a regression fixture guarding the -implement-agent.md naming variant, and redeployed to discharge the gate 5 drift."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Widened Check N's two implementation-net globs from *implementation*agent.md to *implement*agent.md behind a single named constant (CHECK_N_IMPLEMENT_GLOB) so epi-implement-agent.md and founder-implement-agent.md are now classified, added a regression fixture (rogue-widget-implement-agent.md) with two new assertions guarding the widening, and redeployed the tree to discharge gate 5's deployed-vs-source drift. All verification criteria confirmed: 73/0 test suite, 522/12/0 real-repo lint, gate 5 PASS, scoped verify-touched 11/1(expected)/0-NEW."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A lint check's completeness-net glob that enumerates a type-partitioned agent population (e.g. Check N's Net 1/Net 2 implementation-net) is easy to under-widen by eyeballing one naming convention and missing a sibling one (*implementation*agent.md vs *-implement-agent.md). The robust fix is binding the glob to a single named constant used at every enumeration call site AND inside the FAIL-message prose, so a future widening (or narrowing) can't leave the two halves out of sync -- a bare find/grep literal substitution in only one place is the trap. A companion regression fixture matching the newly-reached naming variant specifically (not just re-asserting the already-covered variant) is what actually catches a future narrowing; a fixture that only exercises the pre-existing variant provides no regression coverage for the fix just made.",
+      "category": "PATTERN",
+      "source_artifact": "specs/521_check_n_completeness_net_glob_misses_implement_variant/summaries/01_check-n-implement-glob-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["lint-agent-contracts", "check-n", "glob-constant", "regression-fixture", "naming-variant-coverage"]
+    },
+    {
+      "content": "git-commit-phase.sh's Containment Self-Check will silently drop a path from a phase commit if it is not in the task's declared file_scope, even when that path is a direct, expected side effect of work the plan explicitly scoped in (here: deploy-headless.sh's whole-tree regeneration touching .claude-extensions.json, where the plan declared the __WHOLE_TREE__ sentinel but never the registry file itself). The __WHOLE_TREE__ sentinel does NOT widen Containment to admit arbitrary touched paths -- it only serializes against other whole-tree-regenerating siblings. The sanctioned remedy is the two-step trigger: widen file_scope via update-task-status.sh preflight ... --file-scope-add, then land a scoped follow-up commit directly via git-commit-scoped.sh (never a second git-commit-phase.sh call for the same path, since that re-runs the same now-widened check unnecessarily). The file_scope widening call itself touches specs/state.json, which the single-path git-commit-scoped.sh follow-up does not sweep in automatically -- it needs its own small follow-up commit.",
+      "category": "PATTERN",
+      "source_artifact": "specs/521_check_n_completeness_net_glob_misses_implement_variant/summaries/01_check-n-implement-glob-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["git-commit-phase", "whole-tree-sentinel", "containment-self-check", "file-scope-widening", "deploy-headless"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lint-agent-contracts.sh Check N glob widening",
+      "value": "Check N's implementation-net glob was widened from the literal '*implementation*agent.md' to '*implement*agent.md' (a strict superset) and bound to a single readonly constant CHECK_N_IMPLEMENT_GLOB, used at both Net 1/Net 2 enumeration call sites and both nets' FAIL messages, so the enumeration and message prose cannot drift apart again.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh:1544"
+    },
+    {
+      "subject": "Check N's pre-fix glob miss",
+      "value": "Before this fix, Check N's glob never reached epi-implement-agent.md or founder-implement-agent.md, which meant CHECK_G_EXCLUDED_RELATIVE_PATHS' entry for epi-implement-agent.md was dead code that could never fire (Net 1 never enumerated that path to test against it).",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh:1562"
+    },
+    {
+      "subject": "test-lint-agent-contracts.sh flakiness under concurrent sibling load",
+      "value": "Direct standalone runs of test-lint-agent-contracts.sh (source invocation) were non-deterministic under heavy concurrent /orchestrate sibling load sharing the same git working tree: across 8+ runs, 0-2 unrelated pre-existing assertions failed per run, a different one each time, while load average stayed low (~1.7-2.4 on 24 cores), ruling out CPU contention. Suspected cause: the suite's FRAGMENT_SRC/ARTIFACTS_FRAGMENT_SRC/STATUS_LIB_SRC reads from the live source tree race against concurrent sibling commits to those same shared files.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.7,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh"
+    },
+    {
+      "subject": "__WHOLE_TREE__ file_scope sentinel semantics",
+      "value": "The __WHOLE_TREE__ sentinel in a task's declared file_scope only serializes that task against other whole-tree-regenerating siblings (via orchestrate-batch-admit.sh's whole_tree_claim dimension) -- it does NOT widen git-commit-phase.sh's Containment Self-Check to admit arbitrary touched paths produced by the regeneration (e.g. .claude-extensions.json's updated loaded_at timestamps). A path like that still needs its own file_scope entry or it gets silently dropped from the phase commit.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/521_check_n_completeness_net_glob_misses_implement_variant/.dispatch/21.md"
+    },
+    {
+      "subject": "Scoped follow-up commit after a Containment Self-Check drop",
+      "value": "When git-commit-phase.sh's Containment Self-Check drops a path and deposits it into proposed_file_scope, the correct two-step remedy is: (1) widen file_scope via update-task-status.sh preflight ... --file-scope-add (a no-status-transition call), then (2) land a scoped follow-up commit directly via git-commit-scoped.sh for that one path -- never a second git-commit-phase.sh call for the same path, since that would re-run the same now-widened Containment check as unnecessary ceremony. The file_scope-widening call itself modifies specs/state.json, which needs its own separate small follow-up commit since the single-path git-commit-scoped.sh call for the originally-dropped path does not sweep it in.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/git-commit-phase.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796198692_973fe2",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
   },
-  "dispatch_seq": 21,
   "proposed_file_scope": [
     ".claude-extensions.json"
   ]

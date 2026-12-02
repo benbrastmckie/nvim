@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Authored a three-phase plan for widening Check N's implementation-net glob from *implementation*agent.md to *implement*agent.md, bound behind a single named constant so the enumeration call sites and FAIL-message prose cannot drift again. Re-measured every carried figure at starting commit bd286b581: the two-file glob miss is confirmed exactly, and a sed-widened simulation moved the lint from 518/12/0 to 522/12/0 with both newly-reached files PASSing via existing array memberships. Plan adds two findings the research did not surface: three test assertions grep the FAIL-message glob literal verbatim (hence Phase 1's atomic-batch commit mode), and gate 5 is the deployed-vs-source drift gate measured green at the starting commit (hence Phase 3's __WHOLE_TREE__ redeploy). Three issue-log entries recorded.",
+  "summary": "Completed all three plan phases: widened Check N's implementation-net glob from *implementation*agent.md to *implement*agent.md behind a single named constant (CHECK_N_IMPLEMENT_GLOB) used at both enumeration call sites and both FAIL messages, added a rogue-widget-implement-agent.md regression fixture with two new assertions guarding the -implement-agent.md naming variant specifically, and redeployed the tree (RESULT=landed_verify_clean) to discharge gate 5's deployed-vs-source drift. All verification criteria confirmed: 73 passed/0 failed on the test suite, 522 passed/12 warnings/0 failed on the real-repo lint (epi-implement-agent.md and founder-implement-agent.md now classified by name), gate 5 PASS (1 check, 0 failures), and a scoped verify-touched pass (11 passed, 1 failed-expected, 0 NEW). A dropped-path commit issue (.claude-extensions.json not in declared file_scope) was resolved via the sanctioned widen-then-follow-up-commit remedy.",
   "blockers": [],
   "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/521_check_n_completeness_net_glob_misses_implement_variant/summaries/01_check-n-implement-glob-summary.md",
+      "summary": "Implementation summary: all three plan phases completed, widened Check N's glob, added a regression fixture, redeployed and discharged gate 5."
+    },
     {
       "type": "plan",
       "path": "specs/521_check_n_completeness_net_glob_misses_implement_variant/plans/01_check-n-implement-glob.md",
       "summary": "Three-phase plan: widen the glob behind one constant (atomic-batch with the test assertions), add a regression fixture, redeploy to discharge gate 5."
     }
   ],
-  "dispatch_seq": 14
+  "dispatch_seq": 21
 }
