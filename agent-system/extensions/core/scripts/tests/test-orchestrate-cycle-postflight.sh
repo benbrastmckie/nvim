@@ -1926,6 +1926,118 @@ run_phase3_failopen_shape "array with non-string member" \
   725
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Extension-manifest widening at site 1 (Phase 4): compute_scope_excursions admits a touched
+# extension's own manifest.json whenever modified_files also names a path under that same
+# extension's scripts/ tree (scripts/deprecated/ excluded), mirroring git-commit-phase.sh's own
+# Containment Self-Check splice of the same name (Site 2).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+common_test_info "Extension-manifest widening: a touched extension's manifest.json is admitted alongside its own scripts/ path"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/726_candidate/summaries"
+echo x > "$WORKDIR/specs/726_candidate/summaries/01_x-summary.md"
+mkdir -p "$WORKDIR/agent-system/extensions/foo/scripts/lib"
+echo "orig z" > "$WORKDIR/agent-system/extensions/foo/scripts/lib/z.sh"
+echo '{"name":"foo"}' > "$WORKDIR/agent-system/extensions/foo/manifest.json"
+( cd "$WORKDIR" && git add agent-system/extensions/foo/scripts/lib/z.sh agent-system/extensions/foo/manifest.json )
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 726, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #726", "dependencies": [], "file_scope": ["agent-system/extensions/foo/scripts/lib/z.sh"]}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+echo "updated z" > "$WORKDIR/agent-system/extensions/foo/scripts/lib/z.sh"
+echo '{"name":"foo","provides":{"scripts":["scripts/lib/z.sh"]}}' > "$WORKDIR/agent-system/extensions/foo/manifest.json"
+cat > "$WORKDIR/specs/726_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+cat > "$WORKDIR/specs/726_candidate/.return-meta.json" <<'EOF'
+{"status":"implemented","dispatch_seq":1,"artifacts":[{"type":"summary","path":"specs/726_candidate/summaries/01_x-summary.md","summary":"y"}],"metadata":{"phases_completed":1,"phases_total":1},"modified_files":["specs/726_candidate/summaries/01_x-summary.md","agent-system/extensions/foo/scripts/lib/z.sh","agent-system/extensions/foo/manifest.json"]}
+EOF
+window_start=$(( $(now_ts) - 5 ))
+run_sut specs/726_candidate --session sess_726 --phase implement --task-type general \
+  --agent general-implementation-agent --loop-guard-file specs/726_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" 726
+
+committed_726=$(cd "$WORKDIR" && git log -1 --name-only --format= --grep='land leftover implementation work')
+if echo "$committed_726" | grep -qx "agent-system/extensions/foo/manifest.json" \
+  && ! echo "$LAST_STDERR" | grep -q "EXCURSION DROPPED.*foo/manifest\.json"; then
+  common_test_pass "extension-manifest widening: foo/manifest.json admitted alongside its own scripts/ path, no EXCURSION DROPPED"
+else
+  common_test_fail "extension-manifest widening: expected foo/manifest.json committed, no EXCURSION DROPPED; got committed='$committed_726' stderr='$LAST_STDERR'"
+fi
+
+common_test_info "Extension-manifest widening: a scripts/deprecated/ path does NOT admit the manifest"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/727_candidate/summaries"
+echo x > "$WORKDIR/specs/727_candidate/summaries/01_x-summary.md"
+mkdir -p "$WORKDIR/agent-system/extensions/foo/scripts/deprecated"
+echo "orig old" > "$WORKDIR/agent-system/extensions/foo/scripts/deprecated/old.sh"
+echo '{"name":"foo"}' > "$WORKDIR/agent-system/extensions/foo/manifest.json"
+( cd "$WORKDIR" && git add agent-system/extensions/foo/scripts/deprecated/old.sh agent-system/extensions/foo/manifest.json )
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 727, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #727", "dependencies": [], "file_scope": ["agent-system/extensions/foo/scripts/deprecated/old.sh"]}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+echo "updated old" > "$WORKDIR/agent-system/extensions/foo/scripts/deprecated/old.sh"
+echo '{"name":"foo","note":"updated"}' > "$WORKDIR/agent-system/extensions/foo/manifest.json"
+cat > "$WORKDIR/specs/727_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+cat > "$WORKDIR/specs/727_candidate/.return-meta.json" <<'EOF'
+{"status":"implemented","dispatch_seq":1,"artifacts":[{"type":"summary","path":"specs/727_candidate/summaries/01_x-summary.md","summary":"y"}],"metadata":{"phases_completed":1,"phases_total":1},"modified_files":["specs/727_candidate/summaries/01_x-summary.md","agent-system/extensions/foo/scripts/deprecated/old.sh","agent-system/extensions/foo/manifest.json"]}
+EOF
+window_start=$(( $(now_ts) - 5 ))
+run_sut specs/727_candidate --session sess_727 --phase implement --task-type general \
+  --agent general-implementation-agent --loop-guard-file specs/727_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" 727
+
+committed_727=$(cd "$WORKDIR" && git log -1 --name-only --format= --grep='land leftover implementation work')
+if ! echo "$committed_727" | grep -qx "agent-system/extensions/foo/manifest.json" \
+  && echo "$LAST_STDERR" | grep -q "EXCURSION DROPPED.*foo/manifest\.json"; then
+  common_test_pass "extension-manifest widening: a scripts/deprecated/ sibling does NOT admit the manifest -- still dropped and warned"
+else
+  common_test_fail "extension-manifest widening: expected foo/manifest.json dropped and warned; got committed='$committed_727' stderr='$LAST_STDERR'"
+fi
+if echo "$committed_727" | grep -qx "agent-system/extensions/foo/scripts/deprecated/old.sh"; then
+  common_test_pass "extension-manifest widening: the declared deprecated/ path itself still commits normally"
+else
+  common_test_fail "extension-manifest widening: expected old.sh (declared in file_scope) to commit: $committed_727"
+fi
+
+common_test_info "Extension-manifest widening: a manifest.json with no sibling scripts/ path in modified_files is still dropped"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/728_candidate/summaries"
+echo x > "$WORKDIR/specs/728_candidate/summaries/01_x-summary.md"
+mkdir -p "$WORKDIR/agent-system/extensions/foo"
+echo '{"name":"foo"}' > "$WORKDIR/agent-system/extensions/foo/manifest.json"
+( cd "$WORKDIR" && git add agent-system/extensions/foo/manifest.json )
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 728, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #728", "dependencies": [], "file_scope": ["some/unrelated/declared.sh"]}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+echo '{"name":"foo","note":"updated"}' > "$WORKDIR/agent-system/extensions/foo/manifest.json"
+cat > "$WORKDIR/specs/728_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+cat > "$WORKDIR/specs/728_candidate/.return-meta.json" <<'EOF'
+{"status":"implemented","dispatch_seq":1,"artifacts":[{"type":"summary","path":"specs/728_candidate/summaries/01_x-summary.md","summary":"y"}],"metadata":{"phases_completed":1,"phases_total":1},"modified_files":["specs/728_candidate/summaries/01_x-summary.md","agent-system/extensions/foo/manifest.json"]}
+EOF
+window_start=$(( $(now_ts) - 5 ))
+run_sut specs/728_candidate --session sess_728 --phase implement --task-type general \
+  --agent general-implementation-agent --loop-guard-file specs/728_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" 728
+
+committed_728=$(cd "$WORKDIR" && git log -1 --name-only --format= --grep='land leftover implementation work')
+if ! echo "$committed_728" | grep -qx "agent-system/extensions/foo/manifest.json" \
+  && echo "$LAST_STDERR" | grep -q "EXCURSION DROPPED.*foo/manifest\.json"; then
+  common_test_pass "extension-manifest widening: a manifest.json with no sibling scripts/ path in modified_files is still dropped and warned"
+else
+  common_test_fail "extension-manifest widening: expected foo/manifest.json dropped and warned (no sibling scripts/ path); got committed='$committed_728' stderr='$LAST_STDERR'"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # specs/ carve-out: TASK_DIR/, TODO.md, state.json and the plan path are committed even when
 # file_scope names none of them (the four carve-out appends sit outside the filtered loop)
 # ═══════════════════════════════════════════════════════════════════════════════════════════════

@@ -449,7 +449,7 @@ than silently widening the phase.
 
 ---
 
-### Phase 4: Port the Extension-Manifest Widening to Site 1 [NOT STARTED]
+### Phase 4: Port the Extension-Manifest Widening to Site 1 [COMPLETED]
 
 **Goal**: Site 1 admits a touched extension's own `manifest.json` whenever this cycle's
 `modified_files` also names a path under that same extension's `scripts/` tree, matching sites 2
@@ -457,22 +457,25 @@ and 3.
 
 **Tasks**:
 
-- [ ] Re-read `git-commit-phase.sh:717-744` immediately before editing, and transcribe its
+- [x] Re-read `git-commit-phase.sh:717-744` immediately before editing, and transcribe its
       matching rule verbatim: full relative path under `scripts/` (not basename),
       `scripts/deprecated/*` excluded, extension prefix taken from the matching entry itself and
-      never a hardcoded path-root literal.
-- [ ] Add a fourth splice into `compute_scope_excursions`'s construction of
+      never a hardcoded path-root literal. *(completed)*
+- [x] Add a fourth splice into `compute_scope_excursions`'s construction of
       `effective_file_scope_json`, beside the own-task-directory, derived-output-prefix and
       engine-written-state splices, deriving the manifest member from `modified_files_json`.
-- [ ] Keep the splice local to the comparison: never written back to `state.json`'s declared
+      *(completed)*
+- [x] Keep the splice local to the comparison: never written back to `state.json`'s declared
       `file_scope`, so the batch-admission gate's conflict-detection input is untouched.
-- [ ] Keep it structurally fail-open: a pure string derivation over entries already in hand, with
+      *(completed: a local bash array + JSON splice over effective_file_scope_json only)*
+- [x] Keep it structurally fail-open: a pure string derivation over entries already in hand, with
       no filesystem, git or network lookup, so an entry matching nothing contributes nothing.
-- [ ] Add fixtures to `test-orchestrate-cycle-postflight.sh`: a cycle whose `modified_files` names
+      *(completed)*
+- [x] Add fixtures to `test-orchestrate-cycle-postflight.sh`: a cycle whose `modified_files` names
       an extension `scripts/` path plus that extension's `manifest.json` admits the manifest (no
       `EXCURSION DROPPED`, present in the commit); a `scripts/deprecated/` path does NOT admit it;
       and a `manifest.json` with no sibling `scripts/` path in the same `modified_files` is still
-      dropped.
+      dropped. *(completed: 4 new fixtures, all passing)*
 
 **Timing**: 1.5 hours
 

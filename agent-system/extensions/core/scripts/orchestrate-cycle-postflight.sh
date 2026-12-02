@@ -1409,6 +1409,36 @@ compute_scope_excursions() {
     else
       spliced_state_fsj=$(echo "$effective_file_scope_json" | jq -c '. + ["specs/TODO.md", "specs/state.json"]' 2>/dev/null) && effective_file_scope_json="$spliced_state_fsj"
     fi
+    # Extension-manifest widening (one of three Containment sites -- see
+    # git-staging-scope.md's "Three Containment sites, not one"): widens
+    # effective_file_scope_json, for THIS comparison only, with a touched extension's own
+    # manifest.json whenever modified_files_json also names a path under that same extension's
+    # scripts/ tree (scripts/deprecated/ excluded). Mirrors git-commit-phase.sh's own
+    # Containment Self-Check splice of the same name (Site 2) verbatim: full relative path
+    # under scripts/ (not basename), scripts/deprecated/* excluded, extension prefix taken from
+    # the matching entry itself (never a hardcoded "agent-system/" literal). Local-only, exactly
+    # like the three splices above: mutates effective_file_scope_json for this comparison alone
+    # and is NEVER written back to specs/state.json's declared file_scope, so the
+    # batch-admission gate's conflict-detection input is untouched. Derivation is a pure string
+    # operation over modified_files_json entries already in hand -- no filesystem, git, or
+    # external lookup -- so fail-open here is structural, not conditional: an entry matching
+    # nothing contributes nothing, and nothing in this loop can introduce a new failure mode.
+    _cse_ext_manifests=()
+    while IFS= read -r _cse_ext_entry; do
+      [ -n "$_cse_ext_entry" ] || continue
+      case "$_cse_ext_entry" in
+        */extensions/*/scripts/deprecated/* | extensions/*/scripts/deprecated/*)
+          ;;
+        */extensions/*/scripts/* | extensions/*/scripts/*)
+          _cse_ext_prefix="${_cse_ext_entry%%/scripts/*}"
+          _cse_ext_manifests+=("${_cse_ext_prefix}/manifest.json")
+          ;;
+      esac
+    done < <(echo "$modified_files_json" | jq -r '.[]? // empty' 2>/dev/null)
+    if [ "${#_cse_ext_manifests[@]}" -gt 0 ]; then
+      _cse_ext_manifests_json=$(jq -c -n --args '$ARGS.positional' "${_cse_ext_manifests[@]}" 2>/dev/null) || _cse_ext_manifests_json='[]'
+      spliced_ext_fsj=$(echo "$effective_file_scope_json" | jq -c --argjson d "$_cse_ext_manifests_json" '. + $d' 2>/dev/null) && effective_file_scope_json="$spliced_ext_fsj"
+    fi
     # Containment classification -- scripts/lib/containment-predicate-lib.sh's shared,
     # boundary-correct, trailing-slash-normalizing predicate (containment_predicate_is_contained),
     # consumed here instead of the bare jq `startswith` filter this replaces. That filter had no
