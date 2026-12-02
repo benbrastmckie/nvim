@@ -1,29 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/706_delete_memory_extension_and_repoint_refs/plans/01_delete-memory-extension-plan.md",
-      "summary": "Eight-phase plan deleting agent-system/extensions/memory/ and repointing ~24 files of surviving citations, with explicit rulings on the conclusion_proposal_recorded backlog, memory_health retirement, and memory_candidates disposition."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 12,
   "metadata": {
-    "session_id": "sess_1796167067_871ce4_706",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 8,
-    "estimated_hours": 11,
-    "dependency_waves": [[1, 2, 3, 4, 5], [6], [7], [8]]
-  },
-  "memory_candidates": [
-    {
-      "content": "A research report that explicitly disclaims exhaustiveness on a corpus-wide grep enumeration should be treated as a lower bound, not a file list. Re-running the same sweep at plan time with a widened pattern family (dropping trailing-space/quote anchors and adding the cited pattern-file basenames and the agent name as additional patterns) roughly doubled the file count for a command-deletion task -- 12 files became 24 -- and surfaced two structurally significant cases the narrower pattern missed: live routing recommendations inside a loaded command's own specification that instruct invoking the deleted command, and a second extension borrowing the deleted skill's specification by citation. The general pattern: for a deletion task, measure the citation surface at plan time with a deliberately different pattern family from the upstream artifact's, because the phase file lists are only as complete as that measurement.",
-      "category": "PATTERN",
-      "source_artifact": "specs/706_delete_memory_extension_and_repoint_refs/plans/01_delete-memory-extension-plan.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["citation-sweep", "deletion-task", "grep-exhaustiveness", "plan-authoring", "carried-figure", "scope-correction"]
-    }
-  ],
-  "dispatch_seq": 11
+    "session_id": "sess_1796167067_871ce4",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

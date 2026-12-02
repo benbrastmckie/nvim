@@ -1,7 +1,7 @@
 # Implementation Plan: Task #706
 
 - **Task**: 706 - Delete memory extension and repoint refs
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 11 hours
 - **Dependencies**: None open. The sibling sweep `sweep_stale_command_and_submode_references` is
   completed and archived; its scope is settled below and deliberately not duplicated.
@@ -311,38 +311,44 @@ Phase 4 alongside the files they summarize.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1:11 Make the email extension's borrowed specification self-contained [NOT STARTED]
+### Phase 1:11 Make the email extension's borrowed specification self-contained [COMPLETED]
 
 **Goal**: The email cleanup skill's Stage 7 harvest and its design doc state everything they need
 on their own terms, so deleting `skill-learn`/`skill-distill` leaves no unresolvable pointer in a
 live (opt-in but built and script-backed) procedure.
 
 **Tasks**:
-- [ ] Re-read `email/skills/skill-email-cleanup/SKILL.md` Stage 7 and
+- [x] Re-read `email/skills/skill-email-cleanup/SKILL.md` Stage 7 and
       `email/context/project/email/design/email-to-memory-preferences.md` in full, and confirm
       which of the 12 measured citations (SKILL.md lines 232, 239, 249, 255, 257; design doc
       lines 23, 213, 283, 293, 314, 331, 419) are genuine content borrows versus provenance
-      pointers whose substance the design doc already restates.
-- [ ] Migrate `skill-learn/SKILL.md`'s **Key Term Extraction** (lines 145-158) and **Overlap
+      pointers whose substance the design doc already restates. *(completed: live grep found a
+      wider surface than the 12 measured citations — SKILL.md 273, design doc 239/329 also cited
+      a deleted path/command; all handled in this phase)*
+- [x] Migrate `skill-learn/SKILL.md`'s **Key Term Extraction** (lines 145-158) and **Overlap
       Scoring** (188-199) algorithm detail into the email design doc, as the specification its
       §4.2 near-miss-suggestion step currently cites by reference without restating. This is the
-      one genuine orphan the research identified.
-- [ ] Migrate `skill-learn/SKILL.md`'s **Namespace-Scoped Tally-Arithmetic UPDATE/EXTEND
+      one genuine orphan the research identified. *(completed: added as a new "Near-miss overlap
+      scoring algorithm" subsection under design §4.2)*
+- [x] Migrate `skill-learn/SKILL.md`'s **Namespace-Scoped Tally-Arithmetic UPDATE/EXTEND
       (`email/preferences/*` only)** section (233-280) into the email extension. This content is
-      email-specific and belongs there regardless of the deletion.
-- [ ] Resolve the two `skill-distill` provenance citations in the design doc by restating their
+      email-specific and belongs there regardless of the deletion. *(completed: the operation
+      mapping and body template were already self-contained in design §3.5/§4.3; added the one
+      missing piece — the Archive-scope tally sub-section shape — as new design §3.6)*
+- [x] Resolve the two `skill-distill` provenance citations in the design doc by restating their
       substance on its own terms: line 331's Scoring-Engine "Component 2: Zero-Retrieval Penalty"
       analogy, and line 419's "Purge Sub-Mode 'Tombstone Application'" pointer — note that the
       latter is *already* partly stale, since the tombstone content lives in
       `skill-distill/README.md`'s "Tombstone Field (historical)" section, not in a Purge sub-mode
-      of `SKILL.md`.
-- [ ] Rewrite the remaining SKILL.md and design-doc citations so none names a path under
+      of `SKILL.md`. *(completed: both restated inline without naming skill-distill)*
+- [x] Rewrite the remaining SKILL.md and design-doc citations so none names a path under
       `agent-system/extensions/memory/`. Keep `/learn` out of the "never a `skill-learn`//`learn`
       dispatch" clause at SKILL.md line 255 only by rephrasing what Stage 7 *does* (direct
-      Bash/jq writes), not by naming a deleted command it avoids.
-- [ ] State the rewrites on their own merits. No "previously", "formerly", "migrated from", or
+      Bash/jq writes), not by naming a deleted command it avoids. *(completed)*
+- [x] State the rewrites on their own merits. No "previously", "formerly", "migrated from", or
       other framing relative to an unstated past — `rules/no-record-versioning-in-deliverables.md`
-      applies to everything landing under `agent-system/**`.
+      applies to everything landing under `agent-system/**`. *(completed: confirmed no such
+      framing was introduced)*
 
 **Timing**: 1.5-2 hours
 
