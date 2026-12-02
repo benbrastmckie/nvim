@@ -11,7 +11,7 @@ Foundational system payload providing the base agent infrastructure for Claude C
 | Skills | 16 | Orchestration, team mode, utilities, and domain routing |
 | Rules | 6 | Auto-applied rules for state, git, artifacts, workflows, errors |
 | Scripts | 200 | Validation, memory, extension management, hooks, linting |
-| Hooks | 11 | Session logging, notifications, validation, memory nudging |
+| Hooks | 26 | Session logging, notifications, validation |
 | Context | 15+ dirs | Architecture, patterns, guides, schemas, workflows, reference |
 | Docs | 23+ files | Standards documentation, architecture guides, templates |
 | Templates | 3 | CLAUDE.md header, extension README template, settings.json |
@@ -126,9 +126,9 @@ core/
 │   ├── events-query.sh, validate-*.sh
 │   └── lint/
 │
-├── hooks/                     # 11 lifecycle hooks
+├── hooks/                     # 26 lifecycle hooks
 │   ├── log-session.sh, post-command.sh
-│   ├── memory-nudge.sh, subagent-postflight.sh
+│   ├── subagent-postflight.sh
 │   ├── validate-plan-write.sh, validate-state-sync.sh
 │   ├── tts-notify.sh
 │   └── wezterm-*.sh

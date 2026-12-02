@@ -95,7 +95,7 @@ scripts below — every conditional read is already inside `if`/`||`/`&&`, or re
   `scripts/reap-session-runtime-files.sh`, `scripts/reconcile-artifacts.sh` — ordinary scripts,
   no load-bearing exit-code contract with an external caller beyond "0 succeeded, nonzero
   failed", which `-e` preserves.
-- `hooks/claude-stop-notify.sh`, `hooks/memory-nudge.sh`, `hooks/tts-notify.sh`,
+- `hooks/claude-stop-notify.sh`, `hooks/tts-notify.sh`,
   `hooks/events-log-artifact.sh`, `hooks/events-log-lifecycle.sh` — notification/event-logging
   hooks, already heavily `|| true`-guarded (fail-open by construction); low risk.
 

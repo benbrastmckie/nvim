@@ -4,7 +4,7 @@
 # Registered under BOTH the Stop and SubagentStop matchers in root-files/settings.json.
 # Branches on stdin's `agent_id` field (present only for a SubagentStop payload) to decide
 # which correlation path to take -- the same agent_id-presence convention already used by
-# memory-nudge.sh and claude-stop-notify.sh to distinguish subagent stops from top-level ones.
+# claude-stop-notify.sh to distinguish subagent stops from top-level ones.
 #
 # Claude Code hook stdin carries no *agent-system workflow* session_id or task number
 # directly -- it does carry Claude Code's OWN native session UUID as top-level .session_id,
@@ -31,8 +31,8 @@
 #     below for the cc_session_id event field, so reading THIS session's own marker requires no
 #     extra plumbing) for a task number, formatted as `"<task_number> <timestamp>"`; if that
 #     specific marker is absent, falls back to a task-number regex over stdin's
-#     last_assistant_message (mirroring memory-nudge.sh's `task [0-9]+` / `Task #[0-9]+`
-#     extraction) -- never to a different session's marker file. The agent-system session_id
+#     last_assistant_message (`task [0-9]+` / `Task #[0-9]+` extraction) -- never to a
+#     different session's marker file. The agent-system session_id
 #     itself is never present in either source, so once a task number is recovered it is used to
 #     look up that task's current session_id from specs/state.json's active_projects entry
 #     (populated by update-task-status.sh on every preflight). If no session_id can be resolved

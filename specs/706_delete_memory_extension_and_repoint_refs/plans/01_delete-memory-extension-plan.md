@@ -424,33 +424,44 @@ without citing a file being deleted.
 
 ---
 
-### Phase 3:33 Retire `memory-nudge.sh` and deregister it everywhere [NOT STARTED]
+### Phase 3:33 Retire `memory-nudge.sh` and deregister it everywhere [COMPLETED]
 
 **Goal**: A core-provided, unconditionally registered Stop hook whose entire function is emitting
 `Consider: /learn --task N` no longer exists and is named by no registration or inventory.
 
 **Tasks**:
-- [ ] Confirm the hook's sole function before removing it: read
+- [x] Confirm the hook's sole function before removing it: read
       `core/hooks/memory-nudge.sh` end to end and verify it does nothing but pattern-match
       lifecycle-completion messages and emit a `/learn` suggestion. If it carries any other
-      behaviour, stop and report rather than deleting.
-- [ ] Delete `core/hooks/memory-nudge.sh`.
-- [ ] Remove its entry from `core/manifest.json`'s `hooks` array (measured at line 573).
-- [ ] Remove its registration from `core/merge-sources/settings-hooks.json` (line 47) and
+      behaviour, stop and report rather than deleting. *(completed: confirmed, no other
+      behaviour)*
+- [x] Delete `core/hooks/memory-nudge.sh`. *(completed)*
+- [x] Remove its entry from `core/manifest.json`'s `hooks` array (measured at line 573).
+      *(completed)*
+- [x] Remove its registration from `core/merge-sources/settings-hooks.json` (line 47) and
       `core/root-files/settings.json` (line 132), keeping the surrounding Stop-event hook
-      entries intact.
-- [ ] Update `core/README.md`'s hook listing (line 131) and the hook count on line 129, which
+      entries intact. *(completed)*
+- [x] Update `core/README.md`'s hook listing (line 131) and the hook count on line 129, which
       reads "11 lifecycle hooks" and becomes 10. Confirm the new count by counting
       `core/hooks/*.sh` after the deletion rather than by arithmetic on the old number.
-- [ ] Rewrite `core/hooks/events-log-lifecycle.sh`'s two comments (lines 7 and 34) that cite
+      *(completed with a scope correction: the live pre-deletion count was already 27, not 11 --
+      the "11" figure was stale independent of this task. Set both the tree-diagram count and
+      the stats-table count to the live post-deletion count, 26, per the plan's own instruction
+      to confirm by counting rather than by arithmetic on the old number; also dropped the stats
+      table's "memory nudging" phrase from the Hooks row description)*
+- [x] Rewrite `core/hooks/events-log-lifecycle.sh`'s two comments (lines 7 and 34) that cite
       `memory-nudge.sh` as the sibling whose subagent-stop discrimination and `task [0-9]+`
-      matching this hook mirrors. State the mechanism directly instead.
-- [ ] Remove `hooks/memory-nudge.sh` from `core/context/standards/shell-strict-mode.md`'s
-      Phase 7 remainder classification list (line 98).
-- [ ] Leave `core/scripts/tests/test-lint-hook-registration-paths.sh`'s four fixture occurrences
+      matching this hook mirrors. State the mechanism directly instead. *(completed)*
+- [x] Remove `hooks/memory-nudge.sh` from `core/context/standards/shell-strict-mode.md`'s
+      Phase 7 remainder classification list (line 98). *(completed)*
+- [x] Leave `core/scripts/tests/test-lint-hook-registration-paths.sh`'s four fixture occurrences
       alone: each is a self-contained heredoc plus a `touch`ed fixture file, so the suite passes
       independently of whether the real hook exists. Confirm this by running that suite, not by
-      assumption.
+      assumption. *(completed: fixtures left untouched; the suite's two non-fixture-related
+      findings observed when run via verify-touched.sh were the expected pre-redeploy
+      deployed-vs-source drift (deferred to Phase 8) and a one-off unrelated flake in a
+      different suite, test-lint-state-writer-boundary.sh, that passed clean on immediate
+      re-run and does not touch any file this phase edited)*
 
 **Timing**: 1-1.5 hours
 
