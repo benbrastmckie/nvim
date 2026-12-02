@@ -1,34 +1,42 @@
 {
-  "status": "tasks_created",
-  "summary": "Created 1 task (#481) ruling on and migrating the 32-record mis-sited agent-system task delta, with a serialization dependency edge on #390.",
+  "status": "researched",
+  "dispatch_seq": 7,
+  "summary": "Re-derived the full mis-sited-task delta fresh against both repositories' live state. Every one of the 44 distinct BimodalLogic record numbers this task's description and amendments name is now terminal: a 35-record wholesale migration on 2026-11-08, several smaller slug-pointer migrations of records filed afterward, and several in-place completions (a BimodalLogic session editing the nvim source store directly via absolute path) jointly discharged the backlog before this task's own Phase 1 ran. Root-cause nvim #391 and #401 are also completed. One live gap remains: the 2026-11-04 amendment's fold ruling for BimodalLogic #826 was not applied by the 2026-11-08 batch, leaving nvim #453 and #546 as open duplicates needing an actual fold.",
   "artifacts": [
     {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
-      "summary": "Task #481 added to TODO.md and placed in Task Order wave 6 behind #390"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/481_migrate_mis_sited_agent_system_task_delta/",
-      "summary": "Task directory created with reports/, plans/, summaries/"
+      "type": "report",
+      "path": "specs/481_migrate_mis_sited_agent_system_task_delta/reports/01_migration-delta-already-discharged.md",
+      "summary": "Full re-derivation of the 44-record delta's current disposition across both repositories; finds the backlog already discharged except one unapplied fold ruling (nvim #453/#546) and a lower-urgency unresolved-overlap question (nvim #472/#556)."
     }
   ],
   "metadata": {
-    "session_id": "sess_1793830217_548036",
-    "agent_type": "meta-builder-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 1,
-    "task_numbers": [481],
-    "audit_evidence_mechanism": "audit_override",
-    "audit_override_reason": "Verdict supplied in the delegation context was a human-authored prose ruling, not an audit-task-proposals.sh NDJSON verdict document, so --audit-verdict would have rejected it as invalid JSON. Recorded verbatim on the entry's audit_override field instead."
+    "session_id": "sess_1796167067_871ce4_481",
+    "agent_type": "general-research-agent",
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 7
   },
-  "modified_files": [
-    "/home/benjamin/.config/nvim/specs/state.json",
-    "/home/benjamin/.config/nvim/specs/TODO.md"
+  "memory_candidates": [
+    {
+      "content": "This machine runs BimodalLogic and this nvim config as two independently-numbered task repositories sharing one physical filesystem. A record filed in one repo but targeting the other's files is NOT actually unperformable from the wrong repo (contrary to cross-repo-task-migration.md's stated readability test) -- an implementation agent dispatched in the wrong repo can and sometimes does reach the other repo via an absolute path, edit and commit there, and report its own record completed in place rather than relocated. Treat 'already complete' (no migration needed) as a real, observed outcome class for a mis-sited record, not just the procedure document's theoretical third category.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/481_migrate_mis_sited_agent_system_task_delta/reports/01_migration-delta-already-discharged.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["cross-repo-migration", "BimodalLogic", "agent-system", "mis-sited-task", "already-complete"]
+    },
+    {
+      "content": "A wholesale/batch cross-repo task migration (as opposed to a per-record migration) risks silently overriding an explicit prior fold-not-move ruling: it processed every record uniformly as a plain move, even one an earlier amendment had explicitly ruled should fold into an existing record. When batching a migration after individual rulings were already made ahead of time, re-apply those specific rulings as exceptions to the batch's default treatment, or verify after the fact that each previously-ruled record's disposition matches what was decided.",
+      "category": "PATTERN",
+      "source_artifact": "specs/481_migrate_mis_sited_agent_system_task_delta/reports/01_migration-delta-already-discharged.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["batch-migration", "fold-vs-move", "disposition-ruling", "duplicate-records"]
+    },
+    {
+      "content": "BimodalLogic's specs/archive/state.json uses two array buckets (archived_projects, completed_projects) that do NOT correspond 1:1 to the status field: completed_projects holds both status:completed and status:abandoned records. When querying archived task state across repos, always filter by the record's own status field, never infer disposition from which bucket it was found in.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/481_migrate_mis_sited_agent_system_task_delta/reports/01_migration-delta-already-discharged.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["jq", "state.json", "archive-schema", "status-field", "BimodalLogic"]
+    }
   ],
-  "next_steps": "Run /orchestrate 481 to begin work; it will serialize behind #390 on the shared specs/state.json territory."
+  "next_steps": "Run /orchestrate 481 to create an implementation plan: execute the outstanding fold of nvim #546 into #453 (re-verify size/direction first), spot-check the #472/#556 overlap, and write a short disposition record under this task's own number analogous to nvim #390's records/01_disposition.md."
 }
