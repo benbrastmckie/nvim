@@ -214,7 +214,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Unified events/reflection JSONL store schema: specs/events.jsonl field contract, lazy creation, category enum, and cross-link conventions",
-      "line_count": 309,
+      "line_count": 308,
       "keywords": [
         "events",
         "jsonl",
@@ -351,7 +351,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Metadata file schema for subagent returns",
-      "line_count": 1125,
+      "line_count": 1120,
       "keywords": [
         "format",
         "metadata",
@@ -1472,7 +1472,7 @@
       "domain": "core",
       "subdomain": "reference",
       "summary": "Schema for state.json and TODO.md",
-      "line_count": 855,
+      "line_count": 854,
       "keywords": [
         "reference",
         "state",
@@ -1603,7 +1603,7 @@
       "domain": "core",
       "subdomain": "schemas",
       "summary": "Draft-07 JSON Schema for specs/state.json, and the single machine-readable anchor for the closed 13-value task-status enum",
-      "line_count": 794,
+      "line_count": 766,
       "keywords": [
         "state",
         "schema",
@@ -3031,7 +3031,7 @@
       "domain": "core",
       "subdomain": "guides",
       "summary": "Collapsed routing model: the single surviving routing_agents block plus the unrelated hard_contracts key, the shared five-step ladder, core identification, the declared-not-derived agent-name rule, and the override-contract placement convention",
-      "line_count": 326,
+      "line_count": 325,
       "keywords": [
         "routing",
         "manifest",
@@ -3454,7 +3454,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Full task-reference exemption taxonomy and enforcement narrative, companion to the always-eager no-task-references-in-deliverables.md rule",
-      "line_count": 179,
+      "line_count": 182,
       "keywords": [
         "task-references",
         "exemptions",
@@ -4167,7 +4167,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Binding design constraints for /telemetry's telemetry-consuming sub-modes: four-tier source model, evaluator-outside-the-loop rule, six failure modes, gen_ai borrowing rule, and cross-repo invocation discipline",
-      "line_count": 176,
+      "line_count": 173,
       "keywords": [
         "telemetry",
         "otel",
@@ -4221,7 +4221,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Complete specification for /telemetry --review sub-mode (read-only ad hoc inquiry over all four telemetry source tiers, funneling actionable findings to --meta or the hosted knowledge store) -- extracted from skill-telemetry/SKILL.md per the mode-gated section loading convention",
-      "line_count": 89,
+      "line_count": 91,
       "keywords": [
         "telemetry",
         "review-submode",
@@ -4245,7 +4245,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Complete specification for /telemetry --dream sub-mode (speculative recurring-theme surfacing over history.jsonl with no existing memory/task coverage; no mutation, no AskUserQuestion gate) -- extracted from skill-telemetry/SKILL.md per the mode-gated section loading convention",
-      "line_count": 137,
+      "line_count": 140,
       "keywords": [
         "telemetry",
         "dream-submode",

@@ -509,7 +509,7 @@
     },
     {
       "path": "project/books/patterns/books-review-submode.md",
-      "line_count": 256,
+      "line_count": 257,
       "load_when": {
         "agents": [],
         "task_types": []
