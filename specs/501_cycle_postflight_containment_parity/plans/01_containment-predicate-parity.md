@@ -2,7 +2,7 @@
 
 - **Task**: 501 - Give the cycle-postflight containment site predicate parity and a guarded
   recovery route for a dropped path
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: 328, 430, 435, 448, 461, 472, 476, 484, 486, 570 (all settled at plan time)
 - **Research Inputs**: specs/501_cycle_postflight_containment_parity/reports/01_containment-predicate-parity-and-recovery.md
@@ -228,34 +228,35 @@ failure into "pre-existing".
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Shared Containment-Predicate Library and Its Own Suite [NOT STARTED]
+### Phase 1: Shared Containment-Predicate Library and Its Own Suite [COMPLETED]
 
 **Goal**: One sourceable, boundary-correct containment predicate exists, with its own test suite
 and its `provides.scripts` registration, consumed by nothing yet.
 
 **Tasks**:
 
-- [ ] Re-read `git-commit-phase.sh`'s `is_contained()` and `git-commit-scoped.sh`'s
+- [x] Re-read `git-commit-phase.sh`'s `is_contained()` and `git-commit-scoped.sh`'s
       `is_contained_v10()` in full immediately before writing, to transcribe the rule rather than
-      reconstruct it from this plan's prose.
-- [ ] Create `agent-system/extensions/core/scripts/lib/containment-predicate-lib.sh` exporting one
+      reconstruct it from this plan's prose. *(completed)*
+- [x] Create `agent-system/extensions/core/scripts/lib/containment-predicate-lib.sh` exporting one
       function that takes a candidate path and the NAME of a bash array holding the scope entries
       (a nameref parameter, so both sites keep their own differently-named arrays). Implement
       Decision 3's rule: full trailing-slash reduction of both sides, then exact match, literal
       `/**`-suffix deep-glob prefix (base, children, every descendant), child-of-entry, and
-      ancestor-of-entry.
-- [ ] Write the header on `engine-written-state-paths-lib.sh`'s model: the contract statement, the
+      ancestor-of-entry. *(completed)*
+- [x] Write the header on `engine-written-state-paths-lib.sh`'s model: the contract statement, the
       "sourced, never executed" rule, an explicit statement that the library implements NO
       fallback and that fail-open posture belongs to each call site, the enumerated consumer list,
       and the one documented divergence from site 2 (a double-trailing-slash candidate path, noted
-      as unreachable from either site's real input).
-- [ ] Create `agent-system/extensions/core/scripts/tests/test-containment-predicate-lib.sh`
+      as unreachable from either site's real input). *(completed)*
+- [x] Create `agent-system/extensions/core/scripts/tests/test-containment-predicate-lib.sh`
       covering, at minimum: exact match; `dir/` and `dir//` entries against `dir/x.sh`; the
       `scripts` vs `scripts-archive/x.sh` boundary case (must be OUT); a newly-created file under
       a declared directory entry (must be IN); a `dir/**` entry against the base, a child, and a
       deep descendant; the ancestor-of-entry direction; and a genuinely unrelated path (OUT).
-- [ ] Register both new paths in `agent-system/extensions/core/manifest.json`'s `provides.scripts`,
-      in the same commit as the files themselves.
+      *(completed: 14 of 14 cases pass)*
+- [x] Register both new paths in `agent-system/extensions/core/manifest.json`'s `provides.scripts`,
+      in the same commit as the files themselves. *(completed)*
 
 **Timing**: 2 hours
 
