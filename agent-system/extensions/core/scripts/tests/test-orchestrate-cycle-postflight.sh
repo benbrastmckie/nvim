@@ -53,6 +53,7 @@ done
 for f in common.sh file-scope-overlap.sh continuation-pointer-lib.sh manifest-routing-lib.sh \
          phase-heading-patterns.sh status-vocabulary.sh task-lookup-lib.sh deploy-freshness-lib.sh \
          derived-artifact-probe-lib.sh engine-written-state-paths-lib.sh \
+         containment-predicate-lib.sh \
          return-meta-status-vocabulary.sh return-meta-artifacts-lib.sh specs-ignore-lib.sh; do
   require_file "$CORE_DIR/lib/$f"
 done
@@ -104,6 +105,7 @@ setup_sandbox() {
   for f in common.sh file-scope-overlap.sh continuation-pointer-lib.sh manifest-routing-lib.sh \
            phase-heading-patterns.sh status-vocabulary.sh task-lookup-lib.sh deploy-freshness-lib.sh \
            derived-artifact-probe-lib.sh engine-written-state-paths-lib.sh \
+           containment-predicate-lib.sh \
            return-meta-status-vocabulary.sh runtime-file-patterns.sh return-meta-artifacts-lib.sh \
            project-number-inuse.sh specs-ignore-lib.sh batch-admission-lib.sh \
            commit-attribution-lib.sh; do
@@ -1818,6 +1820,110 @@ if echo "$LAST_STDERR" | grep -q "EXCURSION DROPPED"; then
 else
   common_test_pass "fail-open: zero EXCURSION DROPPED warnings for an empty declared file_scope"
 fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Predicate-parity pinning (site 1's compute_scope_excursions now delegates to the shared
+# scripts/lib/containment-predicate-lib.sh predicate instead of a bare jq startswith filter): a
+# genuine out-of-territory path is still dropped/warned/left on disk, and the malformed-scope
+# guard that replaces jq's accidental type-error fallback keeps fail-open intact for every one
+# of the shapes the pre-existing length>0 guard alone cannot reject on its own -- an absent
+# file_scope key, an empty array (already covered above, re-pinned here against the new
+# delegation specifically), a non-array JSON value, and an array holding a non-string member.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+common_test_info "Predicate parity: a genuine out-of-territory path is still dropped/warned/left on disk"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/720_candidate/summaries"
+echo x > "$WORKDIR/specs/720_candidate/summaries/01_x-summary.md"
+mkdir -p "$WORKDIR/completely/unrelated"
+echo v1 > "$WORKDIR/completely/unrelated/excursion2.sh"
+( cd "$WORKDIR" && git add completely/unrelated/excursion2.sh )
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 720, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #720", "dependencies": [], "file_scope": ["some/unrelated/declared.sh"]}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+echo v2 > "$WORKDIR/completely/unrelated/excursion2.sh"
+cat > "$WORKDIR/specs/720_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+cat > "$WORKDIR/specs/720_candidate/.return-meta.json" <<'EOF'
+{"status":"implemented","dispatch_seq":1,"artifacts":[{"type":"summary","path":"specs/720_candidate/summaries/01_x-summary.md","summary":"y"}],"metadata":{"phases_completed":1,"phases_total":1},"modified_files":["specs/720_candidate/summaries/01_x-summary.md","completely/unrelated/excursion2.sh"]}
+EOF
+window_start=$(( $(now_ts) - 5 ))
+run_sut specs/720_candidate --session sess_720 --phase implement --task-type general \
+  --agent general-implementation-agent --loop-guard-file specs/720_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" 720
+
+if echo "$LAST_STDERR" | grep -q "EXCURSION DROPPED.*excursion2\.sh"; then
+  common_test_pass "predicate parity: genuine excursion still produces an EXCURSION DROPPED line"
+else
+  common_test_fail "predicate parity: expected an EXCURSION DROPPED line naming excursion2.sh: $LAST_STDERR"
+fi
+committed_720=$(cd "$WORKDIR" && git log -1 --name-only --format= --grep='land leftover implementation work')
+if echo "$committed_720" | grep -qx "completely/unrelated/excursion2.sh"; then
+  common_test_fail "predicate parity: excursion2.sh was unexpectedly committed: $committed_720"
+else
+  common_test_pass "predicate parity: excursion2.sh was NOT staged into the commit"
+fi
+dirty_720=$(cd "$WORKDIR" && git status --porcelain -- completely/unrelated/excursion2.sh)
+if [ -n "$dirty_720" ]; then
+  common_test_pass "predicate parity: the dropped excursion remains dirty on disk afterwards (left for review)"
+else
+  common_test_fail "predicate parity: the dropped excursion is unexpectedly clean on disk"
+fi
+
+# run_phase3_failopen_shape <shape_label> <state_json> <task_num> -- shared body for the four
+# malformed/absent-scope shapes below. Each asserts the SAME observable: the reported
+# modified_files entry commits unfiltered via the leftover-work commit, and no EXCURSION
+# DROPPED line appears -- because every one of these four shapes must leave
+# compute_scope_excursions's classification disabled entirely (either the pre-existing
+# length>0 guard skips the branch outright, or the malformed-scope guard inside it does).
+run_phase3_failopen_shape() {
+  local shape_label="$1" state_json="$2" task_num="$3"
+  setup_sandbox
+  mkdir -p "$WORKDIR/specs/${task_num}_candidate/summaries"
+  echo x > "$WORKDIR/specs/${task_num}_candidate/summaries/01_x-summary.md"
+  mkdir -p "$WORKDIR/some/source/path"
+  echo v1 > "$WORKDIR/some/source/path/file.sh"
+  ( cd "$WORKDIR" && git add some/source/path/file.sh )
+  printf '%s' "$state_json" > "$STATE_FILE"
+  echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+  commit_fixture
+  echo v2 > "$WORKDIR/some/source/path/file.sh"
+  cat > "$WORKDIR/specs/${task_num}_candidate/.orchestrator-loop-guard" <<EOF
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+  cat > "$WORKDIR/specs/${task_num}_candidate/.return-meta.json" <<EOF
+{"status":"implemented","dispatch_seq":1,"artifacts":[{"type":"summary","path":"specs/${task_num}_candidate/summaries/01_x-summary.md","summary":"y"}],"metadata":{"phases_completed":1,"phases_total":1},"modified_files":["specs/${task_num}_candidate/summaries/01_x-summary.md","some/source/path/file.sh"]}
+EOF
+  local window_start
+  window_start=$(( $(now_ts) - 5 ))
+  run_sut "specs/${task_num}_candidate" --session "sess_${task_num}" --phase implement --task-type general \
+    --agent general-implementation-agent --loop-guard-file "specs/${task_num}_candidate/.orchestrator-loop-guard" \
+    --dispatch-seq 1 --dispatch-start-ts "$window_start" "$task_num"
+
+  local committed
+  committed="$(cd "$WORKDIR" && git log -1 --name-only --format= --grep='land leftover implementation work')"
+  if echo "$committed" | grep -qx "some/source/path/file.sh" && ! echo "$LAST_STDERR" | grep -q "EXCURSION DROPPED"; then
+    common_test_pass "predicate parity fail-open (${shape_label} file_scope): the modified_files entry still commits unfiltered, no EXCURSION DROPPED"
+  else
+    common_test_fail "predicate parity fail-open (${shape_label} file_scope): expected file.sh committed and no EXCURSION DROPPED; got committed='${committed}' stderr='${LAST_STDERR}'"
+  fi
+}
+
+run_phase3_failopen_shape "missing key" \
+  '{"next_project_number": 2, "active_projects": [{"project_number": 722, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #722", "dependencies": []}]}' \
+  722
+run_phase3_failopen_shape "empty array" \
+  '{"next_project_number": 2, "active_projects": [{"project_number": 723, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #723", "dependencies": [], "file_scope": []}]}' \
+  723
+run_phase3_failopen_shape "non-array value" \
+  '{"next_project_number": 2, "active_projects": [{"project_number": 724, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #724", "dependencies": [], "file_scope": "not-an-array"}]}' \
+  724
+run_phase3_failopen_shape "array with non-string member" \
+  '{"next_project_number": 2, "active_projects": [{"project_number": 725, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #725", "dependencies": [], "file_scope": ["some/declared/path.sh", 123]}]}' \
+  725
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # specs/ carve-out: TASK_DIR/, TODO.md, state.json and the plan path are committed even when

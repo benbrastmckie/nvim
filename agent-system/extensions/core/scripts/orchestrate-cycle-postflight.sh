@@ -290,6 +290,12 @@ source "${SCRIPT_DIR}/lib/derived-artifact-probe-lib.sh"
 # engine-written-state-file splice, below; a call-site fallback there (not here) implements
 # Decision 2 so a source/resolution failure never narrows today's admitted scope.
 source "${SCRIPT_DIR}/lib/engine-written-state-paths-lib.sh"
+# Shared, boundary-correct, trailing-slash-normalizing Containment predicate
+# (containment_predicate_is_contained) -- see that library's own header for the full rule and
+# consumer list. Consumed by WORK (h)'s compute_scope_excursions, below, in place of a bare
+# jq startswith filter; a call-site fallback there (not here) reproduces that prior filter
+# verbatim if this source fails, so a sourcing failure never narrows this site's admitted scope.
+source "${SCRIPT_DIR}/lib/containment-predicate-lib.sh"
 # Message-keyed attribution predicate (commit_attribution_count, commit_subject_is_attributed) --
 # see that library's own header for the full contract. Consumed by the record-time `rd_stall_*`
 # block and the canonical `stall_suspected` block, below.
@@ -1403,13 +1409,65 @@ compute_scope_excursions() {
     else
       spliced_state_fsj=$(echo "$effective_file_scope_json" | jq -c '. + ["specs/TODO.md", "specs/state.json"]' 2>/dev/null) && effective_file_scope_json="$spliced_state_fsj"
     fi
-    # NOTE: the `any($fs[]; . as $f | ...)` re-binding is load-bearing, not stylistic — piping `$p`
-    # into `startswith(.)` directly (`$p | startswith(.)`) rebinds `.` to `$p` itself for the
-    # argument's own evaluation (jq evaluates a builtin's argument against ITS OWN input, i.e. the
-    # value just piped in), making `startswith(.)` degenerate to `startswith($p)` — always true.
-    # Capturing the generator's value into `$f` before touching `.` sidesteps this entirely.
-    excursions_json=$(jq -c -n --argjson mf "$modified_files_json" --argjson fs "$effective_file_scope_json" \
-      '[$mf[] | select(. as $p | any($fs[]; . as $f | $p == $f or ($p | startswith($f))) | not)]' 2>/dev/null) || excursions_json='[]'
+    # Containment classification -- scripts/lib/containment-predicate-lib.sh's shared,
+    # boundary-correct, trailing-slash-normalizing predicate (containment_predicate_is_contained),
+    # consumed here instead of the bare jq `startswith` filter this replaces. That filter had no
+    # path-boundary check (a declared entry that is a string PREFIX of a non-child sibling path
+    # was wrongly admitted) and no trailing-slash normalization; the shared predicate closes both
+    # gaps while remaining a strict superset of every input the old filter classified correctly
+    # (see the library's own header for the full rule).
+    #   MALFORMED-SCOPE GUARD (deliberate, not a side effect): the `length > 0` guard this
+    # function preserves unchanged above can pass for a non-array JSON value too -- jq's
+    # `length` on a bare JSON string counts characters, not array members -- so a non-array
+    # effective_file_scope_json (or an array holding a non-string member, which survives every
+    # splice above unchanged) can reach this point. This explicit type check, mirroring the
+    # validate-before-use convention every other splice in this function already follows (see
+    # the engine-written-state and derived-output splices above), is the DELIBERATE fail-open
+    # path for that case: nothing is classified as an excursion. The bare jq filter this
+    # replaces reached the same fail-open outcome on the same malformed input, but only by
+    # accident -- `$fs[]`/`startswith($f)` throws a jq type error on a non-array or
+    # non-string member, and that error's own `|| excursions_json='[]'` fallback is what
+    # produced "nothing dropped". This check makes that same posture explicit and tested
+    # instead of relying on a jq runtime error to produce it.
+    if echo "$effective_file_scope_json" | jq -e 'type == "array" and (all(.[]?; type == "string"))' >/dev/null 2>&1; then
+      # Read effective_file_scope_json into a bash array once, classify each modified_files
+      # entry with the shared predicate, and re-serialize the non-members into excursions_json
+      # via `jq --args` (positional string args, so an entry needing no further escaping
+      # round-trips byte-for-byte).
+      #   FAIL-OPEN: if the shared predicate function never became available (library failed to
+      # source above), this falls back to the EXACT prior jq filter, reproducing today's admitted
+      # scope exactly rather than narrowing it or aborting -- Decision 2's precedent, mirrored
+      # here rather than re-derived.
+      effective_file_scope_arr=()
+      while IFS= read -r _cse_entry; do
+        [ -n "$_cse_entry" ] && effective_file_scope_arr+=("$_cse_entry")
+      done < <(echo "$effective_file_scope_json" | jq -r '.[]?' 2>/dev/null)
+      if command -v containment_predicate_is_contained >/dev/null 2>&1; then
+        _cse_excursions=()
+        while IFS= read -r _cse_mf; do
+          [ -n "$_cse_mf" ] || continue
+          if ! containment_predicate_is_contained "$_cse_mf" effective_file_scope_arr; then
+            _cse_excursions+=("$_cse_mf")
+          fi
+        done < <(echo "$modified_files_json" | jq -r '.[]? // empty' 2>/dev/null)
+        if [ "${#_cse_excursions[@]}" -gt 0 ]; then
+          excursions_json=$(jq -c -n --args '$ARGS.positional' "${_cse_excursions[@]}" 2>/dev/null) || excursions_json='[]'
+        else
+          excursions_json='[]'
+        fi
+      else
+        # NOTE: the `any($fs[]; . as $f | ...)` re-binding is load-bearing, not stylistic —
+        # piping `$p` into `startswith(.)` directly (`$p | startswith(.)`) rebinds `.` to `$p`
+        # itself for the argument's own evaluation (jq evaluates a builtin's argument against
+        # ITS OWN input, i.e. the value just piped in), making `startswith(.)` degenerate to
+        # `startswith($p)` — always true. Capturing the generator's value into `$f` before
+        # touching `.` sidesteps this entirely.
+        excursions_json=$(jq -c -n --argjson mf "$modified_files_json" --argjson fs "$effective_file_scope_json" \
+          '[$mf[] | select(. as $p | any($fs[]; . as $f | $p == $f or ($p | startswith($f))) | not)]' 2>/dev/null) || excursions_json='[]'
+      fi
+    else
+      excursions_json='[]'
+    fi
     excursion_count=$(echo "$excursions_json" | jq 'length' 2>/dev/null) || excursion_count=0
     if [ "$excursion_count" -gt 0 ]; then
       [ "$excursion_quiet" = "quiet" ] || echo "${notice_prefix} ADVISORY: task ${task_number} reported modified_files outside its declared file_scope: $(echo "$excursions_json" | jq -c '.')  (detection only — no gate, no exit-code, no verdict effect)." >&2

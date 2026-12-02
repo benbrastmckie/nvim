@@ -369,7 +369,7 @@ test-scope-excursion-record-lib.sh.
 
 ---
 
-### Phase 3: Predicate Parity at Site 1 [NOT STARTED]
+### Phase 3: Predicate Parity at Site 1 [COMPLETED]
 
 **Goal**: `compute_scope_excursions` classifies a candidate path with the shared library instead
 of the bare-`startswith` jq filter, tightening the over-match and gaining trailing-slash
@@ -377,25 +377,32 @@ normalization, with every fail-open and order-dependency property preserved.
 
 **Tasks**:
 
-- [ ] Re-read `compute_scope_excursions` in full (its three existing scope splices, the
+- [x] Re-read `compute_scope_excursions` in full (its three existing scope splices, the
       `length > 0` guard, and the `excursions_json='[]'` default) immediately before editing.
-- [ ] Source the shared library near the script's existing library sourcing, with the same
-      fail-open shape the engine-written-state splice already uses.
-- [ ] Replace the single jq excursion filter with a bash loop over `modified_files_json`'s entries
+      *(completed)*
+- [x] Source the shared library near the script's existing library sourcing, with the same
+      fail-open shape the engine-written-state splice already uses. *(completed)*
+- [x] Replace the single jq excursion filter with a bash loop over `modified_files_json`'s entries
       that calls the shared predicate against `effective_file_scope_json` read into a bash array,
-      re-serializing the non-members into `excursions_json`.
-- [ ] Preserve, explicitly and verifiably: `meta_file`, `modified_files_json`, `file_scope_json`,
+      re-serializing the non-members into `excursions_json`. *(completed)*
+- [x] Preserve, explicitly and verifiably: `meta_file`, `modified_files_json`, `file_scope_json`,
       `task_dir_rel` and `excursions_json` remain GLOBALS with no `local`; `excursions_json='[]'`
       remains the pre-guard default; the `length > 0` guard still decides whether the check runs
       at all; the `quiet` argument still suppresses exactly the three diagnostic lines and nothing
-      else; and the ADVISORY line keeps its detection-only, no-exit-code wording.
-- [ ] If the library cannot be sourced, fall back to a path that admits at least what today's
-      filter admits — never to a narrower classification and never to an abort.
-- [ ] Add fixtures to `test-orchestrate-cycle-postflight.sh` for: a genuine out-of-territory path
+      else; and the ADVISORY line keeps its detection-only, no-exit-code wording. *(completed:
+      verified by grep -- all excursions_json/effective_file_scope_json readers/writers stay
+      inside compute_scope_excursions)*
+- [x] If the library cannot be sourced, fall back to a path that admits at least what today's
+      filter admits — never to a narrower classification and never to an abort. *(completed: falls
+      back to the exact prior jq filter)*
+- [x] Add fixtures to `test-orchestrate-cycle-postflight.sh` for: a genuine out-of-territory path
       still producing an `EXCURSION DROPPED` line, still being absent from the resulting commit,
       and still being left on disk; and fail-open for each of a task missing from `state.json`, an
       empty `file_scope`, and a malformed `file_scope` (a non-array value, and an array with a
-      non-string member).
+      non-string member). *(completed: 7 new fixtures, all passing; a deliberate malformed-scope
+      type guard was added inside compute_scope_excursions, since the pre-existing length>0 guard
+      alone passes for a non-array JSON value too -- see the function's own updated header
+      comment)*
 
 **Timing**: 2 hours
 
