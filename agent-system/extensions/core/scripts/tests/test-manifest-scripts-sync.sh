@@ -94,9 +94,35 @@ write_manifest '[
 
 ( cd "$FIXTURE_REPO" && git add extensions/fixture && git commit -q -m fixture )
 
+# SECOND fixture extension, "fixture2" -- exists from the start of this suite so a
+# cross-extension non-interference assertion is possible at all (the original fixture here had
+# only one extension). Declared fully clean (both scripts present and declared) through every
+# PRE-EXISTING test section above and below this point; Phase 5's own narrowing section (further
+# down) deliberately reopens a gap in it only when it needs one, and restores it afterward.
+FIXTURE2="$FIXTURE_EXT_DIR/fixture2"
+mkdir -p "$FIXTURE2/scripts"
+write_manifest2() {
+  # Usage: write_manifest2 <scripts_json_array_literal>
+  cat > "$FIXTURE2/manifest.json" <<EOF
+{
+  "name": "fixture2",
+  "version": "0.0.1",
+  "provides": {
+    "scripts": $1
+  }
+}
+EOF
+}
+: > "$FIXTURE2/scripts/already.sh"
+: > "$FIXTURE2/scripts/another.sh"
+write_manifest2 '[
+      "already.sh",
+      "another.sh"
+    ]'
+( cd "$FIXTURE_REPO" && git add extensions/fixture2 && git commit -q -m fixture2 )
+
 run_sync() {
-  local mode="$1"
-  SYNC_OUTPUT="$(REPO_ROOT="$FIXTURE_REPO" EXT_DIR="$FIXTURE_EXT_DIR" bash "$SYNC_SCRIPT" "$mode" 2>&1)"
+  SYNC_OUTPUT="$(REPO_ROOT="$FIXTURE_REPO" EXT_DIR="$FIXTURE_EXT_DIR" bash "$SYNC_SCRIPT" "$@" 2>&1)"
   SYNC_EXIT=$?
 }
 
@@ -238,6 +264,166 @@ if grep -q '"ghost-entry.sh"' "$FIXTURE/manifest.json"; then
 else
   common_test_fail "sync-manifest-scripts.sh --write incorrectly removed a declared-but-absent entry"
 fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# --only PATH[,PATH...] narrowing: restricts WHICH missing entries --write inserts, never the
+# git-ls-files/jq diff itself. Reopen a two-missing-entry baseline in fixture/ (reusing its
+# existing four-script disk layout) and a one-missing-entry gap in fixture2/.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+write_manifest '[
+      "state-write.sh",
+      "system-defect-record.sh"
+    ]'
+write_manifest2 '[
+      "already.sh"
+    ]'
+FIXTURE2_BEFORE="$(cat "$FIXTURE2/manifest.json")"
+
+# Narrowed --write naming only fixture/'s own zzz-last.sh -- sorts after every existing entry, so
+# this also exercises the trailing-comma-on-append mechanics (the one case that touches an
+# existing line's text at all).
+run_sync --write --only "extensions/fixture/scripts/zzz-last.sh"
+if [[ "$SYNC_EXIT" -eq 0 ]]; then
+  common_test_pass "narrowed --write (fixture/zzz-last.sh only) exits 0"
+else
+  common_test_fail "narrowed --write (fixture/zzz-last.sh only) exited $SYNC_EXIT (output: $SYNC_OUTPUT)"
+fi
+if grep -q '"zzz-last.sh"' "$FIXTURE/manifest.json"; then
+  common_test_pass "narrowed --write inserts the named missing entry (zzz-last.sh) into fixture/manifest.json"
+else
+  common_test_fail "narrowed --write did not insert zzz-last.sh into fixture/manifest.json (content: $(cat "$FIXTURE/manifest.json"))"
+fi
+if grep -q '"sync.sh"' "$FIXTURE/manifest.json"; then
+  common_test_fail "narrowed --write incorrectly inserted an unnamed missing entry (sync.sh) into fixture/manifest.json"
+else
+  common_test_pass "narrowed --write left the unnamed same-extension missing entry (sync.sh) uninserted"
+fi
+if jq -e . "$FIXTURE/manifest.json" > /dev/null 2>&1; then
+  common_test_pass "narrowed --write (fixture/zzz-last.sh only) leaves valid JSON in fixture/manifest.json"
+else
+  common_test_fail "narrowed --write (fixture/zzz-last.sh only) produced invalid JSON in fixture/manifest.json"
+fi
+FIXTURE2_AFTER="$(cat "$FIXTURE2/manifest.json")"
+if [[ "$FIXTURE2_BEFORE" == "$FIXTURE2_AFTER" ]]; then
+  common_test_pass "narrowed --write naming only fixture/'s own path leaves the second extension's concurrently-missing entry (another.sh) uninserted and fixture2/manifest.json byte-identical"
+else
+  common_test_fail "narrowed --write naming only fixture/'s own path modified fixture2/manifest.json:
+--- before ---
+$FIXTURE2_BEFORE
+--- after ---
+$FIXTURE2_AFTER"
+fi
+EXPECTED_NARROWED_FIXTURE='{
+  "name": "fixture",
+  "version": "0.0.1",
+  "provides": {
+    "scripts": [
+      "state-write.sh",
+      "system-defect-record.sh",
+      "zzz-last.sh"
+    ]
+  },
+  "merge_targets": {
+    "claudemd": {
+      "source": "EXTENSION.md"
+    }
+  }
+}'
+if [[ "$(cat "$FIXTURE/manifest.json")" == "$EXPECTED_NARROWED_FIXTURE" ]]; then
+  common_test_pass "narrowed --write's surgical insertion mechanics are unchanged: zzz-last.sh appended at the end with a trailing comma added to the previously-last entry, nothing else touched"
+else
+  common_test_fail "narrowed --write produced unexpected content:
+--- expected ---
+$EXPECTED_NARROWED_FIXTURE
+--- actual ---
+$(cat "$FIXTURE/manifest.json")"
+fi
+
+# Unnarrowed --write still corrects every extension (the remaining gaps in both fixture/ and
+# fixture2/).
+run_sync --write
+if grep -q '"sync.sh"' "$FIXTURE/manifest.json"; then
+  common_test_pass "unnarrowed --write inserts the remaining missing entry (sync.sh) into fixture/manifest.json"
+else
+  common_test_fail "unnarrowed --write did not insert sync.sh into fixture/manifest.json"
+fi
+if grep -q '"another.sh"' "$FIXTURE2/manifest.json"; then
+  common_test_pass "unnarrowed --write inserts fixture2's own missing entry (another.sh)"
+else
+  common_test_fail "unnarrowed --write did not insert another.sh into fixture2/manifest.json"
+fi
+
+# --check stays whole-corpus and unnarrowed, under both an absent and a (refused) present --only.
+write_manifest '[
+      "state-write.sh",
+      "system-defect-record.sh"
+    ]'
+write_manifest2 '[
+      "already.sh"
+    ]'
+run_sync --check
+if grep -q "scripts/zzz-last.sh" <<< "$SYNC_OUTPUT" && grep -q "scripts/another.sh" <<< "$SYNC_OUTPUT"; then
+  common_test_pass "--check (no --only) reports the whole corpus across both fixture extensions"
+else
+  common_test_fail "--check (no --only) did not report both extensions' missing entries (output: $SYNC_OUTPUT)"
+fi
+run_sync --check --only "extensions/fixture/scripts/zzz-last.sh"
+if [[ "$SYNC_EXIT" -eq 2 ]]; then
+  common_test_pass "--check --only is refused with exit 2 (narrowing is a --write-only concern)"
+else
+  common_test_fail "--check --only exited $SYNC_EXIT, expected 2 (output: $SYNC_OUTPUT)"
+fi
+
+# Malformed --only is refused with no write, on the same five conditions Phase 4 pinned for
+# generate-context-line-counts.sh.
+FIXTURE_BEFORE_MALFORMED="$(cat "$FIXTURE/manifest.json")"
+run_sync --write --only ""
+if [[ "$SYNC_EXIT" -eq 2 ]]; then
+  common_test_pass "--write --only '' (empty value) refused with exit 2"
+else
+  common_test_fail "--write --only '' exited $SYNC_EXIT, expected 2 (output: $SYNC_OUTPUT)"
+fi
+run_sync --write --only
+if [[ "$SYNC_EXIT" -eq 2 ]]; then
+  common_test_pass "--write --only (missing value) refused with exit 2"
+else
+  common_test_fail "--write --only (no value) exited $SYNC_EXIT, expected 2 (output: $SYNC_OUTPUT)"
+fi
+run_sync --write --only "extensions/fixture/scripts/zzz-last.sh,,extensions/fixture2/scripts/another.sh"
+if [[ "$SYNC_EXIT" -eq 2 ]]; then
+  common_test_pass "--write --only with an embedded empty token refused with exit 2"
+else
+  common_test_fail "--write --only with an embedded empty token exited $SYNC_EXIT, expected 2 (output: $SYNC_OUTPUT)"
+fi
+run_sync --write --only "extensions/fixture/scripts/does-not-exist.sh"
+if [[ "$SYNC_EXIT" -eq 2 ]]; then
+  common_test_pass "--write --only with an unresolvable path refused with exit 2"
+else
+  common_test_fail "--write --only with an unresolvable path exited $SYNC_EXIT, expected 2 (output: $SYNC_OUTPUT)"
+fi
+run_sync --only "extensions/fixture/scripts/zzz-last.sh"
+if [[ "$SYNC_EXIT" -eq 2 ]]; then
+  common_test_pass "--only without --write refused with exit 2"
+else
+  common_test_fail "--only without --write exited $SYNC_EXIT, expected 2 (output: $SYNC_OUTPUT)"
+fi
+if [[ "$(cat "$FIXTURE/manifest.json")" == "$FIXTURE_BEFORE_MALFORMED" ]]; then
+  common_test_pass "no malformed --only condition performed a write (fixture/manifest.json unchanged across all five)"
+else
+  common_test_fail "a malformed --only condition performed a write despite being refused:
+--- before ---
+$FIXTURE_BEFORE_MALFORMED
+--- after ---
+$(cat "$FIXTURE/manifest.json")"
+fi
+
+# Restore fixture2/ to a clean, fully-declared state so it carries no leftover gap into the
+# Rule Q / source-store-resolution sections below, which were designed around a single-extension
+# fixture and never exercise fixture2/ themselves.
+write_manifest2 '[
+      "already.sh",
+      "another.sh"
+    ]'
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Rule Q (check-extension-docs.sh / check_undeclared_scripts) -- its own first fixture coverage.

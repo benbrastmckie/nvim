@@ -461,29 +461,37 @@ entirely intact.
 
 ---
 
-### Phase 5: Pin the manifest-sync narrowing in its existing suite [NOT STARTED]
+### Phase 5: Pin the manifest-sync narrowing in its existing suite [COMPLETED]
 
 **Goal**: Extend `test-manifest-scripts-sync.sh` — the "nearest existing suite" the dispatch's
 VERIFY section asks for rather than a new file — to cover Phase 4's narrowing.
 
 **Tasks**:
 
-- [ ] Re-read the suite immediately before editing.
-- [ ] Extend the fixture to a **second** extension carrying its own manifest and its own
+- [x] Re-read the suite immediately before editing. *(completed)*
+- [x] Extend the fixture to a **second** extension carrying its own manifest and its own
       disk-present-but-undeclared script, so a cross-extension non-interference assertion is
-      possible at all (today's fixture has one extension).
-- [ ] Extend the `run_sync` helper to accept extra arguments so a narrowed invocation can reuse
-      it rather than duplicating the `REPO_ROOT`/`EXT_DIR` wiring.
-- [ ] Add the cases the dispatch's VERIFY section names: a narrowed `--write` inserts only the
+      possible at all (today's fixture has one extension). *(completed: fixture2, kept fully
+      declared through every pre-existing section, reopened only inside the new narrowing
+      section)*
+- [x] Extend the `run_sync` helper to accept extra arguments so a narrowed invocation can reuse
+      it rather than duplicating the `REPO_ROOT`/`EXT_DIR` wiring. *(completed)*
+- [x] Add the cases the dispatch's VERIFY section names: a narrowed `--write` inserts only the
       named missing script and leaves the second extension's concurrently-missing entry untouched
       and its manifest byte-identical; an unnarrowed `--write` still corrects every extension;
       `--check` unchanged and whole-corpus under both an absent and a present `--only` flag
       (`--check --only` refused, per Phase 4); a malformed `--only` refused with no write.
-- [ ] Add one assertion that the surgical insertion mechanics are unchanged under narrowing: the
+      *(completed)*
+- [x] Add one assertion that the surgical insertion mechanics are unchanged under narrowing: the
       narrowed insertion still lands at the entry's alphabetical position and still adds the
-      previously-last entry's trailing comma when appending at the end.
-- [ ] Leave the existing Rule Q fixture cases and the source-store-resolution case unmodified.
-- [ ] Verify, then commit.
+      previously-last entry's trailing comma when appending at the end. *(completed: exact
+      full-file EXPECTED_NARROWED_FIXTURE comparison)*
+- [x] Leave the existing Rule Q fixture cases and the source-store-resolution case unmodified.
+      *(completed: fixture2 restored to a clean declared state before those sections run)*
+- [x] Verify, then commit. *(completed: 37/37 in the extended suite;
+      verify-touched.sh exits 0, 4/4 PASS. Also found and fixed a missing executable bit on
+      Phase 3's new test file, both source-store and deployed copies, surfaced by this phase's
+      selector run actually executing suites rather than hand-invoking with `bash`)*
 
 **Timing**: 1 hour
 
