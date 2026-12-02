@@ -1,0 +1,40 @@
+{
+  "status": "tasks_created",
+  "summary": "Created 1 task (#752, slice_next_series_order_fallback) giving ss_cmd_next a document-level series-order fallback when no slice id in the series document matches any open roadmap_milestones id; serialized onto #750 by an identical-file_scope territory edge.",
+  "artifacts": [
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
+      "summary": "Task #752 rendered into TODO.md by generate-todo.sh, including its Task Order placement under #750"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/state.json",
+      "summary": "active_projects entry #752 with file_scope, dependencies [750], dependency_rationale and the forwarded audit_verdict"
+    }
+  ],
+  "modified_files": [
+    "/home/benjamin/.config/nvim/specs/state.json",
+    "/home/benjamin/.config/nvim/specs/TODO.md"
+  ],
+  "next_steps": "Run /orchestrate 748,750,752 as one serialized batch (shared write territory over agent-system/extensions/git/), or /orchestrate 752 once #750 is complete.",
+  "metadata": {
+    "session_id": "sess_1796173697_7ddd74",
+    "agent_type": "meta-builder-agent",
+    "duration_seconds": 240,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
+    "mode": "prompt",
+    "mode_target": "global",
+    "target_root": "/home/benjamin/.config/nvim",
+    "tasks_created": 1,
+    "task_numbers": [752],
+    "topic": "extensions"
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+  ],
+  "errors": []
+}

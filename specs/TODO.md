@@ -1,5 +1,5 @@
 ---
-next_project_number: 752
+next_project_number: 753
 ---
 
 # TODO
@@ -13,9 +13,9 @@ next_project_number: 752
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,453,474,480,481,498,501,502,506,508,511,513,521,525,529,530,533,540,544,550,559,583,586,588,631,640,671,674,679,686,706,718,730,745,747,748,751 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 454,523,524,542,546,566,576,593,605,663,688,717,719,728,731,749,750 | 439,453,480,501,511,530,533,583,586,588,718,730,747,748 | core-agent-system, extensions, neovim, ... |
-| 3 | 536,552,594,720,729 | 506,524,542,593,719,728 | extensions, neovim, agent-system |
+| 1 | 342,384,437,439,474,480,481,498,501,502,506,508,511,513,521,525,529,530,533,540,544,546,550,559,583,586,588,631,640,671,674,679,686,706,718,730,745,747,748,751 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 454,523,524,542,566,576,593,605,663,688,717,719,728,731,749,750 | 439,480,501,511,530,533,583,586,588,718,730,747,748 | core-agent-system, extensions, neovim, ... |
+| 3 | 536,552,594,720,729,752 | 506,524,542,593,719,728,750 | extensions, neovim, agent-system |
 | 4 | 548,561,595,721 | 536,552,594,720 | neovim, agent-system |
 | 5 | 553,596,598,641,722 | 454,548,561,595,721 | neovim, agent-system |
 | 6 | 642,655,670 | 513,553,641,717 | orchestrator, agent-system |
@@ -52,13 +52,13 @@ next_project_number: 752
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
 748 [NOT STARTED] — Offer to create a preparation task from /slice
   └─ 750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
+    └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
 ### Literature
 
 437 [NOT STARTED] — Repair the Zotero sqlite-reconstruction export path: lost CSL...
-453 [NOT STARTED] — Carry the degraded-retrieval signal into the zero-result...
 
 ### Neovim
 
@@ -89,7 +89,7 @@ next_project_number: 752
 
 ### Agent System
 
-481 [PLANNED] — Rule on and migrate the 32-record mis-sited agent-system task...
+481 [IMPLEMENTING] — Rule on and migrate the 32-record mis-sited agent-system task...
 511 [NOT STARTED] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
@@ -97,6 +97,7 @@ next_project_number: 752
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
+546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
 631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
@@ -110,7 +111,6 @@ next_project_number: 752
     └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
       └─ 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
         └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
-546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
@@ -123,6 +123,30 @@ next_project_number: 752
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 752. Give ss_cmd_next a series-order fallback when no slice id matches a milestone id
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: extensions
+- **Dependencies**: Task 750
+
+**Description**: THE GAP. /slice STEP 4 explicitly admits a hand-authored plan whose slices are not one-per-milestone, in its own words, "whenever check passes". But ss_cmd_next (agent-system/extensions/git/scripts/slice-series.sh; the deployed copy reads at lines 1103-1135) walks roadmap_milestones in array order and tests `.slices[] | select(.id == $id)` against the milestone id LITERALLY. A plan whose slice ids are content names therefore passes check and then cannot be driven: next reports `NEXT <mid> declared=no state=-`, and /slice STEP 5's declared=no branch instructs the operator to stop without building. check passes; next cannot drive it. MEASURED ABSENT 2026-12-01: zero occurrences of "ss_cmd_next", "declared=no" or "milestone id" in the global TODO, so this is new surface, not a repair.
+
+THE RESOLVED DESIGN DECISION, ruled by the operator 2026-12-01: the fallback triggers at DOCUMENT LEVEL -- only when NO slice id in the series document matches ANY open roadmap_milestones id. A milestone-keyed plan therefore keeps today's selection behaviour byte-identical; only a wholly content-keyed plan takes the new path. The per-milestone alternative (fall back whenever the specific milestone next would name has no matching slice) was considered and REJECTED, because it silently changes selection for a plan that mixes milestone-keyed and content-keyed ids. Do not implement the rejected reading.
+
+MEASURED OBSERVATION that motivated it, from repository BimodalLogic on branch dev/m7-ladder-continuation against origin/main: 465 commits, 789 diff paths, 296 assignable after the standing specs/** holdback. A hand-authored 8-slice plan passed check clean (assigned=296 unassigned=0 in_two_slices=0) and then stalled at `NEXT M4 declared=no`. The milestone-derivation route was measured and is NOT a workaround for this case: of the eight open milestones (M4, M7, M12, M8, M9, M1, M10, M11) only M4 evaluates ready -- the rest refuse with member_partial_or_blocked or member_not_done -- so STEP 4's drafter would emit exactly ONE slice; M4's member file_scope union is 182 paths of which only 156 are on the branch, leaving 137 branch paths unassigned and 26 scope paths absent from the branch. The branch shape that forces the fallback (an accumulation spanning two CLOSED milestones plus two active ones) is ordinary, not pathological.
+
+DONE WHEN: ss_cmd_next selects the first non-merged slice in series order when no slice id in the document matches any open roadmap_milestones id, leaving milestone-keyed selection byte-identical otherwise; /slice STEP 5's declared=no branch text is corrected, since it currently tells the operator that "a fresh STEP 4 draft is what continuing needs" -- an instruction that becomes wrong once the fallback exists; and scripts/tests/test-slice-series.sh covers BOTH the fallback path and the unchanged milestone-keyed path.
+
+SCOPE DISCIPLINE -- MUST NOT: do not re-litigate the size bar, the over-bar advisory demotion, or the STEP 4 prompt arms. Those are owned by open records slice_coherence_governs_amendment and slice_preparation_task_offer respectively. This record owns one thing: the next-selection fallback and the STEP 5 text that documents it.
+
+SOURCE STORE IS THE EDIT TARGET: resolve .extensions.git.source_dir and edit there; never hand-author under any .claude/** deploy tree, and redeploy afterwards under the bounded-wait idiom.
+
+== BATCH NOTE ==
+
+The declared dependency edge onto slice_recut_with_open_pull_request is a territory-serialization edge over an IDENTICAL file_scope, not a logical prerequisite. That record already carries exactly this kind of edge onto slice_preparation_task_offer, so the resulting chain serializes all three /slice code records on one write territory. They are batch candidates for a single /orchestrate invocation, serialized rather than excluded.
+
+---
 
 ### 751. Adaptive task orchestration in the core extension, for comparison with the SF-1 task engine
 - **Status**: [NOT STARTED]
@@ -4690,7 +4714,7 @@ OWNERSHIP MAP ESTABLISHED AT FILING TIME -- the reason no new record exists:
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 453
+- **Dependencies**: None
 
 **Description**: Diagnose why a ranked literature query over indexed material returned nothing, and settle the `degraded` field's contract on an empty result set. Two coupled items in `literature-search.sh`, which must be investigated together: item 2 is the signal that misled the caller about item 1, and item 2's correct remedy depends on what item 1 turns out to be.
 
@@ -4793,6 +4817,64 @@ DEPENDENCY EDGES (procedure step 8): dropped edge(s) on source-repository task(s
 repository numbering space and is recorded here as provenance.
 PARENT: source-repository parent #761 did not migrate; recorded as provenance rather than
 as a number resolving to an unrelated record here.
+
+
+=== FOLDED IN 2026-12-01 -- RULED FRESH, REVERSING THE 2026-11-04 DIRECTION ===
+
+Re-measured 2026-12-01: this record stands at 14,217 characters (12,222 substantive plus the
+appended migration-provenance block) against #453 degraded_retrieval_zero_result_directive's
+8,124. The 2026-11-04 note above said fold THIS record's content INTO #453; ruled fresh here with
+both descriptions read in full, the correct direction is the opposite -- #453 is folded into this
+record, which survives, and #453 is now abandoned with a pointer here plus the shared originating
+id iss_1791766528048_mRmvAU.
+
+GROUNDS. #453's own analysis and this record's ITEM 2 reach opposite conclusions on the same
+code: #453 reads literature-briefing.sh's existing banner guard (`degraded` AND non-empty results)
+as a defect and proposes adding a fourth banner variant specifically for the degraded-plus-zero-
+results case. This record's three-site measurement of fallback_tier/degraded establishes that
+fallback_tier is unconditionally 'none' -- and therefore degraded is unconditionally true -- on
+every empty result set, degraded or not; the existing guard is exactly what keeps that tautology
+from firing a banner on every ordinary empty-result query, and changing it (or adding an
+equivalent banner on the same untreated condition) would do precisely that. The richer measurement
+is the one that should stand, so #453's proposed fourth banner is NOT adopted as written. It is
+preserved below as a live disagreement rather than discarded, because it becomes directly
+applicable once item 2's own choice (make `degraded` honest, or document its contract) is settled:
+once `degraded=true` on an empty result set is reserved for genuine degradation (or callers have a
+stated rule for telling the two apart), a banner naming that condition stops being a tautology and
+#453's drafted directive content is the right starting point for it.
+
+TRANSPLANTED FROM #453 (content this record did not already carry):
+- The three existing banner variants are named explicitly: trigram_fallback, phrase_retry, and
+  generic. Whatever lands for item 2 must preserve each of these three verbatim in its own
+  triggering case -- this record's own text said "do not change that gate" without naming them;
+  naming them here closes that gap for whoever implements the fix.
+- Candidate directive content for a future degraded-and-zero-results banner, conditional on item
+  2's remedy landing first as explained above: distinguish "nothing in the corpus answers this"
+  from "the index did not answer this query" and say which the tool can and cannot tell apart; name
+  re-querying with narrower or alternative terms (including --multi mode for per-term recall in one
+  process), --toc/--doc navigation by structure instead of ranking, and reading the corpus source
+  directly as the explicit last resort; and state whether an index-health problem is indicated and
+  where that is checked (/literature --validate and its index-health mode).
+- Territory edge to #328 systematic_script_and_test_corpus_efficiency: this record's own
+  `dependencies` field did not carry this edge. #453 declared it as a direct, named collision on
+  literature-search.sh and the scripts/tests/ directory. Re-measured 2026-12-01: #328 is now
+  `completed`, so the edge is discharged and is not added here -- recorded as provenance only.
+- Adjacent-record check against #437 (Zotero sqlite-reconstruction export path repair): #453
+  checked it explicitly and ruled it disjoint (different files, different mechanism -- a lossy
+  sqlite reconstruction versus a dropped retrieval-health banner). Re-confirmed here: #437's
+  file_scope is still the Zotero export/search path only, so the disjoint ruling still holds and no
+  edge is added.
+- Duplicate check: #453 recorded that no open record other than this pair named
+  literature-briefing.sh. Still true at this record's own file_scope (below).
+
+FILE_SCOPE UNIONED (constraint (7) applied to a fold, source-store paths only -- #453 declared no
+local paths to strip): this record's own two entries plus #453's four, five total after removing
+the one entry both declared.
+
+DEPENDENCY EDGE RESOLVED (constraint (8)): this record's own `dependencies: [453]` pointed at the
+record just folded into it -- a self-reference once merged, so it is dropped rather than rewritten.
+#453's own `dependencies: [328]` is independently satisfied (#328 completed) and does not carry
+forward since #453 is terminal.
 
 ---
 
@@ -6675,7 +6757,7 @@ Whichever is chosen, preserve: the exact-key (not fuzzy) dedup semantics for the
 ---
 
 ### 481. Rule on and migrate the 32-record mis-sited agent-system task delta accumulated since the first migration record
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 390
@@ -7542,7 +7624,7 @@ ALL EDGES IN THIS PARAGRAPH ARE SERIALIZATION-ONLY AND OPERATOR-LIFTABLE. They e
 ---
 
 ### 453. Carry the degraded-retrieval signal into the zero-result case, where the briefing drops it and the agent is left to invent a fallback
-- **Status**: [NOT STARTED]
+- **Status**: [ABANDONED]
 - **Task Type**: meta
 - **Topic**: literature
 - **Dependencies**: Task 328
@@ -7587,6 +7669,24 @@ TERRITORY EDGES:
 - 437 (NO EDGE, checked explicitly): also a literature-extension record, but its file_scope is the Zotero export/search path (zotero-generate-export.sh, zotero-search.sh, zotero-export-status.sh, zotero-export-freshness.sh, tools/zotero-scripts.md). Disjoint files and a disjoint mechanism -- a false-negative acquisition answer from a lossy sqlite reconstruction, not a dropped retrieval-health banner. Both concern honest reporting of a degraded literature answer, so keep the wording consistent, but neither blocks the other.
 
 DUPLICATE CHECK PERFORMED. No open task names literature-briefing.sh. 404 (completed, literature) was checked. 437 is the only adjacent open literature record and is explicitly ruled disjoint above. No absorption candidate found.
+
+=== ABANDONED 2026-12-01 -- FOLDED INTO #546 literature_search_zero_result_degraded_contract ===
+
+Durable pointer: #546 literature_search_zero_result_degraded_contract, shared originating entry_id
+iss_1791766528048_mRmvAU. This record's unique content -- the three named banner variants, the
+candidate zero-result-banner directive, and the #328/#437 territory-edge findings -- was
+transplanted into that record's "FOLDED IN 2026-12-01" heading before this record was retired.
+
+This record's own proposed fix (add a fourth banner variant keyed directly on the current
+`degraded` flag) was NOT adopted as written: #546's three-site measurement of
+fallback_tier/degraded shows that flag is unconditionally true on every empty result set
+regardless of true degradation, so keying a banner on it directly -- as this record proposed --
+would fire on every ordinary zero-result query. The proposal is preserved in the surviving record
+as a live disagreement, correctly sequenced to apply once `degraded`'s own contract is settled
+there (#546's item 2).
+
+Dependency `[328]` was already satisfied (#328 completed) at the time of this abandonment and does
+not carry forward.
 
 ---
 
