@@ -33,7 +33,7 @@ next_project_number: 753
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-521 [RESEARCHING] — Fix the agent glob to match the -implement-agent.md variant
+521 [RESEARCHED] — Fix the agent glob to match the -implement-agent.md variant
 525 [RESEARCHING] — Repair the always-failing extensions-directory fallback in...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
@@ -5911,11 +5911,12 @@ BACKLOG RECONCILIATION: the audit returned one real mechanical hit, subset-of-op
 
 ### 521. Fix the agent glob to match the -implement-agent.md variant
 - **Effort**: low
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Parent**: Task 478
+- **Research**: [521_check_n_completeness_net_glob_misses_implement_variant/reports/01_check-n-glob-implement-variant.md]
 
 **Description**: lint-agent-contracts.sh Check N completeness-net glob does not match the -implement-agent.md naming variant.
 

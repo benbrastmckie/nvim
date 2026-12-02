@@ -6716,7 +6716,7 @@
     {
       "project_number": 521,
       "project_name": "check_n_completeness_net_glob_misses_implement_variant",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "description": "lint-agent-contracts.sh Check N completeness-net glob does not match the -implement-agent.md naming variant.\n\nCheck N (Net 1/Net 2) enumerates the agents its completeness net must cover with the glob '*implementation*agent.md'. That pattern does not match the '*-implement-agent.md' variant, so epi-implement-agent.md and founder-implement-agent.md fall outside the net entirely. One consequence is already observable: CHECK_G_EXCLUDED_RELATIVE_PATHS lists epi-implement-agent.md, but because the glob never reaches that file, the exclusion entry is dead code that can never fire.\n\nFound mechanically while redesigning Check J as fail-closed, and deliberately left unfixed there because it falls outside that work's declared file_scope.\n\nDeciding between widening the glob, sourcing Net 1/Net 2 from enumerate_dispatchable_agents(), and normalising the agent filename convention is the substance of this task. Prefer the enumerate_dispatchable_agents() route if it holds up: the Check J fix established that sourcing a check's universe from a filename glob is itself the trap, and Check J now iterates that function directly.\n\nCHANNEL: /orchestrate conclusion channel (c), follow-up task, session sess_1793993117_98582a.\nCITATIONS: {task 478, iss_1793993679918_nAiaZ8}, class COVERAGE_GAP, severity minor.\n\nBACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their own file_scope (audit_cross_extension_bounded_wait_duplication, durable_record_for_gate_enforced_verbatim_fragments, rebase_bounded_wait_guidance_on_180s_ceiling), but all three concern bounded-wait prose and verbatim-fragment enforcement, not Check N's enumeration source. No intent overlap, so no dependency edge is asserted. Every duplicate-of-open verdict the audit returned for this proposal carries shared_paths null and mechanical_class none, i.e. semantic threshold noise rather than real territory overlap.",
       "effort": "low",
@@ -6728,8 +6728,14 @@
         "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh"
       ],
       "created": "2026-11-07T04:08:07Z",
-      "last_updated": "2026-12-02T08:06:23Z",
-      "artifacts": [],
+      "last_updated": "2026-12-02T08:19:12Z",
+      "artifacts": [
+        {
+          "path": "specs/521_check_n_completeness_net_glob_misses_implement_variant/reports/01_check-n-glob-implement-variant.md",
+          "type": "report",
+          "summary": "Confirms Check N's '*implementation*agent.md' glob misses epi-implement-agent.md and founder-implement-agent.md; recommends widening it to '*implement*agent.md' (verified zero-regression superset match) over the enumerate_dispatchable_agents() route, which does not transfer to Check N's type-partitioned nets, and over filename normalization, which is disproportionately wide."
+        }
+      ],
       "audit_verdict": {
         "proposal": {
           "id": "check_n_completeness_net_glob_misses_implement_variant",
@@ -6845,7 +6851,8 @@
         "degradations_count": 41
       },
       "title": "Fix the agent glob to match the -implement-agent.md variant",
-      "session_id": "sess_1796198692_973fe2_521"
+      "session_id": "sess_1796198692_973fe2",
+      "next_artifact_number": 2
     },
     {
       "project_number": 522,

@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796198692_973fe2_521",
+  "dispatch_seq": 6,
+  "findings_count": 4,
+  "next_steps": "Run /orchestrate 521 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/521_check_n_completeness_net_glob_misses_implement_variant/reports/01_check-n-glob-implement-variant.md",
+      "summary": "Confirms Check N's '*implementation*agent.md' glob misses epi-implement-agent.md and founder-implement-agent.md; recommends widening it to '*implement*agent.md' (verified zero-regression superset match) over the enumerate_dispatchable_agents() route, which does not transfer to Check N's type-partitioned nets, and over filename normalization, which is disproportionately wide."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In lint-agent-contracts.sh, Check J's enumerate_dispatchable_agents()-based universe (content-classified, type-agnostic) does not generalize to Check N's type-partitioned nets (implementation vs. research agents). A bare swap-in feeds every dispatchable agent (plan agents, meta-builder, scout, etc.) into Net 1/Net 2 and produces dozens of new false FAILs, since none of those files are in the implementation-type curated arrays. A faithful type-independent classifier would need a signal orthogonal to both the filename and the arrays being verified -- e.g. reverse-enumerating routing_agents.implement/.research across all extension manifest.json files -- but that candidate itself surfaces ~12 previously-unclassified agent files (filetypes/, present/, founder/deck-builder-agent.md) that were never evaluated against Check G's/Check C's own classification rules, making it a much larger change than a narrow glob fix.",
+      "category": "PATTERN",
+      "source_artifact": "specs/521_check_n_completeness_net_glob_misses_implement_variant/reports/01_check-n-glob-implement-variant.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["lint-agent-contracts", "Check N", "enumerate_dispatchable_agents", "routing_agents", "completeness-net"]
+    },
+    {
+      "content": "When a glob-based completeness check misses a naming variant where the shorter form (e.g. 'implement') is a literal substring prefix of the longer form already matched (e.g. 'implementation'), the minimal zero-regression fix is to drop the suffix from the glob rather than add alternation -- verify via diff between the old and widened glob's find results that the widened set is a strict superset with no unrelated new matches before applying.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/521_check_n_completeness_net_glob_misses_implement_variant/reports/01_check-n-glob-implement-variant.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["glob-widening", "substring-prefix", "superset-diff", "lint-fix", "zero-regression"]
+    }
+  ]
+}
