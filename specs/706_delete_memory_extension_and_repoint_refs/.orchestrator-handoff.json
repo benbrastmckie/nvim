@@ -1,17 +1,18 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 706,
-  "session_id": "sess_1796167067_871ce4_706",
-  "dispatch_seq": 11,
-  "phases_completed": 0,
+  "session_id": "sess_1796167067_871ce4",
+  "dispatch_seq": 12,
+  "phase": "implement",
+  "phases_completed": 8,
   "phases_total": 8,
-  "summary": "Authored an eight-phase plan to delete agent-system/extensions/memory/ and repoint its surviving citations. Re-derived every carried figure against starting commit 5f7454d2a: the stranded conclusion_proposal_recorded backlog is 637 events (not the dispatch's 320) and still growing, and the citation surface is roughly double the research report's enumeration at ~24 files, including live routing recommendations inside /telemetry's own specification and a second specification borrow in the books extension. All six named gates measured green at the starting commit, so criteria are absolute rather than baseline-relative. Ruled explicitly on all three disposition questions: memory_health is removed via an extension to migrate-state-legacy-fields.sh; the 637 events are preserved rather than consumed or marked-consumed, with a follow-up record recommended against /telemetry --meta's candidate-identification criteria; memory_candidates keeps only its false /todo-consumption claim corrected here, with emission retirement recommended separately.",
+  "summary": "Deleted agent-system/extensions/memory/ (32 files) across 8 phases, repointed every surviving /distill, /learn, skill-distill, and skill-learn citation (including three genuine residuals an independent-pattern corpus-wide sweep found outside any phase's declared file list), retired memory_health from the schema, validator, and live state via an extended no-information-loss migration, and redeployed twice (once with --wipe to clear an orphaned hook) to a clean, verified tree.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/706_delete_memory_extension_and_repoint_refs/plans/01_delete-memory-extension-plan.md",
-      "summary": "Eight-phase plan: two pre-deletion specification migrations, a core hook retirement, two core citation sweeps, a memory_health schema retirement, the deletion itself, then redeploy plus an independent-pattern residual sweep."
+      "type": "summary",
+      "path": "specs/706_delete_memory_extension_and_repoint_refs/summaries/01_delete-memory-extension-summary.md",
+      "summary": "Full account of the deletion, repointing, memory_health retirement, residual sweep classification, three disposition rulings, three accepted capability losses, and two recommended follow-up records."
     }
   ]
 }

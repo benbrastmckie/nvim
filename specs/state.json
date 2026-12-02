@@ -215,9 +215,15 @@
           "path": "specs/706_delete_memory_extension_and_repoint_refs/plans/01_delete-memory-extension-plan.md",
           "type": "plan",
           "summary": "Eight-phase plan: two pre-deletion specification migrations, a core hook retirement, two core citation sweeps, a memory_health schema retirement, the deletion itself, then redeploy plus an independent-pattern residual sweep."
+        },
+        {
+          "path": "specs/706_delete_memory_extension_and_repoint_refs/summaries/01_delete-memory-extension-summary.md",
+          "type": "summary",
+          "summary": "Full account of the deletion, repointing, memory_health retirement, residual sweep classification, three disposition rulings, three accepted capability losses, and two recommended follow-up records."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Deleted the memory extension (32 files) and repointed every surviving /distill, /learn, skill-distill, and skill-learn citation across the email, books, cslib, and literature extensions and core's scripts/schema/prose. Retired memory_health from the schema, validator, and live state via an extension to the existing no-information-loss migration tool. Redeployed, confirmed the deployed tree carries no memory extension, and ran a case-insensitive residual sweep with an independent pattern family that found and fixed three previously-unidentified citations plus repaired three frozen test fixtures the live declared-set change broke."
     },
     {
       "project_number": 689,

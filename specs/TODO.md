@@ -1345,6 +1345,7 @@ Highest real overlap is branch_aware_orchestration_and_squash_landing at 3 share
 - **Dependencies**: Task 390, Task 684
 - **Research**: [706_delete_memory_extension_and_repoint_refs/reports/01_delete-memory-extension-research.md]
 - **Plan**: [706_delete_memory_extension_and_repoint_refs/plans/01_delete-memory-extension-plan.md]
+- **Summary**: [706_delete_memory_extension_and_repoint_refs/summaries/01_delete-memory-extension-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim (resolve via .claude-extensions.json's .extensions.<name>.source_dir). Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description. Sibling records are named below by slug, never by number.
 
