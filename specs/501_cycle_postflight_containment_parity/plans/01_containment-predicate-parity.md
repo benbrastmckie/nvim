@@ -667,25 +667,37 @@ test-roadmap-command-registration.sh test-todo-move-pair-staging.sh.
 
 ---
 
-### Phase 7: Redeploy and Close Out [NOT STARTED]
+### Phase 7: Redeploy and Close Out [COMPLETED]
 
 **Goal**: The deployed `.claude/` tree carries every source-store change, and the task's
 verification obligation is discharged or explicitly deferred to the orchestration close.
 
 **Tasks**:
 
-- [ ] Re-read `.claude-extensions.json` and confirm core's resolved `source_dir` is still the tree
-      this plan edited.
-- [ ] Run the deploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh` (whole-tree
-      regeneration — hence the `__WHOLE_TREE__` declaration below).
-- [ ] Confirm the deployed copies of the five edited/created source files match their sources.
-- [ ] Run the scoped touched-path check over every path this task touched and record the result.
-- [ ] Record the two disclosed follow-ups in the task summary so neither is lost: (a) migrate site
+- [x] Re-read `.claude-extensions.json` and confirm core's resolved `source_dir` is still the tree
+      this plan edited. *(completed: resolves to
+      /home/benjamin/.config/nvim/agent-system/extensions/core)*
+- [x] Run the deploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh` (whole-tree
+      regeneration — hence the `__WHOLE_TREE__` declaration below). *(completed: first run landed
+      with a shellcheck SC2034 verify-red finding in Phase 5's new fixture; fixed with an inline
+      disable comment and committed, then re-run -- RESULT=landed_verify_clean, 42 checks, 0
+      failures)*
+- [x] Confirm the deployed copies of the five edited/created source files match their sources.
+      *(completed: all nine declared file_scope paths diffed byte-identical against their
+      deployed counterparts, except manifest.json and index-entries.json which deploy to
+      different paths by design -- manifest.json confirmed identical at
+      .claude/extensions/core/manifest.json; index-entries.json has no verbatim deployed
+      counterpart, its effect is verified instead via generate-context-line-counts.sh --check,
+      604/604 exact)*
+- [x] Run the scoped touched-path check over every path this task touched and record the result.
+      *(completed: 75 passed, 1 EXPECTED failure (test-gate-cache-equivalence.sh, a pre-existing,
+      separately-tracked flake), 0 NEW failures)*
+- [x] Record the two disclosed follow-ups in the task summary so neither is lost: (a) migrate site
       2 (`git-commit-phase.sh`) onto the shared predicate library, the one remaining hand-copy;
       (b) close the adherence gap on the mandatory follow-up-commit trigger, by auditing a drop
       recorded in a task's `issues.jsonl` against whether that path ever reached a later commit or
       a widened `file_scope`. Neither is implemented here; both are outside this task's
-      `file_scope`.
+      `file_scope`. *(completed: recorded in the implementation summary's Follow-ups section)*
 
 **Timing**: 1 hour
 
