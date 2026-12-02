@@ -27,21 +27,39 @@
       "category": "PATTERN",
       "source_artifact": "specs/508_shared_extension_metadata_commit_containment/summaries/01_shared-extension-metadata-containment-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["narrowing", "--only flag", "argument parsing", "repo-wide write tool", "refuse-on-malformed"]
+      "suggested_keywords": [
+        "narrowing",
+        "--only flag",
+        "argument parsing",
+        "repo-wide write tool",
+        "refuse-on-malformed"
+      ]
     },
     {
       "content": "When one shared library function (e.g. engine_written_state_paths()) is sourced by multiple independent call sites with zero per-site logic, widening its returned set widens admission at every call site simultaneously with no site edit required. This is the preferred lever when several of those call sites are out of a task's own declared territory or concurrently claimed by sibling tasks -- confirm first that every site truly has zero per-site logic (not just a shared source line) before relying on this.",
       "category": "INSIGHT",
       "source_artifact": "specs/508_shared_extension_metadata_commit_containment/summaries/01_shared-extension-metadata-containment-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["shared library", "allowlist", "containment", "territory", "single source of truth"]
+      "suggested_keywords": [
+        "shared library",
+        "allowlist",
+        "containment",
+        "territory",
+        "single source of truth"
+      ]
     },
     {
       "content": "A wide verify-touched.sh selection (dozens of suites, triggered by a broad-blast-radius file like manifest.json) can surface a (NEW) failure that is pure load-induced flakiness from concurrent /orchestrate sibling batches sharing one machine, not a real regression. Always re-run the specific failing suite in isolation (bash <suite-path> directly) before concluding a regression; a suite with no logical relationship to the files actually touched is a strong prior that the failure is environmental.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/508_shared_extension_metadata_commit_containment/summaries/01_shared-extension-metadata-containment-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verify-touched.sh", "flaky test", "concurrent batch", "isolation re-run", "load-induced"]
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "flaky test",
+        "concurrent batch",
+        "isolation re-run",
+        "load-induced"
+      ]
     }
   ],
   "sapience_notes": [
@@ -98,7 +116,11 @@
     "session_id": "sess_1796198692_973fe2",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 7,
     "phases_total": 7
   }

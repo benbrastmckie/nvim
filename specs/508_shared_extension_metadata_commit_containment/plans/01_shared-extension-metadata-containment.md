@@ -1,7 +1,7 @@
 # Implementation Plan: Task #508
 
 - **Task**: 508 - Where shared extension metadata (`index-entries.json`) belongs in the Containment model, and how the repo-wide `--write` sync tools stop sweeping a concurrent sibling's unrelated entries into one task's commit
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.5 hours
 - **Dependencies**: manifest_registration_dropped_from_phase_commit (landed; archived at `specs/archive/486_manifest_registration_dropped_from_phase_commit/`, ruling re-derived in the research report and honored below)
 - **Research Inputs**: specs/508_shared_extension_metadata_commit_containment/reports/01_shared-extension-metadata-containment.md
