@@ -122,6 +122,33 @@ For each edge, decide and record one of:
 
 Derive a title from the description rather than carrying a null across.
 
+### Recording the migration
+
+A migrated record carries the outcome of steps 1-9 as a single provenance field, named
+`migrated_from`, on the receiving repository's own entry. Name the field's shape so the next
+migration has a schema to match rather than re-inventing one by precedent:
+
+```json
+{
+  "migrated_from": {
+    "repo": "<origin repository name>",
+    "project_number": <origin repository's number for this record>,
+    "project_name": "<origin repository's project_name slug>",
+    "migrated": "<ISO date>",
+    "non_source_scope_dropped": ["<path stripped by step 7's file_scope rewrite>", "..."],
+    "dropped_dependencies": [<origin-repository number whose edge could not carry across, per step 8>, "..."],
+    "scope_derived": <true if step 6 derived file_scope from the description rather than carrying one across; false otherwise>
+  }
+}
+```
+
+`repo`, `project_number`, `project_name`, and `migrated` are the origin triple plus the migration
+date — always present. `non_source_scope_dropped` is an empty array when step 7 found no
+deploy-mirror or local path to strip, never omitted. `dropped_dependencies` is an empty array
+when every dependency edge either moved with the record or was already satisfied, per step 8's
+three resolution cases. `scope_derived` is `false` whenever the origin record already declared a
+usable `file_scope`; it is `true` only when step 6 had to derive one from the description.
+
 ## Duplicates: transplant before abandoning
 
 Where a record duplicates one the receiving repository already holds, the duplicate is abandoned

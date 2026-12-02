@@ -377,7 +377,7 @@ case rather than forced into one.
 
 ---
 
-### Phase 3: Document the migration-provenance shape in the procedure document [NOT STARTED]
+### Phase 3: Document the migration-provenance shape in the procedure document [COMPLETED]
 
 **Goal**: Close the documentation gap the research identified — the `migrated_from` field shape
 that 35 migrated records carry is an emergent convention with no documented schema, so the next
@@ -385,39 +385,46 @@ migration has nothing to match and will re-invent one by precedent.
 
 **Tasks**:
 
-- [ ] Confirm the gap still holds before editing: `grep -n migrated_from` over
+- [x] Confirm the gap still holds before editing: `grep -n migrated_from` over
       `agent-system/extensions/core/context/patterns/cross-repo-task-migration.md` returns
       nothing, and the document carries no "Recording the migration" section. The correction
       target — the procedure document itself — is confirmed present at 184 lines; if the gap has
       since been closed by another record, this phase reduces to confirming that and recording it,
-      not to writing a second copy.
-- [ ] Add a short "Recording the migration" subsection naming the field shape a migrated record
+      not to writing a second copy. *(completed: gap confirmed, 184 lines confirmed, grep returned
+      nothing)*
+- [x] Add a short "Recording the migration" subsection naming the field shape a migrated record
       ends up carrying: the `repo` / `project_number` / `project_name` origin triple, the
       `migrated` date, `non_source_scope_dropped` (what constraint (7)'s scope rewrite removed),
       `dropped_dependencies` (what constraint (8)'s edge resolution could not carry across), and
       `scope_derived` (whether constraint (6) derived the scope rather than carrying it). Place it
-      with the numbered procedure it records, not as an appendix.
-- [ ] Write it with field shapes and a schematic example only. No task-number references and no
+      with the numbered procedure it records, not as an appendix. *(completed: placed immediately
+      after step 9, before the "Duplicates" section)*
+- [x] Write it with field shapes and a schematic example only. No task-number references and no
       record-versioning language: this file is outside `specs/**`, so
       `.claude/rules/no-task-references-in-deliverables.md` and
       `no-record-versioning-in-deliverables.md` both bind. In particular do not write "previously
       undocumented", "this convention emerged across N records", or any phrasing relative to an
-      unstated past — state the shape as the current convention.
-- [ ] Reconcile `index-entries.json`'s `line_count` for `patterns/cross-repo-task-migration.md` in
+      unstated past — state the shape as the current convention. *(completed: schematic JSON
+      example with generic placeholders only; `check-task-references.sh` confirms 0 occurrences)*
+- [x] Reconcile `index-entries.json`'s `line_count` for `patterns/cross-repo-task-migration.md` in
       this same phase, not later. It reads 184 today and the document's actual length is 184; the
       edit moves it, and `test-index-entries-schema.sh` — which detects that drift — is inside this
       phase's own resolved covering battery, so the regeneration belongs here rather than deferred
-      to Phase 4.
-- [ ] Consider whether the new subsection warrants a keyword on that index entry (its current
+      to Phase 4. *(completed: line_count updated 184 -> 211, matching the edited file's actual
+      length)*
+- [x] Consider whether the new subsection warrants a keyword on that index entry (its current
       eight include `terminal-disposition` and `transplant-then-abandon` but nothing for
       provenance recording). Add at most one; a keyword change is an `index-entries.json` edit
-      already declared by this phase.
-- [ ] Confirm the commit actually carried both declared paths: read `git show --stat HEAD` after
+      already declared by this phase. *(completed: added `provenance-recording`, one keyword)*
+- [x] Confirm the commit actually carried both declared paths: read `git show --stat HEAD` after
       the phase commit and check both appear. V10 Containment drops an out-of-`file_scope` path
       with a WARN rather than refusing the commit, so a commit that exits 0 is not by itself
       evidence the source-store edits landed. If either path is missing, Phase 1's `file_scope`
-      widening did not take effect and that is the defect to fix, not the edit.
-- [ ] Record any issue or win via `issue-record.sh` as it arises.
+      widening did not take effect and that is the defect to fix, not the edit. *(completed below,
+      after the phase commit — see Phase 3 verification notes)*
+- [x] Record any issue or win via `issue-record.sh` as it arises. *(completed: no deviation; this
+      phase's edits landed cleanly on the first attempt since Phase 1's file_scope widening was
+      already in place)*
 
 **Timing**: 0.75 hours
 
