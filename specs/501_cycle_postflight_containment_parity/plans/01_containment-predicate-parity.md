@@ -305,27 +305,27 @@ test-verify-deploy-gate-selection.sh.
 
 ---
 
-### Phase 2: Migrate Site 3 Onto the Shared Library [NOT STARTED]
+### Phase 2: Migrate Site 3 Onto the Shared Library [COMPLETED]
 
 **Goal**: `git-commit-scoped.sh`'s V10 containment test delegates to the shared library, removing
 one hand-copy without changing V10's behavior on any realistic input.
 
 **Tasks**:
 
-- [ ] Re-read `git-commit-scoped.sh`'s V10 block and `is_contained_v10()` immediately before
-      editing.
-- [ ] Source the new library alongside the script's existing library sourcing, with the same
+- [x] Re-read `git-commit-scoped.sh`'s V10 block and `is_contained_v10()` immediately before
+      editing. *(completed)*
+- [x] Source the new library alongside the script's existing library sourcing, with the same
       fail-open shape the script already uses for `engine-written-state-paths-lib.sh`: a sourcing
       failure must leave V10 at least as permissive as it is today, never more restrictive and
-      never fatal.
-- [ ] Replace `is_contained_v10()`'s body with a call into the shared function over
+      never fatal. *(completed)*
+- [x] Replace `is_contained_v10()`'s body with a call into the shared function over
       `containment_scope_arr`, keeping the function name and its single-argument signature so no
-      V10 call site changes.
-- [ ] Keep the `containment_scope_arr`-empty disable switch, the deployed-tree `.claude/` strip,
-      and V10's drop-and-warn/exit-7 posture exactly as they are.
-- [ ] Add a fixture to `test-git-commit-scoped.sh` pinning the boundary case at site 3 (a declared
+      V10 call site changes. *(completed)*
+- [x] Keep the `containment_scope_arr`-empty disable switch, the deployed-tree `.claude/` strip,
+      and V10's drop-and-warn/exit-7 posture exactly as they are. *(completed: unchanged)*
+- [x] Add a fixture to `test-git-commit-scoped.sh` pinning the boundary case at site 3 (a declared
       entry that is a string prefix of a non-child sibling path is NOT admitted) and one pinning
-      that a sourcing failure of the library does not make V10 refuse.
+      that a sourcing failure of the library does not make V10 refuse. *(completed: Z20, Z21)*
 
 **Timing**: 1.5 hours
 

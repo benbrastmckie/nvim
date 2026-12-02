@@ -39,7 +39,7 @@ FAILED=0
 # shellcheck disable=SC2329
 
 # --- Loud-skip discipline: verify all three required scripts exist before running anything. ---
-REQUIRED_SCRIPTS=(git-commit-scoped.sh deploy-root-guard.sh task-lock.sh lib/common.sh lib/task-lookup-lib.sh lib/derived-artifact-probe-lib.sh lib/engine-written-state-paths-lib.sh lib/specs-ignore-lib.sh lib/scope-excursion-record-lib.sh)
+REQUIRED_SCRIPTS=(git-commit-scoped.sh deploy-root-guard.sh task-lock.sh lib/common.sh lib/task-lookup-lib.sh lib/derived-artifact-probe-lib.sh lib/engine-written-state-paths-lib.sh lib/specs-ignore-lib.sh lib/scope-excursion-record-lib.sh lib/containment-predicate-lib.sh)
 missing=()
 for f in "${REQUIRED_SCRIPTS[@]}"; do
   [ -f "$SRC_SCRIPTS_DIR/$f" ] || missing+=("$f")
@@ -85,7 +85,7 @@ build_repo() {
     # lib/common.sh, lib/task-lookup-lib.sh, lib/derived-artifact-probe-lib.sh, and
     # lib/engine-written-state-paths-lib.sh are sourced, never executed -- matches the other
     # scripts/lib/*.sh files.
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   if [ "$mode" = "covered" ]; then
@@ -128,7 +128,7 @@ build_repo_tracked_ignored() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   mkdir -p "$repo/specs/999_probe/archive"
@@ -203,7 +203,7 @@ build_repo_movable() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   mkdir -p "$repo/specs/999_probe/reports"
@@ -1957,6 +1957,68 @@ else
   common_test_fail "Z19: expected rc=0, HEAD+1, a.txt and out.txt both in HEAD, no out-of-scope pathspec WARN; got rc=$rc_z19 before=$before_z19 after=$after_z19 show='$show_z19' output=$out_z19"
 fi
 
+# --- Z20 (predicate-parity boundary case): a declared file_scope entry that is a string PREFIX
+# of a NON-child sibling path must NOT be admitted at Site 3, now that is_contained_v10
+# delegates to the shared scripts/lib/containment-predicate-lib.sh predicate. "scripts" is a
+# string prefix of "scripts-archive/x.txt" but not its parent directory -- the exact over-match
+# the bare jq startswith at Site 1 used to admit and which this shared predicate must reject
+# everywhere. Neither candidate lives under specs/999_probe (the implicit task-directory
+# member), so only the declared entry decides each verdict. ---
+
+repo_z20="$(build_repo_with_scope 999 probe '["lib/boundary-case/scripts"]')"
+mkdir -p "$repo_z20/lib/boundary-case/scripts" "$repo_z20/lib/boundary-case/scripts-archive"
+echo "child" > "$repo_z20/lib/boundary-case/scripts/x.txt"
+echo "sibling" > "$repo_z20/lib/boundary-case/scripts-archive/x.txt"
+before_z20=$(git -C "$repo_z20" rev-list --count HEAD)
+out_z20="$(run_commit "$repo_z20" --message "Z20 probe commit" --session "sess_z20" --task 999 \
+  -- "lib/boundary-case/scripts/x.txt" "lib/boundary-case/scripts-archive/x.txt" 2>&1)"
+rc_z20=$?
+after_z20=$(git -C "$repo_z20" rev-list --count HEAD 2>/dev/null || echo "$before_z20")
+show_z20="$(git -C "$repo_z20" show --name-only --format="" HEAD 2>/dev/null)"
+
+if [ "$rc_z20" -eq 7 ] && [ "$after_z20" -eq $((before_z20 + 1)) ] \
+  && echo "$show_z20" | grep -qF "lib/boundary-case/scripts/x.txt" \
+  && ! echo "$show_z20" | grep -qF "lib/boundary-case/scripts-archive/x.txt" \
+  && echo "$out_z20" | grep -q "out-of-scope" \
+  && echo "$out_z20" | grep -qF "lib/boundary-case/scripts-archive/x.txt"; then
+  common_test_pass "Z20: predicate-parity boundary case -- declared entry 'lib/boundary-case/scripts' admits its real child but NOT the 'scripts-archive' sibling that merely shares the string prefix -- exit 7"
+else
+  common_test_fail "Z20: expected rc=7, HEAD+1, scripts/x.txt in HEAD, scripts-archive/x.txt absent, WARN naming scripts-archive/x.txt; got rc=$rc_z20 before=$before_z20 after=$after_z20 show='$show_z20' output=$out_z20"
+fi
+
+# --- Z21 (library-sourcing-failure fallback): with
+# lib/containment-predicate-lib.sh made unsourceable in the fixture repo (removed after build,
+# the same "absent" technique Z18 uses for lib/engine-written-state-paths-lib.sh),
+# is_contained_v10 falls back to its own pre-delegation inline predicate rather than refusing or
+# widening -- re-running the SAME Z20 boundary-case scenario and asserting the identical
+# verdict, so a sourcing failure provably does not change admit/reject decisions at this site. ---
+
+repo_z21="$(build_repo_with_scope 999 probe '["lib/boundary-case/scripts"]')"
+rm -f "$repo_z21/.claude/scripts/lib/containment-predicate-lib.sh"
+mkdir -p "$repo_z21/lib/boundary-case/scripts" "$repo_z21/lib/boundary-case/scripts-archive"
+echo "child" > "$repo_z21/lib/boundary-case/scripts/x.txt"
+echo "sibling" > "$repo_z21/lib/boundary-case/scripts-archive/x.txt"
+if [ -e "$repo_z21/.claude/scripts/lib/containment-predicate-lib.sh" ]; then
+  common_test_fail "Z21: precondition violated -- containment-predicate-lib.sh unexpectedly still present in the scratch repo"
+else
+  before_z21=$(git -C "$repo_z21" rev-list --count HEAD)
+  out_z21="$(run_commit "$repo_z21" --message "Z21 probe commit" --session "sess_z21" --task 999 \
+    -- "lib/boundary-case/scripts/x.txt" "lib/boundary-case/scripts-archive/x.txt" 2>&1)"
+  rc_z21=$?
+  after_z21=$(git -C "$repo_z21" rev-list --count HEAD 2>/dev/null || echo "$before_z21")
+  show_z21="$(git -C "$repo_z21" show --name-only --format="" HEAD 2>/dev/null)"
+
+  if [ "$rc_z21" -eq 7 ] && [ "$after_z21" -eq $((before_z21 + 1)) ] \
+    && echo "$show_z21" | grep -qF "lib/boundary-case/scripts/x.txt" \
+    && ! echo "$show_z21" | grep -qF "lib/boundary-case/scripts-archive/x.txt" \
+    && echo "$out_z21" | grep -q "out-of-scope" \
+    && echo "$out_z21" | grep -qF "lib/boundary-case/scripts-archive/x.txt"; then
+    common_test_pass "Z21: with the shared library unsourceable, V10's fallback inline predicate still classifies the boundary case correctly and still commits -- no refusal, no widening"
+  else
+    common_test_fail "Z21: expected rc=7, HEAD+1, scripts/x.txt in HEAD, scripts-archive/x.txt absent, WARN naming scripts-archive/x.txt; got rc=$rc_z21 before=$before_z21 after=$after_z21 show='$show_z21' output=$out_z21"
+  fi
+fi
+
 # task-ref-ok:end
 
 # =====================================================================
@@ -1991,7 +2053,7 @@ build_repo_cached_untracked() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   if [ "$mode" = "gitignored" ]; then
@@ -2144,7 +2206,7 @@ git -C "$repo_y6" config user.name "Test Suite"
 mkdir -p "$repo_y6/.claude/scripts/lib"
 for f in "${REQUIRED_SCRIPTS[@]}"; do
   cp "$SRC_SCRIPTS_DIR/$f" "$repo_y6/.claude/scripts/$f"
-  [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || chmod +x "$repo_y6/.claude/scripts/$f"
+  [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo_y6/.claude/scripts/$f"
 done
 mkdir -p "$repo_y6/sub"
 echo "a" > "$repo_y6/sub/a.txt"
@@ -2196,7 +2258,7 @@ build_repo_specs_ignored() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
   # events-append.sh and its hard dependencies (common.sh, deploy-root-guard.sh already copied
   # above via REQUIRED_SCRIPTS) plus its defensively-guarded central-log-lib.sh, so the real
@@ -2237,7 +2299,7 @@ build_repo_specs_partially_ignored() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
   # events-append.sh and its hard dependencies -- see build_repo_specs_ignored's identical
   # comment above; this builder needs the same copy for AA10 below.
@@ -2370,7 +2432,7 @@ git -C "$repo_aa5" config user.name "Test Suite"
 mkdir -p "$repo_aa5/.claude/scripts/lib"
 for f in "${REQUIRED_SCRIPTS[@]}"; do
   cp "$SRC_SCRIPTS_DIR/$f" "$repo_aa5/.claude/scripts/$f"
-  [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || chmod +x "$repo_aa5/.claude/scripts/$f"
+  [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo_aa5/.claude/scripts/$f"
 done
 mkdir -p "$repo_aa5/specs/999_probe"
 printf 'specs/*\n!specs/999_probe/\n' > "$repo_aa5/.gitignore"

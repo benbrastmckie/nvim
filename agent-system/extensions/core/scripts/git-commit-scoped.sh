@@ -675,15 +675,38 @@ if [ -n "$contention_task_number" ] && [ -f "specs/state.json" ]; then
   fi
 fi
 
+# Shared Containment predicate library (scripts/lib/containment-predicate-lib.sh) -- sourced
+# once here, guarded exactly like this file's own engine-written-state-paths-lib.sh and
+# derived-artifact-probe-lib.sh sourcing above (`if source ... 2>/dev/null; then ...; fi`): a
+# sourcing failure sets _cpl_lib_sourced=false and is_contained_v10 below falls back to its own
+# pre-delegation inline predicate rather than narrowing V10's admitted scope or refusing.
+_cpl_lib_sourced=false
+# shellcheck disable=SC1091
+if source "${SCRIPT_DIR}/lib/containment-predicate-lib.sh" 2>/dev/null; then
+  _cpl_lib_sourced=true
+fi
+
 # is_contained_v10 <normalized-path> -- true if <normalized-path> is contained by
-# containment_scope_arr, under the SAME predicate git-commit-phase.sh's own Containment
-# Self-Check already applies (ported, not reinvented): exact match, directory/glob ancestor in
-# either direction, or a literal trailing-/** entry's deep-glob prefix (the base directory
-# itself, its direct children, and every deeper descendant -- nothing outside it). Both sides
-# are compared with at most one trailing slash stripped, so a directory pathspec and its
-# file_scope counterpart match regardless of which side (if either) carries a trailing slash.
+# containment_scope_arr. Delegates to the SAME shared predicate
+# scripts/lib/containment-predicate-lib.sh exports (containment_predicate_is_contained), which
+# git-commit-phase.sh's own Containment Self-Check is behaviorally equivalent to on every
+# realistic input -- see that library's own header for the exact rule (full trailing-slash
+# reduction of both sides, then exact match, literal "/**"-suffix deep-glob prefix, child-of-
+# entry, and ancestor-of-entry). Keeps this function's own name and single-argument signature
+# unchanged so no V10 call site is touched by this delegation.
+#
+# Fail-open fallback: if the shared library failed to source (_cpl_lib_sourced=false, set just
+# above), this function runs the EXACT inline predicate V10 used before this delegation existed
+# -- never more restrictive and never fatal on a sourcing failure, mirroring Decision 2's
+# precedent (the same posture this file's own engine-written-state-paths-lib.sh call site
+# already uses: a source/resolution failure reproduces today's admitted scope, never narrows
+# it).
 is_contained_v10() {
   local path="${1%/}" entry entry_norm entry_base
+  if [ "$_cpl_lib_sourced" = "true" ]; then
+    containment_predicate_is_contained "$path" containment_scope_arr
+    return $?
+  fi
   for entry in "${containment_scope_arr[@]}"; do
     entry_norm="${entry%/}"
     [ "$path" = "$entry_norm" ] && return 0
