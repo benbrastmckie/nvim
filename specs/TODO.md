@@ -76,7 +76,7 @@ next_project_number: 753
 ### File Scope Lifecycle
 
 501 [PLANNED] — Give the cycle-postflight containment site predicate parity...
-508 [PLANNING] — Rule on where shared extension metadata belongs in the...
+508 [PLANNED] — Rule on where shared extension metadata belongs in the...
 
 ### Orchestrator
 
@@ -6408,11 +6408,12 @@ MECHANICAL OVERLAP FROM BROAD-PREFIX DECLARATIONS, no edge filed: reword_dead_li
 ---
 
 ### 508. Rule on where shared extension metadata belongs in the containment allowlist, and narrow the repo-wide sync tools' writes
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 486
 - **Research**: [508_shared_extension_metadata_commit_containment/reports/01_shared-extension-metadata-containment.md]
+- **Plan**: [508_shared_extension_metadata_commit_containment/plans/01_shared-extension-metadata-containment.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

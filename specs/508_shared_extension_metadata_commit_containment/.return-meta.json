@@ -1,39 +1,22 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796198692_973fe2_508",
-  "dispatch_seq": 4,
-  "findings_count": 2,
-  "next_steps": "Run /orchestrate 508 to create implementation plan",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/508_shared_extension_metadata_commit_containment/reports/01_shared-extension-metadata-containment.md",
-      "summary": "Rules half (1) as (1a) -- admit index-entries.json (not manifest.json, already resolved elsewhere) to engine-written-state-paths-lib.sh's allowlist, with an amended admission bar -- and half (2) as an entry-level (not extension-level) --only narrowing mode for generate-context-line-counts.sh and sync-manifest-scripts.sh --write, fail-closed on a malformed argument."
+      "type": "plan",
+      "path": "specs/508_shared_extension_metadata_commit_containment/plans/01_shared-extension-metadata-containment.md",
+      "summary": "Seven-phase plan landing half (1a) -- 24 literal index-entries.json members plus an amended admission bar in the engine-written-state allowlist -- and half (2) -- entry-level --only narrowing on both repo-wide --write sync tools, with tests and a redeploy phase."
     }
   ],
-  "memory_candidates": [
-    {
-      "content": "In this repo's agent-system, all three file_scope Containment sites (orchestrate-cycle-postflight.sh, git-commit-phase.sh, git-commit-scoped.sh's V10) source the SAME engine-written-state-paths-lib.sh and call engine_written_state_paths() with zero per-site custom logic. Widening that one library's returned literal array therefore reaches all three sites with no edit to any site file -- the key lever when a dispatch's territory excludes the site files themselves (they are commonly claimed by other open records).",
-      "category": "PATTERN",
-      "source_artifact": "specs/508_shared_extension_metadata_commit_containment/reports/01_shared-extension-metadata-containment.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["containment", "engine-written-state", "file_scope", "allowlist", "git-commit-phase"]
-    },
-    {
-      "content": "engine-written-state-paths-lib.sh's admission bar criterion (b), 'never legitimately declarable in any one task's own file_scope,' is in tension with shared, multi-writer metadata files (e.g. index-entries.json) that a task sometimes DOES hand-edit (to add one new entry) while also being mechanically rewritten wholesale by a repo-wide --write tool (generate-context-line-counts.sh, run automatically by deploy-headless.sh on every redeploy) regardless of which extension the task touched. The resolving distinction: a task's own authored edit to ONE entry is properly declared in file_scope (additive to, never excluded by, allowlist admission); the allowlist instead protects against the mechanical, repo-wide mutation no single task's declaration could ever fully describe in advance.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/508_shared_extension_metadata_commit_containment/reports/01_shared-extension-metadata-containment.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["admission-bar", "file_scope", "index-entries.json", "shared-metadata", "containment"]
-    },
-    {
-      "content": "A prior record (manifest_registration_dropped_from_phase_commit, archived) resolved an analogous extension-manifest.json drop NOT via the shared engine-written-state-paths-lib.sh allowlist but via a local, per-phase, structurally-derived splice directly inside git-commit-phase.sh and git-commit-scoped.sh (derive the touched extension from files_touched, admit only that extension's manifest.json) -- explicitly because the derivation was a one-line string op needing no shared library. That mechanism only reached 2 of the 3 Containment sites (never orchestrate-cycle-postflight.sh) -- a residual, undocumented gap worth checking before assuming the manifest-half case is fully closed everywhere.",
-      "category": "PATTERN",
-      "source_artifact": "specs/508_shared_extension_metadata_commit_containment/reports/01_shared-extension-metadata-containment.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["manifest.json", "containment-sites", "structural-derivation", "residual-gap", "files_touched"]
-    }
-  ]
+  "metadata": {
+    "session_id": "sess_1796198692_973fe2_508",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 7,
+    "estimated_hours": 7.5,
+    "dependency_waves": 3
+  },
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 508 to execute the plan",
+  "dispatch_seq": 12
 }
