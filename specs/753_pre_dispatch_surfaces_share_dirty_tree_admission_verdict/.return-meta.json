@@ -1,0 +1,43 @@
+{
+  "status": "tasks_created",
+  "summary": "Created 1 meta task (#753) in the orchestrator topic: make every batch-presenting surface read the same whole-invocation admission verdict the live cycle uses, refuse before session mint, and keep the presented /orchestrate command identical to the runnable one.",
+  "artifacts": [
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/state.json",
+      "summary": "active_projects entry for task 753 with file_scope (8 paths), topic orchestrator, dependencies [], and audit_verdict evidence"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
+      "summary": "Regenerated via generate-todo.sh; task 753 rendered [NOT STARTED]"
+    }
+  ],
+  "modified_files": [
+    "/home/benjamin/.config/nvim/specs/state.json",
+    "/home/benjamin/.config/nvim/specs/TODO.md"
+  ],
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh",
+    "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh",
+    "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
+    "agent-system/extensions/core/commands/orchestrate.md",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh"
+  ],
+  "next_steps": "Run /orchestrate 753 to begin the research phase. No git commit was made here; the calling skill commits specs/TODO.md and specs/state.json.",
+  "metadata": {
+    "session_id": "sess_1796254398_0fc6bc",
+    "agent_type": "meta-builder-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
+    "mode": "prompt",
+    "mode_target": "global",
+    "target_root": "/home/benjamin/.config/nvim",
+    "tasks_created": 1,
+    "task_numbers": [753]
+  },
+  "errors": []
+}

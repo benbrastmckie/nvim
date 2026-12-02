@@ -1,5 +1,5 @@
 ---
-next_project_number: 753
+next_project_number: 754
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 753
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,506,511,529,530,533,540,544,546,550,559,583,586,593,640,671,674,679,686,688,717,718,730,745,747,748 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,502,506,511,529,530,533,540,544,546,550,559,583,586,593,640,671,674,679,686,688,717,718,730,745,747,748,753 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 523,524,542,566,576,594,663,719,728,731,749,750 | 439,480,511,530,533,583,593,717,718,730,747,748 | core-agent-system, extensions, neovim, ... |
 | 3 | 536,552,595,605,720,729,752 | 506,523,524,542,586,594,719,728,750 | core-agent-system, extensions, neovim, ... |
 | 4 | 548,561,596,721 | 536,552,595,720 | neovim, agent-system |
@@ -75,6 +75,7 @@ next_project_number: 753
 688 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
     └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
+753 [NOT STARTED] — Make every batch-presenting surface agree with live...
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 
@@ -112,6 +113,37 @@ next_project_number: 753
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ## Tasks
+
+### 753. Make every batch-presenting surface agree with live admission, so a presented /orchestrate command is never refused wholesale
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+ORIGIN: operator request following a three-task /orchestrate invocation (session sess_1796254398_0fc6bc) that ended ZERO DISPATCH (0 cycles, status partial). Operator's requirement: a batch the system presents as runnable must never turn out to be un-runnable.
+
+WHAT HAPPENED (measured):
+1. The batch came from the authored roadmap (roadmap_milestones M4, batch 1, task_ids [501,513,717,524,688]). The batch itself was sound: 717 and 688 were ready, 524 is ordered behind 717 by an in-batch dependency edge.
+2. Every surface that runs before dispatch passed it: orchestrate-predispatch-review.sh reported 0 findings in Class J (dirty-worktree advisory) because Class J only intersects each candidate's file_scope with the dirty tree; task-lock.sh queue-check exited 0; orchestrate-suggest-next-batch.sh --next-batch, run while the tree was still dirty, printed "task 717: admit", "task 688: admit" and "verified admissible when suggested".
+3. The first orchestrate-cycle-plan.sh call then refused batch-wide: stop.reason = dirty_primary_tree, "6 tracked path(s) outside the state territory (specs, .claude-extensions.json, .memory) differ from HEAD". By then the session had been minted, session-registered and queue-registered, and Move 4/Move 5 had to run to completion for a run that could never dispatch.
+4. The dirty paths were unrelated uncommitted work under agent-system/extensions/core and agent-system/extensions/git; none was in any batch member's file_scope, which is why the file_scope-keyed advisory was silent.
+5. Separately, the authored batch still lists 501 (completed) and 513 alongside the live members; the suggester renders "omitting not-ready member(s): 501,513,524 -- rendering only the ready subset", so the command the roadmap shows differs from the command that can run.
+
+THE DEFECT: the dirty_primary_tree (and sibling off_integration_branch) refusal lives in lib/batch-admission-lib.sh's whole-invocation gate (BATCH_ADMISSION_REASON) but is only consulted on the live cycle-plan path. The surfaces that PRESENT a batch as runnable -- the next-batch suggester, the roadmap batch-proposal lint, the pre-dispatch review, queue-check, and (to be verified in research) --dry-run -- do not consult it, so "admit" from them does not mean the invocation will be admitted.
+
+DELIVERABLE:
+(a) One shared verdict: every batch-presenting surface reads the same whole-invocation admission verdict the live cycle uses (reuse the existing predicate in batch-admission-lib.sh; do not add a second copy). When that verdict is a refusal, the surface must say so up front, naming the reason and the remedy (commit or set aside the listed paths; or the branch to switch to), instead of printing "admit"/"verified admissible".
+(b) Refuse early: /orchestrate must hit this refusal before session mint, session-register and queue-register, at the same site as the blocking queue-check, so a doomed invocation costs one line rather than a full Move 4/Move 5 pass. Research must establish whether --dry-run already reports it and close the gap if not.
+(c) Presented command equals runnable command: an authored roadmap batch must not be rendered with terminal members or with members silently dropped; either the lint flags terminal/not-ready members in an authored batch as a finding that names them, or the render states the exact command that will run and why each omitted member is omitted (terminal vs. waiting on which predecessor). An in-batch-ordered member such as 524-behind-717 is legitimate and must remain includable in the command.
+(d) Fixtures pinning both directions: dirty tree outside the state territory -> every presenting surface reports the refusal and none prints admit; clean tree -> unchanged output. Plus a fixture for a batch with a terminal member.
+
+WHAT IS NOT WRONG: the dirty_primary_tree gate itself is correct and must not be relaxed or made advisory; dirt confined to the state territory (specs, .claude-extensions.json, .memory) stays exempt; the Class J file_scope advisory keeps its own narrower meaning. This is an agreement-and-ordering fix, never a weakening of admission.
+
+RELATED CLOSED WORK (context, not dependencies): 409 advise_on_dirty_file_scope_at_admission (Class J), 669 integration_branch_admission_and_batch_worktree (origin of the whole-invocation gate), 739 authored_batch_preempts_next_batch_selection and 643 next_batch_suggestion_ignores_roadmap_ordering (authored-batch rendering in the suggester).
+
+---
 
 ### 752. Give ss_cmd_next a series-order fallback when no slice id matches a milestone id
 - **Status**: [NOT STARTED]
