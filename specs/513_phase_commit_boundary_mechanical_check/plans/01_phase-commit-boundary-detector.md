@@ -384,37 +384,40 @@ the parameter's position rather than shifting a caller's semantics.
 
 ---
 
-### Phase 4: Real-history validation and the third-direction statement [NOT STARTED]
+### Phase 4: Real-history validation and the third-direction statement [COMPLETED]
 
 **Goal**: The check is measured against both repositories' actual history, its coverage is stated
 explicitly against Shape 1 and Shape 2 with any uncovered shape named, and the phase-closure
 contract records phase coalescing as the third direction neither existing direction covers.
 
 **Tasks**:
-- [ ] Re-derive both populations live rather than carrying any figure from this plan or the
+- [x] Re-derive both populations live rather than carrying any figure from this plan or the
       research report, subject-anchored in both repositories:
       `git log --format=%s --all | grep -cE '^task [0-9]+ phase [0-9]+-[0-9]+:'` and the
       distinct-task count derived from the same selection, for this repository and for the consumer
-      repository named in the task record.
-- [ ] Drive the delivered check over a sample of real closed-phase plans in each repository and
+      repository named in the task record. *(completed: this repo 72/63, consumer repo 127/79 --
+      see progress/phase-4-progress.json)*
+- [x] Drive the delivered check over a sample of real closed-phase plans in each repository and
       confirm: it reports the coalesced population; it does NOT fire on a conforming
       `task {N} phase {P}:` commit; and it does NOT fire on the sanctioned per-objective sub-step
       form `task {N} phase {P}.{O}: {objective}`. Record the measured numbers and the sampling
-      method.
-- [ ] Re-read `context/contracts/phase-closure.md`'s `## Marker/commit synchrony is bidirectional`
-      section immediately beforehand.
-- [ ] Add the third-direction statement to that section: a commit carrying one phase's marker
+      method. *(completed: real samples from both repositories confirmed all three properties --
+      see progress/phase-4-progress.json for the full sampling method and results)*
+- [x] Re-read `context/contracts/phase-closure.md`'s `## Marker/commit synchrony is bidirectional`
+      section immediately beforehand. *(completed)*
+- [x] Add the third-direction statement to that section: a commit carrying one phase's marker
       promotion together with the NEXT phase's work satisfies promotion-on-commit literally while
       still coalescing two phase boundaries into one commit, so neither existing direction covers
       it. Name the detecting function and its three finding classes, and state the pre-squash-ref
       precondition and the wholly-gitignored-`specs/` skip. State the coverage honestly: Shape 1
       and Shape 2 are both covered; the same-numbered-phase-across-a-plan-revision case is NOT
       covered and is named as such. Do not restate, relax, or re-derive the one-commit-per-phase
-      rule — cite its owning file and section heading instead.
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` and
-      review the diff: only `line_count` values may have changed.
-- [ ] Re-check the four dependency edges' current status and record, without acting on them, that
-      they remain terminal and cost nothing.
+      rule — cite its owning file and section heading instead. *(completed)*
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` and
+      review the diff: only `line_count` values may have changed. *(completed: line_count 234 ->
+      261 for phase-closure.md; nothing else changed)*
+- [x] Re-check the four dependency edges' current status and record, without acting on them, that
+      they remain terminal and cost nothing. *(completed: all four remain archived/terminal)*
 
 **Timing**: 1.5 hours
 

@@ -204,6 +204,33 @@ tightened promotion-on-commit (the first bullet) would not have caught it, since
 says nothing about verifying an INHERITED marker. Treating this as one problem with one fix would
 have left the other direction's failure mode open.
 
+**A third direction exists that neither bullet above covers: phase COALESCING.** A commit that
+carries one phase's marker promotion together with the NEXT phase's own landing work satisfies
+promotion-on-commit literally — the marker and that commit's own work genuinely ride together —
+while still collapsing two phase boundaries into a single commit, which is a distinct violation
+of the one-commit-per-phase rule (`context/standards/git-staging-scope.md`'s `### implement`
+section). No-promotion-without-evidence does not catch it either: both markers were, in fact,
+observed green before promotion. `scripts/skill-base.sh`'s `skill_phase_commit_boundary_check`
+(invoked from `skill_corroborate_phase_counts`) is the mechanical detector for this third
+direction: for every phase heading a plan marks closed, it resolves one of three finding classes
+— `ok` (a conforming closing commit exists and is reachable from the expected ref), `missing` (no
+commit with a conforming subject exists at all), or `wrong-branch` (a conforming commit exists
+but is not reachable from the expected ref). The check reads a **pre-squash** ref: after a squash
+landing, per-phase commits are by design absent from the post-squash integration branch, so a
+post-squash ref is never a valid input and the caller is responsible for supplying a still-valid
+one. A phase whose only changes were gitignored `specs/` paths is not counted as missing a commit
+— that is the one posture under which a genuine closing-commit attempt yields no commit at all by
+design, since the closing commit's own staging set always includes the plan file itself.
+
+**Coverage, stated honestly.** The detector covers a commit message that DECLARES a coalesced
+range in its subject (e.g. a `task {N} phase {P}-{Q}: ...` subject, which conforms to neither
+constituent phase number) and a commit that is simply absent or unreachable from the expected
+ref. It does NOT cover the case where a later plan revision reuses a phase number that an
+earlier, unrelated commit already satisfied — an older same-numbered commit can mask a genuine
+missing-commit case for the revised phase, and closing that gap needs a `dispatch_seq`-bearing
+commit-message primitive this detector does not introduce. This limitation is named here rather
+than left implied.
+
 ## Record issues and wins during the phase, not reconstructed at the end
 
 **MUST**: call `scripts/issue-record.sh` AS SOON AS an event worth recording happens during this
