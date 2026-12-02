@@ -65,6 +65,7 @@ test-commit-attribution-lib.sh	unit	-
 test-commit-source-store-path.sh	unit	-
 test-common-lib.sh	integration	invokes:run-all.sh
 test-consumer-freshness.sh	unit	-
+test-containment-predicate-lib.sh	unit	-
 test-context-reachability.sh	unit	-
 test-corroborate-phase-counts.sh	unit	-
 test-deploy-baseline-lib.sh	integration	invokes:verify-deploy.sh,run-all.sh
@@ -96,6 +97,7 @@ test-gate-registry-resolution.sh	integration	invokes:verify-deploy.sh,run-all.sh
 test-gate-slow-bucket-split.sh	integration	invokes:verify-deploy.sh,run-all.sh
 test-gate8-expected-new-distinction.sh	integration	invokes:verify-deploy.sh,run-all.sh
 test-gate8-suite-selection.sh	integration	invokes:verify-deploy.sh,run-all.sh
+test-generate-context-line-counts.sh	integration	references:deploy-headless.sh (pass-message string naming the consumer of a summary line, not a spawn)
 test-generate-task-order.sh	unit	-
 test-git-commit-phase.sh	unit	-
 test-git-commit-scoped.sh	unit	-
