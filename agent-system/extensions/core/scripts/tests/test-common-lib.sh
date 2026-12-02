@@ -298,6 +298,29 @@ else
   common_test_fail "common_test_resolve_candidate (not found): rc=$resolve_rc, stderr='$resolve_err'"
 fi
 
+mkdir -p "$RESOLVE_FIXTURE/real-dir"
+
+dir_found=$(common_test_resolve_candidate "real-dir" "$RESOLVE_FIXTURE/missing-dir" "$RESOLVE_FIXTURE/real-dir")
+if [ "$dir_found" = "$RESOLVE_FIXTURE/real-dir" ]; then
+  common_test_pass "common_test_resolve_candidate resolves a DIRECTORY candidate (the predicate is an existence test, not a file-type test)"
+else
+  common_test_fail "common_test_resolve_candidate (directory): expected '$RESOLVE_FIXTURE/real-dir', got '$dir_found'"
+fi
+
+dir_first_found=$(common_test_resolve_candidate "mixed-dir-first" "$RESOLVE_FIXTURE/real-dir" "$RESOLVE_FIXTURE/real.sh")
+if [ "$dir_first_found" = "$RESOLVE_FIXTURE/real-dir" ]; then
+  common_test_pass "common_test_resolve_candidate: a directory candidate listed first wins over a file candidate listed second"
+else
+  common_test_fail "common_test_resolve_candidate (directory-first): expected '$RESOLVE_FIXTURE/real-dir', got '$dir_first_found'"
+fi
+
+file_first_found=$(common_test_resolve_candidate "mixed-file-first" "$RESOLVE_FIXTURE/real.sh" "$RESOLVE_FIXTURE/real-dir")
+if [ "$file_first_found" = "$RESOLVE_FIXTURE/real.sh" ]; then
+  common_test_pass "common_test_resolve_candidate: a file candidate listed first wins over a directory candidate listed second"
+else
+  common_test_fail "common_test_resolve_candidate (file-first): expected '$RESOLVE_FIXTURE/real.sh', got '$file_first_found'"
+fi
+
 # ── common_test_resolve_subject / common_test_declare_subject ────────────────
 # Every mode fixture below is built over TWO DELIBERATELY DIFFERENT copies of a fake subject (one
 # exits 0, the other exits 1), confirmed by the two distinct exit codes asserted after resolution

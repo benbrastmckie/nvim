@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/525_task_type_detect_ext_root_dir_fallback/plans/01_ext-root-dir-fallback-guard.md",
-      "summary": "Two-phase plan: the described defect is already fixed in the tree, so the plan delivers the fixture coverage the task's own VERIFICATION section asked for (directory-candidate regression assertions at common_test_resolve_candidate's own suite home) plus a redeploy-and-verify final phase."
-    }
-  ],
-  "next_steps": "Run /orchestrate 525 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 1.5,
-  "dependency_waves": 2,
-  "memory_candidates": [
-    {
-      "content": "A task whose premise goes stale because the defect was fixed as a side effect of an unrelated commit is often NOT a pure close. The side-effect fix lands the behavior change but almost never lands the regression coverage, so the guard half of the original task's verification requirement stays genuinely outstanding. Check the fixed function's own regression suite before recommending closure: if no fixture exercises the specific behavior the fix introduced, the durable deliverable is that fixture, and the revert risk the research flags as 'unmitigated' is exactly what it closes. Observed concretely where a helper's predicate was broadened from a file test to an existence test to serve a directory-resolving caller: the broadening was correct and documented, but the helper's own suite still covered only file candidates and the none-found miss, leaving the directory contract guarded only indirectly, via a confusing hard-abort in a different suite several files away.",
-      "category": "PATTERN",
-      "source_artifact": "specs/525_task_type_detect_ext_root_dir_fallback/plans/01_ext-root-dir-fallback-guard.md",
-      "confidence": 0.72,
-      "suggested_keywords": ["stale-premise", "regression-coverage", "side-effect-fix", "plan-scoping", "fixture-gap", "task-closure"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 22,
   "metadata": {
-    "session_id": "sess_1796198692_973fe2_525",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 15
+    "session_id": "sess_1796198692_973fe2",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

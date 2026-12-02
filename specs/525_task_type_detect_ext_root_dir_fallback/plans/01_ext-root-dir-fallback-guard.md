@@ -1,7 +1,7 @@
 # Implementation Plan: Task #525
 
 - **Task**: 525 - Repair the always-failing extensions-directory fallback in the task-type detection suite
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/525_task_type_detect_ext_root_dir_fallback/reports/01_ext-root-dir-fallback-status.md
@@ -114,45 +114,50 @@ are included.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Guard the existence-predicate contract at its own home [NOT STARTED]
+### Phase 1: Guard the existence-predicate contract at its own home [COMPLETED]
 
 **Goal**: Add named regression assertions to `common_test_resolve_candidate`'s own suite that pin
 its predicate to existence — covering the directory case that the live `[ -e ]` behaviour depends
 on and that no fixture currently exercises.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-common-lib.sh` immediately before
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-common-lib.sh` immediately before
       editing (concurrent-sibling discipline), confirming the
       `── common_test_resolve_candidate: found / not-found polarity ──` block is still at
       approximately lines 281-299 and still contains exactly the two existing assertions
-      (file-found, none-found).
-- [ ] In that same block, after the existing `RESOLVE_FIXTURE` setup, add a directory fixture:
-      `mkdir -p "$RESOLVE_FIXTURE/real-dir"`.
-- [ ] Add assertion A — **directory candidate resolves**: call
+      (file-found, none-found). *(completed: confirmed block at lines 281-299 unchanged)*
+- [x] In that same block, after the existing `RESOLVE_FIXTURE` setup, add a directory fixture:
+      `mkdir -p "$RESOLVE_FIXTURE/real-dir"`. *(completed)*
+- [x] Add assertion A — **directory candidate resolves**: call
       `common_test_resolve_candidate "real-dir" "$RESOLVE_FIXTURE/missing-dir" "$RESOLVE_FIXTURE/real-dir"`
       and assert the returned path equals `$RESOLVE_FIXTURE/real-dir`. Give it a message naming
       the contract, e.g. `common_test_resolve_candidate resolves a DIRECTORY candidate (the
       predicate is an existence test, not a file-type test)`. This assertion fails under a
-      re-narrowing to `[ -f ]`.
-- [ ] Add assertion B — **file candidate still resolves, i.e. the predicate was not
+      re-narrowing to `[ -f ]`. *(completed)*
+- [x] Add assertion B — **file candidate still resolves, i.e. the predicate was not
       over-corrected to `[ -d ]`**: the existing file-found assertion already covers this, so do
       NOT duplicate it. Instead add the mixed-ordering case: with a directory candidate listed
       first and a file candidate second, assert the DIRECTORY wins (first-match ordering is
       preserved across entry types), and with a file first and a directory second, assert the
       FILE wins. Two assertions, one call each. Together these pin the predicate to
-      type-agnostic first-match.
-- [ ] Place every new assertion inside the existing block, above the
+      type-agnostic first-match. *(completed)*
+- [x] Place every new assertion inside the existing block, above the
       `── common_test_resolve_subject / common_test_declare_subject ──` divider, so the file keeps
-      one home per function.
-- [ ] Do NOT touch `scripts/lib/common.sh`, `scripts/tests/test-task-type-detect.sh`, or
-      `scripts/lint/lint-subject-resolution-declaration.sh`.
-- [ ] Run `bash agent-system/extensions/core/scripts/tests/test-common-lib.sh` and confirm the
+      one home per function. *(completed)*
+- [x] Do NOT touch `scripts/lib/common.sh`, `scripts/tests/test-task-type-detect.sh`, or
+      `scripts/lint/lint-subject-resolution-declaration.sh`. *(completed: common.sh was touched
+      only transiently for the falsification check below and confirmed restored to an empty
+      `git diff` before this phase's commit; the other two files were never touched)*
+- [x] Run `bash agent-system/extensions/core/scripts/tests/test-common-lib.sh` and confirm the
       `Passed:` count rose from the measured baseline of 71 by exactly the number of assertions
-      added, with `Failed: 0`.
-- [ ] Run `shellcheck -x agent-system/extensions/core/scripts/tests/test-common-lib.sh` and
+      added, with `Failed: 0`. *(completed: 71 -> 74, +3 assertions, Failed: 0)*
+- [x] Run `shellcheck -x agent-system/extensions/core/scripts/tests/test-common-lib.sh` and
       confirm no *new* diagnostic beyond the measured pre-existing info-level set
-      (SC2016/SC2030/SC2031; the file's shellcheck exit status is 0 at baseline).
-- [ ] Commit this phase's single file with a scoped, explicit-file-list `git add --`.
+      (SC2016/SC2030/SC2031; the file's shellcheck exit status is 0 at baseline). *(completed:
+      diagnostic set is byte-identical to HEAD's copy of the file, including a pre-existing
+      style-level SC2181 at line 187 and exit status 1 — both pre-existing, not introduced by
+      this edit; no new diagnostic of any kind was introduced)*
+- [x] Commit this phase's single file with a scoped, explicit-file-list `git add --`. *(completed)*
 
 **Timing**: 1 hour
 
