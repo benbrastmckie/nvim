@@ -2038,6 +2038,118 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Phase 5: Cross-Site Agreement Battery -- site 1 (compute_scope_excursions, driven end to end
+# via a real dispatch fixture) and site 2 (git-commit-phase.sh's is_contained(), awk-extracted
+# and evaluated in a subshell with file_scope_arr populated from the row's own declaration) must
+# return the SAME verdict on every row below, including the trailing-slash directory entry, the
+# boundary case (a declared entry that is a string prefix of a NON-child sibling path), a newly
+# created file under a declared parent directory, the "/**" deep-glob prefix in all three of its
+# admitted shapes plus one rejected sibling, the reverse ancestor-of-entry direction, and a
+# genuinely unrelated path. The one documented divergence between this shared library and site
+# 2 (Decision 3) -- a CANDIDATE path carrying a double trailing slash, which site 2 does not
+# normalize -- is deliberately absent from this battery: it is unreachable from either site's
+# real input (a modified_files/files_touched entry is always a concrete file path, never a
+# directory with a trailing slash), so including it here would only pin an input neither site
+# ever actually receives.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+common_test_info "Cross-site agreement battery: site 1 and site 2 return the same verdict on every (declaration, candidate) pair"
+
+CORE_GIT_COMMIT_PHASE_SRC="$CORE_DIR/git-commit-phase.sh"
+
+# Extraction guard FIRST (Decision 6): assert the is_contained() body extracts non-empty and
+# still contains its own characteristic loop, so a future rename or restructure at Site 2 fails
+# this fixture loudly rather than letting every row below pass vacuously against an empty body.
+SITE2_BODY="$(awk '/^      is_contained\(\) \{/{flag=1} flag{print} /^      \}$/{if(flag){exit}}' "$CORE_GIT_COMMIT_PHASE_SRC")"
+if [ -n "$SITE2_BODY" ] && echo "$SITE2_BODY" | grep -qF 'for entry in "${file_scope_arr[@]}"'; then
+  common_test_pass "cross-site battery: git-commit-phase.sh's is_contained() body extracted non-empty and contains its characteristic loop"
+else
+  common_test_fail "cross-site battery: EXTRACTION GUARD FAILED -- is_contained() body is empty or missing its characteristic loop; a future rename/restructure at Site 2 broke this fixture: <<<${SITE2_BODY}>>>"
+fi
+
+# site2_verdict <declared_entry> <candidate> -- evaluates the EXTRACTED is_contained() body
+# (never a re-implementation) in a subshell with file_scope_arr populated from
+# <declared_entry>. Echoes IN or OUT.
+site2_verdict() {
+  local declared_entry="$1" candidate="$2"
+  (
+    file_scope_arr=("$declared_entry")
+    eval "$SITE2_BODY"
+    if is_contained "$candidate"; then
+      echo "IN"
+    else
+      echo "OUT"
+    fi
+  )
+}
+
+# site1_verdict <declared_entry> <candidate> -- drives the REAL compute_scope_excursions path
+# end to end via a full dispatch fixture (never a re-implementation): declares <declared_entry>
+# as the task's sole file_scope member, reports <candidate> in modified_files alongside a
+# baseline summary file, and reads back whether an EXCURSION DROPPED line named <candidate>.
+# Echoes IN or OUT. Each call gets a fresh sandbox and a fresh task number so battery rows never
+# collide with each other.
+BATTERY_TASK_NUM=729
+site1_verdict() {
+  local declared_entry="$1" candidate="$2"
+  BATTERY_TASK_NUM=$((BATTERY_TASK_NUM + 1))
+  local task_num="$BATTERY_TASK_NUM"
+  setup_sandbox
+  mkdir -p "$WORKDIR/specs/${task_num}_candidate/summaries"
+  echo x > "$WORKDIR/specs/${task_num}_candidate/summaries/01_x-summary.md"
+  mkdir -p "$(dirname "$WORKDIR/$candidate")"
+  echo "baseline" > "$WORKDIR/$candidate"
+  ( cd "$WORKDIR" && git add "$candidate" )
+  write_state <<EOF
+{"next_project_number": 2, "active_projects": [{"project_number": ${task_num}, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "battery candidate #${task_num}", "dependencies": [], "file_scope": ["${declared_entry}"]}]}
+EOF
+  echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+  commit_fixture
+  echo "modified" > "$WORKDIR/$candidate"
+  cat > "$WORKDIR/specs/${task_num}_candidate/.orchestrator-loop-guard" <<EOF
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+  cat > "$WORKDIR/specs/${task_num}_candidate/.return-meta.json" <<EOF
+{"status":"implemented","dispatch_seq":1,"artifacts":[{"type":"summary","path":"specs/${task_num}_candidate/summaries/01_x-summary.md","summary":"y"}],"metadata":{"phases_completed":1,"phases_total":1},"modified_files":["specs/${task_num}_candidate/summaries/01_x-summary.md","${candidate}"]}
+EOF
+  local window_start
+  window_start=$(( $(now_ts) - 5 ))
+  run_sut "specs/${task_num}_candidate" --session "sess_${task_num}" --phase implement --task-type general \
+    --agent general-implementation-agent --loop-guard-file "specs/${task_num}_candidate/.orchestrator-loop-guard" \
+    --dispatch-seq 1 --dispatch-start-ts "$window_start" "$task_num"
+  if echo "$LAST_STDERR" | grep -qF "EXCURSION DROPPED: '${candidate}'"; then
+    echo "OUT"
+  else
+    echo "IN"
+  fi
+}
+
+# assert_battery_row <row_label> <declared_entry> <candidate> <expected: IN|OUT>
+assert_battery_row() {
+  local row_label="$1" declared_entry="$2" candidate="$3" expected="$4"
+  local v1 v2
+  v1="$(site1_verdict "$declared_entry" "$candidate")"
+  v2="$(site2_verdict "$declared_entry" "$candidate")"
+  if [ "$v1" = "$expected" ] && [ "$v2" = "$expected" ]; then
+    common_test_pass "cross-site battery (${row_label}): declaration='${declared_entry}' candidate='${candidate}' -- both sites agree, verdict=${expected}"
+  else
+    common_test_fail "cross-site battery (${row_label}): declaration='${declared_entry}' candidate='${candidate}' expected=${expected} -- got site1=${v1} site2=${v2}"
+  fi
+}
+
+assert_battery_row "exact match" "a/b/c.sh" "a/b/c.sh" "IN"
+assert_battery_row "trailing-slash directory entry" "a/b/tests/" "a/b/tests/x.sh" "IN"
+assert_battery_row "double-trailing-slash directory entry" "a/b//" "a/b/x.sh" "IN"
+assert_battery_row "boundary: string-prefix-of-non-child-sibling" "a/b/scripts" "a/b/scripts-archive/x.sh" "OUT"
+assert_battery_row "newly created file under declared parent" "a/b/" "a/b/newly-created.sh" "IN"
+assert_battery_row "deep-glob base itself" "a/b/**" "a/b" "IN"
+assert_battery_row "deep-glob direct child" "a/b/**" "a/b/x.sh" "IN"
+assert_battery_row "deep-glob deep descendant" "a/b/**" "a/b/c/d/x.sh" "IN"
+assert_battery_row "deep-glob rejected sibling" "a/b/**" "a/b-other/x.sh" "OUT"
+assert_battery_row "ancestor-of-entry (reverse direction)" "a/b/c.sh" "a/b" "IN"
+assert_battery_row "genuinely unrelated path" "a/b/c.sh" "x/y/z.sh" "OUT"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # specs/ carve-out: TASK_DIR/, TODO.md, state.json and the plan path are committed even when
 # file_scope names none of them (the four carve-out appends sit outside the filtered loop)
 # ═══════════════════════════════════════════════════════════════════════════════════════════════

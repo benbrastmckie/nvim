@@ -512,7 +512,7 @@ test-skill-base-lifecycle.sh test-stall-reprompt-wiring.sh.
 
 ---
 
-### Phase 5: Cross-Site Agreement Battery [NOT STARTED]
+### Phase 5: Cross-Site Agreement Battery [COMPLETED]
 
 **Goal**: A fixture in `test-orchestrate-cycle-postflight.sh` proves site 1 and site 2 return the
 same verdict over one shared battery of (declaration, candidate path) pairs, including every case
@@ -520,25 +520,28 @@ the record's Acceptance section names.
 
 **Tasks**:
 
-- [ ] Define the battery once, as data, in `test-orchestrate-cycle-postflight.sh`: exact match;
+- [x] Define the battery once, as data, in `test-orchestrate-cycle-postflight.sh`: exact match;
       `a/b/tests/` (trailing slash) vs `a/b/tests/x.sh` (IN); `a/b//` vs `a/b/x.sh` (IN);
       `a/b/scripts` vs `a/b/scripts-archive/x.sh` (OUT — the boundary case a string prefix of a
       non-child sibling); `a/b/` vs `a/b/newly-created.sh` (IN — a newly created file under a
       declared parent); `a/b/**` vs `a/b`, `a/b/x.sh`, `a/b/c/d/x.sh` (all IN) and `a/b-other/x.sh`
       (OUT); `a/b/c.sh` vs candidate `a/b` (the ancestor-of-entry direction); and an unrelated path
-      (OUT).
-- [ ] Obtain site 1's verdict by driving the real `compute_scope_excursions` path end to end, not
-      by re-implementing its logic in the fixture.
-- [ ] Obtain site 2's verdict by `awk`-extracting the `is_contained() { ... }` block from
+      (OUT). *(completed: 11 battery rows via assert_battery_row, all PASS)*
+- [x] Obtain site 1's verdict by driving the real `compute_scope_excursions` path end to end, not
+      by re-implementing its logic in the fixture. *(completed: site1_verdict drives a full
+      run_sut dispatch fixture per row)*
+- [x] Obtain site 2's verdict by `awk`-extracting the `is_contained() { ... }` block from
       `git-commit-phase.sh` and evaluating it in a subshell with `file_scope_arr` populated from
       the battery's declaration. Assert FIRST that the extracted body is non-empty and contains
       the expected loop, so a future rename or restructure at site 2 fails this fixture loudly
-      rather than passing vacuously.
-- [ ] Assert verdict equality per battery row, reporting the row's declaration, candidate and the
-      two verdicts on any mismatch.
-- [ ] Record, in the fixture's own comment, the one documented divergence Decision 3 names (a
+      rather than passing vacuously. *(completed: extraction guard verified to fail loudly by
+      manually pointing the awk pattern at a nonexistent function name during implementation --
+      0 lines extracted, which the guard's `[ -n "$SITE2_BODY" ]` check correctly rejects)*
+- [x] Assert verdict equality per battery row, reporting the row's declaration, candidate and the
+      two verdicts on any mismatch. *(completed)*
+- [x] Record, in the fixture's own comment, the one documented divergence Decision 3 names (a
       double-trailing-slash candidate path) and why it is unreachable, so a reader does not mistake
-      its absence from the battery for an oversight.
+      its absence from the battery for an oversight. *(completed)*
 
 **Timing**: 1.5 hours
 
