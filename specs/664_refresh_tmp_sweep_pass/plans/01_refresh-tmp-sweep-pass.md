@@ -298,33 +298,37 @@ cross-module signature surface.
 
 ---
 
-### Phase 2: Agent-test litter sweep [NOT STARTED]
+### Phase 2: Agent-test litter sweep [COMPLETED]
 
 **Goal**: `reap-tmp-sweep.sh litter-reap` exists, matches exactly the four enumerated families
 directly under `/tmp` on its own shorter threshold, and is covered by new cases in the same suite.
 
 **Tasks**:
-- [ ] Implement `litter-reap` in `reap-tmp-sweep.sh`: a literal, enumerated allow-list array of
+- [x] Implement `litter-reap` in `reap-tmp-sweep.sh`: a literal, enumerated allow-list array of
       the four patterns from D4, matched with `find -maxdepth 1 -mindepth 1 -name <pattern>` per
       entry -- never a single combined wildcard, never a bare `sf1-*`, never `tmp.*`. Reuse the
       Phase 1 helpers for ownership, the epoch age cut, batched sizing and per-item reporting.
-- [ ] Honour an overridable `TMP_SWEEP_LITTER_ROOT` (defaulting to `/tmp`) so the suite points at
-      a synthetic fixture root, mirroring the Phase 1 root override.
-- [ ] Add `TMP_LITTER_REAP_MIN="${TMP_LITTER_REAP_MIN:-360}"` with its derivation (D3) in the
+      *(completed)*
+- [x] Honour an overridable `TMP_SWEEP_LITTER_ROOT` (defaulting to `/tmp`) so the suite points at
+      a synthetic fixture root, mirroring the Phase 1 root override. *(completed)*
+- [x] Add `TMP_LITTER_REAP_MIN="${TMP_LITTER_REAP_MIN:-360}"` with its derivation (D3) in the
       header, stating explicitly that it is shorter than both `SCRATCHPAD_SESSION_REAP_MIN` and
-      `TMP_FIXTURE_REAP_MIN`, and why.
-- [ ] Record inline, in a header comment, that `tmp.*` is deliberately **not** in the allow-list
+      `TMP_FIXTURE_REAP_MIN`, and why. *(completed)*
+- [x] Record inline, in a header comment, that `tmp.*` is deliberately **not** in the allow-list
       because `claude-refresh.sh`'s `run_tmp_fixture_pass` already sweeps it with a `/proc`
       live-reference check this sweep does not duplicate -- so a future reader cannot mistake the
-      omission for an oversight and "fix" it.
-- [ ] De-duplicate across patterns before reaping, so no path is reported or deleted twice.
-- [ ] Extend `test-reap-tmp-sweep.sh`: assert each of the four patterns matches its own fixture
+      omission for an oversight and "fix" it. *(completed)*
+- [x] De-duplicate across patterns before reaping, so no path is reported or deleted twice.
+      *(completed: `seen_path` associative-array guard)*
+- [x] Extend `test-reap-tmp-sweep.sh`: assert each of the four patterns matches its own fixture
       entry past threshold; assert a fresh entry of each shape is spared; and assert
       non-vacuously that a planted `tmp.NNNN` entry and a planted `sf1-plugin-xyz` entry (a live
       sibling shape with no `-test-` substring) are both **left untouched** past threshold.
-- [ ] Assert `--dry-run` for this subcommand deletes nothing, by the same before/after fixture
-      manifest.
-- [ ] Re-run `bash .claude/scripts/lint/lint-shellcheck.sh` on the changed files.
+      *(completed)*
+- [x] Assert `--dry-run` for this subcommand deletes nothing, by the same before/after fixture
+      manifest. *(completed)*
+- [x] Re-run `bash .claude/scripts/lint/lint-shellcheck.sh` on the changed files. *(completed: 0
+      findings)*
 
 **Timing**: 1 hour
 
