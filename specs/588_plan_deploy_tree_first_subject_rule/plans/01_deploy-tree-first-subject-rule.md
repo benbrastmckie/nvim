@@ -1,7 +1,7 @@
 # Implementation Plan: Task #588
 
 - **Task**: 588 - Plan-authoring guidance for a step whose subject resolves from the deployed tree
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.75 hours
 - **Dependencies**: redeploy_phase_declaration_and_gate_criterion (landed; its rule is reused, never restated or re-decided)
 - **Research Inputs**: specs/588_plan_deploy_tree_first_subject_rule/reports/01_deploy-tree-first-subject-rule.md

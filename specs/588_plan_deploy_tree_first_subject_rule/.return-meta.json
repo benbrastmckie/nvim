@@ -1,9 +1,115 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 23,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/588_plan_deploy_tree_first_subject_rule/summaries/01_deploy-tree-first-subject-rule-summary.md",
+      "summary": "Landed the true-read-obligation subsection in plan-format.md, propagated pointers to plan-format-enforcement.md and planner-agent.md, redeployed, and discharged the deferred gate 3,4 check."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a new sibling subsection to plan-format.md stating the true-read obligation for a pre-redeploy plan step whose subject resolves from the deployed .claude/** tree, propagated pointers through plan-format-enforcement.md and planner-agent.md, redeployed, and confirmed gates 3 and 4 both pass."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/formats/plan-format.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/rules/plan-format-enforcement.md",
+    "agent-system/extensions/core/agents/planner-agent.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a plan-format.md rule needs to state a new sibling obligation distinct from an existing one in the same '## Verification Tiers' section, the established prose shape is: a bolded WHEN-this-rule-binds paragraph, a WHAT-the-step-must-do-instead paragraph naming a closed permitted-mechanism set, a how-this-differs-from-the-sibling paragraph stating why the two stay separate, a WHERE-legitimately-asserted line, and an Enforcement level paragraph naming the concrete misfire reason if advisory-only. Reuse this shape rather than inventing a new structure.",
+      "category": "PATTERN",
+      "source_artifact": "specs/588_plan_deploy_tree_first_subject_rule/summaries/01_deploy-tree-first-subject-rule-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "plan-format.md",
+        "sibling clause",
+        "verification tiers",
+        "advisory enforcement",
+        "plan authoring"
+      ]
+    },
+    {
+      "content": "scripts/lib/common.sh's common_test_resolve_subject establishes a three-value mode vocabulary (deployed, source-store as correctness requirements never overridden by the environment; deploy-tree-first as the overridable default preference the Inter-Cycle Redeploy Checkpoint's pre/post divergence signal depends on). Any new documentation or plan rule describing which tree a subject resolves from should cite this function and reuse its exact three terms rather than inventing parallel vocabulary.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/588_plan_deploy_tree_first_subject_rule/summaries/01_deploy-tree-first-subject-rule-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "common_test_resolve_subject",
+        "deploy-tree-first",
+        "mode vocabulary",
+        "source-store",
+        "deployed"
+      ]
+    },
+    {
+      "content": "deploy-headless.sh's redeploy run can regenerate .claude-extensions.json with a different extension loadout (reordering, an extension removed/added, source_git_head values updated) than existed immediately before the run, even when the invoking task's own edits never touched that file. Under a concurrent multi-task /orchestrate batch this is very likely another sibling dispatch's own extension load/unload activity landing mid-run. Treat such a diff as out-of-scope churn to report via issue-record.sh rather than commit, unless the invoking task's own file_scope actually includes it.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/588_plan_deploy_tree_first_subject_rule/summaries/01_deploy-tree-first-subject-rule-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "deploy-headless.sh",
+        ".claude-extensions.json",
+        "concurrent batch",
+        "scope excursion",
+        "redeploy"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "plan-format.md's two deployed-tree-staleness sibling clauses",
+      "value": "The drift-gate clause (keyed on scripts/gate-registry.data's input_corpus naming both @extensions and .claude) and the true-read-obligation clause (keyed on any subject's content resolution, covering both criteria and task instructions) were kept as two separate ### subsections rather than merged into one generalized rule. Rationale: the drift-gate clause's WHEN/WHAT/WHERE are phrased entirely around a gate-registry-identified comparison GATE and a loud FAIL; the true-read clause covers task instructions with no registry entry at all and fails silently via a clean exit that overwrites a phase's own edit. Merging would require rewriting the landed clause's gate-registry anchor.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/formats/plan-format.md:1065-1145"
+    },
+    {
+      "subject": "advisory-prose-only enforcement for the true-read-obligation rule",
+      "value": "No scripts/validate-artifact.sh check was built for the new true-read-obligation rule because distinguishing 'this .claude/** path is being resolved for its current content' from 'this path is named descriptively as the deployed mirror of the phase's own source-store edit target' is a semantic judgment a text scan cannot make, and the descriptive case is the overwhelming common case in every meta-task plan -- a mechanical check would false-flag the common case rather than catch the rare hazard.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/formats/plan-format.md:1133-1142"
+    },
+    {
+      "subject": "generate-context-line-counts.sh check-then-write-then-diff sequence",
+      "value": "Confirming a single coupled index-entries.json line_count regeneration is safe under concurrency by running --check first (to confirm the ONLY reported mismatch is the file just edited), then --write, then git diff on index-entries.json to confirm a single-line diff, worked exactly as designed: the pre-write --check reported exactly one mismatch (declared 1497, actual 1536) for formats/plan-format.md, and --write produced exactly that one line change.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/index-entries.json"
+    },
+    {
+      "subject": "verify-touched.sh suite-selection count can drift from a plan-time measurement",
+      "value": "The plan's Phase 1 Tier Justification measured 12 selected suites at plan time for the touched-path set {plan-format.md, index-entries.json}; the actual implement-time verify-touched.sh run selected 14 suites for the same two paths. This is expected drift (the suite-to-path mapping data can change between plan time and implement time) and not itself a defect -- the implementer should trust the live run's resolution over an inherited plan-time count.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.7,
+      "source_loc": "specs/588_plan_deploy_tree_first_subject_rule/plans/01_deploy-tree-first-subject-rule.md:257"
+    },
+    {
+      "subject": "deploy-headless.sh regenerating .claude-extensions.json outside a task's own edits",
+      "value": "Running deploy-headless.sh as a plan's redeploy phase can regenerate .claude-extensions.json with a different extension loadout (reordering, an extension removed, another added, source_git_head values updated) than existed moments before the run, even though the invoking task's own source-store edits never touched that file or any extension's load state. This is most plausibly a concurrent sibling /orchestrate dispatch's own extension load/unload landing mid-run under a shared working tree, not a bug in deploy-headless.sh itself.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.6,
+      "source_loc": ".claude-extensions.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796198692_973fe2",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }
