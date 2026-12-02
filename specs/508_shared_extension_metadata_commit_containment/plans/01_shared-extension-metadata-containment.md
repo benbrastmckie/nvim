@@ -1,7 +1,7 @@
 # Implementation Plan: Task #508
 
 - **Task**: 508 - Where shared extension metadata (`index-entries.json`) belongs in the Containment model, and how the repo-wide `--write` sync tools stop sweeping a concurrent sibling's unrelated entries into one task's commit
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.5 hours
 - **Dependencies**: manifest_registration_dropped_from_phase_commit (landed; archived at `specs/archive/486_manifest_registration_dropped_from_phase_commit/`, ruling re-derived in the research report and honored below)
 - **Research Inputs**: specs/508_shared_extension_metadata_commit_containment/reports/01_shared-extension-metadata-containment.md
@@ -152,7 +152,7 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Widen the engine-written-state allowlist and pin the new membership [NOT STARTED]
+### Phase 1: Widen the engine-written-state allowlist and pin the new membership [COMPLETED]
 
 **Goal**: Land half (1a) — admit every extension's `index-entries.json` to
 `engine_written_state_paths()`, amend the admission bar so the new members are not governed by a
@@ -161,17 +161,17 @@ library's own suite so the phase closes green.
 
 **Tasks**:
 
-- [ ] Re-read `scripts/lib/engine-written-state-paths-lib.sh` immediately before editing (a
-      sibling may have touched it since this plan was written).
-- [ ] Extend the `printf` literal to add one member per extension, spelled
+- [x] Re-read `scripts/lib/engine-written-state-paths-lib.sh` immediately before editing (a
+      sibling may have touched it since this plan was written). *(completed)*
+- [x] Extend the `printf` literal to add one member per extension, spelled
       `agent-system/extensions/<ext>/index-entries.json`, repo-root-relative, matching the
       existing members' convention. Keep the existing three first, then the 24 in the order
       `ls agent-system/extensions` yields. Build it the same way: a hand-written `printf`
       literal, **no** `jq`, **no** filesystem or `.claude-extensions.json` lookup, and **no**
-      change to the function's signature or its `return 0`.
-- [ ] Update the function's own doc comment, which currently quotes the three-member array
-      verbatim, so it no longer contradicts the body.
-- [ ] Amend the header's admission-bar criterion (b) with the carve-out, distinguishing two
+      change to the function's signature or its `return 0`. *(completed: 27 total members)*
+- [x] Update the function's own doc comment, which currently quotes the three-member array
+      verbatim, so it no longer contradicts the body. *(completed)*
+- [x] Amend the header's admission-bar criterion (b) with the carve-out, distinguishing two
       senses of "declarable": (i) a task's own deliberate, authored edit to one specific entry —
       still properly declared in that task's own `file_scope`, and unaffected, since allowlist
       admission is additive to a task's own declaration rather than exclusive with it; versus
@@ -180,22 +180,24 @@ library's own suite so the phase closes green.
       task touched — which no single task's declaration could describe in advance, because the
       set depends on which *other* context docs have drifted. Key the carve-out to that
       mechanical-regeneration condition only. Leave the existing `specs/{NNN}_*/` rejection
-      verbatim and state that the carve-out does not reach it.
-- [ ] Add `agent-system/extensions/*/manifest.json` to the rejected-candidates list, naming the
+      verbatim and state that the carve-out does not reach it. *(completed)*
+- [x] Add `agent-system/extensions/*/manifest.json` to the rejected-candidates list, naming the
       manifest-half record's own already-landed mechanism (a local, per-site, structurally-derived
       splice keyed on a `files_touched` path under that extension's `scripts/**`) as the reason,
-      so a future reader does not helpfully add it a second time.
-- [ ] Add the staleness note beside the amended bar: a newly created extension owes a new literal
+      so a future reader does not helpfully add it a second time. *(completed)*
+- [x] Add the staleness note beside the amended bar: a newly created extension owes a new literal
       here, a stale member for a removed extension is harmless, and a missing member reproduces
-      the pre-ruling drop for that one extension only.
-- [ ] Confirm the file still sets no shell options and still only defines the function.
-- [ ] Update `scripts/tests/test-engine-written-state-paths-lib.sh`: change Case (b)'s exact-count
+      the pre-ruling drop for that one extension only. *(completed)*
+- [x] Confirm the file still sets no shell options and still only defines the function.
+      *(completed: verified no `set` line, shellcheck clean)*
+- [x] Update `scripts/tests/test-engine-written-state-paths-lib.sh`: change Case (b)'s exact-count
       assertion from `3` to the new total; add positive-presence cases for three representative
       extensions' `index-entries.json` paths (not all 24, to avoid a brittle fixture); add a
       membership-creep tripwire asserting at least one extension's `manifest.json` is **absent**;
       leave the `specs/CHANGE_LOG.md` / `specs/ROADMAP.md` tripwires, the array-of-strings shape
-      case, and the source-time silence/idempotence case unmodified.
-- [ ] Verify, then commit.
+      case, and the source-time silence/idempotence case unmodified. *(completed)*
+- [x] Verify, then commit. *(completed: 14/14 passed source-store mode; verify-touched.sh
+      selection of 6 suites, 6 passed, 0 failed)*
 
 **Timing**: 1.5 hours
 

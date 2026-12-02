@@ -52,14 +52,28 @@ else
 fi
 
 # =====================================================================
-# Case (b): exactly the three expected members, no more
+# Case (b): exactly the 27 expected members (the three original engine-written-state paths plus
+# one agent-system/extensions/<ext>/index-entries.json per extension), no more.
 # =====================================================================
 COUNT="$(echo "$RESULT_JSON" | jq 'length' 2>/dev/null)"
-if [ "$COUNT" = "3" ]; then
-  common_test_pass "engine_written_state_paths: exactly three members"
+if [ "$COUNT" = "27" ]; then
+  common_test_pass "engine_written_state_paths: exactly 27 members"
 else
-  common_test_fail "engine_written_state_paths: expected length 3, got <<<${COUNT}>>> (full value: ${RESULT_JSON})"
+  common_test_fail "engine_written_state_paths: expected length 27, got <<<${COUNT}>>> (full value: ${RESULT_JSON})"
 fi
+
+# =====================================================================
+# Case (b2): representative-membership check for three extensions' index-entries.json (not all
+# 24, to avoid a brittle fixture that must be hand-updated every time an extension is added or
+# removed).
+# =====================================================================
+for _ext in core lean web; do
+  if echo "$RESULT_JSON" | jq -e --arg p "agent-system/extensions/${_ext}/index-entries.json" 'index($p) != null' >/dev/null 2>&1; then
+    common_test_pass "agent-system/extensions/${_ext}/index-entries.json is present in the member set"
+  else
+    common_test_fail "agent-system/extensions/${_ext}/index-entries.json is MISSING from the member set: ${RESULT_JSON}"
+  fi
+done
 
 # =====================================================================
 # Case (c): specs/events.jsonl is present and specs/errors.json is absent
@@ -101,6 +115,15 @@ if echo "$RESULT_JSON" | jq -e 'index("specs/ROADMAP.md") == null' >/dev/null 2>
   common_test_pass "specs/ROADMAP.md is absent (membership-creep tripwire)"
 else
   common_test_fail "specs/ROADMAP.md unexpectedly present -- membership has crept wider than the justified three: ${RESULT_JSON}"
+fi
+
+# manifest.json membership-creep tripwire: manifest.json is deliberately excluded from this
+# library (a different, already-landed mechanism admits it instead -- see this library's own
+# rejected-candidates list). If a future edit adds it here too, this case fails loudly.
+if echo "$RESULT_JSON" | jq -e 'index("agent-system/extensions/core/manifest.json") == null' >/dev/null 2>&1; then
+  common_test_pass "agent-system/extensions/core/manifest.json is absent (membership-creep tripwire)"
+else
+  common_test_fail "agent-system/extensions/core/manifest.json unexpectedly present -- manifest.json must not be admitted by this library: ${RESULT_JSON}"
 fi
 
 # =====================================================================

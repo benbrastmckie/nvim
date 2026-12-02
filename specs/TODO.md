@@ -72,11 +72,11 @@ next_project_number: 753
 
 ### File Scope Lifecycle
 
-508 [PLANNED] — Rule on where shared extension metadata belongs in the...
+508 [IMPLEMENTING] — Rule on where shared extension metadata belongs in the...
 
 ### Orchestrator
 
-513 [PLANNED] — Mechanically detect a plan phase that closed without its own...
+513 [IMPLEMENTING] — Mechanically detect a plan phase that closed without its own...
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
     └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
   └─ 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
@@ -6104,7 +6104,7 @@ DUPLICATE CHECK PERFORMED against the full open backlog and the closed corpus vi
 ---
 
 ### 513. Mechanically detect a plan phase that closed without its own commit
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 418, Task 446, Task 449, Task 479
@@ -6407,7 +6407,7 @@ MECHANICAL OVERLAP FROM BROAD-PREFIX DECLARATIONS, no edge filed: reword_dead_li
 ---
 
 ### 508. Rule on where shared extension metadata belongs in the containment allowlist, and narrow the repo-wide sync tools' writes
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 486
