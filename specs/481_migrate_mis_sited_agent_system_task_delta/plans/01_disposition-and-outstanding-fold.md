@@ -1,7 +1,7 @@
 # Implementation Plan: Task #481
 
 - **Task**: 481 - Migrate the mis-sited agent-system task delta (the 32-record-and-growing backlog left by #390)
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.5 hours
 - **Dependencies**: 390 (shared-file-territory serialization edge on `specs/state.json`; #390 is `[COMPLETED]`, so the edge is discharged)
 - **Research Inputs**: specs/481_migrate_mis_sited_agent_system_task_delta/reports/01_migration-delta-already-discharged.md
@@ -134,7 +134,7 @@ established in Phase 1, and Phase 4 regenerates the tree Phase 3 edited.
 
 ---
 
-### Phase 1: Rule and execute the outstanding fold, and widen this task's own file_scope [NOT STARTED]
+### Phase 1: Rule and execute the outstanding fold, and widen this task's own file_scope [COMPLETED]
 
 **Goal**: Resolve the one genuine open duplicate in this repository's own task space — the
 #453/#546 pair the 2026-11-08 batch created by processing a ruled fold as a uniform move — and
@@ -142,50 +142,73 @@ make this task's own `file_scope` admit the source-store paths Phase 3 edits.
 
 **Tasks**:
 
-- [ ] Re-measure both records before ruling: description character counts, `file_scope` arrays,
+- [x] Re-measure both records before ruling: description character counts, `file_scope` arrays,
       `dependencies`, `title`, `created`, and the presence of a `migrated_from` block on each.
-      Record the figures; do not inherit this plan's table.
-- [ ] Read both descriptions in full. The 2026-11-04 amendment ruled the absorbing record on two
+      Record the figures; do not inherit this plan's table. *(completed: #453=8,124 chars,
+      file_scope 4 paths, deps [328], no migrated_from; #546=14,217 chars, file_scope 2 paths,
+      deps [453], migrated_from BimodalLogic #826 present)*
+- [x] Read both descriptions in full. The 2026-11-04 amendment ruled the absorbing record on two
       grounds — larger size and superset `file_scope` — and plan-time measurement has contradicted
       the first (#546 is now larger) and weakened the second (#453 declares 4 paths to #546's 2,
       but #546 declares `agent-system/extensions/literature/index-entries.json`, which #453 does
       not). Rule the direction fresh and state the grounds in the retired record's abandonment
       note. Treat record size as one signal among several, in both directions, exactly as that
-      amendment itself instructs.
-- [ ] Transplant into the surviving record everything the retired one holds that the survivor does
+      amendment itself instructs. *(completed: ruled #546 the survivor, reversing the 2026-11-04
+      direction — #546's three-site degraded/fallback_tier measurement directly contradicts #453's
+      premise that literature-briefing.sh's banner guard is a defect; grounds recorded in both
+      records' descriptions)*
+- [x] Transplant into the surviving record everything the retired one holds that the survivor does
       not, before retiring anything — the predecessor record's "Duplicates: transplant before
       abandoning" rule. Look specifically for the two things it names: independent corroboration
       from a different run, and a live disagreement where the two records reach opposite
       conclusions on a sub-question. Transplant under a dated `FOLDED IN` heading, the shape the
-      2026-11-04 and 2026-11-05 folds already used.
-- [ ] Carry the `migrated_from` block (`repo: BimodalLogic`, `project_number: 826`,
+      2026-11-04 and 2026-11-05 folds already used. *(completed: #546 now carries a "FOLDED IN
+      2026-12-01" heading naming the three banner variants, the candidate directive text, the
+      #328/#437 territory-edge findings, and the live disagreement over the banner-guard defect
+      claim, surfaced rather than discarded)*
+- [x] Carry the `migrated_from` block (`repo: BimodalLogic`, `project_number: 826`,
       `migrated: 2026-11-08`, and the rest of its fields verbatim) onto the surviving record if
       the survivor does not already hold it, so the cross-repo audit trail is not lost with the
-      retired side.
-- [ ] Union the two `file_scope` arrays onto the survivor, keeping source-store paths only. This is
+      retired side. *(completed: #546 already held this block natively, since it is the
+      ex-BimodalLogic #826 migrated record — no copy needed)*
+- [x] Union the two `file_scope` arrays onto the survivor, keeping source-store paths only. This is
       the predecessor record's constraint (7) applied to a fold rather than a move, and is not a
-      defect repair.
-- [ ] Resolve every dependency edge explicitly (constraint (8)): #546 declares
+      defect repair. *(completed: 5 unioned source-store paths on #546)*
+- [x] Resolve every dependency edge explicitly (constraint (8)): #546 declares
       `dependencies: [453]` and #453 declares `dependencies: [328]`. If #453 is the retired side,
       #546's edge becomes a pointer to an abandoned record and must be rewritten or dropped with a
       stated reason. #328 is `completed`, so that edge is already satisfied and may be left or
-      dropped — state which, and why.
-- [ ] Retire the non-surviving record by setting its status terminal with a durable pointer
+      dropped — state which, and why. *(completed: #546's self-referential edge to #453 dropped
+      (merged, not a real dependency); #453's edge to #328 dropped as already-satisfied, recorded
+      in #453's abandonment note)*
+- [x] Retire the non-surviving record by setting its status terminal with a durable pointer
       (constraint (4)): pair the surviving record's number with its `project_name` slug AND the
       shared `iss_1791766528048_mRmvAU` id, never a bare number. Both records' titles share no
       distinctive wording, so the entry id is the only anchor a future mechanical check would find.
-- [ ] Widen this task's own `file_scope` from `["specs/state.json", "specs/TODO.md"]` to
+      *(completed: #453 set `abandoned` with a pointer to #546
+      literature_search_zero_result_degraded_contract + the shared entry_id)*
+- [x] Widen this task's own `file_scope` from `["specs/state.json", "specs/TODO.md"]` to
       additionally admit `agent-system/extensions/core/context/patterns/cross-repo-task-migration.md`
       and `agent-system/extensions/core/index-entries.json`, so Phase 3's edits are not silently
       dropped by `git-commit-scoped.sh`'s V10 Containment guard. Both additions are specific file
       paths, not directory declarations, so `validate-state.sh` Check 8's coarse-declaration lint
-      (whose pre-filter is structural on a trailing slash) does not flag them.
-- [ ] Perform all three state mutations through `state-write.sh` with `--regen-todo`, never by
+      (whose pre-filter is structural on a trailing slash) does not flag them. *(completed: already
+      present — the planner had already widened 481's own file_scope to 6 entries at plan-creation
+      time, including both Phase 3 paths, `__WHOLE_TREE__`, and the disposition-record path; no
+      further write needed, confirmed by re-reading specs/state.json)*
+- [x] Perform all three state mutations through `state-write.sh` with `--regen-todo`, never by
       hand-editing `specs/state.json` and never by wholesale `.active_projects = [...]`
       assignment. No `--audit-verdict` or `--audit-override` is needed: the audit-evidence gate
       fires only on a write that introduces a genuinely new `active_projects` project_number, and
-      this phase introduces none.
-- [ ] Record any issue or win via `issue-record.sh` as it arises.
+      this phase introduces none. *(completed: three targeted `+=`-style state-write.sh calls, plus
+      a regen-todo pass; no new project_number introduced, so the audit-evidence gate never fired)*
+- [x] Record any issue or win via `issue-record.sh` as it arises. *(completed: two wins recorded —
+      the fold-direction reversal and the roadmap-regression fix below — plus one minor issue for
+      an unrelated exec-bit skip observed during verification)*
+- [x] *(deviation: added, not in original task list)* Fix a `validate-state.sh` regression:
+      abandoning #453 orphaned a reference to it in `roadmap_milestones` M20's batch, producing a
+      new Check 13 warning. Rewrote that batch to `[437, 546]` with an updated description/
+      rationale, restoring the 6-warning baseline (0 FAIL).
 
 **Timing**: 1.25 hours
 
