@@ -580,7 +580,7 @@ from scratch.
 
 ---
 
-### Phase 7: Redeploy and discharge the scoped touched-path check [NOT STARTED]
+### Phase 7: Redeploy and discharge the scoped touched-path check [COMPLETED]
 
 **Goal**: Regenerate the deployed tree from the edited source store, re-verify every suite this
 task touched in its default deploy-tree-first resolution mode, and discharge this task's own
@@ -589,27 +589,41 @@ close.
 
 **Tasks**:
 
-- [ ] Confirm Phases 1-6 are all committed and the working tree holds no uncommitted source-store
-      change from this task.
-- [ ] Redeploy via `bash .claude/scripts/deploy-headless.sh` so the edited library, both edited
+- [x] Confirm Phases 1-6 are all committed and the working tree holds no uncommitted source-store
+      change from this task. *(completed: `git status --short -- agent-system/` empty before
+      redeploy)*
+- [x] Redeploy via `bash .claude/scripts/deploy-headless.sh` so the edited library, both edited
       sync tools, the new suite, the extended suites, and the edited guide reach the deployed
-      tree.
-- [ ] Read the deploy's own `[deploy-headless] line_count auto-repair:` report. Its whole-corpus
+      tree. *(completed: `[deploy-headless] RESULT=landed_verify_clean`, 42 checks/0 failures)*
+- [x] Read the deploy's own `[deploy-headless] line_count auto-repair:` report. Its whole-corpus
       `--write` may correct entries this task never touched — the residual named in Risks. Record
       what it reports rather than silently absorbing it, and check `git status --short` for
-      foreign `index-entries.json` modifications before staging anything.
-- [ ] Per the dispatch's concurrency note, stage and commit only this task's own hunks — never a
+      foreign `index-entries.json` modifications before staging anything. *(completed: no
+      `index-entries.json` appears in `git status --short` post-redeploy for ANY extension — the
+      whole-corpus `line_count` recheck found nothing to correct, so the Risks residual did not
+      materialize this run)*
+- [x] Per the dispatch's concurrency note, stage and commit only this task's own hunks — never a
       directory or glob add. If a foreign uncommitted modification or a foreign commit appears,
       STOP and report it after checking `git log` to confirm the work is not this task's own.
-- [ ] Re-run `bash .claude/scripts/tests/test-engine-written-state-paths-lib.sh` in its **default**
+      *(completed: post-redeploy `git status --short` shows only this task's own
+      `.return-meta.json`/plan-file changes plus sibling 513's own already-known, untouched
+      files; nothing staged or committed from outside this task's scope)*
+- [x] Re-run `bash .claude/scripts/tests/test-engine-written-state-paths-lib.sh` in its **default**
       `deploy-tree-first` mode (no `CORE_TEST_SUBJECT_MODE` override) so the widened library is
-      verified as deployed, and confirm no staleness warning fires.
-- [ ] Re-run `bash .claude/scripts/tests/test-generate-context-line-counts.sh` and
+      verified as deployed, and confirm no staleness warning fires. *(completed: 14/14, no
+      staleness warning, `[SUBJECT]` names the deployed path)*
+- [x] Re-run `bash .claude/scripts/tests/test-generate-context-line-counts.sh` and
       `bash .claude/scripts/tests/test-manifest-scripts-sync.sh` against the redeployed tree.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --check` and
+      *(completed: 22/22 and 37/37)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --check` and
       `bash .claude/scripts/sync-manifest-scripts.sh --check` against the real tree to confirm
-      both `--check` modes still report the whole corpus and are green.
-- [ ] Commit.
+      both `--check` modes still report the whole corpus and are green. *(completed: both exit 0,
+      604/604 entries exact and 0 missing/absent respectively)*
+- [x] Commit. *(completed; scoped touched-path check over this task's full cumulative
+      touched-path set surfaced two further NEW failures unrelated to this task's subject matter
+      — test-orchestrate-recover-outcome.sh, test-stall-reprompt-wiring.sh — both reproduced clean
+      in isolation (10/10, 24/24); recorded via issue-record.sh as the same load-induced-flake
+      pattern Phase 3 already recorded)*
 
 **Timing**: 0.75 hours
 

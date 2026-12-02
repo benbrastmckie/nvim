@@ -1,1 +1,2 @@
 {"path":"agent-system/extensions/core/scripts/tests/test-generate-context-line-counts.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-02T19:08:31Z","discharged_ts":null}
+{"path":"agent-system/extensions/core/docs/guides/creating-extensions.md","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-02T19:36:32Z","discharged_ts":null}
