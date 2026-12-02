@@ -17035,7 +17035,8 @@
         "note": "Four of five landed. 588 is ready and is the last clause; the Lean Challenge chain in M7 waits behind it."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-02"
       },
       "batches": [
         {
