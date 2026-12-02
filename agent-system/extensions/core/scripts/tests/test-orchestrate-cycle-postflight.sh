@@ -2073,6 +2073,7 @@ fi
 site2_verdict() {
   local declared_entry="$1" candidate="$2"
   (
+    # shellcheck disable=SC2034 # consumed inside the eval'd is_contained() body below, invisible to static analysis
     file_scope_arr=("$declared_entry")
     eval "$SITE2_BODY"
     if is_contained "$candidate"; then
