@@ -89,7 +89,7 @@ next_project_number: 752
 
 ### Agent System
 
-481 [RESEARCHED] — Rule on and migrate the 32-record mis-sited agent-system task...
+481 [PLANNED] — Rule on and migrate the 32-record mis-sited agent-system task...
 511 [NOT STARTED] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
@@ -6675,11 +6675,12 @@ Whichever is chosen, preserve: the exact-key (not fuzzy) dedup semantics for the
 ---
 
 ### 481. Rule on and migrate the 32-record mis-sited agent-system task delta accumulated since the first migration record
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 390
 - **Research**: [481_migrate_mis_sited_agent_system_task_delta/reports/01_migration-delta-already-discharged.md]
+- **Plan**: [481_migrate_mis_sited_agent_system_task_delta/plans/01_disposition-and-outstanding-fold.md]
 
 **Description**: GOAL. The mis-sited-agent-system-task migration owned by nvim #390 covers EIGHT BimodalLogic records. Thirty-two more non-terminal `task_type: meta` records have accumulated in BimodalLogic's task space since #390 was authored on 2026-10-11, all filing work against the shared source store under ~/.config/nvim/agent-system/**. This record rules on each of the 32 and then migrates or retires them accordingly.
 
