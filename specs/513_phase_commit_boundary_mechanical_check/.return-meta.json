@@ -1,10 +1,111 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 19,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/513_phase_commit_boundary_mechanical_check/summaries/01_phase-commit-boundary-detector-summary.md",
+      "summary": "Mechanical, advisory detector for a phase-checkpoint-protocol deviation (a closed plan phase with no commit of its own, including a wrong-branch commit), wired into the existing per-phase-count corroborator with no existing caller needing edits."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added skill_phase_closing_subject_matches and skill_phase_commit_boundary_check to scripts/skill-base.sh, wired into skill_corroborate_phase_counts via a guarded, optional fifth expected_ref parameter; added the eighteenth Signal A instance (PHASE_COMMIT_BOUNDARY_ELIDED) across system-defect-record.sh and system-defect-discrimination.md; added the third-direction (phase coalescing) statement to phase-closure.md; and validated the check against real coalesced-boundary history in both this repository and the consumer repository named in the task record."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/contracts/phase-closure.md",
+    "agent-system/extensions/core/context/patterns/system-defect-discrimination.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/skill-base.sh",
+    "agent-system/extensions/core/scripts/system-defect-record.sh",
+    "agent-system/extensions/core/scripts/tests/test-corroborate-phase-counts.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Bash's per-command variable-assignment scoping (`VAR=val function_name args`) temporarily overrides an ambient global for the duration of one function call in the CURRENT shell (functions run in the calling shell, not a subshell), then restores the prior value automatically afterward. Useful for end-to-end testing a function that reads an ambient repo-root-style export (e.g. $SKILL_REPO_ROOT) without widening that function's own signature to accept a repo_root parameter just for tests.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/513_phase_commit_boundary_mechanical_check/summaries/01_phase-commit-boundary-detector-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash",
+        "variable-scoping",
+        "test-fixture",
+        "ambient-export",
+        "function-call"
+      ]
+    },
+    {
+      "content": "A positive closing-subject predicate anchored immediately after a variable number (e.g. requiring the exact substring \"task {N} phase {P}: \" with the colon right after the phase number) structurally excludes both a decimal sub-step suffix (\"phase P.O:\") and a coalesced-range suffix (\"phase P-Q:\") with zero special-casing, because in both excluded shapes the character immediately following the number is never the colon the anchor requires. This is a reusable design pattern for any \"well-formed identifier suffix\" detector where the excluded shapes are known in advance.",
+      "category": "PATTERN",
+      "source_artifact": "specs/513_phase_commit_boundary_mechanical_check/summaries/01_phase-commit-boundary-detector-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "regex-anchoring",
+        "commit-subject",
+        "colon-anchor",
+        "detector-design"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git log --grep anchoring behavior",
+      "value": "git log --grep=\"^pattern\" (with --extended-regexp) anchors ^ at the start of EACH physical line of the full commit message, body included, not only at the start of the whole message. Confirmed live against git 2.54.0: a commit whose subject does not match but whose body contains a line starting with the pattern IS selected by --grep. A detector that must match the SUBJECT only must separately extract it (e.g. git log --format='%H %s') and re-test that extracted text -- it cannot rely on --grep alone to be subject-only.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/skill-base.sh:skill_phase_commit_boundary_check"
+    },
+    {
+      "subject": "system-defect-record.sh's deliberately-unresolved attributed-path calls",
+      "value": "A system-defect-record.sh call site that intentionally passes an --attributed-path value with no leading .claude/ prefix (e.g. \"unresolved:some/path\") always exits 3 (Signal B attribution unresolvable, REFUSING, log only) -- this is BY DESIGN, not a bug: transform_deploy_to_source leaves a non-.claude/-prefixed string unchanged, so it never matches the required agent-system/extensions/* case arm. Any new detecting site following this precedent (as validate-handoff-location.sh's own calls already do) should expect exit 3 on every call, and must invoke it non-fatally.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/system-defect-record.sh"
+    },
+    {
+      "subject": "Predicate placement decision: positive allow-list vs. fail-open counting library",
+      "value": "A positive, strict allow-list predicate (one that says a commit DOES satisfy a specific shape) should not be added to a library whose own stated design direction is fail-open toward COUNTING a commit as attributable (under-counting being the tolerated-worse failure). The two predicates answer structurally opposite questions -- noticing an absence vs. tolerating ambiguity toward inclusion -- and sharing one home risks the counting library's fail-open direction leaking into the strict predicate's logic during future maintenance. Keep the strict predicate beside its one consumer instead.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/skill-base.sh"
+    },
+    {
+      "subject": "Measured coalesced-phase-commit population",
+      "value": "Subject-anchored count of commits whose message matches '^task N phase P-Q:' (a coalesced phase range), measured live via git log --format=%s --all | grep -cE: in this repository, 72 commits across 63 distinct tasks; in a separate, larger consumer repository, 127 commits across 79 distinct tasks. Both figures matched a prior plan's carried hypothesis almost exactly, suggesting this population is fairly stable over the short term in an actively-developed repository using this task-N-phase-P commit convention.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/513_phase_commit_boundary_mechanical_check/progress/phase-4-progress.json"
+    },
+    {
+      "subject": "Cross-repository default branch name assumption",
+      "value": "Two sibling repositories in active use had different default/checked-out branch names (one 'master', the other's default was 'main' with an actual checked-out branch that was a feature branch, neither 'master' nor 'main'). A tool or test that takes a branch name as a parameter and is run across multiple repositories must never hardcode 'master' (or any other specific name) as a working default -- resolve the actual current/default branch per-repository instead, or require the caller to supply it explicitly.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/513_phase_commit_boundary_mechanical_check/progress/phase-4-progress.json"
+    },
+    {
+      "subject": "Plan Scope Hypothesis measurement correction",
+      "value": "A plan's own Scope Hypothesis predicted a cardinality word ('seventeen') would appear on exactly 2 lines of a target file beyond its 2 enum-spelling sites; live grep measurement at implementation time found 3 lines, not 2. The plan's own instruction to re-measure and correct in place (rather than trust the hypothesis) caught this before it caused an incomplete edit. General lesson: a plan's Scope Hypothesis is a hypothesis to re-verify, not a fact to copy -- even a plan explicitly built around that discipline can still have a wrong count in it.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "specs/513_phase_commit_boundary_mechanical_check/progress/phase-1-progress.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796198692_973fe2",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

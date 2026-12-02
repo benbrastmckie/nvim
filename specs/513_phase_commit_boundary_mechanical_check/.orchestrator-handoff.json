@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "summary": "Authored a four-phase plan for the phase-commit-boundary detector, siting it inside skill_corroborate_phase_counts with an optional fifth expected-ref argument so no call site and no contended file is edited. Re-measured both of the research report's load-bearing figures and found one materially wrong: this store carries 72 coalesced phase commits, not the reported zero, so it is a positive-case population too. Also found the report's chosen surfacing channel unavailable -- system-defect-record.sh validates --defect-class against a closed seventeen-value enum -- so Phase 1 adds an eighteenth Signal A instance as a prerequisite. Measured both narrowed verification baselines at the starting commit: the 22-suite set is NOT green (2 pre-existing failures) and is phrased baseline-relative; the 13-suite set is green and is phrased absolute.",
-  "blockers": [],
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 19,
+  "phases_completed": 4,
   "phases_total": 4,
+  "summary": "Added a mechanical, advisory detector for a plan phase that closed without its own commit (or with a commit unreachable from the expected ref), wired into the existing per-phase-count corroborator in scripts/skill-base.sh with no existing caller needing edits. The eighteenth Signal A instance (PHASE_COMMIT_BOUNDARY_ELIDED) was added across system-defect-record.sh and system-defect-discrimination.md, and the phase-closure contract now states phase coalescing as a third direction neither existing marker/commit synchrony direction covers. The check was validated against real coalesced-commit history in both this repository and the consumer repository named in the task record.",
+  "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/513_phase_commit_boundary_mechanical_check/plans/01_phase-commit-boundary-detector.md",
-      "summary": "Four-phase plan: eighteenth Signal A instance, unwired predicate/resolver primitives, red-first wiring into the corroborator, then real-history validation plus the third-direction statement in the phase-closure contract."
+      "type": "summary",
+      "path": "specs/513_phase_commit_boundary_mechanical_check/summaries/01_phase-commit-boundary-detector-summary.md",
+      "summary": "Full implementation summary covering all four phases, verification results, and follow-ups."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/513_phase_commit_boundary_mechanical_check/handoffs/phase-4-handoff-20261202T193000Z.md",
+      "summary": "Final phase-end handoff recording Phase 4 completion and the pending final deploy step, which has since completed."
     }
-  ],
-  "dispatch_seq": 11
+  ]
 }

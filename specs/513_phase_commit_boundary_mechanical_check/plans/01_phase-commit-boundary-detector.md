@@ -1,7 +1,7 @@
 # Implementation Plan: Task #513
 
 - **Task**: 513 - Mechanically detect a plan phase that closed without its own commit
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.75 hours
 - **Dependencies**: 418, 446, 449, 479 — all four terminal (`[COMPLETED]`, archived). Verified by
   the research report against `specs/state.json`; none of their landed work touched this plan's

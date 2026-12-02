@@ -13,13 +13,13 @@ next_project_number: 753
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,506,508,511,513,521,525,529,530,533,540,544,546,550,559,583,586,588,640,671,674,679,686,688,717,718,730,745,747,748 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,502,506,508,511,521,525,529,530,533,540,544,546,550,559,583,586,588,640,671,674,679,686,688,717,718,730,745,747,748 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 523,524,542,566,576,593,663,719,728,731,749,750 | 439,480,511,530,533,583,588,717,718,730,747,748 | core-agent-system, extensions, neovim, ... |
 | 3 | 536,552,594,605,720,729,752 | 506,523,524,542,586,593,719,728,750 | core-agent-system, extensions, neovim, ... |
 | 4 | 548,561,595,721 | 536,552,594,720 | neovim, agent-system |
 | 5 | 454,553,596,722 | 548,561,595,721 | core-agent-system, neovim, agent-system |
-| 6 | 598,641,670 | 454,513,553 | orchestrator, agent-system |
-| 7 | 642,655,672 | 513,598,641,670,688 | orchestrator, agent-system |
+| 6 | 598,641,670 | 454,553 | orchestrator, agent-system |
+| 7 | 642,655,672 | 598,641,670,688 | orchestrator, agent-system |
 | 8 | 751 | 655 | orchestrator |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -76,16 +76,14 @@ next_project_number: 753
 
 ### Orchestrator
 
-513 [IMPLEMENTING] — Mechanically detect a plan phase that closed without its own...
-  └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
-    └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
-  └─ 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
-    └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 688 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-  └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review (see above)
+  └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
+    └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
+670 [HOLD] — Build the two-root contract in the dispatch composer and the...
+  └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 
 ### Agent System
 
@@ -6104,12 +6102,13 @@ DUPLICATE CHECK PERFORMED against the full open backlog and the closed corpus vi
 ---
 
 ### 513. Mechanically detect a plan phase that closed without its own commit
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 418, Task 446, Task 449, Task 479
 - **Research**: [513_phase_commit_boundary_mechanical_check/reports/01_phase_commit_boundary_detection.md]
 - **Plan**: [513_phase_commit_boundary_mechanical_check/plans/01_phase-commit-boundary-detector.md]
+- **Summary**: [513_phase_commit_boundary_mechanical_check/summaries/01_phase-commit-boundary-detector-summary.md]
 
 **Description**: ONE gap: the phase-checkpoint protocol's one-commit-per-phase rule is a behavioral requirement
 with NO mechanical check anywhere. A phase can close without its own commit and nothing notices --
