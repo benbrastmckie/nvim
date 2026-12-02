@@ -9,9 +9,8 @@
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 3/11 | none |
-| [M16: A gate or validator that refuses conforming work](#milestone-m16) | planned | 5/5 | none |
-| [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | planned | 0/8 | none |
-| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | planned | 3/7 | none |
+| [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 0/8 | none |
+| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 3/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 4/14 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 0/3 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
@@ -22,6 +21,7 @@
 | [M22: What /slice still owes its operator after the first real series](#milestone-m22) | planned | 0/4 | none |
 | [M20: Literature retrieval reports what actually happened](#milestone-m20) | planned | 0/2 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | closed 2026-12-02 | - | prepared |
+| [M16: A gate or validator that refuses conforming work](#milestone-m16) | closed 2026-12-02 | - | prepared |
 | [M6: The handoff a dispatch writes, and what the next one may trust](#milestone-m6) | closed 2026-12-01 | - | prepared |
 | [M5: /slice: the one path from a work branch to a stack of review pull requests](#milestone-m5) | closed 2026-11-30 | - | prepared |
 | [M10: /slice reaches full functionality: correct the stack, plan it, submit it](#milestone-m10) | closed 2026-11-30 | - | prepared |
@@ -73,11 +73,11 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Settle which paths a phase commit may drop and from which root, detect a phase that closed without its commit, stop a dispatch own redeploy invalidating its completion, and declare generated paths so a slice diff counts hand-written lines.
 
-- **Progress**: active -- 1/3 batches, 3/11 tasks done -- The ten-task chain splits at 524: head and the git-commit-scoped.sh tail, both territory-coherent. 508 is independent and ready today.
+- **Progress**: active -- 1/3 batches, 3/11 tasks done -- 508 landed. The chain head 717, 688 then 524 runs now; the git-commit-scoped.sh tail follows it, both territory-coherent.
 - **Review**: none
 - **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; a phase closing without its own commit is detected against a named expected ref; a dispatch own redeploy no longer invalidates its completion; the git-management surfaces carry one consolidated contract; and generated paths are declared so a slice diff collapses them.
 
-**Batch 1** -- The containment chain head: the parity repair, the phase-commit detector, and what follows them (2/5 done)
+**Batch 1** -- The chain head: the git-management audit, the redeploy verdict, then the divergence ruling (2/5 done)
 
 ```
 /orchestrate 717, 524, 688
@@ -88,7 +88,7 @@ Settle which paths a phase commit may drop and from which root, detect a phase t
 513 done            Mechanically detect a plan phase that closed without its own commit
 ```
 
-**Batch 2** (done) -- The allowlist ruling alone: ready today, and ordered against nothing in the chain above it
+**Batch 2** (done) -- The allowlist ruling: landed, and it was ordered against nothing in the chain above it
 
 **Batch 3** -- The chain tail on git-commit-scoped.sh: one territory, every blocker in batch 1 above
 
@@ -102,23 +102,12 @@ No command until 524, 688, 717 land -- blocked by out-of-batch predecessors not 
 655 blocked:553,598,688,717  Declare generated paths so they collapse in review
 ```
 
-<a id="milestone-m16"></a>
-## M16: A gate or validator that refuses conforming work
-
-Stop the checks that fail work which already conforms: two false validator failures, the plan-time record of the path-set rule behind one of them, and a redeploy phase that cannot be declared without polluting its own file scope.
-
-- **Progress**: planned -- 1/1 batches, 5/5 tasks done -- Four of five landed. 588 is ready and is the last clause; the Lean Challenge chain in M7 waits behind it.
-- **Review**: none
-- **Gate**: A reversed validate-artifact.sh invocation reports an argument-order fault; the cross-phase ceiling check reads N-of-M prose without false-positiving; the selector full-path-set aggregation rule is authorable at plan time; and a redeploy phase is declarable without a file_scope excursion or a drift gate it cannot satisfy.
-
-**Batch 1** (done) -- Only 588 is left of five: the redeploy declaration, this gate's last unmet clause
-
 <a id="milestone-m17"></a>
 ## M17: The bounded wait: no stranded dispatch, no self-refusing contract
 
 Make a bounded wait survive: stop the hook refusing a write that documents the anti-pattern it enforces, extend the lint past Rule 2 to the shape that stranded two dispatches, and propagate the amended contract to every agent that carries it.
 
-- **Progress**: planned -- 0/1 batches, 0/8 tasks done -- 506 and 439 lead; 454 now follows 561 so the four bounded-build-waiter.md writers run as one sequence inside the batch.
+- **Progress**: active -- 0/1 batches, 0/8 tasks done -- 506 carries a plan and leads with 439; 454 follows 561 so the four bounded-build-waiter.md writers run as one sequence.
 - **Review**: none
 - **Gate**: The bounded-waiter hook admits its own contract prose; the lint covers the backgrounded-and-blocked shape as well as Rule 2; the detach form launch-side PID-fidelity condition, the load-sized bound and the diagnostic-preserving capture are recorded; and the amended contract bullets reach every carrying agent with the lint checks reconciled.
 
@@ -141,7 +130,7 @@ Make a bounded wait survive: stop the hook refusing a write that documents the a
 
 Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
 
-- **Progress**: planned -- 0/1 batches, 3/7 tasks done -- 605 now follows 523 so the three shell-script-testing.md writers run as a sequence. Narrowing is miscalibrated; no task is filed.
+- **Progress**: active -- 0/1 batches, 3/7 tasks done -- 586 is PARTIAL so this is underway; 605 follows 523. Narrowing is miscalibrated and no task is filed.
 - **Review**: none
 - **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a narrow edit resolves to a stated, materially smaller suite set.
 
@@ -163,7 +152,7 @@ Make a green battery informative: clear the standing verify-deploy reds, settle 
 
 Stop the compliance check failing on end-state deliverables it cannot yet see, close the build-guard stale-replay hole at both entry points, and make a Lean plan pinned Challenge block authorable and checkable at plan time.
 
-- **Progress**: active -- 0/3 batches, 4/14 tasks done -- Four checks first, then the two Challenge records 539 and 399 unblocked; the authoring chain waits on 588 in M16.
+- **Progress**: active -- 0/2 batches, 4/14 tasks done -- 588 landed, so the Challenge chain head 593 is ready. The checks and the build guard first, then the remaining Challenge work as one batch.
 - **Review**: none
 - **Gate**: The compliance check passes a plan whose end-state deliverables are unreached; the LSP-index and snapshot-scope probes are in place; lake-build-guard refuses a stale replay at both entry points; the Challenge block has stated precedence, snapshot and measurement rules plus a mechanically checkable fixture-dependent form; and formal:logic implement routing is ruled on.
 
@@ -179,24 +168,18 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, c
 516 done            Stop the Lean plan compliance check failing on not-yet-reached end-state deli...
 ```
 
-**Batch 2** -- Only two Challenge records are unblocked by the landed precedence and snapshot rules (2/4 done)
+**Batch 2** -- All remaining Challenge work in one dispatch: the plan-time rules, the fixture form, the facts (2/8 done)
 
 ```
-/orchestrate 540, 544
-540 ready           Record five measured lean4 facts: the decide-synthesis working form, the axio...
-544 ready           Make a fixture-dependent Lean gate statement expressible and mechanically che...
-399 done            Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/se...
-539 done            State the precedence and snapshot-prerequisite rules for a lean plan's pinned...
-```
-
-**Batch 3** -- The Challenge-authoring chain proper: measured signatures, phase sizing, polarity, scope split
-
-```
-/orchestrate 593, 594, 595, 596
+/orchestrate 593, 594, 595, 596, 540, 544
 594 blocked:593     Size symmetric-pair phases and iteration obligations separately
 595 blocked:593,594 Define Goal Polarity semantics for decision-gate plans
 596 blocked:593,594,595  Separate generator-written files from hand-edited read-only scope declar...
+540 ready           Record five measured lean4 facts: the decide-synthesis working form, the axio...
+544 ready           Make a fixture-dependent Lean gate statement expressible and mechanically che...
 593 ready           Require pinned Lean Challenge signatures to be measured at plan time
+399 done            Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/se...
+539 done            State the precedence and snapshot-prerequisite rules for a lean plan's pinned...
 ```
 
 <a id="milestone-m2"></a>
@@ -366,6 +349,11 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 ## M8: Delete what the agent system no longer needs
 
 Closed 2026-12-02 -- review: prepared (updated 2026-12-02) -- The memory extension and /distill are gone, the dead-command lint reports zero, and /refresh sweeps dead scratchpad sessions.
+
+<a id="milestone-m16"></a>
+## M16: A gate or validator that refuses conforming work
+
+Closed 2026-12-02 -- review: prepared (updated 2026-12-02) -- All five landed: both false validator failures, the path-set record, and a redeploy phase declarable without a file_scope excursion.
 
 <a id="milestone-m6"></a>
 ## M6: The handoff a dispatch writes, and what the next one may trust

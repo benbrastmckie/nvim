@@ -16988,7 +16988,7 @@
       "gate": "The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; a phase closing without its own commit is detected against a named expected ref; a dispatch own redeploy no longer invalidates its completion; the git-management surfaces carry one consolidated contract; and generated paths are declared so a slice diff collapses them.",
       "progress": {
         "status": "active",
-        "note": "The ten-task chain splits at 524: head and the git-commit-scoped.sh tail, both territory-coherent. 508 is independent and ready today."
+        "note": "508 landed. The chain head 717, 688 then 524 runs now; the git-commit-scoped.sh tail follows it, both territory-coherent."
       },
       "review": {
         "state": "none"
@@ -17002,15 +17002,15 @@
             524,
             688
           ],
-          "description": "The containment chain head: the parity repair, the phase-commit detector, and what follows them",
-          "rationale": "The whole containment chain is ten tasks (501, 513, 717, 524, 536, 548, 553, 598, 655, 688), over the MAX_TASKS ceiling of 8, so no single dependency-closed batch can hold it. Split at 524, which is the last member whose own predecessors are all either terminal or in this batch: 717 and 688 follow 501 by edge, 524 follows 501 and 717, and 501 and 513 are ready today. The split point was chosen on territory as well as closure -- 688 shares orchestrate-cycle-postflight.sh with 501, and 524 shares git-staging-scope.md with 717, both of which are now ordered rather than concurrent. Two edges were added for this batch: 524 depends on 717 (the audit produces the edge proposals and the standard text that the divergence ruling then amends), and 655 depends on 688 (both write orchestrate-cycle-postflight.sh and the redeploy verdict is the shallower of the two)."
+          "description": "The chain head: the git-management audit, the redeploy verdict, then the divergence ruling",
+          "rationale": "The containment chain is ten tasks (501, 513, 717, 524, 536, 548, 553, 598, 655, 688), over the MAX_TASKS ceiling of 8, so no single dependency-closed batch can hold it. Split at 524, the last member whose own predecessors are all either terminal or in this batch. 501 and 513 have landed; 717 and 688 are the live ready heads and 524 follows 717. The split point was chosen on territory as well as closure -- 688 shares orchestrate-cycle-postflight.sh with 501, and 524 shares git-staging-scope.md with 717, both ordered rather than concurrent. Two edges carry this batch: 524 depends on 717 (the audit produces the edge proposals and the standard text the divergence ruling then amends), and 655 depends on 688 (both write orchestrate-cycle-postflight.sh and the redeploy verdict is the shallower of the two)."
         },
         {
           "task_ids": [
             508
           ],
-          "description": "The allowlist ruling alone: ready today, and ordered against nothing in the chain above it",
-          "rationale": "508 depends only on terminal work and shares no declared path with any chain member, so it is deliberately a batch of one rather than padding for either chain batch. It sits above the tail batch because it is runnable today and the tail is not."
+          "description": "The allowlist ruling: landed, and it was ordered against nothing in the chain above it",
+          "rationale": "508 depends only on terminal work and shares no declared path with any chain member, which is why it was a batch of one rather than padding for either chain batch. It has landed; the batch is retained so the milestone done-count stays meaningful, and it is dropped when M4 closes."
         },
         {
           "task_ids": [
@@ -17026,40 +17026,13 @@
       ]
     },
     {
-      "id": "M16",
-      "title": "A gate or validator that refuses conforming work",
-      "aim": "Stop the checks that fail work which already conforms: two false validator failures, the plan-time record of the path-set rule behind one of them, and a redeploy phase that cannot be declared without polluting its own file scope.",
-      "gate": "A reversed validate-artifact.sh invocation reports an argument-order fault; the cross-phase ceiling check reads N-of-M prose without false-positiving; the selector full-path-set aggregation rule is authorable at plan time; and a redeploy phase is declarable without a file_scope excursion or a drift gate it cannot satisfy.",
-      "progress": {
-        "status": "planned",
-        "note": "Four of five landed. 588 is ready and is the last clause; the Lean Challenge chain in M7 waits behind it."
-      },
-      "review": {
-        "state": "prepared",
-        "updated": "2026-12-02"
-      },
-      "batches": [
-        {
-          "task_ids": [
-            588,
-            509,
-            545,
-            575,
-            579
-          ],
-          "description": "Only 588 is left of five: the redeploy declaration, this gate's last unmet clause",
-          "rationale": "Width 1 because the other four members are complete and 588 is the sole remaining clause of the gate, ready now. It stays here rather than folding into M7's Challenge chain, which waits on it, because its subject is the redeploy declaration this gate names and not Lean plan authoring. The cross-milestone wait that creates on M7 batch 3 is an ordering constraint, never grounds to move either task."
-        }
-      ]
-    },
-    {
       "id": "M17",
       "title": "The bounded wait: no stranded dispatch, no self-refusing contract",
       "aim": "Make a bounded wait survive: stop the hook refusing a write that documents the anti-pattern it enforces, extend the lint past Rule 2 to the shape that stranded two dispatches, and propagate the amended contract to every agent that carries it.",
       "gate": "The bounded-waiter hook admits its own contract prose; the lint covers the backgrounded-and-blocked shape as well as Rule 2; the detach form launch-side PID-fidelity condition, the load-sized bound and the diagnostic-preserving capture are recorded; and the amended contract bullets reach every carrying agent with the lint checks reconciled.",
       "progress": {
-        "status": "planned",
-        "note": "506 and 439 lead; 454 now follows 561 so the four bounded-build-waiter.md writers run as one sequence inside the batch."
+        "status": "active",
+        "note": "506 carries a plan and leads with 439; 454 follows 561 so the four bounded-build-waiter.md writers run as one sequence."
       },
       "review": {
         "state": "none"
@@ -17087,8 +17060,8 @@
       "aim": "Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.",
       "gate": "verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a narrow edit resolves to a stated, materially smaller suite set.",
       "progress": {
-        "status": "planned",
-        "note": "605 now follows 523 so the three shell-script-testing.md writers run as a sequence. Narrowing is miscalibrated; no task is filed."
+        "status": "active",
+        "note": "586 is PARTIAL so this is underway; 605 follows 523. Narrowing is miscalibrated and no task is filed."
       },
       "batches": [
         {
@@ -17102,7 +17075,7 @@
             523
           ],
           "description": "The standing reds, the enforcement that silently never runs, and the battery own cost",
-          "rationale": "Seven members from four batches, dependency-closed with five ready heads. 586 is PARTIAL and 605 waits on it, so both stay in the batch rather than in a separate one with no ready member. 605 overlaps 511 and 523 on shell-script-testing.md with no ordering; co-batched, self-serializing. The narrowing-declaration batch dropped: its only member has been archived, and the live miscalibration measurement now sits in this note."
+          "rationale": "Seven members from four batches, dependency-closed. 631, 521 and 525 have landed; 511 is the live ready head and 586 is resumable from PARTIAL, with 523 behind 511 and 605 behind both 523 and 586 inside the batch. 605 overlaps 511 and 523 on shell-script-testing.md with no edge between the pair, so co-batching leaves the admission layer to serialize them. The narrowing-declaration batch was dropped: its only member has been archived, and the live miscalibration measurement now sits in this note."
         }
       ]
     },
@@ -17113,7 +17086,7 @@
       "gate": "The compliance check passes a plan whose end-state deliverables are unreached; the LSP-index and snapshot-scope probes are in place; lake-build-guard refuses a stale replay at both entry points; the Challenge block has stated precedence, snapshot and measurement rules plus a mechanically checkable fixture-dependent form; and formal:logic implement routing is ruled on.",
       "progress": {
         "status": "active",
-        "note": "Four checks first, then the two Challenge records 539 and 399 unblocked; the authoring chain waits on 588 in M16."
+        "note": "588 landed, so the Challenge chain head 593 is ready. The checks and the build guard first, then the remaining Challenge work as one batch."
       },
       "batches": [
         {
@@ -17130,23 +17103,17 @@
         },
         {
           "task_ids": [
+            593,
+            594,
+            595,
+            596,
             540,
             544,
             539,
             399
           ],
-          "description": "Only two Challenge records are unblocked by the landed precedence and snapshot rules",
-          "rationale": "Width 2, and split out of the authoring chain deliberately: both members' predecessors (539 and 399) are complete, so this batch is dependency-closed and renders a runnable command where the chain below renders none until 588 lands. Folding these two back in would suppress the only command this milestone's Challenge work can print today. Neither overlaps the other or the chain on any file."
-        },
-        {
-          "task_ids": [
-            593,
-            594,
-            595,
-            596
-          ],
-          "description": "The Challenge-authoring chain proper: measured signatures, phase sizing, polarity, scope split",
-          "rationale": "A strict chain -- 593, then 594, then 595, then 596 -- which wave dispatch serializes correctly as one batch. Its head waits on 588 in M16, placed earlier in the array, so the renderer prints no command until that lands; accurate, not a defect. All four overlap on plan-format.md and the chain's own edges already order every pair of them."
+          "description": "All remaining Challenge work in one dispatch: the plan-time rules, the fixture form, the facts",
+          "rationale": "Batches 2 and 3 merged. The split existed only because the chain head 593 waited on 588 in M16, which has landed, so separating them no longer buys a runnable command -- both halves render one now. Six open members under a single gate clause: the Challenge block precedence, snapshot and measurement rules (593, 594, 595, 596), its mechanically checkable fixture-dependent form (544), and the measured lean4 facts those rules are calibrated against (540). Eight task_ids, exactly MAX_TASKS, with 539 and 399 retained as done members so the count means something. Dependency-closed with three ready heads (540, 544, 593); 593 -> 594 -> 595 -> 596 is a strict chain wave dispatch serializes correctly, and 540 and 544 share no declared path with that chain or with each other, so the batch carries no unordered in-batch overlap."
         }
       ]
     },
@@ -17362,6 +17329,22 @@
         "status": "closed",
         "closed": "2026-12-02",
         "note": "The memory extension and /distill are gone, the dead-command lint reports zero, and /refresh sweeps dead scratchpad sessions."
+      },
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-02"
+      },
+      "batches": []
+    },
+    {
+      "id": "M16",
+      "title": "A gate or validator that refuses conforming work",
+      "aim": "Stop the checks that fail work which already conforms: two false validator failures, the plan-time record of the path-set rule behind one of them, and a redeploy phase that cannot be declared without polluting its own file scope.",
+      "gate": "A reversed validate-artifact.sh invocation reports an argument-order fault; the cross-phase ceiling check reads N-of-M prose without false-positiving; the selector full-path-set aggregation rule is authorable at plan time; and a redeploy phase is declarable without a file_scope excursion or a drift gate it cannot satisfy.",
+      "progress": {
+        "status": "closed",
+        "closed": "2026-12-02",
+        "note": "All five landed: both false validator failures, the path-set record, and a redeploy phase declarable without a file_scope excursion."
       },
       "review": {
         "state": "prepared",
