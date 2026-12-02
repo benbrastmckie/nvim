@@ -130,6 +130,25 @@ if [ "$MINT_SOURCE" = "please" ]; then
     [ -n "${BASH_REMATCH[3]:-}" ] && IS_LEASE=1
   fi
 
+  # Outward GitHub submission form: review <owner/repo> <number>. Authorizes exactly one
+  # submission (a pull-request review, a pull-request comment or an issue comment) to that one
+  # thread, consumed by hooks/guard-gh-write.sh. REMOTE carries the repo slug and REF the
+  # number -- the field reuse documented beside gh_review in push-grant-lib.sh. It is NOT a
+  # push, so the bare-"force" prefix and --force-with-lease have no meaning here and FORCE stays
+  # "0"; a grant of this class can never authorize an edit to an ALREADY-PUBLISHED review or
+  # comment, which guard-gh-write.sh refuses categorically before any grant is looked up.
+  GH_MATCHED=0
+  if [ "$MATCHED" -ne 1 ] && [ "$IS_BARE_FORCE" -eq 0 ]; then
+    if [[ "$TEXT" =~ ^review[[:space:]]+([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)[[:space:]]+\#?([0-9]+)[[:space:]]*$ ]]; then
+      MATCHED=1
+      GH_MATCHED=1
+      ACTION_CLASS="gh_review"
+      REMOTE="${BASH_REMATCH[1]}"
+      REF="${BASH_REMATCH[2]}"
+      FORCE="0"
+    fi
+  fi
+
   # Destructive-action forms (the six classes guard-destructive-git.sh's grant check
   # recognises; see push-grant-lib.sh's PG_ACTION_CLASSES). These have no remote/force concept
   # -- REMOTE/REF/FORCE are the fixed sentinels guard-destructive-git.sh's own grant check uses
@@ -188,12 +207,15 @@ if [ "$MINT_SOURCE" = "please" ]; then
       "'git reset --hard', 'git clean -fd', 'git checkout -- <path>', 'git restore <path>'," \
       "'git stash drop', 'git stash clear', 'git stash'/'git stash push' (stash_revert)," \
       "'git stash pop'/'git stash apply' (stash_pop_foreign)," \
-      "'git checkout -f'/'git switch -f'. No grant minted."
+      "'git checkout -f'/'git switch -f'. Accepted GitHub form:" \
+      "'review <owner/repo> <number>' (one review or comment submission; editing an" \
+      "already-published one is never grant-authorizable). No grant minted."
     exit_ok
   fi
 
-  if [ "$DESTRUCTIVE_MATCHED" -eq 1 ]; then
-    : # FORCE/REMOTE/REF already set to the destructive-class sentinels above; skip push FORCE logic.
+  if [ "$DESTRUCTIVE_MATCHED" -eq 1 ] || [ "${GH_MATCHED:-0}" -eq 1 ]; then
+    : # FORCE/REMOTE/REF already set above (destructive sentinels, or the gh_review repo/number);
+      # skip the push FORCE logic, which has no meaning for either family.
   elif [ "$IS_BARE_FORCE" -eq 1 ]; then
     FORCE="bare"
   elif [ "$IS_LEASE" -eq 1 ]; then
@@ -246,6 +268,13 @@ case "$ACTION_CLASS" in
     echo "please-grant: granted ${ACTION_CLASS} to ${REMOTE} ${REF} (${SHORT_SHA}, force=${FORCE})," \
       "expires in ${PG_EXPIRY_WINDOW}s. Push via: bash .claude/scripts/git-push-granted.sh" \
       "--remote ${REMOTE} --ref ${REF}$( [ "$FORCE" = lease ] && echo ' --force-with-lease' )"
+    ;;
+  gh_review)
+    echo "please-grant: granted one submission to ${REMOTE}#${REF} (${SHORT_SHA})," \
+      "expires in ${PG_EXPIRY_WINDOW}s. Read the thread's CURRENT state in the same breath as" \
+      "the post (gh pr view ${REF} --repo ${REMOTE} --json reviews,reviewDecision) -- a list" \
+      "read minutes ago can already be stale. Editing an already-published review or comment" \
+      "is refused whatever grant is live."
     ;;
   *)
     echo "please-grant: granted ${ACTION_CLASS} on branch ${REF} (${SHORT_SHA})," \

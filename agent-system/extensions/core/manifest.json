@@ -572,6 +572,7 @@
       "events-log-lifecycle.sh",
       "guard-destructive-git.sh",
       "guard-git-push.sh",
+      "guard-gh-write.sh",
       "log-session.sh",
       "orchestrate-conclusion-backstop.sh",
       "post-command.sh",

@@ -102,7 +102,12 @@ PG_EVENTS_APPEND="${PG_SCRIPTS_DIR}/events-append.sh"
 source "${PG_LIB_DIR}/common.sh" 2>/dev/null || true
 
 PG_EXPIRY_WINDOW="${PG_EXPIRY_WINDOW:-600}"
-PG_ACTION_CLASSES="push_branch push_tag reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign"
+# gh_review is the one class that is not a git action: it authorizes exactly one outward
+# GitHub submission (a pull-request review, a pull-request comment or an issue comment), and is
+# consumed by hooks/guard-gh-write.sh. Its fields are reused, not reinterpreted: REMOTE holds
+# the repo slug (owner/name), REF the pull-request or issue number, FORCE always "0". HEAD_SHA
+# binds the grant to the local HEAD at mint time exactly as every non-push_branch class does.
+PG_ACTION_CLASSES="push_branch push_tag reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review"
 
 # --- Path resolution ---------------------------------------------------------------------
 

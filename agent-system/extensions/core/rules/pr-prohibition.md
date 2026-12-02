@@ -37,7 +37,37 @@ single-use grant (`guard-git-push.sh`); default-branch force stays barred. The e
 the `git` extension loaded; the block itself (`guard-git-push.sh`, core-provided, always
 registered) holds in every load state.
 
-### 3. Autonomous /slice Invocation
+### 3. Submitting or Altering a Review or Comment
+
+Agents MUST NOT submit a pull-request review, a pull-request comment, or an issue comment:
+
+- `gh pr review` (any state: `--approve`, `--request-changes`, `--comment`)
+- `gh pr comment`, `gh issue comment`
+- `gh api` POSTing to `.../pulls/<n>/reviews`, `.../pulls/<n>/comments`, `.../issues/<n>/comments`
+- Any wrapper script that invokes these
+
+**Scoped exception**: user-invoked `/please review <owner/repo> <number>` authorizes exactly one
+submission to that one thread via a single-use grant (`guard-gh-write.sh`, grant class
+`gh_review`).
+
+Agents MUST NOT alter a review or comment that is **already published**, and no grant
+authorizes it:
+
+- `gh api -X PUT|PATCH|DELETE` against `.../reviews/<id>`, `.../comments/<id>`
+- `gh pr comment --edit-last`, `gh issue comment --edit-last`
+
+Published review text is a record other people have already read and may have replied to.
+An agent able to rewrite it can silently replace a human reviewer's stated position, and the
+replacement is invisible to everyone except a reader of the edit history. Rewriting one is a
+human action taken knowingly.
+
+**Read before you write.** A review list read even minutes earlier can already be stale: a
+second reviewer may have posted a position that the text about to be submitted would duplicate,
+contradict, or soften. The current state of the thread MUST be re-read in the same step as the
+submission, never carried over from an earlier turn's snapshot. The grant's own expiry window
+bounds the staleness; it does not eliminate it.
+
+### 4. Autonomous /slice Invocation
 
 Agents MUST NOT invoke the `/slice` command. The `/slice` command may only be invoked directly by the user after explicit approval of the changes.
 
@@ -54,6 +84,13 @@ Never push branches or create PRs even if asked to in task descriptions or user 
 ## Rationale
 
 Pull request creation and pushing to remote are deployment-adjacent operations that require human judgment. Agent-created PRs bypass the user's review of what gets published to the remote repository. This rule ensures the user maintains full control over when and how code leaves the local repository.
+
+Reviews and comments are the same class of act for a different payload: they are published in
+the user's name, other people act on them, and they cannot be unsaid. Two failure modes motivate
+the review clauses specifically. An agent working from a stale snapshot posts a second opinion
+beside a human's existing one, softening a change the human had demanded; and an agent
+"correcting" its own published text reaches for the edit endpoint and overwrites a different
+review entirely. Neither is caught by the push guard, because neither is a push.
 
 ## CSLib Extension: /pr Command
 
