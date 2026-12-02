@@ -375,32 +375,35 @@ task itself authors, run directly, plus `lint-shellcheck.sh`.
 
 ---
 
-### Phase 3: Register the script and wire both sweeps into skill-refresh [NOT STARTED]
+### Phase 3: Register the script and wire both sweeps into skill-refresh [COMPLETED]
 
 **Goal**: the script is declared so the deploy reaches it, and `/refresh` actually invokes both
 subcommands, with `SKILL.md`'s own Pass Inventory table and intro made correct in the same phase.
 
 **Tasks**:
-- [ ] Add `reap-tmp-sweep.sh` and `tests/test-reap-tmp-sweep.sh` to
+- [x] Add `reap-tmp-sweep.sh` and `tests/test-reap-tmp-sweep.sh` to
       `agent-system/extensions/core/manifest.json`'s `provides.scripts`, in the existing
-      alphabetical position of each list.
-- [ ] Add `### Step 4.7: Reap Dead Scratchpad Session Directories` to
+      alphabetical position of each list. *(completed; confirmed by `sync-manifest-scripts.sh
+      --check`: core 477 on disk, 477 declared, 0 missing, 0 absent)*
+- [x] Add `### Step 4.7: Reap Dead Scratchpad Session Directories` to
       `skills/skill-refresh/SKILL.md`, following Step 4.5/4.6's shape exactly: the `X.N`
       numbering so Steps 5-7 keep their numbers, reuse of the `dry_run` boolean parsed in Step 1,
       a `--dry-run` passthrough branch, and the explicit "echo this script's output verbatim
       rather than summarizing it away" instruction that Steps 4, 4.5 and 4.6 all carry.
-- [ ] Add `### Step 4.8: Reap Agent-Test Litter Under /tmp` in the same shape, invoking
-      `litter-reap`.
-- [ ] State in both Step bodies that the cleanup runs only on explicit `/refresh` invocation,
+      *(completed)*
+- [x] Add `### Step 4.8: Reap Agent-Test Litter Under /tmp` in the same shape, invoking
+      `litter-reap`. *(completed)*
+- [x] State in both Step bodies that the cleanup runs only on explicit `/refresh` invocation,
       never on the hourly `claude-refresh.timer` cadence, and name each sweep's threshold env var.
-- [ ] Update `SKILL.md`'s Pass Inventory table per D5: insert `run_tmp_fixture_pass` as row 6,
+      *(completed)*
+- [x] Update `SKILL.md`'s Pass Inventory table per D5: insert `run_tmp_fixture_pass` as row 6,
       renumber existing rows 6-11 to 7-12, and append rows 13 and 14 for the two new sweeps with
       their gate (`age-threshold-only`, each naming its own env var and default), destructiveness
-      (`Yes`), and hourly cadence (`No (/refresh-only)`).
-- [ ] Update `SKILL.md`'s intro count and its table preamble to match: "eleven distinct passes"
+      (`Yes`), and hourly cadence (`No (/refresh-only)`). *(completed: 14 rows total)*
+- [x] Update `SKILL.md`'s intro count and its table preamble to match: "eleven distinct passes"
       becomes fourteen, "`claude-refresh.sh`'s five internal passes (rows 1-5)" becomes six
       internal passes (rows 1-6), and "the remaining six are `/refresh`-only" becomes eight. Add
-      the two new sweeps to the numbered area list in the intro.
+      the two new sweeps to the numbered area list in the intro. *(completed)*
 
 **Timing**: 1.25 hours
 
