@@ -16772,7 +16772,8 @@
         "note": "390 and 664 lead; 706 and 481 now follow 390 by edge. The dead-command lint and the leaked-domain-file census landed."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-02"
       },
       "batches": [
         {
