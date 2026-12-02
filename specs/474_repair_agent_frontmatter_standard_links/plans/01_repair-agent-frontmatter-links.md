@@ -203,32 +203,32 @@ by another writer) as a reason to stop and reconcile rather than to proceed on t
 
 ---
 
-### Phase 2: Redeploy the tree and discharge the drift gates [NOT STARTED]
+### Phase 2: Redeploy the tree and discharge the drift gates [COMPLETED]
 
 **Goal**: The deployed tree carries the repair by regeneration, the deployed-vs-source drift gates
 return to green, and the orchestration's remaining gate obligation is explicitly deferred to the
 orchestration close.
 
 **Tasks**:
-- [ ] Add the reserved `__WHOLE_TREE__` sentinel to 474's `file_scope` BEFORE deploying:
+- [x] Add the reserved `__WHOLE_TREE__` sentinel to 474's `file_scope` BEFORE deploying:
       `bash .claude/scripts/update-task-status.sh preflight 474 implement "$session_id" --file-scope-add '__WHOLE_TREE__'`.
       Without it, `git-commit-phase.sh`'s Containment Self-Check silently drops the regenerated tree
       from this phase's commit and deposits a `proposed_file_scope` into `.return-meta.json` instead.
       Use the sentinel, never a real wide path such as `agent-system/` (a real wide path trips
       `validate-state.sh` Check 8's coarse-declaration lint and loosens containment for every
-      downstream consumer of this task's `file_scope`).
-- [ ] Redeploy with the bounded-wait idiom -- raise the Bash tool timeout to 600000 and run
+      downstream consumer of this task's `file_scope`). *(completed)*
+- [x] Redeploy with the bounded-wait idiom -- raise the Bash tool timeout to 600000 and run
       `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh` -- and confirm it
-      reaches `RESULT=landed_verify_clean`. Any other RESULT is a stop-and-report, not a retry.
-- [ ] Re-run the resolver over the **deployed** copy at
+      reaches `RESULT=landed_verify_clean`. Any other RESULT is a stop-and-report, not a retry. *(completed: RESULT=landed_verify_clean)*
+- [x] Re-run the resolver over the **deployed** copy at
       `.claude/docs/reference/standards/agent-frontmatter-standard.md` and confirm the same zero-
-      unresolved result, proving the repair arrived by regeneration rather than by hand.
-- [ ] Discharge the two deferred drift gates:
-      `bash agent-system/extensions/core/scripts/verify-deploy.sh --only-gate 5,13 .`
-- [ ] Run the scoped touched-path check over this phase's own declared path set in ONE invocation
+      unresolved result, proving the repair arrived by regeneration rather than by hand. *(completed: zero unresolved, matches source store)*
+- [x] Discharge the two deferred drift gates:
+      `bash agent-system/extensions/core/scripts/verify-deploy.sh --only-gate 5,13 .` *(completed: PASS, 2 checks, 0 failures)*
+- [x] Run the scoped touched-path check over this phase's own declared path set in ONE invocation
       (not once per path): `bash agent-system/extensions/core/scripts/verify-touched.sh --task-dir
       /home/benjamin/.config/nvim/specs/474_repair_agent_frontmatter_standard_links --session
-      "$session_id" agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md`.
+      "$session_id" agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md`. *(completed: PASS, 1 suite, 0 owed, 0 failed)*
 - [ ] Commit scoped to this task's own hunks only -- an explicit file list, never `git add -A`, never
       a directory or glob pathspec. Seven siblings share this working tree; if a foreign commit or a
       foreign uncommitted modification appears, check `git log` to confirm it is not this task's own
