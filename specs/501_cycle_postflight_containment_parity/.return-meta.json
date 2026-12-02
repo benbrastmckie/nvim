@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796198692_973fe2_501",
+  "dispatch_seq": 2,
+  "findings_count": 7,
+  "next_steps": "Run /orchestrate 501 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/501_cycle_postflight_containment_parity/reports/01_containment-predicate-parity-and-recovery.md",
+      "summary": "Confirms site-1 containment predicate parity and the extension-manifest widening are live current gaps (outcomes 1 and 2); finds outcome 3's guarded recovery route substantially already landed by prior tasks #430/#446 for site 2, recommending the record reduce to outcomes 1, 2, and 4 with a separate follow-up filed for the residual adherence gap; details the git-staging-scope.md correction needed for outcome 4; verdicts how ff880f772 bypassed containment."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a backlog record's HARD CONSTRAINTS forbid widening a task's declared file_scope by hand, and the actual fix site (e.g. git-commit-phase.sh, or an agent protocol .md) sits outside the declared file_scope, the correct research-phase move is to recommend a disclosed, separately-filed follow-up task for that site rather than silently expanding scope or silently dropping the finding. Applies generally to any containment/predicate-parity record with a narrow file_scope.",
+      "category": "PATTERN",
+      "source_artifact": "specs/501_cycle_postflight_containment_parity/reports/01_containment-predicate-parity-and-recovery.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["file_scope", "containment", "research-scope", "follow-up-task", "hard-constraints"]
+    },
+    {
+      "content": "Before trusting a backlog record's own 'evidence' narrative about a gap, check whether the cited incident predates or postdates intervening completed tasks that may have already closed it. In this corpus, git commit timestamps plus archived task completion dates were sufficient to establish that a cited recovery-commit incident (ff880f772, 2026-11-05) predated two relevant fixes (#430 2026-11-08, #446 2026-11-09), while a second cited incident (task 587, 2026-11-11) postdated both -- turning 'the mechanism is missing' into 'the mechanism exists but was not exercised' (an adherence gap, not a design gap). This timestamp-ordering check is cheap and highly diagnostic for file_scope/containment-lineage records specifically.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/501_cycle_postflight_containment_parity/reports/01_containment-predicate-parity-and-recovery.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["timestamp-ordering", "duplicate-check", "archived-summaries", "evidence-verification", "file-scope-lifecycle"]
+    }
+  ]
+}

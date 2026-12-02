@@ -75,7 +75,7 @@ next_project_number: 753
 
 ### File Scope Lifecycle
 
-501 [RESEARCHING] — Give the cycle-postflight containment site predicate parity...
+501 [RESEARCHED] — Give the cycle-postflight containment site predicate parity...
 508 [RESEARCHING] — Rule on where shared extension metadata belongs in the...
 
 ### Orchestrator
@@ -6628,10 +6628,11 @@ change); NO cited entry carries a contrary `suggested_channel` hint -- every one
 ---
 
 ### 501. Give the cycle-postflight containment site predicate parity and a guarded recovery route for a dropped path
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 328, Task 430, Task 435, Task 448, Task 461, Task 472, Task 476, Task 484, Task 486, Task 570
+- **Research**: [501_cycle_postflight_containment_parity/reports/01_containment-predicate-parity-and-recovery.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json (that file carries NO top-level source_dir, only per-extension entries) and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
