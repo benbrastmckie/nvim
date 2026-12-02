@@ -1,7 +1,7 @@
 # Implementation Plan: Task #664
 
 - **Task**: 664 - Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test litter
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.5 hours
 - **Dependencies**: None declared. Live shared file territory with open task 586
   (`suite_gate_cost_standing_consumer`, `[PARTIAL]`) over the `` `__WHOLE_TREE__` `` claim only --
