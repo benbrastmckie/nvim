@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Authored a seven-phase plan for containment-predicate parity. Outcome 1 is implemented as a new shared scripts/lib/containment-predicate-lib.sh consumed by site 1 and site 3 (site 2 stays a disclosed hand-copy, being outside file_scope); outcome 2 ports the extension-manifest widening to site 1 as a fourth inline scope splice; outcome 3 is ruled already-landed territory via the dispatch's own off-ramp and is not reimplemented; outcome 4 corrects git-staging-scope.md and records the follow-up-commit verdict. Both in-scope test suites were measured non-green at starting commit 0ab4bbdeb, so every affected criterion is phrased baseline-relative with the measured FAIL clusters recorded in the plan.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/501_cycle_postflight_containment_parity/plans/01_containment-predicate-parity.md",
+      "summary": "Seven-phase implementation plan, 9h estimate, 6 dependency waves."
+    }
+  ],
+  "dispatch_seq": 10
+}
