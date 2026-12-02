@@ -1,0 +1,17 @@
+{
+  "status": "planned",
+  "task_number": 706,
+  "session_id": "sess_1796167067_871ce4_706",
+  "dispatch_seq": 11,
+  "phases_completed": 0,
+  "phases_total": 8,
+  "summary": "Authored an eight-phase plan to delete agent-system/extensions/memory/ and repoint its surviving citations. Re-derived every carried figure against starting commit 5f7454d2a: the stranded conclusion_proposal_recorded backlog is 637 events (not the dispatch's 320) and still growing, and the citation surface is roughly double the research report's enumeration at ~24 files, including live routing recommendations inside /telemetry's own specification and a second specification borrow in the books extension. All six named gates measured green at the starting commit, so criteria are absolute rather than baseline-relative. Ruled explicitly on all three disposition questions: memory_health is removed via an extension to migrate-state-legacy-fields.sh; the 637 events are preserved rather than consumed or marked-consumed, with a follow-up record recommended against /telemetry --meta's candidate-identification criteria; memory_candidates keeps only its false /todo-consumption claim corrected here, with emission retirement recommended separately.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/706_delete_memory_extension_and_repoint_refs/plans/01_delete-memory-extension-plan.md",
+      "summary": "Eight-phase plan: two pre-deletion specification migrations, a core hook retirement, two core citation sweeps, a memory_health schema retirement, the deletion itself, then redeploy plus an independent-pattern residual sweep."
+    }
+  ]
+}
