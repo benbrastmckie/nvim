@@ -266,6 +266,15 @@ Apply task-breakdown.md guidelines:
    - **MUST NOT**: do not phrase an absolute clean pass on such a gate before the redeploy phase
      runs, and do not defer a source-store `line_count` fix that the editing phase can make
      itself.
+   - When a phase's verification criterion or task instruction names a subject whose content
+     resolves from the deployed `.claude/**` tree, and an earlier phase of the same plan already
+     made the corresponding source-store edit, that step must either run at or after the plan's
+     redeploy phase or declare one of the three true-read mechanisms named in
+     `context/formats/plan-format.md`'s "True-read obligation for a pre-redeploy step naming a
+     deployed-tree subject" subsection.
+   - **MUST NOT**: do not let a pre-redeploy step silently rely on a deployed-tree read or invoke
+     a deployed-tree mutating tool with no declared true-read mechanism — the overwrite is silent
+     and clean-exiting, unlike the drift gate's own loud FAIL.
 
 9. **Declare a Whole-Tree-Claim Phase Honestly**
    - If any phase's steps invoke whole-tree regeneration (the deploy script, or the extension

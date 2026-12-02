@@ -75,3 +75,11 @@ criteria for a deployed-vs-source drift gate" subsection under `## Verification 
 full rule, including the sibling rule it is distinct from and the two-discharge-point
 distinction. **Current enforcement level**: advisory prose only, with no corresponding
 `scripts/validate-artifact.sh` check.
+
+**A phase's verification criterion or task instruction naming a subject whose content resolves
+from the deployed `.claude/**` tree, where an earlier phase of the same plan already made the
+corresponding source-store edit, must either run at or after the plan's redeploy phase or
+declare one of three named true-read mechanisms** — see plan-format.md's "True-read obligation
+for a pre-redeploy step naming a deployed-tree subject" subsection under `## Verification
+Tiers` for the full rule. **Current enforcement level**: advisory prose only, with no
+corresponding `scripts/validate-artifact.sh` check.

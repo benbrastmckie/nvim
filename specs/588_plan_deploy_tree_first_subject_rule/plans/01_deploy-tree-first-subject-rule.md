@@ -294,7 +294,7 @@ entry as a sibling's drift to report rather than a figure to absorb.
 
 ---
 
-### Phase 2: Propagate the Pointer to the Enforcement Rule and the Planner Contract [NOT STARTED]
+### Phase 2: Propagate the Pointer to the Enforcement Rule and the Planner Contract [COMPLETED]
 
 **Goal**: A plan author reading the enforcement checklist, and the planner agent reading its own
 authoring-obligations list, each encounter the new rule and are pointed at the subsection that
@@ -303,29 +303,31 @@ states it in full — satisfying the dispatch's constraint that the guidance be 
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/rules/plan-format-enforcement.md` immediately before
+- [x] Re-read `agent-system/extensions/core/rules/plan-format-enforcement.md` immediately before
       editing, confirming the existing three bolded checklist paragraphs and their shape.
-- [ ] Append one paragraph in exactly that established shape: a bolded one-sentence statement of
+      *(completed)*
+- [x] Append one paragraph in exactly that established shape: a bolded one-sentence statement of
       the obligation, then `— see plan-format.md's "True-read obligation for a pre-redeploy step
       naming a deployed-tree subject" subsection under ``## Verification Tiers`` for the full
       rule`, then `**Current enforcement level**: advisory prose only, with no corresponding
       ``scripts/validate-artifact.sh`` check.` Do not restate the three mechanisms here; the
-      pointer carries them.
-- [ ] Re-read `agent-system/extensions/core/agents/planner-agent.md:252-270` immediately before
+      pointer carries them. *(completed)*
+- [x] Re-read `agent-system/extensions/core/agents/planner-agent.md:252-270` immediately before
       editing, confirming the numbered authoring-obligations list and the existing MUST/MUST-NOT
-      bullet pair for the drift-gate clause are still shaped as read at plan time.
-- [ ] Add a parallel MUST/MUST-NOT bullet pair to that same list, inside the same numbered item
+      bullet pair for the drift-gate clause are still shaped as read at plan time. *(completed:
+      shaped as expected, item 8)*
+- [x] Add a parallel MUST/MUST-NOT bullet pair to that same list, inside the same numbered item
       that already holds the verification-criteria obligations: the positive bullet stating that
       a step whose subject resolves from the deployed tree must either run at or after the
       redeploy phase or declare one of the three named true-read mechanisms, pointing at the new
       subsection by name; the `**MUST NOT**` bullet stating that a pre-redeploy step must not
       silently rely on a deployed-tree read or a deployed-tree mutating-tool invocation, because
-      the overwrite is silent and clean-exiting.
-- [ ] Confirm the heading text cited in both files matches the heading actually written in
-      Phase 1, character for character.
-- [ ] Grep the new lines for task-number references and record-versioning phrasing, as in
-      Phase 1.
-- [ ] Commit both files by explicit file list.
+      the overwrite is silent and clean-exiting. *(completed)*
+- [x] Confirm the heading text cited in both files matches the heading actually written in
+      Phase 1, character for character. *(completed: verified identical)*
+- [x] Grep the new lines for task-number references and record-versioning phrasing, as in
+      Phase 1. *(completed: clean)*
+- [x] Commit both files by explicit file list. *(completed)*
 
 **Timing**: 0.5 hours
 
