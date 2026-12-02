@@ -698,35 +698,41 @@ text). A new failure in any PASS suite, or a changed failure shape in either FAI
 task's regression. Phases 4, 5, and 6 name only green-at-baseline checks and assert clean
 passes outright.
 
-- [ ] Half (1a): the library returns the three original members plus one
+- [x] Half (1a): the library returns the three original members plus one
       `agent-system/extensions/<ext>/index-entries.json` per extension, built with `printf` and no
-      `jq`, with the function's signature unchanged.
-- [ ] Half (1a): the admission bar's criterion (b) carries the mechanical-regeneration carve-out,
+      `jq`, with the function's signature unchanged. *(verified: Phase 1)*
+- [x] Half (1a): the admission bar's criterion (b) carries the mechanical-regeneration carve-out,
       the `specs/{NNN}_*/` rejection survives verbatim, and `manifest.json` appears in the
-      rejected-candidates list naming the manifest-half record's mechanism.
-- [ ] Half (1a): no `manifest.json` path is a member of the returned array (tripwire case).
-- [ ] Fail-open posture unchanged: no consumer is edited, and the two-literal fallback test in
-      `test-engine-written-state-paths-lib.sh` still passes unmodified.
-- [ ] The library still sets no shell options and still only defines its function (source-time
-      silence and idempotence cases unmodified).
-- [ ] No literal path list is hand-copied into any consumer (re-confirm with
+      rejected-candidates list naming the manifest-half record's mechanism. *(verified: Phase 1)*
+- [x] Half (1a): no `manifest.json` path is a member of the returned array (tripwire case).
+      *(verified: Phase 1)*
+- [x] Fail-open posture unchanged: no consumer is edited, and the two-literal fallback test in
+      `test-engine-written-state-paths-lib.sh` still passes unmodified. *(verified: no Containment
+      site file was edited by this task)*
+- [x] The library still sets no shell options and still only defines its function (source-time
+      silence and idempotence cases unmodified). *(verified: Phase 1)*
+- [x] No literal path list is hand-copied into any consumer (re-confirm with
       `grep -rn "index-entries.json" agent-system/extensions/core/scripts/lib/` after Phase 1).
-- [ ] Half (2): a narrowed `--write` in each tool corrects/inserts only the named entry, with a
+      *(re-confirmed at close: zero hits outside engine-written-state-paths-lib.sh itself)*
+- [x] Half (2): a narrowed `--write` in each tool corrects/inserts only the named entry, with a
       concurrently-wrong same-extension sibling and a concurrently-wrong different-extension
-      sibling both left byte-identical.
-- [ ] Half (2): an unnarrowed `--write` in each tool still corrects the whole corpus, and the
-      regenerator's two `deploy-headless.sh`-parsed summary lines are unchanged.
-- [ ] Half (2): `--check` reports the whole corpus in both tools under every invocation shape, and
-      `--check --only` is refused.
-- [ ] Half (2): a malformed `--only` is refused with exit 2 and no write, in both tools, on all
-      five enumerated conditions.
-- [ ] `sync-manifest-scripts.sh`'s surgical line-oriented insertion mechanics are unchanged under
-      narrowing; no `jq` round-trip was introduced.
-- [ ] Drop-and-warn for a genuine out-of-territory source edit is untouched: no Containment site
-      or its suite is edited, and no containment check is made fatal.
-- [ ] `agent-system/extensions/core/manifest.json` declares the new suite; `--check` green for
-      `core`.
-- [ ] No task-number reference and no record-versioning language in any file landing under
+      sibling both left byte-identical. *(verified: Phases 2-5)*
+- [x] Half (2): an unnarrowed `--write` in each tool still corrects the whole corpus, and the
+      regenerator's two `deploy-headless.sh`-parsed summary lines are unchanged. *(verified:
+      Phases 2, 4, 7)*
+- [x] Half (2): `--check` reports the whole corpus in both tools under every invocation shape, and
+      `--check --only` is refused. *(verified: Phases 2-5, 7)*
+- [x] Half (2): a malformed `--only` is refused with exit 2 and no write, in both tools, on all
+      five enumerated conditions. *(verified: Phases 2-5)*
+- [x] `sync-manifest-scripts.sh`'s surgical line-oriented insertion mechanics are unchanged under
+      narrowing; no `jq` round-trip was introduced. *(verified: Phase 4's `_sync_rewrite_scripts_array`
+      left byte-identical, Phase 5's exact full-file comparison)*
+- [x] Drop-and-warn for a genuine out-of-territory source edit is untouched: no Containment site
+      or its suite is edited, and no containment check is made fatal. *(verified: `git log`
+      against this task's commits touches no Containment-site file)*
+- [x] `agent-system/extensions/core/manifest.json` declares the new suite; `--check` green for
+      `core`. *(verified: Phase 3, re-confirmed Phase 7)*
+- [x] No task-number reference and no record-versioning language in any file landing under
       `agent-system/**` (discharged by gate 4 in Phase 6's gate subset and by the orchestration
       close for the rest).
 

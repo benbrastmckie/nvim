@@ -1,12 +1,105 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 20,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/508_shared_extension_metadata_commit_containment/summaries/01_shared-extension-metadata-containment-summary.md",
+      "summary": "Both halves landed: widened the engine-written-state allowlist to admit every extension's index-entries.json, and added entry-level --only narrowing to both repo-wide --write sync tools, across seven committed phases with a clean redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Landed both halves of the shared-extension-metadata containment record across seven phases: widened engine_written_state_paths() (3->27 members) so every extension's index-entries.json is admitted at all three Containment sites with no site edit, amending the admission bar's criterion (b) with a two-sense declarability carve-out; and added entry-level --only narrowing to both generate-context-line-counts.sh and sync-manifest-scripts.sh --write, with refuse-on-malformed, so a per-task invocation can no longer sweep a concurrent sibling's drift into one commit. Pinned with an extended existing suite plus a new first-ever dedicated suite. Redeployed clean (42 checks, 0 failures) and re-verified against the deployed tree."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-engine-written-state-paths-lib.sh",
+    "agent-system/extensions/core/scripts/generate-context-line-counts.sh",
+    "agent-system/extensions/core/scripts/tests/test-generate-context-line-counts.sh",
+    "agent-system/extensions/core/scripts/sync-manifest-scripts.sh",
+    "agent-system/extensions/core/scripts/tests/test-manifest-scripts-sync.sh",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/docs/guides/creating-extensions.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Entry-level --only narrowing pattern for a repo-wide --write sync/regenerator tool: restructure single-case argument parsing into a while loop; build a KNOWN_*_PATHS associative-array validation map (e.g. from git ls-files or an index's own entries) BEFORE accepting --only, so every named path is validated and refused (exit 2, no write) before any write begins; gate only the final write/insert step (never the scan/diff/report step) on narrowing-set membership, so --check and whole-corpus reporting stay truthful regardless of narrowing. Keeps the existing surgical rewrite mechanics (awk/jq) completely untouched -- narrowing changes WHICH entries enter the rewrite input, never HOW a selected entry is rewritten.",
+      "category": "PATTERN",
+      "source_artifact": "specs/508_shared_extension_metadata_commit_containment/summaries/01_shared-extension-metadata-containment-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["narrowing", "--only flag", "argument parsing", "repo-wide write tool", "refuse-on-malformed"]
+    },
+    {
+      "content": "When one shared library function (e.g. engine_written_state_paths()) is sourced by multiple independent call sites with zero per-site logic, widening its returned set widens admission at every call site simultaneously with no site edit required. This is the preferred lever when several of those call sites are out of a task's own declared territory or concurrently claimed by sibling tasks -- confirm first that every site truly has zero per-site logic (not just a shared source line) before relying on this.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/508_shared_extension_metadata_commit_containment/summaries/01_shared-extension-metadata-containment-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["shared library", "allowlist", "containment", "territory", "single source of truth"]
+    },
+    {
+      "content": "A wide verify-touched.sh selection (dozens of suites, triggered by a broad-blast-radius file like manifest.json) can surface a (NEW) failure that is pure load-induced flakiness from concurrent /orchestrate sibling batches sharing one machine, not a real regression. Always re-run the specific failing suite in isolation (bash <suite-path> directly) before concluding a regression; a suite with no logical relationship to the files actually touched is a strong prior that the failure is environmental.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/508_shared_extension_metadata_commit_containment/summaries/01_shared-extension-metadata-containment-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched.sh", "flaky test", "concurrent batch", "isolation re-run", "load-induced"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "generate-context-line-counts.sh and sync-manifest-scripts.sh",
+      "predicate": "both diff against",
+      "value": "git ls-files, never a raw filesystem walk, to determine what is 'on disk'. A newly created, unstaged file is invisible to either tool until `git add`-ed, even though it physically exists on disk.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/sync-manifest-scripts.sh"
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh runtime",
+      "predicate": "measured at",
+      "value": "approximately 480-575 seconds end to end on this machine, matching its own suite-cost-hints.txt entry of 543000ms closely; it is the only suite covering generate-context-line-counts.sh and is EXPECTED to fail at baseline on an unrelated fixture-containment self-check.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt"
+    },
+    {
+      "subject": "half (1) ruling for shared extension metadata containment",
+      "predicate": "decision and rationale is",
+      "value": "widen engine_written_state_paths() (ruling 1a) rather than route the index-entries.json containment gap through a different mechanism, because all three Containment sites (git-commit-phase.sh, git-commit-scoped.sh, orchestrate-cycle-postflight.sh) already source that one library with zero per-site logic -- the only lever that reaches all three from inside this task's declared territory, since all three site files were declared by other open records this cycle.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh"
+    },
+    {
+      "subject": "a wide verify-touched.sh batch failure classified (NEW)",
+      "predicate": "correction is",
+      "value": "it does not reliably indicate a regression caused by the edits under test. Twice in this task, a (NEW) failure inside a 44-to-50-suite batch selection reproduced as a clean pass when the exact same suite was re-run alone immediately afterward, with no change in between -- confirming load-induced flakiness from concurrent /orchestrate sibling batches sharing one machine, not code defects.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/508_shared_extension_metadata_commit_containment/issues.jsonl"
+    },
+    {
+      "subject": "a newly created executable test script via the Write tool",
+      "predicate": "non-obvious constraint is",
+      "value": "it does not carry the executable bit (+x) by default. run-all.sh's own direct-execution suite discovery reports a missing +x as a silent [SKIP] 'not executable' line, not a [FAIL] -- a hand-run hand-invocation of the same script via `bash <path>` never surfaces the gap at all, since `bash` runs a file regardless of its permission bits.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-generate-context-line-counts.sh"
+    },
+    {
+      "subject": "guard-destructive-git.sh's git add -A block",
+      "predicate": "finding is",
+      "value": "it fires unconditionally on any `git add -A`/`git add .` invocation, including one run inside a disposable scratch git repository entirely outside the project's own working tree -- there is no cwd-based or repo-identity-based exemption. A hand-built test fixture that needs a git repo must stage explicit file paths from the start.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": ".claude/hooks/guard-destructive-git.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796198692_973fe2",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
     "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 6,
+    "phases_completed": 7,
     "phases_total": 7
   }
 }
