@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# migrate-state-legacy-fields.sh - Consumer-runnable migration retiring three dead top-level
+# migrate-state-legacy-fields.sh - Consumer-runnable migration retiring four dead top-level
 # state.json fields and normalizing the legacy entry-level `blockers` shape.
 #
 # Ships the migration half of the state-schema field ruling documented in
@@ -11,7 +11,10 @@
 # RETIRING the three top-level fields that have no agent-system writer or reader (`artifacts`,
 # `metadata`, top-level `last_updated` -- pre-agent-system generator-era bookkeeping, a distinct
 # concept from the well-modelled, load-bearing per-entry `last_updated`, which this script never
-# touches), and NORMALIZING the one widened field whose live values have two incompatible shapes
+# touches); a fourth top-level field, `memory_health`, was retired separately after its sole
+# writer (the now-deleted memory extension's distillation skill) was removed from the system --
+# see context/reference/state-management-schema.md for the full disposition; and NORMALIZING the
+# one widened field whose live values have two incompatible shapes
 # (`blockers`: a legacy scalar string on some entries, canonical array of strings on others).
 #
 # HARD CONSTRAINT: no value is ever deleted silently. Every dropped top-level value and every
@@ -38,7 +41,7 @@
 # already uses -- never a hand-rolled `jq ... > tmp && mv`. Refuses loudly (exit 2) when no
 # deployed copy resolves; never falls back to an in-script write.
 #
-# Idempotent: a second run against an already-migrated file finds the three retired keys absent
+# Idempotent: a second run against an already-migrated file finds the four retired keys absent
 # and no string-shaped blockers value remaining, reports "nothing to migrate", and exits 0
 # without writing.
 #
@@ -178,7 +181,7 @@ echo -e "${BLUE}Target:${NC} $STATE_ABS"
 echo ""
 
 # ─── Step 1: detect retired top-level fields and print their values before dropping them ───────
-RETIRED_FIELDS=(artifacts metadata last_updated)
+RETIRED_FIELDS=(artifacts metadata last_updated memory_health)
 retired_found=0
 echo -e "${BLUE}=== Step 1: retired top-level fields ===${NC}"
 for field in "${RETIRED_FIELDS[@]}"; do
@@ -190,7 +193,7 @@ for field in "${RETIRED_FIELDS[@]}"; do
   fi
 done
 if [[ "$retired_found" -eq 0 ]]; then
-  echo "  (none of artifacts, metadata, top-level last_updated present -- nothing to retire)"
+  echo "  (none of artifacts, metadata, top-level last_updated, memory_health present -- nothing to retire)"
 fi
 echo ""
 
@@ -222,7 +225,7 @@ if [[ "$DRY_RUN" == "true" ]]; then
 fi
 
 JQ_FILTER='
-  del(.artifacts) | del(.metadata) | del(.last_updated)
+  del(.artifacts) | del(.metadata) | del(.last_updated) | del(.memory_health)
   | .active_projects = [.active_projects[] |
       if (.blockers // null | type) == "string" then .blockers |= [.] else . end
     ]

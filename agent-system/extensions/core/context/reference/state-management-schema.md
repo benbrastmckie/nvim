@@ -69,7 +69,6 @@ authoritative source this table glosses).
 | `active_topics` | array of strings | No | Documented-optional, confirmed live. Distinct topic strings currently in use across `active_projects[].topic` |
 | `completed_projects` | array | No | Documented-optional, confirmed live (currently empty, `[]`). Reserved for a possible future completed-but-not-yet-archived staging array; completion today moves an entry through `active_projects[].status`, not into this array |
 | `repository_health` | object | No | See Repository Health Fields below |
-| `memory_health` | object | No | Documented-optional, confirmed live. Memory-vault health snapshot maintained by `/distill`: `last_distilled`, `distill_count`, `total_memories`, `never_retrieved`, `health_score`, `status` |
 | `version` | string | No | Documented-optional, confirmed live. State-store schema/version marker string (e.g. `"1.1.0"`) |
 | `vault_count` | number | No | See Vault Fields below |
 | `vault_history` | array | No | See Vault Fields below |
@@ -620,7 +619,7 @@ one dispatch while `status` stays `"hold"` afterward. See
 | `status` | string | `healthy`, `manageable`, `concerning`, `critical`, or `unknown`. Derived solely from `build_errors`: `null` -> `unknown` (not measured), `0` -> `healthy`, `>0` -> `critical`. `manageable` and `concerning` are reserved for a future graded metric and are not currently emitted by any producer |
 | `todo_count` | number | Documented-optional, confirmed live. Count of TODO: tags found by the last scan |
 | `fixme_count` | number | Documented-optional, confirmed live. Count of FIXME:/FIX: tags found by the last scan |
-| `build_errors` | number or null | Documented-optional, confirmed live. Count of build/lint errors found by the last scan. `null` means no applicable structural probe found -- not measured (same nullable-field pattern as `memory_health.last_distilled`), distinct from both `0` and any positive count |
+| `build_errors` | number or null | Documented-optional, confirmed live. Count of build/lint errors found by the last scan. `null` means no applicable structural probe found -- not measured (same nullable-field pattern as `default_task_type`), distinct from both `0` and any positive count |
 | `phantom_paths` | number | Count of git-index entries among the last scan's structural (`*.sh`/`*.json`) candidates that were absent from the worktree at assessment time (e.g. a tracked file moved or deleted but not yet staged). Always an integer, never `null` -- excluded from both `build_errors` and the candidate total it is derived from |
 
 ### Vault Fields

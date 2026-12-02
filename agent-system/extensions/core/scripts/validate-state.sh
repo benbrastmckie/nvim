@@ -854,7 +854,7 @@ fi
 # for the consumer-runnable removal tool. Do not "helpfully" re-admit them here.
 KNOWN_TOP_LEVEL_FIELDS=(
   next_project_number default_task_type active_projects active_topics completed_projects
-  repository_health memory_health version vault_count vault_history
+  repository_health version vault_count vault_history
   deployment_versions active_goal roadmap_batches roadmap_notes
   primary_goals roadmap_milestones roadmap_context roadmap_previous_batch
 )

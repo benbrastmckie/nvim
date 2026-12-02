@@ -48,7 +48,7 @@
 # Degenerate case: when zero `*.sh` AND zero `*.json` candidates remain **after** the existence
 # filter under --root, `build_errors` is emitted as JSON `null` (not the string "null", not 0, not
 # 1) meaning "no applicable structural probe found -- not measured". This is the same
-# nullable-field pattern already used by `memory_health.last_distilled` in state-schema.json.
+# nullable-field pattern already used by `default_task_type` in state-schema.json.
 # Phantom paths are excluded from this candidate total, not merely from the error count: a root
 # whose only tracked structural candidates have all been moved away unstaged reports `unknown`,
 # not `healthy`.

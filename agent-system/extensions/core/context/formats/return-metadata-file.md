@@ -175,7 +175,7 @@ disposition)** — every `"status": "X"` occurrence across `agent-system/extensi
 | `tasks_created`, `cancelled` | Not registered | `meta-builder-agent.md`'s ("Stage 5: Return Structured JSON") and `skill-meta/SKILL.md`'s own CONSOLE-RETURN JSON block — the agent's final response text to its invoker, never written to `.return-meta.json` (that file is written only on this agent's `"blocked"` absent-key-refusal path) |
 | `committed` | Not registered | `skill-git-workflow/SKILL.md`'s own commit-wrapper return JSON; a direct-execution skill, not a dispatched agent's `.return-meta.json` |
 | `synced` | Not registered | `skill-status-sync/SKILL.md`'s own return JSON; a direct-execution skill, not a dispatched agent's `.return-meta.json` |
-| `healthy` | Not registered | Nested inside `specs/state.json`'s `memory_health` object — an unrelated field, not a `.return-meta.json` status at all |
+| `healthy` | Not registered | A member of `specs/state.json`'s `repository_health.status` enum — an unrelated field, not a `.return-meta.json` status at all |
 | `skipped` | Not registered | `docx-edit-agent.md`'s nested per-file `{"changes": N, "status": "skipped"}` tracking object inside `per_file_results` — a different, unrelated field from the agent's own top-level status (which uses `"edited"`/`"created"`, both registered above) |
 
 **`.orchestrator-handoff.json` remains canonical-only, unaffected by this two-tier model.** Its own

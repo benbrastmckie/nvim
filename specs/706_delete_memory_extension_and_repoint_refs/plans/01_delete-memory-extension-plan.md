@@ -675,38 +675,51 @@ and the two actively-wrong claims among them (the `.memory/**` write-coverage cl
 
 ---
 
-### Phase 6:66 Retire `memory_health` from the schema, the validator, and live state [NOT STARTED]
+### Phase 6:66 Retire `memory_health` from the schema, the validator, and live state [COMPLETED]
 
 **Goal**: A state field documented as maintained by a command that no longer exists is removed
 from the schema, the validator's known-field set, the prose reference and live state, in one
 coherent change that cannot leave the schema and the validator in drift.
 
 **Tasks**:
-- [ ] Remove the `memory_health` object property from
+- [x] Remove the `memory_health` object property from
       `core/context/schemas/state-schema.json` (measured at line 83, description at line 85).
-- [ ] Remove `memory_health` from `core/scripts/validate-state.sh`'s `KNOWN_TOP_LEVEL_FIELDS`
+      *(completed)*
+- [x] Remove `memory_health` from `core/scripts/validate-state.sh`'s `KNOWN_TOP_LEVEL_FIELDS`
       array (line 857). This MUST land in the same commit as the schema edit:
       `test-validate-state.sh`'s schema-to-validator drift test asserts the two key sets are
-      byte-equal as sorted sets in both directions, so either edit alone fails it.
-- [ ] Remove `core/context/reference/state-management-schema.md`'s `memory_health` row (line 72)
+      byte-equal as sorted sets in both directions, so either edit alone fails it. *(completed;
+      confirmed both edits land in the same phase commit)*
+- [x] Remove `core/context/reference/state-management-schema.md`'s `memory_health` row (line 72)
       and rewrite line 623's `build_errors` description, which cites
       `memory_health.last_distilled` as its nullable-field-pattern analogy. Pick a surviving
-      nullable field as the analogy, or state the pattern without one.
-- [ ] Rewrite `core/scripts/assess-repo-health.sh` line 51's comment, which cites the same
-      `memory_health.last_distilled` nullable-field pattern.
-- [ ] Extend `core/scripts/migrate-state-legacy-fields.sh` to retire `memory_health` alongside
+      nullable field as the analogy, or state the pattern without one. *(completed: retargeted
+      the analogy at the surviving `default_task_type` nullable field, in both this file and
+      state-schema.json's own identical build_errors description)*
+- [x] Rewrite `core/scripts/assess-repo-health.sh` line 51's comment, which cites the same
+      `memory_health.last_distilled` nullable-field pattern. *(completed, same retargeted
+      analogy)*
+- [x] Extend `core/scripts/migrate-state-legacy-fields.sh` to retire `memory_health` alongside
       the three top-level fields it already retires. Preserve its existing hard constraints
       exactly: every dropped value printed to stdout in full under an explicit heading **before**
       the write; the write routed exclusively through a deployed `state-write.sh`; idempotent on a
       second run; `--dry-run` writes nothing. Update its header comment block to describe the
-      fourth retired field.
-- [ ] Run the extended migration against this repository's `specs/state.json`, `--dry-run` first,
+      fourth retired field. *(completed)*
+- [x] Run the extended migration against this repository's `specs/state.json`, `--dry-run` first,
       then for real, and keep the stdout no-information-loss record. The live values at plan time
       were `last_distilled: 2026-09-18T22:55:46Z`, `distill_count: 3`, `total_memories: 8`,
       `never_retrieved: 0`, `health_score: 100`, `status: healthy`; confirm against live state
-      before the write rather than trusting these.
-- [ ] Re-run the migration a second time and confirm it reports nothing to migrate and exits 0,
-      proving idempotence survived the extension.
+      before the write rather than trusting these. *(completed: live values confirmed identical
+      to the plan's carried figures before the write; dry-run then real run both captured in
+      this phase's progress notes)*
+- [x] Re-run the migration a second time and confirm it reports nothing to migrate and exits 0,
+      proving idempotence survived the extension. *(completed: second run reported "Nothing to
+      migrate" and exited 0)*
+- [x] *(deviation, recorded)* `core/context/formats/return-metadata-file.md`'s `healthy` row
+      (edited in Phase 5 to drop its `skill-distill/SKILL.md` citation) still pointed at
+      `memory_health` as the colliding field. Since this phase retires `memory_health` entirely,
+      that citation would now name a nonexistent field; repointed it at `repository_health.status`
+      instead, which also carries `healthy` as an enum member and is still live.
 
 **Timing**: 1.5-2 hours
 
