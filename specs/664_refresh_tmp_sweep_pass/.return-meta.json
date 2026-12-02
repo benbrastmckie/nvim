@@ -1,10 +1,111 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/664_refresh_tmp_sweep_pass/summaries/01_refresh-tmp-sweep-pass-summary.md",
+      "summary": "All 5 plan phases completed: a new reap-tmp-sweep.sh script (scratchpad-reap + litter-reap subcommands) wired into skill-refresh/SKILL.md as Steps 4.7/4.8, both Pass Inventory tables expanded to 14 rows with run_tmp_fixture_pass backfilled, the systemd cadence comment corrected, and the redeploy verified end-to-end."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added reap-tmp-sweep.sh (scratchpad-reap + litter-reap subcommands, 21/21 passing fixture-driven test suite) wired into skill-refresh/SKILL.md as Steps 4.7/4.8, backfilled the undocumented run_tmp_fixture_pass as row 6 in both Pass Inventory tables (now 14 rows, agreeing row-for-row on gate and destructiveness), corrected the systemd service's pass-count comment, and verified the redeploy end-to-end (deploy-headless.sh landed_verify_clean, all 7 source-store files byte-identical to their deployed copies, both --dry-run subcommands confirmed zero-deletion from the deployed tree)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/commands/refresh.md",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/reap-tmp-sweep.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/test-reap-tmp-sweep.sh",
+    "agent-system/extensions/core/skills/skill-refresh/SKILL.md",
+    "agent-system/extensions/core/systemd/claude-refresh.service"
+  ],
+  "memory_candidates": [
+    {
+      "content": "lint-subject-resolution-declaration.sh's MISSING-DECLARATION check is a naive grep -c 'common_test_resolve_subject' vs grep -c 'common_test_declare_subject' count comparison across the WHOLE FILE, including comments and prose -- not a call-site-aware check. A header comment that mentions the resolve-function's name a second time in descriptive prose (even correctly, e.g. 'the resolve-then-declare pair') can push the resolve-count above the declare-count and trip a false-positive VIOLATION even when the actual call site is correctly paired. When writing a new scripts/tests/*.sh fixture suite's header comment, avoid repeating 'common_test_resolve_subject' or 'common_test_declare_subject' literally more than once each in prose.",
+      "category": "PATTERN",
+      "source_artifact": "specs/664_refresh_tmp_sweep_pass/summaries/01_refresh-tmp-sweep-pass-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "lint-subject-resolution-declaration",
+        "common_test_resolve_subject",
+        "false-positive",
+        "grep-c-heuristic",
+        "test-fixture-suite"
+      ]
+    },
+    {
+      "content": "The real on-disk Claude Code scratchpad layout is /tmp/claude-$UID/<project-slug>/<session-uuid>/scratchpad, where <project-slug> is a slugified absolute path always prefixed with a literal '-' (a reliable depth-1 discriminator) and <session-uuid> is recognizable by its own scratchpad/ subdirectory (the depth-2 discriminator). A session directory's own mtime can read STALER than its freshest descendant content by multiple hours (measured live) -- never key a staleness/reap decision on a directory's own mtime; use the recursive maximum mtime over its subtree instead.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/664_refresh_tmp_sweep_pass/summaries/01_refresh-tmp-sweep-pass-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "claude-scratchpad-layout",
+        "tmp-claude-uid",
+        "recursive-mtime",
+        "staleness-key",
+        "dir-mtime-divergence"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lint-subject-resolution-declaration.sh",
+      "predicate": "finding is",
+      "value": "Its MISSING-DECLARATION check is a whole-file grep -c literal-substring count comparison (resolve-calls vs declare-calls), not call-site-aware -- a header comment that mentions the resolve function's name a second time in prose can trip a false-positive VIOLATION even when the real call site is correctly paired with its declaration.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-subject-resolution-declaration.sh:242-243"
+    },
+    {
+      "subject": "claude-refresh.sh's run_tmp_fixture_pass",
+      "predicate": "finding is",
+      "value": "This pass already existed in claude-refresh.sh (sweeping tmp.* with a /proc live-reference check) but was completely absent from both /refresh Pass Inventory tables (SKILL.md and refresh.md) despite those tables' own prose claiming to be the complete canonical list of every pass /refresh runs -- a real, pre-existing drift between code and documentation, not a false claim about the tables' intent.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/claude-refresh.sh:2475"
+    },
+    {
+      "subject": "Claude Code scratchpad directory layout",
+      "predicate": "finding is",
+      "value": "The real on-disk layout is /tmp/claude-$UID/<project-slug>/<session-uuid>/scratchpad; <project-slug> is a slugified absolute path always prefixed with a literal '-', and <session-uuid> is recognizable by its own scratchpad/ subdirectory. Both discriminators are required together -- neither alone correctly identifies a session directory.",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "Scratchpad session directory mtime",
+      "predicate": "finding is",
+      "value": "A session directory's own mtime can read measurably STALER than its freshest descendant content (observed divergence on the order of hours) -- directory mtime alone is an unsafe staleness key for reaping; the recursive maximum mtime over the subtree is required instead.",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "claude-refresh.timer's hourly cadence",
+      "predicate": "finding is",
+      "value": "Its shipped ExecStart always passes --dry-run to claude-refresh.sh, so ANY cleanup pass folded into claude-refresh.sh's own main() is permanently report-only on the unattended hourly cadence -- it never reclaims a byte unless a human runs --force manually. A skill-Step-level sweep with an age-threshold-only gate (deleting past threshold on a plain /refresh with no flag) reclaims strictly more for litter that regenerates faster than an operator remembers to pass --force.",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "/tmp agent-test litter growth rate",
+      "predicate": "finding is",
+      "value": "Per-pattern /tmp litter counts measured during this task's implementation differed substantially (in both directions) from counts recorded in this same task's own research report roughly 11 days earlier -- confirming this litter class regenerates and fluctuates significantly within days. A point-in-time /tmp census should never be carried forward as a target count without live re-measurement.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796167067_871ce4",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  }
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

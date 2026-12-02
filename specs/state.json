@@ -13176,6 +13176,11 @@
           "path": "specs/664_refresh_tmp_sweep_pass/plans/01_refresh-tmp-sweep-pass.md",
           "type": "plan",
           "summary": "5-phase plan: scratchpad sweep + test harness, litter sweep, manifest/skill wiring, documentation coupling across both Pass Inventory tables, redeploy and end-to-end verification."
+        },
+        {
+          "path": "specs/664_refresh_tmp_sweep_pass/summaries/01_refresh-tmp-sweep-pass-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all 5 phases, decisions, verification, and follow-ups."
         }
       ],
       "audit_verdict": {
@@ -13233,7 +13238,8 @@
         },
         "degradations_count": 42
       },
-      "roadmap_annotation": "586 is whole-tree and shares claude-refresh.sh; serialize, never co-admit -- the operator declined the edge"
+      "roadmap_annotation": "586 is whole-tree and shares claude-refresh.sh; serialize, never co-admit -- the operator declined the edge",
+      "completion_summary": "Added reap-tmp-sweep.sh (scratchpad-reap + litter-reap subcommands, 21/21 passing fixture-driven test suite) wired into skill-refresh/SKILL.md as Steps 4.7/4.8, backfilled the undocumented run_tmp_fixture_pass as row 6 in both Pass Inventory tables (now 14 rows, agreeing row-for-row on gate and destructiveness), corrected the systemd service's pass-count comment, and verified the redeploy end-to-end (deploy-headless.sh landed_verify_clean, all 7 source-store files byte-identical to their deployed copies, both --dry-run subcommands confirmed zero-deletion from the deployed tree)."
     },
     {
       "project_number": 665,

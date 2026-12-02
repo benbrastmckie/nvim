@@ -1670,6 +1670,7 @@ A dispatching /orchestrate invocation that completes a task leaves exactly one "
 - **Dependencies**: None
 - **Research**: [664_refresh_tmp_sweep_pass/reports/01_refresh-tmp-sweep-research.md]
 - **Plan**: [664_refresh_tmp_sweep_pass/plans/01_refresh-tmp-sweep-pass.md]
+- **Summary**: [664_refresh_tmp_sweep_pass/summaries/01_refresh-tmp-sweep-pass-summary.md]
 
 **Description**: Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test litter
 
