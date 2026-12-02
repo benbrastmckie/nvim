@@ -549,33 +549,51 @@ every changed hunk is markdown or a shell comment.
 
 ---
 
-### Phase 5: Redeploy and end-to-end verification [NOT STARTED]
+### Phase 5: Redeploy and end-to-end verification [COMPLETED]
 
 **Goal**: the source-store changes reach the deployed tree, `/refresh` demonstrably runs both new
 sweeps end to end, and the previously deferred drift gates are discharged.
 
 **Tasks**:
-- [ ] Re-read the working tree and confirm every prior phase's files are committed before
+- [x] Re-read the working tree and confirm every prior phase's files are committed before
       deploying -- a deploy regenerates the whole tree and must not race an uncommitted edit. If a
       foreign commit or foreign uncommitted modification is present, check `git log` to confirm it
       is not this task's own work, then STOP and report rather than proceeding or dismissing it.
-      Sibling task 390 is scheduled this same cycle.
-- [ ] Run the redeploy with the bounded-wait idiom: `timeout 540 bash
+      Sibling task 390 is scheduled this same cycle. *(completed: git status showed only foreign,
+      disjoint sibling-task bookkeeping -- specs/481.../.return-meta.json,
+      specs/718.../, specs/730.../, two milestone handoff files, tmp/ -- none overlapping this
+      task's declared scope; task 390 was already merged to master before this dispatch started,
+      confirmed via `git log`)*
+- [x] Run the redeploy with the bounded-wait idiom: `timeout 540 bash
       agent-system/extensions/core/scripts/deploy-headless.sh` under a Bash-tool timeout of
-      600000 ms (`context/patterns/external-process-wait.md` Rule 1).
-- [ ] Derive the actual list of files this task changed from its own commits, then confirm each
+      600000 ms (`context/patterns/external-process-wait.md` Rule 1). *(completed: first run hit
+      a self-caused gate-27 false positive from a header-comment literal substring match, fixed
+      by rewording the comment; second run landed clean: RESULT=landed_verify_clean, 42
+      checks, 0 failures)*
+- [x] Derive the actual list of files this task changed from its own commits, then confirm each
       one's deployed copy is byte-identical to its source-store original via `cmp` -- working from
-      the derived list, not from the count in this phase's Scope Hypothesis.
-- [ ] Commit any `index-entries.json` reconciliation the deploy produced, scoped to that file
-      alone.
-- [ ] Run `bash .claude/scripts/reap-tmp-sweep.sh scratchpad-reap --dry-run` and
+      the derived list, not from the count in this phase's Scope Hypothesis. *(completed: 7
+      source-store files derived via `git log --name-only`, all 7 confirmed byte-identical via
+      `cmp`: refresh.md, manifest.json, reap-tmp-sweep.sh, suite-classification.data,
+      test-reap-tmp-sweep.sh, SKILL.md, claude-refresh.service)*
+- [x] Commit any `index-entries.json` reconciliation the deploy produced, scoped to that file
+      alone. *(completed: no-op -- `git status --porcelain` on index-entries.json was empty,
+      the expected no-diff case)*
+- [x] Run `bash .claude/scripts/reap-tmp-sweep.sh scratchpad-reap --dry-run` and
       `bash .claude/scripts/reap-tmp-sweep.sh litter-reap --dry-run` from the deployed tree,
-      confirming each prints per-item path, age and size and deletes nothing.
-- [ ] Walk `skill-refresh/SKILL.md`'s Steps 4.7 and 4.8 as written and confirm each resolves to a
+      confirming each prints per-item path, age and size and deletes nothing. *(completed: both
+      ran from `.claude/scripts/`; scratchpad-reap correctly excluded the invoking session and
+      found 0 stale candidates among 53 scanned; litter-reap reported 12947 per-item candidates;
+      `/tmp` entry count was unchanged before/after, 73237 -> 73237)*
+- [x] Walk `skill-refresh/SKILL.md`'s Steps 4.7 and 4.8 as written and confirm each resolves to a
       deployed script path that exists and runs, so the Step bodies are not pointing at a path the
-      deploy did not produce.
-- [ ] Record the issue-log entries this dispatch accrued across all five phases, and attest
-      explicitly in the summary if nothing arose.
+      deploy did not produce. *(completed: both Steps invoke `.claude/scripts/reap-tmp-sweep.sh`,
+      confirmed present and executable in the deployed tree)*
+- [x] Record the issue-log entries this dispatch accrued across all five phases, and attest
+      explicitly in the summary if nothing arose. *(completed: 3 non-blocking issues recorded --
+      a flaky-test observation in Phase 1's verify-touched.sh full-sweep, a pre-existing
+      row-order inconsistency observation in Phase 3, and this phase's self-caused gate-27 false
+      positive and its fix; 0 wins recorded separately, folded into the summary instead)*
 
 **Timing**: 0.75 hours
 

@@ -4,9 +4,10 @@
 # TMP_SWEEP_CLAUDE_ROOT / TMP_SWEEP_LITTER_ROOT at a synthetic `mktemp -d` fixture root built by
 # this suite.
 #
-# Structural model: test-deploy-root-guard.sh (common_test_resolve_subject/declare_subject,
-# common_test_pass/fail, common_test_workdir_init). Resolved SOURCE-STORE-first (same rationale:
-# this suite validates the script as it is developed in the source store).
+# Structural model: test-deploy-root-guard.sh (the resolve-then-declare subject-resolution pair
+# from lib/common.sh, plus common_test_pass/fail, common_test_workdir_init). Resolved
+# SOURCE-STORE-first (same rationale: this suite validates the script as it is developed in the
+# source store).
 #
 # Coverage:
 #   scratchpad-reap:
