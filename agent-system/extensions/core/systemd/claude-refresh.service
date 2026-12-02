@@ -27,44 +27,50 @@ Type=oneshot
 # available as a deliberate opt-in via manual invocation or a hand-edited unit.
 #
 # New-passes ruling (confirmed at code level, not merely asserted): as of this
-# writing, claude-refresh.sh's main() calls exactly five pass functions --
+# writing, claude-refresh.sh's main() calls exactly six pass functions --
 # run_claude_pass, run_lean_pass, run_build_waiter_pass, run_zombie_pass,
-# run_mcp_fanout_pass -- all unconditionally, in one fixed sequence, all
-# threading the single $FORCE/$DRY_RUN pair this ExecStart line supplies.
-# Four of the five stay non-destructive under this unit for the ORIGINAL
-# reason: the zombie and MCP-fan-out passes never terminate anything under any
-# flag (they have no --force branch at all), and the Lean LSP pass terminates
-# only under --force, which this unit never passes.
+# run_mcp_fanout_pass, run_tmp_fixture_pass -- all unconditionally, in one
+# fixed sequence, all threading the single $FORCE/$DRY_RUN pair this ExecStart
+# line supplies. Five of the six stay non-destructive under this unit for the
+# ORIGINAL reason: the zombie and MCP-fan-out passes never terminate anything
+# under any flag (they have no --force branch at all), and the Lean LSP pass
+# and the leaked-test-fixture pass (run_tmp_fixture_pass, added later --
+# removal requires an explicit --force, exactly like the Lean LSP pass) each
+# terminate only under --force, which this unit never passes.
 #
-# The fifth, run_build_waiter_pass, is DIFFERENT and was re-derived rather than
-# assumed safe: its destructive trigger is the absence of --dry-run, not the
-# presence of --force -- it is the first pass in claude-refresh.sh whose
-# termination is not gated by $FORCE at all (see SKILL.md/refresh.md's Process
-# Safety sections for the full rationale). This unit stays non-destructive for
-# this pass too, but via a DIFFERENT mechanism than the other four: because
-# ExecStart below always passes --dry-run, and --dry-run is this pass's own
-# sole non-destructive gate, an hourly run always takes this pass's report-only
-# branch. A future pass follows the four-pass-era rule (needs no flag/ExecStart
-# of its own) only if it is wired into main()'s unconditional sequence AND is
-# gated by --dry-run/--force the same way the existing five are; if a future
-# pass is instead independently gated (its own flag, its own ExecStart, or a
-# destructive trigger this ExecStart line does not already supply), re-derive
-# this ruling rather than assuming it still holds. This reasoning is recorded
-# here so a future reader does not reopen it; see SKILL.md/refresh.md for the
-# full per-pass inventory.
+# The one exception among the six, run_build_waiter_pass, is DIFFERENT and was
+# re-derived rather than assumed safe: its destructive trigger is the absence
+# of --dry-run, not the presence of --force -- it is the only pass in
+# claude-refresh.sh whose termination is not gated by $FORCE at all (see
+# SKILL.md/refresh.md's Process Safety sections for the full rationale). This
+# unit stays non-destructive for this pass too, but via a DIFFERENT mechanism
+# than the other five: because ExecStart below always passes --dry-run, and
+# --dry-run is this pass's own sole non-destructive gate, an hourly run always
+# takes this pass's report-only branch. A future pass follows the five-pass-
+# era rule (needs no flag/ExecStart of its own) only if it is wired into
+# main()'s unconditional sequence AND is gated by --dry-run/--force the same
+# way the existing six are; if a future pass is instead independently gated
+# (its own flag, its own ExecStart, or a destructive trigger this ExecStart
+# line does not already supply), re-derive this ruling rather than assuming it
+# still holds. This reasoning is recorded here so a future reader does not
+# reopen it; see SKILL.md/refresh.md for the full per-pass inventory.
 #
 # Scope note: the file/spec cleanup passes (orphaned postflight markers, stale
 # task locks, stale session-scoped orchestration files, stale session registry
-# entries, stale .backup files, and the ~/.claude/ directory cleanup) are
-# /refresh-only -- this unit's ExecStart never reaches any of them. The ruling
-# above is scoped to claude-refresh.sh's five internal passes, not to the full
-# eleven-item surface-level inventory.
+# entries, stale .backup files, the ~/.claude/ directory cleanup, and the two
+# /tmp sweeps added for dead scratchpad session directories and agent-test
+# litter) are /refresh-only -- this unit's ExecStart never reaches any of
+# them. The two /tmp sweeps are skill-refresh/SKILL.md Steps (4.7/4.8) backed
+# by a standalone script (reap-tmp-sweep.sh), never folded into main()'s own
+# pass sequence, so this unit's reach is unchanged by their addition. The
+# ruling above is scoped to claude-refresh.sh's six internal passes, not to
+# the full fourteen-item surface-level inventory.
 #
 # --lean-tree / --lean-tree-snooze ruling: claude-refresh.sh also accepts
 # --lean-tree=<pid>:<starttime> and the internal --lean-tree-snooze=<pid>:
 # <starttime>. BOTH are explicit early-return invocation modes dispatched
-# BEFORE the five-pass sequence above and NEVER folded into it as a sixth
-# pass -- so the "New-passes ruling" above still holds unmodified for THIS
+# BEFORE the six-pass sequence above and NEVER folded into it as a pass of its
+# own -- so the "New-passes ruling" above still holds unmodified for THIS
 # unit, which never passes either flag. --lean-tree is the entry point the
 # notify-before-kill prompt path re-invokes on a Kill outcome (left-click);
 # --lean-tree-snooze records a Keep outcome. ExecStart below still always

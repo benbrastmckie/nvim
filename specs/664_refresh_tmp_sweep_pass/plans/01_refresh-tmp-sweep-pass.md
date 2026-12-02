@@ -453,42 +453,45 @@ here, which a single-module check would not observe.
 
 ---
 
-### Phase 4: Documentation coupling -- refresh.md and the systemd cadence comment [NOT STARTED]
+### Phase 4: Documentation coupling -- refresh.md and the systemd cadence comment [COMPLETED]
 
 **Goal**: `commands/refresh.md` carries the same fourteen-row inventory, two new owning
 subsections describing the sweeps in full, and an honest hourly-cadence column; the systemd unit's
 pass-count comment stops contradicting the script.
 
 **Tasks**:
-- [ ] Apply the identical D5 renumbering to `commands/refresh.md`'s Pass Inventory table: insert
+- [x] Apply the identical D5 renumbering to `commands/refresh.md`'s Pass Inventory table: insert
       `run_tmp_fixture_pass` as row 6, renumber 6-11 to 7-12, append rows 13-14. Every gate and
-      destructiveness cell must read identically to `SKILL.md`'s corresponding cell.
-- [ ] Update the table preamble at `refresh.md:29-31` to match: rows 1-6 internal, the remaining
+      destructiveness cell must read identically to `SKILL.md`'s corresponding cell. *(completed:
+      verified by field-by-field extraction across all 14 rows -- Gate/Destructive/Hourly columns
+      agree exactly)*
+- [x] Update the table preamble at `refresh.md:29-31` to match: rows 1-6 internal, the remaining
       eight `/refresh`-only, and re-check whether the "Row 5 is the only one of those five whose
       destructive action is not gated by `--force`" sentence still holds once row 6 is a
       `--force`-gated internal pass (it does -- `run_tmp_fixture_pass` is `--force`-gated -- so
-      the sentence becomes "of those six").
-- [ ] Add `### Leaked Test Fixtures Under /tmp` as the owning subsection for the backfilled row 6,
+      the sentence becomes "of those six"). *(completed; re-confirmed live against
+      claude-refresh.sh at edit time: still FORCE-gated)*
+- [x] Add `### Leaked Test Fixtures Under /tmp` as the owning subsection for the backfilled row 6,
       describing `run_tmp_fixture_pass`'s existing behavior: the `tmp.*` glob, the
       `/proc` cwd/fd live-reference exclusion, `TMP_FIXTURE_REAP_MIN`'s 1440-minute default, and
-      its `--force` gate.
-- [ ] Add `### Dead Scratchpad Session Directories` as the owning subsection for row 13: the
+      its `--force` gate. *(completed)*
+- [x] Add `### Dead Scratchpad Session Directories` as the owning subsection for row 13: the
       `/tmp/claude-$UID` layout, both discriminators (`^-` depth-1 name and `scratchpad`
       presence) and why either alone is insufficient, the recursive newest-content-mtime staleness
       key and why the dir's own mtime is wrong for this, the `$CLAUDE_CODE_SESSION_ID` exclusion
       (and that an unset value means nothing to exclude, which is the systemd case),
       `SCRATCHPAD_SESSION_REAP_MIN`'s default and derivation, and the explicit statement of the
-      idle-but-resumable trade from the Risks table.
-- [ ] Add `### Agent-Test Litter Under /tmp` as the owning subsection for row 14: the four
+      idle-but-resumable trade from the Risks table. *(completed)*
+- [x] Add `### Agent-Test Litter Under /tmp` as the owning subsection for row 14: the four
       enumerated patterns, that the list is an allow-list and never a wildcard,
       `TMP_LITTER_REAP_MIN`'s default and derivation, and that `tmp.*` is deliberately excluded
-      because row 6 already covers it with a live-reference check.
-- [ ] Update `refresh.md`'s Options table so the `--dry-run` and `--force` cells name the two new
-      sweeps among the age-threshold-only passes unaffected by `--force`.
-- [ ] Correct `agent-system/extensions/core/systemd/claude-refresh.service`'s "New-passes ruling"
+      because row 6 already covers it with a live-reference check. *(completed)*
+- [x] Update `refresh.md`'s Options table so the `--dry-run` and `--force` cells name the two new
+      sweeps among the age-threshold-only passes unaffected by `--force`. *(completed)*
+- [x] Correct `agent-system/extensions/core/systemd/claude-refresh.service`'s "New-passes ruling"
       comment (lines 29-30 and its continuation at 67): `main()` calls **six** pass functions, not
       five. State that the two new `/tmp` sweeps are skill Steps, so the ruling still holds
-      unmodified for this unit -- the timer's reach is unchanged.
+      unmodified for this unit -- the timer's reach is unchanged. *(completed)*
 
 **Timing**: 1 hour
 

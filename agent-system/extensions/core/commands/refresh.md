@@ -18,17 +18,17 @@ Comprehensive cleanup of Claude Code resources - terminate orphaned processes an
 
 | Flag | Description |
 |------|-------------|
-| `--dry-run` | Preview every pass without making changes: process cleanup shows the same orphan report as the no-flag path, labeled with an explicit `[DRY RUN]` banner; the spec-directory sweeps (postflight markers, task locks, session-scoped orchestration files, session registry entries) and stale-backup-file cleanup list what they would delete; directory cleanup shows the 8-hour preview. |
-| `--force` | Skip confirmation and execute immediately (the orphaned build-waiter pass, the age-threshold-only spec-directory sweeps, and stale-backup-file cleanup are all unaffected by this flag -- they already act unconditionally past their own threshold whenever `--dry-run` is not set; 8-hour default for directory cleanup) |
+| `--dry-run` | Preview every pass without making changes: process cleanup shows the same orphan report as the no-flag path, labeled with an explicit `[DRY RUN]` banner; the leaked-test-fixture pass, the spec-directory sweeps (postflight markers, task locks, session-scoped orchestration files, session registry entries), stale-backup-file cleanup, and the two `/tmp` sweeps (dead scratchpad session directories, agent-test litter) list what they would delete, each with per-item path/age/size; directory cleanup shows the 8-hour preview. |
+| `--force` | Skip confirmation and execute immediately (the leaked-test-fixture pass is `--force`-gated for removal; the orphaned build-waiter pass, the age-threshold-only spec-directory sweeps, stale-backup-file cleanup, and the two `/tmp` sweeps below are all unaffected by this flag -- they already act unconditionally past their own threshold whenever `--dry-run` is not set; 8-hour default for directory cleanup) |
 | (no flags) | Interactive mode with process cleanup and age threshold selection |
 
 ## What It Cleans
 
 The single canonical list of every pass `/refresh` runs, each with its owning subsection below (a
 thin pointer -- see that subsection for the full behavior, not restated here), its gate, whether
-it is destructive, and whether the hourly `claude-refresh.timer` cadence reaches it. Only rows 1-5
-(the five passes internal to `claude-refresh.sh`) are reached by that cadence; the remaining six
-run only on explicit `/refresh` invocation. Row 5 is the only one of those five whose destructive
+it is destructive, and whether the hourly `claude-refresh.timer` cadence reaches it. Only rows 1-6
+(the six passes internal to `claude-refresh.sh`) are reached by that cadence; the remaining eight
+run only on explicit `/refresh` invocation. Row 5 is the only one of those six whose destructive
 action is not gated by `--force`. This table agrees row-for-row on gate and destructiveness with
 `skill-refresh/SKILL.md`'s own Pass Inventory table.
 
@@ -39,12 +39,15 @@ action is not gated by `--force`. This table agrees row-for-row on gate and dest
 | 3 | Zombie (unreaped-child) reporting | Process Protection | report-only-always (no `--force` branch exists) | No | Yes |
 | 4 | MCP server fan-out reporting | Process Protection | report-only-always (never terminates or reconfigures) | No | Yes |
 | 5 | Orphaned build-waiter poll loops | Orphaned Build Waiters | age-threshold-only (`BUILD_WAITER_REAP_MIN`, default 60 min; canonical-shape waiters also need a dead embedded writer PID or `BUILD_WAITER_CEILING_MIN`, default 240 min), no interactive confirmation, unaffected by `--force` | Yes -- the waiting shell only; the writer and its build are never signaled | Yes (report-only via `--dry-run`; reaping is `/refresh`-only) |
-| 6 | Orphaned postflight markers | Orphaned Postflight Markers | age-threshold-only (60 min), no interactive confirmation | Yes | No (`/refresh`-only) |
-| 7 | Stale task `.lock` dirs | Stale Task Locks | age-threshold-only (`TASK_LOCK_REAP_MIN`, default 120 min), no interactive confirmation | Yes | No (`/refresh`-only) |
-| 8 | Stale session-scoped orchestration files | Stale Session-Scoped Orchestration Files | age-threshold-only (`ORCHESTRATOR_SESSION_REAP_MIN`, default 240 min), no interactive confirmation | Yes | No (`/refresh`-only) |
-| 9 | Stale session registry entries | Stale Session Registry Entries | age-threshold-only (`SESSION_REGISTRY_REAP_MIN`, default 240 min), no interactive confirmation | Yes | No (`/refresh`-only) |
-| 10 | Stale `.backup` files | Stale Backup Files | `--dry-run` preview / unconditional delete otherwise (no age threshold, no confirmation) | Yes | No (`/refresh`-only) |
-| 11 | `~/.claude/` directory cleanup | Directory Cleanup | interactive-confirm (age-threshold selection) / `--dry-run` preview / `--force` immediate (8h default) | Yes -- protected filenames and the 1-hour safety margin (see "Safety" below) are exempted | No (`/refresh`-only) |
+| 6 | Leaked Test Fixtures Under /tmp | Leaked Test Fixtures Under /tmp | age-threshold-only (`TMP_FIXTURE_REAP_MIN`, default 1440 min), no interactive confirmation, `--force`-gated for removal | Yes | Yes (report-only via `--dry-run`; removal is `--force`-gated) |
+| 7 | Orphaned postflight markers | Orphaned Postflight Markers | age-threshold-only (60 min), no interactive confirmation | Yes | No (`/refresh`-only) |
+| 8 | Stale task `.lock` dirs | Stale Task Locks | age-threshold-only (`TASK_LOCK_REAP_MIN`, default 120 min), no interactive confirmation | Yes | No (`/refresh`-only) |
+| 9 | Stale session-scoped orchestration files | Stale Session-Scoped Orchestration Files | age-threshold-only (`ORCHESTRATOR_SESSION_REAP_MIN`, default 240 min), no interactive confirmation | Yes | No (`/refresh`-only) |
+| 10 | Stale session registry entries | Stale Session Registry Entries | age-threshold-only (`SESSION_REGISTRY_REAP_MIN`, default 240 min), no interactive confirmation | Yes | No (`/refresh`-only) |
+| 11 | Stale `.backup` files | Stale Backup Files | `--dry-run` preview / unconditional delete otherwise (no age threshold, no confirmation) | Yes | No (`/refresh`-only) |
+| 12 | `~/.claude/` directory cleanup | Directory Cleanup | interactive-confirm (age-threshold selection) / `--dry-run` preview / `--force` immediate (8h default) | Yes -- protected filenames and the 1-hour safety margin (see "Safety" below) are exempted | No (`/refresh`-only) |
+| 13 | Dead scratchpad session directories | Dead Scratchpad Session Directories | age-threshold-only (`SCRATCHPAD_SESSION_REAP_MIN`, default 2880 min), no interactive confirmation | Yes | No (`/refresh`-only) |
+| 14 | Agent-test litter under `/tmp` | Agent-Test Litter Under /tmp | age-threshold-only (`TMP_LITTER_REAP_MIN`, default 360 min), no interactive confirmation | Yes | No (`/refresh`-only) |
 
 ### Process Cleanup
 
@@ -113,6 +116,31 @@ default 60) and `BUILD_WAITER_CEILING_MIN` (the PID-reuse backstop ceiling in mi
 shipped `ExecStart` always passes `--dry-run`, so the unattended hourly run reports orphaned
 build waiters to the systemd journal without reaping them. A live reap only happens on an
 explicit `/refresh` (or direct `claude-refresh.sh`) invocation without `--dry-run`.
+
+### Leaked Test Fixtures Under /tmp
+
+`/refresh` also reaps leaked `tmp.*` test fixtures via `claude-refresh.sh`'s sixth internal pass,
+`run_tmp_fixture_pass`. A leaked fixture is a `mktemp`-style `tmp.*` directory under `/tmp` that a
+test harness's own cleanup (an `EXIT` trap, or a kill signal that bypasses it) failed to remove.
+
+Candidacy requires, independently: (a) ownership by the invoking UID; (b) no live process
+reference, resolved by reading every live process's `/proc/*/cwd` and `/proc/*/fd` symlinks in
+one frozen snapshot per pass and excluding any `tmp.*` entry still referenced that way (a fixture
+still referenced this way is a live sibling's in-flight working directory or open file, not a
+leak); and (c) age past `TMP_FIXTURE_REAP_MIN` (default 1440 minutes / 24h).
+
+**Gate class: `--force`-gated removal, unlike every age-threshold-only pass elsewhere on this
+page.** `--dry-run` (or the no-flag, non-`--force` path) only reports candidates; removal
+requires an explicit `--force`. This is the one internal pass whose destructive action is gated
+by `$FORCE` in the same way as rows 1-2's process passes, rather than by age alone like rows
+7-10's spec-directory sweeps or rows 13-14's `/tmp` sweeps below.
+
+**Hourly cadence**: reached in report-only form, same as rows 1-5 -- `claude-refresh.timer`'s
+shipped `ExecStart` always passes `--dry-run`, never `--force`, so the unattended hourly run
+reports leaked fixtures to the systemd journal without removing them.
+
+**Environment override**: `TMP_FIXTURE_REAP_MIN` (default 1440 minutes / 24h). See
+`claude-refresh.sh --help`.
 
 ### Orphaned Postflight Markers
 
@@ -190,6 +218,76 @@ immediately -- there is no age threshold and no interactive confirmation gating 
 every other file-cleanup pass above.
 
 This cleanup runs **only on explicit `/refresh` invocation**, never on the hourly systemd cadence.
+
+### Dead Scratchpad Session Directories
+
+`/refresh` also sweeps `/tmp/claude-$UID` for dead Claude Code scratchpad session directories via
+`reap-tmp-sweep.sh scratchpad-reap`, reporting each one found (path, age in minutes, size) on
+both the dry-run and live paths. The layout is `/tmp/claude-$UID/<project-slug>/<session-uuid>/`,
+where `<project-slug>` is a slugified absolute path (always beginning with a literal `-`) and
+`<session-uuid>` is the Claude Code session directory, recognizable by its own `scratchpad/`
+subdirectory.
+
+**Both discriminators are required together, neither alone is sufficient**: (1) the depth-1
+project-slug directory's basename must match `^-`, and (2) the depth-2 candidate must contain a
+`scratchpad` subdirectory. A depth-1 directory that is not a session root at all (e.g. a plain
+working directory with no leading `-`) never matches discriminator (1); a depth-2 directory with
+no `scratchpad/` subdirectory never matches discriminator (2).
+
+**Staleness key: the RECURSIVE NEWEST content mtime found anywhere in the session directory's
+subtree, never the directory's own mtime.** A live measurement found a session directory's own
+mtime reading *staler* than its freshest descendant content by several hours -- reaping on the
+directory's own mtime alone could delete a session with genuinely fresh, in-progress work. The
+recursive-max key is mandatory, not an optional refinement.
+
+**Session exclusion**: the invoking session is excluded by its own `$CLAUDE_CODE_SESSION_ID`
+(Claude Code's own per-process session identifier), matched by exact basename equality against
+the depth-2 session directory -- never merely relied on to fall outside the age threshold on its
+own. An unset or empty `$CLAUDE_CODE_SESSION_ID` excludes nothing, which is the expected,
+non-error case for the unattended systemd cadence (which never reaches this sweep at all -- see
+below).
+
+**No `/proc` live-reference check, deliberately.** At `SCRATCHPAD_SESSION_REAP_MIN`'s 48-hour
+default, re-deriving the leaked-test-fixture pass's live-reference machinery here would duplicate
+a non-trivial `/proc` scan to protect against a case the threshold already covers by a wide
+margin -- every other age-threshold-only sweep on this page makes the same trade. This trades
+recall for safety: an idle-but-resumable session dir surviving past 48h with no activity is the
+accepted risk, the same trade every age-threshold-only sweep here already makes.
+
+**Environment override**: `SCRATCHPAD_SESSION_REAP_MIN` (default 2880 minutes / 48h), derived
+from the 48h staleness cut of the incident that motivated this sweep, deliberately LONGER than
+`TMP_FIXTURE_REAP_MIN`: a leaked test fixture is never wanted again, but a scratchpad may hold
+intermediate work from a session resumed the next morning.
+
+This cleanup runs **only on explicit `/refresh` invocation**, never on the hourly
+`claude-refresh.timer` cadence -- the timer invokes `claude-refresh.sh` (process cleanup, rows
+1-6) only, not this skill's `/tmp/claude-$UID` sweep.
+
+### Agent-Test Litter Under /tmp
+
+`/refresh` also sweeps `/tmp` for four enumerated, pattern-allow-listed agent-test litter
+families via `reap-tmp-sweep.sh litter-reap`, reporting each one found (path, age in minutes,
+size) on both the dry-run and live paths: `skill-task-data.*.json`, `sf1-*-test-*`,
+`verify-touched-timings.*`, and `lb-*`. The list is an allow-list, matched one literal pattern at
+a time -- **never** a combined wildcard, and a path matched by more than one pattern is reported
+and reaped at most once.
+
+**`tmp.*` is deliberately excluded from this allow-list.** `claude-refresh.sh`'s
+`run_tmp_fixture_pass` (row 6 above) already sweeps that glob with a `/proc` live-reference check
+this sweep does not duplicate; a second, shorter-threshold, live-reference-unaware pass over the
+same glob could reap an entry the existing pass would have protected. **The bare `sf1-*`
+namespace (without `-test-`) is likewise excluded**: it spans an unrelated project's harness,
+including live working directories, and widening to it needs an explicit sibling list from a
+human, not a guess.
+
+**Environment override**: `TMP_LITTER_REAP_MIN` (default 360 minutes / 6h) -- derived from the
+longest plausible producer runtime (the full shell-suite battery measures on the order of
+minutes), so 6h is well beyond the slowest observed run that could still be holding one of these
+paths open. Deliberately SHORTER than both `SCRATCHPAD_SESSION_REAP_MIN` above and
+`TMP_FIXTURE_REAP_MIN`: this litter is worthless within hours, unlike a scratchpad session.
+
+This cleanup runs **only on explicit `/refresh` invocation**, never on the hourly
+`claude-refresh.timer` cadence.
 
 ## Interactive Mode
 
