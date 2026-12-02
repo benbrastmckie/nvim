@@ -317,7 +317,7 @@ leaving every other entry — including other entries in the same extension's fi
 
 ---
 
-### Phase 3: Create the first dedicated suite for `generate-context-line-counts.sh` and register it [NOT STARTED]
+### Phase 3: Create the first dedicated suite for `generate-context-line-counts.sh` and register it [COMPLETED]
 
 **Goal**: Pin half (2)'s regenerator behavior in a new fixture-driven suite — the dispatch's
 VERIFY section explicitly requires either a new suite or a named existing one, and this script has
@@ -326,32 +326,38 @@ phase that creates it.
 
 **Tasks**:
 
-- [ ] Create `scripts/tests/test-generate-context-line-counts.sh`, modeled structurally on
+- [x] Create `scripts/tests/test-generate-context-line-counts.sh`, modeled structurally on
       `scripts/tests/test-manifest-scripts-sync.sh`: `common.sh`-sourced
       `common_test_pass`/`common_test_fail` counters, `common_test_workdir_init` with its
       `trap EXIT` cleanup, a synthetic `EXT_DIR` holding only fixture extensions,
       `REPO_ROOT`/`EXT_DIR` always passed explicitly, and `common_test_resolve_subject` in
       **`source-store`** mode (the same choice that suite documents, so the suite never silently
-      validates stale deployed logic) followed by `common_test_declare_subject`.
-- [ ] Build a fixture with at least two extensions, each carrying an `index-entries.json` with
+      validates stale deployed logic) followed by `common_test_declare_subject`. *(completed)*
+- [x] Build a fixture with at least two extensions, each carrying an `index-entries.json` with
       several entries: one deliberately wrong `line_count`, one wrong entry that must stay
       untouched under narrowing, and one entry whose `line_count` key is entirely absent.
-- [ ] Pin the cases the dispatch's VERIFY section names: a narrowed `--write` corrects only the
+      *(completed: extA with three entries, extB with one)*
+- [x] Pin the cases the dispatch's VERIFY section names: a narrowed `--write` corrects only the
       named entry and leaves a concurrently-wrong sibling entry untouched — asserted separately
       for a **same-extension** sibling and a **different-extension** sibling; an unnarrowed
       `--write` still corrects the whole corpus; `--check` is unchanged and whole-corpus under
       both a narrowed and an unnarrowed invocation; a malformed `--only` is refused with no write.
-- [ ] Add the absent-`line_count`-key insertion case under narrowing, confirming the
-      insert-after-`"path"`-line path still fires for a narrowed entry.
-- [ ] Add a non-rewrite assertion: an extension with no narrowed-set member has a byte-identical
-      and `mtime`-identical `index-entries.json` after a narrowed `--write`.
-- [ ] Register the new suite in `agent-system/extensions/core/manifest.json`'s `provides.scripts`
+      *(completed: 22 cases, all passing)*
+- [x] Add the absent-`line_count`-key insertion case under narrowing, confirming the
+      insert-after-`"path"`-line path still fires for a narrowed entry. *(completed)*
+- [x] Add a non-rewrite assertion: an extension with no narrowed-set member has a byte-identical
+      and `mtime`-identical `index-entries.json` after a narrowed `--write`. *(completed)*
+- [x] Register the new suite in `agent-system/extensions/core/manifest.json`'s `provides.scripts`
       array. Prefer `bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh --write`
       (its surgical insertion places the entry at its alphabetical position) over a hand edit;
       confirm with `--check` afterwards. This registration belongs in **this** phase, not a later
       reconciliation phase: `check-extension-docs.sh`'s Rule Q fails on a disk-present,
-      undeclared script.
-- [ ] Verify, then commit.
+      undeclared script. *(completed: inserted at its alphabetical position via `sync-manifest-scripts.sh
+      --write --only`; `--check` green for `core`)*
+- [x] Verify, then commit. *(completed: new suite 22/22; `sync-manifest-scripts.sh --check`
+      green; scoped `verify-touched.sh --task-dir` selection of 44 suites surfaced two NEW
+      failures that both reproduced as clean passes in isolation (load-induced flakes under
+      concurrent sibling batches, not a regression) — recorded via issue-record.sh)*
 
 **Timing**: 1.5 hours
 
