@@ -1,27 +1,30 @@
 {
-  "status": "researched",
-  "task_number": 631,
-  "session_id": "sess_1796198692_973fe2_631",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "dispatch_seq": 5,
-  "findings_count": 1,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/631_gate29_typescript_test_fixed_depth_walk/reports/01_fixed-depth-walk-already-fixed.md",
-      "summary": "Confirms the task's described gate-29 violation in test-typescript-verify.sh was already fixed by commit a4e32ff9e before this dispatch; lint, standalone test, gate 29, and the named cascade suite are all currently green with no code change."
+      "type": "plan",
+      "path": "specs/631_gate29_typescript_test_fixed_depth_walk/plans/01_gate29-already-green-closure.md",
+      "summary": "Single-phase verification-and-closure plan: the described gate-29 fixed-depth-walk defect is already fixed at the starting commit, so the phase re-confirms four green signals on live code and writes the durable no-change verdict with zero source-store edits."
     }
   ],
-  "claim_invalidations": [
+  "metadata": {
+    "session_id": "sess_1796198692_973fe2_631",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 1,
+    "estimated_hours": 0.5,
+    "dependency_waves": 1
+  },
+  "memory_candidates": [
     {
-      "declaration_names": ["631_gate29_typescript_test_fixed_depth_walk"],
-      "kind": "superseded",
-      "claim": "lint-test-root-resolution.sh (verify-deploy.sh gate 29) reports exactly ONE violation, in agent-system/extensions/typescript/scripts/tests/test-typescript-verify.sh, and that violation is also the sole cause of test-gate-registry-resolution.sh's case32 failure.",
-      "evidence_path": "specs/631_gate29_typescript_test_fixed_depth_walk/reports/01_fixed-depth-walk-already-fixed.md"
+      "content": "When a plan-phase dispatch re-measures its task's acceptance criteria and finds them already green at the starting commit, the correct plan shape is a single verification-and-closure phase, not a no-op return and not a code-edit plan written anyway. That phase re-runs the acceptance signals at implementation time (phase-closure.md forbids trusting a declared verification on sight), writes the durable no-change verdict to the summary artifact citing the commit that actually satisfied the criteria, and explicitly forbids editing the already-correct file in its own task list. The prohibition matters: the stale task description remains in the dispatch an implementer reads, so the plan is the only place that can head off a regression-risk 'fix' to correct code. The dispatch-era description is never the correction target -- the summary artifact is the durable carrier.",
+      "category": "PATTERN",
+      "source_artifact": "specs/631_gate29_typescript_test_fixed_depth_walk/plans/01_gate29-already-green-closure.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["stale-premise", "plan-authoring", "verification-and-closure", "carried-figure-discipline", "no-change-verdict"]
     }
   ],
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 631 to create implementation plan",
-  "user_decision": null
+  "next_steps": "Run /orchestrate 631 to execute the plan",
+  "dispatch_seq": 13
 }
