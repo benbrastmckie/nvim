@@ -664,6 +664,104 @@ if grep -q "not applicable" <<< "$ignored_out"; then
 else
   common_test_fail "Fixture N: expected the not-applicable notice for a wholly-gitignored specs/ tree" "$ignored_out"
 fi
+
+# =====================================================================
+# Fixture O (RED-FIRST, verification bar item 5): skill_corroborate_phase_counts end-to-end,
+# over a throwaway repo whose ONLY commit is a coalesced `task N phase 1-2: ...` subject against
+# a two-phase plan with both phases [COMPLETED]. Must emit the boundary finding for BOTH phase 1
+# and phase 2 -- a coalesced commit matches NEITHER constituent phase number's sanctioned shape.
+# This fixture is authored BEFORE skill_corroborate_phase_counts calls the resolver at all, so it
+# is expected to FAIL against the unwired code; the observed red output is captured in this
+# phase's own progress notes before the wiring lands.
+#
+# SKILL_REPO_ROOT is temporarily overridden for the one call (bash's per-command variable-
+# assignment scoping -- restored immediately after) so the resolver, once wired, consults this
+# throwaway repo's history instead of the real one.
+# =====================================================================
+COALESCED_REPO="$WORKDIR/coalesced-repo"
+mkdir -p "$COALESCED_REPO"
+(
+  cd "$COALESCED_REPO" || exit 1
+  git init -q -b master
+  git config user.email "t@t.com"
+  git config user.name "t"
+  echo "x" > f.txt
+  git add f.txt
+  git commit -q -m "task 968 phase 1-2: coalesced work"
+) > "$WORKDIR/coalesced-repo-build.log" 2>&1
+if [ $? -ne 0 ]; then
+  common_test_fail "Fixture O: failed to build the throwaway coalesced-boundary repository" "$(cat "$WORKDIR/coalesced-repo-build.log")"
+fi
+coalesced_plan="$WORKDIR/coalesced-plan.md"
+cat > "$coalesced_plan" << 'EOF'
+### Phase 1: Alpha [COMPLETED]
+### Phase 2: Beta [COMPLETED]
+EOF
+: > "$WORKDIR/fixture-o.stderr"
+SKILL_REPO_ROOT="$COALESCED_REPO" skill_corroborate_phase_counts 968 "$coalesced_plan" "[test]" \
+  > "$WORKDIR/fixture-o.stdout" 2> "$WORKDIR/fixture-o.stderr"
+fixture_o_stderr="$(cat "$WORKDIR/fixture-o.stderr")"
+fixture_o_stdout="$(cat "$WORKDIR/fixture-o.stdout")"
+if grep -q "phase 1 — missing" <<< "$fixture_o_stderr"; then
+  common_test_pass "Fixture O: coalesced boundary -- phase 1 reports missing"
+else
+  common_test_fail "Fixture O: expected a phase 1 missing finding for the coalesced commit" "$fixture_o_stderr"
+fi
+if grep -q "phase 2 — missing" <<< "$fixture_o_stderr"; then
+  common_test_pass "Fixture O: coalesced boundary -- phase 2 ALSO reports missing (both constituent phases)"
+else
+  common_test_fail "Fixture O: expected a phase 2 missing finding for the coalesced commit" "$fixture_o_stderr"
+fi
+
+# =====================================================================
+# Fixture P (companion, verification bar item 5): the same two-phase plan, but with two REAL
+# conforming per-phase closing commits. Must emit no boundary finding at all.
+# =====================================================================
+CONFORMING_REPO="$WORKDIR/conforming-repo"
+mkdir -p "$CONFORMING_REPO"
+(
+  cd "$CONFORMING_REPO" || exit 1
+  git init -q -b master
+  git config user.email "t@t.com"
+  git config user.name "t"
+  echo "x" > f.txt
+  git add f.txt
+  git commit -q -m "task 968 phase 1: alpha"
+  echo "y" >> f.txt
+  git add f.txt
+  git commit -q -m "task 968 phase 2: beta"
+) > "$WORKDIR/conforming-repo-build.log" 2>&1
+if [ $? -ne 0 ]; then
+  common_test_fail "Fixture P: failed to build the throwaway conforming repository" "$(cat "$WORKDIR/conforming-repo-build.log")"
+fi
+: > "$WORKDIR/fixture-p.stderr"
+SKILL_REPO_ROOT="$CONFORMING_REPO" skill_corroborate_phase_counts 968 "$coalesced_plan" "[test]" \
+  > "$WORKDIR/fixture-p.stdout" 2> "$WORKDIR/fixture-p.stderr"
+fixture_p_stderr="$(cat "$WORKDIR/fixture-p.stderr")"
+fixture_p_stdout="$(cat "$WORKDIR/fixture-p.stdout")"
+if grep -q "Phase commit boundary" <<< "$fixture_p_stderr"; then
+  common_test_fail "Fixture P: expected no boundary finding for two conforming per-phase commits" "$fixture_p_stderr"
+else
+  common_test_pass "Fixture P: two conforming per-phase commits emit no boundary finding"
+fi
+
+# =====================================================================
+# Fixture Q (verification bar item 5, stdout-shape regression guard): skill_corroborate_phase_counts's
+# single documented stdout line is byte-identical in SHAPE whether or not a boundary finding
+# fired -- Fixture O (finding fired) and Fixture P (no finding) must both still print exactly
+# "phases_completed=<int> phases_total=<int> plan_markers_verified=<true|absent>".
+# =====================================================================
+STDOUT_SHAPE_ERE='^phases_completed=[0-9]+ phases_total=[0-9]+ plan_markers_verified=(true|absent)$'
+if grep -qE "$STDOUT_SHAPE_ERE" <<< "$fixture_o_stdout"; then
+  common_test_pass "Fixture Q: stdout shape unchanged when a boundary finding fired (Fixture O): $fixture_o_stdout"
+else
+  common_test_fail "Fixture Q: stdout shape violated when a boundary finding fired" "$fixture_o_stdout"
+fi
+if grep -qE "$STDOUT_SHAPE_ERE" <<< "$fixture_p_stdout"; then
+  common_test_pass "Fixture Q: stdout shape unchanged when no boundary finding fired (Fixture P): $fixture_p_stdout"
+else
+  common_test_fail "Fixture Q: stdout shape violated when no boundary finding fired" "$fixture_p_stdout"
+fi
 # task-ref-ok:end
 
 # =====================================================================

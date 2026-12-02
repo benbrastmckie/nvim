@@ -1706,6 +1706,15 @@ skill_phase_commit_boundary_check() {
     fi
     if [ "$_pcb_class" != "ok" ]; then
       echo "${log_prefix} Phase commit boundary: task ${task_number} phase ${_pcb_phase_num} — ${_pcb_class} (expected ref: ${expected_ref})." >&2
+      bash .claude/scripts/system-defect-record.sh \
+        --defect-class PHASE_COMMIT_BOUNDARY_ELIDED \
+        --detecting-site "skill-base-phase-commit-boundary" \
+        --task "$task_number" \
+        --message "task ${task_number} phase ${_pcb_phase_num}: ${_pcb_class} closing commit (expected ref ${expected_ref})" \
+        --attributed-path "unresolved:scripts/skill-base.sh" \
+        --extra-detail-json "$(printf '{"phase_number":"%s","finding_class":"%s","expected_ref":"%s"}' \
+          "$_pcb_phase_num" "$_pcb_class" "$expected_ref")" \
+        >/dev/null 2>&1 || echo "Note: system-defect recording failed (non-fatal)" >&2
     fi
   done
 
@@ -1714,7 +1723,7 @@ skill_phase_commit_boundary_check() {
 
 # ───────────────────────────────────────────────────────────────────────────
 # Shared plan-heading corroboration
-# Usage: skill_corroborate_phase_counts "$task_number" "$plan_path" "$log_prefix" ["$handoff_path"]
+# Usage: skill_corroborate_phase_counts "$task_number" "$plan_path" "$log_prefix" ["$handoff_path"] ["$expected_ref"]
 #
 #   $1 = task_number   : task number, named in every log line
 #   $2 = plan_path     : path to the plan file to corroborate against (may be empty)
@@ -1728,6 +1737,12 @@ skill_phase_commit_boundary_check() {
 #                        validation at all; (b) schema validation is not a phase-count
 #                        corroborator's job. The parameter is kept (rather than removed) so all
 #                        three existing call sites remain valid without being touched.
+#   $5 = expected_ref  : OPTIONAL. Defaults to "HEAD" when absent or empty. Threaded straight
+#                        through to skill_phase_commit_boundary_check (see D5 below) — a
+#                        branch-aware caller passes a resolved work branch here instead of
+#                        relying on ambient HEAD. None of the three existing call sites passes a
+#                        fifth argument today, so every one of them keeps today's ambient-HEAD
+#                        behavior byte-for-byte.
 #
 # Prints exactly one line on stdout, shell-assignable via `read` (callers MUST NOT `eval` it):
 #   phases_completed=<int> phases_total=<int> plan_markers_verified=<true|absent>
@@ -1767,6 +1782,16 @@ skill_phase_commit_boundary_check() {
 # function existed. A corroborated correction therefore never OVERRIDES a refusal; it can only
 # supply independent evidence that moves an otherwise-Case-1-shaped call into Case 2 when the
 # plan's own markers genuinely show every phase closed.
+#
+# ── D5: the per-phase commit-boundary check is wired in, guarded ───────────────────────────────
+# After the existing phase-count computation and before the stdout line is echoed, this function
+# now calls skill_phase_commit_boundary_check (passing $SKILL_REPO_ROOT as repo_root -- the same
+# ambient repo-root export every other function in this file already uses, never a new
+# resolution). That call is guarded with `|| true`: a failure or a non-ok finding inside it can
+# never change `_cpc_rc`, `_cpc_out_completed`, or `_cpc_out_total`, and can never propagate to
+# this function's own return value. This function's own contract -- its single stdout line and
+# its return code -- is unchanged in shape by this addition; only its SIDE EFFECT (stderr
+# diagnostics plus a durable `PHASE_COMMIT_BOUNDARY_ELIDED` record per non-ok phase) is new.
 skill_corroborate_phase_counts() {
   local task_number="$1"
   local plan_path="$2"
@@ -1778,6 +1803,7 @@ skill_corroborate_phase_counts() {
   # today's implementation. Not deleted here: removing the positional slot would silently shift
   # a caller's omitted-vs-present 4th argument semantics.
   local handoff_path="${4:-}"
+  local expected_ref="${5:-HEAD}"
 
   # Deploy-tree-first / source-store-fallback candidate resolution, matching
   # scripts/tests/test-phase-heading-patterns.sh's own resolution so this function works both
@@ -1838,6 +1864,11 @@ skill_corroborate_phase_counts() {
     echo "${log_prefix} Evidence corroboration: non-corroborating (plan headings show ${_cpc_completed}/${_cpc_total} in ${plan_path}) — leaving plan_markers_verified=absent." >&2
     _cpc_rc=1
   fi
+
+  # Guarded per-phase commit-boundary check (D5 above): `|| true` ensures a non-zero return (or
+  # any internal failure) from skill_phase_commit_boundary_check can never change _cpc_rc or
+  # either count below, and can never propagate out of this function.
+  skill_phase_commit_boundary_check "$SKILL_REPO_ROOT" "$task_number" "$plan_path" "$expected_ref" "$log_prefix" || true
 
   echo "phases_completed=${_cpc_out_completed} phases_total=${_cpc_out_total} plan_markers_verified=${_cpc_out_verified}"
   return "$_cpc_rc"

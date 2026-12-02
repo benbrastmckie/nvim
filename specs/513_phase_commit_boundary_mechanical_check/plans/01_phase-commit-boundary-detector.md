@@ -311,44 +311,48 @@ suite's pre-existing 34 assertions all still passing unchanged alongside the new
 
 ---
 
-### Phase 3: Wire the check into the corroborator, red-first [NOT STARTED]
+### Phase 3: Wire the check into the corroborator, red-first [COMPLETED]
 
 **Goal**: `skill_corroborate_phase_counts` takes an optional fifth expected-ref argument, invokes
 the resolver, and records every non-`ok` finding durably. Its stdout line is byte-identical in
 shape and no call site is edited.
 
 **Tasks**:
-- [ ] Re-read `scripts/skill-base.sh` and `scripts/tests/test-corroborate-phase-counts.sh`
-      immediately beforehand.
-- [ ] **Red first**: author the end-to-end fixtures BEFORE the wiring. In a throwaway git
+- [x] Re-read `scripts/skill-base.sh` and `scripts/tests/test-corroborate-phase-counts.sh`
+      immediately beforehand. *(completed)*
+- [x] **Red first**: author the end-to-end fixtures BEFORE the wiring. In a throwaway git
       repository under `WORKDIR`, commit a single coalesced `task {N} phase 1-2: ...` subject
       against a two-phase plan with both phases `[COMPLETED]`, then assert that
       `skill_corroborate_phase_counts` emits the boundary finding for BOTH phase 1 and phase 2.
       Add a companion fixture asserting that a conforming per-phase commit emits no finding, and
       one asserting the function's stdout line is unchanged in shape whether or not a finding
       fired. Run the suite, capture the failing output verbatim, and record it in this phase's
-      progress notes as the red-first evidence.
-- [ ] Add the fifth positional parameter `expected_ref` to `skill_corroborate_phase_counts`,
+      progress notes as the red-first evidence. *(completed: Fixtures O/P/Q; red evidence recorded
+      in progress/phase-3-progress.json -- 49 passed, 2 failed, both Fixture O assertions)*
+- [x] Add the fifth positional parameter `expected_ref` to `skill_corroborate_phase_counts`,
       defaulting to `HEAD` when absent or empty. Extend the function's header block to document it
       and to state that no existing caller passes a fifth argument, so every call site's behaviour
-      is byte-for-byte preserved.
-- [ ] Call `skill_phase_commit_boundary_check` from `skill_corroborate_phase_counts` after the
+      is byte-for-byte preserved. *(completed)*
+- [x] Call `skill_phase_commit_boundary_check` from `skill_corroborate_phase_counts` after the
       counts are computed and before the stdout line is echoed, passing the repository root,
       `task_number`, `plan_path`, the resolved `expected_ref`, and `log_prefix`. Guard the call so
       it cannot change `_cpc_rc` or either count, and so a failure inside it cannot propagate:
-      the corroborator's contract is unchanged.
-- [ ] Add the `system-defect-record.sh` call, one per non-`ok` phase, inside
+      the corroborator's contract is unchanged. *(completed: repo_root is $SKILL_REPO_ROOT, the
+      file's own pre-existing ambient export)*
+- [x] Add the `system-defect-record.sh` call, one per non-`ok` phase, inside
       `skill_phase_commit_boundary_check`: `--defect-class PHASE_COMMIT_BOUNDARY_ELIDED`,
       `--detecting-site "skill-base-phase-commit-boundary"`, `--task "$task_number"`,
       `--attributed-path "unresolved:scripts/skill-base.sh"`, a one-line `--message`, and
       `--extra-detail-json` carrying the phase number, the finding class, and the expected ref.
       Use the same non-fatal `>/dev/null 2>&1 || echo "Note: ... (non-fatal)" >&2` idiom the two
-      existing recorder calls in this file already use.
-- [ ] Re-run the end-to-end fixtures and confirm they now pass; confirm the previously-recorded
-      red output is gone.
-- [ ] Confirm by reading each of the three call sites (two in
+      existing recorder calls in this file already use. *(completed)*
+- [x] Re-run the end-to-end fixtures and confirm they now pass; confirm the previously-recorded
+      red output is gone. *(completed: 51 passed, 0 failed, both Fixture O assertions now pass)*
+- [x] Confirm by reading each of the three call sites (two in
       `scripts/orchestrate-cycle-postflight.sh`, one in `scripts/orchestrate-stage5-gates.sh`) that
-      none needs editing, and record that reading. Do not edit those files.
+      none needs editing, and record that reading. Do not edit those files. *(completed: confirmed
+      via grep -- lines 876/971 and 192 respectively, 3 or 4 positional args each, none passes a
+      5th; git diff --stat confirms neither file appears in the diff)*
 
 **Timing**: 1.75 hours
 
