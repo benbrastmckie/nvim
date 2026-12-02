@@ -1,10 +1,112 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 5,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/390_migrate_mis_sited_agent_system_tasks/summaries/01_verify-completion-document-outcome-summary.md",
+      "summary": "Confirms the cross-repo migration completed outside this task's own lifecycle; records the disposition record and procedure-document section shipped under this task's own number."
+    },
+    {
+      "type": "record",
+      "path": "specs/390_migrate_mis_sited_agent_system_tasks/records/01_disposition.md",
+      "summary": "Durable disposition record: cross-reference chain mapping each BimodalLogic original to its counterpart record here, the procedure document, and the duplicate-transplant fail-safe outcome."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Re-derived against live state that the cross-repo agent-system task migration already completed via independently-numbered records (529, 530, 532, 533, 534, 535, 538, 562); wrote the durable disposition record under this task's own number, added the superseded-tracking-record outcome section to agent-system/extensions/core/context/patterns/cross-repo-task-migration.md, and regenerated the deployed tree via deploy-headless.sh (RESULT=landed_verify_clean)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/patterns/cross-repo-task-migration.md",
+    "agent-system/extensions/core/index-entries.json",
+    "specs/390_migrate_mis_sited_agent_system_tasks/plans/01_verify-completion-document-outcome.md",
+    "specs/390_migrate_mis_sited_agent_system_tasks/records/01_disposition.md",
+    "specs/390_migrate_mis_sited_agent_system_tasks/records/full-sweep-owed.jsonl",
+    "specs/390_migrate_mis_sited_agent_system_tasks/summaries/01_verify-completion-document-outcome-summary.md",
+    "specs/390_migrate_mis_sited_agent_system_tasks/handoffs/phase-1-handoff-20261201T235014Z.md",
+    "specs/390_migrate_mis_sited_agent_system_tasks/handoffs/phase-2-handoff-20261201T235345Z.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a task tracking a cross-repo (or otherwise external) migration finds the goal already achieved by independently-numbered records, the honest deliverable is a records/NN_disposition.md file under the tracking task's own number carrying the full cross-reference chain (counterpart mapping, mechanism-document anchor, any duplicate-transplant fail-safe outcome), rather than re-performing any step or leaving the task's own directory empty. Precedent for records/ as the disposition carrier (vs. rewriting the task description) is task 562's own records/01_settled-disposition.md.",
+      "category": "PATTERN",
+      "source_artifact": "specs/390_migrate_mis_sited_agent_system_tasks/summaries/01_verify-completion-document-outcome-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "disposition-record",
+        "cross-repo-migration",
+        "tracking-task",
+        "already-complete",
+        "records-directory"
+      ]
+    },
+    {
+      "content": "verify-touched.sh classifies a touched markdown pattern-doc path with no suite-map or cost-class row as 'owed' and falls back to the full suite battery for that invocation; the owed classification is recorded to the task's own records/full-sweep-owed.jsonl for discharge at the once-per-batch close, not treated as a gap. Confirms this is by design, not a selector defect.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/390_migrate_mis_sited_agent_system_tasks/summaries/01_verify-completion-document-outcome-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-touched",
+        "owed-not-paid",
+        "suite-selection",
+        "batch-gate-deferral"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "BimodalLogic task numbering",
+      "predicate": "finding is",
+      "value": "BimodalLogic (a sibling repository) reuses project_number values after a task is archived, so cross-repo resolution of a migrated/vacated task must be done by project_name slug, never by number -- confirmed by directly reading /home/benjamin/Projects/BimodalLogic/specs/state.json on 2026-12-01 and finding all twelve candidate slugs absent from active_projects.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/390_migrate_mis_sited_agent_system_tasks/records/01_disposition.md"
+    },
+    {
+      "subject": "deploy-headless.sh index reconciliation",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh's regeneration auto-repairs index-entries.json's line_count field for any source-store file edited since the last deploy, touching only that one entry's line_count and nothing else -- verified by a one-line git diff after a 159-to-184-line edit to a single file.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/index-entries.json"
+    },
+    {
+      "subject": "test-stall-reprompt-wiring.sh baseline flake",
+      "predicate": "finding is",
+      "value": "A recorded pre-existing baseline failure (test-stall-reprompt-wiring.sh, 'Move 3 region does not appear to read .verdict') measured at commit 7f27a6b5c as 101 passed/1 failed did not reproduce in a later re-run of the same scoped verify-touched.sh invocation (102 passed/0 failed) -- consistent with that failure being flaky/order-dependent rather than a stable regression tied to this task's own file scope.",
+      "ko_type": "finding",
+      "confidence": 0.7,
+      "source_loc": "specs/390_migrate_mis_sited_agent_system_tasks/issues.jsonl"
+    },
+    {
+      "subject": "Disposition-record pattern for an already-complete tracking task",
+      "predicate": "decision is",
+      "value": "When a task's described goal was achieved entirely by independently-numbered records created outside its own lifecycle, the correct terminus is COMPLETED (not ABANDONED) if real deliverables ship under the tracking task's own number (here: a disposition record and a procedure-document addition); a records/NN_disposition.md file, not a rewrite of the task description, is the sanctioned carrier for that disposition.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/390_migrate_mis_sited_agent_system_tasks/plans/01_verify-completion-document-outcome.md"
+    },
+    {
+      "subject": "cross-repo-task-migration.md procedure document",
+      "predicate": "finding is",
+      "value": "agent-system/extensions/core/context/patterns/cross-repo-task-migration.md now documents an explicit outcome class -- a tracking record whose goal is achieved by independently-numbered records, with none of its own artifacts showing it -- recognized by resolving each candidate by project_name slug in both repositories rather than by number.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/patterns/cross-repo-task-migration.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796167067_871ce4",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   },
-  "dispatch_seq": 5
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

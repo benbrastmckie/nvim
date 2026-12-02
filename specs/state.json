@@ -2674,6 +2674,11 @@
           "path": "specs/390_migrate_mis_sited_agent_system_tasks/plans/01_verify-completion-document-outcome.md",
           "type": "plan",
           "summary": "Three-phase verify-and-document plan (2.25h) replacing re-performance of the already-completed migration."
+        },
+        {
+          "path": "specs/390_migrate_mis_sited_agent_system_tasks/summaries/01_verify-completion-document-outcome-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary for the verify-and-document plan covering all three phases."
         }
       ],
       "next_artifact_number": 2,
@@ -2689,7 +2694,8 @@
         "specs/390_migrate_mis_sited_agent_system_tasks/records/01_disposition.md",
         "specs/TODO.md",
         "specs/state.json"
-      ]
+      ],
+      "completion_summary": "Re-derived against live state that the cross-repo agent-system task migration already completed via independently-numbered records (529, 530, 532, 533, 534, 535, 538, 562); wrote the durable disposition record under this task's own number, added the superseded-tracking-record outcome section to agent-system/extensions/core/context/patterns/cross-repo-task-migration.md, and regenerated the deployed tree via deploy-headless.sh (RESULT=landed_verify_clean)."
     },
     {
       "project_number": 399,

@@ -6,7 +6,7 @@ next_project_number: 752
 
 ## Task Order
 
-*Updated 2026-12-01. Generated from state.json dependency graph.*
+*Updated 2026-12-02. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
@@ -7957,6 +7957,7 @@ line_count there is now stale (claims 31, actual 32).
 - **Dependencies**: Task 391
 - **Research**: [390_migrate_mis_sited_agent_system_tasks/reports/01_migration-already-complete.md]
 - **Plan**: [390_migrate_mis_sited_agent_system_tasks/plans/01_verify-completion-document-outcome.md]
+- **Summary**: [390_migrate_mis_sited_agent_system_tasks/summaries/01_verify-completion-document-outcome-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree
 -- see rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS via deploy-headless.sh. No

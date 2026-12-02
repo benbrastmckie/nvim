@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 5,
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Planned task 390 against the research finding that its migration is already complete via independently-numbered records, so the plan verifies rather than re-performs: Phase 1 re-derives the completion finding and writes a durable disposition record under specs/390_.../records/, Phase 2 adds the superseded-tracking-record outcome section to agent-system/extensions/core/context/patterns/cross-repo-task-migration.md, Phase 3 regenerates the deployed tree. Measured the narrowed gate baseline at starting commit 7f27a6b5c (101 passed / 1 failed; test-stall-reprompt-wiring.sh pre-existing and out of scope) and phrased every gate criterion baseline-relative. Also discharged the one residual the research flagged as unverified by reading 562's records/01_settled-disposition.md directly, which corroborates its account in full.",
+  "summary": "Re-derived against live state that the cross-repo agent-system task migration this task describes already completed via independently-numbered records (529, 530, 532, 533, 534, 535, 538, 562), with all twelve BimodalLogic candidate records confirmed terminal there by project_name slug. Wrote the durable disposition record under this task's own number, added the superseded-tracking-record outcome section to agent-system/extensions/core/context/patterns/cross-repo-task-migration.md, and regenerated the deployed tree via deploy-headless.sh (RESULT=landed_verify_clean, 42 checks / 0 failures). Scoped verify-touched.sh runs after Phase 2 and Phase 3 each reported 102 passed / 0 failed, improving on the plan's recorded baseline of 101/1 at the starting commit.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/390_migrate_mis_sited_agent_system_tasks/plans/01_verify-completion-document-outcome.md",
-      "summary": "Three-phase verify-and-document plan (2.25h) replacing re-performance of the already-completed migration."
+      "type": "summary",
+      "path": "specs/390_migrate_mis_sited_agent_system_tasks/summaries/01_verify-completion-document-outcome-summary.md",
+      "summary": "Implementation summary for the verify-and-document plan covering all three phases."
+    },
+    {
+      "type": "record",
+      "path": "specs/390_migrate_mis_sited_agent_system_tasks/records/01_disposition.md",
+      "summary": "Durable disposition record carrying the cross-reference chain to the eight counterpart records and the procedure document."
     }
-  ],
-  "dispatch_seq": 4
+  ]
 }
