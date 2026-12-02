@@ -24,9 +24,8 @@
 # the producing dispatch's `.return-meta.json` `claim_invalidations` array (the NEGATIVE
 # direction: a refutation falsifying a sibling task's filed premise). The POSITIVE direction (a
 # finding already recorded in one task's artifacts reaching the next task that would otherwise
-# rediscover it) is `/distill --learn`'s retroactive batch sweep against the hosted knowledge
-# store, which runs independently of this script's own research-postflight site rather than as
-# a bundled second call here.
+# rediscover it) has no current mechanism: nothing in this system performs that retroactive
+# propagation today.
 #
 # Usage:
 #   sweep-invalidated-claims.sh --name NAME [--name NAME ...] [--self TASK_NUMBER] [--state-file PATH]

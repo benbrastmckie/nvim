@@ -201,9 +201,9 @@ assert_triggers "regression anchor: task+phase commit example, UNMARKED" "lua/fo
 # Category 3: command-usage example, marked -> allowed; unmarked -> blocked.
 assert_silent "category 3: marked command-usage example" "lua/foo.lua" \
 "<!-- task-ref-ok:begin command-usage example -->
-/learn --task 142
+/spawn --task 142
 <!-- task-ref-ok:end -->"
-unmarked_command_usage_fixture="/learn --task 142"  # task-ref-ok inline test fixture, category 6
+unmarked_command_usage_fixture="/spawn --task 142"  # task-ref-ok inline test fixture, category 6
 assert_triggers "category 3: unmarked command-usage example" "lua/foo.lua" \
 "$unmarked_command_usage_fixture"
 

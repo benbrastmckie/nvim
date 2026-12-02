@@ -560,67 +560,79 @@ not stale prose.
 
 ---
 
-### Phase 5:55 Repoint core's remaining structural citations [NOT STARTED]
+### Phase 5:55 Repoint core's remaining structural citations [COMPLETED]
 
 **Goal**: Core's scripts, schemas, formats and guides carry no citation into the memory extension,
 and the two actively-wrong claims among them (the `.memory/**` write-coverage claim and the
 `/todo` consumption claim) are corrected rather than merely reworded.
 
 **Tasks**:
-- [ ] `core/scripts/validate-context-budgets.sh` line 367: remove `"/learn"` and `"/distill"`
+- [x] `core/scripts/validate-context-budgets.sh` line 367: remove `"/learn"` and `"/distill"`
       from the `dlc_direct_commands` JSON array, leaving the remaining ten entries and the array's
-      JSON validity intact.
-- [ ] `core/scripts/sweep-invalidated-claims.sh` line 27: the header comment names
+      JSON validity intact. *(completed)*
+- [x] `core/scripts/sweep-invalidated-claims.sh` line 27: the header comment names
       `/distill --learn`'s retroactive batch sweep as the mechanism performing the positive
       direction (a recorded finding reaching the next task that would otherwise rediscover it).
       Research established there is **no successor anywhere**, so **state plainly that nothing
       currently performs this positive-direction propagation** — do not name a plausible
-      replacement.
-- [ ] `core/scripts/context-reachability.sh` line 125: reword the comment so it does not
-      attribute `history.jsonl`'s prompt-level granularity to "the memory extension".
-- [ ] `core/scripts/lib/task-reference-patterns.sh` lines 60 and 66: line 60 attributes
+      replacement. *(completed)*
+- [x] `core/scripts/context-reachability.sh` line 125: reword the comment so it does not
+      attribute `history.jsonl`'s prompt-level granularity to "the memory extension". *(completed)*
+- [x] `core/scripts/lib/task-reference-patterns.sh` lines 60 and 66: line 60 attributes
       `.memory/**` provenance-field writes to `/learn`; line 66 calls `.memory/` "the vault root
       the memory extension declares in its manifest". Both must be restated: `.memory/` survives
       as deployed data with the email extension's Stage 7 as its remaining writer, and that is
-      what the path-level exemption is actually keyed on now.
-- [ ] `core/context/standards/task-reference-exemptions.md` lines 59, 68, 102-103: **correct, do
+      what the path-level exemption is actually keyed on now. *(completed)*
+- [x] `core/context/standards/task-reference-exemptions.md` lines 59, 68, 102-103: **correct, do
       not reword.** Line 102's "`.memory/**` coverage, empirically verified" claim rests on
       `skill-learn` writing through the `Write` tool, so the `validate-no-task-references.sh`
       PreToolUse gate covered it. The remaining writer (email Stage 7) uses Bash/jq explicitly,
       which that gate does **not** intercept — so the claim becomes false, not stale. Either
       state the Bash/jq path's actual non-coverage, or drop the "empirically verified" framing
       because it can no longer be verified against any live writer. Lines 59 and 68 carry the
-      same `/learn`/manifest attributions and need the same correction.
-- [ ] `core/context/formats/return-metadata-file.md`: four edits. Line 178 cites
+      same `/learn`/manifest attributions and need the same correction. *(completed: stated the
+      actual Bash/jq non-coverage)*
+- [x] `core/context/formats/return-metadata-file.md`: four edits. Line 178 cites
       `skill-distill/SKILL.md` as where `memory_health`'s `healthy` value lives; line 181 cites
       `memory/skills/skill-learn/SKILL.md`'s four `"status": "completed"` occurrences. Lines 521,
       548 and 574 each assert `/todo` consumes `memory_candidates` during archival — **correct
       all three to state the field has no live consumer**, per the `memory_candidates` ruling in
       `## Decisions`. Confirm the false claim before correcting it by grepping `commands/todo.md`,
       `scripts/generate-todo.sh` and `context/reference/todo-archival-reference.md` for
-      `memory_candidates`; all three carried zero hits at plan time.
-- [ ] `core/context/reference/state-management-schema.md` line 352: reword the claim that the
+      `memory_candidates`; all three carried zero hits at plan time. *(completed: zero hits
+      reconfirmed; line 178's citation dropped, line 181's now-moot forensic paragraph removed
+      entirely since it has no ongoing documentation value once the file it disambiguates no
+      longer exists; all three /todo claims corrected)*
+- [x] `core/context/reference/state-management-schema.md` line 352: reword the claim that the
       event store is "a separate, still-live surface the memory extension's `/distill --revise`/
       `--meta`" consumes. Only `/telemetry --meta` remains, and per the events ruling in
       `## Decisions` it does not yet admit `conclusion_proposal_recorded` as a candidate — state
-      that honestly rather than implying a live consumer.
-- [ ] `core/context/guides/manifest-routing-schema.md` line 240: the routing-table worked example
+      that honestly rather than implying a live consumer. *(completed)*
+- [x] `core/context/guides/manifest-routing-schema.md` line 240: the routing-table worked example
       row `| memory | skill-learn | learn-agent | ... |` uses the memory extension as its
       illustration. Replace the row with a still-live extension exhibiting the same
       direct-execution shape, or remove it if another row already demonstrates that shape.
-- [ ] `core/docs/guides/creating-extensions.md` line 1026: reword the topic-taxonomy example so
-      it does not derive from "the memory extension's" memory-index `topic` field.
-- [ ] `core/context/config/orchestrator-context-budget.json` line 21: the `note` field's
+      *(completed: removed — no other still-live task_type cleanly exhibits the identical
+      no-dedicated-agent shape, and the plan named removal as an acceptable alternative; the
+      table's remaining two rows still adequately illustrate the sed-derivation hazard)*
+- [x] `core/docs/guides/creating-extensions.md` line 1026: reword the topic-taxonomy example so
+      it does not derive from "the memory extension's" memory-index `topic` field. *(completed)*
+- [x] `core/context/config/orchestrator-context-budget.json` line 21: the `note` field's
       byte-recovery provenance cites `memory/EXTENSION.md` and
       `context/project/memory/distill-usage.md`, both being deleted. Reword the note so it cites
       no deleted path. Confirm the file still parses as JSON. The `baseline_bytes` figure itself
       needs no change: the deletion can only reduce measured eager context, and the regression
-      check fails only **above** baseline.
-- [ ] Low priority, cosmetic only: `core/scripts/tests/test-validate-no-task-references.sh`
+      check fails only **above** baseline. *(completed, confirmed valid JSON, baseline_bytes
+      unchanged)*
+- [x] Low priority, cosmetic only: `core/scripts/tests/test-validate-no-task-references.sh`
       lines 204/206 use `/learn --task 142` as a category-6 fixture. The lint does not verify
       command existence, so the suite passes either way. Swap to a still-live command only if it
-      costs nothing; skip it otherwise and say so.
-- [ ] No record-versioning language, per the rule named in Phase 1.
+      costs nothing; skip it otherwise and say so. *(completed: swapped to `/spawn --task 142`,
+      cost-free since the lint does not verify command existence)*
+- [x] No record-versioning language, per the rule named in Phase 1. *(completed: confirmed; two
+      historical-account mentions of "the now-deleted memory extension" were kept as deliberate,
+      clearly-marked historical accounts per the exemption, not as unmarked draft-versioning
+      narration)*
 
 **Timing**: 2-2.5 hours
 

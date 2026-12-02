@@ -122,7 +122,7 @@
 # tier in this repo records a context-file READ at file granularity today. specs/events.jsonl's
 # `event_type` is an open, extensible string (lifecycle_stage / deviation / blocker / milestone /
 # success / system_defect / ... observed in use) with no path-carrying tool-call event defined;
-# the memory extension's history.jsonl is prompt-level, not file-level; transcript `.meta.json`
+# the global prompt-history log (`history.jsonl`) is prompt-level, not file-level; transcript `.meta.json`
 # sidecars are an unstructured, ~30-day replay window, not a queryable index. This probe's
 # `reachable` verdict therefore answers "could this be loaded" (static reachability), never "has
 # this been loaded" (observed use) -- a real limitation, not an oversight. Closing the gap would

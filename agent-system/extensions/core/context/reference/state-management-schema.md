@@ -349,8 +349,8 @@ occurrences in `specs/state.json` or `specs/archive/state.json` across multiple 
 Retired end-to-end (schema, validator, writer, this document) rather than left dead. The live
 home for the same signal is now `issues.jsonl`'s `kind: "win"` (positive) and `kind: "issue"`
 (negative) — see `context/formats/issue-log.md`. The `reflection`-typed **event** in the unified
-event store is a separate, still-live surface the memory extension's `/distill --revise`/`--meta`
-sub-modes query — see `context/formats/events-format.md`'s producer-status note for that type.
+event store is a separate, still-live surface `/telemetry --meta` queries — see
+`context/formats/events-format.md`'s producer-status note for that type.
 
 ### Dependencies Field
 

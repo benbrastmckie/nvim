@@ -237,7 +237,6 @@ doesn't hold:
 
 | `task_type` | Routed skill | sed-derived (wrong) | Real agent |
 |---|---|---|---|
-| `memory` | `skill-learn` | `learn-agent` | *(none — direct-execution; declared explicitly as `general-research-agent`/`general-implementation-agent`)* |
 | `filetypes` | `skill-filetypes` | `filetypes-agent` | `filetypes-router-agent` |
 | `present:slides` (implement) | `skill-slides:assemble` | `slides:assemble-agent` (invalid identifier) | `slidev-assembly-agent` (representative primary agent) |
 

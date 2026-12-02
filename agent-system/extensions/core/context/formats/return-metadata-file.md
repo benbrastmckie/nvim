@@ -175,13 +175,8 @@ disposition)** — every `"status": "X"` occurrence across `agent-system/extensi
 | `tasks_created`, `cancelled` | Not registered | `meta-builder-agent.md`'s ("Stage 5: Return Structured JSON") and `skill-meta/SKILL.md`'s own CONSOLE-RETURN JSON block — the agent's final response text to its invoker, never written to `.return-meta.json` (that file is written only on this agent's `"blocked"` absent-key-refusal path) |
 | `committed` | Not registered | `skill-git-workflow/SKILL.md`'s own commit-wrapper return JSON; a direct-execution skill, not a dispatched agent's `.return-meta.json` |
 | `synced` | Not registered | `skill-status-sync/SKILL.md`'s own return JSON; a direct-execution skill, not a dispatched agent's `.return-meta.json` |
-| `healthy` | Not registered | Nested inside `specs/state.json`'s `memory_health` object (`skill-distill/SKILL.md`) — an unrelated field, not a `.return-meta.json` status at all |
+| `healthy` | Not registered | Nested inside `specs/state.json`'s `memory_health` object — an unrelated field, not a `.return-meta.json` status at all |
 | `skipped` | Not registered | `docx-edit-agent.md`'s nested per-file `{"changes": N, "status": "skipped"}` tracking object inside `per_file_results` — a different, unrelated field from the agent's own top-level status (which uses `"edited"`/`"created"`, both registered above) |
-
-`memory/skills/skill-learn/SKILL.md`'s four `"status": "completed"` occurrences were resolved
-explicitly during the same sweep: each sits under a "Step N: Return Result" heading with no
-accompanying file-write instruction, matching the console-return-JSON-block pattern rather than a
-`.return-meta.json` write — not a forbidden-value defect, left as-is.
 
 **`.orchestrator-handoff.json` remains canonical-only, unaffected by this two-tier model.** Its own
 status enum (`docs/architecture/handoff-schema.md`) draws by reference on the canonical 8-value
@@ -518,7 +513,7 @@ This block does not alter the pre-existing `verification` block's keys
 **Type**: array of objects (0-3 items)
 **Include if**: Agent discovered reusable patterns, techniques, or insights during execution
 
-Structured memory candidates emitted by agents for downstream processing. Candidates are stored in state.json task entries and consumed by `/todo` during archival.
+Structured memory candidates emitted by agents for downstream processing. Candidates are stored in state.json task entries; the field has no live consumer today.
 
 Each candidate object:
 
@@ -545,7 +540,7 @@ Each candidate object:
 **Notes**:
 - Agents emit 0-3 candidates per execution; absence is valid behavior
 - Skill postflight propagates candidates to state.json task entries with append semantics
-- `/todo` consumes candidates during archival
+- The field has no live consumer; candidates accumulate in state.json task entries
 - The field uses `// []` fallback in all jq reads for backward compatibility
 
 ### sapience_notes (optional)
@@ -571,7 +566,7 @@ Each object maps 1:1 onto `sapience-remember.sh`'s own flags:
 **Not interchangeable with `memory_candidates`**: the two fields share an identical shape
 convention — an array of small structured objects an agent emits at completion — but target
 different stores. `memory_candidates` is written to this repository's local `specs/state.json`
-and consumed by `/todo` during archival. `sapience_notes` is written to the hosted Sapience
+and has no live consumer today. `sapience_notes` is written to the hosted Sapience
 vault via a tagged `POST /ingest-kos` call, is scoped to durable, cross-session findings rather
 than in-repo reusable patterns, and every write is **permanent and unreviewed** — there is no
 delete API on the vault — which is why the array is bounded.

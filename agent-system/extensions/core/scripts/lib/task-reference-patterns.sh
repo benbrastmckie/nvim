@@ -52,18 +52,20 @@ PHASE_PATTERN="\\b([Tt]asks?${TASK_SEP}[0-9]+[[:space:]]+[Pp]hase${TASK_SEP}[0-9
 #
 #   specs/**    task-management artifacts, where task numbers are expected and not a citation
 #               problem.
-#   .memory/**  the memory vault. Every file the memory system writes there carries a
-#               provenance field naming the task that produced it (`source: "Task N: ..."` in a
-#               memory's frontmatter, and the same string mirrored into memory-index.json), so
-#               the vault reports one finding per memory plus one per index entry -- a count that
-#               grows with every harvest and never reaches zero. That provenance is structured
-#               data written by /learn, not deliverable prose, and the
+#   .memory/**  the memory vault. Every file written there -- historically by the now-deleted
+#               memory extension, and today by the email extension's Stage 7 harvest -- carries
+#               a provenance field (`source: "Task N: ..."` in a legacy memory's frontmatter, or
+#               `source: "skill-email-cleanup harvest"` in a current one, mirrored into
+#               memory-index.json), so the vault reports one finding per legacy memory plus one
+#               per index entry -- a count that never reaches zero on its own. That provenance
+#               is structured data, not deliverable prose, and the
 #               alternative (an inline marker on each frontmatter line) cannot hold: the index is
 #               regenerated wholesale, so its markers would be dropped on every rebuild.
 #
 # Both zones are layout-independent, which is what makes them safe as a fixed exempt set in a
 # lint consumed by repos of differing layout: `specs/` is this system's own task directory and
-# `.memory/` is the vault root the memory extension declares in its manifest. See
+# `.memory/` is this system's vault root, written historically by the now-deleted memory
+# extension and today by the email extension's Stage 7 harvest. See
 # context/standards/task-reference-exemptions.md's "Design Principle" section -- the hazard that
 # section names is a hard-coded list of SCAN ROOTS, which silently scanned nothing in a consumer
 # repo; a documented exempt set subtracted from repo-wide scope is the shape it prescribes.
