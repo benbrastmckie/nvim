@@ -1,10 +1,99 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 9,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/481_migrate_mis_sited_agent_system_task_delta/summaries/01_disposition-and-outstanding-fold-summary.md",
+      "summary": "All four phases completed: executed the outstanding #453/#546 fold (ruled fresh, reversing the 2026-11-04 amendment's stated direction), authored the disposition record for all 58 named BimodalLogic numbers, documented the migrated_from provenance field shape in the procedure document, and redeployed with byte-identical parity confirmed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Executed the one outstanding BimodalLogic #826/nvim #453/#546 fold (ruling the direction fresh and reversing the 2026-11-04 amendment after both records' content was read in full), authored the durable disposition record mapping all 58 named BimodalLogic numbers to their current disposition across five classes, and documented the previously-undocumented migrated_from provenance field shape in cross-repo-task-migration.md. All four plan phases completed and committed; deploy-headless.sh confirmed byte-identical source/deploy parity."
+  },
+  "modified_files": [
+    "specs/state.json",
+    "specs/TODO.md",
+    "agent-system/extensions/core/context/patterns/cross-repo-task-migration.md",
+    "agent-system/extensions/core/index-entries.json",
+    "specs/481_migrate_mis_sited_agent_system_task_delta/records/01_disposition.md",
+    "specs/481_migrate_mis_sited_agent_system_task_delta/records/full-sweep-owed.jsonl"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When reconciling two duplicate task records before a fold, record size alone (the signal a prior ad hoc ruling used) can mislead when the larger record's growth is just an appended migration-provenance footer rather than new substantive content. Read both descriptions in full and check whether they reach OPPOSITE technical conclusions on the same underlying code (a 'live disagreement', per cross-repo-task-migration.md's 'Duplicates: transplant before abandoning' section) -- the record whose analysis is more rigorous/correct on the merits, not the larger one, should usually survive, with the other's content transplanted under a dated FOLDED-IN heading and the disagreement itself surfaced as open rather than silently adopted or discarded.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/481_migrate_mis_sited_agent_system_task_delta/summaries/01_disposition-and-outstanding-fold-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "duplicate-fold",
+        "task-reconciliation",
+        "live-disagreement",
+        "transplant-before-abandoning",
+        "record-size-signal"
+      ]
+    },
+    {
+      "content": "On this harness instance, a foreground Bash call auto-backgrounds at roughly 180s of wall-clock time even when the tool's own `timeout` parameter is explicitly raised well above that (570000ms tested), contradicting the documented 600s ceiling in external-process-wait.md. The working remedy for a long local verification run (e.g. a 90-100-suite run-all.sh battery) is to detach the command, capture its PID, and poll in repeated sub-170s chunks with `kill -0`, reading the result once liveness ends -- the canonical bounded-build-waiter idiom, just chunked shorter than the documented ceiling would suggest is necessary.",
+      "category": "CONFIG",
+      "source_artifact": "specs/481_migrate_mis_sited_agent_system_task_delta/summaries/01_disposition-and-outstanding-fold-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "bounded-build-waiter",
+        "auto-backgrounding",
+        "180s-ceiling",
+        "harness-behavior",
+        "kill-0-poll"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "nvim task 481 (migrate_mis_sited_agent_system_task_delta)",
+      "value": "Reversed the 2026-11-04 amendment's fold direction for the nvim #453/#546 duplicate: #546 (ex-BimodalLogic #826, the degraded-retrieval zero-result contract) was ruled the survivor, not #453, because #546's three-site measurement of the degraded/fallback_tier tautology in literature-search.sh directly contradicts #453's premise that literature-briefing.sh's existing banner guard is a defect.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "nvim repository, agent-system harness (Claude Code)",
+      "value": "A foreground Bash tool call auto-backgrounds at roughly 180s of wall-clock time on this session even when its own timeout parameter is explicitly raised to 570000ms, which is below but not near the documented 600s ceiling in external-process-wait.md -- the ceiling may be lower in practice on some harness instances than the measured-and-documented figure.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75
+    },
+    {
+      "subject": "nvim #556 and #472 (validate-handoff.sh crash and canonical blockers shape)",
+      "value": "The #556/#472 overlap is settled, not open: #556's own completion summary states it ruled the canonical blockers[] shape to be the object {phase, target, ...} directly, independent of #472's disjoint crash-and-defect-recorder work.",
+      "predicate": "correction is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "agent-system cross-repo-task-migration.md",
+      "value": "The migrated_from provenance field shape (repo/project_number/project_name/migrated plus non_source_scope_dropped, dropped_dependencies, scope_derived) was an emergent, undocumented convention across ~35 migrated nvim records until a 'Recording the migration' subsection was added naming it explicitly.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "nvim .claude/scripts/tests/test-lint-agent-contracts.sh",
+      "value": "This suite exhibited non-deterministic failure counts (17, then 24, then 10 failures) across three consecutive standalone re-runs with no intervening code change, under heavy concurrent multi-session load on the machine -- a reproducibility/flakiness finding worth investigating independently of any specific task.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796167067_871ce4",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 9
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }

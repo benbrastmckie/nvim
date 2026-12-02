@@ -1,18 +1,28 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 481,
-  "phase": "plan",
-  "session_id": "sess_1796167067_871ce4_481",
-  "dispatch_seq": 8,
-  "phases_completed": 0,
+  "phase": "implement",
+  "session_id": "sess_1796167067_871ce4",
+  "dispatch_seq": 9,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Authored a four-phase plan. Re-measured the research report's central premise independently against both repositories' live state: all 58 named BimodalLogic record numbers are terminal, so the ruling pass is genuinely discharged and is not re-run. The plan instead executes the one outstanding fold (#453/#546, both still not_started duplicates citing iss_1791766528048_mRmvAU), authors the disposition record, documents the undocumented migrated_from provenance shape, and redeploys. Two carried figures corrected at plan time: the report's '44 distinct numbers' is 47 description-named / 58 total, and #546 has grown to 14,217 chars against #453's 8,124, inverting the 2026-11-04 amendment's stated fold direction.",
+  "summary": "Completed all four plan phases. Executed the one outstanding BimodalLogic #826/nvim #453/#546 fold, ruling the direction fresh and reversing the 2026-11-04 amendment's stated direction after reading both records in full (#546 survives, #453 abandoned with a durable pointer). Authored the disposition record mapping all 58 named BimodalLogic numbers to their current disposition, documented the previously-undocumented migrated_from provenance field shape in cross-repo-task-migration.md, and redeployed with byte-identical source/deploy parity confirmed. Two unrelated findings (a flaky test suite and a concurrent task's own off-enum warning) were investigated, ruled out as task-481 regressions, and recorded non-blocking.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/481_migrate_mis_sited_agent_system_task_delta/plans/01_disposition-and-outstanding-fold.md",
-      "summary": "Four-phase plan: the outstanding #453/#546 fold plus a file_scope widening, the disposition record, the procedure-document provenance subsection, then redeploy and close."
+      "summary": "Four-phase plan, all phases completed: the outstanding #453/#546 fold plus a file_scope widening, the disposition record, the procedure-document provenance subsection, then redeploy and close."
+    },
+    {
+      "type": "record",
+      "path": "specs/481_migrate_mis_sited_agent_system_task_delta/records/01_disposition.md",
+      "summary": "Durable cross-reference disposition record mapping all 58 named BimodalLogic numbers to their current disposition across five classes."
+    },
+    {
+      "type": "summary",
+      "path": "specs/481_migrate_mis_sited_agent_system_task_delta/summaries/01_disposition-and-outstanding-fold-summary.md",
+      "summary": "Implementation summary covering all four phases."
     }
   ]
 }

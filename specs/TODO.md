@@ -13,7 +13,7 @@ next_project_number: 753
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,474,480,481,498,501,502,506,508,511,513,521,525,529,530,533,540,544,546,550,559,583,586,588,631,640,671,674,679,686,706,718,730,745,747,748,751 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,544,546,550,559,583,586,588,631,640,671,674,679,686,706,718,730,745,747,748,751 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 454,523,524,542,566,576,593,605,663,688,717,719,728,731,749,750 | 439,480,501,511,530,533,583,586,588,718,730,747,748 | core-agent-system, extensions, neovim, ... |
 | 3 | 536,552,594,720,729,752 | 506,524,542,593,719,728,750 | extensions, neovim, agent-system |
 | 4 | 548,561,595,721 | 536,552,594,720 | neovim, agent-system |
@@ -89,7 +89,6 @@ next_project_number: 753
 
 ### Agent System
 
-481 [IMPLEMENTING] — Rule on and migrate the 32-record mis-sited agent-system task...
 511 [NOT STARTED] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
@@ -6757,7 +6756,7 @@ Whichever is chosen, preserve: the exact-key (not fuzzy) dedup semantics for the
 ---
 
 ### 481. Rule on and migrate the 32-record mis-sited agent-system task delta accumulated since the first migration record
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 390

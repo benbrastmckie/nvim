@@ -1,0 +1,2074 @@
+diff --git a/.claude-extensions.json b/.claude-extensions.json
+index e8fe3396f..b9a57a359 100644
+--- a/.claude-extensions.json
++++ b/.claude-extensions.json
+@@ -2,42 +2,138 @@
+   "integration_branch": "master",
+   "version": "1.0.0",
+   "extensions": {
+-    "git": {
++    "lean": {
++      "source_git_head": "06a7a93c84f1d5f6435e29908b1bd78dbb5e78c8",
++      "loaded_at": "2026-12-02T00:36:51Z",
++      "status": "active",
+       "version": "1.0.0",
+-      "loaded_at": "2026-11-30T01:43:21Z",
++      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/lean",
+       "installed_files": [
+-        ".claude/commands/slice.md",
+-        ".claude/commands/please.md",
+-        ".claude/commands/tag.md",
+-        ".claude/skills/skill-tag/SKILL.md",
+-        ".claude/context/contracts/slice-greenness-check.md",
+-        ".claude/scripts/slice-series.sh",
+-        ".claude/scripts/slice-greenness.sh",
+-        ".claude/scripts/tests/test-slice-series.sh",
+-        ".claude/scripts/tests/test-slice-greenness.sh",
+-        ".claude/scripts/tests/test-please-grant.sh",
+-        ".claude/hooks/please-grant.sh",
+-        ".claude/extensions/git/manifest.json"
++        ".claude/agents/lean-research-agent.md",
++        ".claude/agents/lean-implementation-agent.md",
++        ".claude/commands/lake.md",
++        ".claude/commands/lean.md",
++        ".claude/rules/lean4.md",
++        ".claude/rules/plan-compliance.md",
++        ".claude/rules/authorship-attribution.md",
++        ".claude/skills/skill-lean-research/SKILL.md",
++        ".claude/skills/skill-lean-implementation/SKILL.md",
++        ".claude/skills/skill-lake-repair/SKILL.md",
++        ".claude/skills/skill-lean-version/SKILL.md",
++        ".claude/context/project/lean4/README.md",
++        ".claude/context/project/lean4/agents/lean-implementation-flow.md",
++        ".claude/context/project/lean4/agents/lean-research-flow.md",
++        ".claude/context/project/lean4/domain/challenge-snapshot.md",
++        ".claude/context/project/lean4/domain/comparator-integration.md",
++        ".claude/context/project/lean4/domain/decidability-provenance.md",
++        ".claude/context/project/lean4/domain/dependent-types.md",
++        ".claude/context/project/lean4/domain/hard-mode.md",
++        ".claude/context/project/lean4/domain/key-mathematical-concepts.md",
++        ".claude/context/project/lean4/domain/ladder-counter-observables.md",
++        ".claude/context/project/lean4/domain/lean4-syntax.md",
++        ".claude/context/project/lean4/domain/mathlib-overview.md",
++        ".claude/context/project/lean4/domain/metadata-trust-surfaces.md",
++        ".claude/context/project/lean4/domain/sentence-translation-contract.md",
++        ".claude/context/project/lean4/operations/long-builds.md",
++        ".claude/context/project/lean4/operations/multi-instance-optimization.md",
++        ".claude/context/project/lean4/patterns/dependency-tracing.md",
++        ".claude/context/project/lean4/patterns/external-library-dependency-assessment.md",
++        ".claude/context/project/lean4/patterns/half-line-test.md",
++        ".claude/context/project/lean4/patterns/mcp-fallback-table.md",
++        ".claude/context/project/lean4/patterns/measurement-harness-strictness.md",
++        ".claude/context/project/lean4/patterns/plan-authoring-gate-collisions.md",
++        ".claude/context/project/lean4/patterns/tactic-patterns.md",
++        ".claude/context/project/lean4/processes/end-to-end-proof-workflow.md",
++        ".claude/context/project/lean4/processes/project-structure-best-practices.md",
++        ".claude/context/project/lean4/standards/lean4-style-guide.md",
++        ".claude/context/project/lean4/standards/literature-fidelity-policy.md",
++        ".claude/context/project/lean4/standards/proof-conventions-lean.md",
++        ".claude/context/project/lean4/standards/proof-conventions.md",
++        ".claude/context/project/lean4/standards/proof-debt-policy.md",
++        ".claude/context/project/lean4/standards/proof-readability-criteria.md",
++        ".claude/context/project/lean4/templates/definition-template.md",
++        ".claude/context/project/lean4/templates/new-file-template.md",
++        ".claude/context/project/lean4/templates/proof-structure-templates.md",
++        ".claude/context/project/lean4/tools/aesop-integration.md",
++        ".claude/context/project/lean4/tools/blocked-mcp-tools.md",
++        ".claude/context/project/lean4/tools/comparator-guide.md",
++        ".claude/context/project/lean4/tools/leansearch-api.md",
++        ".claude/context/project/lean4/tools/loogle-api.md",
++        ".claude/context/project/lean4/tools/lsp-integration.md",
++        ".claude/context/project/lean4/tools/mcp-tools-guide.md",
++        ".claude/context/contracts/lean4-adversarial-verification.md",
++        ".claude/context/contracts/lean4-anti-analysis.md",
++        ".claude/context/contracts/lean4-context-hygiene.md",
++        ".claude/context/contracts/lean4-reference-grounding.md",
++        ".claude/context/contracts/lean4-sorry-discipline.md",
++        ".claude/scripts/lean-challenge-observe.sh",
++        ".claude/scripts/lean-sorry-census.sh",
++        ".claude/scripts/tests/fixtures/challenge/plan_keyword_noise.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_list_item_goals.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_goals_preamble.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_r9_unicode.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_r10_truncation.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_r11_abbrev_between.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_r12_anon_instance.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_r14_trailing_prose.md",
++        ".claude/scripts/tests/test-lean-challenge-observe.sh",
++        ".claude/scripts/tests/test-lean-sorry-census.sh",
++        ".claude/scripts/lean-src-roots.sh",
++        ".claude/scripts/tests/test-lean-src-roots.sh",
++        ".claude/scripts/lean-comparator-run.sh",
++        ".claude/scripts/lean-comparator-landrun-shim.sh",
++        ".claude/scripts/tests/test-lean-comparator-run.sh",
++        ".claude/scripts/tests/fixtures/comparator/README.md",
++        ".claude/scripts/tests/fixtures/comparator/fake-landrun.sh",
++        ".claude/scripts/tests/fixtures/comparator/simple_match/Challenge.lean",
++        ".claude/scripts/tests/fixtures/comparator/simple_match/Solution.lean",
++        ".claude/scripts/tests/fixtures/comparator/simple_match/config.json",
++        ".claude/scripts/tests/fixtures/comparator/simple_match/test.json",
++        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/Challenge.lean",
++        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/Solution.lean",
++        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/config.json",
++        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/test.json",
++        ".claude/scripts/tests/fixtures/comparator/statement_weakened/Challenge.lean",
++        ".claude/scripts/tests/fixtures/comparator/statement_weakened/Solution.lean",
++        ".claude/scripts/tests/fixtures/comparator/statement_weakened/config.json",
++        ".claude/scripts/tests/fixtures/comparator/statement_weakened/test.json",
++        ".claude/scripts/lean-challenge-snapshot.sh",
++        ".claude/scripts/tests/test-lean-challenge-snapshot.sh",
++        ".claude/scripts/tests/fixtures/challenge/plan_r1.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_legacy.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_mismatched.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_mixed_case.md",
++        ".claude/scripts/tests/fixtures/challenge/solution_honest.lean",
++        ".claude/scripts/tests/fixtures/challenge/solution_weakened.lean",
++        ".claude/scripts/tests/fixtures/challenge/solution_cosmetic.lean",
++        ".claude/scripts/tests/fixtures/challenge/plan_zero_goal_marker.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_zero_goal_marker_with_goals.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_empty_section_no_marker.md",
++        ".claude/scripts/lean-mcp-preflight-check.sh",
++        ".claude/scripts/tests/test-lean-mcp-preflight-check.sh",
++        ".claude/scripts/setup-lean-mcp.sh",
++        ".claude/scripts/verify-lean-mcp.sh",
++        ".claude/scripts/install-lean-lsp-session-hook.sh",
++        ".claude/scripts/tests/test-lean-mcp-registration.sh",
++        ".claude/scripts/lean-plan-compliance-check.sh",
++        ".claude/scripts/tests/test-lean-plan-compliance-check.sh",
++        ".claude/scripts/tests/fixtures/challenge/plan_r18_paren_goals.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_r19_multiline_paren_goals.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_r20_non_goals_only.md",
++        ".claude/scripts/tests/fixtures/challenge/plan_r21_empty_goals.md",
++        ".claude/hooks/lean-lsp-register-project.sh",
++        ".claude/extensions/lean/manifest.json"
+       ],
+-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/git",
+-      "status": "active",
+       "data_skeleton_files": [],
+       "merged_sections": {
+         "settings": {
+-          "hooks": {
++          "permissions": {
+             "children": {
+-              "UserPromptSubmit": {
+-                "hook_items": [
+-                  {
+-                    "hook": {
+-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/please-grant.sh",
+-                      "type": "command"
+-                    },
+-                    "matcher": "*"
+-                  }
++              "allow": {
++                "items": [
++                  "mcp__lean-lsp__*"
+                 ],
+-                "items": [],
+-                "type": "hook_merged"
++                "type": "appended"
+               }
+             },
+             "type": "merged"
+@@ -45,76 +141,223 @@
+         },
+         "index": {
+           "paths": [
+-            "contracts/slice-greenness-check.md"
++            "project/lean4/domain/mathlib-overview.md",
++            "project/lean4/domain/dependent-types.md",
++            "project/lean4/domain/key-mathematical-concepts.md",
++            "project/lean4/domain/lean4-syntax.md",
++            "project/lean4/patterns/tactic-patterns.md",
++            "project/lean4/patterns/dependency-tracing.md",
++            "project/lean4/patterns/external-library-dependency-assessment.md",
++            "project/lean4/patterns/measurement-harness-strictness.md",
++            "project/lean4/patterns/plan-authoring-gate-collisions.md",
++            "project/lean4/patterns/half-line-test.md",
++            "project/lean4/standards/lean4-style-guide.md",
++            "project/lean4/standards/proof-conventions-lean.md",
++            "project/lean4/standards/proof-debt-policy.md",
++            "project/lean4/standards/proof-readability-criteria.md",
++            "project/lean4/standards/literature-fidelity-policy.md",
++            "project/lean4/tools/mcp-tools-guide.md",
++            "project/lean4/tools/aesop-integration.md",
++            "project/lean4/tools/leansearch-api.md",
++            "project/lean4/tools/loogle-api.md",
++            "project/lean4/tools/lsp-integration.md",
++            "project/lean4/agents/lean-implementation-flow.md",
++            "project/lean4/agents/lean-research-flow.md",
++            "project/lean4/operations/multi-instance-optimization.md",
++            "project/lean4/operations/long-builds.md",
++            "project/lean4/processes/end-to-end-proof-workflow.md",
++            "project/lean4/processes/project-structure-best-practices.md",
++            "project/lean4/templates/definition-template.md",
++            "project/lean4/templates/new-file-template.md",
++            "project/lean4/templates/proof-structure-templates.md",
++            "project/lean4/README.md",
++            "project/lean4/standards/proof-conventions.md",
++            "project/lean4/tools/blocked-mcp-tools.md",
++            "project/lean4/patterns/mcp-fallback-table.md",
++            "contracts/lean4-reference-grounding.md",
++            "contracts/lean4-anti-analysis.md",
++            "contracts/lean4-adversarial-verification.md",
++            "contracts/lean4-context-hygiene.md",
++            "contracts/lean4-sorry-discipline.md",
++            "project/lean4/domain/hard-mode.md",
++            "project/lean4/domain/comparator-integration.md",
++            "project/lean4/tools/comparator-guide.md",
++            "project/lean4/domain/decidability-provenance.md",
++            "project/lean4/domain/metadata-trust-surfaces.md",
++            "project/lean4/domain/challenge-snapshot.md",
++            "project/lean4/domain/sentence-translation-contract.md",
++            "project/lean4/domain/ladder-counter-observables.md"
+           ]
+         }
+       },
+-      "installed_dirs": [],
+-      "source_git_head": "2d4907c7a20a005979d783a076fa8f23043b6d2e"
++      "installed_dirs": []
+     },
+-    "approvals": {
+-      "version": "1.0.0",
+-      "loaded_at": "2026-11-30T01:43:20Z",
+-      "installed_files": [
+-        ".claude/commands/approve.md",
+-        ".claude/skills/skill-approve/SKILL.md",
+-        ".claude/context/project/approvals/README.md",
+-        ".claude/context/project/approvals/patterns/approve-interaction-design.md",
+-        ".claude/context/project/approvals/standards/approval-artifact-convention.md",
+-        ".claude/context/project/approvals/standards/confidence-vocabulary.md",
+-        ".claude/scripts/approve-classify.sh",
+-        ".claude/scripts/approve-guard.sh",
+-        ".claude/scripts/approve-paths.sh",
+-        ".claude/scripts/tests/test-approve-classify.sh",
+-        ".claude/scripts/tests/test-approve-paths.sh",
+-        ".claude/scripts/tests/test-approve-refusals.sh",
+-        ".claude/scripts/tests/test-approve-structural.sh",
+-        ".claude/extensions/approvals/manifest.json"
+-      ],
+-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/approvals",
++    "literature": {
++      "source_git_head": "b7ae21d74ce9eb207ff2699249799f75af73f659",
++      "loaded_at": "2026-12-02T00:36:51Z",
+       "status": "active",
+-      "data_skeleton_files": [],
+-      "merged_sections": {
+-        "index": {
+-          "paths": [
+-            "project/approvals/README.md",
+-            "project/approvals/standards/approval-artifact-convention.md",
+-            "project/approvals/standards/confidence-vocabulary.md",
+-            "project/approvals/patterns/approve-interaction-design.md"
+-          ]
+-        }
+-      },
+-      "installed_dirs": [],
+-      "source_git_head": "618c5c3c2b2ca28d5240ea30f2e51f29fdeb7974"
+-    },
+-    "core": {
+-      "version": "1.0.0",
+-      "loaded_at": "2026-11-30T01:43:20Z",
++      "version": "2.0.0",
++      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/literature",
+       "installed_files": [
+-        ".claude/agents/code-reviewer-agent.md",
+-        ".claude/agents/general-implementation-agent.md",
+-        ".claude/agents/general-research-agent.md",
+-        ".claude/agents/meta-builder-agent.md",
+-        ".claude/agents/planner-agent.md",
+-        ".claude/agents/reviser-agent.md",
+-        ".claude/agents/roadmap-agent.md",
+-        ".claude/agents/scout-agent.md",
+-        ".claude/agents/spawn-agent.md",
+-        ".claude/commands/fix-it.md",
+-        ".claude/commands/meta.md",
+-        ".claude/commands/orchestrate.md",
+-        ".claude/commands/recap.md",
+-        ".claude/commands/refresh.md",
+-        ".claude/commands/review.md",
+-        ".claude/commands/revise.md",
+-        ".claude/commands/roadmap.md",
+-        ".claude/commands/spawn.md",
+-        ".claude/commands/task.md",
+-        ".claude/commands/telemetry.md",
+-        ".claude/commands/todo.md",
+-        ".claude/commands/zulip.md",
+-        ".claude/commands/project-overview.md",
+-        ".claude/commands/README.md",
++        ".claude/agents/literature-agent.md",
++        ".claude/commands/literature.md",
++        ".claude/commands/cite.md",
++        ".claude/skills/skill-literature/SKILL.md",
++        ".claude/skills/skill-cite/SKILL.md",
++        ".claude/context/project/literature/domain/corpus-directory-conventions.md",
++        ".claude/context/project/literature/domain/extension-dependencies.md",
++        ".claude/context/project/literature/domain/format-decision.md",
++        ".claude/context/project/literature/domain/fts5-query-semantics.md",
++        ".claude/context/project/literature/domain/literature-index.md",
++        ".claude/context/project/literature/domain/pymupdf4llm-fragmentation.md",
++        ".claude/context/project/literature/domain/sparse-coverage.md",
++        ".claude/context/project/literature/domain/tier3-provider-fallback.md",
++        ".claude/context/project/literature/domain/zotero-integration.md",
++        ".claude/context/project/literature/patterns/adhoc-navigation-directive.md",
++        ".claude/context/project/literature/patterns/agent-exploration.md",
++        ".claude/context/project/literature/patterns/chunk-file-conventions.md",
++        ".claude/context/project/literature/patterns/cite-workflow.md",
++        ".claude/context/project/literature/patterns/literature-command-modes.md",
++        ".claude/context/project/literature/patterns/literature-convert-mode.md",
++        ".claude/context/project/literature/patterns/literature-import-pipeline-mode.md",
++        ".claude/context/project/literature/patterns/literature-index-mode.md",
++        ".claude/context/project/literature/patterns/literature-ingest-mode.md",
++        ".claude/context/project/literature/patterns/literature-rebuild-mode.md",
++        ".claude/context/project/literature/patterns/literature-search-mode.md",
++        ".claude/context/project/literature/patterns/literature-validate-mode.md",
++        ".claude/context/project/literature/patterns/provenance-fidelity.md",
++        ".claude/context/project/literature/patterns/shared-module-extraction-for-gate-checks.md",
++        ".claude/context/project/literature/patterns/zotero-item-creation.md",
++        ".claude/context/project/literature/patterns/zotero-pdf-resolution.md",
++        ".claude/context/project/literature/tools/literature-dir-config.md",
++        ".claude/context/project/literature/tools/zotero-scripts.md",
++        ".claude/context/guides/literature-organization.md",
++        ".claude/scripts/zotero-search.sh",
++        ".claude/scripts/zotero-generate-export.sh",
++        ".claude/scripts/zotero-export-status.sh",
++        ".claude/scripts/zotero-export-freshness.sh",
++        ".claude/scripts/zotero-resolve-sqlite-path.sh",
++        ".claude/scripts/cite-extract.sh",
++        ".claude/scripts/zotero-read.sh",
++        ".claude/scripts/zotero-write.sh",
++        ".claude/scripts/zotero-setup.sh",
++        ".claude/scripts/zotero-chunk.sh",
++        ".claude/scripts/zotero-attach-chunks.sh",
++        ".claude/scripts/literature-briefing.sh",
++        ".claude/scripts/literature-create-setup-task.sh",
++        ".claude/scripts/test-lit-pipeline.sh",
++        ".claude/scripts/literature-discover.sh",
++        ".claude/scripts/literature-ingest.sh",
++        ".claude/scripts/literature-ingest-online.sh",
++        ".claude/scripts/literature-search.sh",
++        ".claude/scripts/literature-fidelity-audit.sh",
++        ".claude/scripts/literature-doc-key.sh",
++        ".claude/scripts/literature-build-index.sh",
++        ".claude/scripts/literature-convert.sh",
++        ".claude/scripts/literature_combining_overlay.py",
++        ".claude/scripts/literature_quality_gate.py",
++        ".claude/scripts/literature_combining_detect.py",
++        ".claude/scripts/literature-combining-audit.sh",
++        ".claude/scripts/literature-repair-combining.sh",
++        ".claude/scripts/literature-chunk.sh",
++        ".claude/scripts/literature-normalize-authors.sh",
++        ".claude/scripts/literature-schema.sql",
++        ".claude/scripts/literature-briefing-invoke.sh",
++        ".claude/scripts/literature-lit-flag-resolve.sh",
++        ".claude/scripts/literature-coverage-delta.sh",
++        ".claude/scripts/literature-term-match.sh",
++        ".claude/scripts/literature-audit.sh",
++        ".claude/scripts/literature-pyenv-provision.sh",
++        ".claude/scripts/zotero-resolve-pdf.sh",
++        ".claude/scripts/.zotero-title-sim.py",
++        ".claude/scripts/lib/literature_search_pylib.py",
++        ".claude/scripts/tests/generate-test-fixtures.py",
++        ".claude/scripts/tests/test-literature-search.sh",
++        ".claude/scripts/tests/test-literature-convert.sh",
++        ".claude/scripts/tests/test-literature-build-index.sh",
++        ".claude/scripts/tests/test-quality-gate-notation.sh",
++        ".claude/scripts/tests/curl-stub.sh",
++        ".claude/scripts/tests/test-literature-discover-tier3.sh",
++        ".claude/scripts/tests/test-title-sim-dedup.sh",
++        ".claude/scripts/tests/generate-zotero-page-fixtures.sh",
++        ".claude/scripts/tests/generate-zotero-sqlite-fixture.sh",
++        ".claude/scripts/tests/test-zotero-generate-export.sh",
++        ".claude/scripts/tests/fixtures/tier3-crossref-200.json",
++        ".claude/scripts/tests/fixtures/tier3-golden-baseline.json",
++        ".claude/scripts/tests/fixtures/tier3-openalex-200.json",
++        ".claude/scripts/tests/fixtures/tier3-semanticscholar-200.json",
++        ".claude/scripts/tests/fixtures/tier3-semanticscholar-empty-200.json",
++        ".claude/scripts/tests/fixtures/tier3-unpaywall-200.json",
++        ".claude/extensions/literature/manifest.json"
++      ],
++      "data_skeleton_files": [],
++      "merged_sections": {
++        "index": {
++          "paths": [
++            "project/literature/domain/literature-index.md",
++            "project/literature/patterns/agent-exploration.md",
++            "project/literature/patterns/adhoc-navigation-directive.md",
++            "project/literature/patterns/zotero-pdf-resolution.md",
++            "project/literature/domain/format-decision.md",
++            "project/literature/patterns/zotero-item-creation.md",
++            "project/literature/domain/extension-dependencies.md",
++            "project/literature/domain/sparse-coverage.md",
++            "project/literature/domain/zotero-integration.md",
++            "project/literature/patterns/literature-command-modes.md",
++            "project/literature/patterns/cite-workflow.md",
++            "project/literature/tools/literature-dir-config.md",
++            "project/literature/tools/zotero-scripts.md",
++            "guides/literature-organization.md",
++            "project/literature/patterns/chunk-file-conventions.md",
++            "project/literature/domain/pymupdf4llm-fragmentation.md",
++            "project/literature/domain/corpus-directory-conventions.md",
++            "project/literature/patterns/shared-module-extraction-for-gate-checks.md",
++            "project/literature/patterns/provenance-fidelity.md",
++            "project/literature/domain/fts5-query-semantics.md",
++            "project/literature/domain/tier3-provider-fallback.md",
++            "project/literature/patterns/literature-rebuild-mode.md",
++            "project/literature/patterns/literature-import-pipeline-mode.md",
++            "project/literature/patterns/literature-search-mode.md",
++            "project/literature/patterns/literature-index-mode.md",
++            "project/literature/patterns/literature-convert-mode.md",
++            "project/literature/patterns/literature-validate-mode.md",
++            "project/literature/patterns/literature-ingest-mode.md"
++          ]
++        }
++      },
++      "installed_dirs": []
++    },
++    "core": {
++      "source_git_head": "0b26c6268aed66d4793dc9e8704615aa1db4d7c4",
++      "loaded_at": "2026-12-02T00:36:50Z",
++      "status": "active",
++      "version": "1.0.0",
++      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/core",
++      "installed_files": [
++        ".claude/agents/code-reviewer-agent.md",
++        ".claude/agents/general-implementation-agent.md",
++        ".claude/agents/general-research-agent.md",
++        ".claude/agents/meta-builder-agent.md",
++        ".claude/agents/planner-agent.md",
++        ".claude/agents/reviser-agent.md",
++        ".claude/agents/roadmap-agent.md",
++        ".claude/agents/scout-agent.md",
++        ".claude/agents/spawn-agent.md",
++        ".claude/commands/fix-it.md",
++        ".claude/commands/meta.md",
++        ".claude/commands/orchestrate.md",
++        ".claude/commands/recap.md",
++        ".claude/commands/refresh.md",
++        ".claude/commands/review.md",
++        ".claude/commands/revise.md",
++        ".claude/commands/roadmap.md",
++        ".claude/commands/spawn.md",
++        ".claude/commands/task.md",
++        ".claude/commands/telemetry.md",
++        ".claude/commands/todo.md",
++        ".claude/commands/zulip.md",
++        ".claude/commands/project-overview.md",
++        ".claude/commands/README.md",
+         ".claude/rules/artifact-formats.md",
+         ".claude/rules/error-handling.md",
+         ".claude/rules/git-workflow.md",
+@@ -159,6 +402,8 @@
+         ".claude/context/contracts/conclusion-stage.md",
+         ".claude/context/contracts/convergence.md",
+         ".claude/context/contracts/deliverable-file-mandate.md",
++        ".claude/context/contracts/dispatch-freshness-precheck.md",
++        ".claude/context/contracts/handoff-blockers-admission.md",
+         ".claude/context/contracts/modified-files-bullet.md",
+         ".claude/context/contracts/no-task-references-bullet.md",
+         ".claude/context/contracts/orchestrator-discipline.md",
+@@ -370,6 +615,7 @@
+         ".claude/scripts/lib/batch-admission-lib.sh",
+         ".claude/scripts/lib/batch-gate-marker-lib.sh",
+         ".claude/scripts/lib/central-log-lib.sh",
++        ".claude/scripts/lib/commit-attribution-lib.sh",
+         ".claude/scripts/lib/common.sh",
+         ".claude/scripts/lib/continuation-pointer-lib.sh",
+         ".claude/scripts/lib/deploy-baseline-lib.sh",
+@@ -411,9 +657,11 @@
+         ".claude/scripts/lib/suite-selection-lib.sh",
+         ".claude/scripts/lib/task-classification-lib.sh",
+         ".claude/scripts/lib/task-lookup-lib.sh",
++        ".claude/scripts/lib/task-readiness-lib.sh",
+         ".claude/scripts/lib/task-reference-patterns.sh",
+         ".claude/scripts/lib/task-type-detect.sh",
+         ".claude/scripts/lib/territory-contention-lib.sh",
++        ".claude/scripts/lib/transient-blocker-lib.sh",
+         ".claude/scripts/lib/unmapped-fallback-lib.sh",
+         ".claude/scripts/lib/verification-scope-lib.sh",
+         ".claude/scripts/lifecycle-notify.sh",
+@@ -535,6 +783,7 @@
+         ".claude/scripts/orchestrate-batch-gate.sh",
+         ".claude/scripts/orchestrate-build-aux-dispatch.sh",
+         ".claude/scripts/orchestrate-build-dispatch.sh",
++        ".claude/scripts/orchestrate-check-dispatch-fresh.sh",
+         ".claude/scripts/orchestrate-churn.sh",
+         ".claude/scripts/orchestrate-close-status-bind.sh",
+         ".claude/scripts/orchestrate-conclusion-aggregate.sh",
+@@ -548,6 +797,7 @@
+         ".claude/scripts/orchestrate-record-decision.sh",
+         ".claude/scripts/orchestrate-recover-message-findings.sh",
+         ".claude/scripts/orchestrate-recover-outcome.sh",
++        ".claude/scripts/orchestrate-retract-blocked-phase.sh",
+         ".claude/scripts/orchestrate-stage5-gates.sh",
+         ".claude/scripts/orchestrate-stage5-postflight.sh",
+         ".claude/scripts/orchestrate-suggest-next-batch.sh",
+@@ -557,6 +807,7 @@
+         ".claude/scripts/parse-command-args.sh",
+         ".claude/scripts/plan-file-scope-harvest.sh",
+         ".claude/scripts/reap-session-runtime-files.sh",
++        ".claude/scripts/reap-tmp-sweep.sh",
+         ".claude/scripts/reconcile-artifacts.sh",
+         ".claude/scripts/reconcile-task-status.sh",
+         ".claude/scripts/report-suite-coverage.sh",
+@@ -599,6 +850,7 @@
+         ".claude/scripts/tests/test-check-working-tree-residue.sh",
+         ".claude/scripts/tests/test-claude-refresh-matcher.sh",
+         ".claude/scripts/tests/test-claude-stop-notify.sh",
++        ".claude/scripts/tests/test-commit-attribution-lib.sh",
+         ".claude/scripts/tests/test-commit-source-store-path.sh",
+         ".claude/scripts/tests/test-common-lib.sh",
+         ".claude/scripts/tests/test-consumer-freshness.sh",
+@@ -648,6 +900,7 @@
+         ".claude/scripts/tests/test-issue-record.sh",
+         ".claude/scripts/tests/test-lake-build-guard.sh",
+         ".claude/scripts/tests/test-lint-agent-contracts-await-notification.sh",
++        ".claude/scripts/tests/test-lint-agent-contracts-blockers-admission.sh",
+         ".claude/scripts/tests/test-lint-agent-contracts-handoff-section.sh",
+         ".claude/scripts/tests/test-lint-agent-contracts-heartbeat.sh",
+         ".claude/scripts/tests/test-lint-agent-contracts.sh",
+@@ -691,6 +944,7 @@
+         ".claude/scripts/tests/test-orchestrate-batch-gate.sh",
+         ".claude/scripts/tests/test-orchestrate-build-aux-dispatch.sh",
+         ".claude/scripts/tests/test-orchestrate-build-dispatch.sh",
++        ".claude/scripts/tests/test-orchestrate-check-dispatch-fresh.sh",
+         ".claude/scripts/tests/test-orchestrate-churn.sh",
+         ".claude/scripts/tests/test-orchestrate-close-status-bind.sh",
+         ".claude/scripts/tests/test-orchestrate-conclusion-aggregate.sh",
+@@ -705,6 +959,7 @@
+         ".claude/scripts/tests/test-orchestrate-record-decision.sh",
+         ".claude/scripts/tests/test-orchestrate-recover-message-findings.sh",
+         ".claude/scripts/tests/test-orchestrate-recover-outcome.sh",
++        ".claude/scripts/tests/test-orchestrate-retract-blocked-phase.sh",
+         ".claude/scripts/tests/test-orchestrate-suggest-next-batch.sh",
+         ".claude/scripts/tests/test-orchestrate-triage-classify.sh",
+         ".claude/scripts/tests/test-orchestrate-unwind-dispatch.sh",
+@@ -714,6 +969,7 @@
+         ".claude/scripts/tests/test-postflight-deploy-gate.sh",
+         ".claude/scripts/tests/test-postflight-landing-gate.sh",
+         ".claude/scripts/tests/test-postflight-marker-schema.sh",
++        ".claude/scripts/tests/test-reap-tmp-sweep.sh",
+         ".claude/scripts/tests/test-reconcile-demote-stranded.sh",
+         ".claude/scripts/tests/test-reconcile-handoff-status.sh",
+         ".claude/scripts/tests/test-record-stash-provenance.sh",
+@@ -749,10 +1005,12 @@
+         ".claude/scripts/tests/test-task-lock-liveness.sh",
+         ".claude/scripts/tests/test-task-lock-queue.sh",
+         ".claude/scripts/tests/test-task-lookup-lib.sh",
++        ".claude/scripts/tests/test-task-readiness-lib.sh",
+         ".claude/scripts/tests/test-task-reference-patterns-lib.sh",
+         ".claude/scripts/tests/test-task-type-detect.sh",
+         ".claude/scripts/tests/test-todo-archived-projects-scan.sh",
+         ".claude/scripts/tests/test-todo-move-pair-staging.sh",
++        ".claude/scripts/tests/test-transient-blocker-lib.sh",
+         ".claude/scripts/tests/test-tts-notify.sh",
+         ".claude/scripts/tests/test-unmapped-fallback-lib.sh",
+         ".claude/scripts/tests/test-update-plan-status.sh",
+@@ -851,100 +1109,27 @@
+         ".claude/.gitignore",
+         ".claude/extensions/core/manifest.json"
+       ],
+-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/core",
+-      "source_git_head": "3a95d2874338e13390869875618aadfcaa49b823",
+       "data_skeleton_files": [],
+       "merged_sections": {
+         "settings": {
+           "hooks": {
+             "children": {
+-              "UserPromptSubmit": {
+-                "hook_items": [
+-                  {
+-                    "hook": {
+-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-task-number.sh 2>/dev/null || echo '{}'",
+-                      "type": "command"
+-                    },
+-                    "matcher": "*"
+-                  },
+-                  {
+-                    "hook": {
+-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-preflight-status.sh 2>/dev/null || echo '{}'",
+-                      "type": "command"
+-                    },
+-                    "matcher": "*"
+-                  }
+-                ],
+-                "items": [],
+-                "type": "hook_merged"
+-              },
+-              "Notification": {
+-                "hook_items": [],
+-                "items": [
+-                  {
+-                    "matcher": "permission_prompt|idle_prompt|elicitation_dialog",
+-                    "hooks": [
+-                      {
+-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tts-notify.sh 2>/dev/null || echo '{}'",
+-                        "type": "command"
+-                      }
+-                    ]
+-                  }
+-                ],
+-                "type": "hook_merged"
+-              },
+-              "SessionStart": {
+-                "hook_items": [],
+-                "items": [
+-                  {
+-                    "matcher": "*",
+-                    "hooks": [
+-                      {
+-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-clear-task-number.sh 2>/dev/null || echo '{}'",
+-                        "type": "command"
+-                      }
+-                    ]
+-                  },
+-                  {
+-                    "matcher": "startup",
+-                    "hooks": [
+-                      {
+-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/log-session.sh 2>/dev/null || echo '{}'",
+-                        "type": "command"
+-                      }
+-                    ]
+-                  }
+-                ],
+-                "type": "hook_merged"
+-              },
+-              "Stop": {
++              "SubagentStop": {
+                 "hook_items": [],
+                 "items": [
+                   {
+-                    "matcher": "*",
+                     "hooks": [
+                       {
+-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-command.sh 2>/dev/null || echo '{}'",
+-                        "type": "command"
+-                      },
+-                      {
+-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null || echo '{}'",
+-                        "type": "command"
+-                      },
+-                      {
+-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/memory-nudge.sh 2>/dev/null || echo '{}'",
+-                        "type": "command"
++                        "type": "command",
++                        "timeout": 30000,
++                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/subagent-postflight.sh 2>/dev/null || echo '{}'"
+                       },
+                       {
+                         "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'",
+                         "type": "command"
+-                      },
+-                      {
+-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/orchestrate-conclusion-backstop.sh 2>/dev/null || echo '{}'",
+-                        "timeout": 30000,
+-                        "type": "command"
+                       }
+-                    ]
++                    ],
++                    "matcher": "*"
+                   }
+                 ],
+                 "type": "hook_merged"
+@@ -953,7 +1138,6 @@
+                 "hook_items": [],
+                 "items": [
+                   {
+-                    "matcher": "Write|Edit",
+                     "hooks": [
+                       {
+                         "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-task-references.sh",
+@@ -963,10 +1147,10 @@
+                         "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-record-versioning.sh",
+                         "type": "command"
+                       }
+-                    ]
++                    ],
++                    "matcher": "Write|Edit"
+                   },
+                   {
+-                    "matcher": "Bash",
+                     "hooks": [
+                       {
+                         "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-destructive-git.sh",
+@@ -984,54 +1168,125 @@
+                         "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-python-state-write.sh",
+                         "type": "command"
+                       }
+-                    ]
++                    ],
++                    "matcher": "Bash"
+                   },
+                   {
+-                    "matcher": "Bash|Write|Edit",
+                     "hooks": [
+                       {
+                         "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-git-push.sh",
+                         "type": "command"
+                       }
+-                    ]
++                    ],
++                    "matcher": "Bash|Write|Edit"
+                   }
+                 ],
+                 "type": "hook_merged"
+               },
+-              "SubagentStop": {
++              "Stop": {
+                 "hook_items": [],
+                 "items": [
+                   {
+-                    "matcher": "*",
+                     "hooks": [
+                       {
+-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/subagent-postflight.sh 2>/dev/null || echo '{}'",
+-                        "timeout": 30000,
++                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-command.sh 2>/dev/null || echo '{}'",
++                        "type": "command"
++                      },
++                      {
++                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null || echo '{}'",
++                        "type": "command"
++                      },
++                      {
++                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/memory-nudge.sh 2>/dev/null || echo '{}'",
+                         "type": "command"
+                       },
+                       {
+                         "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'",
+                         "type": "command"
++                      },
++                      {
++                        "type": "command",
++                        "timeout": 30000,
++                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/orchestrate-conclusion-backstop.sh 2>/dev/null || echo '{}'"
+                       }
+-                    ]
++                    ],
++                    "matcher": "*"
+                   }
+                 ],
+                 "type": "hook_merged"
+               },
+-              "PostToolUse": {
++              "Notification": {
+                 "hook_items": [],
+                 "items": [
+                   {
+-                    "matcher": "Write",
+                     "hooks": [
+                       {
+-                        "command": "bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"specs/state.json\"* ]]; then bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-state-sync.sh 2>/dev/null || echo \"{}\"; else echo \"{}\"; fi'",
++                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tts-notify.sh 2>/dev/null || echo '{}'",
+                         "type": "command"
+                       }
+-                    ]
++                    ],
++                    "matcher": "permission_prompt|idle_prompt|elicitation_dialog"
++                  }
++                ],
++                "type": "hook_merged"
++              },
++              "SessionStart": {
++                "hook_items": [],
++                "items": [
++                  {
++                    "hooks": [
++                      {
++                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-clear-task-number.sh 2>/dev/null || echo '{}'",
++                        "type": "command"
++                      }
++                    ],
++                    "matcher": "*"
++                  },
++                  {
++                    "hooks": [
++                      {
++                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/log-session.sh 2>/dev/null || echo '{}'",
++                        "type": "command"
++                      }
++                    ],
++                    "matcher": "startup"
++                  }
++                ],
++                "type": "hook_merged"
++              },
++              "UserPromptSubmit": {
++                "hook_items": [
++                  {
++                    "hook": {
++                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-task-number.sh 2>/dev/null || echo '{}'",
++                      "type": "command"
++                    },
++                    "matcher": "*"
++                  },
++                  {
++                    "hook": {
++                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-preflight-status.sh 2>/dev/null || echo '{}'",
++                      "type": "command"
++                    },
++                    "matcher": "*"
++                  }
++                ],
++                "items": [],
++                "type": "hook_merged"
++              },
++              "PostToolUse": {
++                "hook_items": [],
++                "items": [
++                  {
++                    "hooks": [
++                      {
++                        "command": "bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"specs/state.json\"* ]]; then bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-state-sync.sh 2>/dev/null || echo \"{}\"; else echo \"{}\"; fi'",
++                        "type": "command"
++                      }
++                    ],
++                    "matcher": "Write"
+                   },
+                   {
+-                    "matcher": "Write|Edit",
+                     "hooks": [
+                       {
+                         "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-handoff-location.sh",
+@@ -1049,10 +1304,10 @@
+                         "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-artifact.sh 2>/dev/null || echo '{}'",
+                         "type": "command"
+                       }
+-                    ]
++                    ],
++                    "matcher": "Write|Edit"
+                   },
+                   {
+-                    "matcher": "Bash",
+                     "hooks": [
+                       {
+                         "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/detect-noop-bash.sh 2>/dev/null || echo '{}'",
+@@ -1062,7 +1317,8 @@
+                         "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-stash-provenance.sh 2>/dev/null || echo '{}'",
+                         "type": "command"
+                       }
+-                    ]
++                    ],
++                    "matcher": "Bash"
+                   }
+                 ],
+                 "type": "hook_merged"
+@@ -1195,6 +1451,7 @@
+             "contracts/wrap-up.md",
+             "contracts/plan-status-ownership.md",
+             "contracts/no-task-references-bullet.md",
++            "contracts/handoff-blockers-admission.md",
+             "contracts/modified-files-bullet.md",
+             "contracts/deliverable-file-mandate.md",
+             "patterns/regeneration-is-manual-only.md",
+@@ -1231,6 +1488,7 @@
+             "patterns/orchestrate-batch-results-template.md",
+             "patterns/deploy-orphan-detection.md",
+             "contracts/return-meta-artifacts-template.md",
++            "contracts/dispatch-freshness-precheck.md",
+             "patterns/ci-deploy-tree-bootstrap.md",
+             "patterns/adoption-lint-conventions.md",
+             "patterns/mode-gated-section-loading.md",
+@@ -1258,678 +1516,436 @@
+           ]
+         }
+       },
+-      "installed_dirs": [],
+-      "status": "active"
++      "installed_dirs": []
+     },
+-    "email": {
++    "sapience": {
++      "source_git_head": "94136be11dc4a19d38b55e0cb133261c5726ce03",
++      "loaded_at": "2026-12-02T00:36:51Z",
++      "status": "active",
+       "version": "1.0.0",
+-      "loaded_at": "2026-11-30T01:43:20Z",
++      "installed_dirs": [],
+       "installed_files": [
+-        ".claude/agents/email-implementation-agent.md",
+-        ".claude/commands/email.md",
+-        ".claude/skills/skill-email-implementation/SKILL.md",
+-        ".claude/skills/skill-email-cleanup/SKILL.md",
+-        ".claude/skills/skill-email-sync/SKILL.md",
+-        ".claude/context/project/email/design/email-to-memory-preferences.md",
+-        ".claude/context/project/email/domain/archive-mode-risk.md",
+-        ".claude/context/project/email/domain/index-architecture.md",
+-        ".claude/context/project/email/domain/safety-invariants.md",
+-        ".claude/context/project/email/domain/staleness-detection.md",
+-        ".claude/context/project/email/domain/wrapper-contracts.md",
+-        ".claude/context/project/email/email-preferences.md",
+-        ".claude/context/project/email/patterns/bulk-bucket-review.md",
+-        ".claude/context/project/email/patterns/email-cleanup-all-mode.md",
+-        ".claude/context/project/email/patterns/propose-review-confirm-execute.md",
+-        ".claude/context/project/email/standards/recall-on-keep-bias.md",
+-        ".claude/scripts/email-preference-harvest.sh",
+-        ".claude/hooks/mail-guard.sh",
+-        ".claude/extensions/email/manifest.json"
++        ".claude/commands/sapience.md",
++        ".claude/rules/sapience-write-path.md",
++        ".claude/skills/skill-sapience/SKILL.md",
++        ".claude/context/project/sapience/README.md",
++        ".claude/context/project/sapience/domain/command-draft-and-picker.md",
++        ".claude/context/project/sapience/domain/injection-site-scoping.md",
++        ".claude/context/project/sapience/domain/linked-repo-write-policy.md",
++        ".claude/context/project/sapience/domain/per-repo-scoping.md",
++        ".claude/context/project/sapience/domain/review-gate-boundary.md",
++        ".claude/context/project/sapience/domain/subagent-orientation.md",
++        ".claude/context/project/sapience/domain/transcript-filter-ceiling.md",
++        ".claude/context/project/sapience/domain/vault-model.md",
++        ".claude/scripts/install-sapience-mcp-session-hook.sh",
++        ".claude/scripts/lib/sapience-api-lib.sh",
++        ".claude/scripts/postflight-sapience-notes.sh",
++        ".claude/scripts/sapience-project-bind.sh",
++        ".claude/scripts/sapience-publish.sh",
++        ".claude/scripts/sapience-remember.sh",
++        ".claude/scripts/sapience-retrieve.sh",
++        ".claude/scripts/sapience-tag-pending.sh",
++        ".claude/scripts/sapience-vault-read.sh",
++        ".claude/scripts/setup-sapience-mcp.sh",
++        ".claude/scripts/tests/test-postflight-sapience-notes.sh",
++        ".claude/scripts/tests/test-sapience-capture.sh",
++        ".claude/scripts/tests/test-sapience-context-scoping.sh",
++        ".claude/scripts/tests/test-sapience-mcp-registration.sh",
++        ".claude/scripts/tests/test-sapience-project-bind.sh",
++        ".claude/scripts/tests/test-sapience-publish.sh",
++        ".claude/scripts/tests/test-sapience-remember.sh",
++        ".claude/scripts/tests/test-sapience-tag-pending.sh",
++        ".claude/scripts/tests/test-sapience-vault-read.sh",
++        ".claude/scripts/verify-sapience-context-scoping.sh",
++        ".claude/scripts/verify-sapience-mcp.sh",
++        ".claude/hooks/sapience-mcp-register-project.sh",
++        ".claude/extensions/sapience/manifest.json"
+       ],
+-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/email",
+-      "source_git_head": "041e71a11d65e31c34a99e19525dabd931f6fec0",
+       "data_skeleton_files": [],
+       "merged_sections": {
+         "settings": {
+           "hooks": {
++            "type": "merged",
+             "children": {
++              "SessionEnd": {
++                "items": [
++                  {
++                    "hooks": [
++                      {
++                        "async": true,
++                        "type": "command",
++                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --receipt 2>/dev/null || true"
++                      }
++                    ]
++                  }
++                ],
++                "type": "appended"
++              },
+               "PreToolUse": {
+                 "hook_items": [],
++                "items": [],
++                "type": "hook_merged"
++              },
++              "SessionStart": {
+                 "items": [
+                   {
+-                    "matcher": "Bash",
+                     "hooks": [
+                       {
+-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/mail-guard.sh 2>/dev/null || echo '{}'",
+-                        "type": "command"
++                        "type": "command",
++                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --briefing-text 2>/dev/null || true"
+                       }
+                     ]
+                   }
+                 ],
+-                "type": "hook_merged"
++                "type": "appended"
++              },
++              "UserPromptSubmit": {
++                "items": [
++                  {
++                    "hooks": [
++                      {
++                        "timeout": 3,
++                        "type": "command",
++                        "command": "[ -f \"$HOME/.sapience/sapience_cli.py\" ] && python3 \"$HOME/.sapience/sapience_cli.py\" hook prompt 2>/dev/null || true"
++                      }
++                    ]
++                  }
++                ],
++                "type": "appended"
++              },
++              "Stop": {
++                "items": [
++                  {
++                    "hooks": [
++                      {
++                        "timeout": 3,
++                        "type": "command",
++                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --effect-line 2>/dev/null || true"
++                      }
++                    ]
++                  }
++                ],
++                "type": "appended"
+               }
+-            },
+-            "type": "merged"
++            }
+           },
+           "permissions": {
++            "type": "merged",
+             "children": {
+-              "deny": {
++              "allow": {
+                 "items": [
+-                  "Bash(himalaya message delete*)",
+-                  "Bash(himalaya message move*)",
+-                  "Bash(himalaya * send*)",
+-                  "Bash(himalaya folder expunge*)",
+-                  "Bash(msmtp*)",
+-                  "Bash(secret-tool*)",
+-                  "Bash(rm *Mail*)"
++                  "mcp__sapience__sapience",
++                  "mcp__sapience__sapience_search",
++                  "mcp__sapience__sapience_briefing",
++                  "mcp__sapience__sapience_context",
++                  "mcp__sapience__sapience_ask",
++                  "mcp__sapience__sapience_outstanding",
++                  "mcp__sapience__sapience_papers"
+                 ],
+                 "type": "appended"
+               }
+-            },
+-            "type": "merged"
++            }
+           }
+         },
+         "index": {
+           "paths": [
+-            "project/email/email-preferences.md",
+-            "project/email/domain/wrapper-contracts.md",
+-            "project/email/domain/safety-invariants.md",
+-            "project/email/domain/index-architecture.md",
+-            "project/email/domain/staleness-detection.md",
+-            "project/email/domain/archive-mode-risk.md",
+-            "project/email/patterns/bulk-bucket-review.md",
+-            "project/email/patterns/propose-review-confirm-execute.md",
+-            "project/email/standards/recall-on-keep-bias.md",
+-            "project/email/design/email-to-memory-preferences.md",
+-            "project/email/patterns/email-cleanup-all-mode.md"
++            "project/sapience/README.md",
++            "project/sapience/domain/vault-model.md",
++            "project/sapience/domain/review-gate-boundary.md",
++            "project/sapience/domain/per-repo-scoping.md",
++            "project/sapience/domain/injection-site-scoping.md",
++            "project/sapience/domain/transcript-filter-ceiling.md",
++            "project/sapience/domain/command-draft-and-picker.md",
++            "project/sapience/domain/subagent-orientation.md",
++            "project/sapience/domain/linked-repo-write-policy.md"
+           ]
+         }
+       },
+-      "installed_dirs": [],
+-      "status": "active"
++      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/sapience"
+     },
+-    "nix": {
++    "git": {
++      "source_git_head": "2d4907c7a20a005979d783a076fa8f23043b6d2e",
++      "loaded_at": "2026-12-02T00:36:50Z",
++      "status": "active",
+       "version": "1.0.0",
+-      "loaded_at": "2026-11-30T01:43:21Z",
++      "installed_dirs": [],
+       "installed_files": [
+-        ".claude/agents/nix-research-agent.md",
+-        ".claude/agents/nix-implementation-agent.md",
+-        ".claude/rules/nix.md",
+-        ".claude/skills/skill-nix-research/SKILL.md",
+-        ".claude/skills/skill-nix-implementation/SKILL.md",
+-        ".claude/context/project/nix/README.md",
+-        ".claude/context/project/nix/domain/flakes.md",
+-        ".claude/context/project/nix/domain/home-manager.md",
+-        ".claude/context/project/nix/domain/nix-language.md",
+-        ".claude/context/project/nix/domain/nixos-modules.md",
+-        ".claude/context/project/nix/patterns/derivation-patterns.md",
+-        ".claude/context/project/nix/patterns/module-patterns.md",
+-        ".claude/context/project/nix/patterns/overlay-patterns.md",
+-        ".claude/context/project/nix/standards/nix-style-guide.md",
+-        ".claude/context/project/nix/tools/home-manager-guide.md",
+-        ".claude/context/project/nix/tools/mcp-nixos-integration.md",
+-        ".claude/context/project/nix/tools/nixos-rebuild-guide.md",
+-        ".claude/scripts/nix-preflight.sh",
+-        ".claude/scripts/nix-context.sh",
+-        ".claude/extensions/nix/manifest.json"
++        ".claude/commands/slice.md",
++        ".claude/commands/please.md",
++        ".claude/commands/tag.md",
++        ".claude/skills/skill-tag/SKILL.md",
++        ".claude/context/contracts/slice-greenness-check.md",
++        ".claude/scripts/slice-series.sh",
++        ".claude/scripts/slice-greenness.sh",
++        ".claude/scripts/tests/test-slice-series.sh",
++        ".claude/scripts/tests/test-slice-greenness.sh",
++        ".claude/scripts/tests/test-please-grant.sh",
++        ".claude/hooks/please-grant.sh",
++        ".claude/extensions/git/manifest.json"
+       ],
+-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nix",
+-      "status": "active",
+       "data_skeleton_files": [],
+       "merged_sections": {
+         "settings": {
+-          "permissions": {
++          "hooks": {
++            "type": "merged",
+             "children": {
+-              "allow": {
+-                "items": [
+-                  "mcp__nixos__nix",
+-                  "mcp__nixos__nix_versions"
++              "UserPromptSubmit": {
++                "hook_items": [
++                  {
++                    "hook": {
++                      "type": "command",
++                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/please-grant.sh"
++                    },
++                    "matcher": "*"
++                  }
+                 ],
+-                "type": "appended"
++                "items": [],
++                "type": "hook_merged"
+               }
+-            },
+-            "type": "merged"
++            }
+           }
+         },
+         "index": {
+           "paths": [
+-            "project/nix/README.md",
+-            "project/nix/domain/nix-language.md",
+-            "project/nix/domain/flakes.md",
+-            "project/nix/domain/nixos-modules.md",
+-            "project/nix/domain/home-manager.md",
+-            "project/nix/patterns/module-patterns.md",
+-            "project/nix/patterns/overlay-patterns.md",
+-            "project/nix/patterns/derivation-patterns.md",
+-            "project/nix/standards/nix-style-guide.md",
+-            "project/nix/tools/nixos-rebuild-guide.md",
+-            "project/nix/tools/home-manager-guide.md",
+-            "project/nix/tools/mcp-nixos-integration.md"
++            "contracts/slice-greenness-check.md"
+           ]
+         }
+       },
+-      "installed_dirs": [],
+-      "source_git_head": "041e71a11d65e31c34a99e19525dabd931f6fec0"
++      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/git"
+     },
+-    "literature": {
+-      "version": "2.0.0",
+-      "loaded_at": "2026-11-30T01:43:21Z",
++    "approvals": {
++      "source_git_head": "618c5c3c2b2ca28d5240ea30f2e51f29fdeb7974",
++      "loaded_at": "2026-12-02T00:36:50Z",
++      "status": "active",
++      "version": "1.0.0",
++      "installed_dirs": [],
+       "installed_files": [
+-        ".claude/agents/literature-agent.md",
+-        ".claude/commands/literature.md",
+-        ".claude/commands/cite.md",
+-        ".claude/skills/skill-literature/SKILL.md",
+-        ".claude/skills/skill-cite/SKILL.md",
+-        ".claude/context/project/literature/domain/corpus-directory-conventions.md",
+-        ".claude/context/project/literature/domain/extension-dependencies.md",
+-        ".claude/context/project/literature/domain/format-decision.md",
+-        ".claude/context/project/literature/domain/fts5-query-semantics.md",
+-        ".claude/context/project/literature/domain/literature-index.md",
+-        ".claude/context/project/literature/domain/pymupdf4llm-fragmentation.md",
+-        ".claude/context/project/literature/domain/sparse-coverage.md",
+-        ".claude/context/project/literature/domain/tier3-provider-fallback.md",
+-        ".claude/context/project/literature/domain/zotero-integration.md",
+-        ".claude/context/project/literature/patterns/adhoc-navigation-directive.md",
+-        ".claude/context/project/literature/patterns/agent-exploration.md",
+-        ".claude/context/project/literature/patterns/chunk-file-conventions.md",
+-        ".claude/context/project/literature/patterns/cite-workflow.md",
+-        ".claude/context/project/literature/patterns/literature-command-modes.md",
+-        ".claude/context/project/literature/patterns/literature-convert-mode.md",
+-        ".claude/context/project/literature/patterns/literature-import-pipeline-mode.md",
+-        ".claude/context/project/literature/patterns/literature-index-mode.md",
+-        ".claude/context/project/literature/patterns/literature-ingest-mode.md",
+-        ".claude/context/project/literature/patterns/literature-rebuild-mode.md",
+-        ".claude/context/project/literature/patterns/literature-search-mode.md",
+-        ".claude/context/project/literature/patterns/literature-validate-mode.md",
+-        ".claude/context/project/literature/patterns/provenance-fidelity.md",
+-        ".claude/context/project/literature/patterns/shared-module-extraction-for-gate-checks.md",
+-        ".claude/context/project/literature/patterns/zotero-item-creation.md",
+-        ".claude/context/project/literature/patterns/zotero-pdf-resolution.md",
+-        ".claude/context/project/literature/tools/literature-dir-config.md",
+-        ".claude/context/project/literature/tools/zotero-scripts.md",
+-        ".claude/context/guides/literature-organization.md",
+-        ".claude/scripts/zotero-search.sh",
+-        ".claude/scripts/zotero-generate-export.sh",
+-        ".claude/scripts/zotero-export-status.sh",
+-        ".claude/scripts/zotero-export-freshness.sh",
+-        ".claude/scripts/zotero-resolve-sqlite-path.sh",
+-        ".claude/scripts/cite-extract.sh",
+-        ".claude/scripts/zotero-read.sh",
+-        ".claude/scripts/zotero-write.sh",
+-        ".claude/scripts/zotero-setup.sh",
+-        ".claude/scripts/zotero-chunk.sh",
+-        ".claude/scripts/zotero-attach-chunks.sh",
+-        ".claude/scripts/literature-briefing.sh",
+-        ".claude/scripts/literature-create-setup-task.sh",
+-        ".claude/scripts/test-lit-pipeline.sh",
+-        ".claude/scripts/literature-discover.sh",
+-        ".claude/scripts/literature-ingest.sh",
+-        ".claude/scripts/literature-ingest-online.sh",
+-        ".claude/scripts/literature-search.sh",
+-        ".claude/scripts/literature-fidelity-audit.sh",
+-        ".claude/scripts/literature-doc-key.sh",
+-        ".claude/scripts/literature-build-index.sh",
+-        ".claude/scripts/literature-convert.sh",
+-        ".claude/scripts/literature_combining_overlay.py",
+-        ".claude/scripts/literature_quality_gate.py",
+-        ".claude/scripts/literature_combining_detect.py",
+-        ".claude/scripts/literature-combining-audit.sh",
+-        ".claude/scripts/literature-repair-combining.sh",
+-        ".claude/scripts/literature-chunk.sh",
+-        ".claude/scripts/literature-normalize-authors.sh",
+-        ".claude/scripts/literature-schema.sql",
+-        ".claude/scripts/literature-briefing-invoke.sh",
+-        ".claude/scripts/literature-lit-flag-resolve.sh",
+-        ".claude/scripts/literature-coverage-delta.sh",
+-        ".claude/scripts/literature-term-match.sh",
+-        ".claude/scripts/literature-audit.sh",
+-        ".claude/scripts/literature-pyenv-provision.sh",
+-        ".claude/scripts/zotero-resolve-pdf.sh",
+-        ".claude/scripts/.zotero-title-sim.py",
+-        ".claude/scripts/lib/literature_search_pylib.py",
+-        ".claude/scripts/tests/generate-test-fixtures.py",
+-        ".claude/scripts/tests/test-literature-search.sh",
+-        ".claude/scripts/tests/test-literature-convert.sh",
+-        ".claude/scripts/tests/test-literature-build-index.sh",
+-        ".claude/scripts/tests/test-quality-gate-notation.sh",
+-        ".claude/scripts/tests/curl-stub.sh",
+-        ".claude/scripts/tests/test-literature-discover-tier3.sh",
+-        ".claude/scripts/tests/test-title-sim-dedup.sh",
+-        ".claude/scripts/tests/generate-zotero-page-fixtures.sh",
+-        ".claude/scripts/tests/generate-zotero-sqlite-fixture.sh",
+-        ".claude/scripts/tests/test-zotero-generate-export.sh",
+-        ".claude/scripts/tests/fixtures/tier3-crossref-200.json",
+-        ".claude/scripts/tests/fixtures/tier3-golden-baseline.json",
+-        ".claude/scripts/tests/fixtures/tier3-openalex-200.json",
+-        ".claude/scripts/tests/fixtures/tier3-semanticscholar-200.json",
+-        ".claude/scripts/tests/fixtures/tier3-semanticscholar-empty-200.json",
+-        ".claude/scripts/tests/fixtures/tier3-unpaywall-200.json",
+-        ".claude/extensions/literature/manifest.json"
++        ".claude/commands/approve.md",
++        ".claude/skills/skill-approve/SKILL.md",
++        ".claude/context/project/approvals/README.md",
++        ".claude/context/project/approvals/patterns/approve-interaction-design.md",
++        ".claude/context/project/approvals/standards/approval-artifact-convention.md",
++        ".claude/context/project/approvals/standards/confidence-vocabulary.md",
++        ".claude/scripts/approve-classify.sh",
++        ".claude/scripts/approve-guard.sh",
++        ".claude/scripts/approve-paths.sh",
++        ".claude/scripts/tests/test-approve-classify.sh",
++        ".claude/scripts/tests/test-approve-paths.sh",
++        ".claude/scripts/tests/test-approve-refusals.sh",
++        ".claude/scripts/tests/test-approve-structural.sh",
++        ".claude/extensions/approvals/manifest.json"
+       ],
+-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/literature",
+-      "source_git_head": "b7ae21d74ce9eb207ff2699249799f75af73f659",
+       "data_skeleton_files": [],
+       "merged_sections": {
+         "index": {
+           "paths": [
+-            "project/literature/domain/literature-index.md",
+-            "project/literature/patterns/agent-exploration.md",
+-            "project/literature/patterns/adhoc-navigation-directive.md",
+-            "project/literature/patterns/zotero-pdf-resolution.md",
+-            "project/literature/domain/format-decision.md",
+-            "project/literature/patterns/zotero-item-creation.md",
+-            "project/literature/domain/extension-dependencies.md",
+-            "project/literature/domain/sparse-coverage.md",
+-            "project/literature/domain/zotero-integration.md",
+-            "project/literature/patterns/literature-command-modes.md",
+-            "project/literature/patterns/cite-workflow.md",
+-            "project/literature/tools/literature-dir-config.md",
+-            "project/literature/tools/zotero-scripts.md",
+-            "guides/literature-organization.md",
+-            "project/literature/patterns/chunk-file-conventions.md",
+-            "project/literature/domain/pymupdf4llm-fragmentation.md",
+-            "project/literature/domain/corpus-directory-conventions.md",
+-            "project/literature/patterns/shared-module-extraction-for-gate-checks.md",
+-            "project/literature/patterns/provenance-fidelity.md",
+-            "project/literature/domain/fts5-query-semantics.md",
+-            "project/literature/domain/tier3-provider-fallback.md",
+-            "project/literature/patterns/literature-rebuild-mode.md",
+-            "project/literature/patterns/literature-import-pipeline-mode.md",
+-            "project/literature/patterns/literature-search-mode.md",
+-            "project/literature/patterns/literature-index-mode.md",
+-            "project/literature/patterns/literature-convert-mode.md",
+-            "project/literature/patterns/literature-validate-mode.md",
+-            "project/literature/patterns/literature-ingest-mode.md"
++            "project/approvals/README.md",
++            "project/approvals/standards/approval-artifact-convention.md",
++            "project/approvals/standards/confidence-vocabulary.md",
++            "project/approvals/patterns/approve-interaction-design.md"
+           ]
+         }
+       },
+-      "installed_dirs": [],
+-      "status": "active"
++      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/approvals"
+     },
+-    "nvim": {
++    "nix": {
++      "source_git_head": "ae3f644153c499ebc5fddb98370fc8a707da3549",
++      "loaded_at": "2026-12-02T00:36:51Z",
++      "status": "active",
+       "version": "1.0.0",
+-      "loaded_at": "2026-11-30T01:43:21Z",
++      "installed_dirs": [],
+       "installed_files": [
+-        ".claude/agents/neovim-research-agent.md",
+-        ".claude/agents/neovim-implementation-agent.md",
+-        ".claude/rules/neovim-lua.md",
+-        ".claude/skills/skill-neovim-research/SKILL.md",
+-        ".claude/skills/skill-neovim-implementation/SKILL.md",
+-        ".claude/context/project/neovim/README.md",
+-        ".claude/context/project/neovim/domain/extension-deploy-modes.md",
+-        ".claude/context/project/neovim/domain/lsp-overview.md",
+-        ".claude/context/project/neovim/domain/lua-patterns.md",
+-        ".claude/context/project/neovim/domain/neovim-api.md",
+-        ".claude/context/project/neovim/domain/plugin-ecosystem.md",
+-        ".claude/context/project/neovim/guides/neovim-integration.md",
+-        ".claude/context/project/neovim/guides/tts-stt-integration.md",
+-        ".claude/context/project/neovim/hooks/wezterm-integration.md",
+-        ".claude/context/project/neovim/patterns/autocommand-patterns.md",
+-        ".claude/context/project/neovim/patterns/ftplugin-patterns.md",
+-        ".claude/context/project/neovim/patterns/keymap-patterns.md",
+-        ".claude/context/project/neovim/patterns/merge-tracking-contract.md",
+-        ".claude/context/project/neovim/patterns/plugin-spec.md",
+-        ".claude/context/project/neovim/standards/box-drawing-guide.md",
+-        ".claude/context/project/neovim/standards/documentation-policy.md",
+-        ".claude/context/project/neovim/standards/emoji-policy.md",
+-        ".claude/context/project/neovim/standards/lua-assertion-patterns.md",
+-        ".claude/context/project/neovim/standards/lua-style-guide.md",
+-        ".claude/context/project/neovim/standards/testing-patterns.md",
+-        ".claude/context/project/neovim/templates/ftplugin-template.md",
+-        ".claude/context/project/neovim/templates/plugin-template.md",
+-        ".claude/context/project/neovim/tools/lazy-nvim-guide.md",
+-        ".claude/context/project/neovim/tools/telescope-guide.md",
+-        ".claude/context/project/neovim/tools/treesitter-guide.md",
+-        ".claude/scripts/nvim-context.sh",
+-        ".claude/extensions/nvim/manifest.json"
++        ".claude/agents/nix-research-agent.md",
++        ".claude/agents/nix-implementation-agent.md",
++        ".claude/rules/nix.md",
++        ".claude/skills/skill-nix-research/SKILL.md",
++        ".claude/skills/skill-nix-implementation/SKILL.md",
++        ".claude/context/project/nix/README.md",
++        ".claude/context/project/nix/domain/flakes.md",
++        ".claude/context/project/nix/domain/home-manager.md",
++        ".claude/context/project/nix/domain/nix-language.md",
++        ".claude/context/project/nix/domain/nixos-modules.md",
++        ".claude/context/project/nix/patterns/derivation-patterns.md",
++        ".claude/context/project/nix/patterns/module-patterns.md",
++        ".claude/context/project/nix/patterns/overlay-patterns.md",
++        ".claude/context/project/nix/standards/nix-style-guide.md",
++        ".claude/context/project/nix/tools/home-manager-guide.md",
++        ".claude/context/project/nix/tools/mcp-nixos-integration.md",
++        ".claude/context/project/nix/tools/nixos-rebuild-guide.md",
++        ".claude/scripts/nix-preflight.sh",
++        ".claude/scripts/nix-context.sh",
++        ".claude/extensions/nix/manifest.json"
+       ],
+-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nvim",
+-      "source_git_head": "b7ae21d74ce9eb207ff2699249799f75af73f659",
+       "data_skeleton_files": [],
+       "merged_sections": {
++        "settings": {
++          "permissions": {
++            "type": "merged",
++            "children": {
++              "allow": {
++                "items": [
++                  "mcp__nixos__nix",
++                  "mcp__nixos__nix_versions"
++                ],
++                "type": "appended"
++              }
++            }
++          }
++        },
+         "index": {
+           "paths": [
+-            "project/neovim/README.md",
+-            "project/neovim/domain/lua-patterns.md",
+-            "project/neovim/domain/neovim-api.md",
+-            "project/neovim/domain/plugin-ecosystem.md",
+-            "project/neovim/domain/lsp-overview.md",
+-            "project/neovim/patterns/autocommand-patterns.md",
+-            "project/neovim/patterns/ftplugin-patterns.md",
+-            "project/neovim/patterns/keymap-patterns.md",
+-            "project/neovim/patterns/plugin-spec.md",
+-            "project/neovim/patterns/merge-tracking-contract.md",
+-            "project/neovim/standards/lua-style-guide.md",
+-            "project/neovim/standards/testing-patterns.md",
+-            "project/neovim/templates/ftplugin-template.md",
+-            "project/neovim/templates/plugin-template.md",
+-            "project/neovim/tools/lazy-nvim-guide.md",
+-            "project/neovim/tools/telescope-guide.md",
+-            "project/neovim/tools/treesitter-guide.md",
+-            "project/neovim/standards/box-drawing-guide.md",
+-            "project/neovim/standards/documentation-policy.md",
+-            "project/neovim/standards/emoji-policy.md",
+-            "project/neovim/standards/lua-assertion-patterns.md",
+-            "project/neovim/hooks/wezterm-integration.md",
+-            "project/neovim/guides/neovim-integration.md",
+-            "project/neovim/guides/tts-stt-integration.md",
+-            "project/neovim/domain/extension-deploy-modes.md"
++            "project/nix/README.md",
++            "project/nix/domain/nix-language.md",
++            "project/nix/domain/flakes.md",
++            "project/nix/domain/nixos-modules.md",
++            "project/nix/domain/home-manager.md",
++            "project/nix/patterns/module-patterns.md",
++            "project/nix/patterns/overlay-patterns.md",
++            "project/nix/patterns/derivation-patterns.md",
++            "project/nix/standards/nix-style-guide.md",
++            "project/nix/tools/nixos-rebuild-guide.md",
++            "project/nix/tools/home-manager-guide.md",
++            "project/nix/tools/mcp-nixos-integration.md"
+           ]
+         }
+       },
+-      "installed_dirs": [],
+-      "status": "active"
++      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nix"
+     },
+-    "lean": {
++    "nvim": {
++      "source_git_head": "ae3f644153c499ebc5fddb98370fc8a707da3549",
++      "loaded_at": "2026-12-02T00:36:51Z",
++      "status": "active",
+       "version": "1.0.0",
+-      "loaded_at": "2026-11-30T01:43:21Z",
++      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nvim",
+       "installed_files": [
+-        ".claude/agents/lean-research-agent.md",
+-        ".claude/agents/lean-implementation-agent.md",
+-        ".claude/commands/lake.md",
+-        ".claude/commands/lean.md",
+-        ".claude/rules/lean4.md",
+-        ".claude/rules/plan-compliance.md",
+-        ".claude/rules/authorship-attribution.md",
+-        ".claude/skills/skill-lean-research/SKILL.md",
+-        ".claude/skills/skill-lean-implementation/SKILL.md",
+-        ".claude/skills/skill-lake-repair/SKILL.md",
+-        ".claude/skills/skill-lean-version/SKILL.md",
+-        ".claude/context/project/lean4/README.md",
+-        ".claude/context/project/lean4/agents/lean-implementation-flow.md",
+-        ".claude/context/project/lean4/agents/lean-research-flow.md",
+-        ".claude/context/project/lean4/domain/challenge-snapshot.md",
+-        ".claude/context/project/lean4/domain/comparator-integration.md",
+-        ".claude/context/project/lean4/domain/decidability-provenance.md",
+-        ".claude/context/project/lean4/domain/dependent-types.md",
+-        ".claude/context/project/lean4/domain/hard-mode.md",
+-        ".claude/context/project/lean4/domain/key-mathematical-concepts.md",
+-        ".claude/context/project/lean4/domain/ladder-counter-observables.md",
+-        ".claude/context/project/lean4/domain/lean4-syntax.md",
+-        ".claude/context/project/lean4/domain/mathlib-overview.md",
+-        ".claude/context/project/lean4/domain/metadata-trust-surfaces.md",
+-        ".claude/context/project/lean4/domain/sentence-translation-contract.md",
+-        ".claude/context/project/lean4/operations/long-builds.md",
+-        ".claude/context/project/lean4/operations/multi-instance-optimization.md",
+-        ".claude/context/project/lean4/patterns/dependency-tracing.md",
+-        ".claude/context/project/lean4/patterns/external-library-dependency-assessment.md",
+-        ".claude/context/project/lean4/patterns/half-line-test.md",
+-        ".claude/context/project/lean4/patterns/mcp-fallback-table.md",
+-        ".claude/context/project/lean4/patterns/measurement-harness-strictness.md",
+-        ".claude/context/project/lean4/patterns/plan-authoring-gate-collisions.md",
+-        ".claude/context/project/lean4/patterns/tactic-patterns.md",
+-        ".claude/context/project/lean4/processes/end-to-end-proof-workflow.md",
+-        ".claude/context/project/lean4/processes/project-structure-best-practices.md",
+-        ".claude/context/project/lean4/standards/lean4-style-guide.md",
+-        ".claude/context/project/lean4/standards/literature-fidelity-policy.md",
+-        ".claude/context/project/lean4/standards/proof-conventions-lean.md",
+-        ".claude/context/project/lean4/standards/proof-conventions.md",
+-        ".claude/context/project/lean4/standards/proof-debt-policy.md",
+-        ".claude/context/project/lean4/standards/proof-readability-criteria.md",
+-        ".claude/context/project/lean4/templates/definition-template.md",
+-        ".claude/context/project/lean4/templates/new-file-template.md",
+-        ".claude/context/project/lean4/templates/proof-structure-templates.md",
+-        ".claude/context/project/lean4/tools/aesop-integration.md",
+-        ".claude/context/project/lean4/tools/blocked-mcp-tools.md",
+-        ".claude/context/project/lean4/tools/comparator-guide.md",
+-        ".claude/context/project/lean4/tools/leansearch-api.md",
+-        ".claude/context/project/lean4/tools/loogle-api.md",
+-        ".claude/context/project/lean4/tools/lsp-integration.md",
+-        ".claude/context/project/lean4/tools/mcp-tools-guide.md",
+-        ".claude/context/contracts/lean4-adversarial-verification.md",
+-        ".claude/context/contracts/lean4-anti-analysis.md",
+-        ".claude/context/contracts/lean4-context-hygiene.md",
+-        ".claude/context/contracts/lean4-reference-grounding.md",
+-        ".claude/context/contracts/lean4-sorry-discipline.md",
+-        ".claude/scripts/lean-challenge-observe.sh",
+-        ".claude/scripts/lean-sorry-census.sh",
+-        ".claude/scripts/tests/fixtures/challenge/plan_keyword_noise.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_list_item_goals.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_goals_preamble.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_r9_unicode.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_r10_truncation.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_r11_abbrev_between.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_r12_anon_instance.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_r14_trailing_prose.md",
+-        ".claude/scripts/tests/test-lean-challenge-observe.sh",
+-        ".claude/scripts/tests/test-lean-sorry-census.sh",
+-        ".claude/scripts/lean-src-roots.sh",
+-        ".claude/scripts/tests/test-lean-src-roots.sh",
+-        ".claude/scripts/lean-comparator-run.sh",
+-        ".claude/scripts/lean-comparator-landrun-shim.sh",
+-        ".claude/scripts/tests/test-lean-comparator-run.sh",
+-        ".claude/scripts/tests/fixtures/comparator/README.md",
+-        ".claude/scripts/tests/fixtures/comparator/fake-landrun.sh",
+-        ".claude/scripts/tests/fixtures/comparator/simple_match/Challenge.lean",
+-        ".claude/scripts/tests/fixtures/comparator/simple_match/Solution.lean",
+-        ".claude/scripts/tests/fixtures/comparator/simple_match/config.json",
+-        ".claude/scripts/tests/fixtures/comparator/simple_match/test.json",
+-        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/Challenge.lean",
+-        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/Solution.lean",
+-        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/config.json",
+-        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/test.json",
+-        ".claude/scripts/tests/fixtures/comparator/statement_weakened/Challenge.lean",
+-        ".claude/scripts/tests/fixtures/comparator/statement_weakened/Solution.lean",
+-        ".claude/scripts/tests/fixtures/comparator/statement_weakened/config.json",
+-        ".claude/scripts/tests/fixtures/comparator/statement_weakened/test.json",
+-        ".claude/scripts/lean-challenge-snapshot.sh",
+-        ".claude/scripts/tests/test-lean-challenge-snapshot.sh",
+-        ".claude/scripts/tests/fixtures/challenge/plan_r1.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_legacy.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_mismatched.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_mixed_case.md",
+-        ".claude/scripts/tests/fixtures/challenge/solution_honest.lean",
+-        ".claude/scripts/tests/fixtures/challenge/solution_weakened.lean",
+-        ".claude/scripts/tests/fixtures/challenge/solution_cosmetic.lean",
+-        ".claude/scripts/tests/fixtures/challenge/plan_zero_goal_marker.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_zero_goal_marker_with_goals.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_empty_section_no_marker.md",
+-        ".claude/scripts/lean-mcp-preflight-check.sh",
+-        ".claude/scripts/tests/test-lean-mcp-preflight-check.sh",
+-        ".claude/scripts/setup-lean-mcp.sh",
+-        ".claude/scripts/verify-lean-mcp.sh",
+-        ".claude/scripts/install-lean-lsp-session-hook.sh",
+-        ".claude/scripts/tests/test-lean-mcp-registration.sh",
+-        ".claude/scripts/lean-plan-compliance-check.sh",
+-        ".claude/scripts/tests/test-lean-plan-compliance-check.sh",
+-        ".claude/scripts/tests/fixtures/challenge/plan_r18_paren_goals.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_r19_multiline_paren_goals.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_r20_non_goals_only.md",
+-        ".claude/scripts/tests/fixtures/challenge/plan_r21_empty_goals.md",
+-        ".claude/hooks/lean-lsp-register-project.sh",
+-        ".claude/extensions/lean/manifest.json"
++        ".claude/agents/neovim-research-agent.md",
++        ".claude/agents/neovim-implementation-agent.md",
++        ".claude/rules/neovim-lua.md",
++        ".claude/skills/skill-neovim-research/SKILL.md",
++        ".claude/skills/skill-neovim-implementation/SKILL.md",
++        ".claude/context/project/neovim/README.md",
++        ".claude/context/project/neovim/domain/extension-deploy-modes.md",
++        ".claude/context/project/neovim/domain/lsp-overview.md",
++        ".claude/context/project/neovim/domain/lua-patterns.md",
++        ".claude/context/project/neovim/domain/neovim-api.md",
++        ".claude/context/project/neovim/domain/plugin-ecosystem.md",
++        ".claude/context/project/neovim/guides/neovim-integration.md",
++        ".claude/context/project/neovim/guides/tts-stt-integration.md",
++        ".claude/context/project/neovim/hooks/wezterm-integration.md",
++        ".claude/context/project/neovim/patterns/autocommand-patterns.md",
++        ".claude/context/project/neovim/patterns/ftplugin-patterns.md",
++        ".claude/context/project/neovim/patterns/keymap-patterns.md",
++        ".claude/context/project/neovim/patterns/merge-tracking-contract.md",
++        ".claude/context/project/neovim/patterns/plugin-spec.md",
++        ".claude/context/project/neovim/standards/box-drawing-guide.md",
++        ".claude/context/project/neovim/standards/documentation-policy.md",
++        ".claude/context/project/neovim/standards/emoji-policy.md",
++        ".claude/context/project/neovim/standards/lua-assertion-patterns.md",
++        ".claude/context/project/neovim/standards/lua-style-guide.md",
++        ".claude/context/project/neovim/standards/testing-patterns.md",
++        ".claude/context/project/neovim/templates/ftplugin-template.md",
++        ".claude/context/project/neovim/templates/plugin-template.md",
++        ".claude/context/project/neovim/tools/lazy-nvim-guide.md",
++        ".claude/context/project/neovim/tools/telescope-guide.md",
++        ".claude/context/project/neovim/tools/treesitter-guide.md",
++        ".claude/scripts/nvim-context.sh",
++        ".claude/extensions/nvim/manifest.json"
+       ],
+-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/lean",
+-      "source_git_head": "b7ae21d74ce9eb207ff2699249799f75af73f659",
+       "data_skeleton_files": [],
+       "merged_sections": {
+-        "settings": {
+-          "permissions": {
+-            "children": {
+-              "allow": {
+-                "items": [
+-                  "mcp__lean-lsp__*"
+-                ],
+-                "type": "appended"
+-              }
+-            },
+-            "type": "merged"
+-          }
+-        },
+         "index": {
+           "paths": [
+-            "project/lean4/domain/mathlib-overview.md",
+-            "project/lean4/domain/dependent-types.md",
+-            "project/lean4/domain/key-mathematical-concepts.md",
+-            "project/lean4/domain/lean4-syntax.md",
+-            "project/lean4/patterns/tactic-patterns.md",
+-            "project/lean4/patterns/dependency-tracing.md",
+-            "project/lean4/patterns/external-library-dependency-assessment.md",
+-            "project/lean4/patterns/measurement-harness-strictness.md",
+-            "project/lean4/patterns/plan-authoring-gate-collisions.md",
+-            "project/lean4/patterns/half-line-test.md",
+-            "project/lean4/standards/lean4-style-guide.md",
+-            "project/lean4/standards/proof-conventions-lean.md",
+-            "project/lean4/standards/proof-debt-policy.md",
+-            "project/lean4/standards/proof-readability-criteria.md",
+-            "project/lean4/standards/literature-fidelity-policy.md",
+-            "project/lean4/tools/mcp-tools-guide.md",
+-            "project/lean4/tools/aesop-integration.md",
+-            "project/lean4/tools/leansearch-api.md",
+-            "project/lean4/tools/loogle-api.md",
+-            "project/lean4/tools/lsp-integration.md",
+-            "project/lean4/agents/lean-implementation-flow.md",
+-            "project/lean4/agents/lean-research-flow.md",
+-            "project/lean4/operations/multi-instance-optimization.md",
+-            "project/lean4/operations/long-builds.md",
+-            "project/lean4/processes/end-to-end-proof-workflow.md",
+-            "project/lean4/processes/project-structure-best-practices.md",
+-            "project/lean4/templates/definition-template.md",
+-            "project/lean4/templates/new-file-template.md",
+-            "project/lean4/templates/proof-structure-templates.md",
+-            "project/lean4/README.md",
+-            "project/lean4/standards/proof-conventions.md",
+-            "project/lean4/tools/blocked-mcp-tools.md",
+-            "project/lean4/patterns/mcp-fallback-table.md",
+-            "contracts/lean4-reference-grounding.md",
+-            "contracts/lean4-anti-analysis.md",
+-            "contracts/lean4-adversarial-verification.md",
+-            "contracts/lean4-context-hygiene.md",
+-            "contracts/lean4-sorry-discipline.md",
+-            "project/lean4/domain/hard-mode.md",
+-            "project/lean4/domain/comparator-integration.md",
+-            "project/lean4/tools/comparator-guide.md",
+-            "project/lean4/domain/decidability-provenance.md",
+-            "project/lean4/domain/metadata-trust-surfaces.md",
+-            "project/lean4/domain/challenge-snapshot.md",
+-            "project/lean4/domain/sentence-translation-contract.md",
+-            "project/lean4/domain/ladder-counter-observables.md"
++            "project/neovim/README.md",
++            "project/neovim/domain/lua-patterns.md",
++            "project/neovim/domain/neovim-api.md",
++            "project/neovim/domain/plugin-ecosystem.md",
++            "project/neovim/domain/lsp-overview.md",
++            "project/neovim/patterns/autocommand-patterns.md",
++            "project/neovim/patterns/ftplugin-patterns.md",
++            "project/neovim/patterns/keymap-patterns.md",
++            "project/neovim/patterns/plugin-spec.md",
++            "project/neovim/patterns/merge-tracking-contract.md",
++            "project/neovim/standards/lua-style-guide.md",
++            "project/neovim/standards/testing-patterns.md",
++            "project/neovim/templates/ftplugin-template.md",
++            "project/neovim/templates/plugin-template.md",
++            "project/neovim/tools/lazy-nvim-guide.md",
++            "project/neovim/tools/telescope-guide.md",
++            "project/neovim/tools/treesitter-guide.md",
++            "project/neovim/standards/box-drawing-guide.md",
++            "project/neovim/standards/documentation-policy.md",
++            "project/neovim/standards/emoji-policy.md",
++            "project/neovim/standards/lua-assertion-patterns.md",
++            "project/neovim/hooks/wezterm-integration.md",
++            "project/neovim/guides/neovim-integration.md",
++            "project/neovim/guides/tts-stt-integration.md",
++            "project/neovim/domain/extension-deploy-modes.md"
+           ]
+         }
+       },
+-      "installed_dirs": [],
+-      "status": "active"
++      "installed_dirs": []
+     },
+-    "sapience": {
++    "email": {
++      "source_git_head": "ae3f644153c499ebc5fddb98370fc8a707da3549",
++      "loaded_at": "2026-12-02T00:36:50Z",
++      "status": "active",
+       "version": "1.0.0",
+-      "loaded_at": "2026-11-30T01:43:21Z",
++      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/email",
+       "installed_files": [
+-        ".claude/commands/sapience.md",
+-        ".claude/rules/sapience-write-path.md",
+-        ".claude/skills/skill-sapience/SKILL.md",
+-        ".claude/context/project/sapience/README.md",
+-        ".claude/context/project/sapience/domain/command-draft-and-picker.md",
+-        ".claude/context/project/sapience/domain/injection-site-scoping.md",
+-        ".claude/context/project/sapience/domain/linked-repo-write-policy.md",
+-        ".claude/context/project/sapience/domain/per-repo-scoping.md",
+-        ".claude/context/project/sapience/domain/review-gate-boundary.md",
+-        ".claude/context/project/sapience/domain/subagent-orientation.md",
+-        ".claude/context/project/sapience/domain/transcript-filter-ceiling.md",
+-        ".claude/context/project/sapience/domain/vault-model.md",
+-        ".claude/scripts/install-sapience-mcp-session-hook.sh",
+-        ".claude/scripts/lib/sapience-api-lib.sh",
+-        ".claude/scripts/postflight-sapience-notes.sh",
+-        ".claude/scripts/sapience-project-bind.sh",
+-        ".claude/scripts/sapience-publish.sh",
+-        ".claude/scripts/sapience-remember.sh",
+-        ".claude/scripts/sapience-retrieve.sh",
+-        ".claude/scripts/sapience-tag-pending.sh",
+-        ".claude/scripts/sapience-vault-read.sh",
+-        ".claude/scripts/setup-sapience-mcp.sh",
+-        ".claude/scripts/tests/test-postflight-sapience-notes.sh",
+-        ".claude/scripts/tests/test-sapience-capture.sh",
+-        ".claude/scripts/tests/test-sapience-context-scoping.sh",
+-        ".claude/scripts/tests/test-sapience-mcp-registration.sh",
+-        ".claude/scripts/tests/test-sapience-project-bind.sh",
+-        ".claude/scripts/tests/test-sapience-publish.sh",
+-        ".claude/scripts/tests/test-sapience-remember.sh",
+-        ".claude/scripts/tests/test-sapience-tag-pending.sh",
+-        ".claude/scripts/tests/test-sapience-vault-read.sh",
+-        ".claude/scripts/verify-sapience-context-scoping.sh",
+-        ".claude/scripts/verify-sapience-mcp.sh",
+-        ".claude/hooks/sapience-mcp-register-project.sh",
+-        ".claude/extensions/sapience/manifest.json"
++        ".claude/agents/email-implementation-agent.md",
++        ".claude/commands/email.md",
++        ".claude/skills/skill-email-implementation/SKILL.md",
++        ".claude/skills/skill-email-cleanup/SKILL.md",
++        ".claude/skills/skill-email-sync/SKILL.md",
++        ".claude/context/project/email/design/email-to-memory-preferences.md",
++        ".claude/context/project/email/domain/archive-mode-risk.md",
++        ".claude/context/project/email/domain/index-architecture.md",
++        ".claude/context/project/email/domain/safety-invariants.md",
++        ".claude/context/project/email/domain/staleness-detection.md",
++        ".claude/context/project/email/domain/wrapper-contracts.md",
++        ".claude/context/project/email/email-preferences.md",
++        ".claude/context/project/email/patterns/bulk-bucket-review.md",
++        ".claude/context/project/email/patterns/email-cleanup-all-mode.md",
++        ".claude/context/project/email/patterns/propose-review-confirm-execute.md",
++        ".claude/context/project/email/standards/recall-on-keep-bias.md",
++        ".claude/scripts/email-preference-harvest.sh",
++        ".claude/hooks/mail-guard.sh",
++        ".claude/extensions/email/manifest.json"
+       ],
+-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/sapience",
+-      "status": "active",
+       "data_skeleton_files": [],
+       "merged_sections": {
+         "settings": {
+           "hooks": {
+             "children": {
+-              "UserPromptSubmit": {
+-                "items": [
+-                  {
+-                    "hooks": [
+-                      {
+-                        "command": "[ -f \"$HOME/.sapience/sapience_cli.py\" ] && python3 \"$HOME/.sapience/sapience_cli.py\" hook prompt 2>/dev/null || true",
+-                        "timeout": 3,
+-                        "type": "command"
+-                      }
+-                    ]
+-                  }
+-                ],
+-                "type": "appended"
+-              },
+-              "SessionStart": {
+-                "items": [
+-                  {
+-                    "hooks": [
+-                      {
+-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --briefing-text 2>/dev/null || true",
+-                        "type": "command"
+-                      }
+-                    ]
+-                  }
+-                ],
+-                "type": "appended"
+-              },
+               "PreToolUse": {
+                 "hook_items": [],
+-                "items": [],
+-                "type": "hook_merged"
+-              },
+-              "Stop": {
+-                "items": [
+-                  {
+-                    "hooks": [
+-                      {
+-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --effect-line 2>/dev/null || true",
+-                        "timeout": 3,
+-                        "type": "command"
+-                      }
+-                    ]
+-                  }
+-                ],
+-                "type": "appended"
+-              },
+-              "SessionEnd": {
+                 "items": [
+                   {
+                     "hooks": [
+                       {
+-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --receipt 2>/dev/null || true",
+-                        "async": true,
++                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/mail-guard.sh 2>/dev/null || echo '{}'",
+                         "type": "command"
+                       }
+-                    ]
++                    ],
++                    "matcher": "Bash"
+                   }
+                 ],
+-                "type": "appended"
++                "type": "hook_merged"
+               }
+             },
+             "type": "merged"
+           },
+           "permissions": {
+             "children": {
+-              "allow": {
++              "deny": {
+                 "items": [
+-                  "mcp__sapience__sapience",
+-                  "mcp__sapience__sapience_search",
+-                  "mcp__sapience__sapience_briefing",
+-                  "mcp__sapience__sapience_context",
+-                  "mcp__sapience__sapience_ask",
+-                  "mcp__sapience__sapience_outstanding",
+-                  "mcp__sapience__sapience_papers"
++                  "Bash(himalaya message delete*)",
++                  "Bash(himalaya message move*)",
++                  "Bash(himalaya * send*)",
++                  "Bash(himalaya folder expunge*)",
++                  "Bash(msmtp*)",
++                  "Bash(secret-tool*)",
++                  "Bash(rm *Mail*)"
+                 ],
+                 "type": "appended"
+               }
+@@ -1939,20 +1955,21 @@
+         },
+         "index": {
+           "paths": [
+-            "project/sapience/README.md",
+-            "project/sapience/domain/vault-model.md",
+-            "project/sapience/domain/review-gate-boundary.md",
+-            "project/sapience/domain/per-repo-scoping.md",
+-            "project/sapience/domain/injection-site-scoping.md",
+-            "project/sapience/domain/transcript-filter-ceiling.md",
+-            "project/sapience/domain/command-draft-and-picker.md",
+-            "project/sapience/domain/subagent-orientation.md",
+-            "project/sapience/domain/linked-repo-write-policy.md"
++            "project/email/email-preferences.md",
++            "project/email/domain/wrapper-contracts.md",
++            "project/email/domain/safety-invariants.md",
++            "project/email/domain/index-architecture.md",
++            "project/email/domain/staleness-detection.md",
++            "project/email/domain/archive-mode-risk.md",
++            "project/email/patterns/bulk-bucket-review.md",
++            "project/email/patterns/propose-review-confirm-execute.md",
++            "project/email/standards/recall-on-keep-bias.md",
++            "project/email/design/email-to-memory-preferences.md",
++            "project/email/patterns/email-cleanup-all-mode.md"
+           ]
+         }
+       },
+-      "installed_dirs": [],
+-      "source_git_head": "94136be11dc4a19d38b55e0cb133261c5726ce03"
++      "installed_dirs": []
+     }
+   }
+ }
+diff --git a/specs/481_migrate_mis_sited_agent_system_task_delta/.return-meta.json b/specs/481_migrate_mis_sited_agent_system_task_delta/.return-meta.json
+index 056ce4341..a6858e725 100644
+--- a/specs/481_migrate_mis_sited_agent_system_task_delta/.return-meta.json
++++ b/specs/481_migrate_mis_sited_agent_system_task_delta/.return-meta.json
+@@ -1,30 +1,10 @@
+ {
+-  "status": "planned",
+-  "artifacts": [
+-    {
+-      "type": "plan",
+-      "path": "specs/481_migrate_mis_sited_agent_system_task_delta/plans/01_disposition-and-outstanding-fold.md",
+-      "summary": "Four-phase plan: execute the one outstanding #453/#546 fold, author the disposition record for all 58 named BimodalLogic numbers, document the migration-provenance field shape in the procedure document, then redeploy and close."
+-    }
+-  ],
+-  "next_steps": "Run /orchestrate 481 to execute the plan",
+-  "memory_candidates": [
+-    {
+-      "content": "When a plan phase edits a source-store path under agent-system/**, check the dispatching task's declared file_scope first. git-commit-scoped.sh's V10 Containment guard compares every staged pathspec against that array, widened only by the task's own resolved directory, the two fixed literals specs/state.json and specs/TODO.md, and declared derived-output prefixes. An out-of-scope path is DROPPED with a WARN plus a non-fatal 'scope excursion' issue record, never refused -- so the phase commit exits 0 and the source-store edit silently never lands. The planning remedy is to widen the task's own file_scope in an earlier phase that already writes specs/state.json (making the widening free), strictly before the source-store phase runs, and to verify the landing with 'git show --stat HEAD' rather than trusting the commit's exit status. Two specific file paths added to a file_scope never trip validate-state.sh Check 8's coarse-declaration lint, whose pre-filter is structural on a trailing slash.",
+-      "category": "INSIGHT",
+-      "source_artifact": "specs/481_migrate_mis_sited_agent_system_task_delta/plans/01_disposition-and-outstanding-fold.md",
+-      "confidence": 0.8,
+-      "suggested_keywords": ["file_scope", "containment-guard", "scope-excursion", "source-store", "phase-sequencing", "silent-drop"]
+-    }
+-  ],
++  "status": "in_progress",
+   "metadata": {
+-    "session_id": "sess_1796167067_871ce4_481",
+-    "agent_type": "planner-agent",
+-    "delegation_depth": 1,
+-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+-    "phase_count": 4,
+-    "estimated_hours": 3.5,
+-    "dependency_waves": 4
++    "session_id": "sess_1796167067_871ce4",
++    "agent_type": "general-implementation-agent",
++    "delegation_depth": 2,
++    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+   },
+-  "dispatch_seq": 8
++  "dispatch_seq": 9
+ }
+diff --git a/specs/481_migrate_mis_sited_agent_system_task_delta/plans/01_disposition-and-outstanding-fold.md b/specs/481_migrate_mis_sited_agent_system_task_delta/plans/01_disposition-and-outstanding-fold.md
+index 292e3bd2a..1d9edab44 100644
+--- a/specs/481_migrate_mis_sited_agent_system_task_delta/plans/01_disposition-and-outstanding-fold.md
++++ b/specs/481_migrate_mis_sited_agent_system_task_delta/plans/01_disposition-and-outstanding-fold.md
+@@ -1,7 +1,7 @@
+ # Implementation Plan: Task #481
+ 
+ - **Task**: 481 - Migrate the mis-sited agent-system task delta (the 32-record-and-growing backlog left by #390)
+-- **Status**: [NOT STARTED]
++- **Status**: [IMPLEMENTING]
+ - **Effort**: 3.5 hours
+ - **Dependencies**: 390 (shared-file-territory serialization edge on `specs/state.json`; #390 is `[COMPLETED]`, so the edge is discharged)
+ - **Research Inputs**: specs/481_migrate_mis_sited_agent_system_task_delta/reports/01_migration-delta-already-discharged.md
+@@ -134,7 +134,7 @@ established in Phase 1, and Phase 4 regenerates the tree Phase 3 edited.
+ 
+ ---
+ 
+-### Phase 1: Rule and execute the outstanding fold, and widen this task's own file_scope [NOT STARTED]
++### Phase 1: Rule and execute the outstanding fold, and widen this task's own file_scope [IN PROGRESS]
+ 
+ **Goal**: Resolve the one genuine open duplicate in this repository's own task space — the
+ #453/#546 pair the 2026-11-08 batch created by processing a ruled fold as a uniform move — and
+diff --git a/specs/TODO.md b/specs/TODO.md
+index 8b5f13e43..410225678 100644
+--- a/specs/TODO.md
++++ b/specs/TODO.md
+@@ -89,7 +89,7 @@ next_project_number: 752
+ 
+ ### Agent System
+ 
+-481 [PLANNED] — Rule on and migrate the 32-record mis-sited agent-system task...
++481 [IMPLEMENTING] — Rule on and migrate the 32-record mis-sited agent-system task...
+ 511 [NOT STARTED] — Require git grep, not plain grep, for scope-hypothesis counts
+ 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
+ 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
+@@ -6675,7 +6675,7 @@ Whichever is chosen, preserve: the exact-key (not fuzzy) dedup semantics for the
+ ---
+ 
+ ### 481. Rule on and migrate the 32-record mis-sited agent-system task delta accumulated since the first migration record
+-- **Status**: [PLANNED]
++- **Status**: [IMPLEMENTING]
+ - **Task Type**: meta
+ - **Topic**: agent-system
+ - **Dependencies**: Task 390
+diff --git a/specs/central-errors.jsonl b/specs/central-errors.jsonl
+index 91900b40c..969316c7d 100644
+--- a/specs/central-errors.jsonl
++++ b/specs/central-errors.jsonl
+@@ -5338,3 +5338,18 @@
+ {"central_id":"cen_1796166164816_4fec68","recorded_at":"2026-12-01T23:02:44Z","origin_repo":"/home/benjamin/Projects/Sapience/sf1-engine","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796166164778_63oWOv","timestamp":"2026-12-01T23:02:44Z","kind":"issue","class":"repository configuration","severity":"minor","phase":"research","dispatch_seq":null,"what_happened":"git-commit-scoped.sh exited 8 for task 159's per-cycle commit — this repository's own specs tree is wholly gitignored (Verified Finding V13); not an orchestration defect.","evidence_path":null,"estimated_cost":null,"resolution":"fixed_inline","suggested_channel":null,"tags":{"v13_skip_identity":"7a0e570572852e70"},"task_dir":"specs/159_second_stack_slice_series_redefinition","session_id":"sess_1796135880_a118d0"}}
+ {"central_id":"cen_1796166804477_3205fb","recorded_at":"2026-12-01T23:13:24Z","origin_repo":"/home/benjamin/Projects/Sapience/sf1-engine","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796166804443_1Z6tZo","timestamp":"2026-12-01T23:13:24Z","kind":"issue","class":"tooling","severity":"minor","phase":"plan","dispatch_seq":25,"what_happened":"The research asset mkseed.py is not idempotent over its own output: it appends integration/task-kernel-design.md to f8-the-record each run, so a second run against an already-rewritten seed yields a same-slice double match that slice-series.sh check refuses; the plan has the generator read the starting-commit seed instead.","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/159_second_stack_slice_series_redefinition","session_id":null}}
+ {"central_id":"cen_1796166804598_db69f3","recorded_at":"2026-12-01T23:13:24Z","origin_repo":"/home/benjamin/Projects/Sapience/sf1-engine","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796166804561_Fk2D54","timestamp":"2026-12-01T23:13:24Z","kind":"issue","class":"verification cost","severity":"minor","phase":"plan","dispatch_seq":25,"what_happened":"The OWED fallback run of integration/tools/verify-touched.sh queued behind specs/.gate-lock held by another session and did not finish within a 400 s bound at plan time; the plan treats it as a detached bounded wait at the close rather than an in-phase blocking call.","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/159_second_stack_slice_series_redefinition","session_id":null}}
++{"central_id":"cen_1796167438829_744c50","recorded_at":"2026-12-01T23:23:58Z","origin_repo":"/home/benjamin/Projects/Sapience/sf1-engine","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796167438803_lak1Qf","timestamp":"2026-12-01T23:23:58Z","kind":"issue","class":"plan defect","severity":"minor","phase":"implement","dispatch_seq":24,"what_happened":"Phase 7's plan asks for a dependency-aware next-phase selection in hard mode; the reference script takes the first open heading in file order, so the dependency-aware cases have no reference behaviour and were not built","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/153_kernel_cycle_plan","session_id":null}}
++{"central_id":"cen_1796167878631_e7fdb4","recorded_at":"2026-12-01T23:31:18Z","origin_repo":"/home/benjamin/Projects/Sapience/sf1-engine","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796167878604_tMvBTp","timestamp":"2026-12-01T23:31:18Z","kind":"issue","class":"verification gap","severity":"minor","phase":"implement","dispatch_seq":24,"what_happened":"k3-coverage failed in Phase 8's battery: src/cycle-plan/context.ts held types only, so no test loaded it and it had no coverage record; fixed by giving it a runtime export (NO_MARKERS) that index.ts re-exports; the per-phase node --test and type-check could not have caught it","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/153_kernel_cycle_plan","session_id":null}}
++{"central_id":"cen_1796168044029_f18430","recorded_at":"2026-12-01T23:34:04Z","origin_repo":"/home/benjamin/Projects/Sapience/sapience-app","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796168044002_JUIeWF","timestamp":"2026-12-01T23:34:04Z","kind":"issue","class":"unpredicted-golden-staleness","severity":"minor","phase":"implement","dispatch_seq":32,"what_happened":"Phase 6's brain_server.py prose-only edit left boot.json/routes.json/mcp_contract.json (the plan's predicted goldens) CURRENT, but regen_all --check reported namespace.json and client_files.json STALE instead -- diffed directly and confirmed pre-existing branch drift (a new module-level name, two unrelated web-asset digests), not caused by this phase. Deferred to Phase 9's wholesale regeneration like the predicted case would have been.","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/154_overhaul_close_out_conformance_and_baselines","session_id":null}}
++{"central_id":"cen_1796168165418_161201","recorded_at":"2026-12-01T23:36:05Z","origin_repo":"/home/benjamin/Projects/Sapience/sf1-engine","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796168165388_XojeE7","timestamp":"2026-12-01T23:36:05Z","kind":"issue","class":"plan defect","severity":"costly","phase":"implement","dispatch_seq":24,"what_happened":"The plan's Decision 9 and Phases 6 and 10 say the task lock is acquired under the per-phase suffixed session; the reference script acquires, checks and releases the lock under the BARE run session in every phase, and the suffix applies only to the preflight status write and the dispatch file's session_id. Acquiring under the suffix would make the shell postflight's and the engine's bare-session release report other-session. Built as the script does; the row field is dispatchSession","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/153_kernel_cycle_plan","session_id":null}}
++{"central_id":"cen_1796168491162_7a9533","recorded_at":"2026-12-01T23:41:31Z","origin_repo":"/home/benjamin/Projects/Sapience/sapience-app","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796168491124_qb6spV","timestamp":"2026-12-01T23:41:31Z","kind":"issue","class":"concurrent-writer-observed","severity":"minor","phase":"implement","dispatch_seq":32,"what_happened":"Observed a foreign commit (b00daca4 'roadmap: full maintenance pass', session sess_1796165200_8cbc31, different from this dispatch's sess_1796145067_811c69) land on integration/work between this dispatch's Phase 5 and Phase 6 commits, touching specs/ROADMAP.md and specs/state.json. This contradicts this task's own roadmap_annotation ('alone and last... nothing may be dispatched beside it'). Checked task 154's own state.json entry afterward: status, file_scope (92 entries including the widened baseline path) all intact, no corruption observed. Also pre-existing, still-uncommitted dirty files from before this dispatch began (vision/app-release/branch-review.md, vision/app-release/verification-report.md) remain untouched by every phase commit so far -- confirmed each commit's pathspec stayed scoped to this phase's own files_touched.","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/154_overhaul_close_out_conformance_and_baselines","session_id":null}}
++{"central_id":"cen_1796168736564_f439ec","recorded_at":"2026-12-01T23:45:36Z","origin_repo":"/home/benjamin/Projects/Sapience/sapience-app","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796168736528_fZNXRW","timestamp":"2026-12-01T23:45:36Z","kind":"issue","class":"precondition-blocker-foreseen","severity":"costly","phase":"implement","dispatch_seq":32,"what_happened":"Phase 9's precondition ('git status --porcelain empty outside specs/**') is not literally met: vision/app-release/verification-report.md has been dirty, uncommitted, since before this dispatch began (confirmed from the pre-dispatch git status), is not in this task's file_scope, and is not this task's to commit or discard. Verified run_all.py and regen_all.py (Phase 9's two generators) have NO dirty-tree gate at all, so Phase 9/10 proceed unaffected. scripts/baseline_ledger.py (Phase 11) DOES gate on dirty_paths_out_of_scope(), which will flag this same file and refuse unless it is committed or removed by its owner before Phase 11 runs. Proceeding with Phase 9 now; will surface this as Phase 11's own blocker if still unresolved when that phase starts.","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/154_overhaul_close_out_conformance_and_baselines","session_id":null}}
++{"central_id":"cen_1796169052625_66d462","recorded_at":"2026-12-01T23:50:52Z","origin_repo":"/home/benjamin/Projects/Sapience/sf1-engine","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796169052588_prHcGH","timestamp":"2026-12-01T23:50:52Z","kind":"issue","class":"scope excursion","severity":"minor","phase":null,"dispatch_seq":null,"what_happened":"git-commit-scoped.sh dropped 1 pathspec(s) from a commit: not contained in task #153's declared file_scope. See tags.dropped_paths for the full list.","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{"dropped_paths":["sf1-v2/kernel/src/entry/index.ts"],"occurrence":{"count":1,"first_seen":"2026-12-01T23:50:52Z","last_seen":"2026-12-01T23:50:52Z"}},"task_dir":"specs/153_kernel_cycle_plan","session_id":null}}
++{"central_id":"cen_1796169061399_d4a2e3","recorded_at":"2026-12-01T23:51:01Z","origin_repo":"/home/benjamin/Projects/Sapience/sf1-engine","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796169061361_Xf7Ytm","timestamp":"2026-12-01T23:51:01Z","kind":"issue","class":"scope excursion","severity":"minor","phase":null,"dispatch_seq":null,"what_happened":"git-commit-scoped.sh dropped 1 pathspec(s) from a commit: not contained in task #153's declared file_scope. See tags.dropped_paths for the full list.","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{"dropped_paths":["sf1-v2/kernel/src/entry/index.ts"],"occurrence":{"count":1,"first_seen":"2026-12-01T23:51:01Z","last_seen":"2026-12-01T23:51:01Z"}},"task_dir":"specs/153_kernel_cycle_plan","session_id":null}}
++{"central_id":"cen_1796169138699_fdb0ef","recorded_at":"2026-12-01T23:52:18Z","origin_repo":"/home/benjamin/Projects/Sapience/sf1-engine","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796169138663_kR3bx6","timestamp":"2026-12-01T23:52:18Z","kind":"issue","class":"gate collision","severity":"costly","phase":"implement","dispatch_seq":24,"what_happened":"Phase 13's closing commit (24e2e705) left sf1-v2/kernel/src/entry/index.ts out: git-commit-scoped.sh drops a path outside the task's declared file_scope with a WARN and exits 0 when other paths remain, so the phase commit landed with test files importing an export that was not committed (HEAD did not type-check under kernel/). Found from the trailing ' M' in git status. Fixed forward in 'phase 13.1': the export was withdrawn, test/engine/shell-runtime.ts composes the plan from the cycle-plan module's own parts, and the two reader tests that needed the export were removed. src/entry/plan-deps.ts readers are covered through the acceptance run only","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/153_kernel_cycle_plan","session_id":null}}
++{"central_id":"cen_1796169622505_f057fb","recorded_at":"2026-12-02T00:00:22Z","origin_repo":"/home/benjamin/Projects/Sapience/sf1-engine","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796169622470_yk30lX","timestamp":"2026-12-02T00:00:22Z","kind":"issue","class":"verification gap","severity":"minor","phase":"implement","dispatch_seq":24,"what_happened":"Phase 14's battery failed k3-coverage: removing flagArgs left src/engine/flags.ts a file of types only, loaded by no test. The plan says 'CycleFlags stays' in flags.ts and its other importer (src/engine/runtime.ts) is outside the task's file_scope, so the file could not be folded away; fixed by moving the forced-phase list parser from native.ts into flags.ts. Same class as the Phase 8 finding on context.ts; only the battery sees it","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/153_kernel_cycle_plan","session_id":null}}
++{"central_id":"cen_1796169917892_0702f9","recorded_at":"2026-12-02T00:05:17Z","origin_repo":"/home/benjamin/Projects/Sapience/sf1-engine","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796169917828_islzEi","timestamp":"2026-12-02T00:05:17Z","kind":"issue","class":"resource/OOM including misdiagnosis","severity":"costly","phase":"implement","dispatch_seq":24,"what_happened":"Phase 15: k4-benchregress run alone in a scratch clone failed twice on band excursions of benchmarks this task did not write (11 then 8 of 28; store.update, status.transition, planfile.*, render.todo, check.state, lock.task-acquire, git.commit-scoped among them) at a one-minute load of 22 to 26 from sibling agents on a 24-cpu host. A control run at the parent commit d9228f63, without this phase's change, failed the same check at load 18 (planfile.set-phase.real out of band). cycle-plan.decide.real itself measured 3.50/5.24 ms and 1.65/2.56 ms (median/p95) against its 10 ms ceiling in the two runs. The band check is not readable on this host while siblings run; it is owed a quiet re-run at the batch close","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/153_kernel_cycle_plan","session_id":null}}
++{"central_id":"cen_1796171577560_41424a","recorded_at":"2026-12-02T00:32:57Z","origin_repo":"/home/benjamin/Projects/Sapience/sapience-app","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796171577521_WIDj2q","timestamp":"2026-12-02T00:32:57Z","kind":"issue","class":"full-suite-flakiness-confirmed","severity":"costly","phase":"implement","dispatch_seq":32,"what_happened":"Phase 10's coverage-snapshot regeneration required 3 full-suite runs under confirmed heavy concurrent machine load (8+ node --test workers, two other active Claude Code sessions), producing 3 non-reproducible fail/pass outcomes for identical test files. Closed the phase [COMPLETED WITH EXCLUSIONS] rather than [COMPLETED] since tools.coverage.run.py's own exit-0 criterion could not be met -- the exit code propagates gate.sh's baseline-compare verdict, itself contaminated by the same confirmed flakiness. Also fixed a genuine, pre-existing generator bug along the way: tools/coverage/run.py's _cov_report_args() passed --cov/--cov-config space-separated through scripts/gate.sh's passthrough classifier, which misclassified their values as bare pytest targets (narrowing collection and emptying --cov-config's own argument); fixed by switching to the already-proven =-joined form.","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/154_overhaul_close_out_conformance_and_baselines","session_id":null}}
++{"central_id":"cen_1796171660790_2b3f37","recorded_at":"2026-12-02T00:34:20Z","origin_repo":"/home/benjamin/Projects/Sapience/sapience-app","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796171660754_3dLv8P","timestamp":"2026-12-02T00:34:20Z","kind":"issue","class":"missed-files-touched-entry","severity":"minor","phase":"implement","dispatch_seq":32,"what_happened":"tools/coverage/run.py's bug fix (Phase 10) was never added to the phase-10 progress file's files_touched array, so git-commit-phase.sh's Phase 10 commit did not stage it even though file_scope had been correctly widened. Caught at the start of Phase 11 when git status still showed it modified. Landed via a separate, scoped git-commit-scoped.sh follow-up commit (562dcbeb) rather than reopening Phase 10.","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/154_overhaul_close_out_conformance_and_baselines","session_id":null}}
++{"central_id":"cen_1796171992335_460316","recorded_at":"2026-12-02T00:39:52Z","origin_repo":"/home/benjamin/Projects/Sapience/sapience-app","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796171992299_JKwxZW","timestamp":"2026-12-02T00:39:52Z","kind":"issue","class":"foreign-dirty-file-blocks-closing-capture","severity":"blocking","phase":"implement","dispatch_seq":32,"what_happened":"Phase 11's ledger/durations capture is blocked: vision/app-release/verification-report.md has been modified and uncommitted since before this dispatch began, is outside task 154's file_scope, and baseline_ledger.py's dirty_paths_out_of_scope() gate (both cmd_generate and cmd_durations code paths) refuses to write while it stays dirty. --allow-dirty is forbidden by this plan's own Risk mitigation. The step bisect (D6) completed cleanly (all 7 non-pytest steps exit 0, falsifying the plan's own pre-pytest-step-failure hypothesis). Phase 11 closed [PARTIAL]; remedy is for the file's owner to commit or discard it on integration/work, after which the capture resumes with no change needed to anything already committed by this task.","evidence_path":null,"estimated_cost":null,"resolution":null,"suggested_channel":null,"tags":{},"task_dir":"specs/154_overhaul_close_out_conformance_and_baselines","session_id":null}}
++{"central_id":"cen_1796172206847_23d9db","recorded_at":"2026-12-02T00:43:26Z","origin_repo":"/home/benjamin/Projects/Sapience/sapience-app","origin_store":"issues.jsonl","entry":{"entry_id":"iss_1796172206819_7TlfOs","timestamp":"2026-12-02T00:43:26Z","kind":"issue","class":"unresolved task-domain blocker","severity":"blocking","phase":"implement","dispatch_seq":32,"what_happened":"phase implement: Phase 11: capture tests/baseline/ledger.json and tests/baseline/durations.json via scripts/baseline_ledger.py | goal: Capture the ledger and durations from the settled tree, then run the declared closing gate and record its outcome. | tried: Confirmed via a direct, non-destructive probe (python3 scripts/baseline_ledger.py --out /tmp/test-ledger.json --junitxml /tmp/test.xml) that the dirty-tree gate refuses; read both cmd_generate and cmd_durations source to confirm neither write path (--ledger nor --durations-only) bypasses this gate. --allow-dirty was correctly not used (forbidden by this plan's own Risk mitigation). | failed: vision/app-release/verification-report.md has been modified and left uncommitted on integration/work since before this dispatch began (confirmed from the pre-dispatch git status), is not in task 154's declared file_scope, and is not this task's to commit or discard. scripts/baseline_ledger.py's dirty_paths_out_of_scope() gate refuses to write while any file outside specs/**/tests/baseline/** stays dirty.","evidence_path":null,"estimated_cost":null,"resolution":"open","suggested_channel":"follow_up_task","tags":{"blocker_identity":"47b5379423d387d2"},"task_dir":"specs/154_overhaul_close_out_conformance_and_baselines","session_id":"sess_1796145067_811c69"}}
+diff --git a/specs/events.jsonl b/specs/events.jsonl
+index c86f7a45d..27aeb4c4e 100644
+--- a/specs/events.jsonl
++++ b/specs/events.jsonl
+@@ -11936,3 +11936,35 @@
+ {"event_id":"evt_1796161547049_Ez3uqK","event_type":"conclusion_proposal_recorded","category":"milestone","timestamp":"2026-12-01T21:45:47.060Z","duration_seconds":null,"session_id":"sess_1796141374_3449cc","task":null,"checkpoint":null,"message":"conclusion channel (c) proposal: verification-gap","detail":{"channel":"c","class":"verification-gap","citations":[{"task":575,"entry_id":"iss_1796150073240_MG2HNU"},{"task":509,"entry_id":"iss_1796152310392_SVZJ5y"}],"proposal":"Two Tier Justification under-naming instances: task 575's Phase 3 justification under-names a live suite_selection_select measurement by one suite, and task 509 caught its own sentinel written in double-backtick prose form, which harvested as nothing and would have dropped a whole-tree serialization signal while validate-artifact.sh still passed at 0 warnings. The validator does not catch either shape."},"error_ref":null,"cwd":null,"cc_session_id":null}
+ {"event_id":"evt_1796161556663_3ySkj0","event_type":"session_stop","category":"milestone","timestamp":"2026-12-01T21:45:56.677Z","duration_seconds":null,"session_id":"sess_1796141374_3449cc","task":516,"checkpoint":null,"message":"Session stop observed for task 516","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"9dc59fad-0879-469f-b884-431abf9af776"}
+ {"event_id":"evt_1796161804474_i5tuZN","event_type":"session_stop","category":"milestone","timestamp":"2026-12-01T21:50:04.482Z","duration_seconds":null,"session_id":"sess_1796141374_3449cc","task":516,"checkpoint":null,"message":"Session stop observed for task 516","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"9dc59fad-0879-469f-b884-431abf9af776"}
++{"event_id":"evt_1796167124278_XS9iEd","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-01T23:18:44.283Z","duration_seconds":6.258,"session_id":"sess_1796167067_871ce4_664","task":664,"checkpoint":"preflight","message":"Preflight stage completed for research","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796167132433_7TPLkX","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-01T23:18:52.438Z","duration_seconds":6.436,"session_id":"sess_1796167067_871ce4_390","task":390,"checkpoint":"preflight","message":"Preflight stage completed for research","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796167156798_qQhEdg","event_type":"session_stop","category":"milestone","timestamp":"2026-12-01T23:19:16.802Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4_390","task":390,"checkpoint":null,"message":"Session stop observed for task 390","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796167733538_1qMlKJ","event_type":"session_stop","category":"milestone","timestamp":"2026-12-01T23:28:53.542Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4_390","task":390,"checkpoint":null,"message":"Session stop observed for task 390","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796167889459_0On96f","event_type":"artifact_write","category":"success","timestamp":"2026-12-01T23:31:29.463Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4_390","task":390,"checkpoint":null,"message":"Artifact metadata written with status 'researched'","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796167898444_ktumfh","event_type":"artifact_write","category":"success","timestamp":"2026-12-01T23:31:38.448Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4_390","task":390,"checkpoint":null,"message":"Artifact metadata written with status 'researched'","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796167932880_cuHefC","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-01T23:32:12.887Z","duration_seconds":8.731,"session_id":"sess_1796167067_871ce4","task":664,"checkpoint":"postflight","message":"Postflight stage completed for research (status: researched)","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796167950252_Q5hJHU","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-01T23:32:30.257Z","duration_seconds":6.645,"session_id":"sess_1796167067_871ce4","task":390,"checkpoint":"postflight","message":"Postflight stage completed for research (status: researched)","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796167979824_Kn52eS","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-01T23:32:59.827Z","duration_seconds":6.657,"session_id":"sess_1796167067_871ce4_664","task":664,"checkpoint":"preflight","message":"Preflight stage completed for plan","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796167988144_rbLQSb","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-01T23:33:08.148Z","duration_seconds":6.540,"session_id":"sess_1796167067_871ce4_390","task":390,"checkpoint":"preflight","message":"Preflight stage completed for plan","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796168006016_XAqasz","event_type":"session_stop","category":"milestone","timestamp":"2026-12-01T23:33:26.020Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4_390","task":390,"checkpoint":null,"message":"Session stop observed for task 390","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796168433019_cnxkif","event_type":"session_stop","category":"milestone","timestamp":"2026-12-01T23:40:33.024Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4_390","task":390,"checkpoint":null,"message":"Session stop observed for task 390","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796168755958_n3Ufo1","event_type":"artifact_write","category":"success","timestamp":"2026-12-01T23:45:55.962Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4_664","task":664,"checkpoint":null,"message":"Artifact metadata written with status 'planned'","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796168794495_8nhRhQ","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-01T23:46:34.498Z","duration_seconds":5.321,"session_id":"sess_1796167067_871ce4","task":664,"checkpoint":"postflight","message":"Postflight stage completed for plan (status: planned)","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796168807610_RTXUeL","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-01T23:46:47.614Z","duration_seconds":6.419,"session_id":"sess_1796167067_871ce4","task":390,"checkpoint":"postflight","message":"Postflight stage completed for plan (status: planned)","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796168852681_kR1Z2B","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-01T23:47:32.685Z","duration_seconds":6.147,"session_id":"sess_1796167067_871ce4","task":390,"checkpoint":"preflight","message":"Preflight stage completed for implement","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796168873069_MNiPz1","event_type":"session_stop","category":"milestone","timestamp":"2026-12-01T23:47:53.073Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4","task":390,"checkpoint":null,"message":"Session stop observed for task 390","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796169576773_wOSnMV","event_type":"artifact_write","category":"success","timestamp":"2026-12-01T23:59:36.779Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4","task":390,"checkpoint":null,"message":"Artifact metadata written with status 'implemented'","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796169628356_He0x3n","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-02T00:00:28.360Z","duration_seconds":0.301,"session_id":"sess_1796167067_871ce4","task":390,"checkpoint":"postflight","message":"Postflight stage completed for implement (status: implemented)","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796169902261_IK1UFu","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-02T00:05:02.266Z","duration_seconds":7.893,"session_id":"sess_1796167067_871ce4","task":664,"checkpoint":"preflight","message":"Preflight stage completed for implement","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796169914983_EeVaq8","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-02T00:05:14.988Z","duration_seconds":10.119,"session_id":"sess_1796167067_871ce4_481","task":481,"checkpoint":"preflight","message":"Preflight stage completed for research","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796169940758_s5gUcN","event_type":"session_stop","category":"milestone","timestamp":"2026-12-02T00:05:40.763Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4_481","task":481,"checkpoint":null,"message":"Session stop observed for task 481","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796169961696_AnEQQA","event_type":"artifact_write","category":"milestone","timestamp":"2026-12-02T00:06:01.701Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4","task":664,"checkpoint":null,"message":"Artifact metadata written with status 'in_progress'","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796170688714_j3rXyC","event_type":"session_stop","category":"milestone","timestamp":"2026-12-02T00:18:08.723Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4_481","task":481,"checkpoint":null,"message":"Session stop observed for task 481","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796171661177_H5ukL8","event_type":"artifact_write","category":"success","timestamp":"2026-12-02T00:34:21.181Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4","task":664,"checkpoint":null,"message":"Artifact metadata written with status 'implemented'","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796171708523_4Ybl0B","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-02T00:35:08.527Z","duration_seconds":0.269,"session_id":"sess_1796167067_871ce4","task":664,"checkpoint":"postflight","message":"Postflight stage completed for implement (status: implemented)","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796171722671_0FT7IU","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-02T00:35:22.674Z","duration_seconds":5.719,"session_id":"sess_1796167067_871ce4","task":481,"checkpoint":"postflight","message":"Postflight stage completed for research (status: researched)","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796171902685_PbBlP3","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-02T00:38:22.688Z","duration_seconds":5.583,"session_id":"sess_1796167067_871ce4_481","task":481,"checkpoint":"preflight","message":"Preflight stage completed for plan","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796171923051_JzACKl","event_type":"session_stop","category":"milestone","timestamp":"2026-12-02T00:38:43.055Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4_481","task":481,"checkpoint":null,"message":"Session stop observed for task 481","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
++{"event_id":"evt_1796172555723_siQtSL","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-02T00:49:15.726Z","duration_seconds":5.890,"session_id":"sess_1796167067_871ce4","task":481,"checkpoint":"postflight","message":"Postflight stage completed for plan (status: planned)","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796172576235_9KVaH8","event_type":"lifecycle_stage","category":"milestone","timestamp":"2026-12-02T00:49:36.239Z","duration_seconds":5.308,"session_id":"sess_1796167067_871ce4","task":481,"checkpoint":"preflight","message":"Preflight stage completed for implement","detail":{},"error_ref":null,"cwd":null,"cc_session_id":null}
++{"event_id":"evt_1796172588126_OLAHTD","event_type":"session_stop","category":"milestone","timestamp":"2026-12-02T00:49:48.130Z","duration_seconds":null,"session_id":"sess_1796167067_871ce4","task":481,"checkpoint":null,"message":"Session stop observed for task 481","detail":{},"error_ref":null,"cwd":"/home/benjamin/.config/nvim","cc_session_id":"4da705d0-1318-48c4-a8ae-e158d9d177d8"}
+diff --git a/specs/state.json b/specs/state.json
+index 1c1592b1e..6e6368ea7 100644
+--- a/specs/state.json
++++ b/specs/state.json
+@@ -4135,7 +4135,7 @@
+     {
+       "project_number": 481,
+       "project_name": "migrate_mis_sited_agent_system_task_delta",
+-      "status": "planned",
++      "status": "implementing",
+       "task_type": "meta",
+       "title": "Rule on and migrate the 32-record mis-sited agent-system task delta accumulated since the first migration record",
+       "description": "GOAL. The mis-sited-agent-system-task migration owned by nvim #390 covers EIGHT BimodalLogic records. Thirty-two more non-terminal `task_type: meta` records have accumulated in BimodalLogic's task space since #390 was authored on 2026-10-11, all filing work against the shared source store under ~/.config/nvim/agent-system/**. This record rules on each of the 32 and then migrates or retires them accordingly.\n\nREAD #390 IN FULL BEFORE ACTING, AND REUSE ITS CONSTRAINTS BY REFERENCE RATHER THAN RESTATING THEM. #390 carries nine numbered constraints that are the authored contract for HOW a record is moved: (1) renumbering, not copying, since the two repositories keep independent numbering spaces; (2) descriptions preserved verbatim including every iss_* citation id; (3) citations must stay resolvable cross-repo; (4) terminal disposition for each vacated BimodalLogic entry, each with a durable pointer to where the work went; (5) measured git-trackability of the vacated directories; (6) deriving a file_scope for records that declare none; (7) rewriting each file_scope to source-store paths only, which is NOT a defect repair; (8) resolving a dangling dependency edge to an archived task; (9) supplying titles where they are null. Do not re-derive or duplicate these. Where this record needs them, cite them as the predecessor record's numbered constraints.\n\n#390'S OWN MEASUREMENTS ARE STALE AND MUST NOT BE INHERITED. Its task-directory emptiness readings, file_scope contents and record counts were taken 2026-10-11, nearly a month before this record was filed. Re-measure everything this record acts on.\n\n=== THE 32 RECORDS, AND WHY THEY SPLIT FOUR WAYS ===\n\nMeasured 2026-11-04 against BimodalLogic's specs/state.json; re-derive every figure before acting. #390 names 767, 768, 769, 770, 730, 741, 752 to move plus 753 as transplant-then-abandon. The remaining 32 non-terminal `meta` records are: 729, 751, 772, 774, 777, 779, 780, 783, 784, 785, 810, 813, 814, 816, 822, 823, 824, 825, 826, 827, 834, 835, 839, 840, 841, 842, 843, 845, 847, 848, 857, 858.\n\nThey do not take one uniform treatment. Classified by declared file_scope:\n\nGROUP A -- 19 declare ONLY agent-system/** source-store paths and are unambiguously mis-sited: 785, 810, 813, 822, 823, 824, 825, 826, 827, 834, 835, 839, 840, 841, 842, 843, 845, 857, 858. These are the straightforward moves under #390's constraints.\n\nGROUP B -- 5 are MIXED, declaring both agent-system/** and BimodalLogic-local paths: 772, 777, 783, 814, 816. A mixed record cannot simply move. Either its BimodalLogic-local obligations are split into a separate local record, or the migrated record must state how a cross-repo file_scope is declared at all. That second option is the open question nvim #401 cross_repo_source_store_gate_blindness already owns, so CROSS-REFERENCE #401 AND DO NOT RE-DECIDE IT HERE; if the ruling for a mixed record turns on #401's unanswered question, say so and leave that record pending rather than forcing a disposition.\n\nGROUP C -- 3 declare only BimodalLogic-local or .claude/** paths: 751, 774, 784. These are candidates to STAY. But a .claude/** path is a deploy-artifact path whose real edit target is the source store, so each record's declared scope must be re-read before its siting is settled; a .claude/** declaration is weak evidence of local siting, not proof of it.\n\nGROUP D -- 5 declare NO file_scope at all: 729, 779, 780, 847, 848. This is exactly the condition #390's constraint (6) handles for its own two no-scope records, so reuse that constraint's derive-a-file_scope procedure rather than inventing a second one.\n\nVerify the exact membership of every group against the tree; the four counts above sum to 32 but the classification was made from declared file_scope alone and a re-read may move a record between groups.\n\n=== PHASE 1 IS THE RULING PASS, AND IT GATES EVERYTHING ELSE ===\n\nThe per-record covered-versus-not ruling is this record's first phase and no record may be moved, folded or abandoned before it is done. Each of the 32 gets a STATED DISPOSITION with its grounds: `move` (no nvim record covers it), `fold-into-#NNN` (an open nvim record covers it; transplant anything the absorbing record lacks first, per the pattern #390 already uses for its own transplant-then-abandon case), or `abandon-as-covered` (a closed nvim record already covered it). A BULK VERDICT OVER A GROUP IS NOT ACCEPTABLE OUTPUT -- the ruling is per record, by name, each with its grounds.\n\nTHE EVIDENCE AVAILABLE, AND ITS MEASURED LIMITS. audit-task-proposals.sh was run over all 40 BimodalLogic meta records against nvim's full corpus (115 active including 44 completed, plus 332 archived). The mechanical Pass-1 file_scope-overlap output was written to a session-scoped scratchpad path that will be gone by the time this record runs, so re-run the audit rather than depending on it. Two limits are load-bearing and must shape how the ruling pass uses the tool:\n\n  (a) MECHANICAL OVERLAP IS NOT COVERAGE. Every one of the 28 source-store-scoped records overlaps some open nvim record, but nvim #328 systematic_script_and_test_corpus_efficiency and #435 reword_dead_lifecycle_command_prose_per_class appear in nearly every shortlist because they are broad-territory sweep records. An overlap verdict naming only a sweep record is not evidence of coverage.\n\n  (b) THE SEMANTIC PASS IS NOISE AT THIS CORPUS SIZE. One proposal drew 110 verdicts. Per context/patterns/backlog-reconciliation.md the script never decides duplication and Pass 2 is an explicitly recall-biased shortlist; at this corpus size it shortlists nearly the whole backlog. The ruling must be made by reading the candidate records, using the shortlist only to bound what gets read.\n\nTWO TOOLING CONSTRAINTS THE RULING PASS MUST RESPECT, BOTH MEASURED. audit-task-proposals.sh dies with `jq: Argument list too long` on batches above roughly two proposals, because these descriptions are very large -- that failure is nvim #858 state_write_audit_verdict_argv_overflow, ALREADY OPEN, so cross-reference it and chunk the audit rather than treating it as a new defect to fix here. And truncating descriptions to fit degrades Pass-2 recall, so truncation is NOT a sound workaround for a ruling pass whose false-abandonment cost is losing a real record: truncation was used only to obtain the mechanical overlap figures cited above, never for a disposition.\n\n=== RECONCILE THE LOCAL COUNTERPART, DO NOT DUPLICATE IT ===\n\nBimodalLogic #784 retire_migrated_source_store_bound_records is status BLOCKED and is the retire-side counterpart on the BimodalLogic side. It sits in Group C of the 32 above, so it is simultaneously a record this task rules on AND a record whose own subject matter overlaps #390's constraint (4) on terminal dispositions for vacated entries. Reconcile the two rather than migrating #784 blindly or duplicating its content; if #784's blocker is what prevents its own disposition, record that and leave it blocked.\n\n=== ADJACENT RECORDS TO CROSS-REFERENCE WITHOUT ABSORBING ===\n\nnvim #391 agent_system_task_siting_and_target_root owns the authoring hole that files these records into the wrong repository in the first place. THIS RECORD IS REMEDIATION, NOT PREVENTION, AND MUST SAY SO: it clears an accumulated backlog and does nothing to stop the next one, which is #391's job. nvim #401 owns cross-repo overlap and dependency blindness (see Group B above). nvim #457 repo_specific_content_in_shared_source_store owns the converse defect -- repo-specific content leaking INTO the shared store -- and is the record that an /orchestrate conclusion-stage dispatch recently discovered had contradicted its own siting assumption.\n\n=== PROVENANCE ===\n\nRaised by the repository owner immediately after an /orchestrate conclusion-stage channel-(b) dispatch folded five proposals into four existing nvim records (#452, #455, #360, #450) and reported that its own siting assumption had been contradicted by #457. The cross-repo siting confusion is therefore recurring in live runs rather than being a historical artifact, which is the argument for ruling on the delta now rather than letting it grow a third time.\n\n=== DEPENDENCY NOTE ===\n\ndependencies: [390] is a user ruling recorded for shared-file-territory serialization: both this record and #390 write ~/.config/nvim/specs/state.json, and the edge serializes them rather than racing a concurrent writer on one file. It carries NO claim that this record needs #390's conclusions.\n\n=== DELIVERABLE HYGIENE ===\n\nThis record's own description lives in specs/** and may cite task numbers freely. Any file this record causes to land under agent-system/** must carry no task-number references (rules/no-task-references-in-deliverables.md) and no record-versioning language (rules/no-record-versioning-in-deliverables.md). Note that this record's primary deliverable is task-space mutation (moving and retiring records), not source-store prose, so it may land no agent-system/** files at all.\n\n=== ACCEPTANCE ===\n\n(1) Every one of the 32 records carries a stated disposition with its grounds -- move, fold-into-a-named-nvim-record, or abandon-as-covered -- and no disposition rests on a sweep-record overlap or on a truncated-description semantic verdict alone.\n(2) Group membership was re-verified against the tree rather than inherited from this description, and any record that moved between groups is named with the reason.\n(3) Each moved record was moved under the predecessor record's nine numbered constraints, cited rather than restated, with its citation ids intact and its vacated BimodalLogic entry given a terminal disposition carrying a durable pointer.\n(4) Each Group B mixed record either had its local obligations split out or is recorded as pending on #401's unanswered question; none was force-fitted to a disposition.\n(5) BimodalLogic #784 was reconciled with constraint (4) rather than duplicated or blindly migrated.\n(6) The record states explicitly that it is remediation and that prevention belongs to #391.\n(7) The audit was chunked rather than run in batches large enough to trip the argv overflow, and #858 is cross-referenced rather than re-filed.\n\n\n========================================================================\nAMENDED 2026-11-04 -- FOUR RULINGS PERFORMED AHEAD OF PHASE 1, AND ONE\nBLOCKER THIS RECORD MUST SETTLE\n========================================================================\n\nThe repository owner asked which BimodalLogic records could be abandoned immediately. Four pairs\nwere read in full ahead of Phase 1. One disposition was executed, one is BLOCKED on a question\nthis record must now answer, and two are recorded as corrections to assumptions Phase 1 would\notherwise have made. Every figure below was measured 2026-11-04; re-derive before acting.\n\n--- (i) EXECUTED: BimodalLogic #835 is abandoned-as-covered. The delta is now 31, not 32. ---\n\nBimodalLogic:#835 plan_format_baseline_relative_gate_criteria was abandoned on 2026-11-04 and\narchived, after transplanting its one unique section into this repository's #452\nbaseline_relative_gate_criteria under a \"FOLDED IN 2026-11-04\" heading. Grounds: #452 cites all\nthree of #835's originating entry_ids, declares a superset file_scope, and had been amended twice\nsince #835 was filed.\n\nCONSEQUENCES FOR THIS RECORD'S OWN SCOPE, which must be corrected rather than re-measured into:\nthe 32-record delta is now 31, and Group A is 18 records, not 19. #835 must be struck from the\nGroup A list. SEPARATELY, A COUNT ERROR IN THIS RECORD'S OWN TEXT: the Group A paragraph above\nsays \"17 of the 32\" while listing 19 numbers. Neither figure was ever right; the correct count was\n19 before #835's abandonment and is 18 after it. This is exactly why that paragraph instructs\nre-verifying group membership against the tree rather than trusting the description.\n\n--- (ii) BLOCKED, AND THIS RECORD MUST SETTLE IT: the absorbing record for BimodalLogic #753 is\nCLOSED, so the predecessor's transplant instruction cannot be followed as written. ---\n\n#390 ruled that abandoning BimodalLogic:#753 conclusion_stage_drops_null_resolution_entries is\ncorrect, conditional on first transplanting two items it holds into the absorbing record, and it\nadded an explicit fail-safe: if the transplant is not possible for any reason encountered, do NOT\nabandon #753 -- report it and leave it open.\n\nTHE TRANSPLANT IS NOT POSSIBLE AS INSTRUCTED. The absorbing record is this repository's #373\nnull_resolution_entries_unreachable_by_conclusion_stage, which is status `completed` with 3\nartifacts and lives in specs/archive/state.json, not active_projects. #390 was authored assuming\nan amendable open record. Checked 2026-11-04: #373 carries no \"FOLDED IN\" marker, so the\ntransplant has never happened; the three BimodalLogic mentions in its description are its own\nprovenance, not an absorption of #753.\n\nWHAT IS NOT IN DOUBT: #373's WORK LANDED, and #753's underlying defect no longer exists. Verified\nin BimodalLogic's own deployed tree on 2026-11-04 -- context/contracts/conclusion-stage.md now\nstates that a null or omitted `resolution` is read identically to `open`, and\n`implicit_open_count` is present in both that contract and the live output of\norchestrate-conclusion-aggregate.sh --aggregate (observed returning 6 during an /orchestrate run\nthat same day). So #753 is not an unfixed defect; its two items are forward-looking notes about\noptions that were weighed.\n\nTHE QUESTION THIS RECORD MUST ANSWER, and it generalizes well beyond #753: where does a transplant\ngo when the absorbing record is already closed? Amending an archived, completed record is not\nobviously right -- it rewrites a settled history and the amendment reaches no future reader of the\nlive backlog. The candidate routes are (a) amend the archived record anyway, (b) carry the items\non this record instead, as the live record that performed the disposition, (c) file them as a\nsmall open record of their own if they still name actionable work, or (d) abandon #753 with the\nitems preserved in its own abandonment note and no transplant at all, on the grounds that the\ndefect is fixed and the notes are no longer load-bearing. DECIDE THIS EXPLICITLY AND IN WRITING;\nPhase 1 will meet the same shape again, because 44 of this repository's 115 active records are\n`completed` and any of them may turn out to be an absorbing record. Until it is decided, #753\nSTAYS OPEN per #390's fail-safe.\n\n--- (iii) CORRECTION: BimodalLogic #826's fold direction is INVERTED from the expected one. ---\n\nBimodalLogic:#826 literature_search_zero_result_degraded_contract and this repository's #453\ndegraded_retrieval_zero_result_directive share the SAME originating entry_id,\niss_1791766528048_mRmvAU, and are the same defect. But #826 is the LARGER record: 12,222\ncharacters against #453's 8,124. So this pair is NOT an abandon-as-covered -- it is a fold of the\nBimodalLogic record INTO #453, and roughly 4 KB of content must move before #826 can be retired.\nPhase 1 must not read \"covered by an open record\" as \"safe to abandon\" here. Treat record SIZE as\na signal worth checking on every pair, in both directions.\n\n--- (iv) CANDIDATE PAIR, NOT YET RULED: BimodalLogic #857 and this repository's #472. ---\n\nBimodalLogic:#857 validate_handoff_crash_and_blockers_shape and #472\nhandoff_validator_crash_and_defect_record_gap address the same validate-handoff.sh crash. #472 is\n15,791 characters against #857's 8,752 and adds a second half (the defect recorder refusing every\nconsumer-repo attribution) that #857 does not carry. #857's own title additionally promises to\n\"settle the canonical blockers shape\", which may or may not be inside #472's scope. Neither\nrecord cites an entry_id, so there is no provenance shortcut. THIS PAIR REQUIRES READING BOTH IN\nFULL and was deliberately left unruled rather than guessed from titles.\n\n--- A BOUNDED READING LIST FOR PHASE 1 ---\n\nPhase 1 does not need to read the whole backlog. 22 of this repository's OPEN records name\nBimodalLogic in their own description, which makes them the plausible absorbing records, and the\nruling pass can be bounded to these plus any record a mechanical file_scope overlap adds:\n#360, #390, #391, #397, #398, #399, #401, #412, #438, #450, #451, #452, #453, #454, #455, #457,\n#462, #463, #464, #472, #479, #481. Note #452 and #481 are this list's own already-disposed and\nself entries. This list is a STARTING BOUND, not a closed set: a BimodalLogic record may be\ncovered by a record that never mentions BimodalLogic, and 44 closed records are outside it\nentirely -- see (ii) above for why closed records matter here.\n\n\n========================================================================\nAMENDED 2026-11-05 -- THE DELTA GREW AGAIN DURING AN /orchestrate RUN.\nFIVE MORE RULINGS PERFORMED AHEAD OF PHASE 1; THREE RECORDS MOVED.\n========================================================================\n\nTHIS RECORD'S OWN DELTA IS STALE, AND THE MECHANISM THAT STALED IT IS STILL LIVE. The 2026-11-04\namendment above put the delta at 31. Measured 2026-11-05 against BimodalLogic's specs/state.json\nwith this record's own two derivation queries, the non-terminal `meta` frozen set is 33:\n\n  group (a), declares at least one agent-system/** path -- 31 records:\n    767, 770, 772, 777, 783, 785, 813, 814, 816, 822, 823, 824, 825, 826, 827, 834, 839, 840,\n    841, 842, 843, 845, 857, 858, 863, 882, 883, 885, 886, 887, 888\n  group (b), declares only .claude/** paths -- 2 of the 5 that query returns are in this set:\n    753, 774   (the query also returns 751, 752 and 784, whose declarations are\n                BimodalLogic-local -- specs/state.json, specs/ROADMAP.md -- so they are group C\n                candidates-to-stay, not group B)\n\nSEVEN RECORDS ARE NEW SINCE THE 2026-11-04 MEASUREMENT: 863, 882, 883, 885, 886, 887, 888. Four of\nthose seven -- 885, 886, 887, 888 -- were filed on 2026-11-05 by a single /orchestrate\nconclusion-stage channel-(b) dispatch, during a six-task batch run in BimodalLogic, WHILE THIS\nMIGRATION RECORD WAS ALREADY OPEN. That is the second confirmed instance of the mechanism this\nrecord's PROVENANCE section describes, and it is now measured rather than inferred: the\nconclusion stage files channel-(b) tasks into whichever repository the batch ran in, and its\nmeta-builder dispatch ran a backlog audit that caught a duplicate but had no check for whether a\nproposed record's edit target resolves in the repository receiving it.\n\nTHE PREVENTION REMAINS #391's, NOT THIS RECORD'S -- but the measurement sharpens what #391 needs\nto cover: not only task AUTHORING siting, but the conclusion stage's channel-(b) FILING site\nspecifically, including the meta-builder's own audit step. Cross-reference #391 and #402\n(conclusion_channels_become_evidence_only) and do not re-decide either here.\n\n--- FIVE RULINGS, EACH PER RECORD WITH ITS GROUNDS ---\n\n(i) MOVED: BimodalLogic #886 research_phase_doc_sync_companion_surface -> this repository's #502,\nsame slug. Grounds for `move` rather than `fold`: its claim is that the RESEARCH phase must\nenumerate the generated doc-sync companion surface, and its declared targets are\ncontext/processes/research-workflow.md and agents/general-research-agent.md. No record here\ndeclares either path. The adjacent records own the harvester, not the research contract: #446\nclose_the_plan_to_file_scope_reconciliation_gap and #455 preflag_module_wiring_invariant_failures\nboth declare plan-file-scope-harvest.sh and neither reaches the research phase. Not a sweep-record\noverlap.\n\n(ii) MOVED: BimodalLogic #887 revise_unavailable_to_dispatched_agent -> #503, same slug. Grounds:\nno record here declares commands/revise.md or skills/skill-reviser/SKILL.md. Searched by declared\npath, not by name similarity.\n\n(iii) MOVED: BimodalLogic #888 lean_goals_block_harvest_contract -> #504, same slug. Grounds: its\nsubject is lean-plan-compliance-check.sh's Goals-block token harvest. The two adjacent lean\nrecords, #462 lean_challenge_check_scope_limit and #451 snapshot_lean_challenge_at_plan_time, both\ndeclare lean-challenge-snapshot.sh -- A DIFFERENT SCRIPT. Distinguished by reading the declared\npaths, exactly as this record's limit (a) requires. Cross-reference #462; do not merge.\n\n(iv) FOLDED: BimodalLogic #885 per_phase_generated_surface_gates_and_batch_defer -> folded into\n#449 hoist_batch_gate_deferral_directive under a \"FOLDED IN 2026-11-05\" heading, with its five\ncitations and its measured status.typ line-count drift transplanted first, per the transplant\npattern the predecessor record uses. Grounds: #449 already declares batch-gate-stage.md AND\norchestrate-build-dispatch.sh, which are #885's own declared paths for the deferral half of its\nsubject; the per-phase sequencing half belongs to #455, which owns the harvester, and the fold note\ncross-references it rather than editing it. #885 also declared plan-format.md and planner-agent.md,\nwhich #449 does not -- the sequencing obligation those two paths would carry is stated explicitly\nin the fold note so it is not lost.\n\n(v) ABANDON-AS-COVERED: BimodalLogic #858 state_write_audit_verdict_argv_overflow is covered by\nthis repository's #475 audit_evidence_gate_internal_argjson_spill_bypass, which is OPEN and carries\nthe more precise diagnosis: the audit-evidence gate's own internal jq invocations pass the whole\nverdict as a single --argjson, bypassing the transparent spill the same script implements for\ncaller-supplied values. A CORRECTION TO THIS RECORD'S OWN TEXT: its \"TWO TOOLING CONSTRAINTS\"\nparagraph calls that defect \"nvim #858\", but 858 is the BimodalLogic number; the record here is\n#475. Fix that reference when Phase 1 runs.\n  THE DEFECT WAS RE-OBSERVED LIVE on 2026-11-05 in BimodalLogic, independently of its record:\n  state-write.sh --audit-verdict died with `jq: Argument list too long` on a 145KB audit file, and\n  the write only succeeded after the verdict array was hand-trimmed to 7KB. So #475 is reproducing,\n  not historical, and the trimming workaround degrades exactly the Pass-2 recall this record warns\n  against.\n\n--- WHAT THIS AMENDMENT DELIBERATELY DID NOT DO ---\n\nThe remaining 28 group-(a) records and both group-(b) records carry NO disposition and were NOT\nabandoned. The repository owner asked for the mis-sited records to be abandoned in BimodalLogic;\nonly the five ruled above were, each paired with a durable pointer per constraint (4). A blanket\nabandonment was declined on this record's own terms: Phase 1 gates every disposition, a bulk\nverdict over a group is not acceptable output, the false-abandonment cost is losing a real record,\ngroup B mixed records must not be force-fitted while #401's question is open, and #753 carries the\npredecessor's standing fail-safe keeping it OPEN until the closed-absorbing-record question in the\n2026-11-04 amendment above is settled. Phase 1 still has 30 records to rule on.",
+@@ -4164,7 +4164,7 @@
+         }
+       ],
+       "created": "2026-11-04T23:16:44Z",
+-      "last_updated": "2026-12-02T00:49:09Z",
++      "last_updated": "2026-12-02T00:49:31Z",
+       "session_id": "sess_1796167067_871ce4",
+       "audit_override": "Single mechanical verdict: subset-of-open #390 migrate_mis_sited_agent_system_tasks on shared paths specs/TODO.md + specs/state.json. No topical duplicate. Semantic Pass-2 verdicts deliberately excluded as unusable noise at this corpus size (110 verdicts for a single proposal; nvim #328 and #435 are broad-territory sweep records appearing in nearly every shortlist). The user ruled that this shared-territory overlap be expressed as a dependencies[] edge on #390, per the batching guardrail (shared file territory is a reason to serialize, never to exclude). Recorded via --audit-override because this verdict is a human-authored ruling in prose, not an audit-task-proposals.sh NDJSON verdict document.",
+       "dependency_rationale": {

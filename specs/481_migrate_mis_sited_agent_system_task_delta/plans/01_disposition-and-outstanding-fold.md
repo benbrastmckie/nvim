@@ -1,7 +1,7 @@
 # Implementation Plan: Task #481
 
 - **Task**: 481 - Migrate the mis-sited agent-system task delta (the 32-record-and-growing backlog left by #390)
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.5 hours
 - **Dependencies**: 390 (shared-file-territory serialization edge on `specs/state.json`; #390 is `[COMPLETED]`, so the edge is discharged)
 - **Research Inputs**: specs/481_migrate_mis_sited_agent_system_task_delta/reports/01_migration-delta-already-discharged.md
