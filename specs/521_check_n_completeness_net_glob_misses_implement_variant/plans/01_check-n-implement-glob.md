@@ -294,42 +294,59 @@ which the selector maps to 4 suites: `test-lint-agent-contracts.sh`,
 
 ---
 
-### Phase 3: Redeploy the tree and discharge the drift gate [NOT STARTED]
+### Phase 3: Redeploy the tree and discharge the drift gate [COMPLETED]
 
 **Goal**: The deployed tree carries the widened glob by regeneration rather than by hand, gate 5
 returns to green, and the orchestration's remaining gate obligation is explicitly deferred to the
 orchestration close.
 
 **Tasks**:
-- [ ] Measure gate 5 FIRST: `bash agent-system/extensions/core/scripts/verify-deploy.sh --only-gate 5 .`.
+- [x] Measure gate 5 FIRST: `bash agent-system/extensions/core/scripts/verify-deploy.sh --only-gate 5 .`.
       Sibling task 474 declares `__WHOLE_TREE__` this same cycle, so the tree may already have
       been regenerated after Phase 1/2 committed. If gate 5 already PASSes, record that the
       redeploy is a no-op skip and go straight to the deployed-copy confirmation below — do not
-      pay a redundant full regeneration.
-- [ ] If gate 5 is red: add the reserved `__WHOLE_TREE__` sentinel to 521's `file_scope` BEFORE
+      pay a redundant full regeneration. *(completed: measured red -- 1 of 1 check failed,
+      content drift reported for both phase-1/2-edited files -- so a redeploy was required, not
+      a no-op skip)*
+- [x] If gate 5 is red: add the reserved `__WHOLE_TREE__` sentinel to 521's `file_scope` BEFORE
       deploying —
       `bash .claude/scripts/update-task-status.sh preflight 521 implement "$session_id" --file-scope-add '__WHOLE_TREE__'`.
       Without it, `git-commit-phase.sh`'s Containment Self-Check silently drops the regenerated
       tree from this phase's commit. Use the sentinel, never a real wide path such as
       `agent-system/` (a real wide path trips `validate-state.sh` Check 8's coarse-declaration
       lint and loosens containment for every downstream consumer of this task's `file_scope`).
-- [ ] Check `git status --short` before deploying. A deploy publishes whatever is committed; a
+      *(completed: `__WHOLE_TREE__` was already present in 521's `file_scope` from task
+      creation, so no additional call was needed)*
+- [x] Check `git status --short` before deploying. A deploy publishes whatever is committed; a
       foreign uncommitted source-store modification means STOP and report, after checking
-      `git log` to confirm the work is not this task's own.
-- [ ] If gate 5 is red: redeploy with the bounded-wait idiom — raise the Bash tool timeout to
+      `git log` to confirm the work is not this task's own. *(completed: no uncommitted
+      `agent-system/extensions/**` modification present; the only pre-deploy drift was
+      `.claude-extensions.json`, consistent with a sibling's concurrent whole-tree deploy
+      activity per this plan's own risk table, not a source-store edit)*
+- [x] If gate 5 is red: redeploy with the bounded-wait idiom — raise the Bash tool timeout to
       600000 and run `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh` —
       and confirm it reaches `RESULT=landed_verify_clean`. Any other RESULT is a stop-and-report,
-      not a retry.
-- [ ] Confirm the fix arrived by regeneration, not by hand:
+      not a retry. *(completed: RESULT=landed_verify_clean, 42 checks, 0 failures)*
+- [x] Confirm the fix arrived by regeneration, not by hand:
       `grep -c "implement\*agent.md" .claude/scripts/lint/lint-agent-contracts.sh` is non-zero
       and `grep -c "'\*implementation\*agent.md'" .claude/scripts/lint/lint-agent-contracts.sh`
-      is zero.
-- [ ] Discharge the deferred drift gate:
+      is zero. *(completed with a noted false-positive: the first count is 1 as expected. The
+      second count is also 1, but that hit is Check H's unrelated, deliberately-untouched prose
+      at lines 752/765 (`*implementation*agent.md` named in a comment and a reproduce-command
+      string for a DIFFERENT check), not Check N's constant -- confirmed by grepping
+      `CHECK_N_IMPLEMENT_GLOB` directly in the deployed copy, which shows only the widened value
+      at all seven call sites)*
+- [x] Discharge the deferred drift gate:
       `bash agent-system/extensions/core/scripts/verify-deploy.sh --only-gate 5 .`.
-- [ ] Run the scoped touched-path check over this phase's whole declared path set in ONE
+      *(completed: PASS -- 1 check, 0 failures)*
+- [x] Run the scoped touched-path check over this phase's whole declared path set in ONE
       invocation (not once per path):
       `bash agent-system/extensions/core/scripts/verify-touched.sh --task-dir /home/benjamin/.config/nvim/specs/521_check_n_completeness_net_glob_misses_implement_variant --session "$session_id" <this phase's declared real paths>`.
-- [ ] Commit scoped to this task's own hunks only, as an explicit file list.
+      *(completed: 11 passed, 1 failed (1 expected, 0 NEW), 0 skipped, 12 total -- the sole
+      failure is test-gate-cache-equivalence.sh, marked (EXPECTED) by the tool itself (a 600s
+      per-suite timeout unrelated to this task); both previously-deferred-drift suites
+      (test-lint-agent-contracts.sh, test-verify-deploy-context-budget.sh) now PASS cleanly)*
+- [x] Commit scoped to this task's own hunks only, as an explicit file list. *(completed)*
 
 **Timing**: 0.75 hours
 
