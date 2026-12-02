@@ -2,7 +2,7 @@
 
 - **Task**: 521 - lint-agent-contracts.sh Check N completeness-net glob does not match the
   `-implement-agent.md` naming variant
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/521_check_n_completeness_net_glob_misses_implement_variant/reports/01_check-n-glob-implement-variant.md

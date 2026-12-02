@@ -13,7 +13,7 @@ next_project_number: 753
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,506,511,521,525,529,530,533,540,544,546,550,559,583,586,588,640,671,674,679,686,688,717,718,730,745,747,748 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,502,506,511,525,529,530,533,540,544,546,550,559,583,586,588,640,671,674,679,686,688,717,718,730,745,747,748 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 523,524,542,566,576,593,663,719,728,731,749,750 | 439,480,511,530,533,583,588,717,718,730,747,748 | core-agent-system, extensions, neovim, ... |
 | 3 | 536,552,594,605,720,729,752 | 506,523,524,542,586,593,719,728,750 | core-agent-system, extensions, neovim, ... |
 | 4 | 548,561,595,721 | 536,552,594,720 | neovim, agent-system |
@@ -31,7 +31,6 @@ next_project_number: 753
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-521 [IMPLEMENTING] — Fix the agent glob to match the -implement-agent.md variant
 525 [PLANNED] — Repair the always-failing extensions-directory fallback in...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
@@ -5905,13 +5904,14 @@ BACKLOG RECONCILIATION: the audit returned one real mechanical hit, subset-of-op
 
 ### 521. Fix the agent glob to match the -implement-agent.md variant
 - **Effort**: low
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Parent**: Task 478
 - **Research**: [521_check_n_completeness_net_glob_misses_implement_variant/reports/01_check-n-glob-implement-variant.md]
 - **Plan**: [521_check_n_completeness_net_glob_misses_implement_variant/plans/01_check-n-implement-glob.md]
+- **Summary**: [521_check_n_completeness_net_glob_misses_implement_variant/summaries/01_check-n-implement-glob-summary.md]
 
 **Description**: lint-agent-contracts.sh Check N completeness-net glob does not match the -implement-agent.md naming variant.
 

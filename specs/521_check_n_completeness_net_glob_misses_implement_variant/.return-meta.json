@@ -22,14 +22,26 @@
       "category": "PATTERN",
       "source_artifact": "specs/521_check_n_completeness_net_glob_misses_implement_variant/summaries/01_check-n-implement-glob-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["lint-agent-contracts", "check-n", "glob-constant", "regression-fixture", "naming-variant-coverage"]
+      "suggested_keywords": [
+        "lint-agent-contracts",
+        "check-n",
+        "glob-constant",
+        "regression-fixture",
+        "naming-variant-coverage"
+      ]
     },
     {
       "content": "git-commit-phase.sh's Containment Self-Check will silently drop a path from a phase commit if it is not in the task's declared file_scope, even when that path is a direct, expected side effect of work the plan explicitly scoped in (here: deploy-headless.sh's whole-tree regeneration touching .claude-extensions.json, where the plan declared the __WHOLE_TREE__ sentinel but never the registry file itself). The __WHOLE_TREE__ sentinel does NOT widen Containment to admit arbitrary touched paths -- it only serializes against other whole-tree-regenerating siblings. The sanctioned remedy is the two-step trigger: widen file_scope via update-task-status.sh preflight ... --file-scope-add, then land a scoped follow-up commit directly via git-commit-scoped.sh (never a second git-commit-phase.sh call for the same path, since that re-runs the same now-widened check unnecessarily). The file_scope widening call itself touches specs/state.json, which the single-path git-commit-scoped.sh follow-up does not sweep in automatically -- it needs its own small follow-up commit.",
       "category": "PATTERN",
       "source_artifact": "specs/521_check_n_completeness_net_glob_misses_implement_variant/summaries/01_check-n-implement-glob-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["git-commit-phase", "whole-tree-sentinel", "containment-self-check", "file-scope-widening", "deploy-headless"]
+      "suggested_keywords": [
+        "git-commit-phase",
+        "whole-tree-sentinel",
+        "containment-self-check",
+        "file-scope-widening",
+        "deploy-headless"
+      ]
     }
   ],
   "sapience_notes": [
@@ -78,7 +90,11 @@
     "session_id": "sess_1796198692_973fe2",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 3
   },
