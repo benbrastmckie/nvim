@@ -28,7 +28,7 @@ The single canonical list of every pass `/refresh` runs, each with its owning su
 thin pointer -- see that subsection for the full behavior, not restated here), its gate, whether
 it is destructive, and whether the hourly `claude-refresh.timer` cadence reaches it. Only rows 1-6
 (the six passes internal to `claude-refresh.sh`) are reached by that cadence; the remaining eight
-run only on explicit `/refresh` invocation. Row 5 is the only one of those six whose destructive
+run only on explicit `/refresh` invocation. Row 3 is the only one of those six whose destructive
 action is not gated by `--force`. This table agrees row-for-row on gate and destructiveness with
 `skill-refresh/SKILL.md`'s own Pass Inventory table.
 
@@ -36,9 +36,9 @@ action is not gated by `--force`. This table agrees row-for-row on gate and dest
 |---|------|--------------------|------|--------------|-----------------|
 | 1 | Orphaned Claude processes | Process Cleanup / Process Protection | interactive-confirm (AskUserQuestion) / `--dry-run` preview / `--force` terminates immediately | Yes | Yes |
 | 2 | Lean LSP process-tree reclamation | Process Protection | interactive-confirm (same combined prompt as row 1, using the shared CPU-delta idle + memory-floor cost gate) / `--dry-run` preview (also launches the notify-before-kill prompt for an eligible tree) / `--force` terminates only ELIGIBLE trees | Yes, but recoverable -- `lean-lsp-mcp` respawns a fresh tree automatically on next tool call | Yes |
-| 3 | Zombie (unreaped-child) reporting | Process Protection | report-only-always (no `--force` branch exists) | No | Yes |
-| 4 | MCP server fan-out reporting | Process Protection | report-only-always (never terminates or reconfigures) | No | Yes |
-| 5 | Orphaned build-waiter poll loops | Orphaned Build Waiters | age-threshold-only (`BUILD_WAITER_REAP_MIN`, default 60 min; canonical-shape waiters also need a dead embedded writer PID or `BUILD_WAITER_CEILING_MIN`, default 240 min), no interactive confirmation, unaffected by `--force` | Yes -- the waiting shell only; the writer and its build are never signaled | Yes (report-only via `--dry-run`; reaping is `/refresh`-only) |
+| 3 | Orphaned build-waiter poll loops | Orphaned Build Waiters | age-threshold-only (`BUILD_WAITER_REAP_MIN`, default 60 min; canonical-shape waiters also need a dead embedded writer PID or `BUILD_WAITER_CEILING_MIN`, default 240 min), no interactive confirmation, unaffected by `--force` | Yes -- the waiting shell only; the writer and its build are never signaled | Yes (report-only via `--dry-run`; reaping is `/refresh`-only) |
+| 4 | Zombie (unreaped-child) reporting | Process Protection | report-only-always (no `--force` branch exists) | No | Yes |
+| 5 | MCP server fan-out reporting | Process Protection | report-only-always (never terminates or reconfigures) | No | Yes |
 | 6 | Leaked Test Fixtures Under /tmp | Leaked Test Fixtures Under /tmp | age-threshold-only (`TMP_FIXTURE_REAP_MIN`, default 1440 min), no interactive confirmation, `--force`-gated for removal | Yes | Yes (report-only via `--dry-run`; removal is `--force`-gated) |
 | 7 | Orphaned postflight markers | Orphaned Postflight Markers | age-threshold-only (60 min), no interactive confirmation | Yes | No (`/refresh`-only) |
 | 8 | Stale task `.lock` dirs | Stale Task Locks | age-threshold-only (`TASK_LOCK_REAP_MIN`, default 120 min), no interactive confirmation | Yes | No (`/refresh`-only) |

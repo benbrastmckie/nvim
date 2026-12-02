@@ -25,16 +25,16 @@ The single canonical list of every pass this skill runs, each with its owning St
 thin pointer -- see that Step for the full behavior, not restated here), its gate, whether it is
 destructive, and whether the hourly `claude-refresh.timer` cadence reaches it. Only
 `claude-refresh.sh`'s six internal passes (rows 1-6) are reached by that cadence; the remaining
-eight are `/refresh`-only. Row 5 is the only one of those six whose destructive action is not
+eight are `/refresh`-only. Row 3 is the only one of those six whose destructive action is not
 gated by `--force`.
 
 | # | Pass | Owning Step / Section | Gate | Destructive | Hourly cadence |
 |---|------|------------------------|------|--------------|-----------------|
 | 1 | Orphaned Claude processes | Step 2 / "Process Safety" | interactive-confirm (AskUserQuestion) / `--dry-run` preview / `--force` terminates immediately | Yes | Yes |
 | 2 | Lean LSP process-tree reclamation | Step 2 / "Process Safety" | interactive-confirm (same combined prompt as row 1, using the shared CPU-delta idle + memory-floor cost gate) / `--dry-run` preview (also launches the notify-before-kill prompt for an eligible tree) / `--force` terminates only ELIGIBLE trees | Yes, but recoverable -- `lean-lsp-mcp` respawns a fresh tree automatically on next tool call | Yes |
-| 3 | Zombie (unreaped-child) reporting | "Process Safety" | report-only-always (no `--force` branch exists) | No | Yes |
-| 4 | MCP server fan-out reporting | "Process Safety" | report-only-always (never terminates or reconfigures) | No | Yes |
-| 5 | Orphaned build-waiter poll loops | Step 2 / "Process Safety" | age-threshold-only (`BUILD_WAITER_REAP_MIN`, default 60 min; canonical-shape waiters also need a dead embedded writer PID or `BUILD_WAITER_CEILING_MIN`, default 240 min), no interactive confirmation, unaffected by `--force` | Yes -- the waiting shell only; the writer and its build are never signaled | Yes (report-only via `--dry-run`; reaping is `/refresh`-only) |
+| 3 | Orphaned build-waiter poll loops | Step 2 / "Process Safety" | age-threshold-only (`BUILD_WAITER_REAP_MIN`, default 60 min; canonical-shape waiters also need a dead embedded writer PID or `BUILD_WAITER_CEILING_MIN`, default 240 min), no interactive confirmation, unaffected by `--force` | Yes -- the waiting shell only; the writer and its build are never signaled | Yes (report-only via `--dry-run`; reaping is `/refresh`-only) |
+| 4 | Zombie (unreaped-child) reporting | "Process Safety" | report-only-always (no `--force` branch exists) | No | Yes |
+| 5 | MCP server fan-out reporting | "Process Safety" | report-only-always (never terminates or reconfigures) | No | Yes |
 | 6 | Leaked `tmp.*` test fixtures | Step 2 / "Process Safety" | age-threshold-only (`TMP_FIXTURE_REAP_MIN`, default 1440 min), no interactive confirmation, `--force`-gated for removal | Yes | Yes (report-only via `--dry-run`; removal is `--force`-gated) |
 | 7 | Orphaned postflight markers | Step 3 | age-threshold-only (60 min), no interactive confirmation | Yes | No (`/refresh`-only) |
 | 8 | Stale task `.lock` dirs | Step 4 | age-threshold-only (`TASK_LOCK_REAP_MIN`, default 120 min), no interactive confirmation | Yes | No (`/refresh`-only) |
