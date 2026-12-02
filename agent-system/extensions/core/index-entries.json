@@ -281,7 +281,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Implementation plan file format specification",
-      "line_count": 1497,
+      "line_count": 1536,
       "keywords": [
         "format",
         "plan",

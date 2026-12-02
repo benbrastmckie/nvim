@@ -1,7 +1,7 @@
 # Implementation Plan: Task #588
 
 - **Task**: 588 - Plan-authoring guidance for a step whose subject resolves from the deployed tree
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.75 hours
 - **Dependencies**: redeploy_phase_declaration_and_gate_criterion (landed; its rule is reused, never restated or re-decided)
 - **Research Inputs**: specs/588_plan_deploy_tree_first_subject_rule/reports/01_deploy-tree-first-subject-rule.md
@@ -170,7 +170,7 @@ deviation. Gate 4 (task-reference lint) is NOT a drift gate — its `input_corpu
 `@repo,!specs/**` — and it was measured PASS at the same commit, so it is asserted absolutely
 below rather than baseline-relative.
 
-### Phase 1: Author the True-Read Subsection in plan-format.md [NOT STARTED]
+### Phase 1: Author the True-Read Subsection in plan-format.md [COMPLETED]
 
 **Goal**: The new sibling subsection exists at its sited position in
 `context/formats/plan-format.md`, stating WHEN the rule binds, WHAT a bound step must do, WHERE
@@ -180,24 +180,26 @@ coupled `index-entries.json` `line_count` for that file is regenerated in this s
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/context/formats/plan-format.md:1065-1114` immediately
+- [x] Re-read `agent-system/extensions/core/context/formats/plan-format.md:1065-1114` immediately
       before editing (a sibling may have changed it), confirming the drift-gate clause's closing
       `**Enforcement level**:` paragraph and the `### Verification sweep independence` heading
-      that follows it are both still present and still adjacent.
-- [ ] Insert one new `###` subsection between them — after the drift-gate clause's enforcement
+      that follows it are both still present and still adjacent. *(completed: boundary intact at
+      lines 1099-1107, no displacement)*
+- [x] Insert one new `###` subsection between them — after the drift-gate clause's enforcement
       paragraph, before `### Verification sweep independence` — headed
       `### True-read obligation for a pre-redeploy step naming a deployed-tree subject`. If a
       sibling's edit has displaced that boundary, site the new subsection immediately after the
       drift-gate clause wherever it now ends, and record the displacement via `issue-record.sh`.
-- [ ] Write the subsection's `**WHEN this rule binds**` paragraph: a phase's verification
+      *(completed)*
+- [x] Write the subsection's `**WHEN this rule binds**` paragraph: a phase's verification
       criterion OR task instruction names a subject — a path, a tool invocation, or a command —
       whose CONTENT is resolved from the deployed `.claude/**` tree, i.e. resolved under
       `deployed` or default `deploy-tree-first` semantics in the vocabulary
       `scripts/lib/common.sh`'s `common_test_resolve_subject` establishes (cite that function by
       name and reuse its three mode names verbatim; introduce no parallel terms); AND an earlier
       phase of the SAME plan has already made the corresponding source-store edit; AND the plan's
-      redeploy phase — the one declaring `` `__WHOLE_TREE__` `` — has not yet run.
-- [ ] Write the `**WHAT the step must do instead**` paragraph as two options, the second with
+      redeploy phase — the one declaring `` `__WHOLE_TREE__` `` — has not yet run. *(completed)*
+- [x] Write the `**WHAT the step must do instead**` paragraph as two options, the second with
       exactly three permitted forms, named as the permitted set rather than left to invention:
       (i) run at or after the plan's redeploy phase; or (ii) declare explicitly how it gets a
       true read before redeploy, by one of — a pre-edit baseline measurement with a
@@ -207,8 +209,8 @@ coupled `index-entries.json` `line_count` for that file is regenerated in this s
       store's own edited copy directly (`source-store` mode, never `deployed`); or a temporary
       overwrite-then-restore of the deployed copy around the step. State plainly that a step
       declaring none of the three, and running before the redeploy phase, is what this rule
-      forbids.
-- [ ] Write the paragraph distinguishing this clause from its sibling, and recording why they
+      forbids. *(completed)*
+- [x] Write the paragraph distinguishing this clause from its sibling, and recording why they
       stay separate rather than merging: the drift-gate clause binds narrowly on a
       gate-registry-identified comparison GATE inside a verification CRITERION, and reports its
       own staleness loudly as a FAIL; this clause binds on ANY subject — criterion or task
@@ -218,8 +220,8 @@ coupled `index-entries.json` `line_count` for that file is regenerated in this s
       with a clean exit status and nothing in the output to say so. State that the two triggers
       are independent — a plan can satisfy the drift-gate clause in full and still carry this
       defect — mirroring the independent-triggers framing that clause already uses for its own
-      sibling.
-- [ ] Write the `**WHERE legitimately asserted**` line (at or after the plan's own redeploy
+      sibling. *(completed)*
+- [x] Write the `**WHERE legitimately asserted**` line (at or after the plan's own redeploy
       phase) and the `**Enforcement level**: advisory prose only` paragraph, naming the concrete
       misfire reason: a text scan cannot distinguish a path being resolved for its current
       content from a path named descriptively as the deployed mirror of the phase's own
@@ -228,25 +230,26 @@ coupled `index-entries.json` `line_count` for that file is regenerated in this s
       narrower cross-reference check keyed on whether an earlier phase of the same plan edited
       the invoked script's source-store mirror is the plausible future hook, requiring
       per-extension `source_dir` mirroring resolution and cross-phase state threading the
-      validator does not have today.
-- [ ] Keep the subsection within a 45-line budget, pointers preferred over restatement, per the
+      validator does not have today. *(completed)*
+- [x] Keep the subsection within a 45-line budget, pointers preferred over restatement, per the
       dispatch's explicit length constraint. If the draft exceeds it, cut restated material in
       favor of a named cross-reference rather than cutting any of WHEN / WHAT / WHERE / the
-      sibling distinction / the enforcement ruling.
-- [ ] Grep the new lines for forbidden phrasing before committing: no task-number references
+      sibling distinction / the enforcement ruling. *(completed: 39 lines, within budget)*
+- [x] Grep the new lines for forbidden phrasing before committing: no task-number references
       (`task N`, `tasks N-M`, `(task N)`) and no record-versioning language (`no longer`,
       `previously`, `formerly`, `supersedes`, `used to`, `withdrawn`, a version label on the
       section). The "sibling of, not a restatement of" framing the adjacent clause already uses
-      is the sanctioned way to relate the two without draft-lineage phrasing.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --check` and confirm the ONLY
+      is the sanctioned way to relate the two without draft-lineage phrasing. *(completed: clean)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --check` and confirm the ONLY
       reported mismatch is the `formats/plan-format.md` entry in the core extension's
       `index-entries.json`. If any other entry is reported, STOP: that is a concurrent sibling's
-      drift, not this phase's, and must be reported rather than absorbed.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write`, then
+      drift, not this phase's, and must be reported rather than absorbed. *(completed: sole
+      mismatch confirmed, declared 1497, actual 1536)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write`, then
       `git diff -- agent-system/extensions/core/index-entries.json` and confirm the diff is the
-      single `line_count` line for that entry.
-- [ ] Commit both files by explicit file list — never a directory or glob pathspec — per the
-      dispatch's concurrency note.
+      single `line_count` line for that entry. *(completed: single-line diff confirmed)*
+- [x] Commit both files by explicit file list — never a directory or glob pathspec — per the
+      dispatch's concurrency note. *(completed)*
 
 **Timing**: 0.9 hours
 

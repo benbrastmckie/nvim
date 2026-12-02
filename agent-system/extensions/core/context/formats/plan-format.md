@@ -1104,6 +1104,45 @@ false-flag it. Second, a criterion may invoke `check-extension-docs.sh` directly
 `verify-deploy.sh --only-gate 3`; a check keyed on gate numbers would pass a plan carrying the
 identical defect, giving false assurance.
 
+### True-read obligation for a pre-redeploy step naming a deployed-tree subject
+
+**WHEN this rule binds**: a phase's verification criterion OR task instruction names a subject
+— a path, a tool invocation, or a command — whose CONTENT resolves from the deployed
+`.claude/**` tree, i.e. resolved under `deployed` or default `deploy-tree-first` semantics in
+the vocabulary `scripts/lib/common.sh`'s `common_test_resolve_subject` establishes; AND an
+earlier phase of the SAME plan has already made the corresponding source-store edit; AND the
+plan's redeploy phase — the one declaring `` `__WHOLE_TREE__` `` — has not yet run.
+
+**WHAT the step must do instead**: either (i) run at or after the plan's redeploy phase; or (ii)
+declare explicitly how it gets a true read before redeploy, by one of three permitted
+mechanisms — a pre-edit baseline measurement with a baseline-relative verdict (see
+`### Baseline-relative criteria for a gate that is not green at the starting commit`, whose
+mechanism is cited, not re-specified, here); sourcing or invoking the source store's own edited
+copy directly (`source-store` mode, never `deployed`); or a temporary overwrite-then-restore of
+the deployed copy around the step. A step declaring none of the three, and running before the
+redeploy phase, is what this rule forbids.
+
+**How this differs from the preceding rule, and why they stay separate**: that rule binds
+narrowly on a gate-registry-identified comparison GATE inside a verification CRITERION, and its
+staleness reports loudly as a FAIL. This rule binds on ANY subject — criterion or task
+instruction — whose CONTENT, not merely whose pass/fail comparison, resolves from the deployed
+tree, and its failure is silent: a mutating tool resolved from the deployed tree regenerates its
+output from stale logic and overwrites the very edit the phase just made, with a clean exit
+status and nothing in the output to say so. The two triggers are independent — a plan can
+satisfy the preceding rule in full and still carry this defect.
+
+**WHERE legitimately asserted**: at or after the plan's own redeploy phase.
+
+**Enforcement level**: advisory prose only — no corresponding `scripts/validate-artifact.sh`
+check, because distinguishing "this `.claude/**` path is being resolved for its current
+content" from "this path is named descriptively as the deployed mirror of the phase's own
+source-store edit target" is a semantic judgment a text scan cannot make, and the descriptive
+case is the overwhelming common case in every meta-task plan — a check would false-flag the
+common case rather than catch the rare hazard. A narrower cross-reference check keyed on whether
+an earlier phase of the same plan edited the invoked script's source-store mirror is a plausible
+future hook, requiring per-extension `source_dir` mirroring resolution and cross-phase state
+threading the validator does not have today.
+
 ### Verification sweep independence
 
 A phase's verification criteria that re-sweep an enumeration a prior phase or artifact already
