@@ -6794,6 +6794,7 @@
       "topic": "core-agent-system",
       "dependencies": [],
       "file_scope": [
+        ".claude-extensions.json",
         "__WHOLE_TREE__",
         "agent-system/extensions/core/scripts/lint-agent-contracts.sh",
         "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
