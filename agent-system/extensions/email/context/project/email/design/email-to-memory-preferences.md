@@ -63,11 +63,12 @@ message.
 
 ### 1.3 Rejected alternatives (recorded with rationale)
 
-- **`hooks: {}` lifecycle slot**: verified `.claude/extensions/memory/manifest.json` declares
-  `"hooks": {}` (schema-ready, empty) and `.claude/extensions/email/manifest.json` has no
-  `hooks` key at all (absent, not even declared empty) — neither extension has ever exercised
-  this slot; its failure-isolation contract is unproven in this repo. Rejected as a starting
-  dependency for a design meant to ship soon; revisit only if a second hook consumer emerges.
+- **`hooks: {}` lifecycle slot**: verified the now-deleted memory extension's own
+  `manifest.json` declared `"hooks": {}` (schema-ready, empty), and
+  `.claude/extensions/email/manifest.json` has no `hooks` key at all (absent, not even declared
+  empty) — neither extension ever exercised this slot; its failure-isolation contract is
+  unproven in this repo. Rejected as a starting dependency for a design meant to ship soon;
+  revisit only if a second hook consumer emerges.
 - **Deferred `/todo`-substrate harvest**: a per-task memory-candidate harvest keyed on
   `project_number` reads
   `.active_projects[] | select(.project_number == $task) | .memory_candidates` from

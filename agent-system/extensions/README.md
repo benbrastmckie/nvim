@@ -37,7 +37,6 @@ Extensions add domain-specific elements:
 | filetypes | - | File format conversion | [README](filetypes/README.md) |
 | founder | founder | Business strategy and startup operations | [README](founder/README.md) |
 | present | present | Grant writing and proposal development | [README](present/README.md) |
-| memory | - | Learning and knowledge management | [README](memory/README.md) |
 | literature | - | Literature management: scan, convert PDFs/DJVUs, maintain index.json, search and import from Zotero | [README](literature/README.md) |
 | email | email | AI-assisted email triage over Himalaya/notmuch via wrapper tools | [README](email/README.md) |
 | slidev | - | Shared Slidev animation patterns and CSS style presets | [README](slidev/README.md) |

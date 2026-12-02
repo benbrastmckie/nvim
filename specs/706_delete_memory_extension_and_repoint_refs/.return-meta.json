@@ -5,6 +5,15 @@
     "session_id": "sess_1796167067_871ce4",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  }
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ]
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/cslib/skills/skill-pr-review-implementation/SKILL.md",
+    "agent-system/extensions/cslib/skills/skill-pr-review-research/SKILL.md",
+    "agent-system/extensions/literature/agents/literature-agent.md"
+  ]
 }

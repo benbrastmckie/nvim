@@ -763,27 +763,39 @@ step breaks state validation system-wide rather than in an enumerable dependent 
 
 ---
 
-### Phase 7:77 Delete the memory extension and its inventory row [NOT STARTED]
+### Phase 7:77 Delete the memory extension and its inventory row [COMPLETED]
 
 **Goal**: `agent-system/extensions/memory/` does not exist, and the extension inventory no longer
 lists it.
 
 **Tasks**:
-- [ ] Re-confirm, immediately before deleting, that the four safety conditions still hold:
+- [x] Re-confirm, immediately before deleting, that the four safety conditions still hold:
       `memory` is absent from `.claude-extensions.json`'s loaded set; no other extension's
       `manifest.json` names `memory` in its `dependencies` array; no file under
       `agent-system/extensions/` outside `memory/` still cites a path inside it; and Phases 1-6
-      have landed. If any condition fails, stop and report rather than deleting.
-- [ ] Delete `agent-system/extensions/memory/` recursively — 32 files at plan time, including
+      have landed. If any condition fails, stop and report rather than deleting. *(completed:
+      all four confirmed; condition 3 initially failed on one hit -- the email design doc's
+      §1.3 rejected-alternatives bullet citing the live memory/manifest.json path -- fixed
+      in-place before proceeding, recorded as a deviation below)*
+- [x] Delete `agent-system/extensions/memory/` recursively — 32 files at plan time, including
       `commands/{distill,learn}.md`, `skills/skill-{distill,learn}/`, the two `patterns/`
       sub-mode specifications, four `scripts/bootstrap-harvest*.sh`, the `data/.memory/`
       templates, `index-entries.json`, `manifest.json`, `EXTENSION.md` and `README.md`.
-- [ ] Remove the `| memory | - | Learning and knowledge management | ... |` row from
+      *(completed: 32 files reconfirmed immediately before deleting, matching exactly)*
+- [x] Remove the `| memory | - | Learning and knowledge management | ... |` row from
       `agent-system/extensions/README.md`'s Available Extensions table (measured at line 40,
-      confirmed present at the starting commit).
-- [ ] Confirm the extension's own `index-entries.json` went with the directory, so no separate
+      confirmed present at the starting commit). *(completed)*
+- [x] Confirm the extension's own `index-entries.json` went with the directory, so no separate
       index-row removal is needed — the context index rows for `project/memory/**` are declared
-      by that file alone.
+      by that file alone. *(completed: confirmed, no stray project/memory rows in any other
+      extension's index-entries.json)*
+- [x] *(deviation, recorded)* A corpus-wide re-grep beyond condition 3's literal path-citation
+      scope (the three `/distill`/`/learn` command-name residuals flagged during the Phase 7
+      safety check -- see Phase 7's own handoff) was fixed here rather than deferred to Phase 8,
+      since the fix was already in hand: `literature/agents/literature-agent.md`,
+      `cslib/skills/skill-pr-review-implementation/SKILL.md`, and
+      `cslib/skills/skill-pr-review-research/SKILL.md`. `lint-dead-command-recommendations.sh`
+      now reports 0 violations (was 2 before this fix).
 
 **Timing**: 0.5-1 hour
 
