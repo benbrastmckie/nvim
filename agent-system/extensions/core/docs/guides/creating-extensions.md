@@ -37,6 +37,10 @@ touch agent-system/extensions/your-domain/README.md
 touch agent-system/extensions/your-domain/index-entries.json
 ```
 
+If `index-entries.json` was created above, also register its path as a new literal member in
+`scripts/lib/engine-written-state-paths-lib.sh`'s `engine_written_state_paths()` function (see
+the `index-entries.json` section below for why this one-time registration is owed).
+
 ### 3. Populate Files
 
 Follow the templates below for each file type.
@@ -246,6 +250,17 @@ Context file metadata for agent discovery:
   ]
 }
 ```
+
+**New-extension registration obligation**: a new extension's `index-entries.json` path
+(`agent-system/extensions/your-domain/index-entries.json`) must also be registered as a literal
+member in `scripts/lib/engine-written-state-paths-lib.sh`'s `engine_written_state_paths()`
+function. Without that registration, the repo-wide `line_count` regeneration that
+`generate-context-line-counts.sh --write` runs before every deploy produces a path the
+Containment sites (`git-commit-phase.sh`, `git-commit-scoped.sh`,
+`orchestrate-cycle-postflight.sh`) all drop as a scope excursion, because none of them recognizes
+it as engine-written state on behalf of every task. See that library's own header for the full
+admission-bar reasoning; the fix is a one-line addition to its literal member list, not a new
+mechanism.
 
 ---
 

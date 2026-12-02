@@ -519,7 +519,7 @@ VERIFY section asks for rather than a new file — to cover Phase 4's narrowing.
 
 ---
 
-### Phase 6: Record the new-extension registration obligation in the extension-authoring guide [NOT STARTED]
+### Phase 6: Record the new-extension registration obligation in the extension-authoring guide [COMPLETED]
 
 **Goal**: Close the staleness tradeoff Phase 1's literal list creates, so an author creating a new
 extension has a signal that a new allowlist literal is owed rather than re-deriving the reasoning
@@ -527,18 +527,19 @@ from scratch.
 
 **Tasks**:
 
-- [ ] Re-read the guide's `### index-entries.json (Recommended)` section immediately before
-      editing.
-- [ ] Add one short paragraph there stating that a new extension's `index-entries.json` path must
+- [x] Re-read the guide's `### index-entries.json (Recommended)` section immediately before
+      editing. *(completed)*
+- [x] Add one short paragraph there stating that a new extension's `index-entries.json` path must
       also be registered in `scripts/lib/engine-written-state-paths-lib.sh`, and why: without it,
       the repo-wide `line_count` regeneration that runs before every deploy produces a path the
-      Containment sites drop as a scope excursion.
-- [ ] Add the same obligation as one line in the `### 2. Create Required Files` / Quick Start
+      Containment sites drop as a scope excursion. *(completed)*
+- [x] Add the same obligation as one line in the `### 2. Create Required Files` / Quick Start
       checklist, alongside the other one-time registration steps extension creation already
-      requires.
-- [ ] Use no task-number reference and no record-versioning language (both forbidden under
-      `agent-system/**`); cite the library by filename.
-- [ ] Verify, then commit.
+      requires. *(completed)*
+- [x] Use no task-number reference and no record-versioning language (both forbidden under
+      `agent-system/**`); cite the library by filename. *(completed: verified via
+      check-task-references.sh and check-record-versioning.sh, both 0 findings)*
+- [x] Verify, then commit. *(completed with a noted deviation -- see below)*
 
 **Timing**: 0.25 hours
 
@@ -563,6 +564,16 @@ from scratch.
   starting commit (3 checks, 0 failures), so an absolute clean pass is the correct criterion. The
   `TARGET` is the repository root (the directory holding
   `.claude-extensions.json`), never the resolved `source_dir`, which has no `.claude/` subtree.
+  *(deviation: the literal exit-0 criterion did not hold when actually run at this point in the
+  wave ordering -- gate 3 (doc-lint) FAILed, but solely on "deployed script content drift
+  (deployed != extension source): scripts/tests/test-manifest-scripts-sync.sh", a Phase 5
+  residual already explicitly deferred to Phase 7's redeploy in Phase 5's own verification notes,
+  the same way every earlier phase defers its own drift. Gate 3 scans ALL extensions' drift, not
+  only this phase's own touched file, so an earlier phase's already-acknowledged deferred drift
+  surfaces here. Gate 4 (task-reference lint) passed cleanly. This phase's OWN edit is
+  independently confirmed clean: diff read-through is pure prose, and
+  `check-task-references.sh`/`check-record-versioning.sh` both report 0 findings against
+  `creating-extensions.md`. Recorded via `issue-record.sh`, class "plan deviation".)*
 - This file is not an `index-entries.json` entry (verified at plan time: `core`'s 184 entry paths
   contain no `docs/` path), so no `line_count` coupling and no coupled generated surface arise
   from this edit.
