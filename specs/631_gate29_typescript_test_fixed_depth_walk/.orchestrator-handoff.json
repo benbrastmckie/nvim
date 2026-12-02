@@ -1,15 +1,16 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
-  "phases_total": 1,
-  "summary": "Re-measured all four of the dispatch description's load-bearing claims on live code before decomposing, and the described defect does not exist: lint-test-root-resolution.sh reports 0 violations across 251 files (not 1 across 200), verify-deploy.sh --only-gate 29 passes, test-typescript-verify.sh passes 15/15 standalone, and test-gate-registry-resolution.sh passes 44/44 with no case invoking --only-gate 29. The named fixed-depth REPO_ROOT walk was already replaced by a git-first resolver in commit a4e32ff9e, one day after this task record's recorded_at. The resulting plan is therefore a single verification-and-closure phase that re-confirms those signals at implementation time and writes the durable no-change verdict, with zero source-store edits and no redeploy.",
-  "blockers": [],
+  "status": "implemented",
+  "dispatch_seq": 18,
+  "phase": "implement",
+  "summary": "Re-measured all four acceptance signals for the gate-29 fixed-depth-walk task and found them all already green (commit a4e32ff9e fixed the resolver on 2026-11-15, before this task reached implementation). Closed with a single new summary artifact and zero source-store edits; no redeploy was warranted.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/631_gate29_typescript_test_fixed_depth_walk/plans/01_gate29-already-green-closure.md",
-      "summary": "Single-phase verification-and-closure plan; acceptance criteria already met at starting commit 0ab4bbdeb."
+      "type": "summary",
+      "path": "specs/631_gate29_typescript_test_fixed_depth_walk/summaries/01_gate29-already-green-closure-summary.md",
+      "summary": "Verification-and-closure summary recording the no-change verdict and the four re-measured green signals."
     }
   ],
-  "dispatch_seq": 13
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": []
 }

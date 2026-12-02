@@ -1,9 +1,60 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 18,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/631_gate29_typescript_test_fixed_depth_walk/summaries/01_gate29-already-green-closure-summary.md",
+      "summary": "Verification-and-closure summary: all four acceptance signals re-measured green at implementation time, with zero source-store edits; commit a4e32ff9e already fixed the gate-29 fixed-depth-walk defect before this task reached implementation."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Re-measured all four acceptance signals from the plan (gate-29 lint, verify-deploy.sh --only-gate 29, test-typescript-verify.sh standalone, test-gate-registry-resolution.sh) and found them all already green, with the git-first REPO_ROOT resolver and its guard confirmed present by direct read. Closed the task with a single new summary artifact and zero source-store edits."
+  },
+  "modified_files": [
+    "specs/631_gate29_typescript_test_fixed_depth_walk/summaries/01_gate29-already-green-closure-summary.md"
+  ],
+  "memory_candidates": [],
+  "sapience_notes": [
+    {
+      "subject": "test-typescript-verify.sh REPO_ROOT resolver",
+      "predicate": "finding is",
+      "value": "agent-system/extensions/typescript/scripts/tests/test-typescript-verify.sh lines 33-42 use a SCRIPT_DIR-relative primary resolution with a git-first (`git rev-parse --show-toplevel`) REPO_ROOT fallback guarded by `${REPO_ROOT:+...}`, not an unconditional fixed-depth walk. This was fixed by commit a4e32ff9e (2026-11-15), independently of and prior to the task created to fix it.",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/typescript/scripts/tests/test-typescript-verify.sh:33-42"
+    },
+    {
+      "subject": "Task 631 (gate29 typescript test fixed-depth walk) closure",
+      "predicate": "decision is",
+      "value": "Closed as a verification-and-closure task with zero code edits: all four acceptance signals (gate-29 lint, verify-deploy.sh --only-gate 29, test-typescript-verify.sh standalone, test-gate-registry-resolution.sh) were independently re-measured green at implementation time rather than inheriting the plan's record, confirming the defect was already fixed before implementation began.",
+      "confidence": 0.9,
+      "source_loc": "specs/631_gate29_typescript_test_fixed_depth_walk/summaries/01_gate29-already-green-closure-summary.md"
+    },
+    {
+      "subject": "test-gate-registry-resolution.sh case32",
+      "predicate": "finding is",
+      "value": "The task description's claimed cascade (gate 29's fixed-depth walk being the sole cause of test-gate-registry-resolution.sh's case32 failure) does not match the live suite: case32 today concerns --only-gate 32 against the live registry max and no case in the 44-case suite invokes --only-gate 29. Measured at a4e32ff9e-and-later state: 44 passed, 0 failed.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-gate-registry-resolution.sh"
+    },
+    {
+      "subject": "verify-touched.sh narrowing for a single new specs/** artifact",
+      "predicate": "finding is",
+      "value": "Running verify-touched.sh against a single new file under specs/{task}/summaries/ resolves via NO-SUITE-BY-CLASS fallback to test-specs-artifact-corpus.sh (1 passed, 0 failed), not to any gate-29-specific suite -- the correct, cheap scoped discharge for a verification-only phase that touches no source-store file.",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/verify-touched.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796198692_973fe2",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 1,
+    "phases_total": 1
   }
 }
