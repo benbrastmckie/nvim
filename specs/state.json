@@ -17250,47 +17250,27 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796141374_3449cc",
-    "recorded_at": "2026-12-01T21:14:38Z",
+    "session_id": "sess_1796167067_871ce4",
+    "recorded_at": "2026-12-02T04:06:24Z",
     "tasks": [
       {
-        "number": 399,
-        "title": "Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/set_option order, and shadowed decide",
+        "number": 390,
+        "title": "Migrate seven mis-sited agent-system tasks out of BimodalLogic and retire one duplicated upstream",
         "outcome": "completed"
       },
       {
-        "number": 462,
-        "title": "Give lean-challenge-snapshot.sh --check a scope limit so a research prototype under specs/ stops forcing a false ambiguity failure",
+        "number": 481,
+        "title": "Rule on and migrate the 32-record mis-sited agent-system task delta accumulated since the first migration record",
         "outcome": "completed"
       },
       {
-        "number": 509,
-        "title": "Make a redeploy phase declarable without polluting file_scope, and bar a pre-redeploy phase from asserting a deployed-vs-source drift gate",
+        "number": 664,
+        "title": "Add a /tmp sweep pass to /refresh for dead scratchpad sessions and agent-test litter",
         "outcome": "completed"
       },
       {
-        "number": 516,
-        "title": "Stop the Lean plan compliance check failing on not-yet-reached end-state deliverables",
-        "outcome": "completed"
-      },
-      {
-        "number": 539,
-        "title": "State the precedence and snapshot-prerequisite rules for a lean plan's pinned Challenge block",
-        "outcome": "completed"
-      },
-      {
-        "number": 545,
-        "title": "Report a reversed validate-artifact.sh invocation as an argument-order fault, not a missing file",
-        "outcome": "completed"
-      },
-      {
-        "number": 575,
-        "title": "Stop the cross-phase ceiling check reading a stop-word as a unit and false-positiving on N-of-M prose",
-        "outcome": "completed"
-      },
-      {
-        "number": 579,
-        "title": "Record the selector's full-path-set aggregation rule in the Tier Justification authoring contract",
+        "number": 706,
+        "title": "delete_memory_extension_and_repoint_refs",
         "outcome": "completed"
       }
     ]
