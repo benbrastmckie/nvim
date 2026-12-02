@@ -13,34 +13,38 @@ next_project_number: 753
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,544,546,550,559,583,586,588,631,640,671,674,679,686,718,730,745,747,748,751 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 454,523,524,542,566,576,593,605,663,688,717,719,728,731,749,750 | 439,480,501,511,530,533,583,586,588,718,730,747,748 | core-agent-system, extensions, neovim, ... |
-| 3 | 536,552,594,720,729,752 | 506,524,542,593,719,728,750 | extensions, neovim, agent-system |
-| 4 | 548,561,595,721 | 536,552,594,720 | neovim, agent-system |
-| 5 | 553,596,598,641,722 | 454,548,561,595,721 | neovim, agent-system |
-| 6 | 642,655,670 | 513,553,641,717 | orchestrator, agent-system |
-| 7 | 672 | 670 | orchestrator |
+| 1 | 342,384,437,439,474,480,498,501,502,506,508,511,513,521,525,529,530,533,540,544,546,550,559,583,586,588,631,640,671,674,679,686,718,730,745,747,748 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 523,542,566,576,593,663,688,717,719,728,731,749,750 | 439,480,501,511,530,533,583,588,718,730,747,748 | core-agent-system, extensions, neovim, ... |
+| 3 | 524,552,594,605,720,729,752 | 506,523,542,586,593,717,719,728,750 | core-agent-system, extensions, neovim, ... |
+| 4 | 536,561,595,721 | 524,552,594,720 | neovim, agent-system |
+| 5 | 454,548,596,722 | 536,561,595,721 | core-agent-system, neovim, agent-system |
+| 6 | 553,641 | 454,548 | agent-system |
+| 7 | 598,642,670 | 513,553,641 | orchestrator, agent-system |
+| 8 | 655,672 | 513,598,670,688 | orchestrator |
+| 9 | 751 | 655 | orchestrator |
 
 **Grouped by Topic** (indented = depends on parent):
 
 ### Core Agent System
 
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
-  └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
-474 [RESEARCHED] — Repair the broken relative links in agent-frontmatter-standard.md
+474 [PLANNING] — Repair the broken relative links in agent-frontmatter-standard.md
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-521 [NOT STARTED] — Fix the agent glob to match the -implement-agent.md variant
-525 [NOT STARTED] — Repair the always-failing extensions-directory fallback in...
+521 [RESEARCHING] — Fix the agent glob to match the -implement-agent.md variant
+525 [RESEARCHING] — Repair the always-failing extensions-directory fallback in...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
-588 [NOT STARTED] — Bar a pre-redeploy plan step from naming a...
+588 [RESEARCHED] — Bar a pre-redeploy plan step from naming a...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
+454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
+  └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
 717 [NOT STARTED] — Audit and consolidate the agent system's git-management surfaces
+  └─ 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a... (see above)
 
 ### Extensions
 
@@ -71,20 +75,21 @@ next_project_number: 753
 
 ### File Scope Lifecycle
 
-501 [NOT STARTED] — Give the cycle-postflight containment site predicate parity...
-508 [NOT STARTED] — Rule on where shared extension metadata belongs in the...
+501 [RESEARCHING] — Give the cycle-postflight containment site predicate parity...
+508 [RESEARCHING] — Rule on where shared extension metadata belongs in the...
 
 ### Orchestrator
 
-513 [NOT STARTED] — Mechanically detect a plan phase that closed without its own...
+513 [RESEARCHING] — Mechanically detect a plan phase that closed without its own...
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
+    └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
   └─ 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
     └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
 688 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+  └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review (see above)
 
 ### Agent System
 
@@ -98,21 +103,21 @@ next_project_number: 753
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
-631 [NOT STARTED] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
+631 [RESEARCHING] — Replace test-typescript-verify.sh's fixed-depth REPO\_ROOT...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
   └─ 548 [NOT STARTED] — Harvest a plan's declared contingency files into file\_scope,...
     └─ 553 [NOT STARTED] — Name the typst-sync gate as the cause when...
-    └─ 598 [NOT STARTED] — Provide a sanctioned in-dispatch remedy for a mechanically...
+      └─ 598 [NOT STARTED] — Provide a sanctioned in-dispatch remedy for a mechanically...
 542 [NOT STARTED] — Record the launch-side PID-fidelity condition on the...
   └─ 552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
     └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
-      └─ 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
-        └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
+641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
+  └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 
 ### Sapience
 
@@ -150,7 +155,7 @@ The declared dependency edge onto slice_recut_with_open_pull_request is a territ
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: None
+- **Dependencies**: Task 655
 
 **Description**: Give the Claude Code agent system the counterpart of the adaptive task management being built into the SF-1 task engine, so the two can be compared on the same tasks. It is for comparison only: orchestration is moving to SF-1, so this is the smallest change that makes the comparison fair, not a product line. SPECIFICATION: `vision/decisions/adaptive-tasks.md` in the sf1-engine repository (/home/benjamin/Projects/Sapience/sf1-engine), written by that repository's task `adaptive_tasks_design_record`; this task does not start before that record exists, and no dependency edge can express that across repositories. WHAT, each as that record rules it: (1) the next phase of a task chosen by one policy function in `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh`, linear by default, with an adaptive policy selected by one named switch that is off by default; (2) the postflight in `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` reading an optional `next` proposal from the return metadata and the plan disposing of it against a budget and a depth bound, generalising the existing `needs_research` verdict; (3) `done_when` on a task and a deliver transition in `agent-system/extensions/core/scripts/update-task-status.sh`, with the fields added to `agent-system/extensions/core/context/schemas/state-schema.json`; (4) a split that leaves the parent live, with dependency edges onto its children, in place of what `agent-system/extensions/core/context/patterns/task-expand-mode.md` and `agent-system/extensions/core/skills/skill-spawn/SKILL.md` do to a parent, nothing new writing `expanded`; (5) the status values, the state fields and the task-directory formats staying as the shared contract of the sf1-engine record requires, so a task started on either harness finishes on the other. Edits go to the source store only; `.claude/` is regenerated. DONE WHEN: with the switch off every existing orchestration suite passes unchanged; with it on, a task that researches twice before planning, a task that delivers a report with no implement dispatch, and a split parent that delivers after its children each run end to end; a task that depends on a split parent waits instead of being handed to a person; and a state file written here under the switch is read and rewritten by the SF-1 kernel with no field lost.
 
@@ -1767,7 +1772,7 @@ DONE WHEN. No load, unload, reload or resync path can write .claude-extensions.j
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 513, Task 517, Task 553, Task 654, Task 657, Task 701, Task 717
+- **Dependencies**: Task 513, Task 517, Task 553, Task 598, Task 654, Task 657, Task 688, Task 701, Task 717
 
 **Description**: RE-GROUNDED 2026-11-24 ON THE /slice RULING. specs/decisions/slice-command-one-path-to-review.md gives this record's generated-path declaration a second consumer and overturns the ground it was last given ("Verdict on each open record", this record's row). A slice is a declared set of paths cut from the work-branch tip, and it is refused when it is over a size bar ("The size bar"). That bar counts added lines over the slice's paths, and "What is counted" in the same section excludes paths declared generated from the line count while still listing them. The declaration of generated paths is this record's. Until it exists every path counts toward the bar and the /slice proposal prompt says so, which makes the bar wrong, on the high side, in any repository that commits generated files: the ruling calls this a hard edge from the accuracy of the bar onto this record, not from the bar's existence.
 
@@ -2042,7 +2047,7 @@ TERRITORY CONTENTION: none. No open record in this repository declares
 
 ### 631. Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundary-safe resolver
 - **Effort**: small
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -2113,7 +2118,7 @@ DURABLE EVIDENCE (in the BimodalLogic repo, /home/benjamin/Projects/BimodalLogic
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 476, Task 586, Task 604
+- **Dependencies**: Task 476, Task 523, Task 586, Task 604
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md).
 
@@ -2257,7 +2262,7 @@ missing check. Verify the live roster contents before relying on any count state
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 597, Task 548
+- **Dependencies**: Task 548, Task 553, Task 597
 
 **Description**: META TASK. Source store resolved from .claude-extensions.json: /home/benjamin/.config/nvim/agent-system/extensions. All edits land there, never under .claude/**.
 
@@ -2789,10 +2794,11 @@ not be carried across.
 ---
 
 ### 588. Bar a pre-redeploy plan step from naming a deploy-tree-resolved subject unless it declares how it gets a true read
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 509
+- **Research**: [588_plan_deploy_tree_first_subject_rule/reports/01_deploy-tree-first-subject-rule.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir PER-EXTENSION from <project-root>/.claude-extensions.json at .extensions.<name>.source_dir (a top-level jq -r '.source_dir' returns null and must not be read as the key being absent), edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -5659,7 +5665,7 @@ repository before being written.
 ---
 
 ### 525. Repair the always-failing extensions-directory fallback in the task-type detection suite
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -5763,7 +5769,7 @@ into the shared helper's call sites rather than an inline patch.
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 461, Task 484, Task 501
+- **Dependencies**: Task 461, Task 484, Task 501, Task 717
 - **Parent**: Task 418
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
@@ -5904,7 +5910,7 @@ BACKLOG RECONCILIATION: the audit returned one real mechanical hit, subset-of-op
 
 ### 521. Fix the agent glob to match the -implement-agent.md variant
 - **Effort**: low
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -6095,7 +6101,7 @@ DUPLICATE CHECK PERFORMED against the full open backlog and the closed corpus vi
 ---
 
 ### 513. Mechanically detect a plan phase that closed without its own commit
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 418, Task 446, Task 449, Task 479
@@ -6396,7 +6402,7 @@ MECHANICAL OVERLAP FROM BROAD-PREFIX DECLARATIONS, no edge filed: reword_dead_li
 ---
 
 ### 508. Rule on where shared extension metadata belongs in the containment allowlist, and narrow the repo-wide sync tools' writes
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 486
@@ -6622,7 +6628,7 @@ change); NO cited entry carries a contrary `suggested_channel` hint -- every one
 ---
 
 ### 501. Give the cycle-postflight containment site predicate parity and a guarded recovery route for a dropped path
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 328, Task 430, Task 435, Task 448, Task 461, Task 472, Task 476, Task 484, Task 486, Task 570
@@ -7120,7 +7126,7 @@ core/scripts/, this edge can be dropped safely without re-planning this task.
 
 ### 474. Repair the broken relative links in agent-frontmatter-standard.md
 - **Effort**: small
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 431
@@ -7573,7 +7579,7 @@ a permanent override), plus a latent correctness bug in Step 3.6 for any repo wi
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 328, Task 435, Task 439, Task 515
+- **Dependencies**: Task 328, Task 435, Task 439, Task 515, Task 561
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
