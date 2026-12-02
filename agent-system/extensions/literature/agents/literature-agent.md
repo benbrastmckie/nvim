@@ -13,7 +13,7 @@ This agent documents the `/literature` command's direct-execution architecture a
 briefing+tools pattern used by all agents when interacting with the global Literature/
 corpus.
 
-**Architecture**: Direct-execution pattern (like `/distill`, `/fix-it`, `/refresh`). The skill
+**Architecture**: Direct-execution pattern (like `/fix-it`, `/refresh`). The skill
 manages all PDF/DJVU-to-markdown conversion, index.json maintenance, filesystem validation,
 and Zotero search/import inline using `AskUserQuestion` for interactivity.
 

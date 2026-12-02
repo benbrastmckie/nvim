@@ -238,8 +238,8 @@ Do NOT use `postflight implement` (that would set [COMPLETED]), and do NOT use `
 
 ### Stage 7a: Propagate Memory Candidates
 
-If `.return-meta.json` contains `memory_candidates` array with entries, log them for later
-harvest by `/learn --task N`:
+If `.return-meta.json` contains `memory_candidates` array with entries, log them (the field has
+no live consumer today):
 
 ```bash
 memory_candidates=$(jq -c '.memory_candidates // []' "specs/{NNN}_{SLUG}/.return-meta.json")

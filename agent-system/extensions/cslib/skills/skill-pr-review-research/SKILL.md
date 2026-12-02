@@ -206,7 +206,7 @@ memory vault:
 # Extract and process memory candidates from subagent metadata
 memory_candidates=$(jq -c '.memory_candidates // []' "specs/{NNN}_{SLUG}/.return-meta.json")
 if [ "$memory_candidates" != "[]" ]; then
-  # Log candidates for /learn --task N to harvest later
+  # Log candidates (the field has no live consumer today)
   echo "Memory candidates available: $memory_candidates"
 fi
 ```
