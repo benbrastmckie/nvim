@@ -3591,7 +3591,7 @@
     {
       "project_number": 474,
       "project_name": "repair_agent_frontmatter_standard_links",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Repair the broken relative links in agent-frontmatter-standard.md",
       "description": "Repair the three broken relative links in reference/standards/agent-frontmatter-standard.md, which an earlier audit could not reach because that file is excluded from its file_scope.\n\nCITATION: {task 468, iss_1793771223560_gro6fv}, class \"register delta\": \"reference/standards/agent-frontmatter-standard.md:352-354 carry 3 broken relative links of their own. The file is excluded from file_scope entirely (record 431), so these cannot be fixed; recorded as a second, file-scope-driven exclusion class for the relative-link resolver alongside the documented CLAUDE.md exclusion.\"\n\nThe three links were found by a relative-link resolver run across the core docs corpus during that audit's Phase 1. The audit repaired 19 such links across 10 other files; these three were the only ones it had to leave behind, and the reason was ownership, not difficulty.\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/. Resolve source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. NEVER hand-author under .claude/**, which is a gitignored, disposable deploy artifact regenerated from the source store -- an edit there appears to succeed and is silently wiped by the next regeneration (rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS via agent-system/extensions/core/scripts/deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout raised to 600000) to RESULT=landed_verify_clean.\n\n--- REQUIRED OUTCOMES ---\n\n1. Re-derive the broken-link set rather than trusting the line numbers above. The file may have moved since the resolver ran; \"lines 352-354\" is a snapshot. Resolve every relative link in the file from the file's own directory and report which ones actually fail to resolve now, in both the source store and the deployed tree.\n\n2. Repair each genuinely broken link by finding its real target. Two resolution traps are already documented from the audit that found these and must not be re-stumbled into: (a) a link to ../README.md may be correct -- the core docs hub is docs-README.md, but core/README.md also exists, so ../README.md resolves correctly from some locations and is broken from others; verify per occurrence rather than sweeping. (b) A link to CLAUDE.md inside the core tree resolves only in the DEPLOYED tree, because core/CLAUDE.md is a deploy-generated artifact absent from the source store by design -- that is not a broken link and must be left alone. Classify before editing.\n\n3. Confirm the ownership conflict is actually clear before editing. The exclusion that blocked the earlier fix came from another record's declared file_scope, not from a property of the file. Check whether that record is still open and still claims this file; if it is, either take a dependency edge on it or hand the three links to it rather than editing underneath it, and record which choice was made and why.\n\n4. Verify with the same resolver approach over the whole file, showing zero unexplained unresolved links -- each remaining one classified as a permitted deploy-artifact reference or an explicitly deferred, attributed exclusion.\n\nDo not introduce record-versioning language (\"previously\", \"no longer\", \"used to\", \"supersedes\") while editing; rules/no-record-versioning-in-deliverables.md forbids it in deliverables, and a link repair gives no reason to narrate the old target.\n\nCONCURRENT TERRITORY NOTE: agent-frontmatter-standard.md is claimed by at least one other open record (431 at the time this was recorded), which is the reason the original fix was blocked. No dependency edge was added at creation time -- outcome 3 above exists precisely to resolve that question against the record set open when this task runs. A batch co-scheduling this task with that record must serialize them rather than run them as parallel siblings.",
@@ -3602,11 +3602,18 @@
         431
       ],
       "file_scope": [
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/474_repair_agent_frontmatter_standard_links/plans/01_repair-agent-frontmatter-links.md",
+          "type": "plan",
+          "summary": "2-phase plan: source-store link repair with resolver verification, then whole-tree redeploy discharging the deployed-vs-source drift gates."
+        }
+      ],
       "created": "2026-11-04T06:56:52Z",
-      "last_updated": "2026-12-02T08:06:40Z",
+      "last_updated": "2026-12-02T08:19:38Z",
       "audit_verdict": {
         "proposal": {
           "id": "repair_agent_frontmatter_standard_links",
@@ -3831,7 +3838,7 @@
         },
         "degradations_count": 41
       },
-      "session_id": "sess_1796198692_973fe2_474"
+      "session_id": "sess_1796198692_973fe2"
     },
     {
       "project_number": 475,

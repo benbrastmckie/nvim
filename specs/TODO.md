@@ -28,7 +28,7 @@ next_project_number: 753
 ### Core Agent System
 
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
-474 [PLANNING] — Repair the broken relative links in agent-frontmatter-standard.md
+474 [PLANNED] — Repair the broken relative links in agent-frontmatter-standard.md
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
@@ -7132,11 +7132,12 @@ core/scripts/, this edge can be dropped safely without re-planning this task.
 
 ### 474. Repair the broken relative links in agent-frontmatter-standard.md
 - **Effort**: small
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 431
 - **Parent**: Task 468
+- **Plan**: [474_repair_agent_frontmatter_standard_links/plans/01_repair-agent-frontmatter-links.md]
 
 **Description**: Repair the three broken relative links in reference/standards/agent-frontmatter-standard.md, which an earlier audit could not reach because that file is excluded from its file_scope.
 

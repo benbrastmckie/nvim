@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Wrote a 2-phase plan to repair three markdown link targets in agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md that are written as repo-root-relative .claude/... paths and so fail to resolve from the file's own directory. All four of the dispatch's REQUIRED OUTCOMES were re-derived at plan time rather than deferred: the broken set is exactly three links at lines 354-356 (the dispatch's 352-354 citation had drifted by two lines), identical in source store and deployed tree; both documented resolution traps are absent from this file (no README reference at all, and the sole CLAUDE.md occurrence is prose rather than link syntax); the ownership conflict is cleared because record 431 is [completed] and 474 already carries dependencies:[431] with no other open record claiming the file. Drift gates 5 and 13 and the scoped verify-touched.sh pass were all measured green at starting commit ad89e46fb, so every phase criterion is phrased absolutely; Phase 1 defers the two drift gates by name to Phase 2, which declares the reserved __WHOLE_TREE__ sentinel for the redeploy.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/474_repair_agent_frontmatter_standard_links/plans/01_repair-agent-frontmatter-links.md",
+      "summary": "2-phase plan: source-store link repair with resolver verification, then whole-tree redeploy discharging the deployed-vs-source drift gates."
+    }
+  ],
+  "dispatch_seq": 8
+}
