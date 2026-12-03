@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796256511_1b464e_524",
+  "dispatch_seq": 22,
+  "findings_count": 8,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/524_scoped_commit_staged_vs_worktree_divergence/reports/01_scoped-commit-divergence.md",
+      "summary": "Re-confirms the V8/V7 mechanism and git-staging-scope.md documentation gap against the live source store, and surfaces a new finding: git-commit-scoped.sh's own unconditional git add call already defeats sub-file partial staging independent of the incident's hand-run bypass, constraining where any new pre-commit divergence check (options 1/3) could be placed to have any effect."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "git-commit-scoped.sh's own commit path runs an unconditional `git add \"${add_pathspecs[@]}\"` immediately before its own commit, re-staging the full current working-tree content for every named positive pathspec. This means the script's own flow already defeats any caller's prior sub-file partial stage (e.g. via `git apply --cached`) before commit ever runs -- the same working-tree-wins outcome as a hand-run `git commit -- <pathspec>` bypass, just reached by overwrite instead of commit-time re-read. Any future pre-commit staged-vs-working-tree divergence check can only observe the hazard if placed BEFORE this git add call (the same window V8's own pre-commit snapshot already occupies); placed after, index already equals working tree by construction and the check will never fire.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/524_scoped_commit_staged_vs_worktree_divergence/reports/01_scoped-commit-divergence.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["git-commit-scoped.sh", "V8", "partial-stage", "git-add", "working-tree-divergence"]
+    },
+    {
+      "content": "git-commit-scoped.sh's documented exit codes 0-9 are each already allocated to one gate/decision (0 commit, 1 nothing-to-commit, 2 V3, 3 V5, 4 V6, 5 V8, 6 V9, 7 V10, 8 V13-full, 9 V13-partial). Any new REFUSE-posture gate added to this script needs exit code 10 (next free); a WARN-only gate needs no new exit code, following the V7 stderr-NOTE-on-tolerated-nonzero precedent (line ~1274).",
+      "category": "PATTERN",
+      "source_artifact": "specs/524_scoped_commit_staged_vs_worktree_divergence/reports/01_scoped-commit-divergence.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["git-commit-scoped.sh", "exit-codes", "gate-allocation"]
+    },
+    {
+      "content": "test-git-commit-scoped.sh uses a V{n} fixture per gate plus a dedicated X{n} series (X1-X8) pinning the false-positive dimensions of one specific gate (V8): correctly-staged deletion, directory-move rename's vacated source half, directory pathspec with ephemeral excludes present, newly-created ignore-matched file swept up implicitly, benign nothing-to-commit no-op, V6 exit-4 unaffected, and an inverted-predicate tautology probe. A new gate added to this script should follow this same V{n}+X{n}-successor naming/false-positive-pinning convention rather than inventing a parallel scheme.",
+      "category": "PATTERN",
+      "source_artifact": "specs/524_scoped_commit_staged_vs_worktree_divergence/reports/01_scoped-commit-divergence.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["test-git-commit-scoped.sh", "test-naming-convention", "false-positive-pins"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 524 to create implementation plan"
+}
