@@ -512,27 +512,27 @@ already does here.
 
 ---
 
-### Phase 6: Redeploy and verify [NOT STARTED]
+### Phase 6: Redeploy and verify [COMPLETED]
 
 **Goal**: Land the source-store changes in the deployed tree and confirm the whole change is
 green against the deployed artifacts, including the drift gate every earlier phase deferred.
 
 **Tasks**:
-- [ ] Confirm Phases 1-5 are committed and the working tree holds no uncommitted work of this
+- [x] Confirm Phases 1-5 are committed and the working tree holds no uncommitted work of this
       task's own. Per the territory contract, a foreign uncommitted modification or a foreign
       commit is reported, after checking `git log` to confirm it is not this task's own work,
-      rather than absorbed or dismissed.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree
+      rather than absorbed or dismissed. *(completed)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree
       from the source store. This is one of the two sanctioned automated call sites' own
-      mechanism; invoke it directly here as this phase's deliverable, not wrapped.
-- [ ] Confirm the deploy re-stamped `.extensions.core` in `.claude-extensions.json` with both
+      mechanism; invoke it directly here as this phase's deliverable, not wrapped. *(completed)*
+- [x] Confirm the deploy re-stamped `.extensions.core` in `.claude-extensions.json` with both
       `source_git_head` and, now, a `v1:`-tagged `source_content_digest` — the first on-disk
-      evidence that the write side works end to end against real state.
-- [ ] Confirm `deploy_freshness_status` reports `FRESH` for `core` against the freshly deployed
+      evidence that the write side works end to end against real state. *(completed)*
+- [x] Confirm `deploy_freshness_status` reports `FRESH` for `core` against the freshly deployed
       tree, and that it still reports `STALE` when the recorded digest is perturbed in a
-      throwaway copy of the state file (never against the live one).
-- [ ] Re-run the union of every suite Phases 1-5 named against the now-deployed copies, with no
-      `CORE_TEST_SUBJECT_MODE` override, so the deployed artifacts themselves are what passes.
+      throwaway copy of the state file (never against the live one). *(completed)*
+- [x] Re-run the union of every suite Phases 1-5 named against the now-deployed copies, with no
+      `CORE_TEST_SUBJECT_MODE` override, so the deployed artifacts themselves are what passes. *(completed)*
 
 **Timing**: 0.5 hours
 
@@ -567,18 +567,27 @@ green against the deployed artifacts, including the drift gate every earlier pha
 
 ## Testing & Validation
 
-- [ ] A single postflight call on a deployed-then-committed dispatch is admitted (exit 0, state
-      write and plan stamp applied).
-- [ ] A single postflight call against a genuinely stale tree is still refused with exit 6, no
-      state write, no plan stamp.
-- [ ] An entry carrying no `source_content_digest` behaves exactly as today against a stale tree.
-- [ ] A digest with an unrecognized algorithm tag falls through to today's hash-only verdict.
-- [ ] The `recomputed_head == recorded_head` FRESH branch is unchanged — no new refusal surface.
-- [ ] Pre-existing Cases 1-10 of the gate suite and every pre-existing library case pass
-      unmodified, Case 8's non-sticky re-probe included.
-- [ ] `state_spec.lua`'s pre-existing `M.write` guard cases pass alongside the new ones.
-- [ ] Digest determinism holds across repeated calls and is blind to gitignored churn.
-- [ ] The deployed tree is current and `verify-deploy.sh` reports no drift after Phase 6.
+- [x] A single postflight call on a deployed-then-committed dispatch is admitted (exit 0, state
+      write and plan stamp applied). *(completed: Case 11)*
+- [x] A single postflight call against a genuinely stale tree is still refused with exit 6, no
+      state write, no plan stamp. *(completed: Case 12)*
+- [x] An entry carrying no `source_content_digest` behaves exactly as today against a stale tree.
+      *(completed: Case 13)*
+- [x] A digest with an unrecognized algorithm tag falls through to today's hash-only verdict.
+      *(completed: test-deploy-freshness.sh stage-2 case)*
+- [x] The `recomputed_head == recorded_head` FRESH branch is unchanged — no new refusal surface.
+      *(completed: hash-fresh+differing-digest case)*
+- [x] Pre-existing Cases 1-10 of the gate suite and every pre-existing library case pass
+      unmodified, Case 8's non-sticky re-probe included. *(completed)*
+- [x] `state_spec.lua`'s pre-existing `M.write` guard cases pass alongside the new ones.
+      *(completed: 6/6 via PlenaryBustedFile)*
+- [x] Digest determinism holds across repeated calls and is blind to gitignored churn.
+      *(completed)*
+- [x] The deployed tree is current and `verify-deploy.sh` reports no drift after Phase 6.
+      *(completed: verify.lua manifest-driven content-hash-equality check passed; the one
+      verify-deploy.sh failure, gate 20 orchestrator-context-budget, is unrelated to this task's
+      file_scope and is deferred to the once-per-batch close per the dispatch's Batch Gate
+      Deferral directive)*
 
 ## Artifacts & Outputs
 
