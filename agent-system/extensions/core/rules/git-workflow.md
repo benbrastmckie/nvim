@@ -96,7 +96,10 @@ See `context/standards/git-workflow-narrative.md`'s Branch Strategy section and
 ### Never Run
 - `git push --force` to main/master. All `git push` is prohibited (`/please` exception,
   `pr-prohibition.md`). The exception needs the `git` extension loaded; the block itself
-  (`guard-git-push.sh`, core-provided, always registered) holds in every load state.
+  (`guard-git-push.sh`, core-provided, always registered) holds in every load state. The grant
+  the exception consumes is spent through `git-push-granted.sh`, which fails CLOSED on every one
+  of its own verification steps (grant lookup, HMAC check, categorical exclusion). See
+  `context/standards/git-workflow-narrative.md` for the mechanism.
 - `git reset --hard` on uncommitted work without a snapshot first — see
   "No Destructive Git on Uncommitted Work" below for the full rule and exemptions
 - Bare `git commit --amend` or a HEAD-moving `git reset` while another writer is live in this

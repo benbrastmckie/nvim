@@ -311,6 +311,75 @@ number: `batch_worktree_creation_when_isolation_on`, `two_root_contract_dispatch
 `two_root_contract_in_hooks`, `two_root_classification_of_remaining_consumers`,
 `batch_worktree_cleanup_retention_orphan_report`.
 
+## Git Surface Boundary Map
+
+Seven separate git-management surfaces exist in this codebase. Their count is a design
+conclusion, not an accident: each occupies a distinct point in the trigger/caller/failure-posture
+space below, and collapsing any pair would either blur a failure posture that must stay distinct
+or hand one script two independent reasons to change. A future reader asking "why are there this
+many git scripts" should find the answer here rather than re-deriving it from the scripts
+themselves.
+
+- **The base scoped-commit primitive (`git-commit-scoped.sh`)**: triggered by any caller needing
+  one targeted, path-scoped commit; called directly by any dispatch-pipeline site and indirectly
+  by every other commit-layer surface below. Serializes the stage-and-commit pair through the
+  `specs/.commit-lock/` mutex and, when `--task` is given, through the per-path contended-claim
+  check. Fails OPEN on a lock-acquire or manifest-read problem: a concurrency guard must never be
+  the reason an agent cannot commit at all, so the worst residual it accepts is a safe
+  `index.lock` race.
+- **The phase commit layered above it (`git-commit-phase.sh`)**: triggered once per plan-phase
+  closure; called by an implementation agent finishing a phase. Derives its stage list
+  mechanically from the phase's own progress-file `files_touched` arrays rather than a hand-typed
+  list, commits unpiped through the base primitive above, and then verifies every derived path is
+  actually clean against HEAD. Fails toward a named, actionable mismatch report rather than a
+  silent partial commit.
+- **The second-repository single-path commit (`commit-source-store-path.sh`)**: triggered when a
+  phase commit's own `file_scope` names a path classified SOURCE_STORE in a repository other than
+  the one dispatching that phase commit; called by the phase-commit layer as a side commit into
+  that second repository. Stages exactly the one named path there — never a directory, glob, or
+  `-A` — and refuses (checked in a fixed order, before touching that repository's index) on a
+  detached HEAD, an in-progress merge/rebase/cherry-pick/bisect, an existing `index.lock`, or a
+  missing target path. An empty diff is a benign no-op, mirroring the base primitive's own
+  "nothing to commit" convention.
+- **The consent-gated push wrapper (`git-push-granted.sh`)**: triggered by the one-time grant
+  `/please` mints; called directly, never through the commit layer. Every one of its own
+  verification steps — grant lookup, HMAC check, categorical exclusion — FAILS CLOSED: a
+  read/verify/lock problem refuses the push rather than proceeding, the deliberate opposite of the
+  base primitive's fail-open mutex posture. The divergence exists because an unauthorized push has
+  no safe residual the way a commit race does — a push leaves the local repository and cannot be
+  silently absorbed the way a sequenced commit can. Consuming the grant spends it; `--revoke`
+  deletes every live grant outright. A branch push (never a tag push) is left tracking the ref it
+  was pushed to; an existing, different upstream is repointed to the new one and the repoint is
+  named on stdout, while a tracking failure after the push has already landed is reported on
+  stderr and is never fatal, since the push itself already succeeded and the grant is already
+  consumed.
+- **The pre-destructive snapshot and recovery mechanism (`git-snapshot.sh`)**: triggered before
+  any operation that would discard working-tree changes; called by an agent about to run one of
+  the commands `guard-destructive-git.sh` would otherwise block. Writes a durable, recoverable
+  snapshot (stash, scratch branch, or patch file depending on mode) and refreshes a single-shot,
+  120-second freshness marker the guard hook consumes to authorize exactly the one destructive
+  command that follows. Failure posture is conservative by construction: no marker, no
+  authorization, and the marker is deleted on first use regardless of outcome.
+- **The after-the-fact landing verifier (`task-landing-verify.sh`)**: triggered once per task at
+  orchestration close; called by the batch-closing stage to decide whether a task's work actually
+  landed on the integration branch and nothing was left behind. Reads refs and the working tree,
+  changes no ref, and on a pass writes exactly one proof into the batch record's
+  `landing_proofs` array. A refusal writes nothing, leaving the task's landing status exactly as
+  undetermined as it was before the check ran.
+- **The slice-series ref builder (`slice-series.sh`, in the git extension)**: triggered by `/slice`
+  over one series document; called directly by that command, never by the implement-phase commit
+  pipeline. Pure git plumbing scoped to a private index overlay and compare-and-swap ref moves —
+  it never touches HEAD, the shared index, or the working tree, and never calls `git push`, `git
+  checkout`, `git switch`, `git merge`, `git rebase`, `git replay`, `gh`, or `glab`. `check`
+  validates a series document without writing anything; `build` turns an approved document into
+  one commit per buildable slice and is the only subcommand that writes.
+
+The separation above is a design conclusion: the base primitive's fail-open mutex is correct for
+an ordinary commit race, wrong for a push, and inapplicable to the second-repository or
+landing-verification cases, each of which has its own refusal vocabulary and its own caller. No
+later reader should re-open the question of whether these seven collapse into fewer surfaces
+without first re-deriving why each failure posture above exists.
+
 ## Error Handling (Commit Failures)
 
 ### On Commit Failure

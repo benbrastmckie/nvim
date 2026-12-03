@@ -192,43 +192,43 @@ once over the whole set at plan time and observed green.
 
 ---
 
-### Phase 2: Document the Push Wrapper and the Surface Boundary Map [NOT STARTED]
+### Phase 2: Document the Push Wrapper and the Surface Boundary Map [COMPLETED]
 
 **Goal**: An agent reading only the eager rule file knows the consent-gated push wrapper exists and
 verifies more strictly than the commit path; a reader of the narrative companion can see why each
 git surface is separate without re-deriving it from the scripts.
 
 **Tasks**:
-- [ ] Re-read both target files immediately before editing.
-- [ ] In `rules/git-workflow.md`'s `### Never Run` section, extend the push bullet with one short
+- [x] Re-read both target files immediately before editing. *(completed)*
+- [x] In `rules/git-workflow.md`'s `### Never Run` section, extend the push bullet with one short
       sentence naming `git-push-granted.sh` as the wrapper the grant is consumed through, stating
       that it fails CLOSED on every verification step, and pointing at
       `context/standards/git-workflow-narrative.md` for the mechanism. Mirror the pointer shape the
-      `git-snapshot.sh` bullet below it already uses. Do not restate `/please`'s usage.
-- [ ] In `context/standards/git-workflow-narrative.md`, add one section recording the surface
+      `git-snapshot.sh` bullet below it already uses. Do not restate `/please`'s usage. *(completed)*
+- [x] In `context/standards/git-workflow-narrative.md`, add one section recording the surface
       boundary map: one short entry per git surface (the base scoped-commit primitive, the phase
       commit layered above it, the second-repository single-path commit with its fail-open-
       unconditionally contract, the consent-gated push wrapper, the pre-destructive snapshot and
       recovery mechanism, the after-the-fact landing verifier, and the slice-series ref builder in
       the git extension), each naming its trigger, its caller, and its failure posture — the three
-      facts that make the separation legible.
-- [ ] Give the push wrapper its own paragraph in that section covering grant consumption, the
+      facts that make the separation legible. *(completed: "## Git Surface Boundary Map" section)*
+- [x] Give the push wrapper its own paragraph in that section covering grant consumption, the
       fail-closed divergence from the scoped-commit path's fail-open mutex posture, revocation, and
       upstream-tracking repoint-and-report. Say explicitly why the divergence exists: an
-      unauthorized push has no safe residual the way a commit race does.
-- [ ] State in that section that the separation is a design conclusion, not an accident, so a future
-      reader does not re-open the question.
-- [ ] Use no task-number reference and no record-versioning language anywhere in the added prose
+      unauthorized push has no safe residual the way a commit race does. *(completed)*
+- [x] State in that section that the separation is a design conclusion, not an accident, so a future
+      reader does not re-open the question. *(completed)*
+- [x] Use no task-number reference and no record-versioning language anywhere in the added prose
       (both are forbidden under `agent-system/**`). Cite durable anchors — a filename, a section
       heading — never a record number, and describe the current design without narrating any
-      earlier draft of it.
-- [ ] Add nothing that duplicates `commands/please.md`'s usage documentation or
-      `git-staging-scope.md`'s exit-code table.
-- [ ] Reconcile the source-store line count this phase's prose moves, in this phase, with
+      earlier draft of it. *(completed: confirmed by grep over the diff)*
+- [x] Add nothing that duplicates `commands/please.md`'s usage documentation or
+      `git-staging-scope.md`'s exit-code table. *(completed)*
+- [x] Reconcile the source-store line count this phase's prose moves, in this phase, with
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/standards/git-workflow-narrative.md`.
       The narrowed `--only` form is required: a bare `--write` would sweep a concurrent sibling's
       unrelated drift into this task's commit. This fix writes to the source store and needs only
-      the already-deployed `scripts/` tree, so it does not wait for the redeploy.
+      the already-deployed `scripts/` tree, so it does not wait for the redeploy. *(completed: exactly one entry changed, 325 -> 394)*
 
 **Timing**: 1 hour
 
