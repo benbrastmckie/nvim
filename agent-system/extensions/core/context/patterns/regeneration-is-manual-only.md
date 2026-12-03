@@ -439,6 +439,56 @@ function, tiers 2 and 3 both source its `deploy_freshness_status` function -- so
 stale" is computed exactly once, not reimplemented per tier. Tier 1's always-exit-0 contract must
 never be mistaken for a gate; tier 2 is the gate; tier 3 is opt-in and reports only.
 
+### Two-Stage Freshness: Commit-Hash Plus Content Digest
+
+Tier 2's comparison (`deploy_freshness_status`, funnelled through
+`scripts/lib/deploy-freshness-lib.sh`'s internal `_deploy_freshness_status_one` helper) runs in
+two stages, not one.
+
+**Stage 1** is the commit-hash comparison described above: the recomputed path-scoped revision
+against the recorded `source_git_head`. Equal is FRESH, unconditionally, and stage 2 never
+touches that branch.
+
+**Why a second stage exists.** This repo's own mandated discipline of verifying a phase's work
+before committing it guarantees a specific ordering: a dispatch that runs `deploy-headless.sh`
+against its own dirty working tree, confirms the deployed result is green, and only then commits
+that phase, necessarily lands a phase-closing commit whose content was already deployed before
+the commit existed. The stage-1 revision stamp is therefore exactly one commit behind the
+instant such a commit lands, even on a deployed tree that is byte-for-byte current -- a true
+positive by stage 1's own rule, and a false refusal in substance.
+
+**Stage 2** absorbs that ordering hazard without widening what counts as stale. Each extension
+entry may also carry a `source_content_digest` field: a `v1:`-tagged, reproducible digest of the
+extension's git-tracked working-tree content (`deploy_content_digest`, in the same library --
+path, index mode, worktree executable bit, and working-tree blob hash for every git-tracked file
+under `source_dir`, folded through one `sha256sum` over a stably sorted line order). Stage 2 is
+consulted ONLY when stage 1 already disagrees, and is strictly admissive: if the recorded digest
+is present, carries a recognized algorithm tag, and matches a live recomputation of the same
+`source_dir`'s current content, the verdict is admitted to FRESH; every other outcome on this
+stage -- an absent field, an unrecognized tag, an empty live recomputation, or a value that
+differs -- falls straight through to stage 1's STALE unchanged. Stage 2 can therefore only ever
+convert a STALE verdict to FRESH, never the reverse: a genuinely stale extension is refused
+exactly as it was before this stage existed, and an entry stamped before this stage existed (no
+digest field at all) degrades to exactly that same stage-1-only behavior.
+
+**Why the digest's scope is the git-tracked set, not a directory walk.** The digest covers
+exactly the file set the commit-hash comparison it refines already covers -- never wider. An
+extension's `source_dir` can hold a large gitignored build tree (a Python virtual environment, a
+`__pycache__` tree) that a `find`-style walk over the whole directory would both cost far more to
+traverse and cause to move on every unrelated process's incidental writes to that tree; the
+git-tracked set is blind to all of that churn by construction, identically to the commit-hash
+stage it refines.
+
+**The worktree executable bit is folded in deliberately**, not merely the committed index mode:
+an unstaged `chmod` on an otherwise-unedited tracked file moves the digest immediately, before
+any commit lands, so a mode-only change is never a blind spot stage 2 could paper over.
+
+**Remaining limitations, additive to the ones named above for stage 1.** An untracked file is
+invisible to the digest exactly as it already is to the commit-hash comparison -- neither stage
+widens visibility beyond git's own tracked set. An edit landing mid-deploy races the stamp in
+the same way the commit-hash stamp already does; this stage inherits that race rather than
+widening or closing it.
+
 ### Redeploy-Remedy Emission Sites
 
 Derived mechanically, not copied from any prior count. The base sweep,

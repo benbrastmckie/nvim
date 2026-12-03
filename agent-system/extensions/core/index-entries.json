@@ -2882,7 +2882,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "States that <leader>al deployment/regeneration has no headless/CI equivalent -- vim.fn.confirm() is unconditional and execute_sync is unexported",
-      "line_count": 937,
+      "line_count": 987,
       "keywords": [
         "regeneration",
         "deploy",

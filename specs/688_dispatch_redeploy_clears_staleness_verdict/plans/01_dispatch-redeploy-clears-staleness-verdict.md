@@ -439,35 +439,35 @@ than silently.
 
 ---
 
-### Phase 5: Document the freshness semantics [NOT STARTED]
+### Phase 5: Document the freshness semantics [COMPLETED]
 
 **Goal**: Record the commit-hash-vs-content distinction, the ordering hazard it absorbs, and the
 remaining limitations, where the next reader of this machinery will find them.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/context/patterns/regeneration-is-manual-only.md`,
+- [x] Re-read `agent-system/extensions/core/context/patterns/regeneration-is-manual-only.md`,
       which already documents `deploy-headless.sh`'s contract, its sanctioned callers, and the
-      `source_git_head` stamp.
-- [ ] Append a short section to that existing file rather than creating a new context file. This
+      `source_git_head` stamp. *(completed)*
+- [x] Append a short section to that existing file rather than creating a new context file. This
       is deliberate and cheaper: a new file would additionally owe a `provides.context` entry in
-      `manifest.json` and a fresh `index-entries.json` record, neither of which an append needs.
-- [ ] The section states: freshness has two stages, a committed-revision comparison and a
+      `manifest.json` and a fresh `index-entries.json` record, neither of which an append needs. *(completed)*
+- [x] The section states: freshness has two stages, a committed-revision comparison and a
       working-tree content digest; the digest exists because the mandated verify-then-commit
       order guarantees the revision stamp lags a post-deploy phase-closing commit by exactly one
       commit with no content change; the digest is admissive only, so it never causes a refusal
       the revision comparison would not already have produced; the digest covers the git-tracked
       set, so an untracked file is invisible to it exactly as it is to the revision comparison;
       an unstaged mode-only change can read stale until it is committed; and an edit landing
-      mid-deploy races the stamp, as it already does for the revision.
-- [ ] No task numbers and no record-versioning language ("v2", "previously", "no longer",
+      mid-deploy races the stamp, as it already does for the revision. *(completed)*
+- [x] No task numbers and no record-versioning language ("v2", "previously", "no longer",
       "supersedes") — both rules bind every file landing under `agent-system/**`. State the
-      current two-stage design on its own terms.
-- [ ] Update the coupled generated surface in the same phase: this file's `line_count` in
+      current two-stage design on its own terms. *(completed)*
+- [x] Update the coupled generated surface in the same phase: this file's `line_count` in
       `agent-system/extensions/core/index-entries.json` currently reads 937 and matches the file
       exactly, so the append moves it. Regenerate narrowly with
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only context/patterns/regeneration-is-manual-only.md`
       (the script rewrites only source `index-entries.json` files, never the generated deployed
-      `index.json`), then confirm the value matches `wc -l`.
+      `index.json`), then confirm the value matches `wc -l`. *(completed)*
 
 **Timing**: 0.5 hours
 
