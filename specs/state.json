@@ -491,7 +491,7 @@
     {
       "project_number": 688,
       "project_name": "dispatch_redeploy_clears_staleness_verdict",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: conclusion stage (channel b, agent-system change request) of an /orchestrate invocation over three tasks, session sess_1795451386_ec8465. User-approved at the lead level.\n\nTHE DEFECT: the completion-deploy gate in postflight refuses an implement dispatch's completion write (exit 6, \"extension 'core' is stale relative to its source store\") even when the dispatch being completed has ALREADY run deploy-headless.sh itself to a clean result. The staleness signal the gate reads is not refreshed by a deploy performed inside the dispatch, so the redeploy is effectively performed twice and an entire additional orchestration cycle is consumed doing nothing but re-deploying and reconciling.\n\nMEASURED IMPACT: in the originating invocation two of six cycles were spent on this class alone. One task's dispatch closed all three of its phases and passed its scoped verification, then had its completion write refused and waited a full cycle for the Inter-Cycle Redeploy Checkpoint to promote it. The second occurrence is the sharper one: that dispatch ran deploy-headless.sh as its own terminal phase, landing clean at 41 checks and 0 failures, and postflight STILL refused on a stale-core verdict -- so the work was complete, the deploy was current, and a cycle was burned anyway.\n\nWHAT IS NOT WRONG: the recovery path itself is correct and automatic -- the checkpoint deploys, reconciles, and promotes without operator action, and both affected tasks reached completed status with their plan stamps and state writes intact. The gate is also right to exist: refusing a completion write against a stale deployed tree is the behaviour that keeps a deploy artifact from being trusted when it diverges from its source. The defect is narrowly that the gate cannot observe a deploy that happened inside the dispatch it is gating.\n\nDELIVERABLE: make a dispatch-performed deploy observable to the postflight completion-deploy gate, so a dispatch that leaves the tree current is not refused. Either re-probe freshness at gate time rather than reading a verdict computed earlier in the cycle, or have deploy-headless.sh record a landing the gate can read and compare against the dispatch window. The gate MUST still refuse when the tree is genuinely stale; this is a freshness-observation fix, never a relaxation of the gate's criterion. Fixture coverage must pin both directions explicitly: a dispatch that deployed is admitted, and a dispatch that did not deploy against a stale tree is still refused with exit 6.\n\nTERRITORY: file_scope overlaps the open record cycle_postflight_containment_parity at scripts/orchestrate-cycle-postflight.sh. That record owns a different defect in the same file (containment parity in what a cycle commit stages) and the two must not be worked concurrently; a dependencies[] edge is declared so they serialise rather than collide.\n\nCITATIONS -- issue-log entries this record is built from:\n  {task 486, iss_1795458111817_E2ou8C} -- class \"stale deploy or source-store boundary\", severity costly, implement phase. First occurrence.\n  {task 675, iss_1795458111998_VgGZ4g} -- class \"stale deploy or source-store boundary\", severity costly, implement phase. Second occurrence, the dispatch that had already deployed.",
       "topic": "orchestrator",
@@ -499,12 +499,19 @@
         501
       ],
       "file_scope": [
-        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/patterns/regeneration-is-manual-only.md",
+        "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/lib/deploy-freshness-lib.sh",
-        "agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh"
+        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/tests/test-deploy-freshness.sh",
+        "agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh",
+        "lua/neotex/plugins/ai/shared/extensions/state.lua",
+        "lua/neotex/plugins/ai/shared/extensions/state_spec.lua"
       ],
       "created": "2026-11-23T19:24:32Z",
-      "last_updated": "2026-12-03T00:12:44Z",
+      "last_updated": "2026-12-03T00:30:17Z",
       "audit_verdict": {
         "proposal": {
           "id": "dispatch_redeploy_clears_staleness_verdict",
@@ -724,12 +731,17 @@
         },
         "degradations_count": 45
       },
-      "session_id": "sess_1796256511_1b464e_688",
+      "session_id": "sess_1796256511_1b464e",
       "artifacts": [
         {
           "path": "specs/688_dispatch_redeploy_clears_staleness_verdict/reports/01_dispatch_redeploy_clears_staleness_verdict.md",
           "type": "report",
           "summary": "Root-causes the postflight completion-deploy gate's false-stale refusal: freshness is commit-hash equality stamped from committed history, and this repo's own verify-then-commit git-workflow mandate makes a dispatch's post-deploy phase-closing commit advance the committed HEAD past the stamp with zero content change. Recommends a content-digest-based freshness signal (additive to source_git_head) over the dispatch description's own first suggested fix (re-probing at gate time), which is already implemented and confirmed non-sticky by existing fixture coverage."
+        },
+        {
+          "path": "specs/688_dispatch_redeploy_clears_staleness_verdict/plans/01_dispatch-redeploy-clears-staleness-verdict.md",
+          "type": "plan",
+          "summary": "Six-phase implementation plan, 4.5h, 4 dependency waves; strict-mode plan validation clean."
         }
       ],
       "next_artifact_number": 2

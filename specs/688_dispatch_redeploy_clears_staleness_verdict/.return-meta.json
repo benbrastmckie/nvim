@@ -1,33 +1,30 @@
 {
-  "status": "researched",
-  "task_number": 688,
-  "session_id": "sess_1796255490_d42649_688",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "dispatch_seq": 2,
-  "findings_count": 6,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/688_dispatch_redeploy_clears_staleness_verdict/reports/01_dispatch_redeploy_clears_staleness_verdict.md",
-      "summary": "Root-causes the postflight completion-deploy gate's false-stale refusal: freshness is commit-hash equality stamped from committed history, and this repo's own verify-then-commit git-workflow mandate makes a dispatch's post-deploy phase-closing commit advance the committed HEAD past the stamp with zero content change. Recommends a content-digest-based freshness signal (additive to source_git_head) over the dispatch description's own first suggested fix (re-probing at gate time), which is already implemented and confirmed non-sticky by existing fixture coverage."
+      "type": "plan",
+      "path": "specs/688_dispatch_redeploy_clears_staleness_verdict/plans/01_dispatch-redeploy-clears-staleness-verdict.md",
+      "summary": "Six-phase plan making a dispatch-performed deploy observable to the postflight completion-deploy gate via an additive, admissive-only, lazily-computed source_content_digest over the git-tracked source-store file set."
     }
   ],
   "memory_candidates": [
     {
-      "content": "scripts/lib/deploy-freshness-lib.sh's deploy_freshness_status() already re-probes .claude-extensions.json live on every call (confirmed by test-postflight-deploy-gate.sh Case 8's refusal-then-recovery fixture) -- it is NOT a cached/stale verdict computed earlier in a cycle. The postflight completion-deploy gate's false-stale refusals instead come from freshness being tracked as git-commit-hash equality (state.lua's resolve_source_git_head, committed history only) colliding with this repo's own verify-then-commit git-workflow mandate: a dispatch that deploys to verify a phase's edits then commits those edits (as required) advances the committed HEAD past the stamp the deploy just recorded, with zero file-content change. Any future fix attempt here should target the stamping/comparison algorithm (content-based, not commit-hash-based), not the call-site re-probe timing.",
+      "content": "Deploy-freshness staleness in this repo is a git-commit-hash equality check (recorded source_git_head vs. a live `git log -1 --format=%H -- <source_dir>` recomputation), and the stamp is written from COMMITTED history only while deploy-headless.sh copies the live WORKING TREE. The repo's own verify-then-commit mandate therefore guarantees the stamp lags a post-deploy phase-closing commit by exactly one commit with zero content change, so a dispatch that left the tree current is refused anyway. Re-probing at gate time is already implemented and is a no-op fix. When keying freshness off content instead, digest the GIT-TRACKED file set, never a find glob: an extension's source_dir can hold a large gitignored venv and mutating __pycache__ trees (measured: 2409 of 2469 files ignored in one extension), which make a find-based digest both an order of magnitude slower and non-deterministic. The tracked set is exactly the commit-hash check's own domain, so it is strictly a refinement.",
       "category": "INSIGHT",
-      "source_artifact": "specs/688_dispatch_redeploy_clears_staleness_verdict/reports/01_dispatch_redeploy_clears_staleness_verdict.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["deploy-freshness", "source_git_head", "staleness gate", "postflight exit 6", "verify-then-commit", "deploy-headless.sh"]
-    },
-    {
-      "content": "deploy-headless.sh has exactly two sanctioned automated callers in this codebase -- orchestrate-cycle-plan.sh's Inter-Cycle Redeploy Checkpoint and command-gate-out.sh's rc==6 single-task defensive-correction branch -- enforced by scripts/tests/test-lint-deploy-caller-wrap.sh's two-file census. Both route freshness decisions through the single shared scripts/lib/deploy-freshness-lib.sh algorithm; there is no third, independent staleness computation to fix in parallel when changing freshness semantics.",
-      "category": "PATTERN",
-      "source_artifact": "specs/688_dispatch_redeploy_clears_staleness_verdict/reports/01_dispatch_redeploy_clears_staleness_verdict.md",
+      "source_artifact": "specs/688_dispatch_redeploy_clears_staleness_verdict/plans/01_dispatch-redeploy-clears-staleness-verdict.md",
       "confidence": 0.85,
-      "suggested_keywords": ["deploy-headless.sh", "caller census", "deploy-freshness-lib.sh", "single algorithm"]
+      "suggested_keywords": ["deploy-freshness", "source-store", "staleness", "content-digest", "git-tracked", "verify-then-commit"]
     }
   ],
-  "next_steps": "Run /orchestrate 688 to create implementation plan"
+  "metadata": {
+    "session_id": "sess_1796256511_1b464e_688",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 4.5,
+    "dependency_waves": 4
+  },
+  "next_steps": "Run /orchestrate 688 to execute the plan",
+  "dispatch_seq": 19
 }

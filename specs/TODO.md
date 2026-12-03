@@ -73,7 +73,7 @@ next_project_number: 754
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-688 [PLANNING] — SOURCE STORE IS THE EDIT TARGET:...
+688 [PLANNED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
     └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
 753 [NOT STARTED] — Make every batch-presenting surface agree with live...
@@ -1454,11 +1454,12 @@ CITATIONS -- issue-log entries this record is built from:
 ---
 
 ### 688. Dispatch redeploy clears staleness verdict
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 501
 - **Research**: [688_dispatch_redeploy_clears_staleness_verdict/reports/01_dispatch_redeploy_clears_staleness_verdict.md]
+- **Plan**: [688_dispatch_redeploy_clears_staleness_verdict/plans/01_dispatch-redeploy-clears-staleness-verdict.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
