@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/717_audit_and_consolidate_git_management_surfaces/plans/01_git-management-surfaces-consolidation.md",
-      "summary": "Three-phase documentation-only plan: normalize 9 drifted prose cross-references across the three in-scope git docs, document the consent-gated push wrapper plus the seven-surface boundary map, then redeploy and verify."
-    }
-  ],
-  "next_steps": "Run /orchestrate 717 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 2,
-  "dependency_waves": [[1], [2], [3]],
-  "memory_candidates": [
-    {
-      "content": "When a research finding reports cross-reference-form drift in a doc set, the occurrence set it names is often scoped by reference TARGET (all references to file X) and undercounts the real drift, which is scoped by reference SITE. The discriminator for whether a given prefixed occurrence is drift or convention is whether its enclosing block is internally consistent: a prose body that is majority-bare with a few prefixed references is drift, while a trailing 'Related Documentation' list that is uniformly prefixed and deliberately mixes document and script targets is a convention, and normalizing only its document entries would leave it mixed. Measure per-file bare-vs-prefixed counts at plan time before scoping the fix.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/717_audit_and_consolidate_git_management_surfaces/plans/01_git-management-surfaces-consolidation.md",
-      "confidence": 0.6,
-      "suggested_keywords": ["cross-reference-drift", "doc-consolidation", "plan-time-remeasurement", "carried-figure", "internally-consistent-block"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 21,
   "metadata": {
-    "session_id": "sess_1796256511_1b464e_717",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 18
+    "session_id": "sess_1796256511_1b464e",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

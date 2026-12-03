@@ -76,7 +76,7 @@ the atomic-batch carve-out, the staging-reuse mechanism, and the message-convent
 
 ## Commit Scope
 
-See `.claude/context/standards/git-staging-scope.md` for the authoritative per-operation
+See `context/standards/git-staging-scope.md` for the authoritative per-operation
 commit-scope contract (`research`/`plan`/`implement` staging rules, the proven scoped-staging
 template, and the fail-safe under-stage-not-over-stage direction).
 
@@ -107,7 +107,7 @@ See `context/standards/git-workflow-narrative.md`'s Branch Strategy section and
   `git add src/*.lean`) / `git commit -am` — each over-stages (the whole tree, or everything a
   glob expands to), silently pulling in concurrent-session or unrelated edits. Use targeted,
   explicit-file-list staging instead (`git add -- a.lean b.lean` remains permitted). See
-  `.claude/context/standards/git-staging-scope.md` for the per-operation commit-scope contract and
+  `context/standards/git-staging-scope.md` for the per-operation commit-scope contract and
   `context/standards/git-workflow-narrative.md` for the full per-form rationale.
 
 **Enforced by `guard-destructive-git.sh`**: the over-staging bullets (`git add -A`/`.`, the
@@ -137,7 +137,7 @@ dirty and no fresh snapshot exists.
 **Exemption — allowed when EITHER**:
 1. The working tree is already clean (`git status --porcelain` is empty) — there is
    nothing to lose, so the hook exits 0 immediately. This is also how the sanctioned
-   `/todo` safety-commit rollback flow (see `.claude/context/standards/git-safety.md`)
+   `/todo` safety-commit rollback flow (see `context/standards/git-safety.md`)
    stays exempt: the safety commit makes the tree clean *before* the
    `git reset --hard {sha}` / `git clean -fd` rollback runs, so it is never blocked.
 2. A snapshot was just taken via `bash .claude/scripts/git-snapshot.sh` (the
@@ -181,7 +181,7 @@ Permitted: `git-commit-scoped.sh`, solo `--amend` with no live writer, pathspec-
 - `git status` to verify staged files
 - `git diff --staged` to review changes
 - Ensure no sensitive files (.env, credentials) are staged
-- See `.claude/context/standards/git-staging-scope.md` for the required `git status --short` /
+- See `context/standards/git-staging-scope.md` for the required `git status --short` /
   `git diff --staged` review flow before any targeted commit
 
 ## Commit Message Format

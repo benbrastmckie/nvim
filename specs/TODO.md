@@ -34,7 +34,7 @@ next_project_number: 754
 521 [PARTIAL] — Fix the agent glob to match the -implement-agent.md variant
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
-717 [PLANNED] — Audit and consolidate the agent system's git-management surfaces
+717 [IMPLEMENTING] — Audit and consolidate the agent system's git-management surfaces
   └─ 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
@@ -1325,7 +1325,7 @@ Every module under the five audited subtrees carries a preserve-or-drop verdict 
 ---
 
 ### 717. Audit and consolidate the agent system's git-management surfaces
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 501, Task 704, Task 716

@@ -159,9 +159,9 @@ Stage the `plan` scope above (task directory with the same exclusions), PLUS:
 ```
 
 `modified_files` is an optional `string[]` field in the agent's `.return-meta.json` (see
-`.claude/context/formats/return-metadata-file.md`). It is populated by
+`context/formats/return-metadata-file.md`). It is populated by
 `general-implementation-agent` (and other implementation agents) as they `Write`/`Edit` files
-during execution — see `.claude/context/formats/progress-file.md`'s `files_touched` field for the
+during execution — see `context/formats/progress-file.md`'s `files_touched` field for the
 per-objective accumulation mechanism that feeds it.
 
 **Sanctioned per-phase implementation: `git-commit-phase.sh`.** For a mid-dispatch PHASE commit

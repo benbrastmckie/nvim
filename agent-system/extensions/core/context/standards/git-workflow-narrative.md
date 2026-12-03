@@ -12,7 +12,7 @@ The eager core states the mandate in one binding sentence. The mechanism detail 
 
 - **Sub-step granularity**: a "sub-step" is a `progress-file.md` objective transitioning to
   `status: "done"` — the same unit `files_touched` accumulates against (see
-  `.claude/context/formats/progress-file.md`).
+  `context/formats/progress-file.md`).
 - **"Green" means verified, not merely attempted**: the objective's own verification criteria
   passed (a check ran and succeeded, files were confirmed to exist and be non-empty, or a
   build/test step passed where applicable) — per `checkpoint-before-overflow.md`'s green/RED
@@ -31,7 +31,7 @@ The eager core states the mandate in one binding sentence. The mechanism detail 
   batch. **Anti-abuse guard**: the batch must be declared in the plan in advance — an implementer
   may NOT retroactively widen a batch to avoid committing already-green work.
 - **Staging reuses the existing `implement` scope verbatim** — task dir + `plan_path` + the
-  agent's self-reported `modified_files` (`.claude/context/standards/git-staging-scope.md`) and
+  agent's self-reported `modified_files` (`context/standards/git-staging-scope.md`) and
   `checkpoint-before-overflow.md`'s green-commit branch. This is NOT a second staging codepath:
   the same under-stage-never-over-stage discipline and the same forbidden `git add -A` /
   `git commit -am` operations apply identically to sub-step commits.
@@ -53,7 +53,7 @@ rationale behind it:
 - **`git commit -am`** — implicitly stages all tracked-file modifications, the same
   over-staging problem as `git add -A`.
 
-See `.claude/context/standards/git-staging-scope.md` for the per-operation commit-scope contract
+See `context/standards/git-staging-scope.md` for the per-operation commit-scope contract
 these four forms all violate.
 
 ## No Destructive Git on Uncommitted Work — Snapshot Mode Detail

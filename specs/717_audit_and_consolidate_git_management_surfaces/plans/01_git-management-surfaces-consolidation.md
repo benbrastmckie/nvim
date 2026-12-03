@@ -1,7 +1,7 @@
 # Implementation Plan: Task #717
 
 - **Task**: 717 - Audit and consolidate the agent system's git-management surfaces
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2 hours
 - **Dependencies**: 501 (partial, serialization only), 704 (completed), 716 (completed)
 - **Research Inputs**: specs/717_audit_and_consolidate_git_management_surfaces/reports/01_git-management-surfaces-audit.md
@@ -125,30 +125,30 @@ no roadmap item is claimed or advanced by name here.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Normalize Drifted Prose Cross-Reference Forms [NOT STARTED]
+### Phase 1: Normalize Drifted Prose Cross-Reference Forms [COMPLETED]
 
 **Goal**: Each of the three in-scope files refers to a document by one consistent form — the bare,
 lazily-resolved path — with no reference's target changed and no runnable command touched.
 
 **Tasks**:
-- [ ] Re-read all three files immediately before editing (a sibling dispatch is live this cycle on
-      this shared tree).
-- [ ] Locate the occurrence set mechanically rather than by the line numbers quoted below:
-      `grep -n '`\.claude/\(context\|rules\|agents\|docs\|skills\|commands\)/' agent-system/extensions/core/rules/git-workflow.md agent-system/extensions/core/context/standards/git-workflow-narrative.md agent-system/extensions/core/context/standards/git-staging-scope.md`
-- [ ] In `rules/git-workflow.md`, strip the leading `.claude/` from all 4 prose document
+- [x] Re-read all three files immediately before editing (a sibling dispatch is live this cycle on
+      this shared tree). *(completed)*
+- [x] Locate the occurrence set mechanically rather than by the line numbers quoted below:
+      `grep -n '`\.claude/\(context\|rules\|agents\|docs\|skills\|commands\)/' agent-system/extensions/core/rules/git-workflow.md agent-system/extensions/core/context/standards/git-workflow-narrative.md agent-system/extensions/core/context/standards/git-staging-scope.md` *(completed: confirmed 4/3/10 split, matching the plan's stated scope hypothesis)*
+- [x] In `rules/git-workflow.md`, strip the leading `.claude/` from all 4 prose document
       references (the three naming `context/standards/git-staging-scope.md` and the one naming
-      `context/standards/git-safety.md`).
-- [ ] In `context/standards/git-workflow-narrative.md`, strip it from all 3 (two naming
-      `context/standards/git-staging-scope.md`, one naming `context/formats/progress-file.md`).
-- [ ] In `context/standards/git-staging-scope.md`, strip it from exactly the 2 occurrences in the
+      `context/standards/git-safety.md`). *(completed)*
+- [x] In `context/standards/git-workflow-narrative.md`, strip it from all 3 (two naming
+      `context/standards/git-staging-scope.md`, one naming `context/formats/progress-file.md`). *(completed)*
+- [x] In `context/standards/git-staging-scope.md`, strip it from exactly the 2 occurrences in the
       `modified_files` prose paragraph (`context/formats/return-metadata-file.md` and
       `context/formats/progress-file.md`). Leave every occurrence inside that file's
-      `## Related Documentation` list untouched — see Reasoned Exclusions.
-- [ ] Do NOT touch any `` `.claude/scripts/...` `` path, any `.claude/settings.json` mention, or any
+      `## Related Documentation` list untouched — see Reasoned Exclusions. *(completed)*
+- [x] Do NOT touch any `` `.claude/scripts/...` `` path, any `.claude/settings.json` mention, or any
       sentence discussing the `.claude/` tree itself as an object rather than naming a document
-      inside it.
-- [ ] Do NOT re-wrap any edited line. The prefix removal shortens lines; leaving the wrap alone
-      keeps each file's line count stable and keeps the diff reviewable.
+      inside it. *(completed: invocation-path counts confirmed unchanged per-file)*
+- [x] Do NOT re-wrap any edited line. The prefix removal shortens lines; leaving the wrap alone
+      keeps each file's line count stable and keeps the diff reviewable. *(completed: line counts confirmed unchanged at 219/325/1361)*
 
 **Timing**: 0.5 hours
 
