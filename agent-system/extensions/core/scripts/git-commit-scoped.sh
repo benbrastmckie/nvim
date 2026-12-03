@@ -352,6 +352,49 @@
 # commit` actually snapshots for a case-1 path. V8's pre-commit intent snapshot exists
 # specifically to close this gap, independent of whatever mechanism causes the working tree to
 # diverge from what was staged.
+#
+# A second, independent mechanism produces the same working-tree-wins outcome even before the
+# `git commit --` re-read above ever runs: this script's own `git add "${add_pathspecs[@]}"` call
+# (below, immediately before the commit) is unconditional and re-stages the FULL current
+# working-tree content of every positive pathspec. A caller that pre-staged only a strict subset
+# of a named path's changes (for example via `git apply --cached`) has that partial stage
+# overwritten by this script's own `git add` before the commit-time re-read described above even
+# has a chance to matter. The two mechanisms are independent and compound: routing a partial
+# stage through this script loses it at the `git add` step; a bare `git commit -- <pathspec>`
+# loses it at the commit step.
+#
+# The script's contract, stated plainly: for every named positive path, a caller gets the working
+# tree as it stands at commit time. Sub-file partial staging is UNSUPPORTED by this script, not
+# merely unreliable, and no change to this script's posture can make it work, because git's own
+# add-and-commit granularity is the file, not a sub-file range.
+#
+# Gate-authority map (which authority each gate below consults, and why they differ on the same
+# input): V7 consults the INDEX, for path PRESENCE only, immediately after this script's own
+# `git add` has already run — at which moment the index and the working tree are equal by
+# construction for every case-1 path, so V7 can never observe a narrower index state that existed
+# before this script ran. V8 consults the WORKING TREE, via a `git hash-object` of each
+# surviving positive pathspec taken BEFORE `git add` runs, compared against what actually landed
+# in `HEAD` after the commit. Neither gate reads the index for its CONTENT (only V7's presence
+# check touches the index at all), so neither gate can detect a prior index-versus-working-tree
+# divergence a caller staged before invoking this script — a pre-existing narrower index compares
+# as a correct MATCH against V8's working-tree snapshot, because the working tree is V8's own
+# declared authority, not the index. That is V8 working exactly to its documented contract, not a
+# missed detection: nothing in this script's gate set is designed to see that shape, and nothing
+# in it is intended to be.
+#
+# Ruling: no pre-`git add` staged-vs-working-tree divergence check is added to this script, no
+# new gate is introduced, and no new exit code is consumed — exit code 10 remains unconsumed. A
+# divergence check sited inside this script could not have fired against the hand-run `git
+# commit -- <pathspec>` incident that first raised the question, since that incident never
+# invoked this script at all; and no caller in this source store pre-stages a sub-file partial
+# range before invoking this script — the two in-tree `git add` call sites each stage the full
+# working-tree content of their own named paths immediately before their own commit, and no
+# `git apply --cached` call site exists anywhere in this source store. A divergence check would
+# therefore have no in-pipeline caller whose intent it could correctly represent; what it would
+# actually observe is a concurrent sibling's unrelated index state, misattributed as this
+# caller's own narrowing intent. Sub-file partial staging is treated as structurally unsupported
+# and documented as such, here and in context/standards/git-staging-scope.md's Concurrency
+# Qualifier section, rather than guarded against in code.
 
 set -euo pipefail
 

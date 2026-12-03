@@ -1,7 +1,7 @@
 # Implementation Plan: Task #524
 
 - **Task**: 524 - Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and name the partial-stage trap in the staging-scope standard
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: 461, 484, 501, 717 (all open; file-territory sequencing on the shared two-script/one-doc scope)
 - **Research Inputs**: specs/524_scoped_commit_staged_vs_worktree_divergence/reports/01_scoped-commit-divergence.md
@@ -187,7 +187,7 @@ first two from going stale:
 
 Phases within the same wave can execute in parallel. Phases 1 and 2 touch disjoint files.
 
-### Phase 1: Record the ruling and the gate-authority map in the script header [NOT STARTED]
+### Phase 1: Record the ruling and the gate-authority map in the script header [COMPLETED]
 
 **Goal**: `git-commit-scoped.sh`'s header states its own plain-language contract, the
 per-gate authority map, and the ruling that no divergence gate is added — so a future reader
@@ -196,29 +196,30 @@ is defective.
 
 **Tasks**:
 
-- [ ] Re-derive the live line numbers for the V7 block, the V8 block, the exit-code block, and the
+- [x] Re-derive the live line numbers for the V7 block, the V8 block, the exit-code block, and the
       `git commit -- <pathspec>` semantics note before editing; they moved between record creation
       and this plan and will move again.
-- [ ] Extend the existing semantics note (around line 344) with the second, independent mechanism:
+- [x] Extend the existing semantics note (around line 344) with the second, independent mechanism:
       the script's own unconditional `git add` at line 1219 re-stages the full current working-tree
       content of every positive pathspec immediately before the commit, so a caller's prior
       sub-file partial stage is discarded by overwrite as well as by commit-time re-read.
-- [ ] State the script's contract in one plain sentence: for every named path, a caller gets the
+- [x] State the script's contract in one plain sentence: for every named path, a caller gets the
       working tree as it stands at commit time. Sub-file partial staging is unsupported — not
       merely unreliable — and no posture of this script can make it work, because git's
       add-and-commit granularity is the file.
-- [ ] Add the gate-authority map: V7 consults the index for path PRESENCE only, immediately after
+- [x] Add the gate-authority map: V7 consults the index for path PRESENCE only, immediately after
       `git add`, when index and working tree are equal by construction; V8 consults the WORKING
       TREE via `git hash-object` before `git add`, compared against `HEAD` after the commit.
       Neither reads the index for content, so neither can observe index-versus-working-tree
       divergence — and a MATCH from V8 against a narrower pre-existing index is V8 working to
       contract, not failing.
-- [ ] Record the ruling and its reason: no divergence gate is added, because the idiom has no
+- [x] Record the ruling and its reason: no divergence gate is added, because the idiom has no
       caller population (zero `git apply --cached` sites; both non-test `git add` sites stage whole
       working-tree paths) and because a gate inside this script is absent from the hand-run code
       path where the hazard was observed. State that exit code 10 remains unconsumed.
-- [ ] Confirm every added line sits inside the leading `#` header comment block and that no
-      executable line changed.
+- [x] Confirm every added line sits inside the leading `#` header comment block and that no
+      executable line changed. *(completed: bash -n exits 0; diff read-through confirms every
+      hunk is `#`-prefixed)*
 
 **Timing**: 0.75 hours
 

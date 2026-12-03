@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/524_scoped_commit_staged_vs_worktree_divergence/plans/01_scoped-commit-divergence-ruling.md",
-      "summary": "Rules option (2) -- documentation only, no new gate or exit code -- and lands the ruling, the gate-authority map, the named partial-stage trap, and an executable regression pin across 4 phases in 3 waves."
-    }
-  ],
-  "next_steps": "Run /orchestrate 524 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 3,
-  "dependency_waves": 3,
-  "memory_candidates": [
-    {
-      "content": "When ruling on whether to add a guard/gate against an unsound idiom, measure the idiom's CALLER POPULATION before deciding, not just its mechanism. A grep for the idiom's call sites across the source store is cheap and can dissolve the question entirely: if zero callers exercise the idiom and the observed incident traversed a code path the proposed gate does not sit in, the gate is a documentation decision wearing code's clothing, and its false-positive-rate debate becomes moot rather than answered. The corollary obligation is that documentation-only is not no-change: it still owes the plain-language contract, a per-gate authority map explaining why each existing gate correctly did NOT fire, and an executable regression pin so the prose claim breaks a test rather than silently going stale.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/524_scoped_commit_staged_vs_worktree_divergence/plans/01_scoped-commit-divergence-ruling.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["gate-vs-document", "caller-population", "guard-design", "ruling-evidence", "regression-pin", "git-staging"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 24,
   "metadata": {
-    "session_id": "sess_1796256511_1b464e_524",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 23
+    "session_id": "sess_1796256511_1b464e",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
