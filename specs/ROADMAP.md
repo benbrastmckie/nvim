@@ -8,7 +8,7 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 2/11 | none |
+| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 6/11 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 0/8 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 2/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 4/14 | none |
@@ -35,11 +35,12 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-03T00:02:04Z -- session sess_1796255490_d42649
+Recorded 2026-12-03T02:24:34Z -- session sess_1796256511_1b464e
 
 ```
-688 researched      dispatch_redeploy_clears_staleness_verdict
-717 researched      Audit and consolidate the agent system's git-management surfaces
+524 completed       Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and...
+688 completed       dispatch_redeploy_clears_staleness_verdict
+717 completed       Audit and consolidate the agent system's git-management surfaces
 ```
 
 ### Dispatch order
@@ -51,15 +52,13 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 501, 502, 506, 511, 521, 529, 530, 533, 540, 544, 546, 550, 559, 583, 586, 593, 640, 671, 674, 679, 686, 718, 730, 745, 747, 748, 753
-2. 523, 542, 566, 576, 594, 663, 688, 717, 719, 728, 731, 749, 750
-3. 524, 552, 595, 605, 720, 729, 752
-4. 536, 561, 596, 721
-5. 454, 548, 722
-6. 553, 641
-7. 598, 642, 670
-8. 655, 672
-9. 751
+1. 342, 384, 437, 439, 480, 498, 502, 506, 511, 521, 529, 530, 533, 536, 540, 544, 546, 550, 559, 583, 586, 593, 640, 671, 674, 679, 686, 718, 730, 745, 747, 748, 753
+2. 523, 542, 548, 566, 576, 594, 663, 719, 728, 731, 749, 750
+3. 552, 553, 595, 605, 720, 729, 752
+4. 561, 596, 598, 670, 721
+5. 454, 655, 672, 722
+6. 641, 751
+7. 642
 
 See also: [Rules, conventions and repo context](#roadmap-context)
 
@@ -68,33 +67,23 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Settle which paths a phase commit may drop and from which root, detect a phase that closed without its commit, stop a dispatch own redeploy invalidating its completion, and declare generated paths so a slice diff counts hand-written lines.
 
-- **Progress**: active -- 1/3 batches, 2/11 tasks done -- 508 landed. The chain head 717, 688 then 524 runs now; the git-commit-scoped.sh tail follows it, both territory-coherent.
+- **Progress**: active -- 2/3 batches, 6/11 tasks done -- 508 landed. The chain head 717, 688 then 524 runs now; the git-commit-scoped.sh tail follows it, both territory-coherent.
 - **Review**: none
 - **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; a phase closing without its own commit is detected against a named expected ref; a dispatch own redeploy no longer invalidates its completion; the git-management surfaces carry one consolidated contract; and generated paths are declared so a slice diff collapses them.
 
-**Batch 1** -- The chain head: the git-management audit, the redeploy verdict, then the divergence ruling (1/5 done)
-
-```
-/orchestrate 501, 717, 524, 688
-501 PARTIAL         Give the cycle-postflight containment site predicate parity and a guarded rec...
-524 blocked:501,717 Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and...
-688 blocked:501     dispatch_redeploy_clears_staleness_verdict
-717 blocked:501     Audit and consolidate the agent system's git-management surfaces   <- terminus is a plan plus edge proposals, not script edits
-513 done            Mechanically detect a plan phase that closed without its own commit
-```
+**Batch 1** (done) -- The chain head: the git-management audit, the redeploy verdict, then the divergence ruling
 
 **Batch 2** (done) -- The allowlist ruling: landed, and it was ordered against nothing in the chain above it
 
 **Batch 3** -- The chain tail on git-commit-scoped.sh: one territory, every blocker in batch 1 above
 
-No command until 524, 688, 717 land -- blocked by out-of-batch predecessors not in this batch.
-
 ```
-536 blocked:524     Source-store-aware commit path and plan-time registration-description review
+/orchestrate 536, 548, 553, 598, 655
 548 blocked:536     Harvest a plan's declared contingency files into file_scope, and stop the con...
 553 blocked:536,548 Name the typst-sync gate as the cause when git-commit-scoped.sh reports a ref...
 598 blocked:548,553 Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
-655 blocked:553,598,688,717  Declare generated paths so they collapse in review
+655 blocked:553,598 Declare generated paths so they collapse in review
+536 ready           Source-store-aware commit path and plan-time registration-description review
 ```
 
 <a id="milestone-m17"></a>
