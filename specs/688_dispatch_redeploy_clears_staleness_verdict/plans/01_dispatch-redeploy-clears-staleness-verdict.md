@@ -237,37 +237,37 @@ uses `git ls-files` and so reports an untracked new file as unregistered until i
 
 ---
 
-### Phase 2: Admissive, lazy read-side wiring [NOT STARTED]
+### Phase 2: Admissive, lazy read-side wiring [COMPLETED]
 
 **Goal**: Let the live freshness comparison admit a commit-hash-stale extension whose tracked
 content is unchanged since its stamp, without weakening any refusal.
 
 **Tasks**:
-- [ ] Re-read `deploy-freshness-lib.sh` (Phase 1 changed it; siblings may have too).
-- [ ] In `_deploy_freshness_status_one()`, read the additional optional
-      `.extensions[$n].source_content_digest` field alongside `source_dir` and `source_git_head`.
-- [ ] Wire the comparison **admissive-only and lazy**, inside the existing
+- [x] Re-read `deploy-freshness-lib.sh` (Phase 1 changed it; siblings may have too). *(completed)*
+- [x] In `_deploy_freshness_status_one()`, read the additional optional
+      `.extensions[$n].source_content_digest` field alongside `source_dir` and `source_git_head`. *(completed)*
+- [x] Wire the comparison **admissive-only and lazy**, inside the existing
       `recomputed_head != recorded_head` branch and nowhere else: when the hashes differ, and
       only then, if a recorded digest is present AND its algorithm tag is recognized AND
       `deploy_content_digest "$source_dir"` returns a non-empty value equal to it, print `FRESH`;
       otherwise print `STALE` exactly as today. Leave the `recomputed_head == recorded_head`
       branch byte-for-byte unchanged, so no FRESH verdict can become STALE and the gate's
-      refusal criterion is not relaxed for any genuinely-changed tree.
-- [ ] Make every digest-side uncertainty fall through to today's `STALE`: an absent field, an
+      refusal criterion is not relaxed for any genuinely-changed tree. *(completed)*
+- [x] Make every digest-side uncertainty fall through to today's `STALE`: an absent field, an
       unrecognized algorithm tag, or an empty digest return. Absence is the migration path —
-      entries stamped before this lands must behave exactly as they do today.
-- [ ] Update the library header's Algorithm block to state the two-stage comparison and the
+      entries stamped before this lands must behave exactly as they do today. *(completed)*
+- [x] Update the library header's Algorithm block to state the two-stage comparison and the
       admissive-only direction, and to name the verify-then-commit ordering the second stage
-      exists to absorb.
-- [ ] Add library-level cases to `test-deploy-freshness.sh`: hash-stale + matching digest
+      exists to absorb. *(completed)*
+- [x] Add library-level cases to `test-deploy-freshness.sh`: hash-stale + matching digest
       → `FRESH`; hash-stale + differing digest → `STALE`; hash-stale + absent digest → `STALE`;
       hash-stale + unrecognized tag → `STALE`; hash-fresh + differing digest → `FRESH`
       (pinning that the FRESH branch is untouched); and a case asserting
       `deploy_freshness_stale_names` agrees with `deploy_freshness_status` on each, since both
-      funnel through the same helper.
-- [ ] Confirm by reading that `check-consumer-freshness.sh` and `check-deploy-freshness.sh`
+      funnel through the same helper. *(completed)*
+- [x] Confirm by reading that `check-consumer-freshness.sh` and `check-deploy-freshness.sh`
       inherit the change through the shared helper with no edit of their own, and record that in
-      the commit message body rather than editing either file speculatively.
+      the commit message body rather than editing either file speculatively. *(completed)*
 
 **Timing**: 0.75 hours
 

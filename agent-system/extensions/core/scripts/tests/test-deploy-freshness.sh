@@ -106,17 +106,23 @@ run_checker() {
   bash "$WORKDIR/bin/check-deploy-freshness.sh" "$1"
 }
 
-# $1 consumer dir, $2 source_dir, $3 recorded head (ignored if $4 == true), $4 omit-head flag
+# $1 consumer dir, $2 source_dir, $3 recorded head (ignored if $4 == true), $4 omit-head flag,
+# $5 optional source_content_digest value (field omitted entirely when $5 is empty, matching
+# every pre-existing call site below byte-for-byte since none of them pass a 5th argument).
 write_state() {
-  local consumer="$1" ext_dir="$2" head="$3" omit_head="${4:-false}"
+  local consumer="$1" ext_dir="$2" head="$3" omit_head="${4:-false}" digest="${5:-}"
   mkdir -p "$consumer"
+  local digest_json=""
+  if [[ -n "$digest" ]]; then
+    digest_json=",\"source_content_digest\":\"${digest}\""
+  fi
   if [[ "$omit_head" == "true" ]]; then
     cat > "$consumer/.claude-extensions.json" << EOF
-{"version":"1.0.0","extensions":{"ext":{"version":"1.0.0","source_dir":"${ext_dir}"}}}
+{"version":"1.0.0","extensions":{"ext":{"version":"1.0.0","source_dir":"${ext_dir}"${digest_json}}}}
 EOF
   else
     cat > "$consumer/.claude-extensions.json" << EOF
-{"version":"1.0.0","extensions":{"ext":{"version":"1.0.0","source_dir":"${ext_dir}","source_git_head":"${head}"}}}
+{"version":"1.0.0","extensions":{"ext":{"version":"1.0.0","source_dir":"${ext_dir}","source_git_head":"${head}"${digest_json}}}}
 EOF
   fi
 }
@@ -306,6 +312,99 @@ if [[ "$RC_PARTIAL" -eq 0 && "$WARN_COUNT_PARTIAL" -eq 1 && "$OUT_PARTIAL" == *"
 else
   common_test_fail "partial (checker subprocess): expected exactly one WARN naming 'extA' only, got rc=$RC_PARTIAL warn_count=$WARN_COUNT_PARTIAL output=<<<$OUT_PARTIAL>>>"
 fi
+
+# =====================================================================
+# STAGE 2 (digest-admission) cases: a commit-hash-STALE verdict is admitted to FRESH only when
+# the entry's recorded source_content_digest is present, carries a recognized tag, and matches
+# the source_dir's live git-tracked content; every other combination -- absent, unrecognized
+# tag, or a differing value -- falls through to STALE unchanged. The recomputed_head ==
+# recorded_head FRESH branch is pinned separately as untouched by a differing digest.
+# =====================================================================
+STALE_HEAD="0000000000000000000000000000000000dead"
+DIGEST_ACTUAL_EXT="$(. "$WORKDIR/bin/lib/deploy-freshness-lib.sh"; deploy_content_digest "$EXT_DIR")"
+DIGEST_WRONG="v1:0000000000000000000000000000000000000000000000000000000000000000"
+
+CONSUMER_STAGE2_MATCH="$WORKDIR/consumer-stage2-match"
+write_state "$CONSUMER_STAGE2_MATCH" "$EXT_DIR" "$STALE_HEAD" false "$DIGEST_ACTUAL_EXT"
+
+CONSUMER_STAGE2_DIFFER="$WORKDIR/consumer-stage2-differ"
+write_state "$CONSUMER_STAGE2_DIFFER" "$EXT_DIR" "$STALE_HEAD" false "$DIGEST_WRONG"
+
+CONSUMER_STAGE2_ABSENT="$WORKDIR/consumer-stage2-absent"
+write_state "$CONSUMER_STAGE2_ABSENT" "$EXT_DIR" "$STALE_HEAD"
+
+CONSUMER_STAGE2_UNRECOGNIZED="$WORKDIR/consumer-stage2-unrecognized"
+write_state "$CONSUMER_STAGE2_UNRECOGNIZED" "$EXT_DIR" "$STALE_HEAD" false "v2:${DIGEST_ACTUAL_EXT#v1:}"
+
+CONSUMER_STAGE2_FRESH_DIFFER="$WORKDIR/consumer-stage2-fresh-differ"
+write_state "$CONSUMER_STAGE2_FRESH_DIFFER" "$EXT_DIR" "$HEAD_V1" false "$DIGEST_WRONG"
+
+(
+  # shellcheck disable=SC1090
+  . "$WORKDIR/bin/lib/deploy-freshness-lib.sh"
+
+  s_match="$(deploy_freshness_status "$CONSUMER_STAGE2_MATCH" ext)"
+  if [[ "$s_match" == "FRESH" ]]; then
+    echo "LIBPASS stage2: hash-stale + matching recognized-tag digest -> FRESH"
+  else
+    echo "LIBFAIL stage2: hash-stale + matching digest expected FRESH got '$s_match'"
+  fi
+
+  s_differ="$(deploy_freshness_status "$CONSUMER_STAGE2_DIFFER" ext)"
+  if [[ "$s_differ" == "STALE" ]]; then
+    echo "LIBPASS stage2: hash-stale + differing digest -> STALE"
+  else
+    echo "LIBFAIL stage2: hash-stale + differing digest expected STALE got '$s_differ'"
+  fi
+
+  s_absent="$(deploy_freshness_status "$CONSUMER_STAGE2_ABSENT" ext)"
+  if [[ "$s_absent" == "STALE" ]]; then
+    echo "LIBPASS stage2: hash-stale + absent digest field -> STALE (today's exact behavior)"
+  else
+    echo "LIBFAIL stage2: hash-stale + absent digest expected STALE got '$s_absent'"
+  fi
+
+  s_unrecognized="$(deploy_freshness_status "$CONSUMER_STAGE2_UNRECOGNIZED" ext)"
+  if [[ "$s_unrecognized" == "STALE" ]]; then
+    echo "LIBPASS stage2: hash-stale + unrecognized algorithm tag -> STALE"
+  else
+    echo "LIBFAIL stage2: hash-stale + unrecognized tag expected STALE got '$s_unrecognized'"
+  fi
+
+  s_fresh_differ="$(deploy_freshness_status "$CONSUMER_STAGE2_FRESH_DIFFER" ext)"
+  if [[ "$s_fresh_differ" == "FRESH" ]]; then
+    echo "LIBPASS stage2: hash-fresh + differing digest -> FRESH (FRESH branch untouched by stage 2)"
+  else
+    echo "LIBFAIL stage2: hash-fresh + differing digest expected FRESH got '$s_fresh_differ'"
+  fi
+
+  # deploy_freshness_stale_names must agree with deploy_freshness_status on every case above,
+  # since both funnel through the same _deploy_freshness_status_one helper.
+  agree=true
+  for pair in "$CONSUMER_STAGE2_MATCH:FRESH" "$CONSUMER_STAGE2_DIFFER:STALE" "$CONSUMER_STAGE2_ABSENT:STALE" "$CONSUMER_STAGE2_UNRECOGNIZED:STALE" "$CONSUMER_STAGE2_FRESH_DIFFER:FRESH"; do
+    c="${pair%%:*}"
+    expected="${pair##*:}"
+    names_out="$(deploy_freshness_stale_names "$c")"
+    if [[ "$expected" == "STALE" && "$names_out" != "ext" ]]; then
+      agree=false
+      echo "LIBFAIL stage2 agreement: $c expected stale_names to list 'ext', got '<<<$names_out>>>'"
+    elif [[ "$expected" == "FRESH" && -n "$names_out" ]]; then
+      agree=false
+      echo "LIBFAIL stage2 agreement: $c expected stale_names to be empty, got '<<<$names_out>>>'"
+    fi
+  done
+  if [[ "$agree" == "true" ]]; then
+    echo "LIBPASS stage2: deploy_freshness_stale_names agrees with deploy_freshness_status on every stage-2 case"
+  fi
+) > "$WORKDIR/stage2-direct.out"
+
+while IFS= read -r line; do
+  case "$line" in
+    LIBPASS*) common_test_pass "${line#LIBPASS }" ;;
+    LIBFAIL*) common_test_fail "${line#LIBFAIL }" ;;
+    *) : ;;
+  esac
+done < "$WORKDIR/stage2-direct.out"
 
 # =====================================================================
 # Library-direct cases: source deploy-freshness-lib.sh in a scratch shell and exercise its two

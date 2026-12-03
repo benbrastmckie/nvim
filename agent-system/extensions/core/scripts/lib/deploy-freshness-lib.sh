@@ -6,13 +6,27 @@
 # the algorithm, safe to source, sets no shell options a caller inherits, and exports nothing a
 # caller must guess at.
 #
-# Algorithm (identical to check-deploy-freshness.sh's pre-extraction inline loop -- this file
-# moves that loop's body here verbatim in spirit, changes nothing about what counts as stale):
-# for a named extension entry in <repo_root>/.claude-extensions.json carrying BOTH `source_dir`
-# and `source_git_head`, recompute the path-scoped source-store revision the same way the Lua
-# write side does (state.lua's `resolve_source_git_head`: resolve the enclosing repo root via
-# `git rev-parse --show-toplevel`, then `git log -1 --format=%H -- <source_dir>` against that
-# toplevel) and compare against the recorded value.
+# Algorithm, two stages. Stage 1 (identical to check-deploy-freshness.sh's pre-extraction inline
+# loop -- this file moves that loop's body here verbatim in spirit, changes nothing about what
+# counts as stale): for a named extension entry in <repo_root>/.claude-extensions.json carrying
+# BOTH `source_dir` and `source_git_head`, recompute the path-scoped source-store revision the
+# same way the Lua write side does (state.lua's `resolve_source_git_head`: resolve the enclosing
+# repo root via `git rev-parse --show-toplevel`, then `git log -1 --format=%H -- <source_dir>`
+# against that toplevel) and compare against the recorded value. Equal -> FRESH, unconditionally
+# and unchanged by stage 2 below.
+#
+# Stage 2 (admissive-only, and consulted only when stage 1 disagrees): this repo's own
+# verify-then-commit mandate guarantees a phase-closing commit lands AFTER a deploy already
+# copied that commit's content, so the stage-1 revision stamp is necessarily exactly one commit
+# behind the instant such a commit lands -- a dispatch that left the deployed tree byte-for-byte
+# current is stage-1-STALE anyway. Stage 2 absorbs that ordering: when stage 1 disagrees, and
+# only then, if the entry also carries a recognized-tag `source_content_digest` and
+# `deploy_content_digest "$source_dir"` (see (c) below) returns that same value, the verdict is
+# admitted to FRESH -- proof the git-tracked working-tree content is unchanged since the stamp,
+# whatever commit boundary fell in between. Every uncertainty on this stage (absent field,
+# unrecognized tag, empty live digest, or a differing value) falls through to stage 1's STALE
+# verdict unchanged; stage 2 can only ever convert STALE to FRESH, never the reverse, and an
+# entry stamped before this stage existed degrades to exactly today's stage-1-only behavior.
 #
 # Exports THREE functions, for three different consumers:
 #
@@ -78,6 +92,21 @@ _deploy_freshness_status_one() {
   [ -n "$recomputed_head" ] || { echo "CANNOTVERIFY"; return 0; }
 
   if [ "$recomputed_head" != "$recorded_head" ]; then
+    # Stage 2 (admissive-only): a commit-hash disagreement is absorbed to FRESH when the
+    # entry's recorded content digest is present, carries a recognized algorithm tag, and
+    # matches the source_dir's LIVE git-tracked content right now. Every uncertainty here --
+    # absent field, unrecognized tag, or a live digest that comes back empty or different --
+    # falls straight through to the STALE this stage never weakens.
+    local recorded_digest
+    recorded_digest="$(echo "$json" | jq -r --arg n "$name" '.extensions[$n].source_content_digest // empty' 2>/dev/null)"
+    if [ -n "$recorded_digest" ] && [[ "$recorded_digest" == v1:* ]]; then
+      local live_digest
+      live_digest="$(deploy_content_digest "$source_dir")"
+      if [ -n "$live_digest" ] && [ "$live_digest" = "$recorded_digest" ]; then
+        echo "FRESH"
+        return 0
+      fi
+    fi
     echo "STALE"
   else
     echo "FRESH"
