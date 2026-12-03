@@ -283,31 +283,31 @@ run once over the whole set at plan time and observed green.
 
 ---
 
-### Phase 3: Redeploy and Verify [NOT STARTED]
+### Phase 3: Redeploy and Verify [COMPLETED]
 
 **Goal**: The deployed `.claude/` tree carries both phases' edits, the coupled line-count index is
 reconciled, and nothing outside this plan's declared surfaces moved.
 
 **Tasks**:
-- [ ] Confirm Phases 1 and 2 are committed and the working tree holds no uncommitted edit of this
-      task's own under `agent-system/extensions/core/`.
-- [ ] Run the deploy under the bounded-wait idiom:
+- [x] Confirm Phases 1 and 2 are committed and the working tree holds no uncommitted edit of this
+      task's own under `agent-system/extensions/core/`. *(completed)*
+- [x] Run the deploy under the bounded-wait idiom:
       `timeout 540 bash agent-system/extensions/core/scripts/deploy-headless.sh` with the Bash tool
-      timeout set to 600000. Default no-flag resync; never `--wipe`.
-- [ ] Discharge the gate 3 doc-lint verdict Phase 2 deferred here:
+      timeout set to 600000. Default no-flag resync; never `--wipe`. *(completed: landed, RESULT=landed_verify_red -- see deviation note)*
+- [x] Discharge the gate 3 doc-lint verdict Phase 2 deferred here:
       `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3 /home/benjamin/.config/nvim`.
       It is legitimately absolute at this point, because the redeploy has landed the source-store
-      edits that made it red.
-- [ ] Confirm `index-entries.json`'s `line_count` entry for
+      edits that made it red. *(completed: PASS -- 2 check(s), 0 failure(s))*
+- [x] Confirm `index-entries.json`'s `line_count` entry for
       `standards/git-workflow-narrative.md` still matches that file's actual length after the
-      deploy (Phase 2 already wrote it; the deploy's own repair should be a no-op here).
-- [ ] If the deploy regenerated `.claude-extensions.json` with an extension loadout this task never
+      deploy (Phase 2 already wrote it; the deploy's own repair should be a no-op here). *(completed: confirmed 394, no-op as expected)*
+- [x] If the deploy regenerated `.claude-extensions.json` with an extension loadout this task never
       touched, treat it as a concurrent sibling's load state landing mid-run, report it, and do not
-      stage it with this task's hunks.
-- [ ] Confirm the deployed `.claude/rules/git-workflow.md` and
+      stage it with this task's hunks. *(completed: regenerated with an identical extension set, formatting/ordering noise only; reported via issue-record.sh, not staged)*
+- [x] Confirm the deployed `.claude/rules/git-workflow.md` and
       `.claude/context/standards/git-workflow-narrative.md` now carry both phases' content. This is
       the plan's one assertion about deployed-tree content, and it is made only here, after the
-      regeneration.
+      regeneration. *(completed: both confirmed present in the deployed tree)*
 
 **Timing**: 0.5 hours
 
