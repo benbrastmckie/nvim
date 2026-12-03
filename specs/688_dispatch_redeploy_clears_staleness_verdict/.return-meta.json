@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/688_dispatch_redeploy_clears_staleness_verdict/plans/01_dispatch-redeploy-clears-staleness-verdict.md",
-      "summary": "Six-phase plan making a dispatch-performed deploy observable to the postflight completion-deploy gate via an additive, admissive-only, lazily-computed source_content_digest over the git-tracked source-store file set."
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "Deploy-freshness staleness in this repo is a git-commit-hash equality check (recorded source_git_head vs. a live `git log -1 --format=%H -- <source_dir>` recomputation), and the stamp is written from COMMITTED history only while deploy-headless.sh copies the live WORKING TREE. The repo's own verify-then-commit mandate therefore guarantees the stamp lags a post-deploy phase-closing commit by exactly one commit with zero content change, so a dispatch that left the tree current is refused anyway. Re-probing at gate time is already implemented and is a no-op fix. When keying freshness off content instead, digest the GIT-TRACKED file set, never a find glob: an extension's source_dir can hold a large gitignored venv and mutating __pycache__ trees (measured: 2409 of 2469 files ignored in one extension), which make a find-based digest both an order of magnitude slower and non-deterministic. The tracked set is exactly the commit-hash check's own domain, so it is strictly a refinement.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/688_dispatch_redeploy_clears_staleness_verdict/plans/01_dispatch-redeploy-clears-staleness-verdict.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["deploy-freshness", "source-store", "staleness", "content-digest", "git-tracked", "verify-then-commit"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 20,
   "metadata": {
-    "session_id": "sess_1796256511_1b464e_688",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 4.5,
-    "dependency_waves": 4
-  },
-  "next_steps": "Run /orchestrate 688 to execute the plan",
-  "dispatch_seq": 19
+    "session_id": "sess_1796256511_1b464e",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

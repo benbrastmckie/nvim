@@ -14,7 +14,7 @@
 # `git rev-parse --show-toplevel`, then `git log -1 --format=%H -- <source_dir>` against that
 # toplevel) and compare against the recorded value.
 #
-# Exports TWO functions, for two different consumers:
+# Exports THREE functions, for three different consumers:
 #
 #   (a) deploy_freshness_stale_names <repo_root> - prints one line per extension NAME whose
 #       freshness is CONCLUSIVELY stale; prints nothing for a fresh or cannot-verify extension,
@@ -29,13 +29,30 @@
 #       caller) -- the blocking caller must not make that same collapse, since "cannot verify"
 #       and "verified fresh" take different conclusiveness branches there.
 #
-# Neither function ever aborts, exits non-zero, or raises: every failure mode -- missing or
-# unparseable .claude-extensions.json, a missing jq/git binary, an entry missing source_dir or
-# source_git_head, a nonexistent or non-git source_dir, or an empty recomputed revision -- is a
-# silent per-extension (or whole-file) CANNOTVERIFY/no-emit, matching check-deploy-freshness.sh's
-# own "unknown must never read as either confirmed-fresh or an alarm" contract. Callers that need
-# a hard failure signal (there are none today) must check for that themselves; this library
-# never provides one.
+#   (c) deploy_content_digest <source_dir> - prints a `v1:`-prefixed, reproducible digest of
+#       <source_dir>'s GIT-TRACKED working-tree content, or prints nothing on any failure mode.
+#       This is the second comparison stage (b) above folds in: the committed-revision stamp
+#       (`source_git_head`) necessarily lags a post-deploy phase-closing commit by exactly one
+#       commit with zero content change (this repo's own verify-then-commit mandate guarantees
+#       the ordering), so a commit-hash-STALE verdict is admitted to FRESH when the tracked
+#       content this digest covers is provably unchanged since the stamp was written. Scope is
+#       deliberately the git-tracked file set, not a `find` glob: that is exactly the domain
+#       `source_git_head` already covers (a refinement in the commit-boundary dimension only,
+#       never wider in the file-set dimension), and a `find`-based glob would both cost an order
+#       of magnitude more and move on every gitignored build artifact (a source_dir can carry a
+#       large gitignored venv or `__pycache__` tree). The one bash-level resolver
+#       (`git ls-files` for the path list, `git hash-object --stdin-paths` for working-tree
+#       content, two processes total regardless of file count) is the single home both the write
+#       side (state.lua, via a sourced shell-out) and the read side ((b) above) call, so the
+#       algorithm cannot drift between them.
+#
+# None of (a)/(b)/(c) ever abort, exit non-zero, or raise: every failure mode -- missing or
+# unparseable .claude-extensions.json, a missing jq/git/sha256sum binary, an entry missing
+# source_dir or source_git_head, a nonexistent or non-git source_dir, an empty recomputed
+# revision, or (for (c)) an empty tracked file set -- is a silent per-extension (or whole-file)
+# CANNOTVERIFY/no-emit, matching check-deploy-freshness.sh's own "unknown must never read as
+# either confirmed-fresh or an alarm" contract. Callers that need a hard failure signal (there
+# are none today) must check for that themselves; this library never provides one.
 
 # ─── _deploy_freshness_status_one <json> <extension_name> ──────────────────────────────────────
 # Internal helper, not part of the exported contract. Both public functions below funnel through
@@ -124,5 +141,77 @@ deploy_freshness_status() {
   [ -n "$json" ] || { echo "CANNOTVERIFY"; return 0; }
 
   _deploy_freshness_status_one "$json" "$ext_name"
+  return 0
+}
+
+# deploy_content_digest <source_dir>
+# Prints a `v1:`-prefixed, reproducible digest of <source_dir>'s git-tracked working-tree
+# content (path, index mode, worktree executable bit, and working-tree blob hash, folded
+# through one sha256sum over a stably sorted line order), or prints nothing and returns 0 on
+# every failure mode: missing git/sha256sum, source_dir outside any git repository, a
+# nonexistent source_dir, or an empty tracked file set. Never aborts, never exits non-zero.
+#
+# Scope is deliberately the GIT-TRACKED set, matched to today's commit-hash check's own domain
+# -- never a `find` glob, which would both cost an order of magnitude more and move whenever a
+# gitignored build artifact (a venv, a `__pycache__` tree) changes underneath an unrelated
+# process. Two git processes total regardless of file count: `git ls-files` for the tracked path
+# list (plus its `-s` index-mode form), and one batched `git hash-object --stdin-paths` call for
+# every file's working-tree content hash -- never one `git hash-object` invocation per file.
+deploy_content_digest() {
+  local source_dir="${1:-}"
+  [ -n "$source_dir" ] || return 0
+  [ -d "$source_dir" ] || return 0
+  command -v git >/dev/null 2>&1 || return 0
+  command -v sha256sum >/dev/null 2>&1 || return 0
+
+  local repo_toplevel
+  repo_toplevel="$(git -C "$source_dir" rev-parse --show-toplevel 2>/dev/null)" || return 0
+  [ -n "$repo_toplevel" ] || return 0
+
+  # Tracked path list, NUL-delimited (defensive against embedded whitespace) and stably sorted
+  # -- `ls-files` is already sorted, but re-sorting here keeps the digest reproducible even if
+  # that ever changes.
+  local -a paths=()
+  while IFS= read -r -d '' p; do
+    paths+=("$p")
+  done < <(git -C "$repo_toplevel" ls-files -z -- "$source_dir" 2>/dev/null | sort -z)
+  [ "${#paths[@]}" -gt 0 ] || return 0
+
+  # Index mode per path, parsed from one batch call rather than one process per file.
+  local -A mode_of=()
+  local entry m p_of_entry
+  while IFS= read -r -d '' entry; do
+    m="${entry%% *}"
+    p_of_entry="${entry#*$'\t'}"
+    mode_of["$p_of_entry"]="$m"
+  done < <(git -C "$repo_toplevel" ls-files -s -z -- "$source_dir" 2>/dev/null)
+
+  # Working-tree content hash per path, one batched `hash-object --stdin-paths` call (paths fed
+  # newline-separated, as that flag requires) in the SAME order as $paths, rather than one
+  # `git hash-object` invocation per file.
+  local content_hashes
+  content_hashes="$(cd "$repo_toplevel" && printf '%s\n' "${paths[@]}" | git hash-object --stdin-paths 2>/dev/null)"
+  [ -n "$content_hashes" ] || return 0
+
+  local -a hashes=()
+  while IFS= read -r h; do
+    hashes+=("$h")
+  done <<< "$content_hashes"
+  [ "${#hashes[@]}" -eq "${#paths[@]}" ] || return 0
+
+  local hash_input="" i p full exec_bit
+  for i in "${!paths[@]}"; do
+    p="${paths[$i]}"
+    full="$repo_toplevel/$p"
+    exec_bit="0"
+    [ -x "$full" ] && exec_bit="1"
+    hash_input+="${p}"$'\t'"${mode_of[$p]:-}"$'\t'"${exec_bit}"$'\t'"${hashes[$i]}"$'\n'
+  done
+
+  local digest
+  digest="$(printf '%s' "$hash_input" | sha256sum 2>/dev/null | awk '{print $1}')"
+  [ -n "$digest" ] || return 0
+
+  printf 'v1:%s\n' "$digest"
   return 0
 }

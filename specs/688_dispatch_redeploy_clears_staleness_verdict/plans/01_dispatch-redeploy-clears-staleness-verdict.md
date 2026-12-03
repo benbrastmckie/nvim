@@ -1,7 +1,7 @@
 # Implementation Plan: Task #688
 
 - **Task**: 688 - dispatch_redeploy_clears_staleness_verdict
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.5 hours
 - **Dependencies**: serialized against the open record `cycle_postflight_containment_parity` (dependencies[] edge declared at the record level)
 - **Research Inputs**: specs/688_dispatch_redeploy_clears_staleness_verdict/reports/01_dispatch_redeploy_clears_staleness_verdict.md
@@ -157,41 +157,41 @@ consulted and is not modified.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Digest primitive in the shared freshness library [NOT STARTED]
+### Phase 1: Digest primitive in the shared freshness library [COMPLETED]
 
 **Goal**: Add one exported function computing a reproducible, version-tagged digest of a
 source directory's git-tracked working-tree content, with unit coverage pinning determinism and
 sensitivity.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/lib/deploy-freshness-lib.sh` immediately
-      before editing (shared working tree, siblings in flight).
-- [ ] Add `deploy_content_digest <source_dir>` to that library. Contract, mirroring the file's
+- [x] Re-read `agent-system/extensions/core/scripts/lib/deploy-freshness-lib.sh` immediately
+      before editing (shared working tree, siblings in flight). *(completed)*
+- [x] Add `deploy_content_digest <source_dir>` to that library. Contract, mirroring the file's
       existing never-abort discipline: print a `v1:`-prefixed digest on success; print nothing
       and return 0 on every failure mode (missing `git`, `source_dir` outside a git repo,
       nonexistent `source_dir`, an empty tracked set). Never abort, never exit non-zero, never
-      set a shell option a caller inherits.
-- [ ] Implement it over the **git-tracked** file set only, not a `find` glob: resolve the
+      set a shell option a caller inherits. *(completed)*
+- [x] Implement it over the **git-tracked** file set only, not a `find` glob: resolve the
       enclosing repo via `git -C "$source_dir" rev-parse --show-toplevel` (the same resolution
       `_deploy_freshness_status_one` already uses), then take the path list from
       `git ls-files -z -- "$source_dir"` and the working-tree content hashes from
       `git hash-object --stdin-paths`, folding in each path, its `ls-files -s` mode, and its
-      worktree executable bit, in a stably sorted order, through a single `sha256sum`.
-- [ ] Document in the function's header comment why the tracked set is the correct scope: it is
+      worktree executable bit, in a stably sorted order, through a single `sha256sum`. *(completed)*
+- [x] Document in the function's header comment why the tracked set is the correct scope: it is
       exactly the domain today's `source_git_head` check already covers, and a `find`-based glob
       would both cost an order of magnitude more and be non-deterministic against gitignored
-      build artifacts.
-- [ ] Add library-level cases to
+      build artifacts. *(completed)*
+- [x] Add library-level cases to
       `agent-system/extensions/core/scripts/tests/test-deploy-freshness.sh`, reusing its existing
       throwaway-source-repo fixture: (a) determinism — two consecutive calls on an unmodified
       tree return an identical value; (b) sensitivity — a content edit, a subdirectory edit, and
       an append each change it; (c) ignored-churn blindness — adding a gitignored file leaves it
       unchanged; (d) every failure mode prints nothing and returns 0; (e) the returned value
-      carries the `v1:` tag.
-- [ ] Re-measure the digest's wall-clock cost against `core` and `literature` after the
+      carries the `v1:` tag. *(completed)*
+- [x] Re-measure the digest's wall-clock cost against `core` and `literature` after the
       executable-bit addition. If it exceeds roughly 100 ms for `core`, drop the executable-bit
       component (its only failure direction is false-stale) and record that in the function
-      header rather than optimizing further.
+      header rather than optimizing further. *(completed)*
 
 **Timing**: 0.75 hours
 

@@ -445,6 +445,121 @@ else
   common_test_fail "streak counter: expected exit 0 and no specs/ dir created, got rc=$RC_NOSPECS dir_exists=$([[ -d "$CONSUMER_STREAK_NOSPECS/specs" ]] && echo yes || echo no)"
 fi
 
+# =====================================================================
+# DIGEST cases: deploy_content_digest <source_dir>, the working-tree-content stage the
+# commit-hash comparison above folds in (wiring itself lands in a later phase; these cases pin
+# the exported primitive on its own). Dedicated fixture, independent of every consumer above.
+# =====================================================================
+DIGEST_REPO="$WORKDIR/digest-repo"
+mkdir -p "$DIGEST_REPO/ext"
+git init -q "$DIGEST_REPO"
+git -C "$DIGEST_REPO" config user.email "test@example.com"
+git -C "$DIGEST_REPO" config user.name "Test"
+echo "*.ignoreme" > "$DIGEST_REPO/.gitignore"
+echo "file1 v1" > "$DIGEST_REPO/ext/file1.txt"
+echo "file2 v1" > "$DIGEST_REPO/ext/file2.txt"
+git -C "$DIGEST_REPO" add .gitignore ext/file1.txt ext/file2.txt
+git -C "$DIGEST_REPO" commit -q -m "initial digest fixture"
+DIGEST_EXT_DIR="$DIGEST_REPO/ext"
+
+(
+  # shellcheck disable=SC1090
+  . "$WORKDIR/bin/lib/deploy-freshness-lib.sh"
+
+  # Determinism: two consecutive calls on an unmodified tree return an identical, non-empty,
+  # v1:-tagged value.
+  digest_1="$(deploy_content_digest "$DIGEST_EXT_DIR")"
+  digest_2="$(deploy_content_digest "$DIGEST_EXT_DIR")"
+  if [[ -n "$digest_1" && "$digest_1" == "$digest_2" ]]; then
+    echo "LIBPASS digest: determinism holds across two consecutive calls"
+  else
+    echo "LIBFAIL digest: determinism expected equal non-empty values, got '$digest_1' vs '$digest_2'"
+  fi
+  if [[ "$digest_1" == v1:* ]]; then
+    echo "LIBPASS digest: value carries the v1: algorithm tag"
+  else
+    echo "LIBFAIL digest: expected a v1:-tagged value, got '$digest_1'"
+  fi
+
+  # Sensitivity (content edit): editing a tracked file's content moves the digest.
+  echo "file1 v2" > "$DIGEST_EXT_DIR/file1.txt"
+  digest_content_edit="$(deploy_content_digest "$DIGEST_EXT_DIR")"
+  if [[ -n "$digest_content_edit" && "$digest_content_edit" != "$digest_1" ]]; then
+    echo "LIBPASS digest: a tracked-file content edit moves the digest"
+  else
+    echo "LIBFAIL digest: content edit expected a different value, got '$digest_content_edit' (base '$digest_1')"
+  fi
+  git -C "$DIGEST_REPO" checkout -q -- ext/file1.txt
+  digest_reverted="$(deploy_content_digest "$DIGEST_EXT_DIR")"
+  if [[ "$digest_reverted" == "$digest_1" ]]; then
+    echo "LIBPASS digest: reverting the content edit restores the original digest"
+  else
+    echo "LIBFAIL digest: expected revert to restore '$digest_1', got '$digest_reverted'"
+  fi
+
+  # Sensitivity (subdirectory edit): adding a tracked file inside a subdirectory moves it.
+  mkdir -p "$DIGEST_EXT_DIR/sub"
+  echo "sub file v1" > "$DIGEST_EXT_DIR/sub/subfile.txt"
+  git -C "$DIGEST_REPO" add ext/sub/subfile.txt
+  digest_subdir="$(deploy_content_digest "$DIGEST_EXT_DIR")"
+  if [[ -n "$digest_subdir" && "$digest_subdir" != "$digest_1" ]]; then
+    echo "LIBPASS digest: a tracked addition inside a subdirectory moves the digest"
+  else
+    echo "LIBFAIL digest: subdirectory addition expected a different value, got '$digest_subdir' (base '$digest_1')"
+  fi
+
+  # Sensitivity (append): appending to an existing tracked file moves the digest again.
+  echo "file2 v1 appended" >> "$DIGEST_EXT_DIR/file2.txt"
+  digest_append="$(deploy_content_digest "$DIGEST_EXT_DIR")"
+  if [[ -n "$digest_append" && "$digest_append" != "$digest_subdir" ]]; then
+    echo "LIBPASS digest: an append to a tracked file moves the digest"
+  else
+    echo "LIBFAIL digest: append expected a different value, got '$digest_append' (prior '$digest_subdir')"
+  fi
+
+  # Ignored-churn blindness: a gitignored file appearing, disappearing, or changing never moves
+  # the digest -- it covers only the git-tracked set.
+  digest_before_ignored="$(deploy_content_digest "$DIGEST_EXT_DIR")"
+  echo "churn 1" > "$DIGEST_EXT_DIR/cache.ignoreme"
+  digest_with_ignored="$(deploy_content_digest "$DIGEST_EXT_DIR")"
+  echo "churn 2 (different content)" > "$DIGEST_EXT_DIR/cache.ignoreme"
+  digest_with_ignored_changed="$(deploy_content_digest "$DIGEST_EXT_DIR")"
+  rm -f "$DIGEST_EXT_DIR/cache.ignoreme"
+  if [[ "$digest_before_ignored" == "$digest_with_ignored" && "$digest_with_ignored" == "$digest_with_ignored_changed" ]]; then
+    echo "LIBPASS digest: a gitignored file appearing or changing never moves the digest"
+  else
+    echo "LIBFAIL digest: expected ignored-churn blindness, got before='$digest_before_ignored' with='$digest_with_ignored' changed='$digest_with_ignored_changed'"
+  fi
+
+  # Failure modes: every one prints nothing and the function always returns 0.
+  out_missing_arg="$(deploy_content_digest)"; rc_missing_arg=$?
+  out_nonexistent="$(deploy_content_digest "$WORKDIR/does-not-exist-digest-xyz")"; rc_nonexistent=$?
+  out_nongit="$(deploy_content_digest "$NONGIT_DIR")"; rc_nongit=$?
+  if [[ -z "$out_missing_arg" && "$rc_missing_arg" -eq 0 ]]; then
+    echo "LIBPASS digest: missing source_dir argument prints nothing, returns 0"
+  else
+    echo "LIBFAIL digest: missing argument expected empty output and rc=0, got output='$out_missing_arg' rc=$rc_missing_arg"
+  fi
+  if [[ -z "$out_nonexistent" && "$rc_nonexistent" -eq 0 ]]; then
+    echo "LIBPASS digest: nonexistent source_dir prints nothing, returns 0"
+  else
+    echo "LIBFAIL digest: nonexistent source_dir expected empty output and rc=0, got output='$out_nonexistent' rc=$rc_nonexistent"
+  fi
+  if [[ -z "$out_nongit" && "$rc_nongit" -eq 0 ]]; then
+    echo "LIBPASS digest: non-git source_dir prints nothing, returns 0"
+  else
+    echo "LIBFAIL digest: non-git source_dir expected empty output and rc=0, got output='$out_nongit' rc=$rc_nongit"
+  fi
+) > "$WORKDIR/digest-direct.out"
+
+while IFS= read -r line; do
+  case "$line" in
+    LIBPASS*) common_test_pass "${line#LIBPASS }" ;;
+    LIBFAIL*) common_test_fail "${line#LIBFAIL }" ;;
+    *) : ;;
+  esac
+done < "$WORKDIR/digest-direct.out"
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 
