@@ -1,7 +1,7 @@
 # Implementation Plan: Task #717
 
 - **Task**: 717 - Audit and consolidate the agent system's git-management surfaces
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2 hours
 - **Dependencies**: 501 (partial, serialization only), 704 (completed), 716 (completed)
 - **Research Inputs**: specs/717_audit_and_consolidate_git_management_surfaces/reports/01_git-management-surfaces-audit.md

@@ -13,14 +13,13 @@ next_project_number: 754
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,540,544,546,550,559,583,586,593,640,671,674,679,686,717,718,730,745,747,748,753 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 523,524,542,566,576,594,663,719,728,731,749,750 | 439,480,511,530,533,583,593,717,718,730,747,748 | core-agent-system, extensions, neovim, ... |
-| 3 | 536,552,595,605,720,729,752 | 506,523,524,542,586,594,719,728,750 | core-agent-system, extensions, neovim, ... |
-| 4 | 548,561,596,721 | 536,552,595,720 | neovim, agent-system |
-| 5 | 454,553,722 | 548,561,721 | core-agent-system, neovim, agent-system |
-| 6 | 598,641,670 | 454,553 | orchestrator, agent-system |
-| 7 | 642,655,672 | 598,641,670 | orchestrator, agent-system |
-| 8 | 751 | 655 | orchestrator |
+| 1 | 342,384,437,439,480,498,502,506,511,521,524,529,530,533,540,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 523,536,542,566,576,594,663,719,728,731,749,750 | 439,480,511,524,530,533,583,593,718,730,747,748 | core-agent-system, extensions, neovim, ... |
+| 3 | 548,552,595,605,720,729,752 | 506,523,536,542,586,594,719,728,750 | core-agent-system, extensions, neovim, ... |
+| 4 | 553,561,596,721 | 548,552,595,720 | neovim, agent-system |
+| 5 | 454,598,670,722 | 553,561,721 | core-agent-system, neovim, orchestrator, ... |
+| 6 | 641,655,672 | 454,598,670 | orchestrator, agent-system |
+| 7 | 642,751 | 641,655 | orchestrator, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -32,10 +31,9 @@ next_project_number: 754
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [PARTIAL] — Fix the agent glob to match the -implement-agent.md variant
+524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
-717 [IMPLEMENTING] — Audit and consolidate the agent system's git-management surfaces
-  └─ 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
@@ -1325,12 +1323,13 @@ Every module under the five audited subtrees carries a preserve-or-drop verdict 
 ---
 
 ### 717. Audit and consolidate the agent system's git-management surfaces
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 501, Task 704, Task 716
 - **Research**: [717_audit_and_consolidate_git_management_surfaces/reports/01_git-management-surfaces-audit.md]
 - **Plan**: [717_audit_and_consolidate_git_management_surfaces/plans/01_git-management-surfaces-consolidation.md]
+- **Summary**: [717_audit_and_consolidate_git_management_surfaces/summaries/01_git-management-surfaces-consolidation-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

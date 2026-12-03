@@ -1,15 +1,15 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Authored a three-phase, documentation-only plan from the audit report: normalize the drifted prose cross-reference form in the three in-scope git docs, document the consent-gated push wrapper's fail-closed posture plus a seven-surface boundary map recording the stay-separate verdict, then redeploy and verify. Plan-time re-derivation corrected the report's Finding A occurrence set (9 drifted prose occurrences across three files, not 5 against one target) and measured all three verification baselines green at starting commit bc9a68d3, so every phase criterion is phrased absolutely except gate 3 doc-lint, which Phase 2 defers by name to Phase 3's redeploy. No script edit and no successor script record are proposed, matching the audit's own finding.",
+  "summary": "Executed the three-phase documentation-only plan in full: normalized 9 drifted .claude/-prefixed prose cross-references to the bare form across the three in-scope git docs, documented the consent-gated push wrapper's fail-closed posture in the eager rule file plus a new seven-surface git-management boundary map in the narrative companion, reconciled the coupled index-entries.json line-count entry, and redeployed and verified. No script was touched and no successor script record is proposed, matching the audit's own stay-separate finding. One deviation: the redeploy's inline verification reported Gate 20 (eager-load context budget) over baseline, confirmed via byte-level attribution to be overwhelmingly pre-existing (this task's own contribution was 229 B of a 2313 B overage) and corroborated by a prior unrelated task's own record already naming the same gate as a known pre-existing failure; recorded via issue-record.sh rather than fixed, since a baseline-move decision is outside this task's declared file_scope.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/717_audit_and_consolidate_git_management_surfaces/plans/01_git-management-surfaces-consolidation.md",
-      "summary": "Three-phase documentation-only plan with measured verification baselines and a reasoned-exclusions record."
+      "type": "summary",
+      "path": "specs/717_audit_and_consolidate_git_management_surfaces/summaries/01_git-management-surfaces-consolidation-summary.md",
+      "summary": "Covers all three phases, verification results, and the Gate 20 pre-existing-overage deviation."
     }
   ],
-  "dispatch_seq": 18
+  "dispatch_seq": 21
 }

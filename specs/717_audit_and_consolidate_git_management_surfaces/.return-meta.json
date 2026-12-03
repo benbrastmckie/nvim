@@ -1,10 +1,101 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 21,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/717_audit_and_consolidate_git_management_surfaces/summaries/01_git-management-surfaces-consolidation-summary.md",
+      "summary": "Covers all three phases: normalized 9 drifted .claude/-prefixed prose cross-references, documented the consent-gated push wrapper plus the seven-surface boundary map, and redeployed/verified, with the Gate 20 pre-existing-overage deviation recorded."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Normalized 9 drifted `.claude/`-prefixed prose cross-references across three git-workflow docs to the bare form, documented the consent-gated push wrapper's fail-closed posture in both the eager rule file and its narrative companion (adding a new seven-surface git-management boundary map), reconciled the coupled index-entries.json line-count entry, and redeployed and verified the result. No script was touched; the audit's stay-separate verdict for all seven git-management scripts is unchanged."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/rules/git-workflow.md",
+    "agent-system/extensions/core/context/standards/git-workflow-narrative.md",
+    "agent-system/extensions/core/context/standards/git-staging-scope.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To determine whether a chronic near-zero-margin budget/context gate (e.g. a repo's eager-context-load byte ceiling) was pushed red BY a task's own edit or was already red beforehand, measure the specific eager file's byte size at the task's own recorded starting commit (git show <starting_commit>:<path> | wc -c) versus its current size, and compare that delta against the total measured overage. If the task's own contribution is a small fraction of the total overage, the gate was already red independent of the task -- confirmed further if a recent unrelated completed task's own record already lists the same gate as a known pre-existing failure. This lets an agent correctly classify the finding as pre-existing/out-of-scope rather than something it must fix or that blocks its own phase closure.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/717_audit_and_consolidate_git_management_surfaces/summaries/01_git-management-surfaces-consolidation-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "pre-existing-failure-attribution",
+        "eager-context-budget",
+        "byte-level-attribution",
+        "gate-20",
+        "deploy-headless"
+      ]
+    },
+    {
+      "content": "When a plan's Phase N adds prose to a lazily-loaded narrative/standards doc and the plan declares a narrowed `generate-context-line-counts.sh --write --only <path>` reconciliation step in that same phase, verify afterwards that EXACTLY ONE index-entries.json entry changed (the target file's own line_count) and that the new value matches `wc -l` on the edited file. A broader bare `--write` would sweep in any concurrent sibling's unrelated drift into the task's own commit, which the narrowed `--only` form is specifically designed to avoid.",
+      "category": "PATTERN",
+      "source_artifact": "specs/717_audit_and_consolidate_git_management_surfaces/summaries/01_git-management-surfaces-consolidation-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "line-count-reconciliation",
+        "index-entries.json",
+        "narrowed-write",
+        "generate-context-line-counts"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git-push-granted.sh",
+      "predicate": "finding is",
+      "value": "Deliberately diverges from git-commit-scoped.sh's fail-open mutex posture: every one of its own verification steps (grant lookup, HMAC check, categorical exclusion) FAILS CLOSED. The stated rationale (confirmed by reading the script's own header comment) is that an unauthorized push has no safe residual the way a commit race does -- a push leaves the local repository and cannot be silently absorbed the way a sequenced commit can.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/git-push-granted.sh:8-13"
+    },
+    {
+      "subject": "This repository's eager-load context budget gate (Gate 20, measure-eager-context.sh)",
+      "predicate": "finding is",
+      "value": "Has a chronic, deliberately near-zero margin by design history: orchestrator-context-budget.json's baseline_bytes note documents roughly a dozen successive reviewed baseline moves since 2026-10-01, most landing with under 200 B of headroom, with explicit acknowledgment that 'this gate is expected to re-fire on the next ordinary eager addition by design, not as a surprise.' Any task that adds even one sentence to an eager-loaded rule file (rules/*.md, merge-sources/claudemd.md) has a meaningful chance of tripping this gate independent of that task's own merit.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json:21"
+    },
+    {
+      "subject": ".claude-extensions.json tracked-file status",
+      "predicate": "finding is",
+      "value": "Unlike the fully-gitignored .claude/ deploy tree (/.claude/ in .gitignore), .claude-extensions.json at the project root is NOT gitignored and remains a tracked file. Running deploy-headless.sh can regenerate it with pure JSON formatting/key-ordering noise (trailing-comma placement, array/brace reflow) even when the active extension set is byte-for-byte identical before and after -- this is cosmetic regeneration churn, not necessarily a concurrent sibling's loadout change, and should be verified via an extension-key-set diff before attributing it to concurrency.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": ".gitignore; .claude-extensions.json"
+    },
+    {
+      "subject": "Seven git-management surfaces in this agent system",
+      "predicate": "finding is",
+      "value": "An audit concluded all seven stay separate (no collapse warranted): git-commit-scoped.sh (base scoped-commit primitive, fail-open mutex), git-commit-phase.sh (phase commit layered above it, mechanically derives its stage list from progress-file files_touched), commit-source-store-path.sh (second-repository single-path commit, strict ordered refusals, benign no-op on empty diff), git-push-granted.sh (consent-gated push wrapper, fail-closed), git-snapshot.sh (pre-destructive snapshot/recovery, single-shot 120s marker), task-landing-verify.sh (after-the-fact landing verifier, writes one proof on pass, nothing on refusal), and slice-series.sh (slice-series ref builder in the git extension, pure plumbing, never touches HEAD/shared index/working tree). Each occupies a genuinely distinct point in the trigger/caller/failure-posture space.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/standards/git-workflow-narrative.md#Git Surface Boundary Map"
+    },
+    {
+      "subject": "Cross-reference drift measurement in a doc-consolidation audit",
+      "predicate": "finding is",
+      "value": "A research-time finding scoped by reference TARGET (all references to one named file) can undercount real drift, which is scoped by reference SITE instead. The discriminator for whether a prefixed occurrence is drift versus a deliberate convention is whether its enclosing block is internally consistent: a prose body that is majority-bare with a few prefixed references is drift, while a trailing list block that is uniformly prefixed and deliberately mixes document and script targets is a convention that should not be partially normalized. Re-measuring per-file bare-vs-prefixed counts at plan or implementation time, rather than trusting the research report's own occurrence count, caught a larger and differently-scoped drift set in this task.",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "specs/717_audit_and_consolidate_git_management_surfaces/plans/01_git-management-surfaces-consolidation.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796256511_1b464e",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }
