@@ -298,6 +298,18 @@ sibling task's rows inside an otherwise-correctly-scoped commit, and separately,
 batch where several dispatches' correctly-scoped commits each swept up a different task's
 in-flight edits to shared files, attributing that content to the wrong task's commit history.
 
+The obvious sub-file workaround is not available either, and is worth naming explicitly because
+a reader who has just been told that granularity is the file will otherwise reach for it: staging
+only a subset of a file's changes into the index (`git apply --cached`, or any equivalent partial
+stage) does not survive a `git commit -- <pathspec>`, which re-reads the working tree fresh for
+each named path at commit time rather than committing whatever the index last held. Routing
+through the sanctioned `git-commit-scoped.sh` does not preserve a partial stage either — that
+script's own unconditional `git add` re-stages the full working-tree content of every positive
+pathspec immediately before its own commit, overwriting any narrower prior stage before the
+commit-time re-read even runs. Sub-file partial staging is therefore not a third remedy for the
+shared-file hazard; the first-claim contended-path lease and per-dispatch working-tree isolation
+below remain the only two sanctioned ones.
+
 The remedy for this hazard lives at a different layer than staging-path discipline: a
 first-claim contended-path lease enforced inside `git-commit-scoped.sh` itself (refusing to stage
 a path a live sibling dispatch is concurrently contending for, rather than trying to stage it more

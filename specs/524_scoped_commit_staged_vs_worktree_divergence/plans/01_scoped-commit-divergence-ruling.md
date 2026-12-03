@@ -255,7 +255,7 @@ c92d2de6f. Confirm each by `grep -n` before editing rather than trusting these n
 
 ---
 
-### Phase 2: Name the partial-stage trap in the staging-scope standard [NOT STARTED]
+### Phase 2: Name the partial-stage trap in the staging-scope standard [COMPLETED]
 
 **Goal**: the Concurrency Qualifier section names the trap explicitly, so a reader who has just
 been told that path granularity is the file does not reach for `git apply --cached` as the obvious
@@ -263,23 +263,25 @@ sub-file workaround and get a silently unsound result.
 
 **Tasks**:
 
-- [ ] Re-derive the live location of the `### Concurrency Qualifier: Targeted Staging Is Necessary
+- [x] Re-derive the live location of the `### Concurrency Qualifier: Targeted Staging Is Necessary
       But Not Sufficient` section (line 286 with its body through 320 at commit c92d2de6f) before
-      editing.
-- [ ] Immediately after the existing "Path granularity is the file" sentence and before the
+      editing. *(completed: confirmed still at line 286)*
+- [x] Immediately after the existing "Path granularity is the file" sentence and before the
       remedies paragraph, state that the obvious sub-file workaround is not available: staging a
       subset of a file's changes (`git apply --cached` or any equivalent) does not survive a
       `git commit -- <pathspec>`, which re-reads the working tree fresh for each named path at
       commit time; and `git-commit-scoped.sh` itself re-stages the full working-tree content of
       every positive pathspec immediately before its own commit, so routing through the sanctioned
       script does not preserve a partial stage either.
-- [ ] State the consequence plainly: the first-claim contended-path lease and per-dispatch
+- [x] State the consequence plainly: the first-claim contended-path lease and per-dispatch
       working-tree isolation remain the only two sanctioned remedies for the shared-file hazard,
       and sub-file staging is not a third.
-- [ ] Reconcile the derived `line_count` for this file in `index-entries.json` via
+- [x] Reconcile the derived `line_count` for this file in `index-entries.json` via
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`, which
-      writes to the source store and needs only the already-deployed `scripts/` tree.
-- [ ] Confirm no task-number reference and no record-versioning language entered either file.
+      writes to the source store and needs only the already-deployed `scripts/` tree. *(completed:
+      ran via the deployed `.claude/scripts/generate-context-line-counts.sh --write`; declared
+      1361 corrected to actual 1373)*
+- [x] Confirm no task-number reference and no record-versioning language entered either file.
 
 **Timing**: 0.75 hours
 
