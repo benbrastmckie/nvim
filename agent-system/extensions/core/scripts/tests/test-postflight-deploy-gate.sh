@@ -119,13 +119,16 @@ EOF
 PLANEOF
 }
 
-# ─── build_source_and_extensions <root> <ext_head>: fabricated .claude-extensions.json plus a
+# ─── build_source_and_extensions <root> [digest]: fabricated .claude-extensions.json plus a
 # throwaway source-store stand-in repo with a committed "core" extension subdirectory. Returns
-# (via globals) the source_dir and its HEAD after the initial commit. ────────────────────────
+# (via globals) the source_dir and its HEAD after the initial commit. The optional $2 emits
+# `source_content_digest` in the written JSON; omitted entirely when $2 is empty (the default),
+# so every pre-existing call site below -- none of which pass a $2 -- keeps exercising the
+# pre-digest shape byte-for-byte unchanged. ────────────────────────────────────────────────────
 SRC_REPO=""
 SRC_HEAD_V1=""
 build_source_and_extensions() {
-  local root="$1"
+  local root="$1" digest="${2:-}"
   SRC_REPO="$root/source-repo"
   mkdir -p "$SRC_REPO/agent-system/extensions/core/scripts"
   git init -q "$SRC_REPO"
@@ -135,9 +138,38 @@ build_source_and_extensions() {
   git -C "$SRC_REPO" add agent-system/extensions/core/scripts/foo.sh
   git -C "$SRC_REPO" commit -q -m "initial"
   SRC_HEAD_V1="$(git -C "$SRC_REPO" log -1 --format=%H -- "$SRC_REPO/agent-system/extensions")"
+  local digest_json=""
+  if [[ -n "$digest" ]]; then
+    digest_json=",\"source_content_digest\":\"${digest}\""
+  fi
   cat > "$root/.claude-extensions.json" << EOF
-{"version":"1.0.0","extensions":{"core":{"version":"1.0.0","source_dir":"${SRC_REPO}/agent-system/extensions/core","source_git_head":"${SRC_HEAD_V1}"}}}
+{"version":"1.0.0","extensions":{"core":{"version":"1.0.0","source_dir":"${SRC_REPO}/agent-system/extensions/core","source_git_head":"${SRC_HEAD_V1}"${digest_json}}}}
 EOF
+}
+
+# set_recorded_digest <root> <digest>: patch an already-written .claude-extensions.json to set
+# (or replace) the "core" extension's source_content_digest field, without touching
+# source_git_head. Used by the stage-2 cases below, which need the digest written AFTER an
+# uncommitted edit lands but BEFORE that edit is committed -- a sequencing
+# build_source_and_extensions's single write cannot express on its own.
+set_recorded_digest() {
+  local root="$1" digest="$2"
+  jq --arg d "$digest" '.extensions.core.source_content_digest = $d' \
+    "$root/.claude-extensions.json" > "$root/.claude-extensions.json.tmp" \
+    && mv "$root/.claude-extensions.json.tmp" "$root/.claude-extensions.json"
+}
+
+# compute_digest <source_dir>: the one shell-out to the exact algorithm under test
+# (deploy_content_digest in the source-store-first-resolved FRESHNESS_LIB_SRC), used by the
+# fixture-building code below to compute the digest a real deploy would have stamped -- never
+# hand-typed or guessed.
+compute_digest() {
+  local dir="$1"
+  (
+    # shellcheck disable=SC1090
+    . "$FRESHNESS_LIB_SRC"
+    deploy_content_digest "$dir"
+  )
 }
 
 write_return_meta() {
@@ -149,6 +181,7 @@ EOF
 
 UTS() { "$FIXTURE_ROOT/.claude/scripts/update-task-status.sh" "$@"; }
 task_status() { jq -r '.active_projects[0].status' "$FIXTURE_ROOT/specs/state.json" 2>/dev/null; }
+plan_status() { grep -o '\*\*Status\*\*: \[[A-Z ]*\]' "$FIXTURE_ROOT/specs/001_fixture_task/plans/01_fixture-plan.md" 2>/dev/null | head -1; }
 
 # =====================================================================
 # Case 1: overlap + STALE -> exit 6, state.json unchanged, no plan-file stamp
@@ -468,6 +501,124 @@ if [[ "$c10_dp" == "true" ]]; then
   common_test_pass "refusal-preserves-marker: deploy_pending remains true after a refusal (never cleared by a refusal)"
 else
   common_test_fail "refusal-preserves-marker: expected deploy_pending to remain 'true', got '$c10_dp'"
+fi
+
+# =====================================================================
+# Case 11: ADMITTED direction -- a dispatch that performed its own redeploy mid-cycle is not
+# refused even though the committed-revision stamp necessarily lags by one commit. Reproduces
+# the defect's exact sequence: commit the fixture source tree, make an UNCOMMITTED edit, capture
+# the stamp (recorded head = the PRE-edit commit; recorded digest = the POST-edit working-tree
+# content digest -- exactly what a deploy running at that instant would have copied), THEN
+# commit the edit, then make a single postflight call. Commit-hash stage reads STALE (recorded
+# head is now one commit behind); the content-digest stage reads the live tree and finds it
+# identical to what was stamped, admitting FRESH.
+# =====================================================================
+common_test_info "=== Case 11: admitted -- hash-stale but content-digest-matching (the measured defect shape) ==="
+FIXTURE_ROOT="$WORKDIR/case11"
+build_fixture_repo "$FIXTURE_ROOT"
+build_source_and_extensions "$FIXTURE_ROOT"
+write_return_meta "$FIXTURE_ROOT" '["agent-system/extensions/core/scripts/foo.sh"]'
+# Uncommitted edit -- this is the content a deploy running right now would copy.
+echo "v2" > "$SRC_REPO/agent-system/extensions/core/scripts/foo.sh"
+c11_digest="$(compute_digest "$SRC_REPO/agent-system/extensions/core")"
+set_recorded_digest "$FIXTURE_ROOT" "$c11_digest"
+# Land the commit -- this is what re-stales the commit-hash stamp by exactly one commit, with
+# zero content change relative to what was just digested.
+git -C "$SRC_REPO" add agent-system/extensions/core/scripts/foo.sh
+git -C "$SRC_REPO" commit -q -m "v2 (already deployed before this commit landed)"
+
+c11_plan_before="$(plan_status)"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c11 >"$WORKDIR/c11.out" 2>"$WORKDIR/c11.err"
+C11_EXIT=$?
+if [[ "$C11_EXIT" -eq 0 ]]; then
+  common_test_pass "admitted: a dispatch-performed deploy (hash-stale, content-digest-matching) exits 0"
+else
+  common_test_fail "admitted: expected exit 0, got $C11_EXIT (see $WORKDIR/c11.err)"
+fi
+if [[ "$(task_status)" == "completed" ]]; then
+  common_test_pass "admitted: state.json transition is applied (implementing -> completed)"
+else
+  common_test_fail "admitted: expected state.json status 'completed', got '$(task_status)'"
+fi
+if [[ "$c11_plan_before" == "**Status**: [IMPLEMENTING]" && "$(plan_status)" == "**Status**: [COMPLETED]" ]]; then
+  common_test_pass "admitted: the plan-file stamp is written ([IMPLEMENTING] -> [COMPLETED])"
+else
+  common_test_fail "admitted: expected plan stamp [IMPLEMENTING]->[COMPLETED], got before='$c11_plan_before' after='$(plan_status)'"
+fi
+
+# =====================================================================
+# Case 12: STILL-REFUSED direction -- from the identical stamp Case 11 wrote, a FURTHER
+# genuinely new, undeployed, committed edit lands. The live content digest no longer matches
+# the recorded one (it reflects v3, not the v2 that was actually stamped), so stage 2 cannot
+# admit it and the gate refuses exactly as it does today.
+# =====================================================================
+common_test_info "=== Case 12: still-refused -- a further undeployed edit beyond the stamped content ==="
+FIXTURE_ROOT="$WORKDIR/case12"
+build_fixture_repo "$FIXTURE_ROOT"
+build_source_and_extensions "$FIXTURE_ROOT"
+write_return_meta "$FIXTURE_ROOT" '["agent-system/extensions/core/scripts/foo.sh"]'
+echo "v2" > "$SRC_REPO/agent-system/extensions/core/scripts/foo.sh"
+c12_digest="$(compute_digest "$SRC_REPO/agent-system/extensions/core")"
+set_recorded_digest "$FIXTURE_ROOT" "$c12_digest"
+git -C "$SRC_REPO" add agent-system/extensions/core/scripts/foo.sh
+git -C "$SRC_REPO" commit -q -m "v2 (stamped, as in Case 11)"
+# A FURTHER edit, landed and committed AFTER the stamp -- genuinely undeployed content.
+echo "v3" > "$SRC_REPO/agent-system/extensions/core/scripts/foo.sh"
+git -C "$SRC_REPO" add agent-system/extensions/core/scripts/foo.sh
+git -C "$SRC_REPO" commit -q -m "v3 (never deployed)"
+
+c12_plan_before="$(plan_status)"
+c12_status_before="$(task_status)"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c12 >"$WORKDIR/c12.out" 2>"$WORKDIR/c12.err"
+C12_EXIT=$?
+if [[ "$C12_EXIT" -eq 6 ]]; then
+  common_test_pass "still-refused: a further undeployed edit beyond the stamped content exits 6"
+else
+  common_test_fail "still-refused: expected exit 6, got $C12_EXIT (see $WORKDIR/c12.err)"
+fi
+if [[ "$(task_status)" == "$c12_status_before" && "$(task_status)" == "implementing" ]]; then
+  common_test_pass "still-refused: state.json status is unchanged (implementing)"
+else
+  common_test_fail "still-refused: expected state.json status unchanged at 'implementing', got '$(task_status)' (was '$c12_status_before')"
+fi
+if [[ "$(plan_status)" == "$c12_plan_before" && "$(plan_status)" == "**Status**: [IMPLEMENTING]" ]]; then
+  common_test_pass "still-refused: no plan-file stamp is written"
+else
+  common_test_fail "still-refused: expected no plan stamp change, got before='$c12_plan_before' after='$(plan_status)'"
+fi
+
+# =====================================================================
+# Case 13: MIGRATION PATH -- an entry stamped before this change exists (no source_content_digest
+# field at all) against a genuinely stale tree still refuses with exit 6, identical to Case 1.
+# Proves a pre-change stamp behaves exactly as it does today; the new field is additive-only.
+# =====================================================================
+common_test_info "=== Case 13: migration path -- no digest field, stale tree, still exit 6 ==="
+FIXTURE_ROOT="$WORKDIR/case13"
+build_fixture_repo "$FIXTURE_ROOT"
+build_source_and_extensions "$FIXTURE_ROOT"
+write_return_meta "$FIXTURE_ROOT" '["agent-system/extensions/core/scripts/foo.sh"]'
+# Advance the source repo, committed, with NO digest field ever written -- the pre-change shape.
+echo "v2" > "$SRC_REPO/agent-system/extensions/core/scripts/foo.sh"
+git -C "$SRC_REPO" add agent-system/extensions/core/scripts/foo.sh
+git -C "$SRC_REPO" commit -q -m "v2"
+
+c13_has_digest_field="$(jq 'has("source_content_digest")' <<< "$(jq '.extensions.core' "$FIXTURE_ROOT/.claude-extensions.json")")"
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c13 >"$WORKDIR/c13.out" 2>"$WORKDIR/c13.err"
+C13_EXIT=$?
+if [[ "$c13_has_digest_field" == "false" ]]; then
+  common_test_pass "migration path: fixture genuinely carries no source_content_digest field"
+else
+  common_test_fail "migration path: fixture setup error -- a digest field is unexpectedly present"
+fi
+if [[ "$C13_EXIT" -eq 6 ]]; then
+  common_test_pass "migration path: a pre-change stamp (no digest field) against a stale tree still exits 6"
+else
+  common_test_fail "migration path: expected exit 6, got $C13_EXIT (see $WORKDIR/c13.err)"
+fi
+if [[ "$(task_status)" == "implementing" ]]; then
+  common_test_pass "migration path: state.json status is unchanged (implementing)"
+else
+  common_test_fail "migration path: expected state.json status 'implementing', got '$(task_status)'"
 fi
 
 # =====================================================================

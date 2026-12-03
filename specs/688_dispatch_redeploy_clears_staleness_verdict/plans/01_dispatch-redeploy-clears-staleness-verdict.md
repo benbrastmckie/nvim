@@ -372,34 +372,34 @@ and this phase gains a redeploy dependency on Phase 6's ordering.
 
 ---
 
-### Phase 4: Gate-level fixture coverage, both mandated directions [NOT STARTED]
+### Phase 4: Gate-level fixture coverage, both mandated directions [COMPLETED]
 
 **Goal**: Pin end-to-end, through the real postflight gate, that a dispatch which deployed is
 admitted and a dispatch which did not deploy against a stale tree is still refused with exit 6.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh`.
-- [ ] Extend its `write_state` helper (or add a sibling writer) to emit an optional
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh`. *(completed)*
+- [x] Extend its `write_state` helper (or add a sibling writer) to emit an optional
       `source_content_digest` field, keeping the existing no-digest call sites byte-for-byte
-      unchanged so Cases 1-10 keep exercising the pre-digest shape.
-- [ ] Add the **admitted** direction as a new case modelling the defect's exact sequence in one
+      unchanged so Cases 1-10 keep exercising the pre-digest shape. *(completed)*
+- [x] Add the **admitted** direction as a new case modelling the defect's exact sequence in one
       postflight call: commit a fixture source tree, make an uncommitted edit, capture the stamp
       (recorded head = pre-edit commit, recorded digest = post-edit working-tree digest, which is
       what a deploy at that instant would have copied), commit the edit, then make a single
       postflight call. Assert exit 0, the state.json transition applied, and the plan-file stamp
-      written — the shape the measured second occurrence was refused on.
-- [ ] Add the **still-refused** direction as a second new case: from the same stamp, land a
+      written — the shape the measured second occurrence was refused on. *(completed)*
+- [x] Add the **still-refused** direction as a second new case: from the same stamp, land a
       further genuinely new, undeployed, committed edit, then make a single postflight call.
       Assert exit 6, no state.json write, and no plan-file stamp — identical to Case 1's
-      assertions.
-- [ ] Add a third case covering an entry with **no** digest field against a stale tree, asserting
-      exit 6 — the migration path, proving a pre-change stamp still refuses.
-- [ ] Keep all three additive. Do not edit or delete Cases 1-10; Case 8's non-sticky-re-probe
-      property in particular must keep passing untouched, since this change must not regress it.
-- [ ] Record each new case's intent in a comment block in the file's established style, naming
+      assertions. *(completed)*
+- [x] Add a third case covering an entry with **no** digest field against a stale tree, asserting
+      exit 6 — the migration path, proving a pre-change stamp still refuses. *(completed)*
+- [x] Keep all three additive. Do not edit or delete Cases 1-10; Case 8's non-sticky-re-probe
+      property in particular must keep passing untouched, since this change must not regress it. *(completed)*
+- [x] Record each new case's intent in a comment block in the file's established style, naming
       the mechanism (commit-hash stamp vs. working-tree content) without citing any task number —
       `rules/no-task-references-in-deliverables.md` applies to everything landing under
-      `agent-system/**`.
+      `agent-system/**`. *(completed)*
 
 **Timing**: 1 hour
 
