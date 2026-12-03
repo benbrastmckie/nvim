@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Ruled option (2) on the staged-vs-working-tree divergence question: no pre-commit divergence check, no new gate, no new exit code in git-commit-scoped.sh. The decisive evidence, re-derived live rather than carried, is that the idiom has no caller population at all (zero git apply --cached sites anywhere in the source store; both non-test git add sites stage whole working-tree paths) and that a gate inside the script is absent from the hand-run code path where the hazard was observed. The 4-phase plan in 3 waves lands the plain-language contract and per-gate authority map in the script header, names the partial-stage trap in git-staging-scope.md's Concurrency Qualifier section, pins the documented behavior with a source-store regression test, and redeploys while discharging the deployed-vs-source drift gates (3, 5, 13) deferred by name from the editing phases.",
+  "summary": "Implemented the option (2) ruling: no pre-commit divergence check, no new gate, no new exit code in git-commit-scoped.sh. Phase 1 landed the plain-language contract, the V7/V8 gate-authority map, and the ruling in the script header (comment-only; bash -n confirms the executable body is unchanged). Phase 2 named the sub-file partial-stage trap in git-staging-scope.md's Concurrency Qualifier section and reconciled index-entries.json's derived line_count. Phase 3 pinned the documented contract with an executed positive case and negative control in test-git-commit-scoped.sh, confirmed in source-store mode (9/0 across the named nine-suite set) and confirmed to genuinely observe behavior via a deliberate break-then-restore. Phase 4 redeployed the source store; gates 3, 5, and 13 all pass, confirming no deployed-vs-source drift from this task's commits, and the scoped touched-path check reports 32 passed / 0 failed / 0 owed. deploy-headless.sh's own full gate battery separately exited nonzero on an unrelated concurrent-sibling drift (gate 20, files this task never touched), recorded as a non-blocking deviation per the dispatch's Batch Gate Deferral directive.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/524_scoped_commit_staged_vs_worktree_divergence/plans/01_scoped-commit-divergence-ruling.md",
-      "summary": "4-phase documentation-only plan implementing the option (2) ruling, with per-phase verification tiers measured against the starting commit c92d2de6f."
+      "summary": "4-phase documentation-only plan implementing the option (2) ruling, with per-phase verification tiers measured against the starting commit c92d2de6f. All four phases marked [COMPLETED]."
+    },
+    {
+      "type": "summary",
+      "path": "specs/524_scoped_commit_staged_vs_worktree_divergence/summaries/01_scoped-commit-divergence-ruling-summary.md",
+      "summary": "Implementation summary recording the ruling, the documentation landed in each of the three source-store files, the executed regression pin, and the Phase 4 redeploy/drift-gate discharge."
     }
   ],
-  "dispatch_seq": 23
+  "dispatch_seq": 24
 }

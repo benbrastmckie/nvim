@@ -1,7 +1,7 @@
 # Implementation Plan: Task #524
 
 - **Task**: 524 - Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and name the partial-stage trap in the staging-scope standard
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: 461, 484, 501, 717 (all open; file-territory sequencing on the shared two-script/one-doc scope)
 - **Research Inputs**: specs/524_scoped_commit_staged_vs_worktree_divergence/reports/01_scoped-commit-divergence.md
