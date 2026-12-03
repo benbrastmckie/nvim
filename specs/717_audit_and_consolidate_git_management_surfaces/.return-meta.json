@@ -1,34 +1,30 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/717_audit_and_consolidate_git_management_surfaces/reports/01_git-management-surfaces-audit.md",
-      "summary": "Audits the seven git-management scripts (all verdict: stay separate), reconciles the ten named backlog records (graph already correctly ordered, no missing blocking edge), and finds two narrow doc-consolidation items in the three in-scope git-workflow docs."
+      "type": "plan",
+      "path": "specs/717_audit_and_consolidate_git_management_surfaces/plans/01_git-management-surfaces-consolidation.md",
+      "summary": "Three-phase documentation-only plan: normalize 9 drifted prose cross-references across the three in-scope git docs, document the consent-gated push wrapper plus the seven-surface boundary map, then redeploy and verify."
     }
   ],
-  "dispatch_seq": 1,
-  "next_steps": "Run /orchestrate 717 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1796255490_d42649_717",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
+  "next_steps": "Run /orchestrate 717 to execute the plan",
+  "phase_count": 3,
+  "estimated_hours": 2,
+  "dependency_waves": [[1], [2], [3]],
   "memory_candidates": [
     {
-      "content": "task_landing_target_requirement (project 479) is NOT about git branch landing -- it implemented an unrelated task-creation-time 'landing target' declaration field (library module / theorem-index-row / document-or-manual-section / tracked probe). Do not conflate it with task-landing-verify.sh's git-branch landing verification when cross-checking backlog records by name alone; the audit tool's zero-shared-path signal for this record is correct, but for a different reason than 'not yet overlapping' -- the two concepts are simply unrelated despite the similar name.",
+      "content": "When a research finding reports cross-reference-form drift in a doc set, the occurrence set it names is often scoped by reference TARGET (all references to file X) and undercounts the real drift, which is scoped by reference SITE. The discriminator for whether a given prefixed occurrence is drift or convention is whether its enclosing block is internally consistent: a prose body that is majority-bare with a few prefixed references is drift, while a trailing 'Related Documentation' list that is uniformly prefixed and deliberately mixes document and script targets is a convention, and normalizing only its document entries would leave it mixed. Measure per-file bare-vs-prefixed counts at plan time before scoping the fix.",
       "category": "INSIGHT",
-      "source_artifact": "specs/717_audit_and_consolidate_git_management_surfaces/reports/01_git-management-surfaces-audit.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["landing target", "task_landing_target_requirement", "task-landing-verify.sh", "backlog reconciliation", "name collision"]
-    },
-    {
-      "content": "In agent-system/extensions/core's git-workflow.md / git-workflow-narrative.md / git-staging-scope.md trio, cross-references to git-staging-scope.md are inconsistently split between the bare context/standards/... form and a .claude/-prefixed form for the same target, while references to git-workflow-narrative.md are uniformly bare. The bare form is this repo's stated lazy-context-reference convention (.claude/CLAUDE.md). Useful precedent: when auditing a doc trio for consolidation, grep each file's own cross-references to its siblings independently rather than assuming a convention is uniform just because it reads that way in one spot.",
-      "category": "PATTERN",
-      "source_artifact": "specs/717_audit_and_consolidate_git_management_surfaces/reports/01_git-management-surfaces-audit.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["cross-reference convention", "git-staging-scope.md", "doc consolidation", "lazy context loading", "path prefix drift"]
+      "source_artifact": "specs/717_audit_and_consolidate_git_management_surfaces/plans/01_git-management-surfaces-consolidation.md",
+      "confidence": 0.6,
+      "suggested_keywords": ["cross-reference-drift", "doc-consolidation", "plan-time-remeasurement", "carried-figure", "internally-consistent-block"]
     }
-  ]
+  ],
+  "metadata": {
+    "session_id": "sess_1796256511_1b464e_717",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 18
 }

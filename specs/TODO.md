@@ -13,15 +13,14 @@ next_project_number: 754
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,501,502,506,511,521,529,530,533,540,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 523,542,566,576,594,663,688,717,719,728,731,749,750 | 439,480,501,511,530,533,583,593,718,730,747,748 | core-agent-system, extensions, neovim, ... |
-| 3 | 524,552,595,605,720,729,752 | 506,523,542,586,594,717,719,728,750 | core-agent-system, extensions, neovim, ... |
-| 4 | 536,561,596,721 | 524,552,595,720 | neovim, agent-system |
-| 5 | 454,548,722 | 536,561,721 | core-agent-system, neovim, agent-system |
-| 6 | 553,641 | 454,548 | agent-system |
-| 7 | 598,642,670 | 553,641 | orchestrator, agent-system |
-| 8 | 655,672 | 598,670,688 | orchestrator |
-| 9 | 751 | 655 | orchestrator |
+| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,540,544,546,550,559,583,586,593,640,671,674,679,686,688,717,718,730,745,747,748,753 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 523,524,542,566,576,594,663,719,728,731,749,750 | 439,480,511,530,533,583,593,717,718,730,747,748 | core-agent-system, extensions, neovim, ... |
+| 3 | 536,552,595,605,720,729,752 | 506,523,524,542,586,594,719,728,750 | core-agent-system, extensions, neovim, ... |
+| 4 | 548,561,596,721 | 536,552,595,720 | neovim, agent-system |
+| 5 | 454,553,722 | 548,561,721 | core-agent-system, neovim, agent-system |
+| 6 | 598,641,670 | 454,553 | orchestrator, agent-system |
+| 7 | 642,655,672 | 598,641,670,688 | orchestrator, agent-system |
+| 8 | 751 | 655 | orchestrator |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -35,13 +34,12 @@ next_project_number: 754
 521 [PARTIAL] — Fix the agent glob to match the -implement-agent.md variant
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
+717 [PLANNED] — Audit and consolidate the agent system's git-management surfaces
+  └─ 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
-524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a...
-717 [RESEARCHED] — Audit and consolidate the agent system's git-management surfaces
-  └─ 524 [NOT STARTED] — Rule on a staged-vs-working-tree divergence signal for a... (see above)
 
 ### Extensions
 
@@ -70,22 +68,17 @@ next_project_number: 754
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
 
-### File Scope Lifecycle
-
-501 [PARTIAL] — Give the cycle-postflight containment site predicate parity...
-
 ### Orchestrator
 
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
+688 [PLANNING] — SOURCE STORE IS THE EDIT TARGET:...
+  └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
+    └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
 753 [NOT STARTED] — Make every batch-presenting surface agree with live...
-655 [NOT STARTED] — Declare generated paths so they collapse in review
-  └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
-688 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET:...
-  └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review (see above)
 
 ### Agent System
 
@@ -1333,11 +1326,12 @@ Every module under the five audited subtrees carries a preserve-or-drop verdict 
 ---
 
 ### 717. Audit and consolidate the agent system's git-management surfaces
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 501, Task 704, Task 716
 - **Research**: [717_audit_and_consolidate_git_management_surfaces/reports/01_git-management-surfaces-audit.md]
+- **Plan**: [717_audit_and_consolidate_git_management_surfaces/plans/01_git-management-surfaces-consolidation.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (resolve .extensions.core.source_dir from <project-root>/.claude-extensions.json). Never hand-author under .claude/**, a gitignored disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md. REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom (timeout 540, Bash tool timeout 600000 -- context/patterns/external-process-wait.md Rule 1). No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -1460,7 +1454,7 @@ CITATIONS -- issue-log entries this record is built from:
 ---
 
 ### 688. Dispatch redeploy clears staleness verdict
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 501
@@ -6673,7 +6667,7 @@ change); NO cited entry carries a contrary `suggested_channel` hint -- every one
 ---
 
 ### 501. Give the cycle-postflight containment site predicate parity and a guarded recovery route for a dropped path
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: Task 328, Task 430, Task 435, Task 448, Task 461, Task 472, Task 476, Task 484, Task 486, Task 570
