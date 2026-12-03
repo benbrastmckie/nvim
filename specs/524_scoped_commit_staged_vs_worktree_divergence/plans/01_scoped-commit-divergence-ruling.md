@@ -328,7 +328,7 @@ confirm with `wc -l` and a `grep -n` of the entry before relying on the pairing.
 
 ---
 
-### Phase 3: Pin the documented contract with a regression test [NOT STARTED]
+### Phase 3: Pin the documented contract with a regression test [COMPLETED]
 
 **Goal**: the claim the two preceding phases assert in prose is executed rather than merely
 written, so a future change to the unconditional `git add` breaks a test instead of silently
@@ -336,18 +336,24 @@ falsifying three documents.
 
 **Tasks**:
 
-- [ ] Re-derive the next free test-series prefix and the suite's current length before editing.
-- [ ] Add a positive case: in a scratch fixture, stage a strict sub-file subset of a tracked file's
+- [x] Re-derive the next free test-series prefix and the suite's current length before editing.
+      *(completed: confirmed prefixes V/X/Y/Z/AA/BB in use, AB/CC/DD zero hits -- CC is next free;
+      suite was 2713 lines before editing)*
+- [x] Add a positive case: in a scratch fixture, stage a strict sub-file subset of a tracked file's
       changes into the index, invoke `git-commit-scoped.sh` on that path, and assert that the
       commit landed the FULL working-tree content — i.e. the partial stage did not survive — and
       that the script exited 0 with no divergence diagnostic, since none is specified.
-- [ ] Add a negative control in the same fixture shape that fails if the partial stage were in
-      fact preserved, so the positive case cannot pass for the wrong reason.
-- [ ] Follow the suite's existing idioms (`common_test_pass` / `common_test_fail`, a
+      *(completed: CC1)*
+- [x] Add a negative control in the same fixture shape that fails if the partial stage were in
+      fact preserved, so the positive case cannot pass for the wrong reason. *(completed: CC2 --
+      verified by deliberately breaking CC1's expected value, confirming it then FAILS, then
+      restoring)*
+- [x] Follow the suite's existing idioms (`common_test_pass` / `common_test_fail`, a
       `build_repo_*`-style fixture helper where one already fits) rather than introducing a
-      parallel harness.
-- [ ] Run the suite in source-store mode so the new cases are actually executed, and confirm the
-      run reports source-store mode rather than deployed mode.
+      parallel harness. *(completed: used build_repo covered and run_commit unchanged)*
+- [x] Run the suite in source-store mode so the new cases are actually executed, and confirm the
+      run reports source-store mode rather than deployed mode. *(completed: confirmed "Mode:
+      source-store" in both the single-suite and nine-suite invocations)*
 
 **Timing**: 1 hour
 

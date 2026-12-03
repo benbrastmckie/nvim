@@ -2702,6 +2702,64 @@ fi
 # task-ref-ok:end
 
 # =====================================================================
+# CC1 + CC2: sub-file partial staging does not survive a scoped commit -- the regression pin for
+# the documented contract (this script's unconditional `git add` re-stages the FULL working-tree
+# content of every positive pathspec immediately before its own commit, so a caller's prior
+# sub-file partial stage is discarded by overwrite). CC1 is the positive pin: the commit lands
+# the full working-tree content, not the narrower staged subset. CC2 is the negative control: it
+# fails if the partial stage had in fact been preserved, so CC1 cannot pass for the wrong reason
+# (a fixture that accidentally staged the full content already, testing nothing).
+# =====================================================================
+
+repo_cc1="$(build_repo covered)"
+# Construct the partial-stage signature: stage only the first appended line, then append a
+# second line WITHOUT staging it, so the index holds a strict subset of the working-tree content.
+echo "line2" >> "$repo_cc1/specs/999_probe/file.txt"
+git -C "$repo_cc1" add -- specs/999_probe/file.txt
+echo "line3" >> "$repo_cc1/specs/999_probe/file.txt"
+expected_full_cc1="$(cat "$repo_cc1/specs/999_probe/file.txt")"
+before_cc1=$(git -C "$repo_cc1" rev-list --count HEAD)
+out_cc1="$(run_commit "$repo_cc1" --message "CC1 probe commit" --session "sess_cc1" -- "specs/999_probe/file.txt" 2>&1)"
+rc_cc1=$?
+after_cc1=$(git -C "$repo_cc1" rev-list --count HEAD 2>/dev/null || echo "$before_cc1")
+committed_cc1="$(git -C "$repo_cc1" show HEAD:specs/999_probe/file.txt 2>/dev/null)"
+
+if [ "$rc_cc1" -eq 0 ] && [ "$after_cc1" -eq $((before_cc1 + 1)) ] && [ "$committed_cc1" = "$expected_full_cc1" ]; then
+  common_test_pass "CC1: a caller's sub-file partial stage (index narrower than the working tree) does not survive -- the commit lands the FULL working-tree content, confirming the documented contract"
+else
+  common_test_fail "CC1: expected rc=0, HEAD count $before_cc1 -> $((before_cc1 + 1)), committed content equal to the full working-tree content; got rc=$rc_cc1 before=$before_cc1 after=$after_cc1 committed='$committed_cc1' expected='$expected_full_cc1' output=$out_cc1"
+fi
+
+if echo "$out_cc1" | grep -qi "divergence"; then
+  common_test_fail "CC1: expected no divergence diagnostic to be printed (none is specified by the documented ruling -- sub-file partial staging is documented as unsupported, not guarded against); got: $out_cc1"
+else
+  common_test_pass "CC1: no divergence diagnostic was printed, matching the ruling that no such gate exists in this script"
+fi
+
+repo_cc2="$(build_repo covered)"
+echo "line2" >> "$repo_cc2/specs/999_probe/file.txt"
+git -C "$repo_cc2" add -- specs/999_probe/file.txt
+staged_partial_cc2="$(git -C "$repo_cc2" show :specs/999_probe/file.txt 2>/dev/null)"
+echo "line3" >> "$repo_cc2/specs/999_probe/file.txt"
+working_full_cc2="$(cat "$repo_cc2/specs/999_probe/file.txt")"
+
+if [ "$staged_partial_cc2" = "$working_full_cc2" ]; then
+  common_test_fail "CC2 (negative control) setup error: the staged content already equals the full working-tree content -- the fixture failed to construct a genuine partial stage, so CC1's pass cannot be trusted"
+else
+  common_test_pass "CC2 (negative control) setup: the staged content is a genuine strict subset of the working-tree content immediately before the script runs"
+fi
+
+out_cc2="$(run_commit "$repo_cc2" --message "CC2 probe commit" --session "sess_cc2" -- "specs/999_probe/file.txt" 2>&1)"
+rc_cc2=$?
+committed_cc2="$(git -C "$repo_cc2" show HEAD:specs/999_probe/file.txt 2>/dev/null)"
+
+if [ "$rc_cc2" -eq 0 ] && [ "$committed_cc2" != "$staged_partial_cc2" ]; then
+  common_test_pass "CC2: the committed content does not equal the narrower staged partial subset -- had the partial stage instead been preserved, this assertion would fail, confirming CC1 is not passing for the wrong reason"
+else
+  common_test_fail "CC2: expected committed content to differ from the staged partial subset (rc=0 and content != partial); got rc=$rc_cc2 committed='$committed_cc2' partial='$staged_partial_cc2' output=$out_cc2"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
