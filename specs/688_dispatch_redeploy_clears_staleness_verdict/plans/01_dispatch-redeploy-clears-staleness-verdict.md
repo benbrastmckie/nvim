@@ -301,35 +301,35 @@ internal status helper and the two exported functions that funnel through it.
 
 ---
 
-### Phase 3: Write-side stamping in the extension loader [NOT STARTED]
+### Phase 3: Write-side stamping in the extension loader [COMPLETED]
 
 **Goal**: Have the stamp write path record `source_content_digest` beside `source_git_head`, by
 calling the one bash implementation rather than reimplementing it in Lua.
 
 **Tasks**:
-- [ ] Re-read `lua/neotex/plugins/ai/shared/extensions/state.lua` before editing.
-- [ ] Add `M.resolve_source_content_digest(source_dir)`, modelled on the existing
+- [x] Re-read `lua/neotex/plugins/ai/shared/extensions/state.lua` before editing. *(completed)*
+- [x] Add `M.resolve_source_content_digest(source_dir)`, modelled on the existing
       `M.resolve_source_git_head` it sits beside: same `vim.fn.shellescape` discipline, same
-      swallow-every-failure-and-return-nil contract, same LuaDoc shape, 2-space indent.
-- [ ] Resolve the bash library **source-store-first, deployed-second** — the inverse of the bash
+      swallow-every-failure-and-return-nil contract, same LuaDoc shape, 2-space indent. *(completed)*
+- [x] Resolve the bash library **source-store-first, deployed-second** — the inverse of the bash
       callers' order, and deliberately so: the write side is stamping on behalf of the content it
       is about to deploy, so it must use the version being deployed, not the older one currently
       installed. Candidates: `<source_dir>/../core/scripts/lib/deploy-freshness-lib.sh` (the
       sibling-extension layout; valid for `core` itself too) then
       `<project_dir>/.claude/scripts/lib/deploy-freshness-lib.sh`. Return `nil` if neither
-      resolves or the call yields an empty value.
-- [ ] Invoke it as a sourced function (`. <lib>; deploy_content_digest <source_dir>`) so the
-      algorithm has exactly one home and cannot drift from the read side.
-- [ ] In `M.mark_loaded`, add `source_content_digest = M.resolve_source_content_digest(manifest._source_dir)`
+      resolves or the call yields an empty value. *(completed)*
+- [x] Invoke it as a sourced function (`. <lib>; deploy_content_digest <source_dir>`) so the
+      algorithm has exactly one home and cannot drift from the read side. *(completed)*
+- [x] In `M.mark_loaded`, add `source_content_digest = M.resolve_source_content_digest(manifest._source_dir)`
       beside the existing `source_git_head` line. Rely on the already-documented behavior that
       `vim.json.encode` omits a `nil`-valued key, so a resolver miss yields field omission —
-      which Phase 2 reads as today's hash-only behavior. Add no separate strip step.
-- [ ] Extend `lua/neotex/plugins/ai/shared/extensions/state_spec.lua` with a
+      which Phase 2 reads as today's hash-only behavior. Add no separate strip step. *(completed)*
+- [x] Extend `lua/neotex/plugins/ai/shared/extensions/state_spec.lua` with a
       `M.resolve_source_content_digest` / `M.mark_loaded` describe block, following the file's
       existing `vim.fn.tempname()` / `mkdir` / `after_each(delete)` isolation so no live
       `agent-system/extensions/` path is ever a write target: assert a non-empty tagged value for
       a real git-backed temp source dir, `nil` for a non-git directory, `nil` for a nonexistent
-      directory, and that `mark_loaded` omits the key entirely when the resolver returns `nil`.
+      directory, and that `mark_loaded` omits the key entirely when the resolver returns `nil`. *(completed)*
 
 **Timing**: 1 hour
 

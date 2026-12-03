@@ -171,6 +171,66 @@ function M.resolve_source_git_head(source_dir)
   return head
 end
 
+--- Resolve the write-side git-tracked content digest for an extension's source directory, by
+--- shelling out to the single bash home of the algorithm (`deploy_content_digest` in
+--- `deploy-freshness-lib.sh`) rather than reimplementing it in Lua -- see that function's own
+--- header comment for why the algorithm must have exactly one home. Resolution order is
+--- deliberately SOURCE-STORE-FIRST, the inverse of the bash read side's own deployed-tree-first
+--- order: this write side is stamping on behalf of content about to be deployed, so it must use
+--- the version being deployed, not the older one currently installed. Candidates, in order:
+---   1. <source_dir>/../core/scripts/lib/deploy-freshness-lib.sh -- the sibling-extension
+---      layout; also resolves correctly when source_dir IS core itself.
+---   2. <repo_toplevel>/.claude/scripts/lib/deploy-freshness-lib.sh -- the deployed fallback.
+--- Every failure mode (neither candidate readable, `git` missing, source_dir outside any git
+--- repository, or the sourced call yielding an empty value) is swallowed and returns `nil`,
+--- matching `M.resolve_source_git_head`'s own never-raise contract.
+--- @param source_dir string|nil Absolute path to the extension's source directory
+--- @return string|nil digest `v1:`-prefixed digest, or nil if it cannot be resolved
+function M.resolve_source_content_digest(source_dir)
+  if not source_dir or source_dir == "" then
+    return nil
+  end
+
+  local root_cmd = "git -C " .. vim.fn.shellescape(source_dir) .. " rev-parse --show-toplevel 2>/dev/null"
+  local root = vim.fn.system(root_cmd)
+  if vim.v.shell_error ~= 0 then
+    return nil
+  end
+  root = root:gsub("%s+$", "")
+  if root == "" then
+    return nil
+  end
+
+  local candidates = {
+    source_dir .. "/../core/scripts/lib/deploy-freshness-lib.sh",
+    root .. "/.claude/scripts/lib/deploy-freshness-lib.sh",
+  }
+
+  local lib_path = nil
+  for _, candidate in ipairs(candidates) do
+    if vim.fn.filereadable(candidate) == 1 then
+      lib_path = candidate
+      break
+    end
+  end
+  if not lib_path then
+    return nil
+  end
+
+  local digest_cmd = ". " .. vim.fn.shellescape(lib_path) .. " && deploy_content_digest "
+      .. vim.fn.shellescape(source_dir) .. " 2>/dev/null"
+  local digest = vim.fn.system(digest_cmd)
+  if vim.v.shell_error ~= 0 then
+    return nil
+  end
+  digest = digest:gsub("%s+$", "")
+  if digest == "" then
+    return nil
+  end
+
+  return digest
+end
+
 --- Mark an extension as loaded in state
 --- @param state table Current state
 --- @param extension_name string Extension name
@@ -186,6 +246,7 @@ function M.mark_loaded(state, extension_name, manifest, installed_files, install
     loaded_at = os.date("!%Y-%m-%dT%H:%M:%SZ"),
     source_dir = manifest._source_dir,
     source_git_head = M.resolve_source_git_head(manifest._source_dir),
+    source_content_digest = M.resolve_source_content_digest(manifest._source_dir),
     installed_files = installed_files or {},
     installed_dirs = installed_dirs or {},
     merged_sections = merged_sections or {},
