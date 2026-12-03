@@ -1,5 +1,5 @@
 ---
-next_project_number: 754
+next_project_number: 756
 ---
 
 # TODO
@@ -13,8 +13,8 @@ next_project_number: 754
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,540,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 523,542,548,566,576,594,663,719,728,731,749,750 | 439,480,511,530,533,536,583,593,718,730,747,748 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755 | 439,480,511,530,533,536,583,593,718,730,747,748,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,605,720,729,752 | 506,523,542,548,586,594,719,728,750 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
@@ -84,10 +84,10 @@ next_project_number: 754
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 536 [NOT STARTED] — Source-store-aware commit path and plan-time...
+  └─ 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
   └─ 548 [NOT STARTED] — Harvest a plan's declared contingency files into file\_scope,...
     └─ 553 [NOT STARTED] — Name the typst-sync gate as the cause when...
       └─ 598 [NOT STARTED] — Provide a sanctioned in-dispatch remedy for a mechanically...
-540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
@@ -109,7 +109,74 @@ next_project_number: 754
 730 [NOT STARTED] — Make the Sapience capture/activation coupling seed once...
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
+### Agent System Git Surface
+
+754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
+  └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
+
 ## Tasks
+
+### 755. State merging explicitly in pr-prohibition.md instead of leaving it inferable from rationale
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: Task 754
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/rules/pr-prohibition.md (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in the file landing under agent-system/**; both are permitted here in specs/**.
+
+pr-prohibition.md scopes itself to agents not being able to "create pull requests, merge requests, or push to remote repositories". "Merge requests" there is the GitLab noun for the pull-request OBJECT -- i.e. creation -- so MERGING an existing pull request is nowhere named in its Prohibited Operations list. Its four numbered clauses cover pull-request/merge-request creation, pushing, submitting or altering a review or comment, and autonomous /slice invocation. Merging is absent from all four.
+
+The consequence is concrete and was observed: an agent asked to merge a verified-green pull request had to INFER the prohibition from the Rationale section's "deployment-adjacent operations that require human judgment" and from the absence of any grant form, rather than reading it stated. That inference is fragile in both directions -- a different agent could as easily have inferred that merging, being unlisted, was permitted.
+
+Add an explicit numbered clause giving merging's disposition and its scoped grant exception, matching whatever the /please merge-grant task actually implements, including the narrow --admin condition (grantable only when the sole unmet requirement is an approval the author cannot self-supply). Cover the four further operations that task adds (pull-request base retargeting, deleting a merged remote branch, closing a pull request without merging, and approving a pull request), and record the disposition of the approve operation per that task's finding on whether the existing gh_review grant class already reaches it.
+
+Follow the file's established shape: each numbered clause states the prohibition, lists the concrete command spellings it covers, and carries its "**Scoped exception**" paragraph naming the grant class and the enforcing guard. Keep the note that the block holds in every extension load state where that is true.
+
+WHY THIS WAITS ON THE MECHANISM TASK: the rule text must describe what was built, not what was proposed. The predecessor's final grant-form shape and the exact narrow --admin condition it implements are what this clause has to state.
+
+BACKLOG AUDIT: covered-by-closed against remove_merge_command, git_extension_extraction and please_command_rule_and_docs -- all CLOSED. No open task collides with this file_scope.
+
+---
+
+### 754. Extend the /please grant mechanism to authorize pull-request merges and four further remote-write operations
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. The targets span TWO extensions -- git (agent-system/extensions/git) and core (agent-system/extensions/core) -- so do not assume a single source_dir; resolve each via .claude-extensions.json's source_dir. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+MOTIVATING CASE, measured not hypothetical. Pull request 12 in benbrastmckie/BimodalLogic was verified ready to merge -- CI run 47019215817 reported 10 of 11 gates PASS, the single FAIL (readme-lint.sh) being pre-existing on main and NOT a required status check, and the API reported mergeable=MERGEABLE. An agent still could not merge it. main's protection sets required_approving_review_count=1 with NO required_status_checks at all; reviewDecision=REVIEW_REQUIRED with 0 reviews; a pull-request author cannot self-approve. The merge needed the CLI merge subcommand with --merge --admin (enforce_admins=false, user has admin=true). The user was away from their computer and explicitly asked the agent to run it; the agent declined because no /please grant form covers a merge. Verified, ready work stalled on the user's physical presence. That is the gap to close.
+
+SCOPE.
+
+(1) A merge grant form inside /please -- single-use and HMAC-signed exactly as the push grants are. Bind the grant to pull-request number, head SHA, and merge method (merge/squash/rebase). Head-SHA binding is load-bearing, not decorative: a grant minted against one head must not authorize a merge after new commits land. Merge method must be bound too, because squash-vs-merge is not cosmetic in a stacked pull-request series -- a squash replaces the head commit's SHA and breaks every descendant slice's ancestry.
+
+(2) --admin branch-protection bypass is GRANTABLE BUT NARROWLY, which is the user's decision on the central judgement call. It is authorized ONLY when the sole unmet requirement is an approval the pull-request author cannot self-supply. The sanctioned wrapper must inspect branch protection and reviewDecision at execution time and REFUSE when anything else is unmet -- a failing required status check, a merge conflict, a requested change, a draft pull request. The point is to cover the shape of the motivating case without becoming a general override of whatever main requires. Do not implement unconditional bypass; do not implement categorical exclusion.
+
+(3) A guard blocking an ungranted merge, analogous to how guard-git-push.sh blocks an ungranted push, plus a sanctioned wrapper analogous to scripts/git-push-granted.sh. KNOWN WEAKNESS TO DESIGN AGAINST, recorded in this repo's own knowledge: the PreToolUse guard for pushes matches on the RAW TEXT of the Bash tool's command string, not on resolved git state. A merge guard built the same way inherits the same evasion surface -- CLI aliases, variable indirection, and a direct REST call (PUT against the /repos/{owner}/{repo}/pulls/{n}/merge endpoint) which never contains the CLI subcommand spelling at all. Match on the API endpoint shape as well as the CLI spelling.
+
+OBSERVED DEMONSTRATION OF (3), recorded while this task was being created: writing this very description through a shell heredoc was BLOCKED by the existing guard-gh-write.sh hook, which pattern-matched prose text describing an approve subcommand as if it were an actual submission attempt and refused fail-closed on an unresolvable target. Two findings for research, both from one event: the raw-text matcher produces false positives on documentation as well as false negatives on indirection, and both failure directions are properties of the same design choice.
+
+(4) Grant forms for four further operations, all four selected by the user:
+- pull-request base retargeting (the CLI edit subcommand with --base) -- needed to restack a slice series; came up concretely while weighing whether to extract pull request 18 from its stack
+- deleting a merged remote branch (low risk, commits already on the base; natural companion to a merge grant)
+- closing a pull request without merging (reversible, but a visible state change others may react to)
+- approving a pull request (the CLI review subcommand with the approve flag) -- FIRST CONFIRM, do not assume: the existing `review <owner/repo> <number>` grant (class gh_review, in core/hooks/guard-gh-write.sh) may already reach approve. Also confirm that GitHub's self-approval refusal makes it useless for the author's own pull request, which is exactly the motivating case. Report the finding either way rather than silently adding a redundant form.
+
+CONSTRAINTS FROM THE CLOSED remove_merge_command RECORD -- both verified live, and both are hard:
+
+- please-grant.sh's own header comment reads "Recognises exactly three literal prompt prefixes -- /please, /tag, /pr". That record deliberately narrowed it from four by removing /merge. The new capability MUST be a grant form INSIDE /please (e.g. `merge <number>`), and MUST NOT resurrect a /merge prompt prefix. If the header's count changes, change it honestly; do not add a fourth prefix.
+
+- Three test files assert /merge's absence deliberately: test-milestone-review-handoff.sh lines 188 and 195, and test-orchestrate-conclusion-roadmap.sh line 505. That record's phase-5 handoff states these must NOT be touched. Do not weaken or delete them to make a new grammar pass.
+
+- please-grant.sh:83 carries a mint arm shared between `merge` and `pr` (`if [ "$MINT_SOURCE" = "merge" ] || [ "$MINT_SOURCE" = "pr" ]`). That record CORRECTED its own plan here mid-flight: deleting that arm as written would have broken /pr minting. Read that arm before editing near it.
+
+WHY THE CLOSED remove_merge_command RECORD IS NOT A CONTRADICTION, recorded so the next reader does not have to re-derive it: the /merge that record removed CREATED a pull request and was superseded by /slice. This task adds the ability to MERGE AN EXISTING pull request. Different operation, opposite direction.
+
+BACKLOG AUDIT: both this proposal and its companion rule task returned covered-by-closed against remove_merge_command, git_extension_extraction and granted_push_sets_upstream_tracking -- all three CLOSED. The remove_merge_command relationship is resolved as non-blocking for the reason recorded immediately above. No open task collides with this file_scope.
+
+---
 
 ### 753. Make every batch-presenting surface agree with live admission, so a presented /orchestrate command is never refused wholesale
 - **Status**: [NOT STARTED]
@@ -5247,7 +5314,7 @@ as a number resolving to an unrelated record here.
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 399, Task 539
+- **Dependencies**: Task 399, Task 536, Task 539
 
 **Description**: Record three measured Lean authoring and probe-guard facts from one evidence-probe implementation round: the working form for a `Decidable` instance under nested `Finset` binders, the axiom-free `set_option maxRecDepth` remedy and its first precedent in this probe collection, and the arithmetic behind the evidence-probe guard's printed probe total.
 

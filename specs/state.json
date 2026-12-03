@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 754,
+  "next_project_number": 756,
   "active_projects": [
     {
       "project_number": 751,
@@ -8097,6 +8097,7 @@
       "topic": "agent-system",
       "dependencies": [
         399,
+        536,
         539
       ],
       "file_scope": [
@@ -8119,7 +8120,12 @@
         "scope_derived": false,
         "migrated": "2026-11-08"
       },
-      "audit_override": "cross-repo relocation of 34 already-created, already-audited meta records out of BimodalLogic, under the user ruling that all meta records live in this repository; these are not new proposals. audit-task-proposals.sh cannot run over this corpus: jq argv overflow at 24 and at 3-per-chunk, the defect closed task 858 did not fix."
+      "audit_override": "cross-repo relocation of 34 already-created, already-audited meta records out of BimodalLogic, under the user ruling that all meta records live in this repository; these are not new proposals. audit-task-proposals.sh cannot run over this corpus: jq argv overflow at 24 and at 3-per-chunk, the defect closed task 858 did not fix.",
+      "dependency_rationale": {
+        "536": {
+          "kind": "serialization"
+        }
+      }
     },
     {
       "project_number": 542,
@@ -17007,6 +17013,89 @@
         },
         "degradations_count": 45
       }
+    },
+    {
+      "project_number": 754,
+      "project_name": "please_grant_merge_and_remote_write_operations",
+      "title": "Extend the /please grant mechanism to authorize pull-request merges and four further remote-write operations",
+      "status": "not_started",
+      "task_type": "meta",
+      "priority": "medium",
+      "topic": "agent-system-git-surface",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. The targets span TWO extensions -- git (agent-system/extensions/git) and core (agent-system/extensions/core) -- so do not assume a single source_dir; resolve each via .claude-extensions.json's source_dir. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMOTIVATING CASE, measured not hypothetical. Pull request 12 in benbrastmckie/BimodalLogic was verified ready to merge -- CI run 47019215817 reported 10 of 11 gates PASS, the single FAIL (readme-lint.sh) being pre-existing on main and NOT a required status check, and the API reported mergeable=MERGEABLE. An agent still could not merge it. main's protection sets required_approving_review_count=1 with NO required_status_checks at all; reviewDecision=REVIEW_REQUIRED with 0 reviews; a pull-request author cannot self-approve. The merge needed the CLI merge subcommand with --merge --admin (enforce_admins=false, user has admin=true). The user was away from their computer and explicitly asked the agent to run it; the agent declined because no /please grant form covers a merge. Verified, ready work stalled on the user's physical presence. That is the gap to close.\n\nSCOPE.\n\n(1) A merge grant form inside /please -- single-use and HMAC-signed exactly as the push grants are. Bind the grant to pull-request number, head SHA, and merge method (merge/squash/rebase). Head-SHA binding is load-bearing, not decorative: a grant minted against one head must not authorize a merge after new commits land. Merge method must be bound too, because squash-vs-merge is not cosmetic in a stacked pull-request series -- a squash replaces the head commit's SHA and breaks every descendant slice's ancestry.\n\n(2) --admin branch-protection bypass is GRANTABLE BUT NARROWLY, which is the user's decision on the central judgement call. It is authorized ONLY when the sole unmet requirement is an approval the pull-request author cannot self-supply. The sanctioned wrapper must inspect branch protection and reviewDecision at execution time and REFUSE when anything else is unmet -- a failing required status check, a merge conflict, a requested change, a draft pull request. The point is to cover the shape of the motivating case without becoming a general override of whatever main requires. Do not implement unconditional bypass; do not implement categorical exclusion.\n\n(3) A guard blocking an ungranted merge, analogous to how guard-git-push.sh blocks an ungranted push, plus a sanctioned wrapper analogous to scripts/git-push-granted.sh. KNOWN WEAKNESS TO DESIGN AGAINST, recorded in this repo's own knowledge: the PreToolUse guard for pushes matches on the RAW TEXT of the Bash tool's command string, not on resolved git state. A merge guard built the same way inherits the same evasion surface -- CLI aliases, variable indirection, and a direct REST call (PUT against the /repos/{owner}/{repo}/pulls/{n}/merge endpoint) which never contains the CLI subcommand spelling at all. Match on the API endpoint shape as well as the CLI spelling.\n\nOBSERVED DEMONSTRATION OF (3), recorded while this task was being created: writing this very description through a shell heredoc was BLOCKED by the existing guard-gh-write.sh hook, which pattern-matched prose text describing an approve subcommand as if it were an actual submission attempt and refused fail-closed on an unresolvable target. Two findings for research, both from one event: the raw-text matcher produces false positives on documentation as well as false negatives on indirection, and both failure directions are properties of the same design choice.\n\n(4) Grant forms for four further operations, all four selected by the user:\n- pull-request base retargeting (the CLI edit subcommand with --base) -- needed to restack a slice series; came up concretely while weighing whether to extract pull request 18 from its stack\n- deleting a merged remote branch (low risk, commits already on the base; natural companion to a merge grant)\n- closing a pull request without merging (reversible, but a visible state change others may react to)\n- approving a pull request (the CLI review subcommand with the approve flag) -- FIRST CONFIRM, do not assume: the existing `review <owner/repo> <number>` grant (class gh_review, in core/hooks/guard-gh-write.sh) may already reach approve. Also confirm that GitHub's self-approval refusal makes it useless for the author's own pull request, which is exactly the motivating case. Report the finding either way rather than silently adding a redundant form.\n\nCONSTRAINTS FROM THE CLOSED remove_merge_command RECORD -- both verified live, and both are hard:\n\n- please-grant.sh's own header comment reads \"Recognises exactly three literal prompt prefixes -- /please, /tag, /pr\". That record deliberately narrowed it from four by removing /merge. The new capability MUST be a grant form INSIDE /please (e.g. `merge <number>`), and MUST NOT resurrect a /merge prompt prefix. If the header's count changes, change it honestly; do not add a fourth prefix.\n\n- Three test files assert /merge's absence deliberately: test-milestone-review-handoff.sh lines 188 and 195, and test-orchestrate-conclusion-roadmap.sh line 505. That record's phase-5 handoff states these must NOT be touched. Do not weaken or delete them to make a new grammar pass.\n\n- please-grant.sh:83 carries a mint arm shared between `merge` and `pr` (`if [ \"$MINT_SOURCE\" = \"merge\" ] || [ \"$MINT_SOURCE\" = \"pr\" ]`). That record CORRECTED its own plan here mid-flight: deleting that arm as written would have broken /pr minting. Read that arm before editing near it.\n\nWHY THE CLOSED remove_merge_command RECORD IS NOT A CONTRADICTION, recorded so the next reader does not have to re-derive it: the /merge that record removed CREATED a pull request and was superseded by /slice. This task adds the ability to MERGE AN EXISTING pull request. Different operation, opposite direction.\n\nBACKLOG AUDIT: both this proposal and its companion rule task returned covered-by-closed against remove_merge_command, git_extension_extraction and granted_push_sets_upstream_tracking -- all three CLOSED. The remove_merge_command relationship is resolved as non-blocking for the reason recorded immediately above. No open task collides with this file_scope.",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/git/hooks/please-grant.sh",
+        "agent-system/extensions/git/commands/please.md",
+        "agent-system/extensions/core/hooks/guard-gh-write.sh",
+        "agent-system/extensions/core/scripts/git-push-granted.sh"
+      ],
+      "created": "2026-12-03T05:31:30Z",
+      "last_updated": "2026-12-03T05:31:30Z",
+      "session_id": "sess_1796274852_976718",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "audit_verdict": {
+        "proposal": {
+          "id": "please_grant_merge_and_remote_write_operations",
+          "project_number": null,
+          "title": "Extend the /please grant mechanism to authorize PR merges and four further remote-write operations"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 10,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      }
+    },
+    {
+      "project_number": 755,
+      "project_name": "pr_prohibition_state_merging_explicitly",
+      "title": "State merging explicitly in pr-prohibition.md instead of leaving it inferable from rationale",
+      "status": "not_started",
+      "task_type": "meta",
+      "priority": "medium",
+      "topic": "agent-system-git-surface",
+      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/rules/pr-prohibition.md (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in the file landing under agent-system/**; both are permitted here in specs/**.\n\npr-prohibition.md scopes itself to agents not being able to \"create pull requests, merge requests, or push to remote repositories\". \"Merge requests\" there is the GitLab noun for the pull-request OBJECT -- i.e. creation -- so MERGING an existing pull request is nowhere named in its Prohibited Operations list. Its four numbered clauses cover pull-request/merge-request creation, pushing, submitting or altering a review or comment, and autonomous /slice invocation. Merging is absent from all four.\n\nThe consequence is concrete and was observed: an agent asked to merge a verified-green pull request had to INFER the prohibition from the Rationale section's \"deployment-adjacent operations that require human judgment\" and from the absence of any grant form, rather than reading it stated. That inference is fragile in both directions -- a different agent could as easily have inferred that merging, being unlisted, was permitted.\n\nAdd an explicit numbered clause giving merging's disposition and its scoped grant exception, matching whatever the /please merge-grant task actually implements, including the narrow --admin condition (grantable only when the sole unmet requirement is an approval the author cannot self-supply). Cover the four further operations that task adds (pull-request base retargeting, deleting a merged remote branch, closing a pull request without merging, and approving a pull request), and record the disposition of the approve operation per that task's finding on whether the existing gh_review grant class already reaches it.\n\nFollow the file's established shape: each numbered clause states the prohibition, lists the concrete command spellings it covers, and carries its \"**Scoped exception**\" paragraph naming the grant class and the enforcing guard. Keep the note that the block holds in every extension load state where that is true.\n\nWHY THIS WAITS ON THE MECHANISM TASK: the rule text must describe what was built, not what was proposed. The predecessor's final grant-form shape and the exact narrow --admin condition it implements are what this clause has to state.\n\nBACKLOG AUDIT: covered-by-closed against remove_merge_command, git_extension_extraction and please_command_rule_and_docs -- all CLOSED. No open task collides with this file_scope.",
+      "dependencies": [
+        754
+      ],
+      "dependency_rationale": {
+        "754": {
+          "kind": "decision-consumer",
+          "consumes": "the merge grant form's final shape and the exact narrow --admin condition 754 implements; the rule text must describe what was built, not what was proposed"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/core/rules/pr-prohibition.md"
+      ],
+      "created": "2026-12-03T05:31:42Z",
+      "last_updated": "2026-12-03T05:31:42Z",
+      "session_id": "sess_1796274852_976718",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "audit_verdict": {
+        "proposal": {
+          "id": "pr_prohibition_state_merging_explicitly",
+          "project_number": null,
+          "title": "State merging explicitly in pr-prohibition.md instead of leaving it inferable from rationale"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 12,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      }
     }
   ],
   "completed_projects": [],
@@ -17029,7 +17118,8 @@
     "orchestrator",
     "agent-system",
     "typescript-extension",
-    "sapience"
+    "sapience",
+    "agent-system-git-surface"
   ],
   "vault_count": 1,
   "vault_history": [
