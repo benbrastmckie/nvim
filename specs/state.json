@@ -17559,18 +17559,23 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796255490_d42649",
-    "recorded_at": "2026-12-03T00:02:04Z",
+    "session_id": "sess_1796256511_1b464e",
+    "recorded_at": "2026-12-03T02:24:34Z",
     "tasks": [
+      {
+        "number": 524,
+        "title": "Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and name the partial-stage trap in the staging-scope standard",
+        "outcome": "completed"
+      },
       {
         "number": 688,
         "title": "dispatch_redeploy_clears_staleness_verdict",
-        "outcome": "researched"
+        "outcome": "completed"
       },
       {
         "number": 717,
         "title": "Audit and consolidate the agent system's git-management surfaces",
-        "outcome": "researched"
+        "outcome": "completed"
       }
     ]
   }
