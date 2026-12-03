@@ -84,7 +84,7 @@ next_project_number: 754
   └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
-688 [RESEARCHING] — SOURCE STORE IS THE EDIT TARGET:...
+688 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review (see above)
 
 ### Agent System
@@ -1460,10 +1460,11 @@ CITATIONS -- issue-log entries this record is built from:
 ---
 
 ### 688. Dispatch redeploy clears staleness verdict
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 501
+- **Research**: [688_dispatch_redeploy_clears_staleness_verdict/reports/01_dispatch_redeploy_clears_staleness_verdict.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
