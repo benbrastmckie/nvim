@@ -1,5 +1,5 @@
 ---
-next_project_number: 756
+next_project_number: 757
 ---
 
 # TODO
@@ -14,7 +14,7 @@ next_project_number: 756
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755 | 439,480,511,530,533,536,583,593,718,730,747,748,754 | core-agent-system, extensions, neovim, ... |
+| 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756 | 439,480,511,530,533,536,583,593,718,730,747,748,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,605,720,729,752 | 506,523,542,548,586,594,719,728,750 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
@@ -48,6 +48,7 @@ next_project_number: 756
 748 [NOT STARTED] — Offer to create a preparation task from /slice
   └─ 750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
     └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
+  └─ 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -115,6 +116,36 @@ next_project_number: 756
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
 ## Tasks
+
+### 756. Report per-slice gate greenness at /slice proposal time, before any ref is built
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: extensions
+- **Dependencies**: Task 748
+
+**Description**: /slice evaluates greenness only AFTER each build: STEP 5 runs slice-greenness.sh per built slice. Nothing at proposal time tells the operator which slices will be red, so a division that cannot be green is approved and built before anyone learns it. TWO PARTS. (a) STEP 3/STEP 4 must state explicitly when greenness is UNVERIFIABLE in the current repository because `verification_scope.project_gates`/`closing_gate` is undeclared, instead of that surfacing later as a post-build exit-20 skipped-no-command report. (b) STEP 4's proposal table must report, per proposed slice, which declared gates would be red given `coupled_generated_surfaces` trigger matches, so the division can be revised BEFORE any ref is built -- the existing STEP 4 prompt family already offers approve / adjust bar / revise / cancel, and the report belongs beside the table those arms act on.
+
+MEASURED EVIDENCE, from the proof-mode series in repository BimodalLogic (7 slices, pull requests 13-19, branch dev/m7-ladder-continuation against origin/main): every slice was approved and built with slice-greenness.sh skipped for want of a declared closing gate. The coupling that was never declared: module moves invalidate FormalSystem.lean (gate `lake exe mk_all --lib FormalSystem --check`), typst/generated/*.typ (gate typst-sync-check.sh, measured MISMATCH_COUNT=4), scripts/module-invariants-manifest.txt (gate check-module-invariants.sh C6, measured 11 unreachable live modules absent from the manifest; C5 separately measured 5 unresolved module paths in non-specs markdown plus 7 allowlist entries no longer occurring), and README `Last verified:` stamps (gate readme-lint.sh, measured 21 new stale dates on pull request 14 and 22 at the series tip). CONSEQUENCE: the repository-level slice at the top of the series ended up owning every regeneration, so pull requests 13-18 are red BY CONSTRUCTION; making them individually green would require all seven slices to each carry current copies of those same generated files, which guarantees conflicts on every future cascade and spreads each slice's ownership into its siblings' territory -- observed concretely as the top slice's own diff going from 31 to 52 files once the README restamps landed there.
+
+MEASURED ABSENT 2026-12-03: zero occurrences of "greenness", "verification_scope" or "coupled_generated" among the project_name values in the global specs/state.json active_projects, so the proposal-time reporting surface is NEW SURFACE, not a repair of existing reporting.
+
+WHAT IS ALREADY BUILT AND MUST NOT BE REBUILT: slice-greenness.sh itself, its per-slice `check --only <id>` form, its exit-20 skipped-no-command report, the `verification_scope`/`coupled_generated_surfaces` declaration schema in context/standards/repo-level-declarations.md, and the STEP 4 approve / adjust bar / revise / cancel prompt family. This record adds proposal-time REPORTING over those existing mechanisms; it does not add a new gate, a new refusal, or a new declaration schema.
+
+RELATIONSHIP TO TASK 748, WHICH MUST NOT BE RESTATED: 748 owns the "offer to create a preparation task" prompt arm and explicitly leaves "the trigger conditions for 'preparation required'" to be defined. A division that leaves derived artifacts stale in every slice but the last IS such a trigger condition, so this record's part (b) output is the natural feed into 748's trigger definition. Do not re-implement 748's prompt arm here; do not define 748's trigger set here beyond supplying this one condition's signal.
+
+NOT IN SCOPE, DELIBERATELY: declaring `verification_scope.project_gates` or `coupled_generated_surfaces` in any consumer repository. BimodalLogic declares neither, and context/formats/plan-format.md records `coupled_generated_surfaces` as declared by NO repository at all -- hence "provably inert everywhere it runs today". The BimodalLogic declaration is a separate, repo-local record the operator files from that repository with `/meta --local`, since a declaration's edit target is that repo's own project-root .claude-extensions.json.
+
+MUST NOT RE-LITIGATE: task 749 (coherence governs slice boundaries, size is descriptive). This record is about gate greenness, never about slice size; an over-bar slice remains not a defect and the size bar remains descriptive reporting.
+
+DONE WHEN: STEP 3/STEP 4 state the unverifiable-greenness condition explicitly at proposal time when the repository declares no closing gate; STEP 4's proposal table carries a per-slice predicted-gate-status column derived from `coupled_generated_surfaces` trigger matches; the existing STEP 4 prompt arms are unchanged in count and meaning; and scripts/tests/test-slice-series.sh covers both the undeclared-repository path and the declared-with-predicted-red path.
+
+SOURCE STORE IS THE EDIT TARGET: resolve `.extensions.git.source_dir` and edit there; never hand-author under any `.claude/**` deploy tree, and redeploy afterwards under the bounded-wait idiom.
+
+BATCH NOTE: this record shares write territory (commands/slice.md, scripts/slice-series.sh, scripts/tests/test-slice-series.sh) with tasks 748, 750 and 752. The backlog audit classed 750 and 752 as path-exact matches and 748 as a superset, with semantic scores of 0.043, 0.036 and 0.028 respectively -- path-identical, semantically distinct. All four are batch candidates for a single /orchestrate invocation, serialized rather than excluded.
+
+AUDIT DISPOSITION, ALREADY DECIDED AT THE CONFIRMATION GATE -- DO NOT RE-OPEN: the backlog audit returned `superset-of-open` 748 slice_preparation_task_offer (shared: commands/slice.md, scripts/tests/test-slice-series.sh), `duplicate-of-open` 750 slice_recut_with_open_pull_request (exact, all three paths), and `duplicate-of-open` 752 slice_next_series_order_fallback (exact, all three paths); corroboration counts corroborated 3, weakly_corroborated 4, uncorroborated 45; passes.mechanical true, passes.semantic true. The user reviewed these and chose "new record, serialized with 748" over folding into 748.
+
+---
 
 ### 755. State merging explicitly in pr-prohibition.md instead of leaving it inferable from rationale
 - **Status**: [NOT STARTED]
