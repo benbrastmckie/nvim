@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Ruled option (2) on the staged-vs-working-tree divergence question: no pre-commit divergence check, no new gate, no new exit code in git-commit-scoped.sh. The decisive evidence, re-derived live rather than carried, is that the idiom has no caller population at all (zero git apply --cached sites anywhere in the source store; both non-test git add sites stage whole working-tree paths) and that a gate inside the script is absent from the hand-run code path where the hazard was observed. The 4-phase plan in 3 waves lands the plain-language contract and per-gate authority map in the script header, names the partial-stage trap in git-staging-scope.md's Concurrency Qualifier section, pins the documented behavior with a source-store regression test, and redeploys while discharging the deployed-vs-source drift gates (3, 5, 13) deferred by name from the editing phases.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/524_scoped_commit_staged_vs_worktree_divergence/plans/01_scoped-commit-divergence-ruling.md",
+      "summary": "4-phase documentation-only plan implementing the option (2) ruling, with per-phase verification tiers measured against the starting commit c92d2de6f."
+    }
+  ],
+  "dispatch_seq": 23
+}
