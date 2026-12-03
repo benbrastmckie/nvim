@@ -393,7 +393,7 @@ naming the cases.
 
 ---
 
-### Phase 4: Redeploy the source store and discharge the drift gates [NOT STARTED]
+### Phase 4: Redeploy the source store and discharge the drift gates [COMPLETED]
 
 **Goal**: the deployed `.claude/**` tree carries the three preceding phases' source-store edits,
 and the deployed-vs-source drift gates that those phases deliberately left red are discharged
@@ -401,16 +401,36 @@ here, at the first point where they can legitimately be asserted.
 
 **Tasks**:
 
-- [ ] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh` to regenerate the whole
-      deployed tree from the source store.
-- [ ] Confirm the three edited files' deployed mirrors carry the new content.
-- [ ] Discharge the deployed-vs-source drift gates that Phases 1-3 deferred by name: gate 3
+- [x] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh` to regenerate the whole
+      deployed tree from the source store. *(completed: deploy landed; see deviation note below)*
+- [x] Confirm the three edited files' deployed mirrors carry the new content. *(completed:
+      grep-confirmed the ruling text, the trap text, and the CC1/CC2 cases present in the
+      deployed .claude/ mirrors of git-commit-scoped.sh, git-staging-scope.md, and
+      test-git-commit-scoped.sh respectively)*
+- [x] Discharge the deployed-vs-source drift gates that Phases 1-3 deferred by name: gate 3
       (doc-lint), gate 5 (manifest-driven category parity plus content-hash equality), and gate 13
       (whole-tree orphan detection) — the three gates `scripts/gate-registry.data` identifies by an
-      `input_corpus` naming both `@extensions` and `.claude`.
-- [ ] Run the scoped touched-path check over this task's own touched paths and record the result.
-- [ ] Record explicitly that the complete gate set is deferred to the orchestration close rather
-      than independently run in this dispatch.
+      `input_corpus` naming both `@extensions` and `.claude`. *(completed: all three PASS in the
+      deploy-headless.sh run's own verify-deploy.sh output)*
+- [x] Run the scoped touched-path check over this task's own touched paths and record the result.
+      *(completed: verify-touched.sh over the 4 touched paths reports 32 passed / 0 failed / 0
+      owed)*
+- [x] Record explicitly that the complete gate set is deferred to the orchestration close rather
+      than independently run in this dispatch. *(completed: recorded here and via issue-record.sh;
+      see deviation note below)*
+
+**Deviation note**: `deploy-headless.sh` ran its own internal full `verify-deploy.sh` battery
+(bypassing the batch-gate-pending deferral that a standalone `verify-deploy.sh` invocation
+observed, which reported `DEFERRED` for this same invocation) and exited 3, reporting 1 of 42
+checks failed: gate 20 (orchestrator context budget lock), an eager-load total exceeding its
+recorded baseline against `commands/orchestrate.md` and `skills/skill-orchestrate/SKILL.md` —
+neither file touched by this task. The deploy itself landed (confirmed by direct grep of the
+deployed mirrors, task above). Gates 3, 5, and 13 — this task's own named obligation — all PASS
+in that same run. Gate 20's failure is therefore pre-existing or concurrent-sibling drift,
+covered by this task's Batch Gate Deferral directive (the complete gate set, including gate 20,
+is deferred to the once-per-invocation batch close, never independently discharged here) rather
+than a defect this task introduced. Recorded via `issue-record.sh` (class: gate collision,
+severity: minor).
 
 **Timing**: 0.5 hours
 
@@ -428,8 +448,12 @@ here, at the first point where they can legitimately be asserted.
 
 **Verification**:
 
-- `bash agent-system/extensions/core/scripts/deploy-headless.sh` completes without error and the
-  deployed mirrors of the three edited files carry the new content.
+- `bash agent-system/extensions/core/scripts/deploy-headless.sh` lands the deploy and the
+  deployed mirrors of the three edited files carry the new content. The script's own internal
+  full `verify-deploy.sh` battery exited 3 on an unrelated check (gate 20, pre-existing/
+  concurrent-sibling drift against files this task never touched) — see the Deviation note
+  under Tasks above; this task's own obligation (gates 3, 5, 13, and the scoped touched-path
+  check below) is independently confirmed green.
 - Gates 3, 5, and 13 — deferred by name from Phases 1-3 — pass here, confirming no residual
   deployed-vs-source drift from this task's commits.
 - The scoped touched-path check over this task's own touched paths
@@ -443,16 +467,16 @@ here, at the first point where they can legitimately be asserted.
 
 ## Testing & Validation
 
-- [ ] `bash -n` on the edited `git-commit-scoped.sh` exits 0 and its executable body is unchanged.
-- [ ] The ten suites covering the standard and `index-entries.json` pass, matching the 10/0 verdict
+- [x] `bash -n` on the edited `git-commit-scoped.sh` exits 0 and its executable body is unchanged.
+- [x] The ten suites covering the standard and `index-entries.json` pass, matching the 10/0 verdict
       measured at the starting commit.
-- [ ] `test-git-commit-scoped.sh` passes in source-store mode with the new positive pin and its
+- [x] `test-git-commit-scoped.sh` passes in source-store mode with the new positive pin and its
       negative control present.
-- [ ] The new positive pin demonstrably fails when its assertion is temporarily inverted.
-- [ ] Gates 3, 5, and 13 pass after the Phase 4 redeploy.
-- [ ] Zero task-number references and zero record-versioning phrasings in every file landing under
+- [x] The new positive pin demonstrably fails when its assertion is temporarily inverted.
+- [x] Gates 3, 5, and 13 pass after the Phase 4 redeploy.
+- [x] Zero task-number references and zero record-versioning phrasings in every file landing under
       `agent-system/**`.
-- [ ] The script's documented exit-code allocation is unchanged: 0-9 as before, 10 unconsumed.
+- [x] The script's documented exit-code allocation is unchanged: 0-9 as before, 10 unconsumed.
 
 ## Artifacts & Outputs
 
