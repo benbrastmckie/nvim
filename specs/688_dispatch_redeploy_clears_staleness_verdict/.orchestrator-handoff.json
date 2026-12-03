@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a six-phase plan fixing the postflight completion-deploy gate's inability to observe a dispatch-performed deploy. The mechanism is an additive, optional-to-read source_content_digest stamped by state.lua's mark_loaded and read by deploy-freshness-lib.sh: admissive-only (it converts a commit-hash STALE to FRESH, never the reverse), lazy (computed only on the already-STALE branch), and version-tagged so write/read algorithm drift degrades to today's behavior. Plan-time measurement overturned the research report's digest scope -- a find-based digest would be non-deterministic against an extension's gitignored venv -- and settled on the git-tracked set at 53ms/22ms. The gate's own call site in update-task-status.sh needs no change.",
+  "summary": "Implemented all six plan phases: an admissive, lazy git-tracked-content digest stage was added to deploy-freshness-lib.sh's freshness comparison, wired into the write side (state.lua) and covered by fixture cases pinning both mandated directions (a deployed-then-committed dispatch is admitted; a genuinely undeployed edit is still refused) plus the pre-change migration path. Documented the two-stage mechanism and redeployed: the deployed tree is confirmed byte-identical to source and deploy_freshness_status reports FRESH live. Every phase's declared verification tier ran green; two unrelated verification-noise items (an orchestrator-context-budget gate failure outside this task's file_scope, and a flaky unrelated suite that passed on standalone re-run) were observed, recorded, and did not block completion.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/688_dispatch_redeploy_clears_staleness_verdict/plans/01_dispatch-redeploy-clears-staleness-verdict.md",
-      "summary": "Six-phase implementation plan, 4.5h, 4 dependency waves; strict-mode plan validation clean."
+      "type": "summary",
+      "path": "specs/688_dispatch_redeploy_clears_staleness_verdict/summaries/01_dispatch-redeploy-clears-staleness-verdict-summary.md",
+      "summary": "Implementation summary for the two-stage deploy-freshness comparison, fixture coverage, write-side stamping, documentation, and redeploy."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/688_dispatch_redeploy_clears_staleness_verdict/handoffs/phase-6-handoff-20261202T011000Z.md",
+      "summary": "Final phase handoff: deploy landed, freshness confirmed FRESH live, verification results and two out-of-scope noise items recorded."
     }
   ],
-  "dispatch_seq": 19
+  "dispatch_seq": 20
 }

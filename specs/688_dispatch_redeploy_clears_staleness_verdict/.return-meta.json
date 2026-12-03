@@ -1,10 +1,110 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 20,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/688_dispatch_redeploy_clears_staleness_verdict/summaries/01_dispatch-redeploy-clears-staleness-verdict-summary.md",
+      "summary": "Six-phase implementation of the two-stage (commit-hash plus admissive content-digest) deploy-freshness comparison, fixture coverage for both mandated directions, write-side stamping, documentation, and the Phase 6 redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added an admissive, lazy content-digest stage to deploy-freshness-lib.sh's freshness comparison so a dispatch-performed deploy is observable to the postflight completion-deploy gate; wired write-side stamping into state.lua, added fixture coverage pinning both mandated directions plus the migration path, documented the two-stage mechanism, and redeployed with the deployed tree confirmed current (FRESH) and byte-identical to source."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/deploy-freshness-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-deploy-freshness.sh",
+    "agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh",
+    "lua/neotex/plugins/ai/shared/extensions/state.lua",
+    "lua/neotex/plugins/ai/shared/extensions/state_spec.lua",
+    "agent-system/extensions/core/context/patterns/regeneration-is-manual-only.md",
+    "agent-system/extensions/core/index-entries.json",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When adding a second, admissive-only comparison stage to an existing freshness/staleness check, give it its own exported primitive (deploy_content_digest) sourced by both the write side (Lua, via a sourced shell-out to the one bash home) and the read side (the existing comparison function), rather than inlining the new stage's logic into the comparison itself. This keeps the admissive direction provably one-way: the new stage is only ever consulted inside the branch where the original check already disagrees, so it can convert STALE->FRESH but never the reverse, and an absent/unrecognized/empty new-stage value falls straight through to the original verdict unchanged -- the migration path for every pre-existing stamp.",
+      "category": "PATTERN",
+      "source_artifact": "specs/688_dispatch_redeploy_clears_staleness_verdict/summaries/01_dispatch-redeploy-clears-staleness-verdict-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "admissive-only",
+        "staleness",
+        "two-stage comparison",
+        "migration-safe",
+        "content-digest"
+      ]
+    },
+    {
+      "content": "For a git-tracked-content digest covering a directory that may also hold a large gitignored build tree (a Python venv, __pycache__), scope strictly to `git ls-files` rather than a filesystem glob: measured cost difference was an order of magnitude (tens of ms vs. hundreds of ms) and, more importantly, a glob-based digest moves on every unrelated process's incidental writes to the ignored tree, manufacturing false-stale verdicts on an axis the git-tracked scope is immune to by construction. Batch the git calls (one `ls-files`/`ls-files -s` pass plus one `hash-object --stdin-paths` pass) rather than one `git hash-object` invocation per file -- two processes total regardless of file count.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/688_dispatch_redeploy_clears_staleness_verdict/summaries/01_dispatch-redeploy-clears-staleness-verdict-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "git ls-files",
+        "hash-object --stdin-paths",
+        "content digest",
+        "gitignored churn",
+        "batched git calls"
+      ]
+    },
+    {
+      "content": "generate-context-line-counts.sh's --only flag takes a REPO-ROOT-relative path (e.g. agent-system/extensions/core/context/patterns/foo.md), not a path relative to the extension's own context/ directory (patterns/foo.md) -- the latter fails with 'does not resolve to any known index-entries.json entry' even though it matches the index-entries.json path field textually, because the script's internal KNOWN_FULL_PATHS set is keyed on the repo-root-relative resolved absolute path.",
+      "category": "CONFIG",
+      "source_artifact": "specs/688_dispatch_redeploy_clears_staleness_verdict/summaries/01_dispatch-redeploy-clears-staleness-verdict-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "generate-context-line-counts.sh",
+        "--only flag",
+        "repo-root-relative path",
+        "index-entries.json"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "deploy-freshness-lib.sh's two-stage freshness comparison",
+      "value": "A commit-hash-only staleness stamp necessarily reads stale for exactly one commit after a dispatch deploys its own already-verified work and then commits that phase, because the verify-then-commit ordering means the deploy always precedes the commit it is gated on. The fix is an admissive-only second stage (a git-tracked-content digest) consulted only on disagreement, never widening what counts as genuinely stale.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/deploy-freshness-lib.sh"
+    },
+    {
+      "subject": "git ls-files vs. find for a content digest over a source directory",
+      "value": "Measured on this repository's core extension (803 git-tracked files) and literature extension (a source_dir holding 2469 on-disk files, only 60 git-tracked, the rest a 257 MB gitignored venv/__pycache__ tree): a git-tracked-set digest using git ls-files plus one batched git hash-object --stdin-paths call costs 30-90ms; a find-based glob over the same directories would both cost an order of magnitude more and move on every unrelated gitignored-file write.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/deploy-freshness-lib.sh"
+    },
+    {
+      "subject": "Folding the worktree executable bit into a content digest",
+      "value": "Using git ls-files -s's index mode alone for a content digest leaves an unstaged chmod invisible until that change is committed. Reading the live filesystem executable bit (test -x) in addition to the index mode closes that gap: an unstaged chmod on an otherwise-unedited tracked file moves the digest immediately, verified directly against a throwaway git fixture.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/deploy-freshness-lib.sh"
+    },
+    {
+      "subject": "verify-deploy.sh gate 20 (orchestrator context budget) false-flagging an unrelated dispatch",
+      "value": "In a multi-task /orchestrate batch sharing one working tree, verify-deploy.sh's gate 20 (eager-load byte-size ceiling for commands/orchestrate.md and skills/skill-orchestrate/SKILL.md) can fail for a dispatch that never touched either file, because the ceiling is evaluated against the shared tree's current state at verification time, not against the dispatching task's own file_scope. This reconfirms a prior recorded finding and is non-blocking when the dispatch's own file_scope excludes the two gated files.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796256511_1b464e",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }

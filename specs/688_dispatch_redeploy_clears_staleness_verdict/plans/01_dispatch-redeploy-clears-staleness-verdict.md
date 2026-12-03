@@ -1,7 +1,7 @@
 # Implementation Plan: Task #688
 
 - **Task**: 688 - dispatch_redeploy_clears_staleness_verdict
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.5 hours
 - **Dependencies**: serialized against the open record `cycle_postflight_containment_parity` (dependencies[] edge declared at the record level)
 - **Research Inputs**: specs/688_dispatch_redeploy_clears_staleness_verdict/reports/01_dispatch_redeploy_clears_staleness_verdict.md

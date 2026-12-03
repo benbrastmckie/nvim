@@ -13,13 +13,13 @@ next_project_number: 754
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,540,544,546,550,559,583,586,593,640,671,674,679,686,688,717,718,730,745,747,748,753 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,540,544,546,550,559,583,586,593,640,671,674,679,686,717,718,730,745,747,748,753 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 523,524,542,566,576,594,663,719,728,731,749,750 | 439,480,511,530,533,583,593,717,718,730,747,748 | core-agent-system, extensions, neovim, ... |
 | 3 | 536,552,595,605,720,729,752 | 506,523,524,542,586,594,719,728,750 | core-agent-system, extensions, neovim, ... |
 | 4 | 548,561,596,721 | 536,552,595,720 | neovim, agent-system |
 | 5 | 454,553,722 | 548,561,721 | core-agent-system, neovim, agent-system |
 | 6 | 598,641,670 | 454,553 | orchestrator, agent-system |
-| 7 | 642,655,672 | 598,641,670,688 | orchestrator, agent-system |
+| 7 | 642,655,672 | 598,641,670 | orchestrator, agent-system |
 | 8 | 751 | 655 | orchestrator |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -73,10 +73,9 @@ next_project_number: 754
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-688 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
-  └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
-    └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
 753 [NOT STARTED] — Make every batch-presenting surface agree with live...
+655 [NOT STARTED] — Declare generated paths so they collapse in review
+  └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 
@@ -1454,12 +1453,13 @@ CITATIONS -- issue-log entries this record is built from:
 ---
 
 ### 688. Dispatch redeploy clears staleness verdict
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 501
 - **Research**: [688_dispatch_redeploy_clears_staleness_verdict/reports/01_dispatch_redeploy_clears_staleness_verdict.md]
 - **Plan**: [688_dispatch_redeploy_clears_staleness_verdict/plans/01_dispatch-redeploy-clears-staleness-verdict.md]
+- **Summary**: [688_dispatch_redeploy_clears_staleness_verdict/summaries/01_dispatch-redeploy-clears-staleness-verdict-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve the extension's own source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
