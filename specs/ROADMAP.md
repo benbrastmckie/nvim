@@ -8,9 +8,9 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 3/11 | none |
+| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 2/11 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 0/8 | none |
-| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 3/7 | none |
+| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 2/7 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 4/14 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 0/3 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
@@ -35,17 +35,11 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-02T21:39:55Z -- session sess_1796198692_973fe2
+Recorded 2026-12-03T00:02:04Z -- session sess_1796255490_d42649
 
 ```
-474 completed       Repair the broken relative links in agent-frontmatter-standard.md
-501 completed       Give the cycle-postflight containment site predicate parity and a guarded rec...
-508 completed       Rule on where shared extension metadata belongs in the containment allowlist,...
-513 completed       Mechanically detect a plan phase that closed without its own commit
-521 completed       Fix the agent glob to match the -implement-agent.md variant
-525 completed       Repair the always-failing extensions-directory fallback in the task-type dete...
-588 completed       Bar a pre-redeploy plan step from naming a deploy-tree-resolved subject unles...
-631 completed       Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundar...
+688 researched      dispatch_redeploy_clears_staleness_verdict
+717 researched      Audit and consolidate the agent system's git-management surfaces
 ```
 
 ### Dispatch order
@@ -57,14 +51,15 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 502, 506, 511, 529, 530, 533, 540, 544, 546, 550, 559, 583, 586, 593, 640, 671, 674, 679, 686, 688, 717, 718, 730, 745, 747, 748
-2. 523, 524, 542, 566, 576, 594, 663, 719, 728, 731, 749, 750
-3. 536, 552, 595, 605, 720, 729, 752
-4. 548, 561, 596, 721
-5. 454, 553, 722
-6. 598, 641, 670
-7. 642, 655, 672
-8. 751
+1. 342, 384, 437, 439, 480, 498, 501, 502, 506, 511, 521, 529, 530, 533, 540, 544, 546, 550, 559, 583, 586, 593, 640, 671, 674, 679, 686, 718, 730, 745, 747, 748, 753
+2. 523, 542, 566, 576, 594, 663, 688, 717, 719, 728, 731, 749, 750
+3. 524, 552, 595, 605, 720, 729, 752
+4. 536, 561, 596, 721
+5. 454, 548, 722
+6. 553, 641
+7. 598, 642, 670
+8. 655, 672
+9. 751
 
 See also: [Rules, conventions and repo context](#roadmap-context)
 
@@ -73,18 +68,18 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Settle which paths a phase commit may drop and from which root, detect a phase that closed without its commit, stop a dispatch own redeploy invalidating its completion, and declare generated paths so a slice diff counts hand-written lines.
 
-- **Progress**: active -- 1/3 batches, 3/11 tasks done -- 508 landed. The chain head 717, 688 then 524 runs now; the git-commit-scoped.sh tail follows it, both territory-coherent.
+- **Progress**: active -- 1/3 batches, 2/11 tasks done -- 508 landed. The chain head 717, 688 then 524 runs now; the git-commit-scoped.sh tail follows it, both territory-coherent.
 - **Review**: none
 - **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; a phase closing without its own commit is detected against a named expected ref; a dispatch own redeploy no longer invalidates its completion; the git-management surfaces carry one consolidated contract; and generated paths are declared so a slice diff collapses them.
 
-**Batch 1** -- The chain head: the git-management audit, the redeploy verdict, then the divergence ruling (2/5 done)
+**Batch 1** -- The chain head: the git-management audit, the redeploy verdict, then the divergence ruling (1/5 done)
 
 ```
-/orchestrate 717, 524, 688
-524 blocked:717     Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and...
-688 ready           dispatch_redeploy_clears_staleness_verdict
-717 ready           Audit and consolidate the agent system's git-management surfaces   <- terminus is a plan plus edge proposals, not script edits
-501 done            Give the cycle-postflight containment site predicate parity and a guarded rec...
+/orchestrate 501, 717, 524, 688
+501 PARTIAL         Give the cycle-postflight containment site predicate parity and a guarded rec...
+524 blocked:501,717 Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and...
+688 blocked:501     dispatch_redeploy_clears_staleness_verdict
+717 blocked:501     Audit and consolidate the agent system's git-management surfaces   <- terminus is a plan plus edge proposals, not script edits
 513 done            Mechanically detect a plan phase that closed without its own commit
 ```
 
@@ -130,19 +125,19 @@ Make a bounded wait survive: stop the hook refusing a write that documents the a
 
 Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
 
-- **Progress**: active -- 0/1 batches, 3/7 tasks done -- 586 is PARTIAL so this is underway; 605 follows 523. Narrowing is miscalibrated and no task is filed.
+- **Progress**: active -- 0/1 batches, 2/7 tasks done -- 586 is PARTIAL so this is underway; 605 follows 523. Narrowing is miscalibrated and no task is filed.
 - **Review**: none
 - **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a narrow edit resolves to a stated, materially smaller suite set.
 
-**Batch 1** -- The standing reds, the enforcement that silently never runs, and the battery own cost (3/7 done)
+**Batch 1** -- The standing reds, the enforcement that silently never runs, and the battery own cost (2/7 done)
 
 ```
-/orchestrate 511, 586, 605, 523
+/orchestrate 511, 521, 586, 605, 523
+521 PARTIAL         Fix the agent glob to match the -implement-agent.md variant
 586 PARTIAL         Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
 523 blocked:511     Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring m...
 605 blocked:523,586 Flag an advisory known-failures roster row whose named suite now passes
 511 ready           Require git grep, not plain grep, for scope-hypothesis counts
-521 done            Fix the agent glob to match the -implement-agent.md variant
 525 done            Repair the always-failing extensions-directory fallback in the task-type dete...
 631 done            Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundar...
 ```
@@ -441,4 +436,5 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
+753 ready           Make every batch-presenting surface agree with live admission, so a presented...
 ```
