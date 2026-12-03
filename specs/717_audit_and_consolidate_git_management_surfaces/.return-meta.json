@@ -1,0 +1,34 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/717_audit_and_consolidate_git_management_surfaces/reports/01_git-management-surfaces-audit.md",
+      "summary": "Audits the seven git-management scripts (all verdict: stay separate), reconciles the ten named backlog records (graph already correctly ordered, no missing blocking edge), and finds two narrow doc-consolidation items in the three in-scope git-workflow docs."
+    }
+  ],
+  "dispatch_seq": 1,
+  "next_steps": "Run /orchestrate 717 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796255490_d42649_717",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "memory_candidates": [
+    {
+      "content": "task_landing_target_requirement (project 479) is NOT about git branch landing -- it implemented an unrelated task-creation-time 'landing target' declaration field (library module / theorem-index-row / document-or-manual-section / tracked probe). Do not conflate it with task-landing-verify.sh's git-branch landing verification when cross-checking backlog records by name alone; the audit tool's zero-shared-path signal for this record is correct, but for a different reason than 'not yet overlapping' -- the two concepts are simply unrelated despite the similar name.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/717_audit_and_consolidate_git_management_surfaces/reports/01_git-management-surfaces-audit.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["landing target", "task_landing_target_requirement", "task-landing-verify.sh", "backlog reconciliation", "name collision"]
+    },
+    {
+      "content": "In agent-system/extensions/core's git-workflow.md / git-workflow-narrative.md / git-staging-scope.md trio, cross-references to git-staging-scope.md are inconsistently split between the bare context/standards/... form and a .claude/-prefixed form for the same target, while references to git-workflow-narrative.md are uniformly bare. The bare form is this repo's stated lazy-context-reference convention (.claude/CLAUDE.md). Useful precedent: when auditing a doc trio for consolidation, grep each file's own cross-references to its siblings independently rather than assuming a convention is uniform just because it reads that way in one spot.",
+      "category": "PATTERN",
+      "source_artifact": "specs/717_audit_and_consolidate_git_management_surfaces/reports/01_git-management-surfaces-audit.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["cross-reference convention", "git-staging-scope.md", "doc consolidation", "lazy context loading", "path prefix drift"]
+    }
+  ]
+}
