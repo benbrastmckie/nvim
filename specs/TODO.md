@@ -13,7 +13,7 @@ next_project_number: 765
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,761,764 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,764 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756 | 439,480,511,530,533,536,583,593,718,730,747,748,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,605,720,729,752 | 506,523,542,548,586,594,719,728,750 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
@@ -35,7 +35,6 @@ next_project_number: 765
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
-761 [IMPLEMENTING] — Extend the review handoff from mature milestones to mature goals
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
@@ -217,12 +216,13 @@ DONE WHEN: the registry returns exactly the real repositories as settled by rese
 ---
 
 ### 761. Extend the review handoff from mature milestones to mature goals
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 759, Task 760
 - **Research**: [761_slice_invitation_on_mature_goal/reports/01_slice-invitation-mature-goal.md]
 - **Plan**: [761_slice_invitation_on_mature_goal/plans/01_slice-invitation-mature-goal.md]
+- **Summary**: [761_slice_invitation_on_mature_goal/summaries/01_slice-invitation-mature-goal-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: edit agent-system/extensions/core/** and never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted in specs/**.
 

@@ -46,21 +46,39 @@
       "category": "PATTERN",
       "source_artifact": "specs/761_slice_invitation_on_mature_goal/summaries/01_slice-invitation-mature-goal-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["test-sandbox", "library-presence-check", "fixture-harness", "early-exit", "shell-suite"]
+      "suggested_keywords": [
+        "test-sandbox",
+        "library-presence-check",
+        "fixture-harness",
+        "early-exit",
+        "shell-suite"
+      ]
     },
     {
       "content": "A static test that bounds a source region by 'the last occurrence of X in the file' is fragile against later additions. When a new loop added after the asserted region introduced another `^done$`, the region finder silently widened rather than failing loudly. Anchor such a region on an explicit, unique marker comment the code itself carries (e.g. GOAL-LOOP-END-MARKER) so a later edit cannot quietly expand what the assertion covers.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/761_slice_invitation_on_mature_goal/summaries/01_slice-invitation-mature-goal-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["static-assertion", "region-anchor", "marker-comment", "test-fragility", "grep-tail"]
+      "suggested_keywords": [
+        "static-assertion",
+        "region-anchor",
+        "marker-comment",
+        "test-fragility",
+        "grep-tail"
+      ]
     },
     {
       "content": "To make an advisory check structurally incapable of becoming a gate, place the verdict fetch after every early-exit arm in the loop body and assert statically that no continue/return/exit token appears between the fetch and the loop end. This converts a prose promise ('we do not gate on this') into a mechanical property. It requires rewriting any pre-existing `[ -n \"$x\" ] || continue` idiom inside that region to `[ -n \"$x\" ] && { ... }`, which preserves behaviour without weakening the assertion.",
       "category": "PATTERN",
       "source_artifact": "specs/761_slice_invitation_on_mature_goal/summaries/01_slice-invitation-mature-goal-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["advisory-not-blocking", "structural-enforcement", "static-check", "guard-ladder", "bash-idiom"]
+      "suggested_keywords": [
+        "advisory-not-blocking",
+        "structural-enforcement",
+        "static-check",
+        "guard-ladder",
+        "bash-idiom"
+      ]
     }
   ],
   "sapience_notes": [
@@ -125,7 +143,11 @@
     "session_id": "sess_1796461772_807633",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

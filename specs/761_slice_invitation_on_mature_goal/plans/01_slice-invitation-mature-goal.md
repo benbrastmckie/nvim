@@ -1,7 +1,7 @@
 # Implementation Plan: Task #761
 
 - **Task**: 761 - Slice invitation on a mature goal
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9 hours
 - **Dependencies**: 759 (structured goals with derived maturity, landed), 760 (maturity gate evidence check, landed)
 - **Research Inputs**: `specs/761_slice_invitation_on_mature_goal/reports/01_slice-invitation-mature-goal.md`

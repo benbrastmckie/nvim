@@ -7701,7 +7701,7 @@
     {
       "project_number": 761,
       "project_name": "slice_invitation_on_mature_goal",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -7729,7 +7729,7 @@
         "specs/761_slice_invitation_on_mature_goal/records/slice-goal-grain-followup.md"
       ],
       "created": "2026-12-05T08:10:31Z",
-      "last_updated": "2026-12-05T12:37:28Z",
+      "last_updated": "2026-12-05T13:06:35Z",
       "session_id": "sess_1796461772_807633",
       "artifacts": [
         {
@@ -7741,6 +7741,11 @@
           "path": "specs/761_slice_invitation_on_mature_goal/plans/01_slice-invitation-mature-goal.md",
           "type": "plan",
           "summary": "Six-phase implementation plan for the goal review-readiness slice invitation, with plan-time measured baselines and per-phase true-read declarations."
+        },
+        {
+          "path": "specs/761_slice_invitation_on_mature_goal/summaries/01_slice-invitation-mature-goal-summary.md",
+          "type": "summary",
+          "summary": "Goal-grain review invitation: the goal review-readiness predicate, the drafted goal handoff, carried-not-gated gate verdicts, and the one-printed-invitation-per-pass rule."
         }
       ],
       "next_artifact_number": 2,
@@ -7767,7 +7772,8 @@
           "semantic": true
         },
         "degradations_count": 0
-      }
+      },
+      "completion_summary": "Extended scripts/milestone-review-handoff.sh with a second loop keyed to goal review-readiness: it drafts specs/goals/<gid>-review-handoff.md, renders the gate-evidence verdict for the goal and each member milestone without gating on it (enforced structurally by placing the fetch after every skip arm, asserted by a static test), and bounds a pass to exactly one printed invitation while leaving every file, state write and PREPARED: stdout line intact. Added the goal review schema property, widened the residue classifier to specs/goals/, wrote the predicate and its grounds into repo-level-declarations.md, and redeployed. The handoff suite went 21 to 43 assertions and the conclusion suite 65 to 70, both at 0 failures."
     },
     {
       "project_number": 762,
