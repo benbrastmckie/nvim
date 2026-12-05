@@ -7544,7 +7544,7 @@
     {
       "project_number": 759,
       "project_name": "structured_goals_with_derived_maturity",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -7561,10 +7561,16 @@
         "agent-system/extensions/core/scripts/tests/test-roadmap-integration.sh"
       ],
       "created": "2026-12-05T08:10:11Z",
-      "last_updated": "2026-12-05T09:10:45Z",
-      "session_id": "sess_1796461772_807633_759",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-05T09:20:22Z",
+      "session_id": "sess_1796461772_807633",
+      "artifacts": [
+        {
+          "path": "specs/759_structured_goals_with_derived_maturity/reports/01_structured-goals-derived-maturity.md",
+          "type": "report",
+          "summary": "Grounds the structured-goal schema in roadmap_milestones' existing shape, identifies the exact closed-status jq field inside MS_RENDER_JQ to reuse for goal maturity, measures that the dispatch's '18 repositories' migration-scope claim does not hold (real count: 5), and recommends a per-item string|object union on primary_goals validated via validate-state.sh Check 13's existing WARN-only flat/nested precedent."
+        }
+      ],
+      "next_artifact_number": 2,
       "audit_verdict": {
         "proposal": {
           "id": "structured_goals_with_derived_maturity",
