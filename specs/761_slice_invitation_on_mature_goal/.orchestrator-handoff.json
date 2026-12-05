@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 18,
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a six-phase plan for the goal-grain slice invitation, keyed to a new and separately named goal review-readiness predicate rather than 759's rendered maturity (a closed milestone's batches are emptied, so a closed-based trigger could list no task). Phases: schema review property plus specs/goals residue classification; the goal loop, handoff draft and additive PREPARED line; advisory gate-verdict rendering placed structurally after the last continue; the one-printed-invitation-per-pass rule plus the conclusion-stage commit expectation; the written-down decision record; and the redeploy that discharges the deferred drift gates. Every gate the plan's criteria name was measured GREEN at starting commit d4fd31e9db10a07ee481144eb8550b565785e7b1, so criteria are absolute rather than baseline-relative; two gate collisions (verify-touched.sh resolving the deployed run-all first, and a blanket CORE_TEST_SUBJECT_MODE override breaking test-slice-greenness.sh) were measured and planned around. The plan validates with 0 warnings and harvests 13 file_scope paths including the __WHOLE_TREE__ sentinel.",
+  "summary": "All six plan phases completed and closed [COMPLETED]. scripts/milestone-review-handoff.sh now carries a second loop keyed to goal review-readiness: it drafts specs/goals/<gid>-review-handoff.md, renders the gate-evidence verdict for the goal and each member milestone without gating on it, and bounds a pass to exactly one printed invitation while leaving every drafted file, review-state write and PREPARED: stdout line intact. The R8 prepare-only posture is intact and both static no-push assertions still pass. Suites: handoff 43 passed/0 failed (baseline 21/0), conclusion 70/0 (baseline 65/0), gate-evidence 30/0 and 29/0 at baseline, five deployed-tree suites 5/0 after redeploy, verify-touched.sh 25/0 with 0 owed, drift gates 3/5/13 PASS with no SKIP, validate-state.sh at its 13/10/0 baseline and accepting a goal review object. One non-blocking user decision is attached: Gate 20's eager-load budget is 2,313 B over baseline, proven non-attributable to this task and pre-dating its starting commit, and was deliberately not re-baselined by this dispatch.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/761_slice_invitation_on_mature_goal/plans/01_slice-invitation-mature-goal.md",
-      "summary": "Six-phase implementation plan for the goal review-readiness slice invitation, with plan-time measured baselines and per-phase true-read declarations."
+      "type": "summary",
+      "path": "specs/761_slice_invitation_on_mature_goal/summaries/01_slice-invitation-mature-goal-summary.md",
+      "summary": "Goal-grain review invitation: the goal review-readiness predicate, the drafted goal handoff, carried-not-gated gate verdicts, and the one-printed-invitation-per-pass rule."
+    },
+    {
+      "type": "record",
+      "path": "specs/761_slice_invitation_on_mature_goal/records/slice-goal-grain-followup.md",
+      "summary": "The goal-grain /slice route named but not built (it lives in the git extension), plus the pre-existing residue-suite exec-bit observation."
     }
-  ],
-  "dispatch_seq": 17
+  ]
 }

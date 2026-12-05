@@ -1,10 +1,132 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 18,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/761_slice_invitation_on_mature_goal/summaries/01_slice-invitation-mature-goal-summary.md",
+      "summary": "Goal-grain review invitation: the goal review-readiness predicate, the drafted specs/goals/<gid>-review-handoff.md, carried-not-gated gate verdicts, and the one-printed-invitation-per-pass rule."
+    },
+    {
+      "type": "record",
+      "path": "specs/761_slice_invitation_on_mature_goal/records/slice-goal-grain-followup.md",
+      "summary": "The goal-grain /slice route named but not built (it lives in the git extension), plus the pre-existing residue-suite exec-bit observation."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Extended scripts/milestone-review-handoff.sh with a second loop keyed to goal review-readiness: it drafts specs/goals/<gid>-review-handoff.md, renders the gate-evidence verdict for the goal and each member milestone without gating on it (enforced structurally by placing the fetch after every skip arm, asserted by a static test), and bounds a pass to exactly one printed invitation while leaving every file, state write and PREPARED: stdout line intact. Added the goal review schema property, widened the residue classifier to specs/goals/, wrote the predicate and its grounds into repo-level-declarations.md, and redeployed. The handoff suite went 21 to 43 assertions and the conclusion suite 65 to 70, both at 0 failures."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/agents/roadmap-agent.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/context/standards/working-tree-residue-disposition.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/check-working-tree-residue.sh",
+    "agent-system/extensions/core/scripts/lib/gate-evidence-lib.sh",
+    "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
+    "agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+    "specs/761_slice_invitation_on_mature_goal/records/slice-goal-grain-followup.md"
+  ],
+  "user_decision": {
+    "blocking": false,
+    "question": "Gate 20 (orchestrator context budget lock) reports the eager-load total at 75,013 B against a recorded 72,700 B baseline, 2,313 B over. The overage is proven non-attributable to this task and pre-dates its starting commit. Should baseline_bytes be moved by a reviewed, dated entry per the config's own established convention, or should the 2,313 B of unattributed growth be hunted down first?",
+    "why_user": "orchestrator-context-budget.json's own _comment states that baseline_bytes is a fixed regression ceiling that must never be silently re-derived from a fresh measurement and may move only by a deliberate, reviewed change. 2,313 B is an order of magnitude above the 10-349 B drift entries its history records, so the choice between re-baselining and auditing is a reviewer's call, not something these artifacts can infer.",
+    "options": [
+      "Move eager_load.baseline_bytes to 75,100 B with a dated append-only entry recording the non-attribution evidence, per the config's standing rounding convention for an overage that pre-dates the task discovering it",
+      "Leave the baseline unmoved and open a task to attribute the 2,313 B of growth between the 2026-11-30 measurement (72,664 B) and this task's starting commit",
+      "Attempt a relocation trim of eager content into non-eager homes, as the 2026-10-18 entry did"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "A test suite's sandbox builder may copy libraries individually by name rather than copying the whole lib/ directory. Adding a new required library to a script's presence-check loop therefore silently breaks every case in suites whose builder enumerates libs: the script exits early with its own named warning and the symptom is 'the feature under test never fires', not a library error. Check the specific builder before assuming a whole-directory copy -- in this codebase test-milestone-review-handoff.sh copies all of lib/ while test-orchestrate-conclusion-roadmap.sh resolves and copies each lib by name.",
+      "category": "PATTERN",
+      "source_artifact": "specs/761_slice_invitation_on_mature_goal/summaries/01_slice-invitation-mature-goal-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["test-sandbox", "library-presence-check", "fixture-harness", "early-exit", "shell-suite"]
+    },
+    {
+      "content": "A static test that bounds a source region by 'the last occurrence of X in the file' is fragile against later additions. When a new loop added after the asserted region introduced another `^done$`, the region finder silently widened rather than failing loudly. Anchor such a region on an explicit, unique marker comment the code itself carries (e.g. GOAL-LOOP-END-MARKER) so a later edit cannot quietly expand what the assertion covers.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/761_slice_invitation_on_mature_goal/summaries/01_slice-invitation-mature-goal-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["static-assertion", "region-anchor", "marker-comment", "test-fragility", "grep-tail"]
+    },
+    {
+      "content": "To make an advisory check structurally incapable of becoming a gate, place the verdict fetch after every early-exit arm in the loop body and assert statically that no continue/return/exit token appears between the fetch and the loop end. This converts a prose promise ('we do not gate on this') into a mechanical property. It requires rewriting any pre-existing `[ -n \"$x\" ] || continue` idiom inside that region to `[ -n \"$x\" ] && { ... }`, which preserves behaviour without weakening the assertion.",
+      "category": "PATTERN",
+      "source_artifact": "specs/761_slice_invitation_on_mature_goal/summaries/01_slice-invitation-mature-goal-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["advisory-not-blocking", "structural-enforcement", "static-check", "guard-ladder", "bash-idiom"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "goal review-readiness vs rendered goal maturity",
+      "predicate": "decision is",
+      "value": "Two deliberately divergent predicates over the same milestone ids were kept rather than unified. The roadmap closing convention empties a closed milestone's batches, so a handoff keyed to the rendered closed-based maturity predicate could list no task at all; the review-readiness predicate therefore reads 'progress.status closed OR (at least one batch AND every batch done)'. The closed disjunct is load-bearing for the mirror-image reason: without it a goal with any closed member could never become review-ready. Unifying the two would break one of them, so the divergence was written into repo-level-declarations.md as a decision with grounds rather than left to read as a defect.",
+      "ko_type": "decision",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+    },
+    {
+      "subject": "duplicate-invitation prevention at two grains",
+      "predicate": "decision is",
+      "value": "The rule bounding duplicate review invitations governs PRINTING only, never writing: a milestone prepared in the same pass as a goal naming it keeps its drafted file, its review-state write and its machine-readable stdout line, and loses only its printed invitation line. The banners are buffered and flushed after the goal loop rather than decided by a pre-pass predicate, because a goal can still prepare nothing after its state-derived guards pass when its integration branch does not resolve -- a fact no predicate over state alone can see. Reordering the goal loop first was rejected separately, because the goal handoff's Already Prepared section must describe state as of its own write.",
+      "ko_type": "decision",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/milestone-review-handoff.sh"
+    },
+    {
+      "subject": "test-orchestrate-conclusion-roadmap.sh sandbox library provisioning",
+      "predicate": "finding is",
+      "value": "This suite's generic sandbox builder resolves and copies each library individually by name, unlike test-milestone-review-handoff.sh which copies the whole lib/ directory. Adding a library to a subject script's required-library presence loop therefore breaks every generic-sandbox case in this suite until the builder gains the matching copy line, and the failure presents as the feature never firing (the script exits early with its own warning), not as a missing-library error. Measured: Case H went red at 59 passed / 5 failed, restored to 65/0 by one added cp line.",
+      "ko_type": "insight",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh"
+    },
+    {
+      "subject": "measure-eager-context.sh's measured file set",
+      "predicate": "finding is",
+      "value": "The orchestrator context budget gate measures exactly the parent-chain CLAUDE.md, the repository CLAUDE.md, the predicted assembled .claude/CLAUDE.md (from extension merge sources plus the active extension set), and the eager rules/*.md files whose paths frontmatter glob-matches a representative touched path. Files under agents/ are NOT measured. This makes non-attribution of a gate-20 overage mechanically checkable: compare the byte sizes of those specific files between two commits, and confirm the active extension set is unchanged. Measured here: delta zero across all ten measured files between the task's starting commit and its final commit, while the gate was 2,313 B over baseline.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "roadmap-agent.md's goal-entry writing path and optional field preservation",
+      "predicate": "finding is",
+      "value": "The agent's only sanctioned state-writing path is state-write.sh with an arbitrary jq filter, and nothing constrains that filter to field-level assignment. A wholesale goal-object assignment therefore silently discards any optional field the filter omits. This makes a preserve-on-revision instruction REQUIRED rather than merely prudent for a monotonic once-only marker such as a goal's review object: dropping it re-arms an invitation the operator has already received, because the producing script acts only on the none-to-prepared transition.",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/agents/roadmap-agent.md"
+    },
+    {
+      "subject": "cross-layer id uniqueness in the roadmap state",
+      "predicate": "finding is",
+      "value": "Goal ids in primary_goals and milestone ids in roadmap_milestones carry no cross-layer uniqueness constraint in the schema, so an id can legitimately exist in both spaces. Any per-entry artifact path must therefore be namespaced by layer: specs/goals/<gid>-... rather than specs/milestones/<gid>-..., or a colliding goal id would silently overwrite a milestone's own artifact. A separate directory makes the collision structurally impossible instead of merely unlikely.",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/schemas/state-schema.json"
+    },
+    {
+      "subject": "primary_goals mixed-type array and jq select safety",
+      "predicate": "constraint is",
+      "value": "primary_goals legitimately holds either bare strings or goal objects, and a bare string is a permanently valid entry shape. A jq filter of the form select(.id == $x) against a string element aborts the whole jq program, so every filter over this array needs a type == \"object\" guard. This is a correctness requirement, not defensive style, and it applies equally to read filters and to state-write.sh assignment filters.",
+      "ko_type": "constraint",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/milestone-review-handoff.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796461772_807633",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }
