@@ -8077,15 +8077,20 @@
       "completion_summary": "Added a goal_maturity_candidate/_evaluate/_member_groups pair to milestone-maturity-lib.sh (reusing the shared done-ness rule, with an overlap-merge union-find grouping sibling and its required merge/disjoint fixtures), goal branches in commands/slice.md's STEP 1 and STEP 4, the recorded goal-level file_scope union ruling in repo-level-declarations.md, and the corrected milestone-review-handoff.sh Next Step text with its coupled test assertion. A goal id is now a valid /slice candidate end to end; the deployed tree was redeployed and the three deferred drift gates (3, 5, 13) discharged green."
     },
     {
-      "status": "researched",
+      "status": "planned",
       "created": "2026-12-05T16:50:59Z",
-      "last_updated": "2026-12-05T21:21:35Z",
+      "last_updated": "2026-12-05T21:32:23Z",
       "session_id": "sess_1796489902_466cdd",
       "artifacts": [
         {
           "path": "specs/767_slice_branch_review_revise_pass/reports/01_slice_branch_review_revise_pass.md",
           "type": "report",
           "summary": "Confirms the branch-review-and-revise pass is genuinely absent from commands/slice.md; recommends reusing code-reviewer-agent (via the Agent tool, mirroring /review's scout-agent dispatch) plus three new allowed-tools grants (Agent, Edit, Bash(git-commit-scoped.sh)); recommends inserting the pass between STEP 2 and STEP 3 so the division is computed post-fix with no slice-series.sh change; documents the STEP 4b boundary and the skip-mechanism options for the plan phase to rule on."
+        },
+        {
+          "path": "specs/767_slice_branch_review_revise_pass/plans/01_slice-branch-review-revise-pass.md",
+          "type": "plan",
+          "summary": "5-phase plan inserting STEP 2.5 (a gated, skippable, in-command review-and-revise pass) into commands/slice.md before any division, with static-assertion coverage and a redeploy close."
         }
       ],
       "next_artifact_number": 2,
@@ -8098,6 +8103,8 @@
         766
       ],
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
         "agent-system/extensions/git/commands/slice.md",
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],

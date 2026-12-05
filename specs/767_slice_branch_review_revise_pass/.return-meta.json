@@ -1,33 +1,40 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "task_number": 767,
-  "session_id": "sess_1796489902_466cdd_767",
-  "dispatch_seq": 25,
-  "findings_count": 14,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/767_slice_branch_review_revise_pass/reports/01_slice_branch_review_revise_pass.md",
-      "summary": "Confirms the branch-review-and-revise pass is genuinely absent from commands/slice.md; recommends reusing code-reviewer-agent (via the Agent tool, mirroring /review's scout-agent dispatch) plus three new allowed-tools grants (Agent, Edit, Bash(git-commit-scoped.sh)); recommends inserting the pass between STEP 2 and STEP 3 so the division is computed post-fix with no slice-series.sh change; documents the STEP 4b boundary and the skip-mechanism options for the plan phase to rule on."
+      "type": "plan",
+      "path": "specs/767_slice_branch_review_revise_pass/plans/01_slice-branch-review-revise-pass.md",
+      "summary": "5-phase plan inserting STEP 2.5 (a gated, skippable, in-command review-and-revise pass) into commands/slice.md before any division, with static-assertion coverage and a redeploy close."
     }
   ],
+  "next_steps": "Run /orchestrate 767 to execute the plan",
+  "user_decision": {
+    "question": "The research phase recommended dispatching code-reviewer-agent via a new Agent grant on commands/slice.md. Planning then measured two independent, currently-green static assertions in test-slice-series.sh that pin that allowed-tools line to contain neither Agent nor Skill. Should the review run in-command on existing read grants, or should the Agent grant be added and both assertions retired?",
+    "options": [
+      "In-command review, no Agent grant - both existing assertions stay green; reuses code-reviewer-agent's severity vocabulary and output shape by citation only",
+      "Add the Agent grant and retire both assertions - dispatches code-reviewer-agent, isolating a large diff review from the operator's own session context"
+    ],
+    "recommended": "In-command review, no Agent grant - both existing assertions stay green; reuses code-reviewer-agent's severity vocabulary and output shape by citation only",
+    "blocking": false,
+    "obligation": "The task's REUSE BEFORE BUILDING clause: establish by measurement whether an existing reviewer surface can be invoked here rather than authoring a second review path, and record the finding either way. The recommended route discharges it by measuring that the existing surface exists but is not invokable without retiring two deliberately duplicated green guards, and by authoring no new reviewer agent, skill, or script either way."
+  },
   "memory_candidates": [
     {
-      "content": "code-reviewer-agent.md carries no `tools:` frontmatter key, so the harness's live Agent-tool registry grants it full tool access despite its own documented Read/Glob/Grep-only contract. A dispatch prompt relying on the documented restriction (e.g. to keep an agent read-only) should not assume the restriction is mechanically enforced.",
+      "content": "In this repository a command file's `allowed-tools` frontmatter line can be pinned NEGATIVELY by static test assertions -- test-slice-series.sh carries two independent, deliberately duplicated assertions that commands/slice.md's allowed-tools line contains neither `Agent` nor `Skill`, the second written explicitly 'fresh so a regression introduced by this phase's own grants is caught by name here too'. Consequence for planning: a research recommendation to add a tool grant to any command file must be checked against that file's own test suite BEFORE the plan adopts it, because a tool-grant addition can be a tested-invariant breach rather than the one-line frontmatter edit it appears to be. Grep the suites for the command file's path and for `allowed-tools` as a routine plan-phase step.",
       "category": "INSIGHT",
-      "source_artifact": "specs/767_slice_branch_review_revise_pass/reports/01_slice_branch_review_revise_pass.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["code-reviewer-agent", "tools frontmatter", "agent tool enforcement", "frontmatter gap"]
-    },
-    {
-      "content": "/slice (commands/slice.md) has never, across its whole lifecycle to date, committed anything onto the operator's own checked-out work branch -- every existing write targets a series/plan JSON document, a state.json task row, or a slice-series.sh-built plumbing ref (no checkout, no merge). Any future /slice feature that edits the live branch's files is a genuinely new mutation category for this command, not an extension of an existing one, and should go through git-commit-scoped.sh with no --task argument (confirmed opt-in in that script's own header contract), following the same un-task-scoped call shape /review Section 7 and /todo's archive commits already use.",
-      "category": "PATTERN",
-      "source_artifact": "specs/767_slice_branch_review_revise_pass/reports/01_slice_branch_review_revise_pass.md",
+      "source_artifact": "specs/767_slice_branch_review_revise_pass/plans/01_slice-branch-review-revise-pass.md",
       "confidence": 0.8,
-      "suggested_keywords": ["slice command", "git-commit-scoped.sh", "work branch commit", "slice-series.sh plumbing"]
+      "suggested_keywords": ["allowed-tools", "static-assertion", "tool-grant", "plan-authoring", "gate-collision", "negative-invariant"]
     }
   ],
-  "next_steps": "Run /orchestrate 767 to create implementation plan"
+  "metadata": {
+    "session_id": "sess_1796489902_466cdd_767",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 4.5,
+    "dependency_waves": 5
+  },
+  "dispatch_seq": 26
 }

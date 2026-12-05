@@ -48,7 +48,7 @@ next_project_number: 768
 750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
   └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
-767 [RESEARCHED] — Open /slice with a review-and-revise pass over the branch...
+767 [PLANNED] — Open /slice with a review-and-revise pass over the branch...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -118,11 +118,12 @@ next_project_number: 768
 ## Tasks
 
 ### 767. Open /slice with a review-and-revise pass over the branch before any division
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 766
 - **Research**: [767_slice_branch_review_revise_pass/reports/01_slice_branch_review_revise_pass.md]
+- **Plan**: [767_slice_branch_review_revise_pass/plans/01_slice-branch-review-revise-pass.md]
 
 **Description**: GOAL. Make reviewing and revising the accumulated branch work the FIRST move of /slice, before any division into slices is proposed -- so final improvements land on the branch while it is still one body of work, rather than being discovered per-PR after the stack is cut and then needing a repair spread across several open requests.
 
