@@ -404,7 +404,7 @@ not restated here.
 |-----------|------|------|-------------|----------------------------------|
 | 1. Milestone "ready to cut" | Dispatched (`progress.status` not `planned`) AND every declared member done AND no declared member `partial`/`blocked`. `closed` is deliberately never required. | `milestone_maturity_evaluate` in `scripts/lib/milestone-maturity-lib.sh` | `commands/slice.md` STEP 1 (candidate resolution) and STEP 4 (per-milestone drafting) | It is a single-milestone predicate with no aggregation semantics over a `milestone_ids` set, so it cannot answer either goal-grain question below — wrong arity, not wrong wording. |
 | 2. Rendered goal maturity | `$n > 0 and $c == $n`, where `$n` is the count of a goal's *declared* `milestone_ids` and `$c` is the count of those ids that both resolve to a `roadmap_milestones` entry AND carry `progress.status == "closed"`. A dangling (unresolvable) id counts in `$n`, never in `$c`. `$n == 0` omits the Maturity bullet entirely. | `goal_render`'s `$mature` binding inside `MS_RENDER_JQ`, in `scripts/roadmap-integration.sh` | `specs/ROADMAP.md` (rendered goal dashboard) | It is `closed`-based, computed fresh on every render and never stored; the review-readiness predicate below is deliberately NOT `closed`-based, for the reason its own row gives. |
-| 3. Goal review-readiness | Every member milestone is REVIEW-READY: `(.status == "closed") or (.b >= 1 and .b_done == .b)`, i.e. closed, or declaring at least one batch with every batch done by the shared done-ness rule. | `GOAL_DERIVE_JQ` and its goal-loop guard, in `scripts/milestone-review-handoff.sh` | The goal review handoff (`specs/goals/<gid>-review-handoff.md`) | Its `closed` disjunct alone would be vacuous for the handoff's own purpose: the roadmap closing convention empties a closed milestone's `batches`, so a closed-based test supplies no member to list, and the per-task landing-proof listing is the whole substance of this handoff. The non-`closed` disjunct is what lets an open-but-fully-done goal become review-ready at all. |
+| 3. Goal review-readiness | Every member milestone is REVIEW-READY: `(.status == "closed") or (.b >= 1 and .b_done == .b)`, i.e. closed, or declaring at least one batch with every batch done by the shared done-ness rule. | `GOAL_DERIVE_JQ` and its goal-loop guard, in `scripts/milestone-review-handoff.sh` | The goal review handoff (`specs/goals/<gid>-review-handoff.md`); `/slice`'s goal-cut readiness test (`goal_maturity_evaluate` in `scripts/lib/milestone-maturity-lib.sh`), which restates this SAME rule on `milestone_maturity_done_open` rather than deriving a fourth, independent one | Its `closed` disjunct alone would be vacuous for the handoff's own purpose: the roadmap closing convention empties a closed milestone's `batches`, so a closed-based test supplies no member to list, and the per-task landing-proof listing is the whole substance of this handoff. The non-`closed` disjunct is what lets an open-but-fully-done goal become review-ready at all. |
 
 **Predicate 2's own writeup.** Rendered goal maturity has no dedicated section elsewhere on any
 surface; the paragraph above is it. It is computed inside `roadmap-integration.sh`'s
@@ -447,6 +447,27 @@ at `b: 0`. The divergence's grounds hold as measured, not merely as asserted.
   renderer already derives maturity from the already-bound `$ms` in one pass; a second
   derivation would be a second, divergence-prone source of truth for a value the renderer
   already computes correctly without it.
+
+**The goal-level `file_scope` union: merge, never order.** A goal-grain `/slice` candidate spans
+several member milestones, each already carrying its own milestone-grain `file_scope` union
+(`milestone_maturity_member_file_scope`, a plain set union over that milestone's declared
+members' tasks). At goal grain those per-member sets can themselves overlap: two member
+milestones can each declare a task touching the same path. The overlap case is resolved by a
+forcing argument, not a preference. `ss_check_assignment_and_globs`
+(`scripts/slice-series.sh:381`) refuses `path_in_two_slices` (exit 24) the instant one
+difference path matches more than one declared slice's `paths`, and that exclusivity test is
+independent of any `depends_on` edge between the slices. An ordered pair of slices that each
+declare the same path is refused exactly as readily as an unordered pair — `depends_on` orders
+*when* a slice lands, never *which* slice a path belongs to. Ordering therefore cannot resolve a
+shared path under the existing invariant, and **merging is the only semantics compatible with
+it**: two member milestones whose declared `file_scope` sets share a path are merged into ONE
+slice, a plain set union that dedupes the shared path by construction; members whose sets are
+disjoint stay separate, ordered slices. Member order within and across groups follows the goal's
+own declared `milestone_ids` array order — the same order `GOAL_DERIVE_JQ` already uses to walk
+a goal's members — since it is the only ordering signal available at goal grain. A closed member
+needs no special-casing here: the roadmap closing convention already empties a closed
+milestone's `batches`, so `milestone_maturity_member_file_scope` already degrades to empty for
+one by construction, and an empty set can never trigger the overlap case.
 
 ## The Maturity Predicate
 

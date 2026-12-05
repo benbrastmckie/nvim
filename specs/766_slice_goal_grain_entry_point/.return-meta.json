@@ -1,29 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/766_slice_goal_grain_entry_point/plans/01_goal-grain-slice-entry-point.md",
-      "summary": "Five-phase linear plan adding a goal-grain /slice entry point: the recorded overlap-merge ruling, the goal_maturity_* pair plus an overlap-merge grouping sibling with fixtures, STEP 1/STEP 4 goal branches, the handoff Next Step correction with its coupled test assertion, and redeploy."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 24,
   "metadata": {
-    "session_id": "sess_1796489902_466cdd_766",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 7,
-    "dependency_waves": [[1], [2], [3], [4], [5]]
-  },
-  "memory_candidates": [
-    {
-      "content": "Pre-redeploy verification of a source-store edit must use run-all.sh's SOURCE-STORE mode, not the deployed form. Invoking agent-system/extensions/core/scripts/tests/run-all.sh (rather than .claude/scripts/tests/run-all.sh) selects source-store mode, which resolves suites across ALL extensions from their source paths, not just core's -- verified by a --only run resolving test-milestone-maturity-lib.sh to core/ and test-slice-series.sh to git/ simultaneously. This is the clean implementation of plan-format.md's true-read mechanism (ii) for any plan phase that edits a source-store library and verifies it before the plan's redeploy phase. The hazard it avoids is silent: a deployed-mode run exercises the STALE deployed copy of the just-edited library and reports green against unchanged logic, with a clean exit status and nothing in the output saying so. verify-touched.sh exists in both trees, so the source-store form is a drop-in substitution.",
-      "category": "PATTERN",
-      "source_artifact": "specs/766_slice_goal_grain_entry_point/plans/01_goal-grain-slice-entry-point.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["source-store-mode", "true-read", "pre-redeploy-verification", "run-all", "verify-touched", "deploy-boundary"]
-    }
-  ],
-  "dispatch_seq": 23
+    "session_id": "sess_1796489902_466cdd",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

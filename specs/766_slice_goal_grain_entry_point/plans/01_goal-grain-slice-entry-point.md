@@ -1,7 +1,7 @@
 # Implementation Plan: Task #766
 
 - **Task**: 766 - Close the gap that makes the goal review handoff's own invitation misleading
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/766_slice_goal_grain_entry_point/reports/01_goal_grain_slice_entry_point.md
@@ -200,37 +200,37 @@ and needs only the already-deployed `scripts/` tree — Phase 1 does not defer t
 
 ---
 
-### Phase 1: Rule on the goal-level file_scope union and record it [NOT STARTED]
+### Phase 1: Rule on the goal-level file_scope union and record it [COMPLETED]
 
 **Goal**: The overlap ruling exists as recorded standards prose, with its mechanical grounds
 stated, before any code consumes it — so the implementer of Phase 2 reads a ruling rather than
 making one.
 
 **Tasks**:
-- [ ] Read `context/standards/repo-level-declarations.md`'s "## The Milestone Maturity Predicate
+- [x] Read `context/standards/repo-level-declarations.md`'s "## The Milestone Maturity Predicate
       Family" section (starts line 391) and its "## The Goal Review-Readiness Predicate" section
-      (starts line 597) in full, to extend rather than fork them.
-- [ ] Add a new subsection to the predicate-family section covering the goal-level `file_scope`
+      (starts line 597) in full, to extend rather than fork them. *(completed)*
+- [x] Add a new subsection to the predicate-family section covering the goal-level `file_scope`
       union. It MUST state the forcing argument, not just the conclusion: that
       `ss_check_assignment_and_globs` (`slice-series.sh:381`) refuses `path_in_two_slices` (exit
       24) when one difference path matches more than one declared slice's `paths`, that this test
       is independent of any `depends_on` edge, and that merging is therefore the only semantics
       compatible with the existing invariant. Recording the derivation is what forecloses a future
-      "why not order instead of merge" revisit.
-- [ ] State in that subsection: overlapping members merge into one slice (set union, which dedupes
+      "why not order instead of merge" revisit. *(completed)*
+- [x] State in that subsection: overlapping members merge into one slice (set union, which dedupes
       the shared path); disjoint members stay separate ordered slices; member order is the goal's
       own declared `milestone_ids` order; a closed member contributes nothing because the closing
-      convention empties its `batches`.
-- [ ] Record predicate 3's **second consumer** (`/slice`'s goal-cut readiness test) in the
+      convention empties its `batches`. *(completed)*
+- [x] Record predicate 3's **second consumer** (`/slice`'s goal-cut readiness test) in the
       family's existing comparison table — extend the existing table, never fork a new standards
-      file.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
+      file. *(completed)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
       `index-entries.json`'s `line_count` for the edited file (it is `833` and in sync at the
-      starting commit; this edit makes it stale).
-- [ ] Confirm no task-number reference and no record-versioning language entered either file
+      starting commit; this edit makes it stale). *(completed: 854 now matches wc -l)*
+- [x] Confirm no task-number reference and no record-versioning language entered either file
       (`rules/no-task-references-in-deliverables.md`,
       `rules/no-record-versioning-in-deliverables.md`): state the rule on its own merits, never as
-      "the previous approach was...".
+      "the previous approach was...". *(completed)*
 
 **Timing**: 1.5 hours
 

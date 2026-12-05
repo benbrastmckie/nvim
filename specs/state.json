@@ -8029,9 +8029,9 @@
       "completion_summary": "Ruled that all three maturity-shaped predicates over roadmap_milestones ids stay distinct (no unification warranted), re-verifying each against live code. Landed a comparison table, predicate 2's first dedicated writeup, and an explicit 5-item forbidden-substitution list on repo-level-declarations.md, cross-referenced from the schema reference and all three implementations (comment-only edits), then redeployed and confirmed the deployed tree, gate 3, and gate 4 all green."
     },
     {
-      "status": "planned",
+      "status": "implementing",
       "created": "2026-12-05T16:50:59Z",
-      "last_updated": "2026-12-05T20:24:33Z",
+      "last_updated": "2026-12-05T20:24:49Z",
       "session_id": "sess_1796489902_466cdd",
       "artifacts": [
         {

@@ -4086,7 +4086,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Repo-level hand-authored sibling keys in .claude-extensions.json: the derived_artifact_probes declaration, its fail-open guarantee, bounded execution, and why this is the first blocking staleness gate; also the milestone maturity predicate family (three predicates over roadmap_milestones ids), its comparison table, and the forbidden-substitution list between them",
-      "line_count": 833,
+      "line_count": 854,
       "keywords": [
         "derived-artifact-probes",
         "staleness",
