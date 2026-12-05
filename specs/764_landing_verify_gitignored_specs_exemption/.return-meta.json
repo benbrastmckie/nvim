@@ -1,0 +1,41 @@
+{
+  "status": "tasks_created",
+  "summary": "Created 1 task (#764) for carving out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate. Task starts in NOT STARTED status. The state.json entry carries an audit_override rather than an audit_verdict: the delegation context supplied the upstream backlog audit as a prose summary, not an audit-task-proposals.sh verdict document, so no object keyed on the project_name existed to record.",
+  "artifacts": [
+    {
+      "type": "task",
+      "path": "/home/benjamin/.config/nvim/specs/764_landing_verify_gitignored_specs_exemption/",
+      "summary": "Task directory for the landing-verify gitignored-specs exemption"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/state.json",
+      "summary": "active_projects entry 764 (task_type meta, topic agent-system-git-surface, no dependencies)"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
+      "summary": "Task 764 rendered into TODO.md by generate-todo.sh"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796464863_fa3f45_meta",
+    "agent_type": "meta-builder-agent",
+    "duration_seconds": 240,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
+    "mode": "prompt",
+    "mode_target": "global",
+    "target_root": "/home/benjamin/.config/nvim",
+    "tasks_created": 1,
+    "tasks_status": "not_started",
+    "task_numbers": [764],
+    "audit_evidence": "audit_override",
+    "commit": "9f6590688"
+  },
+  "modified_files": [
+    "/home/benjamin/.config/nvim/specs/state.json",
+    "/home/benjamin/.config/nvim/specs/TODO.md"
+  ],
+  "next_steps": "Run /orchestrate 764 to begin work on the task."
+}
