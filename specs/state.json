@@ -8747,37 +8747,42 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796461772_807633",
-    "recorded_at": "2026-12-05T13:07:30Z",
+    "session_id": "sess_1796489902_466cdd",
+    "recorded_at": "2026-12-05T22:23:50Z",
     "tasks": [
       {
-        "number": 758,
-        "title": "SF-1 picker: choose release or dev when launching SF-1",
+        "number": 502,
+        "title": "Require research reports to enumerate generated doc-sync surfaces",
         "outcome": "completed"
       },
       {
-        "number": 759,
-        "title": "Structured primary_goals with maturity derived from member milestones",
+        "number": 506,
+        "title": "Stop the bounded-waiter hook refusing a write whose prose documents the anti-pattern the hook enforces",
         "outcome": "completed"
       },
       {
-        "number": 760,
-        "title": "A mechanical check that a goal or milestone gate is met by named evidence",
+        "number": 511,
+        "title": "Require git grep, not plain grep, for scope-hypothesis counts",
         "outcome": "completed"
       },
       {
-        "number": 761,
-        "title": "Extend the review handoff from mature milestones to mature goals",
+        "number": 748,
+        "title": "Offer to create a preparation task from /slice",
         "outcome": "completed"
       },
       {
-        "number": 762,
-        "title": "A repo registry the app dashboard can walk",
+        "number": 765,
+        "title": "Rule on the maturity predicate family and give it one documented home",
         "outcome": "completed"
       },
       {
-        "number": 763,
-        "title": "An SF-1 agent-system dashboard on leader-ad, discord commented out and kept",
+        "number": 766,
+        "title": "A goal-grain entry point for /slice, with the member file_scope union ruled on",
+        "outcome": "completed"
+      },
+      {
+        "number": 767,
+        "title": "Open /slice with a review-and-revise pass over the branch before any division",
         "outcome": "completed"
       }
     ]
