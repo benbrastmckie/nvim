@@ -86,7 +86,7 @@ next_project_number: 768
 
 ### Agent System
 
-511 [RESEARCHING] — Require git grep, not plain grep, for scope-hypothesis counts
+511 [RESEARCHED] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
@@ -4620,11 +4620,12 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 
 ### 511. Require git grep, not plain grep, for scope-hypothesis counts
 - **Effort**: small
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Parent**: Task 419
+- **Research**: [511_enumeration_grep_sweeps_gitignored_venv/reports/01_git-grep-enumeration-standard.md]
 
 **Description**: A plain recursive grep used to enumerate a corpus transiently swept in 24+ vendored third-party package files from the literature extension's gitignored, environment-local venv, inflating a measured scope hypothesis from 3 expected files to a count including files nothing tracks. The measurement was corrected by re-running under git grep, which respects gitignore. Establish the enumeration standard so the next measurement does not repeat it: prefer git grep, or an explicit prune of gitignored and vendored paths, wherever a count or file set is measured for a scope hypothesis, an audit-result table, or a verification criterion; and record where that rule lives so it is discoverable from the testing standard. Evidence: specs/419_enforce_state_write_convention_python_channel/issues.jsonl entry iss_1793956472656_kB4iUI.
 
