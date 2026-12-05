@@ -271,45 +271,45 @@ branch added here is asserted by the direct run `nvim --headless -c "lua require
 
 ---
 
-### Phase 3: Terminal Keymap Classification [NOT STARTED]
+### Phase 3: Terminal Keymap Classification [COMPLETED]
 
 **Goal**: A pure, headless-testable classifier replaces the inline predicates, the release
 terminal reaches its intended readline-safe branch, and the dev terminal gets its own
 OpenCode-style branch.
 
 **Tasks**:
-- [ ] Re-read `lua/neotex/config/keymaps.lua` immediately before editing.
-- [ ] Add a module-level `M.classify_terminal(cmd_str, bufname)` returning one of
+- [x] Re-read `lua/neotex/config/keymaps.lua` immediately before editing.
+- [x] Add a module-level `M.classify_terminal(cmd_str, bufname)` returning one of
       `"opencode" | "sf1_dev" | "sf1" | "claude" | "aerc" | "generic"`. It must be pure: no
       buffer, window, or global state reads, so a spec can call it with plain strings. Place it
       outside `M.setup` so `require("neotex.config.keymaps")` alone exposes it (verified at plan
       time: a bare headless require succeeds and the module currently exports only `setup`).
-- [ ] Order the checks command-string-first per Decision 1: `opencode` via the existing
+- [x] Order the checks command-string-first per Decision 1: `opencode` via the existing
       `cmd_str:match("opencode%s+%-%-port")`; then `sf1_dev` via `cmd_str:match("^sf1%-dev")`;
       then `sf1` via `cmd_str:match("sf1_proxy%.py")` (the styled form) or
       `cmd_str:match("^sf1%s")` or `cmd_str == "sf1"` (the unstyled forms); then the buffer-name
       checks `claude` and `aerc`; then `generic`. The dev test must precede the release tests and
       the release tests must not match a string beginning `sf1-`.
-- [ ] Rewrite `_G.set_terminal_keymaps` to call the classifier once and branch on the label,
+- [x] Rewrite `_G.set_terminal_keymaps` to call the classifier once and branch on the label,
       preserving today's behavior for every existing label: the `<Esc>` pair is set unless the
       label is `claude` or `aerc`; `aerc` receives no navigation maps; `claude` and `generic`
       receive all four window-navigation maps; `sf1` receives `<C-h>` only, with its existing
       readline comment block kept verbatim.
-- [ ] Add the `sf1_dev` branch: `<C-j>` to `<Down>`, `<C-k>` to `<Up>`, `<C-h>` to `wincmd h`,
+- [x] Add the `sf1_dev` branch: `<C-j>` to `<Down>`, `<C-k>` to `<Up>`, `<C-h>` to `wincmd h`,
       `<C-l>` to `wincmd l` — the four safe lines from the `is_opencode` branch. Leave `<C-g>`
       unmapped, with a comment recording that the OpenCode branch's `<C-g>` toggles the embedded
       `opencode.nvim` terminal and would therefore toggle a different terminal from inside this
       one. Do not exclude `sf1_dev` from the `<Esc>` remap: it runs the same TUI as the
       `is_opencode` branch, which is not excluded either. Flag this as the one behavior Phase 5
       confirms by hand.
-- [ ] Create `lua/neotex/config/keymaps_spec.lua` asserting `M.classify_terminal` for, at minimum:
+- [x] Create `lua/neotex/config/keymaps_spec.lua` asserting `M.classify_terminal` for, at minimum:
       the styled release command (`python3 '<path>/sf1_proxy.py' --separator blank -- sf1 --project 'x'`)
       to `sf1`; the unstyled release command (`sf1 --project 'x'`) to `sf1`; the bare `sf1` to
       `sf1`; `sf1-dev` to `sf1_dev`; an `opencode --port 1234` command to `opencode`; a nil
       command with a `claude`-bearing buffer name to `claude`; an `aerc` buffer name to `aerc`; an
       unrelated command to `generic`; and, pinning Decision 1, the styled release command inside a
       buffer name containing `claude` to `sf1` rather than `claude`.
-- [ ] Update the AI/ASSISTANT and TERMINAL MODE blocks of the file's own header reference table
+- [x] Update the AI/ASSISTANT and TERMINAL MODE blocks of the file's own header reference table
       for the new and corrected bindings, keeping the existing column alignment and adding no
       emoji.
 

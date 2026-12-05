@@ -23,13 +23,19 @@ AI/ASSISTANT GLOBAL KEYBINDINGS                | DESCRIPTION
 <C-CR>                                          | Unified AI tool picker
 <leader>al                                      | AI load commands/agents picker
 <leader>as                                      | AI tool session picker
+<leader>aS                                      | SF-1 variant picker (release/dev)
 
 ----------------------------------------------------------------------------------
 TERMINAL MODE KEYBINDINGS                      | DESCRIPTION
 ----------------------------------------------------------------------------------
-<Esc>                                          | Exit terminal mode to normal mode
+<Esc>                                          | Exit terminal mode to normal mode (not sent
+                                                | for Claude Code or aerc, which handle it
+                                                | internally)
 <C-t>                                          | Toggle terminal window
-<C-h>, <C-j>, <C-k>, <C-l>                     | Navigate between windows
+<C-h>, <C-j>, <C-k>, <C-l>                     | Navigate between windows (generic/Claude Code
+                                                | terminals); OpenCode and SF-1 dev use <C-j>/<C-k>
+                                                | as menu up/down instead; SF-1 release takes only
+                                                | <C-h> (readline owns the rest); aerc takes none
 <M-h>, <M-l>, <M-Left>, <M-Right>              | Resize terminal window horizontally
 
 ----------------------------------------------------------------------------------
@@ -82,6 +88,54 @@ d (visual mode)                                | Delete selection and recalculat
 
 local M = {}
 
+--- Classify a terminal buffer for `set_terminal_keymaps`, returning one of six
+--- labels. Pure: reads no buffer, window, or global state, so it can be
+--- called directly from a headless spec with plain strings.
+---
+--- Checks the command string first, then the buffer name, per the measured
+--- finding that a snacks terminal's buffer name has the shape
+--- `term://<cwd>//<pid>:<cmd>` -- it embeds BOTH the working directory and
+--- the entire command, so an unanchored buffer-name match (e.g. `claude`)
+--- would also fire on a cwd or a command containing that substring. Claude
+--- Code manages its own terminal (no `snacks_terminal` buffer variable), so
+--- `cmd_str` is nil for it and it still falls through to the buffer-name
+--- checks below -- this ordering changes nothing for Claude Code's own path.
+---@param cmd_str string|nil The terminal's launch command (joined from
+---  `vim.b.snacks_terminal.cmd`/`.args`), or nil when no `snacks_terminal`
+---  buffer variable exists.
+---@param bufname string The terminal buffer's name.
+---@return "opencode"|"sf1_dev"|"sf1"|"claude"|"aerc"|"generic" label
+function M.classify_terminal(cmd_str, bufname)
+  bufname = bufname or ""
+
+  if cmd_str then
+    if cmd_str:match("opencode%s+%-%-port") then
+      return "opencode"
+    end
+    -- Anchored at the start so a terminal whose cmd merely *contains*
+    -- "sf1-dev" later does not capture this branch. Checked before "sf1"
+    -- below so "sf1-dev" is never misclassified as the release variant.
+    if cmd_str:match("^sf1%-dev") then
+      return "sf1_dev"
+    end
+    -- The styled release command (`python3 '<path>/sf1_proxy.py' ... -- sf1
+    -- ...`) does not begin with "sf1", so it is matched by the proxy-path
+    -- substring; the unstyled forms are anchored at the start.
+    if cmd_str:match("sf1_proxy%.py") or cmd_str:match("^sf1%s") or cmd_str == "sf1" then
+      return "sf1"
+    end
+  end
+
+  if bufname:match("claude") or bufname:match("ClaudeCode") then
+    return "claude"
+  end
+  if bufname:match("aerc") then
+    return "aerc"
+  end
+
+  return "generic"
+end
+
 function M.setup()
   ------------------------------------------
   -- HELPER FUNCTIONS FOR KEYMAP SETUP   --
@@ -119,23 +173,17 @@ function M.setup()
 
     -- Check terminal type for specialized keybindings
     local bufname = vim.api.nvim_buf_get_name(0)
-    local is_claude = bufname:match("claude") or bufname:match("ClaudeCode")
-    local is_opencode = false
-    local is_sf1 = false
+    local cmd_str = nil
     if vim.b.snacks_terminal then
       local cmd = vim.b.snacks_terminal.cmd or vim.b.snacks_terminal.args or {}
-      local cmd_str = type(cmd) == "table" and table.concat(cmd, " ") or tostring(cmd)
-      is_opencode = cmd_str:match("opencode%s+%-%-port")
-      -- Anchored at the start so a terminal whose cmd merely *contains* "sf1"
-      -- later does not capture this branch.
-      is_sf1 = cmd_str:match("^sf1") ~= nil
+      cmd_str = type(cmd) == "table" and table.concat(cmd, " ") or tostring(cmd)
     end
-    local is_aerc = bufname:match("aerc") ~= nil
+    local label = M.classify_terminal(cmd_str, bufname)
 
     -- Terminal navigation
     -- Skip escape mapping for Claude Code to allow its internal normal mode
     -- Skip escape mapping for aerc to allow its own menu/mode handling
-    if not is_claude and not is_aerc then
+    if label ~= "claude" and label ~= "aerc" then
       buf_map(0, "t", "<Esc>", "<C-\\><C-n>", "Exit terminal mode")
       -- In normal mode, Esc sends escape to the terminal app (for closing menus)
       buf_map(0, "n", "<Esc>", "i<Esc><C-\\><C-n>", "Send Esc to terminal app")
@@ -143,13 +191,26 @@ function M.setup()
 
     -- OpenCode terminals: Ctrl+j/k send arrow keys for menu navigation
     -- Other terminals: Ctrl+hjkl for window navigation
-    if is_opencode then
+    if label == "opencode" then
       buf_map(0, "t", "<C-j>", "<Down>", "Menu down")
       buf_map(0, "t", "<C-k>", "<Up>", "Menu up")
       buf_map(0, "t", "<C-h>", "<Cmd>wincmd h<CR>", "Navigate left")
       buf_map(0, "t", "<C-l>", "<Cmd>wincmd l<CR>", "Navigate right")
       buf_map(0, "t", "<C-g>", "<cmd>lua require('opencode').toggle()<CR>", "Toggle Opencode")
-    elseif is_sf1 then
+    elseif label == "sf1_dev" then
+      -- sf1-dev runs the OpenCode TUI (the SF-1 plugin and task engine
+      -- loaded into opencode's own TUI), so it gets the same four safe
+      -- menu/navigation maps as the `opencode` branch above. <C-g> is
+      -- deliberately left unmapped: the opencode branch's <C-g> toggles the
+      -- EMBEDDED opencode.nvim terminal, which would toggle a different
+      -- terminal from inside this one. The <Esc> remap above is NOT skipped
+      -- for this label either, matching the `opencode` branch -- this is
+      -- the one behavior confirmed by hand rather than headlessly.
+      buf_map(0, "t", "<C-j>", "<Down>", "Menu down")
+      buf_map(0, "t", "<C-k>", "<Up>", "Menu up")
+      buf_map(0, "t", "<C-h>", "<Cmd>wincmd h<CR>", "Navigate left")
+      buf_map(0, "t", "<C-l>", "<Cmd>wincmd l<CR>", "Navigate right")
+    elseif label == "sf1" then
       -- sf1 drives a readline REPL on its default emacs keymap (it imports
       -- readline but binds no keys of its own), so three of the four carry a
       -- real binding and stay unmapped: <C-j> is accept-line, which SUBMITS
@@ -163,7 +224,7 @@ function M.setup()
       -- needed to leave it. Each unmapped key above also stays reachable as
       -- <C-\><key> (see :help terminal-input).
       buf_map(0, "t", "<C-h>", "<Cmd>wincmd h<CR>", "Navigate left")
-    elseif is_aerc then
+    elseif label == "aerc" then
       -- Leave <C-hjkl> unmapped so aerc receives them for its own navigation
     else
       buf_map(0, "t", "<C-h>", "<Cmd>wincmd h<CR>", "Navigate left")
