@@ -1,19 +1,81 @@
 {
-  "status": "in_progress",
-  "summary": "Dispatch 15 started: implement SF-1 agent system dashboard on <leader>ad.",
-  "artifacts": [],
-  "modified_files": [],
+  "status": "implemented",
+  "summary": "<leader>ad now opens a read-only SF-1 agent system dashboard rendering each tracked repository's goals, milestones and tasks with statuses and inline dependency edges, separated by repository. Both live Discord registrations were commented out in place and are byte-identically restorable; the DiscordSessions command and discord-session-picker.lua are untouched and functional. The swap landed as one atomic commit after the module was complete and specced, so <leader>ad was never dead. 39 headless specs pass; the no-write and liftability properties are asserted mechanically, and a real-registry pass over all 20 repositories changed zero state.json mtimes.",
+  "artifacts": [
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/sapience/dashboard.lua",
+      "summary": "New read-only dashboard module: collect (normalization), build_lines (pure), open (window), plus apply_default_collapse and lazy resolve_archive. Both data sources injected; no neotex require."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/sapience/dashboard_spec.lua",
+      "summary": "39 headless specs: the three required scenarios, eleven measured cross-repository divergences, the mechanical no-write proof, the extraction-constraint assertion, collapse policy and lazy archive resolution."
+    },
+    {
+      "type": "summary",
+      "path": "specs/763_sf1_agent_system_dashboard_in_neovim/summaries/01_sf1-agent-system-dashboard-summary.md",
+      "summary": "Implementation summary: decisions, four plan deviations, measured verification figures, impacts and three follow-ups."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a read-only SF-1 agent system dashboard on <leader>ad rendering per-repository goals, milestones and tasks with statuses and inline dependency edges, built as injected-dependency collect/build_lines/open layers inside the liftable sapience/ directory. Replaced the Discord sessions binding by commenting out both live registrations in place (byte-identically restorable, command and picker intact) in one atomic commit. 39 headless specs, with the no-write and zero-neotex-require properties asserted mechanically.",
+    "roadmap_items": []
+  },
+  "modified_files": [
+    "docs/MAPPINGS.md",
+    "lua/neotex/config/keymaps.lua",
+    "lua/neotex/plugins/ai/README.md",
+    "lua/neotex/plugins/ai/opencode.lua",
+    "lua/neotex/plugins/ai/sapience-plugin.lua",
+    "lua/neotex/plugins/ai/sapience/README.md",
+    "lua/neotex/plugins/ai/sapience/dashboard.lua",
+    "lua/neotex/plugins/ai/sapience/dashboard_spec.lua",
+    "lua/neotex/plugins/editor/which-key.lua"
+  ],
+  "sapience_notes": [
+    {
+      "subject": "which-key leaf bindings are not vim keymaps in this Neovim config",
+      "value": "vim.fn.maparg('<leader>ad') and an nvim_get_keymap filter both return empty for which-key-owned <leader> leaves in this configuration, including for bindings that demonstrably work: maparg('<leader>as') is empty for the shipped SF-1 chat binding. Entries registered through wk.add() live in which-key's own tree and which-key dispatches them itself. Any verification that a which-key binding exists must therefore not use maparg. A which-key.buf tree query hangs with no UI attached. The working UI-free instrument: stub the which-key module, run the plugin spec's own config function, and capture every spec table passed to wk.add()."
+    },
+    {
+      "subject": "vim.json.decode maps JSON null to vim.NIL userdata",
+      "value": "A JSON null decodes to vim.NIL userdata, for which both `if x then` and `x ~= nil` are TRUE, so neither is a safe presence guard and passing it to ipairs errors. Decode with { luanil = { object = true } } to turn a null object value into a genuinely absent key, and guard every container with type(x) == 'table'. Do not set luanil.array: it collapses a null array element and silently shortens arrays. Measured directly: with luanil.object the key is nil; without it the value equals vim.NIL and tests truthy."
+    },
+    {
+      "subject": "No prepared SF-1 export exists; per-repository state.json must be read directly",
+      "value": "There is no prepared SF-1 harness export to read for a cross-repository agent-system view. ~/.sapience/sf1_state.json holds only {project, at}. Reading each registered repository's own specs/state.json directly is therefore forced rather than chosen. Measured cost for all 20 tracked repositories: 45-52 ms for a full collect plus render, 923 rendered lines, no cache and no async needed. The sibling specs/archive/state.json is the expensive part and the only resolver for a milestone member absent from active_projects, so it must be read lazily on expand rather than at open."
+    },
+    {
+      "subject": "primary_goals schema varies sharply across repositories; the host repo is the outlier",
+      "value": "Measured across 20 tracked repositories: primary_goals is absent in 15, a flat array of prose strings in 4, and an array of structured objects (id/title/aim/gate/milestone_ids) in exactly 1 - the Neovim config repo itself. 19 of 23 total goals are prose. active_projects[].title is also usually absent outside that repo, making project_name the majority-path label fallback. A renderer written and tested against the structured repo alone is validated on the least representative sample available; normalization, not rendering, must absorb the variance, with scenarios drawn from the other repositories' measured shapes."
+    },
+    {
+      "subject": "Injecting data sources is what keeps a plugin subdirectory liftable AND purely testable",
+      "value": "Keeping lua/neotex/plugins/ai/sapience/ free of neotex requires meant the new dashboard could not require the repo registry it renders. Taking list_repos/read_state/read_archive as injected parameters, with host wiring confined to sapience-plugin.lua outside the directory, resolved the constraint and simultaneously made every rendering scenario a pure in-memory test needing no filesystem fixture. The constraint is enforced mechanically by a spec that scans the module source for a neotex require, rather than by a header comment that can quietly erode."
+    },
+    {
+      "subject": "A narrowed verify-touched run races concurrent siblings because it skips the gate lock",
+      "value": "verify-touched.sh with explicit path arguments deliberately does not take specs/.gate-lock, on the stated rationale that suite narrowing already discharges a sub-full tier and must not wait out a sibling's full battery. The consequence is real contention: a narrowed run on a shared working tree executes against a corpus a concurrent sibling is actively rewriting, and can report a NEW failure in a suite the running task cannot affect. Attribution must then be established from evidence - whether the lint itself is green, whether it reads any of this task's paths, and whether the lint and its test changed since this task's baseline - not from the pass/fail verdict alone."
+    },
+    {
+      "subject": "A lint's self-test failing is a different finding from the lint failing",
+      "value": "test-lint-agent-contracts.sh reported 7 failures while lint-agent-contracts.sh itself was green against the live tree (522 passed, 0 failed, exit 0). The failing assertions were all of the form 'expected a FAIL/PASS line for fixture X, not found in output' - i.e. the lint's detection machinery over deliberately-broken fixtures, not any real contract violation in the corpus. Conflating the two would have misread a green codebase as broken. When a *-lint self-test fails, run the lint itself before attributing anything."
+    },
+    {
+      "subject": "Foreground Bash on this harness auto-backgrounds at roughly 120s regardless of its timeout",
+      "value": "A foreground Bash call was moved to the background at about 120 seconds even though it carried timeout 540, and the harness-captured exit status then arrived only via a task notification. The reliable pattern: launch the work with nohup, capture pid=$!, redirect to a stable log, then resolve the wait with repeated bounded `timeout 110 bash -c 'while kill -0 $pid; do sleep 5; done'` calls, each comfortably under the ceiling, reading the captured exit from the wrapper's own output rather than inferring a verdict from the log. run-all.sh buffers its output fully, so an interim log read shows nothing of progress."
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796461772_807633",
     "agent_type": "neovim-implementation-agent",
     "delegation_depth": 1,
     "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"],
+    "dispatch_seq": 15,
     "task_dir": "specs/763_sf1_agent_system_dashboard_in_neovim",
-    "phases_completed": 0,
-    "phases_total": 0
+    "phases_completed": 5,
+    "phases_total": 5
   },
-  "partial_progress": {
-    "started_at": "2026-12-05T00:00:00Z",
-    "note": "Stage 0 early metadata; work not yet begun."
-  }
+  "next_steps": "By hand: press <leader>ad in Neovim to confirm the dashboard float opens, <CR>/<Tab> expands and collapses a repository section, and q/<Esc> closes it. The complete gate set is deferred to this batch's once-per-invocation close, which re-attributes by modified_files."
 }

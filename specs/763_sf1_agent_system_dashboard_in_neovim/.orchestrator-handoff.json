@@ -1,26 +1,73 @@
 {
-  "status": "planned",
   "task_number": 763,
-  "phase": "plan",
-  "dispatch_seq": 13,
-  "session_id": "sess_1796461772_807633_763",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "dispatch_seq": 15,
+  "session_id": "sess_1796461772_807633",
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Wrote a 5-phase, 6.5-hour plan for the SF-1 agent system dashboard on <leader>ad. Phases 1-3 build lua/neotex/plugins/ai/sapience/dashboard.lua additively (injected list_repos/read_state, normalization collect, pure build_lines, then the scratch-float window layer with default-collapsed sections and lazy archive resolution) with dashboard_spec.lua covering the three required scenarios plus five measured cross-repo divergences and a mechanical no-write proof. Phase 4 is the atomic swap as a single declared atomic-batch commit across sapience-plugin.lua, which-key.lua and opencode.lua, so <leader>ad is never dead; Phase 5 updates four documentation surfaces. Re-verified every dispatch file/line citation against live code and recorded the result in the plan's Premise Re-Validation table; strict validate-artifact.sh passes with 0 warnings.",
+  "summary": "All 5 phases complete. <leader>ad opens a new read-only SF-1 agent system dashboard (lua/neotex/plugins/ai/sapience/dashboard.lua) rendering each tracked repository's goals, milestones and tasks with statuses and inline dependency edges, built as injected-dependency collect/build_lines/open layers so the sapience/ directory keeps its zero-neotex-require liftability. Both live Discord <leader>ad registrations were commented out in place and verified byte-identically restorable, with the DiscordSessions command and discord-session-picker.lua untouched; the swap landed as exactly one atomic commit. 39 headless specs pass (init_spec.lua still 14/0/0 at baseline), the no-write and liftability properties are asserted mechanically, and a real-registry pass over all 20 repositories changed zero state.json mtimes.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/763_sf1_agent_system_dashboard_in_neovim/plans/01_sf1-agent-system-dashboard.md",
-      "summary": "5-phase plan: additive dashboard module and specs, one atomic key swap preserving the commented Discord bindings, then documentation."
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/sapience/dashboard.lua",
+      "summary": "New read-only dashboard module with injected data sources, pure renderer, collapse policy and lazy archive resolution."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/sapience/dashboard_spec.lua",
+      "summary": "39 headless specs covering the required scenarios, measured cross-repository divergences, the no-write proof and the extraction constraint."
+    },
+    {
+      "type": "summary",
+      "path": "specs/763_sf1_agent_system_dashboard_in_neovim/summaries/01_sf1-agent-system-dashboard-summary.md",
+      "summary": "Implementation summary: decisions, four plan deviations, measured verification, impacts and follow-ups."
     }
   ],
-  "metadata": {
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "estimated_hours": 6.5,
-    "dependency_waves": 5
+  "modified_files": [
+    "docs/MAPPINGS.md",
+    "lua/neotex/config/keymaps.lua",
+    "lua/neotex/plugins/ai/README.md",
+    "lua/neotex/plugins/ai/opencode.lua",
+    "lua/neotex/plugins/ai/sapience-plugin.lua",
+    "lua/neotex/plugins/ai/sapience/README.md",
+    "lua/neotex/plugins/ai/sapience/dashboard.lua",
+    "lua/neotex/plugins/ai/sapience/dashboard_spec.lua",
+    "lua/neotex/plugins/editor/which-key.lua"
+  ],
+  "verification": {
+    "tier": "scoped (full set deferred to the batch close per this dispatch's batch-gate directive)",
+    "scoped_discharge": "verify-touched.sh --task-dir <task_dir> with this phase's own 9 touched paths as explicit arguments: 19 suites selected, 7 unmapped lua/** and docs/** paths recorded OWED to specs/763_sf1_agent_system_dashboard_in_neovim/records/full-sweep-owed.jsonl. No unmappable criterion arose; no full sweep was run.",
+    "result": "101 passed, 1 NEW failed (test-lint-agent-contracts.sh), attributed to concurrent sibling task 760 and not to this task.",
+    "attribution_evidence": "lint-agent-contracts.sh itself is green against the live tree (522 passed, 0 failed, exit 0) and only its fixture self-test fails; the lint reads zero lua/** or docs/** paths while this task touched only those; neither the lint nor its self-test changed since baseline f3ba57394; and four sibling-760 commits (76bf728b8, 444b8ba4e, 0a90f9b24, 4e4d0ebbf) landed in that lint's own input corpus (manifest.json, index-entries.json) while the verify run executed. The plan's baseline-relative per-check criterion is met: no check this task can affect regressed.",
+    "suites_green": [
+      "lua/neotex/plugins/ai/sapience/dashboard_spec.lua: 39 passed, 0 failed, 0 errors",
+      "lua/neotex/plugins/ai/sapience/init_spec.lua: 14 passed, 0 failed, 0 errors (identical to baseline)"
+    ],
+    "other_measurements": [
+      "Neovim startup clean, exit 0",
+      "headless dashboard open exit 0, no error output",
+      "real-registry pass: 20/20 repositories readable, 45-52 ms, 923 fully-expanded lines, 0 changed state.json mtimes",
+      "both commented Discord lines byte-identical to their f3ba57394 originals once the '-- ' prefix is stripped",
+      "which-key registers exactly one <leader>ad entry (-> <cmd>Sf1Dashboard<CR>) and zero DiscordSessions entries; <leader>ar still OpenCodeLinkDiscord",
+      "check-task-references.sh PASS, 0 unexempted occurrences"
+    ]
   },
-  "next_steps": "Run /orchestrate 763 to execute the plan"
+  "territory_observations": [
+    "Sibling task 760 ran concurrently throughout and advanced from plan to phase 5 during this dispatch, committing 76bf728b8, 444b8ba4e, 0a90f9b24 and 4e4d0ebbf plus uncommitted work, all within agent-system/extensions/core/** and specs/760_* - disjoint from this task's lua/** and docs/** territory. Confirmed via git log that none of that work is this task's. Reported rather than dismissed, per the territory contract; no foreign modification appeared in this task's own file scope.",
+    "The narrowed verify-touched.sh invocation does not take specs/.gate-lock by design, so it raced the sibling's in-flight writes to the agent corpus. That is the direct cause of the single NEW failure above."
+  ],
+  "deviations": [
+    "Phase 2 task 8: no normalization defect was exposed; the Phase 1 normalization absorbed every divergence scenario unchanged, so dashboard.lua needed no edit in that phase.",
+    "Phase 3 task 2: the opening view measures 159 lines, not the plan's estimated ~20, because the expanded repository is the 74-task goal-bearing outlier. Collapse still reduces 923 lines to 159.",
+    "Phase 4 verification instrument altered: maparg and nvim_get_keymap cannot detect a which-key-owned binding in this config (maparg is empty even for the shipped, working <leader>as). Replaced with a UI-free probe that stubs the which-key module, runs which-key.lua's own config function, and captures every wk.add() spec.",
+    "Phase 5 scope confirmed at four surfaces as hypothesised. The confirming grep additionally surfaced four pre-existing stale references describing <leader>ad as a debug-notifications toggle; verified no such binding exists in lua/**, so the drift predates this work and its correct replacement value is not derivable from it. Left unchanged and recorded as a follow-up."
+  ],
+  "follow_ups": [
+    "Four pre-existing docs describe <leader>ad as a debug-notifications toggle (himalaya README and two himalaya docs files, plus docs/NOTIFICATIONS.md); no such binding exists. Correcting them needs the current debug-toggle key, which this work did not establish.",
+    "The default on-disk archive reader was exercised only through its unreadable path in this repository; a repository with genuinely dangling milestone members and a populated specs/archive/state.json would exercise the resolving path end to end.",
+    "The goal maturity line is rendered but unexercised against real data, since nothing writes a maturity field in this repository yet."
+  ],
+  "next_steps": "By hand: press <leader>ad to confirm the float opens, <CR>/<Tab> toggles a repository section, and q/<Esc> closes. The complete gate set runs once for the whole batch at the orchestration close and re-attributes by modified_files."
 }
