@@ -141,6 +141,60 @@ assert_allowed "must-allow: no-op filler bare true (not this hook's territory)" 
   "true"
 
 # =====================================================================
+# Heredoc-awareness cases: a heredoc BODY documenting the forbidden shape is data, not shell
+# control flow, and must not trip the conjunction; a live waiter must stay blocked even when it
+# shares a command with a benign heredoc, a here-string, or an arithmetic bitwise shift.
+#
+# NOTE: the continuation lines of these multi-line fixtures are intentionally NOT indented to
+# match the file's usual style -- indentation would become part of the quoted string content,
+# and the exact leading whitespace of a terminator line is load-bearing (dash-form terminators
+# tolerate it; plain `<<` terminators must NOT carry any).
+# =====================================================================
+assert_allowed "heredoc-aware (a): prose quoting all three legs inside a plain << heredoc body" \
+"cat > /tmp/heredoc-aware-doc-a.md <<'EOF'
+Do not write a waiter like this:
+until ! pgrep -f 'distsys/check.sh' >/dev/null 2>&1; do sleep 20; done
+EOF"
+
+assert_allowed "heredoc-aware (a2): the same content via <<- with an indented terminator" \
+"cat > /tmp/heredoc-aware-doc-a2.md <<-'EOF'
+    Do not write a waiter like this:
+    until ! pgrep -f 'distsys/check.sh' >/dev/null 2>&1; do sleep 20; done
+    EOF"
+
+assert_allowed "heredoc-aware (c): a heredoc-wrapped one-shot name-match conditional" \
+"cat > /tmp/heredoc-aware-doc-c.md <<'EOF'
+if pgrep -f 'x/check.sh'; then echo up; fi
+EOF"
+
+# (e1) fails open to the pre-stripping verdict, which for this input is still a block: the
+# heredoc never closes, so the stripper treats the whole command as ambiguous and tests the
+# ORIGINAL text, where the truncated body's three legs are plain, unstripped command text.
+assert_blocked "heredoc-aware (e1): unterminated heredoc whose truncated body carries all three legs" \
+"cat > /tmp/heredoc-aware-doc-e1.md <<'EOF'
+until ! pgrep -f 'distsys/check.sh' >/dev/null 2>&1; do sleep 20; done"
+
+assert_allowed "heredoc-aware (e2): two heredocs in one command is ambiguous, but the raw text is benign" \
+"cat > /tmp/heredoc-aware-doc-e2a.md <<'AAA'
+hello
+AAA
+cat > /tmp/heredoc-aware-doc-e2b.md <<'BBB'
+world
+BBB"
+
+assert_blocked "heredoc-aware (e3): a here-string is never treated as a heredoc opener" \
+"until ! pgrep -f 'distsys/check.sh' >/dev/null 2>&1; do sleep 20; done <<< 'noop'"
+
+assert_blocked "heredoc-aware (e4): a live waiter outside a benign closed heredoc still blocks" \
+"cat > /tmp/heredoc-aware-doc-e4.md <<'EOF'
+just some benign documentation text
+EOF
+until ! pgrep -f 'distsys/check.sh' >/dev/null 2>&1; do sleep 20; done"
+
+assert_blocked "heredoc-aware (e5): an arithmetic bitwise shift is never mistaken for a heredoc opener" \
+"x=\$(( 1 << 2 )); until ! pgrep -f 'distsys/check.sh' >/dev/null 2>&1; do sleep 20; done"
+
+# =====================================================================
 # Fail-open cases
 # =====================================================================
 

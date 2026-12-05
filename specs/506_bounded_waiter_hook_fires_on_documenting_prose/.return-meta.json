@@ -1,37 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/506_bounded_waiter_hook_fires_on_documenting_prose/plans/01_heredoc-aware-waiter-detector.md",
-      "summary": "3-phase plan adopting heredoc-aware stripping in validate-bounded-waiter.sh: conservative awk body-stripper plus header ruling and 8 new fixtures, a bail-path Write/Edit refusal hint, then redeploy and full gate."
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "A PreToolUse hook registered with matcher \"Bash\" that detects a forbidden shape by pattern-matching the raw tool_input.command string cannot distinguish a heredoc BODY (inert data being written to a file) from live shell control flow, because tool_input.command preserves the literal multi-line script text. The consequence is self-reinforcing: documentation ABOUT the forbidden shape is exactly the content class the detector refuses, so the obstruction recurs every time the rule is extended or restated. Hooks matching Write|Edit never face this, since their payload is already the complete target content rather than a shell command containing an embedded sub-document -- which is why a hook family can accumulate several textual-shape hooks with no heredoc handling anywhere. The safe fix shape is a conservative region-stripper (blank heredoc body lines, then apply the unchanged detection conjunction to what remains) that bails to the unstripped text on anything it cannot parse confidently, so ambiguity never resolves toward allowing. Narrowing the detector to require the keyword in command position does NOT fix it: a quoted shell example genuinely sits in command position inside the body.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/506_bounded_waiter_hook_fires_on_documenting_prose/plans/01_heredoc-aware-waiter-detector.md",
-      "confidence": 0.85,
-      "suggested_keywords": [
-        "PreToolUse",
-        "Bash-matcher",
-        "heredoc",
-        "textual-shape-hook",
-        "false-positive",
-        "region-stripping"
-      ]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1793988163_b25d4a_506",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 3,
-    "dependency_waves": 3
+    "session_id": "sess_1796489902_466cdd",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "next_steps": "Run /orchestrate 506 to execute the plan",
-  "dispatch_seq": 9
+  "dispatch_seq": 28
 }

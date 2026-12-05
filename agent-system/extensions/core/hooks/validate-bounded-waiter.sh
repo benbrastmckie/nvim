@@ -118,6 +118,40 @@
 # process name-match test) makes that coincidence implausible in practice, and a refusal is always
 # recoverable by rewriting to the canonical idiom below -- it never silently swallows the command.
 #
+# --- Heredoc-body stripping: Option 1 adopted ---
+# The three-leg conjunction below is applied to the command text only after a conservative pass
+# (`strip_heredoc_body()`, defined just above the conjunction) blanks any heredoc BODY lines
+# within it. A heredoc body documenting the forbidden shape -- the exact content class this rule
+# itself needs to teach -- is text being written to a file, not shell control flow, and the
+# stripper exists to test only the control-flow portion of the command.
+#
+# The stripper recognizes exactly one shape with confidence: a single `<<` or `<<-` opener, an
+# optional leading quote or backslash on the delimiter, and a delimiter drawn from the identifier
+# charset (`[A-Za-z_][A-Za-z0-9_]*`), closed by a terminator line matching that delimiter exactly
+# (or after stripping leading whitespace, for the `<<-` form). A here-string (`<<<`) is never
+# treated as an opener. Anything beyond this single shape -- a second opener, a delimiter outside
+# the identifier charset, or an unterminated heredoc at end of input -- is ambiguous, and the
+# stripper emits the ORIGINAL command untouched rather than guessing: the three legs are then
+# tested against the plain, unmodified command text, so ambiguity resolves toward the
+# pre-stripping verdict, never toward allowing a live waiter through. The conjunction's own three
+# regexes are untouched by this; only the text they are tested against changes.
+#
+# Two alternatives were weighed and set aside as the primary mechanism:
+#   - Narrowing leg (a) or leg (b) to require the keyword in command position does not answer the
+#     actual question. A quoted shell example inside a heredoc body genuinely sits in command
+#     position -- the distinction that matters is data written to a file versus control flow the
+#     shell executes, not where a keyword sits on the line. It would also require relaxing the
+#     bare-word `pgrep` ruling above, which stays deliberately unnarrowed.
+#   - Mandating that documentation about this shape be authored with the Write or Edit tool
+#     answers the same question this hook's own motivating incident already answered for Rule 2
+#     itself: a restated prohibition with no mechanical teeth is exactly the failure mode this
+#     hook exists to close. It is retained only as a stderr hint on the stripper's own bail path
+#     (a heredoc-like construct was present but not confidently parsed), redirecting an author to
+#     Write/Edit in one step instead of leaving them to debug a refusal.
+# No shared library is introduced for this stripper. It has exactly one consumer -- this hook --
+# and reads a raw `tool_input.command` string at write time, before any process exists, which is
+# a different input shape from every other classifier in this family.
+#
 # Fails OPEN (exit 0, never a crash) on: `jq` absent, stdin absent/empty, an unparseable payload,
 # or a missing/empty `tool_input.command`. Every `jq` call is guarded with `|| true` under
 # `set -euo pipefail`, mirroring `validate-no-task-references.sh`'s and `detect-noop-bash.sh`'s
@@ -143,16 +177,96 @@ if [ -z "$COMMAND" ]; then
   exit 0
 fi
 
+# ─── Heredoc-aware stripping ──────────────────────────────────────────────────────────────────
+# strip_heredoc_body() reads the command string on stdin and writes to stdout either (a) the
+# command with its single heredoc's BODY lines blanked, when exactly one well-formed opener is
+# found and properly terminated, or (b) the ORIGINAL command untouched on anything less
+# confident -- see the header's "Heredoc-body stripping: Option 1 adopted" section above for the
+# full design. This is deliberately not a shell parser: it recognizes one conservative shape and
+# bails to today's exact verdict on everything else.
+strip_heredoc_body() {
+  awk '
+    BEGIN {
+      sq = sprintf("%c", 39)
+      dq = sprintf("%c", 34)
+      bs = sprintf("%c", 92)
+    }
+    { orig[NR] = $0 }
+    ambiguous { next }
+    in_body {
+      term = $0
+      if (dash) { sub(/^[ \t]+/, "", term) }
+      if (term == delim) { in_body = 0 }
+      filt[NR] = ""
+      next
+    }
+    {
+      line = $0
+      search = line
+      base = 0
+      while (1) {
+        p = index(search, "<<")
+        if (p == 0) { break }
+        abspos = base + p
+        third = substr(line, abspos + 2, 1)
+        if (third == "<") {
+          q = abspos
+          while (substr(line, q, 1) == "<") { q++ }
+          base = q - 1
+          search = substr(line, base + 1)
+          continue
+        }
+        k = abspos + 2
+        isdash = 0
+        if (substr(line, k, 1) == "-") { isdash = 1; k++ }
+        c = substr(line, k, 1)
+        if (c == sq || c == dq || c == bs) { k++ }
+        idstart = k
+        c2 = substr(line, k, 1)
+        if (c2 ~ /[A-Za-z_]/) {
+          j = k + 1
+          while (substr(line, j, 1) ~ /[A-Za-z0-9_]/) { j++ }
+          heredoc_count++
+          if (heredoc_count > 1) { ambiguous = 1 }
+          in_body = 1
+          delim = substr(line, idstart, j - idstart)
+          dash = isdash
+        } else {
+          ambiguous = 1
+        }
+        break
+      }
+      filt[NR] = line
+    }
+    END {
+      if (in_body) { ambiguous = 1 }
+      if (ambiguous) {
+        for (i = 1; i <= NR; i++) { print orig[i] }
+      } else {
+        for (i = 1; i <= NR; i++) { print filt[i] }
+      }
+    }
+  '
+}
+
+# Guarded: a missing/failing awk, or any internal error inside the stripper, falls through to
+# testing the unstripped command below -- the exact pre-stripping verdict, never a propagated
+# nonzero exit under `set -euo pipefail`.
+TESTED_COMMAND="$COMMAND"
+if command -v awk >/dev/null 2>&1; then
+  TESTED_COMMAND="$(printf '%s' "$COMMAND" | strip_heredoc_body)" || TESTED_COMMAND="$COMMAND"
+fi
+
 # ─── The three-way conjunction ────────────────────────────────────────────────────────────────
 # (a) loop construct
 LOOP=0
-if printf '%s' "$COMMAND" | grep -qE '\b(until|while)\b'; then
+if printf '%s' "$TESTED_COMMAND" | grep -qE '\b(until|while)\b'; then
   LOOP=1
 fi
 
 # (b) sleep call
 SLEEP=0
-if printf '%s' "$COMMAND" | grep -qE '\bsleep\b'; then
+if printf '%s' "$TESTED_COMMAND" | grep -qE '\bsleep\b'; then
   SLEEP=1
 fi
 
@@ -160,9 +274,9 @@ fi
 # above), OR a `ps` invocation piped into `grep` anywhere downstream. Neither branch inspects the
 # grep pattern's own contents, so the [b]racket variant blocks by construction.
 NAME_MATCH=0
-if printf '%s' "$COMMAND" | grep -qE '\bpgrep\b'; then
+if printf '%s' "$TESTED_COMMAND" | grep -qE '\bpgrep\b'; then
   NAME_MATCH=1
-elif printf '%s' "$COMMAND" | grep -qE '\bps\b[^|]*\|[^|]*\bgrep\b'; then
+elif printf '%s' "$TESTED_COMMAND" | grep -qE '\bps\b[^|]*\|[^|]*\bgrep\b'; then
   NAME_MATCH=1
 fi
 

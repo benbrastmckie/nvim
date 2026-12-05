@@ -1,7 +1,7 @@
 # Implementation Plan: Task #506
 
 - **Task**: 506 - Stop the bounded-waiter hook refusing a write whose prose documents the anti-pattern the hook enforces
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/506_bounded_waiter_hook_fires_on_documenting_prose/reports/01_heredoc-aware-hook-detector.md
@@ -113,7 +113,7 @@ the stripper's `ambiguous` signal that Phase 1 introduces, and Phase 3 deploys b
 
 ---
 
-### Phase 1: Heredoc-aware stripper, header ruling, and fixture block [NOT STARTED]
+### Phase 1: Heredoc-aware stripper, header ruling, and fixture block [COMPLETED]
 
 **Goal**: The three-leg conjunction is applied to text with heredoc body lines blanked, so a
 command whose heredoc documents the forbidden shape is allowed while a live waiter — including
@@ -122,9 +122,9 @@ hook's header, and the new behavior is pinned by fixtures.
 
 **Tasks**:
 
-- [ ] Re-read both target files immediately before editing (concurrent siblings are live on this
-      tree; line numbers in the research report and this plan are indicative only).
-- [ ] In `hooks/validate-bounded-waiter.sh`, add a self-contained `strip_heredoc_body()` function
+- [x] Re-read both target files immediately before editing (concurrent siblings are live on this
+      tree; line numbers in the research report and this plan are indicative only). *(completed)*
+- [x] In `hooks/validate-bounded-waiter.sh`, add a self-contained `strip_heredoc_body()` function
       between the existing fail-open guards and the three-leg conjunction. Single awk pass over
       lines, with state `in_body`, `delim`, `dash` (`<<-` vs `<<`), and globals `heredoc_seen`
       and `ambiguous`:
@@ -139,13 +139,14 @@ hook's header, and the new behavior is pinned by fixtures.
   - End of input while still `in_body` (unterminated heredoc) sets `ambiguous=1`.
   - Final output: if `ambiguous=1`, emit the ORIGINAL command untouched; otherwise emit the
     line-filtered buffer.
-- [ ] Guard the awk invocation so any failure or an absent `awk` falls through to the unstripped
+- [x] Guard the awk invocation so any failure or an absent `awk` falls through to the unstripped
       command. It must never propagate a nonzero exit under `set -euo pipefail` (same defensive
-      posture as the existing `jq` guards, which use `|| true`).
-- [ ] Capture the stripper's output once into a variable and run all three existing `grep -qE`
+      posture as the existing `jq` guards, which use `|| true`). *(completed: `command -v awk`
+      gate plus a `|| TESTED_COMMAND="$COMMAND"` fallback on the capture itself)*
+- [x] Capture the stripper's output once into a variable and run all three existing `grep -qE`
       leg tests against THAT variable instead of `$COMMAND`. Do not alter any of the three
-      regexes.
-- [ ] Record the ruling in the hook's header comment, as a new decision-record section in the
+      regexes. *(completed: `TESTED_COMMAND`; diff-confirmed the three regexes are byte-identical)*
+- [x] Record the ruling in the hook's header comment, as a new decision-record section in the
       style of the existing `Shared-pattern-library question: REJECTED` and
       `Deliberately NOT classified here` sections: Option 1 adopted; Option 2 rejected (a quoted
       example's keywords genuinely sit in command position, so command-position narrowing answers
@@ -153,8 +154,10 @@ hook's header, and the new behavior is pinned by fixtures.
       3 rejected as the primary rule but retained as a refusal-message hint; the conservative
       scope rule and its bail-to-unstripped-text fallback; and the explicit statement that no
       shared library is introduced. State all of it in present tense, on its own merits — no
-      phrasing relative to an earlier behavior, and no task-number references.
-- [ ] In `scripts/tests/test-validate-bounded-waiter.sh`, add a clearly separated fixture block
+      phrasing relative to an earlier behavior, and no task-number references. *(completed:
+      "Heredoc-body stripping: Option 1 adopted" section; check-task-references.sh and
+      check-record-versioning.sh both report 0 findings)*
+- [x] In `scripts/tests/test-validate-bounded-waiter.sh`, add a clearly separated fixture block
       after the existing must-allow section, titled for heredoc awareness, containing:
   - (a) `assert_allowed`: a heredoc writing prose that quotes all three legs, e.g. a
         `cat > /tmp/doc.md` heredoc with a quoted `EOF` delimiter whose body carries an
@@ -175,10 +178,13 @@ hook's header, and the new behavior is pinned by fixtures.
         self-match waiter outside that body — the false-negative guard.
   - (e5) `assert_blocked`: an arithmetic bitwise shift inside `(( ))` alongside a live waiter,
         pinning no misparse of `<<` as a heredoc opener.
-- [ ] Author BOTH file edits with the Write/Edit tools. A Bash heredoc carrying this content is
-      itself blocked by the currently deployed hook.
-- [ ] Run the suite against the source store and confirm every assertion passes, pre-existing
-      ones included.
+      *(completed: all 8 fixtures added, all passing)*
+- [x] Author BOTH file edits with the Write/Edit tools. A Bash heredoc carrying this content is
+      itself blocked by the currently deployed hook. *(completed: both files edited exclusively
+      with the Edit tool)*
+- [x] Run the suite against the source store and confirm every assertion passes, pre-existing
+      ones included. *(completed: `run-all.sh --only test-validate-bounded-waiter.sh` reports
+      "Results: 31 passed, 0 failed", matching the Scope Hypothesis's predicted 31)*
 
 **Timing**: 1.5 hours
 
