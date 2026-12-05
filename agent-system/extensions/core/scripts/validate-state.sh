@@ -1243,6 +1243,19 @@ fi
 #   (h) description present, non-empty, and <= 100 characters
 #   (i) a named WARN whenever a flat key (roadmap_batches / roadmap_notes) is present, naming
 #       the migration script -- reported separately from the entry findings above.
+#
+# Goal shape -- primary_goals[i]:
+#   Every clause below is gated on `select(type == "object")`: a bare string item (the
+#   unmigrated shape every store before this one carries) is deliberately UNCHECKED and
+#   contributes zero findings, which is what keeps an unmigrated store's reported findings
+#   byte-identical to its pre-goal-shape findings. These clauses inherit Check 13's own
+#   PROMOTION CRITERION above and are NOT promoted now.
+#   (j) id missing/empty, or duplicated within primary_goals
+#   (k) title missing/empty or over 80 characters; aim missing/empty or over 500 characters
+#   (l) gate over 400 characters (optional field; absence is not a finding)
+#   (m) milestone_ids present but not an array
+#   (n) a milestone_ids[] member that resolves to no roadmap_milestones[].id (D5: a dangling id
+#       is reported here, but it never counts toward a goal's derived maturity at render time)
 _c13_state_dir="$(cd "$(dirname "$STATE_FILE")" && pwd)"
 _c13_archive="$_c13_state_dir/archive/state.json"
 if [[ -f "$_c13_archive" ]]; then
@@ -1326,12 +1339,48 @@ def member_status($id): ($act[$id | tostring] // $arch[$id | tostring] // null);
 ] | add // []) as $nested_direct |
 ([$ms[] | (.batches // [])[] | (.task_ids // [])[]] | group_by(.) | map(select(length > 1) | .[0])) as $nested_dup |
 ([$ms[] | (.id // "")] | group_by(.) | map(select(length > 1) | .[0])) as $dup_mids |
+# ---- goal shape -- primary_goals[i], gated on select(type == "object") so a bare string item
+# (the unmigrated shape) contributes zero findings and renders byte-identical behavior ----
+([$ms[] | (.id // "")]) as $ms_ids |
+(.primary_goals // []) as $pg |
+([
+  range(0; $pg | length) as $i |
+  ($pg[$i]) as $g |
+  select($g | type == "object") |
+  "primary_goals[\($i)]" as $gp |
+  (
+    (if (($g.id // "") | length) == 0 then ["\($gp).id is missing or empty"] else [] end)
+    +
+    (if (($g.title // "") | length) == 0 then ["\($gp).title is missing or empty"]
+     elif (($g.title // "") | length) > 80 then ["\($gp).title is \(($g.title | length)) characters, over the 80-character bound"]
+     else [] end)
+    +
+    (if (($g.aim // "") | length) == 0 then ["\($gp).aim is missing or empty"]
+     elif (($g.aim // "") | length) > 500 then ["\($gp).aim is \(($g.aim | length)) characters, over the 500-character bound"]
+     else [] end)
+    +
+    (if (($g.gate // "") | length) > 400 then ["\($gp).gate is \(($g.gate | length)) characters, over the 400-character bound"] else [] end)
+    +
+    (if ($g | has("milestone_ids")) and (($g.milestone_ids | type) != "array")
+     then ["\($gp).milestone_ids is present but not an array"]
+     else [] end)
+    +
+    (if ($g | has("milestone_ids")) and (($g.milestone_ids | type) == "array")
+     then [ $g.milestone_ids[]
+            | select(. as $mid | ($ms_ids | index($mid)) == null)
+            | "\($gp).milestone_ids names \(.), which is not an existing roadmap_milestones[].id" ]
+     else [] end)
+  )
+] | add // []) as $goal_direct |
+([$pg[] | select(type == "object") | (.id // "")] | group_by(.) | map(select(length > 1) | .[0])) as $dup_gids |
 (
   $flat_direct
   + ($flat_dup | map("task id \(.) appears in more than one roadmap_batches entry"))
   + $nested_direct
   + ($nested_dup | map("task id \(.) appears in more than one roadmap_milestones batch"))
   + ($dup_mids | map("milestone id \"\(.)\" appears in more than one roadmap_milestones entry"))
+  + $goal_direct
+  + ($dup_gids | map("goal id \"\(.)\" appears in more than one primary_goals entry"))
 )[]'
 check13_findings=$(jq -r "${_c13_archive_args[@]}" "$_check13_prog" "$STATE_FILE" 2>/dev/null)
 if [[ -z "$check13_findings" ]]; then

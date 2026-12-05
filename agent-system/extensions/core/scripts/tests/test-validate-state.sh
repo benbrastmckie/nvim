@@ -769,6 +769,78 @@ JSON
   c13_expect "empty task_ids" fire 'roadmap_milestones\[0\]\.batches\[0\] has an empty or missing task_ids array'
   c13_expect "over-long batch description" fire 'roadmap_milestones\[0\]\.batches\[0\]\.description is 301 characters, over the 100-character bound'
 
+  # ---- goal shape -- primary_goals[i], gated on select(type == "object") ----
+  # c13_goals NAME GOALS_JSON MILESTONES_JSON : writes $WORKDIR/c13g-NAME/state.json with the
+  # given primary_goals and roadmap_milestones arrays, runs the validator, leaves output in
+  # $out and exit code in $rc. Reuses c13_expect above.
+  c13_goals() {
+    local goals="$2" milestones="$3" d="$WORKDIR/c13g-$1"
+    mkdir -p "$d"
+    cat > "$d/state.json" <<JSON
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {"project_number": 1, "project_name": "a", "status": "not_started", "task_type": "general",
+     "created": "2026-01-01T00:00:00Z", "last_updated": "2026-01-01T00:00:00Z"}
+  ],
+  "primary_goals": $goals,
+  "roadmap_milestones": $milestones
+}
+JSON
+    out=$(bash "$C13_VALIDATOR" "$d/state.json" 2>&1)
+    rc=$?
+  }
+  _gm_closed='[{"id": "GA", "title": "T", "aim": "A", "progress": {"status": "closed", "closed": "2026-02-01"}, "batches": []}]'
+
+  # a well-formed goal object: clean (no new finding)
+  c13_goals well-formed '[{"id": "G1", "title": "Goal", "aim": "A goal.", "gate": "Met.", "milestone_ids": ["GA"]}]' "$_gm_closed"
+  c13_expect "well-formed goal object" clean
+
+  # a bare-string primary_goals array (the unmigrated shape): clean, exactly as before this
+  # phase -- the byte-identical-findings regression lock for every unmigrated store
+  c13_goals unmigrated-strings '["Ship the thing", "Keep it simple"]' "$_gm_closed"
+  c13_expect "unmigrated all-string primary_goals" clean
+
+  # duplicate goal id: fires exactly one new WARN
+  c13_goals dup-id '[{"id": "G1", "title": "Goal one", "aim": "A."}, {"id": "G1", "title": "Goal two", "aim": "B."}]' '[]'
+  c13_expect "duplicate goal id" fire 'goal id "G1" appears in more than one primary_goals entry'
+  if [[ "$(grep -cE 'WARN.*Check 13:' <<< "$out")" -eq 1 ]]; then
+    common_test_pass "Check 13 nested duplicate goal id: fires exactly one new WARN"
+  else
+    common_test_fail "Check 13 nested duplicate goal id: expected exactly one WARN ($(grep -E 'WARN.*Check 13:' <<< "$out" | tr '\n' ';'))"
+  fi
+
+  # a goal naming a milestone that does not exist: fires exactly one new WARN, D5 (the dangling
+  # id itself is reported here, but it never counts toward derived maturity at render time)
+  c13_goals dangling '[{"id": "G1", "title": "Goal", "aim": "A.", "milestone_ids": ["GA", "NOPE"]}]' "$_gm_closed"
+  c13_expect "goal naming a nonexistent milestone" fire 'primary_goals\[0\]\.milestone_ids names NOPE, which is not an existing roadmap_milestones\[\]\.id'
+  if [[ "$(grep -cE 'WARN.*Check 13:' <<< "$out")" -eq 1 ]]; then
+    common_test_pass "Check 13 nested dangling milestone id: fires exactly one new WARN"
+  else
+    common_test_fail "Check 13 nested dangling milestone id: expected exactly one WARN ($(grep -E 'WARN.*Check 13:' <<< "$out" | tr '\n' ';'))"
+  fi
+
+  # id / title / aim / gate bounds and milestone_ids-not-an-array: fire
+  c13_goals empty-id '[{"id": "", "title": "T", "aim": "A."}]' '[]'
+  c13_expect "goal with empty id" fire 'primary_goals\[0\]\.id is missing or empty'
+  c13_goals empty-title '[{"id": "G1", "title": "", "aim": "A."}]' '[]'
+  c13_expect "goal with empty title" fire 'primary_goals\[0\]\.title is missing or empty'
+  _long_goal=$(printf 'x%.0s' $(seq 1 501))
+  c13_goals over-bound-aim '[{"id": "G1", "title": "T", "aim": "'"$_long_goal"'"}]' '[]'
+  c13_expect "goal with over-bound aim" fire 'primary_goals\[0\]\.aim is 501 characters, over the 500-character bound'
+  _long_gate=$(printf 'x%.0s' $(seq 1 401))
+  c13_goals over-bound-gate '[{"id": "G1", "title": "T", "aim": "A.", "gate": "'"$_long_gate"'"}]' '[]'
+  c13_expect "goal with over-bound gate" fire 'primary_goals\[0\]\.gate is 401 characters, over the 400-character bound'
+  c13_goals ids-not-array '[{"id": "G1", "title": "T", "aim": "A.", "milestone_ids": "GA"}]' "$_gm_closed"
+  c13_expect "goal with milestone_ids not an array" fire 'primary_goals\[0\]\.milestone_ids is present but not an array'
+
+  # no new clause can fail a store or change the script's exit status in base mode
+  if [[ "$rc" -eq 0 ]]; then
+    common_test_pass "Check 13 goal shape: base-mode exit status stays 0 across every goal-shape fixture"
+  else
+    common_test_fail "Check 13 goal shape: base-mode exit status should stay 0 (got $rc)"
+  fi
+
   # --- schema-to-validator drift case for the roadmap field names (roadmap_batches,
   # roadmap_notes, roadmap_annotation, roadmap_ext_blocked, primary_goals, roadmap_milestones,
   # roadmap_context) -- a minimal fixture using all of them

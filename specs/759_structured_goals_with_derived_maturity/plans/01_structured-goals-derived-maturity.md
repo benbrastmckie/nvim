@@ -384,34 +384,38 @@ returns nothing).
 
 ---
 
-### Phase 3: Validate the goal shape without failing an unmigrated store [NOT STARTED]
+### Phase 3: Validate the goal shape without failing an unmigrated store [COMPLETED]
 
 **Goal**: Check 13 reports a malformed goal object and an unresolvable member id as WARNs, and
 reports nothing new at all for an all-string `primary_goals`.
 
 **Tasks**:
 
-- [ ] Inside `validate-state.sh`'s existing `_check13_prog` jq program (not a new check, not a new
+- [x] Inside `validate-state.sh`'s existing `_check13_prog` jq program (not a new check, not a new
       jq invocation), add a goal sub-check over `(.primary_goals // [])`, every clause gated on
-      `select(type == "object")` so a string item contributes zero findings (D6).
-- [ ] Findings to emit, each as a `primary_goals[i].<field>`-prefixed string matching Check 13's
+      `select(type == "object")` so a string item contributes zero findings (D6). *(completed)*
+- [x] Findings to emit, each as a `primary_goals[i].<field>`-prefixed string matching Check 13's
       existing finding-text style: `id` missing/empty; `id` duplicated within `primary_goals`;
       `title` missing/empty or over 80; `aim` missing/empty or over 500; `gate` over 400;
       `milestone_ids` present but not an array; a `milestone_ids[]` member that resolves to no
-      `roadmap_milestones[].id`.
-- [ ] Reuse the already-bound `$ms` variable inside `_check13_prog` for the resolvability test
-      rather than re-reading `.roadmap_milestones`.
-- [ ] Extend Check 13's header comment block with a `Goal shape -- primary_goals[i]` subsection
+      `roadmap_milestones[].id`. *(completed)*
+- [x] Reuse the already-bound `$ms` variable inside `_check13_prog` for the resolvability test
+      rather than re-reading `.roadmap_milestones`. *(completed: `$ms_ids` derived from the
+      already-bound `$ms`)*
+- [x] Extend Check 13's header comment block with a `Goal shape -- primary_goals[i]` subsection
       listing the new clauses, matching the existing `Milestone shape` / `Flat shape` lettering
       style, and state in it that string items are deliberately unchecked and that the new
       clauses inherit Check 13's existing promotion criterion without being promoted now.
-- [ ] Update `KNOWN_TOP_LEVEL_FIELDS` only if measurement shows `primary_goals` is absent from it
-      (it should already be present; confirm rather than assume).
-- [ ] Add fixtures to `test-validate-state.sh`: a well-formed goal object yields no finding; a
+      *(completed)*
+- [x] Update `KNOWN_TOP_LEVEL_FIELDS` only if measurement shows `primary_goals` is absent from it
+      (it should already be present; confirm rather than assume). *(completed: confirmed present
+      at line 859, no addition needed)*
+- [x] Add fixtures to `test-validate-state.sh`: a well-formed goal object yields no finding; a
       goal object with a duplicate `id` yields exactly one new WARN; a goal naming a nonexistent
       milestone id yields exactly one new WARN; an all-string `primary_goals` yields a finding set
       byte-identical to the pre-edit run; and no new clause ever produces a `log_fail` or changes
-      the script's exit status in base mode.
+      the script's exit status in base mode. *(completed: plus title/aim/gate bound and
+      milestone_ids-not-array fixtures beyond the plan's named minimum)*
 
 **Timing**: 1.5 hours
 
