@@ -1,42 +1,30 @@
 {
-  "status": "researched",
-  "dispatch_seq": 2,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/759_structured_goals_with_derived_maturity/reports/01_structured-goals-derived-maturity.md",
-      "summary": "Grounds the structured-goal schema in roadmap_milestones' existing shape, identifies the exact closed-status jq field inside MS_RENDER_JQ to reuse for goal maturity, measures that the dispatch's '18 repositories' migration-scope claim does not hold (real count: 5), and recommends a per-item string|object union on primary_goals validated via validate-state.sh Check 13's existing WARN-only flat/nested precedent."
+      "type": "plan",
+      "path": "specs/759_structured_goals_with_derived_maturity/plans/01_structured-goals-derived-maturity.md",
+      "summary": "6-phase plan (5 waves, 7 hours) adding a structured roadmapGoalEntry shape to primary_goals with maturity derived inside MS_RENDER_JQ, a WARN-only validator extension, docs, redeploy, and a live migration of this repo's four goals."
     }
   ],
-  "next_steps": "Run /orchestrate 759 to create implementation plan",
   "metadata": {
     "session_id": "sess_1796461772_807633_759",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 7,
+    "dependency_waves": 5
   },
-  "findings_count": 9,
   "memory_candidates": [
     {
-      "content": "roadmap-integration.sh's milestone closed-ness (progress.status == \"closed\") and milestone-maturity-lib.sh's milestone_maturity_evaluate (\"ready to cut\") are two DIFFERENT maturity predicates over the same roadmap_milestones entries -- the former is the stricter, final closure signal; the latter is deliberately weaker (dispatched + members done, but not yet closed), by explicit design (D1's ruling in that file). Any future feature deriving from 'milestone done-ness' must name which of the two it means; they are easy to conflate since both live near words like 'maturity'/'done'.",
-      "category": "PATTERN",
-      "source_artifact": "specs/759_structured_goals_with_derived_maturity/reports/01_structured-goals-derived-maturity.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["roadmap", "milestone-maturity", "progress.status", "closed", "derivation-rule"]
-    },
-    {
-      "content": "validate-state.sh Check 13 is a reusable template for introducing a new structured shape alongside an old flat shape in specs/state.json without breaking unmigrated repos: validate both shapes side by side, WARN-only (never FAIL) in base mode, gate every new-shape check on a type-sniff (e.g. select(type == \"object\")) so old-shape items get zero new checks, and emit one separate named WARN when the old flat key is present at all, naming the migration remedy. See validate-state.sh lines ~1221-1348 (roadmap_batches vs roadmap_milestones) for the worked example.",
-      "category": "PATTERN",
-      "source_artifact": "specs/759_structured_goals_with_derived_maturity/reports/01_structured-goals-derived-maturity.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["validate-state.sh", "migration-tolerance", "schema-coexistence", "fail-open", "warn-only"]
-    },
-    {
-      "content": "The known-consumer-repos.json registry (agent-system/extensions/core/context/reference/) lists only 8 consumer repos, but a filesystem walk from its own discover_roots plus a broader /home/benjamin scan found ~20-28 repos with a .claude-extensions.json or specs/state.json -- the registry undercounts real consumers substantially. Any task sizing cross-repo migration work from a dispatch-stated repo count should re-measure directly (find -path '*/specs/state.json') rather than trust the registry or a carried-over figure.",
+      "content": "validate-state.sh does NOT parse context/schemas/state-schema.json at runtime: its checks are hand-written mirrors of the schema (see its own comment at the KNOWN_TOP_LEVEL_FIELDS site, 'Mirrors context/schemas/state-schema.json's top-level additionalProperties: false. Hardcoded'). Any state-schema change therefore implies a separate, manual validate-state.sh change and vice versa; neither one validates or enforces the other. A plan that edits one and assumes the other follows will land a schema that permits a shape no validator checks, or a validator check with no schema backing, and no test will catch the divergence because no test compares the two.",
       "category": "INSIGHT",
-      "source_artifact": "specs/759_structured_goals_with_derived_maturity/reports/01_structured-goals-derived-maturity.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["known-consumer-repos", "registry-undercounts", "cross-repo-migration", "measurement"]
+      "source_artifact": "specs/759_structured_goals_with_derived_maturity/plans/01_structured-goals-derived-maturity.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["validate-state", "state-schema", "schema-mirror", "hardcoded-check", "state.json"]
     }
-  ]
+  ],
+  "next_steps": "Run /orchestrate 759 to execute the plan",
+  "dispatch_seq": 5
 }

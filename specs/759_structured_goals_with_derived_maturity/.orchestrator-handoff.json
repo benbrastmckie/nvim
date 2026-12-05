@@ -1,0 +1,18 @@
+{
+  "status": "planned",
+  "task_number": 759,
+  "phase": "plan",
+  "session_id": "sess_1796461772_807633_759",
+  "dispatch_seq": 5,
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Authored a 6-phase, 7-hour plan giving each primary_goals entry the milestone shape class (id, title, gate, milestone_ids[]) with the operator prose preserved verbatim as a 500-bound aim field, and deriving goal maturity inside roadmap-integration.sh's MS_RENDER_JQ over the already-bound $ms array with no second derivation. primary_goals stays one array whose item is a string-or-object union, so an unmigrated store renders and validates byte-identically. Phase order is schema, renderer+5 fixtures, validate-state Check 13 WARN-only sub-check+5 fixtures, docs, redeploy (__WHOLE_TREE__), then live migration of this repo's own four goals. Re-measured every dispatch premise: the 18-repository claim is false (5 stores carry a non-empty primary_goals) and the named test-roadmap-integration.sh does not exist (retargeted to test-roadmap-generation.sh).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/759_structured_goals_with_derived_maturity/plans/01_structured-goals-derived-maturity.md",
+      "summary": "6 phases, 5 waves, 7 hours: structured goal schema, MS_RENDER_JQ maturity derivation and rendering, WARN-only validator extension, docs, redeploy, live migration."
+    }
+  ]
+}

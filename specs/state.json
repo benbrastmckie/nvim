@@ -7554,7 +7554,7 @@
     {
       "project_number": 759,
       "project_name": "structured_goals_with_derived_maturity",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -7562,22 +7562,36 @@
       "description": "SOURCE STORE IS THE EDIT TARGET: edit agent-system/extensions/core/** and never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted in specs/**.\n\nTHE GAP, MEASURED 2026-12-05: `primary_goals` in specs/state.json is a flat JSON array of prose strings. Measured in this repository: 4 entries, each a paragraph, carrying no id, no title, no gate, no member milestones and no state. `roadmap_milestones[]` by contrast carries id, title, aim, gate, batches[], progress and review. So a milestone's maturity is derivable and a goal's is not: there is no mechanism by which \"a goal is fully met\" can be computed, asserted or monitored, and nothing can slice or act on a met goal.\n\nWHAT TO BUILD: give each goal the same shape class a milestone already has -- `id`, `title`, `gate` (the prose completion criterion, the same role it plays on a milestone), and `milestone_ids[]` naming its member milestones. Derive goal maturity from its members' OWN already-derived done-ness, reusing roadmap-integration.sh's MS_RENDER_JQ derivation rule rather than writing a second copy: a goal is mature when every milestone it names is done by that same rule. This is one new layer over an existing derivation, never a parallel mechanism.\n\nPRESERVE: the existing prose. A goal's paragraph is the operator's own ranking and reasoning and must survive the migration as a field, not be discarded in favour of a terse title. Research must decide whether it becomes `aim` (the name a milestone already uses for the same role) or a new field, and state the choice.\n\nMIGRATION IS THE HARD PART, NOT THE SCHEMA: 18 repositories hold a specs/state.json with a `primary_goals` array. Research must establish and the plan must state: whether the reader tolerates both shapes during rollout or whether a one-shot migration script converts each repo; what `validate-state.sh` does with an unmigrated repo, which must not newly fail one, since a repo that has not been regenerated yet is not defective; and whether the roadmap-agent authors the new fields or a migration derives `milestone_ids[]` from existing membership. Fail-open on absence, consistent with every other repo-level declaration.\n\nEXISTING MACHINERY THAT MUST NOT BE REBUILT: `roadmap_milestones[]` already carries `gate` (prose completion criterion), `progress.status` and `review.state`. `roadmap-integration.sh --regenerate` renders specs/ROADMAP.md from state and its MS_RENDER_JQ owns the done-ness derivation rule. `validate-state.sh` validates the schema. Extend these; do not duplicate them.\n\nDONE WHEN: a goal carries id/title/gate/milestone_ids plus its preserved prose; goal maturity is computed from member milestones by the single shared derivation rule with no second copy; specs/ROADMAP.md renders goal maturity; validate-state.sh accepts both the migrated and unmigrated shapes without failing either; and test-roadmap-integration.sh pins a mature goal, a partially-met goal, a goal naming a milestone that does not exist, and an unmigrated prose-only array.",
       "dependencies": [],
       "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/agents/roadmap-agent.md",
+        "agent-system/extensions/core/context/formats/roadmap-entry-template.md",
+        "agent-system/extensions/core/context/formats/roadmap-format.md",
+        "agent-system/extensions/core/context/patterns/roadmap-update.md",
+        "agent-system/extensions/core/context/reference/state-management-schema.md",
+        "agent-system/extensions/core/context/schemas/state-schema.json",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
         "agent-system/extensions/core/scripts/lib/roadmap-preflight-lib.sh",
         "agent-system/extensions/core/scripts/roadmap-integration.sh",
+        "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh",
+        "agent-system/extensions/core/scripts/tests/test-roadmap-integration.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
         "agent-system/extensions/core/scripts/validate-state.sh",
-        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
-        "agent-system/extensions/core/context/patterns/roadmap-update.md",
-        "agent-system/extensions/core/agents/roadmap-agent.md",
-        "agent-system/extensions/core/scripts/tests/test-roadmap-integration.sh"
+        "specs/ROADMAP.md",
+        "specs/state.json"
       ],
       "created": "2026-12-05T08:10:11Z",
-      "last_updated": "2026-12-05T09:21:08Z",
-      "session_id": "sess_1796461772_807633_759",
+      "last_updated": "2026-12-05T09:35:46Z",
+      "session_id": "sess_1796461772_807633",
       "artifacts": [
         {
           "path": "specs/759_structured_goals_with_derived_maturity/reports/01_structured-goals-derived-maturity.md",
           "type": "report",
           "summary": "Grounds the structured-goal schema in roadmap_milestones' existing shape, identifies the exact closed-status jq field inside MS_RENDER_JQ to reuse for goal maturity, measures that the dispatch's '18 repositories' migration-scope claim does not hold (real count: 5), and recommends a per-item string|object union on primary_goals validated via validate-state.sh Check 13's existing WARN-only flat/nested precedent."
+        },
+        {
+          "path": "specs/759_structured_goals_with_derived_maturity/plans/01_structured-goals-derived-maturity.md",
+          "type": "plan",
+          "summary": "6 phases, 5 waves, 7 hours: structured goal schema, MS_RENDER_JQ maturity derivation and rendering, WARN-only validator extension, docs, redeploy, live migration."
         }
       ],
       "next_artifact_number": 2,
