@@ -2,8 +2,8 @@
 
 This is the standard method for producing and trusting any repo-wide count in this agent
 system — a count of occurrences, a count of files, a count of anything else derived by scanning
-the tree. It exists because repo-wide counts are easy to get wrong in one of three specific,
-recurring ways (see "The Three Bug Classes" below), and a wrong count that looks authoritative is
+the tree. It exists because repo-wide counts are easy to get wrong in one of four specific,
+recurring ways (see "The Four Bug Classes" below), and a wrong count that looks authoritative is
 worse than no count at all.
 
 The shipped tool implementing this method is `scripts/census-count.sh`. Its fixture-tested
@@ -32,7 +32,7 @@ regression suite is `scripts/tests/test-census-count.sh`. See
    authority. When the two disagree, that disagreement is itself the finding — investigate it,
    do not average the two numbers or pick whichever one you expected.
 
-## The Three Bug Classes
+## The Four Bug Classes
 
 Each bug class below is a specific, previously-observed way a repo-wide count silently comes out
 wrong, together with the `census-count.sh` subcommand built to catch it.
@@ -76,6 +76,31 @@ caller's responsibility to write a separator-aware pattern (following the `([[:s
 alternation shape, never a bracket class containing a bare `-`) and verify it against the full set
 of named variant forms before trusting the count it produces.
 
+### Bug class 4: a plain recursive grep or find sweeps in gitignored or vendored content invisible to the tracked corpus
+
+A plain recursive `grep -r` or `find` walk over a directory counts everything the filesystem
+contains, including content `.gitignore` excludes from the tracked corpus — a vendored
+dependency tree, a provisioned virtualenv, a build output directory. This silently inflates a
+count derived against "the repository" when the walk actually ran against "the filesystem,"
+which are not the same set. It shows up in exactly the contexts this applies to: a
+`**Scope Hypothesis**:` line (`context/formats/plan-format.md`), an audit-result table, and a
+verification criterion — each of these asserting a count or file set is making a claim about the
+repository, not about whatever happens to sit on disk.
+
+**Addressed by**: prefer `git grep` for a content search and `git ls-files` for an enumeration —
+specifically `git ls-files --cached --others --exclude-standard`, which excludes everything
+`.gitignore` covers while still counting a file that is untracked but not ignored (bare
+`git ls-files` alone would miss that file). Where neither fits, an explicit prune of gitignored
+and vendored paths is the accepted alternative. `census-count.sh occurrences`'s `--walk` option
+is the shipped mechanism: `--walk auto` (default) uses the git-aware walk whenever `--path` is
+inside a git work tree; `--walk find` is the deliberate escape hatch for the one case where the
+gitignored/vendored content IS the subject. A genuinely intended filesystem walk should say so
+explicitly (`--walk find`, or an inline note naming why `find`/`grep -r` was chosen) rather than
+leaving it implicit. The one legitimate plain-filesystem case is confirming that a provisioned
+runtime artifact actually exists on disk — `context/patterns/deploy-orphan-detection.md`'s
+runtime-artifact class (e.g. `scripts/literature-pyenv/venv/**`) already treats gitignored,
+execution-time-populated content as the subject itself, not noise to exclude.
+
 ## Tool Boundaries
 
 State these explicitly so a caller knows what `census-count.sh` does and does not guarantee:
@@ -92,6 +117,14 @@ State these explicitly so a caller knows what `census-count.sh` does and does no
   command's count. Commands whose output is not a clean count (or ends with an unrelated trailing
   number) will produce a wrong reading — write cross-check commands that emit a single clear
   number.
+- `occurrences`'s `--walk` option governs how a *directory* `--path` is enumerated: `--walk git`
+  (and the `git`-resolved branch of `auto`) excludes any path `.gitignore` covers while still
+  including a file that is untracked but not ignored; `--walk find` (and the `find`-resolved
+  branch of `auto`, outside a work tree) sweeps in everything on disk, gitignored or not. A
+  `--path` outside any git work tree cannot use `--walk git` — it refuses explicitly rather than
+  falling back silently — while `--walk auto` falls back to `find` in that case. The record
+  block's `walk_mode:` field names which walk actually produced the count, so a reader can tell
+  the method without re-deriving it.
 
 ## Worked Examples
 

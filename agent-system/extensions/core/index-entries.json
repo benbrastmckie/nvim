@@ -1697,7 +1697,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Standard method for repo-wide counts: derive once, record the exact command, cross-check by an independent second method before publishing or acting",
-      "line_count": 201,
+      "line_count": 234,
       "keywords": [
         "standards",
         "census",

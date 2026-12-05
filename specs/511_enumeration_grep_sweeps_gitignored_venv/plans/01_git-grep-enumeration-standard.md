@@ -269,7 +269,7 @@ keep it that way — do not introduce a sandbox-root `cp` while adding fixtures.
 
 ---
 
-### Phase 2: Author bug class 4 in `census-methodology.md` [NOT STARTED]
+### Phase 2: Author bug class 4 in `census-methodology.md` [COMPLETED]
 
 **Goal**: The rule exists in the one place that already claims this territory, stated in the
 document's own established shape, with the document's own count of bug classes corrected in the
@@ -277,36 +277,39 @@ same change.
 
 **Tasks**:
 
-- [ ] Add `### Bug class 4: a plain recursive grep or find sweeps in gitignored or vendored
+- [x] Add `### Bug class 4: a plain recursive grep or find sweeps in gitignored or vendored
       content invisible to the tracked corpus` after bug class 3, following the existing
       two-part shape exactly: a paragraph naming how the count silently comes out wrong, then an
-      `**Addressed by**:` paragraph naming the mechanism.
-- [ ] In the bug-class paragraph, name the three governed contexts from the task description by
+      `**Addressed by**:` paragraph naming the mechanism. *(completed)*
+- [x] In the bug-class paragraph, name the three governed contexts from the task description by
       their own field and section names: a `**Scope Hypothesis**:` line
       (`context/formats/plan-format.md`), an audit-result table, and a verification criterion.
-- [ ] In the `**Addressed by**:` paragraph, state the preference as `git grep` for content search
+      *(completed)*
+- [x] In the `**Addressed by**:` paragraph, state the preference as `git grep` for content search
       and `git ls-files` for enumeration (noting `--cached --others --exclude-standard` as the
       form that keeps an untracked new file while still excluding ignored paths), with an
       explicit prune of gitignored and vendored paths as the accepted alternative where neither
       fits; name `census-count.sh occurrences`'s `--walk` option as the shipped mechanism and
       `--walk find` as the deliberate escape hatch; and require that a genuinely intended
-      filesystem walk say so explicitly rather than leaving it implicit.
-- [ ] Name the one legitimate plain-filesystem case so the rule is not read as absolute:
+      filesystem walk say so explicitly rather than leaving it implicit. *(completed)*
+- [x] Name the one legitimate plain-filesystem case so the rule is not read as absolute:
       confirming a provisioned runtime artifact actually exists on disk, as
       `context/patterns/deploy-orphan-detection.md`'s runtime-artifact class already does.
-- [ ] Correct the heading `## The Three Bug Classes` and the opening paragraph's "one of three
+      *(completed)*
+- [x] Correct the heading `## The Three Bug Classes` and the opening paragraph's "one of three
       specific, recurring ways" (line 5) to four. Check for any other count statement in the file
-      before editing.
-- [ ] Extend `## Tool Boundaries` with the `occurrences` walk boundary: what the git-aware walk
+      before editing. *(completed: re-grepped after edit, no residual "three" count statement)*
+- [x] Extend `## Tool Boundaries` with the `occurrences` walk boundary: what the git-aware walk
       does and does not see (an ignored path is excluded; an untracked new file is included; a
       file outside any git working tree falls back to `find`), and that `walk_mode:` in the
-      record block is how a reader tells which walk produced a published count.
-- [ ] Regenerate `line_count` for the edited context file with the **narrowed** form only:
+      record block is how a reader tells which walk produced a published count. *(completed)*
+- [x] Regenerate `line_count` for the edited context file with the **narrowed** form only:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/standards/census-methodology.md`
       (the `--only` token resolves against the repo root, so the full source-store path is
       required; the deployed script writes to the **source** `index-entries.json`).
-- [ ] Grep this phase's own new `+` lines for record-versioning phrasing and task-number
-      references.
+      *(completed: 201 -> 234)*
+- [x] Grep this phase's own new `+` lines for record-versioning phrasing and task-number
+      references. *(completed: no matches found)*
 
 **Timing**: 1 hour
 
