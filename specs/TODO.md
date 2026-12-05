@@ -13,14 +13,13 @@ next_project_number: 768
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,750,753,754,756,757,764,766 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,663,719,728,731,749,752,755,767 | 439,480,523,530,533,536,583,586,593,718,730,747,750,754,766 | core-agent-system, extensions, neovim, ... |
-| 3 | 506,553,595,720,729 | 548,594,719,728,767 | core-agent-system, extensions, neovim, ... |
-| 4 | 552,596,598,670,721 | 506,542,553,595,720 | neovim, orchestrator, agent-system |
-| 5 | 561,655,672,722 | 552,598,670,721 | neovim, orchestrator, agent-system |
-| 6 | 454,751 | 561,655 | core-agent-system, orchestrator |
-| 7 | 641 | 454 | agent-system |
-| 8 | 642 | 641 | agent-system |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,750,753,754,756,757,764,767 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 506,540,542,548,566,576,594,605,663,719,728,731,749,752,755 | 439,480,523,530,533,536,583,586,593,718,730,747,750,754,767 | core-agent-system, extensions, neovim, ... |
+| 3 | 552,553,595,720,729 | 506,542,548,594,719,728 | extensions, neovim, agent-system |
+| 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
+| 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
+| 6 | 641,751 | 454,655 | orchestrator, agent-system |
+| 7 | 642 | 641 | agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -49,8 +48,7 @@ next_project_number: 768
 750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
   └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
-766 [IMPLEMENTING] — A goal-grain entry point for /slice, with the member...
-  └─ 767 [NOT STARTED] — Open /slice with a review-and-revise pass over the branch...
+767 [NOT STARTED] — Open /slice with a review-and-revise pass over the branch...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -142,12 +140,13 @@ SOURCE STORE IS THE EDIT TARGET: resolve the source_dir from <project-root>/.cla
 ---
 
 ### 766. A goal-grain entry point for /slice, with the member file_scope union ruled on
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 765, Task 748
 - **Research**: [766_slice_goal_grain_entry_point/reports/01_goal_grain_slice_entry_point.md]
 - **Plan**: [766_slice_goal_grain_entry_point/plans/01_goal-grain-slice-entry-point.md]
+- **Summary**: [766_slice_goal_grain_entry_point/summaries/01_goal-grain-slice-entry-point-summary.md]
 
 **Description**: GOAL. Close the gap that makes the goal review handoff's own invitation misleading. The handoff drafts specs/goals/<gid>-review-handoff.md and prints a `/slice` line, but that line invites a MILESTONE-grain cut, because /slice has no goal-grain entry point. MEASURED: commands/slice.md resolves its candidate through `milestone_maturity_candidate` (around line 82), drafts one slice per ready milestone at STEP 4, and reads `primary_goals` NOWHERE in the file. The handoff already states this limit in its own `## Next Step` section rather than hiding it -- this task removes the limit.
 

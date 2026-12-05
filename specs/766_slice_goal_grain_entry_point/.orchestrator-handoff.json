@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 24,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Wrote a five-phase linear plan for the goal-grain /slice entry point. Phase 1 records the overlap ruling (merge, never order -- forced by ss_check_assignment_and_globs's path_in_two_slices exit-24 refusal being independent of depends_on); Phase 2 adds goal_maturity_candidate/_evaluate plus a goal_maturity_member_groups union-find sibling with the required overlapping-path fixture and a disjoint counter-fixture; Phase 3 adds STEP 1 and STEP 4 goal branches to commands/slice.md; Phase 4 corrects the handoff generator's Next Step heredoc together with the coupled test assertion; Phase 5 redeploys. Premise re-validation confirmed every flagged description claim against live source-store code and corrected one: test-milestone-review-handoff.sh line 419 greps for the exact string being removed, so the touched-suite count is 14 distinct suites, not two. All 14 were measured green at starting commit ee99432df, so phase criteria are phrased absolutely. Pre-redeploy phases defer drift gates 3, 5 and 13 by name to Phase 5 and declare source-store mode as their true-read mechanism.",
+  "summary": "Implemented the goal-grain /slice entry point across all five plan phases: the recorded goal-level file_scope union ruling (merge, never order, forced by slice-series.sh's path_in_two_slices exit-24 refusal), the goal_maturity_candidate/_evaluate/_member_groups library pair reusing the shared milestone_maturity_done_open rule with a required overlap-merge fixture and disjoint counter-fixture, goal branches in commands/slice.md's STEP 1 and STEP 4 with every existing arm preserved, and the corrected milestone-review-handoff.sh Next Step text with its coupled test assertion. Redeployed and discharged the three deferred drift gates (3, 5, 13) green. A goal id is now a valid /slice candidate end to end.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/766_slice_goal_grain_entry_point/summaries/01_goal-grain-slice-entry-point-summary.md",
+      "summary": "Full implementation summary covering all five phases, decisions, verification results, and follow-ups."
+    },
+    {
       "type": "plan",
       "path": "specs/766_slice_goal_grain_entry_point/plans/01_goal-grain-slice-entry-point.md",
-      "summary": "Five-phase linear plan adding a goal-grain /slice entry point, with the file_scope union overlap ruling, the goal_maturity_* library pair, slice.md goal branches, the handoff text correction, and redeploy."
+      "summary": "Five-phase plan, all phases now [COMPLETED] with checked-off tasks and verification notes."
     }
-  ],
-  "dispatch_seq": 23
+  ]
 }

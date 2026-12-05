@@ -8029,9 +8029,9 @@
       "completion_summary": "Ruled that all three maturity-shaped predicates over roadmap_milestones ids stay distinct (no unification warranted), re-verifying each against live code. Landed a comparison table, predicate 2's first dedicated writeup, and an explicit 5-item forbidden-substitution list on repo-level-declarations.md, cross-referenced from the schema reference and all three implementations (comment-only edits), then redeployed and confirmed the deployed tree, gate 3, and gate 4 all green."
     },
     {
-      "status": "implementing",
+      "status": "completed",
       "created": "2026-12-05T16:50:59Z",
-      "last_updated": "2026-12-05T20:24:49Z",
+      "last_updated": "2026-12-05T21:12:22Z",
       "session_id": "sess_1796489902_466cdd",
       "artifacts": [
         {
@@ -8043,6 +8043,11 @@
           "path": "specs/766_slice_goal_grain_entry_point/plans/01_goal-grain-slice-entry-point.md",
           "type": "plan",
           "summary": "Five-phase linear plan adding a goal-grain /slice entry point, with the file_scope union overlap ruling, the goal_maturity_* library pair, slice.md goal branches, the handoff text correction, and redeploy."
+        },
+        {
+          "path": "specs/766_slice_goal_grain_entry_point/summaries/01_goal-grain-slice-entry-point-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all five phases, decisions, verification results, and follow-ups."
         }
       ],
       "next_artifact_number": 2,
@@ -8068,7 +8073,8 @@
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "description": "GOAL. Close the gap that makes the goal review handoff's own invitation misleading. The handoff drafts specs/goals/<gid>-review-handoff.md and prints a `/slice` line, but that line invites a MILESTONE-grain cut, because /slice has no goal-grain entry point. MEASURED: commands/slice.md resolves its candidate through `milestone_maturity_candidate` (around line 82), drafts one slice per ready milestone at STEP 4, and reads `primary_goals` NOWHERE in the file. The handoff already states this limit in its own `## Next Step` section rather than hiding it -- this task removes the limit.\n\nWHAT IT NEEDS (enumerated in specs/761_slice_invitation_on_mature_goal/records/slice-goal-grain-followup.md -- READ THAT FIRST; it is the prior ruling, not a hint):\n1. A `goal_maturity_*` sibling pair in scripts/lib/milestone-maturity-lib.sh (candidate resolver + predicate), built the way the milestone-grain pair is built and REUSING the shared member done-ness rule rather than restating it. Which predicate it reuses is settled by the predicate-family ruling this task depends on -- consume that ruling, never re-litigate it.\n2. Goal branches in commands/slice.md's STEP 1 (candidate resolution) and STEP 4 (slice drafting), so a goal resolves to a slice or an ordered stack of slices.\n3. THE HARD PART, with no existing analogue: a goal-level `file_scope` union across every member milestone's tasks. A milestone-grain slice unions ONE milestone's members' scopes; a goal spans several milestones whose scopes may overlap or outright conflict. Rule on the union's semantics explicitly -- what happens to an overlapping path, and whether an overlap orders the stack or merges slices -- and record the ruling. Do not leave it to the implementer's judgment at drafting time.\n\nBOUNDARIES. /slice is user-only: it never creates a task on its own initiative and never dispatches work. Preserve every existing STEP 4 arm and the partly-merged-stack handling; this is additive. The `__WHOLE_TREE__`-free, plumbing-only, never-rebase posture of the builder stands unchanged.\n\nDONE WHEN: a goal id is a valid /slice candidate end to end; the goal predicate reuses the shared done-ness rule with no second copy; the file_scope union semantics are ruled on, implemented and covered by a fixture pinning at least one overlapping-path case; the goal handoff's `## Next Step` text is corrected to match the capability that now exists; and both touched suites are green.\n\nSOURCE STORE IS THE EDIT TARGET: resolve the source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md).",
-      "project_number": 766
+      "project_number": 766,
+      "completion_summary": "Added a goal_maturity_candidate/_evaluate/_member_groups pair to milestone-maturity-lib.sh (reusing the shared done-ness rule, with an overlap-merge union-find grouping sibling and its required merge/disjoint fixtures), goal branches in commands/slice.md's STEP 1 and STEP 4, the recorded goal-level file_scope union ruling in repo-level-declarations.md, and the corrected milestone-review-handoff.sh Next Step text with its coupled test assertion. A goal id is now a valid /slice candidate end to end; the deployed tree was redeployed and the three deferred drift gates (3, 5, 13) discharged green."
     },
     {
       "status": "not_started",

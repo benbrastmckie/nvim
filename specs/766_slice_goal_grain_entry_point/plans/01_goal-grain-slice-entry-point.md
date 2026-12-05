@@ -1,7 +1,7 @@
 # Implementation Plan: Task #766
 
 - **Task**: 766 - Close the gap that makes the goal review handoff's own invitation misleading
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/766_slice_goal_grain_entry_point/reports/01_goal_grain_slice_entry_point.md
