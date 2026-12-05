@@ -24,6 +24,35 @@ The window backend: `open`, `show`, `hide`, `close`, `find`, `visible`, and `rep
 `snacks.terminal`. All `snacks` access is wrapped in `pcall`, so a missing `snacks.nvim`
 degrades to a single warning rather than an error.
 
+### dashboard.lua
+A read-only view of the agent system's own per-repository model, opened with `:Sf1Dashboard`
+(`<leader>ad`). It renders each tracked repository separately: its goals, the milestones each
+goal claims, and the tasks under each milestone with their status and their dependency edges
+(edges render inline as a suffix on the task's own line). Built in three layers — `collect`
+normalizes, `build_lines` is pure, and `open` is the only layer that touches a window — so every
+rendering scenario is a pure in-memory test.
+
+It is a READER and performs no write of any kind: it never mutates a `specs/state.json`, never
+creates or transitions a task, and never dispatches anything. That property is asserted
+mechanically in `dashboard_spec.lua` rather than merely stated, by a source-level scan for every
+write and dispatch call plus an mtime comparison across the state files it reads.
+
+Both data sources are injected (`list_repos`, `read_state`), with the archive resolver
+(`read_archive`) injected too. Repository sections open collapsed except the one containing the
+working directory, and a milestone member absent from the live state is resolved against that
+repository's sibling `specs/archive/state.json` only when its section is expanded — never at
+open, because the archive is the whole cost of the read path. An unresolved member renders as
+its bare id.
+
+Cross-repository schema variance is absorbed in normalization, not in rendering: `primary_goals`
+may be absent, a flat array of prose strings, or an array of structured objects; a task's label
+falls back from `title` to `project_name` to its bare number; unknown status values pass through
+verbatim; and every container is guarded with `type(x) == "table"` rather than truthiness,
+because `vim.json.decode` maps a JSON `null` to `vim.NIL` userdata for which `if x then` is true.
+
+Unrelated to `neotex/plugins/tools/snacks/dashboard.lua`, the startup dashboard, which lives in
+a different namespace.
+
 ### sf1_proxy.py
 A pty-proxying wrapper, invoked in place of the bare `sf1` command whenever `styling.enabled`
 is true: it launches sf1 under its own pseudo-terminal and rewrites the merged output byte
@@ -111,7 +140,12 @@ check is `executable()` only, which cannot see that far.
 <leader>as                  " same, via which-key
 :Sf1Pick                    " always the picker, whatever is running
 <leader>aS                  " same, via which-key
+:Sf1Dashboard               " open the read-only agent system dashboard
+<leader>ad                  " same, via which-key
 ```
+
+Inside the dashboard: `<CR>` or `<Tab>` expands or collapses the repository section under the
+cursor, and `q` or `<Esc>` closes it. Nothing in it writes.
 
 `:Sf1` resolves which variant to act on from what already exists rather than asking every time:
 
@@ -212,14 +246,26 @@ re-focused.
 - `python3` on `$PATH`, for `sf1_proxy.py` (stdlib only, no pip dependency). Entirely optional:
   when `python3` is missing, `styling.enabled = true` degrades to the bare `sf1` command with a
   single WARN notification rather than failing to open.
+- `dashboard.lua` needs none of the above. It requires no `snacks.nvim`, no `sf1` or `sf1-dev`
+  binary and no `python3`: it opens a plain scratch float through the core Neovim API and reads
+  only JSON it is pointed at.
 
 ## Extraction Constraint
 
-`init.lua` and `terminal.lua` are dependency-free apart from a single require of
-`neotex.plugins.ai.sapience.terminal` from `init.lua`. That is a deliberate design constraint,
-not an oversight: it keeps this directory liftable into a standalone repository by editing
-only that one require line, should the integration ever need to live outside this
+`init.lua`, `terminal.lua` and `dashboard.lua` are dependency-free apart from a single require
+of `neotex.plugins.ai.sapience.terminal` from `init.lua`. That is a deliberate design
+constraint, not an oversight: it keeps this directory liftable into a standalone repository by
+editing only that one require line, should the integration ever need to live outside this
 configuration.
+
+`dashboard.lua` takes no require at all, and that is not an accident of its scope — it is the
+reason its two data sources are parameters. The repository registry it renders lives in the
+`neotex` namespace, so reading it from inside this directory would break the constraint above;
+instead `sapience-plugin.lua`, which sits outside the directory and owns all host wiring,
+injects `list_repos` when it registers `:Sf1Dashboard`. `read_state` and `read_archive` fall
+back to the module's own `vim.*`-only defaults, which need no host wiring at all.
+`dashboard_spec.lua` asserts the absence of a `neotex` require mechanically, so the constraint
+cannot quietly erode.
 
 ## Non-Goals
 

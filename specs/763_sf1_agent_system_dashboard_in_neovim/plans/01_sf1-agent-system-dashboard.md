@@ -412,27 +412,27 @@ rather than leaving the key half-swapped.
 
 ---
 
-### Phase 5: Documentation and reference surfaces [NOT STARTED]
+### Phase 5: Documentation and reference surfaces [COMPLETED]
 
 **Goal**: Every surface naming `<leader>ad` or describing `sapience/` reflects the dashboard, and
 the Extraction Constraint accounts for the new file.
 
 **Tasks**:
 
-- [ ] `lua/neotex/plugins/ai/sapience/README.md`: add a `### dashboard.lua` entry under
+- [x] `lua/neotex/plugins/ai/sapience/README.md`: add a `### dashboard.lua` entry under
       `## Modules`; add a `## Usage` line for `<leader>ad` / `:Sf1Dashboard`; amend
       `## Extraction Constraint` to name the third file and say explicitly that `dashboard.lua` is
       dependency-free *because* its `list_repos` and `read_state` sources are injected, naming
       `sapience-plugin.lua` as the injector; add a `## Dependencies` note that the dashboard needs
       no `snacks.nvim`.
-- [ ] `docs/MAPPINGS.md`: replace the `<leader>ad` row's description with the dashboard (the file
+- [x] `docs/MAPPINGS.md`: replace the `<leader>ad` row's description with the dashboard (the file
       is hand-maintained, so this is a direct edit with no regeneration owed).
-- [ ] `lua/neotex/plugins/ai/README.md`: update the `<leader>ad` bullet in the leader-based AI
+- [x] `lua/neotex/plugins/ai/README.md`: update the `<leader>ad` bullet in the leader-based AI
       commands list.
-- [ ] `lua/neotex/config/keymaps.lua`: add a `<leader>ad` line to the AI header comment block
+- [x] `lua/neotex/config/keymaps.lua`: add a `<leader>ad` line to the AI header comment block
       beside the existing `<leader>al` / `<leader>as` / `<leader>aS` lines. This is an addition,
       not an edit — the block does not list `<leader>ad` today.
-- [ ] Check that no file landing under `lua/**` or `docs/**` carries a task-number reference or
+- [x] Check that no file landing under `lua/**` or `docs/**` carries a task-number reference or
       record-versioning language; cite durable anchors (filenames, section headings) instead.
 
 **Timing**: 0.5 hours
@@ -460,6 +460,27 @@ if a fifth surface appears, update it in this phase.
   `sapience-plugin.lua`.
 - `bash .claude/scripts/check-task-references.sh` (or a `grep -rniE "task [0-9]+" lua/ docs/`
   pass) shows no task-number reference introduced by this task.
+#### Verification Notes (scoped discharge)
+
+The complete gate set was **deferred to the orchestration close**, not independently run, per
+this dispatch's batch-gate directive. The scoped discharge was the single narrowing invocation
+`verify-touched.sh --task-dir <task_dir> <9 touched paths>`, which selected 19 suites and
+recorded 7 unmapped `lua/**` + `docs/**` paths as OWED to this task's own
+`records/full-sweep-owed.jsonl` — the expected classification, since this repository declares no
+`verification_scope`. `lua/neotex/plugins/ai/README.md` and
+`lua/neotex/plugins/ai/sapience/README.md` resolved to a SELECT suite rather than OWED. No
+unmappable criterion arose, so the UNMAPPABLE CRITERION carve-out was not used and no full sweep
+was run.
+
+Result: 101 passed, 1 NEW failed (`test-lint-agent-contracts.sh`). Attributed to concurrent
+sibling task 760, not to this task, on four independent measurements: `lint-agent-contracts.sh`
+itself is green against the live tree (522 passed, 0 failed, exit 0) and only its fixture
+self-test fails; the lint reads zero `lua/**` or `docs/**` paths while this task touched only
+those; neither the lint nor its self-test changed since `f3ba57394`; and four sibling-760 commits
+landed in that lint's own input corpus (`manifest.json`, `index-entries.json`) while the verify
+run was executing. The baseline-relative per-check criterion is therefore met — no check this
+task can affect regressed. Recorded in `issues.jsonl`.
+
 - The scoped touched-path check over this task's own touched-path set —
   `bash .claude/scripts/verify-touched.sh --base f3ba57394 --task-dir <task_dir> <touched paths>` —
   reports no check that passes at `f3ba57394` failing afterwards. Phrased per check and
@@ -477,19 +498,19 @@ if a fifth surface appears, update it in this phase.
 
 ## Testing & Validation
 
-- [ ] `dashboard_spec.lua` covers the three required scenarios: a registry returning several
+- [x] `dashboard_spec.lua` covers the three required scenarios: a registry returning several
       repositories, one repository absent, and a repository holding no goals.
-- [ ] `dashboard_spec.lua` additionally covers each measured divergence: flat prose goals, a task
+- [x] `dashboard_spec.lua` additionally covers each measured divergence: flat prose goals, a task
       with no `title`, a dangling milestone batch id, a JSON-`null` `primary_goals`, and an unknown
       status value.
-- [ ] The no-write property is proven mechanically, not by inspection: source-level absence of
+- [x] The no-write property is proven mechanically, not by inspection: source-level absence of
       write calls plus an mtime comparison across every registry-returned `specs/state.json`.
-- [ ] The liftability constraint is proven mechanically: no `require("neotex` in `dashboard.lua`.
-- [ ] `init_spec.lua` still reports 14 success / 0 failed / 0 errors.
-- [ ] `<leader>ad` opens the dashboard; `<leader>ar` still links Discord; `:DiscordSessions` still
+- [x] The liftability constraint is proven mechanically: no `require("neotex` in `dashboard.lua`.
+- [x] `init_spec.lua` still reports 14 success / 0 failed / 0 errors.
+- [x] `<leader>ad` opens the dashboard; `<leader>ar` still links Discord; `:DiscordSessions` still
       exists; `discord-session-picker.lua` is unmodified.
-- [ ] Both commented lines restore the prior binding byte-for-byte when uncommented.
-- [ ] No deprecated `nvim_buf_set_option` / `nvim_win_set_option` call in the new module.
+- [x] Both commented lines restore the prior binding byte-for-byte when uncommented.
+- [x] No deprecated `nvim_buf_set_option` / `nvim_win_set_option` call in the new module.
 
 ## Artifacts & Outputs
 

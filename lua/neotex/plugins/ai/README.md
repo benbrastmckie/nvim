@@ -149,7 +149,7 @@ ai.send_visual_to_claude_with_prompt() -- Visual selection with prompt
 - `<leader>a` - AI tools group
 - `<leader>ac` - AI agent picker (Stage 1: choose tool, then session action)
 - `<leader>al` - Load AI commands/agents picker
-- `<leader>ad` - Discord sessions
+- `<leader>ad` - SF-1 agent system dashboard (read-only: goals, milestones, tasks per repository)
 - `<leader>ai` - OpenCode info (send diagnostics as context)
 - `<leader>as` - Toggle SF-1 Sapience chat; picks release/dev when neither is running
 - `<leader>aS` - SF-1 variant picker (release/dev), whatever is already running

@@ -21,6 +21,8 @@ Organization:
 AI/ASSISTANT GLOBAL KEYBINDINGS                | DESCRIPTION
 ----------------------------------------------------------------------------------
 <C-CR>                                          | Unified AI tool picker
+<leader>ad                                      | SF-1 agent system dashboard (read-only:
+                                                | goals, milestones and tasks per repository)
 <leader>al                                      | AI load commands/agents picker
 <leader>as                                      | SF-1 Sapience chat toggle (pickers when
                                                 | neither variant is running)
