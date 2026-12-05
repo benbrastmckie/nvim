@@ -908,3 +908,57 @@ Added JSON delegation context to skill-researcher/SKILL.md Stage 3 including:
   backlog consolidation.
 
 ---
+
+## 2026-12-05 — archived 51 completed tasks
+
+- **706** `delete_memory_extension_and_repoint_refs` — completed
+- **689** `oversized_plan_phase_count_advisory` — completed
+- **688** `dispatch_redeploy_clears_staleness_verdict` — completed
+- **631** `gate29_typescript_test_fixed_depth_walk` — completed
+- **456** `tag_version_gate_unpassable_for_private_manifest` — completed
+- **338** `sweep_task_support_file_tracked_or_ignored` — completed
+- **383** `add_reconcile_command_to_books_extension` — completed
+- **390** `migrate_mis_sited_agent_system_tasks` — completed
+- **399** `lean4_context_three_measured_gotchas` — completed
+- **410** `close_result_sharing_replay_hole_build_guard` — completed
+- **431** `durable_record_for_gate_enforced_verbatim_fragments` — completed
+- **453** `degraded_retrieval_zero_result_directive` — abandoned
+- **457** `repo_specific_content_in_shared_source_store` — completed
+- **462** `lean_challenge_check_scope_limit` — completed
+- **472** `handoff_validator_crash_and_defect_record_gap` — completed
+- **473** `strip_record_versioning_from_architecture_docs` — completed
+- **474** `repair_agent_frontmatter_standard_links` — completed
+- **475** `audit_evidence_gate_internal_argjson_spill_bypass` — completed
+- **481** `migrate_mis_sited_agent_system_task_delta` — completed
+- **501** `cycle_postflight_containment_parity` — completed
+- **508** `shared_extension_metadata_commit_containment` — completed
+- **509** `redeploy_phase_declaration_and_gate_criterion` — completed
+- **510** `predispatch_review_test_temp_lib_incomplete` — completed
+- **513** `phase_commit_boundary_mechanical_check` — completed
+- **516** `lean_compliance_check_end_state_goal_polarity` — completed
+- **518** `handoff_blockers_admission_contract_at_authoring_sites` — completed
+- **522** `report_summary_skeleton_conformance_across_extensions` — completed
+- **524** `scoped_commit_staged_vs_worktree_divergence` — completed
+- **525** `task_type_detect_ext_root_dir_fallback` — completed
+- **539** `lean_plan_challenge_block_authoring_contract` — completed
+- **545** `validate_artifact_argument_order_fault` — completed
+- **556** `validate_handoff_crash_and_blockers_shape` — completed
+- **563** `extension_repo_registry_deploy_enumeration` — completed
+- **570** `stall_signal_counts_unattributed_commits` — completed
+- **571** `invalidate_superseded_inflight_dispatch` — completed
+- **575** `fix_ceiling_check_stopword_unit_false_positive` — completed
+- **577** `aux_revision_cannot_clear_handoff_blocker` — completed
+- **579** `selector_aggregation_rule_in_plan_authoring` — completed
+- **588** `plan_deploy_tree_first_subject_rule` — completed
+- **609** `pending_ask_user_charged_to_failed_tasks` — completed
+- **664** `refresh_tmp_sweep_pass` — completed
+- **665** `previous_work_section_in_generated_roadmap` — completed
+- **717** `audit_and_consolidate_git_management_surfaces` — completed
+- **727** `git_extension_extraction` — completed
+- **735** `transient_blocker_class_and_reevaluation` — completed
+- **739** `authored_batch_preempts_next_batch_selection` — completed
+- **740** `file_scope_widening_without_status_transition` — completed
+- **741** `hung_dispatch_classification_and_failed_task_scope_release` — completed
+- **742** `lead_side_idle_notice_rule_and_watchdog_outer_bound` — completed
+- **743** `four_small_defects_from_a_consumer_repo_batch` — completed
+- **746** `conclusion_report_terse_default` — completed
