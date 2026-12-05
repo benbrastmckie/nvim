@@ -104,6 +104,68 @@ opencode_ext.load("lean", { confirm = true })
 - Claude: `~/.config/nvim/agent-system/extensions/`
 - OpenCode: `~/.config/nvim/.opencode/extensions/`
 
+### Repository Registry
+
+`extensions/repo_registry.lua` serves two deliberately different populations, never
+reconciled with each other.
+
+```lua
+local repo_registry = require("neotex.plugins.ai.shared.extensions.repo_registry")
+
+-- Where has an extension ever been loaded? (Global Update's own population, read from the
+-- stored JSON file at stdpath("data") .. "/neotex-ai/extension-repo-registry.json".)
+local loaded_rows = repo_registry.list()
+
+-- Which task-tracked Claude-Code repositories exist under the declared roots right now?
+-- (a dashboard consumer's population, derived from the filesystem at call time.)
+local tracked_rows = repo_registry.list_tracked_repos()
+for _, row in ipairs(tracked_rows) do
+  print(row.project_dir)
+end
+```
+
+`M.list()` answers "where has an extension ever been loaded" for `Global Update`, accumulated
+from past extension-load events in the stored file above. `M.list_tracked_repos()` answers a
+different question for a dashboard consumer — "which task-tracked Claude-Code repositories
+exist under the declared roots right now" — and never reads or writes that stored file, so no
+write to it, by any caller including the historical test-fixture write path, can change what a
+dashboard consumer sees.
+
+**Returned shape**: `M.list_tracked_repos()` returns a `project_dir`-sorted array of tables,
+each carrying `project_dir` (a resolved absolute path). It is a table, not a bare string,
+precisely so a consumer-driven field can be added to a row later without a breaking change to
+existing callers.
+
+**Membership predicates**, all three required for a candidate directory to be returned:
+- In-root — the candidate was reached by walking one of the declared roots (see below); nothing
+  outside them is ever visited.
+- Holds `specs/state.json` — the task-tracking predicate. `.claude-extensions.json` presence was
+  considered and rejected as a proxy for this: some genuine task-tracked repositories carry no
+  `.claude-extensions.json` at all, so its presence is not implied by task-tracking.
+- Not an OpenCode tree — no `/`-delimited path segment below the root matches the `.opencode`
+  prefix. This covers both a nested `<repo>/.opencode/` tree and a root-level `.opencode_OLD/`
+  tree, neither of which is a Claude-Code repository.
+
+**Roots and depth bound**: the two tuning knobs. The default roots are
+`vim.fn.stdpath("config")` (this repository) and `~/Projects`. The depth bound
+(`TRACKED_ROOT_MAX_DEPTH`, default 4) means a member may sit at the root itself, one
+intermediate directory below it, or two intermediate directories below it — zero, one, or two
+intermediate directories between a declared root and `specs/state.json`. A repository nested
+deeper than that is absent by design, and that absence is diagnosable from this sentence rather
+than silent.
+
+**The host repository is a member here.** Unlike the stored registry's `M.list()`, which
+deliberately excludes the host repo so `Global Update` does not recurse into itself,
+`M.list_tracked_repos()` applies no such exclusion — a dashboard consumer legitimately wants
+this repository included alongside every other tracked repository.
+
+**Liveness and staleness**: membership is derived from the filesystem on every call, so a path
+that has gone away is never returned and no prune step exists on this read path. There is no
+cache and no staleness window — a repository created or deleted since the last call is
+reflected on the very next one. This is deliberate: the walk itself measures in the low
+single-digit milliseconds (mean 2.608 ms over 10 calls against this repository's own corpus),
+which is cheap enough that caching would only reintroduce staleness for no benefit.
+
 ## Keymaps
 
 | Keymap | Mode | Description |

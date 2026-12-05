@@ -370,20 +370,20 @@ deploy-consumer-tree gate subset `--only-gate 4` carries the lint half.
 
 ---
 
-### Phase 3: Record the Contract and Close Verification [IN PROGRESS]
+### Phase 3: Record the Contract and Close Verification [COMPLETED]
 
 **Goal**: Write the registry contract into `lua/neotex/plugins/ai/shared/README.md` where a
 consumer that has not opened the Lua module can read it, then verify the whole deliverable
 against every "DONE WHEN" clause.
 
 **Tasks**:
-- [ ] Re-read `lua/neotex/plugins/ai/shared/README.md` immediately before editing.
-- [ ] Under the existing `## Shared Extensions System` section, add a `### Repository Registry`
+- [x] Re-read `lua/neotex/plugins/ai/shared/README.md` immediately before editing.
+- [x] Under the existing `## Shared Extensions System` section, add a `### Repository Registry`
       subsection, following the directory's own README style (prose plus a fenced `lua` example,
       matching the `### Using Extensions` and `### Extension Locations` shape already there).
       Keep it inside the existing section rather than adding a new top-level heading, so the
       file's `## Keymaps` ordering is undisturbed.
-- [ ] State, in that subsection, each of the following explicitly — this is the task's "the
+- [x] State, in that subsection, each of the following explicitly — this is the task's "the
       contract is part of the deliverable" clause, so a missing item is a missing deliverable:
       - The two consumers and their two deliberately different populations: the stored JSON file
         at `stdpath("data") .. "/neotex-ai/extension-repo-registry.json"` read by `M.list()` for
@@ -409,13 +409,13 @@ against every "DONE WHEN" clause.
       - That `M.list_tracked_repos()` never reads or writes the stored JSON file, so no write
         path — including the historical test-fixture write path — can affect what a dashboard
         consumer sees.
-- [ ] Add no task-number reference and no record-versioning language: describe the current
+- [x] Add no task-number reference and no record-versioning language: describe the current
       design only, with no "previously", "no longer", "superseded", or draft-history framing, and
       cite the module and function names rather than any task number
       (`rules/no-task-references-in-deliverables.md`,
       `rules/no-record-versioning-in-deliverables.md`, and the neovim documentation policy's own
       closing bullet).
-- [ ] Walk the task's "DONE WHEN" clause by clause and record, in the phase's own output, which
+- [x] Walk the task's "DONE WHEN" clause by clause and record, in the phase's own output, which
       artifact discharges each: the correct returned set, zero paths of the four non-member
       classes, a gone-away path not returned, a fixture per known-bad population with its
       reduction shown, the contract recorded, and the write path unable to poison it.
@@ -455,21 +455,93 @@ against every "DONE WHEN" clause.
 
 ## Testing & Validation
 
-- [ ] `nvim --headless -c "PlenaryBustedFile lua/neotex/plugins/ai/shared/extensions/repo_registry_spec.lua" -c "qa!"`: 0 failed, 0 errors, success count above the starting commit's 12.
-- [ ] `M.list_tracked_repos()` over default roots, compared in the same session against a fresh
+- [x] `nvim --headless -c "PlenaryBustedFile lua/neotex/plugins/ai/shared/extensions/repo_registry_spec.lua" -c "qa!"`: 0 failed, 0 errors, success count above the starting commit's 12.
+- [x] `M.list_tracked_repos()` over default roots, compared in the same session against a fresh
       `find /home/benjamin/Projects /home/benjamin/.config/nvim -maxdepth 4 -name state.json -path "*/specs/state.json"`,
       differs by exactly that run's OpenCode subset.
-- [ ] `/home/benjamin/.config/nvim` present; `agent-system/extensions/core`,
+- [x] `/home/benjamin/.config/nvim` present; `agent-system/extensions/core`,
       `/home/benjamin/Projects/Logos`, `/home/benjamin/.dotfiles`,
       `/home/benjamin/Documents/Personal/Wedding`,
       `/home/benjamin/Philosophy/Papers/PossibleWorlds` and every `/tmp` path absent.
-- [ ] A deleted fixture directory is absent from the next call, with no registry write.
-- [ ] A poisoned registry file (either known-bad shape) changes nothing about the returned set.
-- [ ] The operator's live registry file is byte-identical before and after the full spec run.
-- [ ] `bash .claude/scripts/verify-deploy.sh --only-gate 4 /home/benjamin/.config/nvim`: PASS.
-- [ ] Record-versioning: no new BLOCKING occurrence above the measured 3 BLOCKING / 955 ADVISORY baseline.
-- [ ] Complete gate set discharged once at the orchestration close (deferred, not forgiven).
+- [x] A deleted fixture directory is absent from the next call, with no registry write.
+- [x] A poisoned registry file (either known-bad shape) changes nothing about the returned set.
+- [x] The operator's live registry file is byte-identical before and after the full spec run.
+- [x] `bash .claude/scripts/verify-deploy.sh --only-gate 4 /home/benjamin/.config/nvim`: PASS.
+- [x] Record-versioning: no new BLOCKING occurrence above the measured 3 BLOCKING / 955 ADVISORY baseline.
+- [x] Complete gate set discharged once at the orchestration close (deferred, not forgiven) *(deviation: deferred — not independently run by this phase, per the dispatch Batch Gate Deferral directive; the scoped narrowing form was run instead and is recorded below)*.
 
+## Phase 3 Verification Record
+
+Measured in this dispatch, in the foreground, against the live tree. Every figure below comes
+from this run's own output; no figure is carried over from an earlier dispatch.
+
+**Spec**: `nvim --headless -c "PlenaryBustedFile .../repo_registry_spec.lua" -c "qa!"` --
+**20 success / 0 failed / 0 errors** (above the starting commit's 12).
+
+**Live enumeration vs. `find`**: `M.list_tracked_repos()` returned **20** rows; a fresh
+`find /home/benjamin/Projects /home/benjamin/.config/nvim -maxdepth 4 -name state.json -path "*/specs/state.json"`
+returned **24**. `comm` shows the difference is exactly the four OpenCode trees
+(`Projects/Frame/.opencode`, `Projects/ModelBuilder/.opencode`, `Projects/OpenAgents/.opencode`,
+`Projects/.opencode_OLD`) and nothing else -- zero rows present in the tracked set but absent
+from `find`.
+
+**Non-member classes, all absent from the returned set**:
+`agent-system/extensions/core` (source-store subdirectory), `Projects/Logos` (pure container),
+`/home/benjamin/.dotfiles`, `/home/benjamin/Documents/Personal/Wedding` and
+`/home/benjamin/Philosophy/Papers/PossibleWorlds` (out-of-root). Zero `/tmp` or scratchpad paths.
+`/home/benjamin/.config/nvim` (the host repository) is present, as the contract states.
+
+**Per-call cost**: mean **2.276 ms** over 10 calls, re-measured this dispatch. The README cites
+Phase 1's own 2.608 ms measurement; both sit inside the "low single-digit milliseconds" claim the
+prose makes, so the no-cache justification holds.
+
+**Live registry file untouched**: `~/.local/share/nvim/neotex-ai/extension-repo-registry.json`
+remains size 2298, mtime 1796422608, md5 `f1e932ef9582de11545ebb25e38fbc2a` after the full spec
+run -- byte-identical, confirming the non-interference guarantee.
+
+**Lints on the touched path**: `check-record-versioning.sh` on
+`lua/neotex/plugins/ai/shared/README.md` reports **0 BLOCKING, 1 ADVISORY**; that advisory is
+pre-existing (present at `HEAD`, line 115 there, shifted to 177 by this phase's insertion), so
+this phase introduces none. Criterion met, and well inside the baseline-relative bound the plan
+sets (3 BLOCKING / 955 ADVISORY repo-wide). `check-task-references.sh`: **0 occurrences**.
+
+**Gate 4**: `verify-deploy.sh --only-gate 4` -- **PASS**, 1 check, 0 failures.
+
+**Scoped touched-path check**: `verify-touched.sh --task-dir <task_dir>` over this phase's three
+own paths. It resolved 19 SELECT suites and classified the two `.lua` paths as OWED (recorded in
+`records/full-sweep-owed.jsonl`). Results: SELECT **17 passed / 2 failed**; OWED fallback set
+**101 passed / 1 failed**.
+
+The two failures, and why neither is this task's:
+- `test-gate-cache-equivalence.sh` -- flagged `(EXPECTED)` by `run-all.sh` itself, not a
+  regression.
+- `test-lint-agent-contracts.sh` -- `(NEW)`, and attributable to concurrent sibling task 759, not
+  to this phase. Evidence: the suite's corpus is `agent-system/extensions/*/agents/*.md` fixtures
+  and contains **zero** references to any of this task's three touched paths (the five
+  `README.md` basename hits are the suite's own `core/agents/README.md` fixture, not
+  `lua/neotex/plugins/ai/shared/README.md`, whose full path appears 0 times); every `[FAIL]` line
+  names an agent `.md` fixture; and sibling 759 committed `fae5cb8f5` into
+  `agent-system/extensions/core/agents/` at 02:06:48, during this dispatch. The same failure was
+  independently observed and attributed the same way in Phases 1 and 2.
+
+**Full gate set deferred, not run**: per the dispatch's Batch Gate Deferral directive, the
+complete gate set was NOT independently invoked by this phase. It is deferred by name to the
+once-per-invocation close at the end of this `/orchestrate` batch, where it is attributed back to
+this task by its own `modified_files`. The two `.lua` paths classified OWED by `verify-touched.sh`
+are owed to that same close -- recorded, never forgiven.
+
+### DONE WHEN, clause by clause
+
+| Clause | Discharged by |
+|---|---|
+| Registry returns exactly the real repositories as settled by research | Live run: 20 rows, equal to `find`'s 24 minus exactly the 4 OpenCode trees |
+| Zero `/tmp`, scratchpad, source-store-subdirectory or parent-of-repository paths | Live run: all five named non-member paths absent, zero `/tmp` rows; Fixture A pins one assertion per class |
+| A registered path that has gone away is not returned | Spec `liveness` case: a deleted fixture directory is absent from the next call, with no registry write |
+| A fixture pins each known-bad population and shows it reduced | Fixture B pins the 313-row `/tmp` shape (predicate refuses all 311) and the drifted 15-row shape; both assert structural immunity |
+| The contract is recorded | `lua/neotex/plugins/ai/shared/README.md`, `### Repository Registry` -- all eight required items present |
+| The existing test-fixture write path can no longer poison it | `M.list_tracked_repos()` never reads or writes `registry_file`; spec `non-interference` case plus the measured byte-identical live file |
+
+---
 ## Artifacts & Outputs
 
 - `lua/neotex/plugins/ai/shared/extensions/repo_registry.lua` — `TRACKED_ROOT_MAX_DEPTH`,
