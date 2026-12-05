@@ -31,21 +31,39 @@
       "category": "INSIGHT",
       "source_artifact": "specs/759_structured_goals_with_derived_maturity/summaries/01_structured-goals-derived-maturity-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["verify-touched", "state.json", "suite-narrowing", "verification-cost", "batch-orchestration"]
+      "suggested_keywords": [
+        "verify-touched",
+        "state.json",
+        "suite-narrowing",
+        "verification-cost",
+        "batch-orchestration"
+      ]
     },
     {
       "content": "generate-context-line-counts.sh refuses to run from the agent-system source-store path, because '../..' resolves to a bogus repo root there. Run the DEPLOYED copy (.claude/scripts/generate-context-line-counts.sh --write); it correctly writes the SOURCE store's index-entries.json, so the source of truth is still what gets updated. Any edit changing a context file's line count stales index-entries.json and fails doc-lint Rule R until this is run (deploy-headless.sh also runs it automatically before every deploy).",
       "category": "TECHNIQUE",
       "source_artifact": "specs/759_structured_goals_with_derived_maturity/summaries/01_structured-goals-derived-maturity-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["generate-context-line-counts", "index-entries", "doc-lint", "rule-R", "deployed-tree"]
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "index-entries",
+        "doc-lint",
+        "rule-R",
+        "deployed-tree"
+      ]
     },
     {
       "content": "verify-deploy.sh gate 3 (doc-lint) checks deployed-vs-source SCRIPT content parity in addition to its documentation rules, so it goes red on exactly the deploy-drift class that is usually reasoned about as gate 5's alone. A plan that defers gate 5 by name to a later redeploy phase, while asserting gate 3 as an absolute pass criterion for the phases before it, states two things that cannot both hold. Defer both gates to the redeploy phase, or expect gate 3 to be red until it runs.",
       "category": "INSIGHT",
       "source_artifact": "specs/759_structured_goals_with_derived_maturity/summaries/01_structured-goals-derived-maturity-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verify-deploy", "gate-3", "gate-5", "deploy-drift", "plan-criteria"]
+      "suggested_keywords": [
+        "verify-deploy",
+        "gate-3",
+        "gate-5",
+        "deploy-drift",
+        "plan-criteria"
+      ]
     }
   ],
   "sapience_notes": [
@@ -110,7 +128,11 @@
     "session_id": "sess_1796461772_807633",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

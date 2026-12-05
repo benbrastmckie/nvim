@@ -7560,7 +7560,7 @@
     {
       "project_number": 759,
       "project_name": "structured_goals_with_derived_maturity",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -7586,7 +7586,7 @@
         "specs/state.json"
       ],
       "created": "2026-12-05T08:10:11Z",
-      "last_updated": "2026-12-05T09:36:33Z",
+      "last_updated": "2026-12-05T10:48:08Z",
       "session_id": "sess_1796461772_807633",
       "artifacts": [
         {
@@ -7598,6 +7598,11 @@
           "path": "specs/759_structured_goals_with_derived_maturity/plans/01_structured-goals-derived-maturity.md",
           "type": "plan",
           "summary": "6 phases, 5 waves, 7 hours: structured goal schema, MS_RENDER_JQ maturity derivation and rendering, WARN-only validator extension, docs, redeploy, live migration."
+        },
+        {
+          "path": "specs/759_structured_goals_with_derived_maturity/summaries/01_structured-goals-derived-maturity-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering the schema union, renderer and fixtures, validator, docs, redeploy, and the live migration of this repository's four goals."
         }
       ],
       "next_artifact_number": 2,
@@ -7614,7 +7619,8 @@
           "semantic": true
         },
         "degradations_count": 0
-      }
+      },
+      "completion_summary": "Gave each primary_goals entry the structured shape a roadmap milestone already has (id/title/gate/milestone_ids) with the operator's prose preserved verbatim as aim, and derived goal maturity at render time from the member milestones' own already-bound done-ness inside roadmap-integration.sh's MS_RENDER_JQ, with no second derivation. primary_goals items accept either a bare string or a goal object, so an unmigrated repository is neither newly broken nor newly failed. Migrated this repository's own four goals byte-for-byte and regenerated specs/ROADMAP.md, which now renders their maturity."
     },
     {
       "project_number": 760,

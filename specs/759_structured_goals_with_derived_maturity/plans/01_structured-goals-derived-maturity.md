@@ -1,7 +1,7 @@
 # Implementation Plan: Task #759
 
 - **Task**: 759 - Structured primary_goals with maturity derived from member milestones
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/759_structured_goals_with_derived_maturity/reports/01_structured-goals-derived-maturity.md
