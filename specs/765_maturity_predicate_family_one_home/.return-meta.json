@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796489902_466cdd_765",
+  "dispatch_seq": 13,
+  "findings_count": 3,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/765_maturity_predicate_family_one_home/reports/01_maturity-predicate-family.md",
+      "summary": "Verifies all three maturity-shaped predicates (milestone ready-to-cut, rendered goal maturity, goal review-readiness) against live code and live state.json, confirms the 8-closed/0-batches claim, finds two of three already documented in repo-level-declarations.md, and recommends adding a family comparison table plus explicit forbidden-substitution list there (no predicate collapse warranted)."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "The milestone/goal maturity predicate family in agent-system/extensions/core (milestone_maturity_evaluate, MS_RENDER_JQ's goal_render closed-based maturity, GOAL_DERIVE_JQ's review-readiness) are three genuinely distinct questions over the same milestone ids, not duplicative: milestone-grain ready-to-cut is deliberately weaker than closed (a cut precedes closing); rendered goal maturity is closed-only because it is the only signal still available once closing empties a milestone's batches; goal review-readiness adds an open-but-fully-done disjunct because the handoff must list member landing proofs, impossible once batches are emptied. No unification is warranted; the divergences are load-bearing in opposite directions for the (2)/(3) pair.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/765_maturity_predicate_family_one_home/reports/01_maturity-predicate-family.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["maturity-predicate", "roadmap-milestones", "goal-review-readiness", "milestone-maturity-lib", "repo-level-declarations"]
+    },
+    {
+      "content": "context/standards/repo-level-declarations.md is the established durable home for roadmap-milestone/goal predicate decision records with grounds (see its 'The Maturity Predicate' and 'The Goal Review-Readiness Predicate' sections) -- a new predicate-family decision belongs there, not in state-management-schema.md, which should only carry the field-level schema description and cross-reference the decision record.",
+      "category": "PATTERN",
+      "source_artifact": "specs/765_maturity_predicate_family_one_home/reports/01_maturity-predicate-family.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["repo-level-declarations", "decision-record", "documentation-home", "roadmap"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 765 to create implementation plan"
+}

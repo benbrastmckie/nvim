@@ -7944,12 +7944,18 @@
       "audit_override": "Upstream backlog audit cleared this proposal as genuinely new, but passed its result to meta-builder-agent as a PROSE SUMMARY rather than an audit-task-proposals.sh verdict document, so no --audit-verdict object keyed on project_name \"landing_verify_gitignored_specs_exemption\" exists to record. Recorded as an explicit override rather than a fabricated verdict object; meta-builder-agent is forbidden from re-running the audit itself. Upstream result, verbatim: \"ran at /home/benjamin/.config/nvim via audit-task-proposals.sh; backlog-prompt-filter.sh returned prompt_worthy_verdicts=0, counts {corroborated: 0, weakly_corroborated: 5, uncorroborated: 46}. No prompt fired; proposal is genuinely new. No file_scope overlap: zero existing tasks declare task-landing-verify.sh or any ref-plumbing/landing-proof path.\""
     },
     {
-      "status": "researching",
+      "status": "researched",
       "created": "2026-12-05T16:50:59Z",
-      "last_updated": "2026-12-05T16:59:16Z",
-      "session_id": "sess_1796489902_466cdd_765",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-05T17:08:19Z",
+      "session_id": "sess_1796489902_466cdd",
+      "artifacts": [
+        {
+          "path": "specs/765_maturity_predicate_family_one_home/reports/01_maturity-predicate-family.md",
+          "type": "report",
+          "summary": "Verifies all three maturity-shaped predicates (milestone ready-to-cut, rendered goal maturity, goal review-readiness) against live code and live state.json, confirms the 8-closed/0-batches claim, finds two of three already documented in repo-level-declarations.md, and recommends adding a family comparison table plus explicit forbidden-substitution list there (no predicate collapse warranted)."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_name": "maturity_predicate_family_one_home",
       "title": "Rule on the maturity predicate family and give it one documented home",
       "task_type": "meta",
