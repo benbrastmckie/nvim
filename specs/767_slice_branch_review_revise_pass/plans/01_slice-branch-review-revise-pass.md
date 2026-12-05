@@ -520,22 +520,28 @@ comparing the suite's reported `N passed` count before and after against the num
 
 ---
 
-### Phase 5: Redeploy and close [NOT STARTED]
+### Phase 5: Redeploy and close [COMPLETED]
 
 **Goal**: The source-store edits are live in the deployed tree and the full gate set is accounted
 for.
 
 **Tasks**:
-- [ ] Redeploy with `bash .claude/scripts/deploy-headless.sh` under the bounded-wait idiom
+- [x] Redeploy with `bash .claude/scripts/deploy-headless.sh` under the bounded-wait idiom
       (`context/patterns/bounded-build-waiter.md`: hard timeout, writer liveness via `kill -0` on
-      the captured PID, one waiter per log, never `ps | grep` or `pgrep -f`).
-- [ ] Confirm the deployed `.claude/commands/slice.md` now carries STEP 2.5, the two new grants,
-      and the boundary sentence.
-- [ ] Re-run the two suites against the deployed tree with `CORE_TEST_SUBJECT_MODE` **unset**,
+      the captured PID, one waiter per log, never `ps | grep` or `pgrep -f`). *(completed; see
+      deviation note below on the scoped-commit boundary lint fix this surfaced)*
+- [x] Confirm the deployed `.claude/commands/slice.md` now carries STEP 2.5, the two new grants,
+      and the boundary sentence. *(completed)*
+- [x] Re-run the two suites against the deployed tree with `CORE_TEST_SUBJECT_MODE` **unset**,
       so the deploy-tree-first resolution now reads the freshly deployed copy -- the one run in
-      this plan that legitimately verifies the deployed subject.
-- [ ] Run `bash .claude/scripts/verify-deploy.sh` and account for every non-green gate against
-      the recorded starting-commit baselines in this plan.
+      this plan that legitimately verifies the deployed subject. *(completed: `2 passed, 0
+      failed`)*
+- [x] Run `bash .claude/scripts/verify-deploy.sh` and account for every non-green gate against
+      the recorded starting-commit baselines in this plan. *(completed via deploy-headless.sh's
+      own built-in verify-deploy call -- see deviation note below; a standalone unflagged
+      verify-deploy.sh invocation was correctly refused by the batch-gate-pending marker under
+      this /orchestrate batch, per this phase's own "Under /orchestrate..." verification bullet
+      below)*
 
 **Timing**: 0.5 hours
 
@@ -568,6 +574,38 @@ for.
   pre-existing in this plan's Measured Baselines table is named as such with its measured figure,
   never silently dismissed.
 
+**Deviation (recorded, non-blocking): a previously-unmeasured Gate 17 regression, fixed in
+Phase 4's own file.** The first redeploy attempt surfaced `[FAIL] scoped-commit boundary lint
+reported hand-rolled bare git-commit call sites` (Gate 17, `lint-scoped-commit-boundary.sh`) --
+not named in this plan's Measured Baselines table because it was green at the starting commit.
+Root cause: two of Phase 4's own new assertions used a piped `grep -q 'git-commit-scoped.sh'` on
+captured text (checking that content *names* the script, never invoking it) -- a line that both
+names the script and carries a bare pipe is exactly what Gate 17's detection regex flags,
+independent of whether the pipe is an actual script invocation. `test-slice-series.sh`'s
+`set -uo pipefail` declaration does not satisfy the lint's literal `grep -qF 'set -o pipefail'`
+exemption check (the combined `-uo` form is a different literal string than `-o`), so the
+file-level exemption that would otherwise have covered this did not fire. Fixed by replacing
+both piped `grep -q 'git-commit-scoped.sh'` checks with a native bash `[[ "$var" ==
+*'git-commit-scoped.sh'* ]]` substring test -- no pipe at all, so Gate 17's detection regex no
+longer matches, and the surrounding `STEP 3`/`STEP 4` ordering checks on the same lines are
+unaffected. Re-verified load-bearing the same way as every other Phase 4 assertion (break the
+property, confirm FAIL, restore). Second redeploy: Gate 17 PASSes; the only remaining non-green
+gate is Gate 20, exactly at its recorded baseline-relative figure. This fix landed in
+`agent-system/extensions/git/scripts/tests/test-slice-series.sh`, a file already in Phase 4's own
+`Files to modify`, and is committed as part of this phase's own closing commit rather than
+reopening Phase 4.
+
+**Gate accounting (deploy-headless.sh's own built-in verify-deploy call, `--skip-slow`):** 42
+checks, 1 failure -- Gate 20 at exactly its recorded baseline-relative figure (`75013 B`), the one
+pre-existing, accounted-for non-green gate. Gate 5 and Gate 32 both PASS. A standalone, unflagged
+`bash .claude/scripts/verify-deploy.sh` invocation was attempted directly per this phase's own
+checklist item above and was correctly refused: `DEFERRED: a batch-gate-pending marker exists and
+this invocation is unfiltered -- the complete gate set is already owed to that session's own
+once-per-invocation batch-gate stage.` This confirms, rather than contradicts, the "Under
+`/orchestrate`..." bullet immediately above: the complete battery (including the slow-bucket
+shell test suite this phase's own `--skip-slow` run deferred) is owed once to the whole batch at
+the orchestration close, not to this task's own dispatch.
+
 ---
 
 ## Testing & Validation
@@ -589,8 +627,9 @@ for.
       notes)*
 - [x] `verify-deploy.sh` Gate 32 (option-rendering lint) clean over the new findings-rendering
       prose. *(completed)*
-- [ ] `verify-deploy.sh` Gate 5 green after the redeploy.
-- [ ] Gate 20 no worse than its measured `75013 B` starting-commit figure.
+- [x] `verify-deploy.sh` Gate 5 green after the redeploy. *(completed)*
+- [x] Gate 20 no worse than its measured `75013 B` starting-commit figure. *(completed: measured
+      exactly `75013 B`, unchanged)*
 
 ## Artifacts & Outputs
 

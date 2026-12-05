@@ -1910,7 +1910,11 @@ apply_bullet_start="$(printf '%s\n' "$step2_5_body" | grep -n -- '\*\*"apply all
 skip_bullet_start="$(printf '%s\n' "$step2_5_body" | grep -n -- '\*\*"skip"\*\*:' | head -1 | cut -d: -f1 || true)"
 if [ -n "$apply_bullet_start" ] && [ -n "$skip_bullet_start" ]; then
   apply_bullet_block="$(printf '%s\n' "$step2_5_body" | sed -n "${apply_bullet_start},$((skip_bullet_start - 1))p")"
-  if printf '%s' "$apply_bullet_block" | grep -q 'git-commit-scoped.sh' \
+  # Native bash substring tests, not a piped grep, on the "git-commit-scoped.sh" branch
+  # specifically: a piped `grep` on a line that also names that script trips the
+  # scoped-commit boundary lint's piped-invocation rule, even though this is a content
+  # assertion over captured text, never an actual script invocation.
+  if [[ "$apply_bullet_block" == *'git-commit-scoped.sh'* ]] \
     && printf '%s' "$apply_bullet_block" | grep -qE -- '\*\*IMMEDIATELY CONTINUE\*\* to STEP 3\b' \
     && ! printf '%s' "$apply_bullet_block" | grep -q 'STEP 4'; then
     common_test_pass "static check: STEP 2.5's apply-arm bullet names git-commit-scoped.sh and continues to STEP 3, never STEP 4"
@@ -1953,9 +1957,11 @@ else
   common_test_fail "static check: --skip-review missing from the argument-hint line or the argument-parsing paragraph" "argument_hint=[${argument_hint_line}] arg_parsing=[${arg_parsing_paragraph}]"
 fi
 
-# 8. The allowed-tools line now grants Edit and git-commit-scoped.sh.
+# 8. The allowed-tools line now grants Edit and git-commit-scoped.sh. Native bash substring
+#    test on the "git-commit-scoped.sh" half, not a piped grep -- see the Phase 4 note on
+#    assertion 4 above for why.
 if printf '%s' "$allowed_tools_line" | grep -qE '(^|, )Edit(,|$)' \
-  && printf '%s' "$allowed_tools_line" | grep -q 'git-commit-scoped.sh'; then
+  && [[ "$allowed_tools_line" == *'git-commit-scoped.sh'* ]]; then
   common_test_pass "static check: allowed-tools line grants Edit and git-commit-scoped.sh"
 else
   common_test_fail "static check: allowed-tools line missing Edit or git-commit-scoped.sh" "$allowed_tools_line"
