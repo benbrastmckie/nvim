@@ -1,0 +1,19 @@
+{
+  "status": "researched",
+  "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/762_trustworthy_repo_registry_for_dashboard/reports/01_registry-trust-mechanism.md",
+      "summary": "Confirms file_scope (repo_registry.lua + its spec, two writer sites, two reader sites, all under lua/neotex/plugins/ai/). Finds the 563 ruling's write-time fixture filter and session-gated prune are live and correctly reduce the registry to zero /tmp rows (15 entries). Re-derives the true population independently (23 directories with specs/state.json under the two declared roots, 4 OpenCode trees excluded, 19 Claude-Code repos) and individually reproduces all four named defects (under-coverage, non-repository entries, parent/child double registration, out-of-root entries). Root-causes them as one registry serving two consumers (Global Update's broad 'ever loaded an extension' population vs. the dashboard's narrow 'task-tracked repo under the two declared roots' population) rather than a single filtering gap. Recommends: leave the write path (upsert/is_host_repo/is_test_fixture) untouched since it correctly serves Global Update's own real, currently-active population; reject cross-repo self-announcement on orchestration as unnecessary and higher-risk; add a new, additive, scan-based read function (measured 16ms for both roots at depth 4) gated on three independent predicates (in-root, holds specs/state.json, not an OpenCode tree) as the dashboard's registry; and write the contract in prose into shared/README.md's Shared Extensions System section rather than leaving it in Lua-only comments. Flags that the task description's cited 'closed ruling bounded find $HOME scan' measurement could not be located anywhere in the repository."
+    }
+  ],
+  "next_steps": "Run /orchestrate 762 to create an implementation plan from this research.",
+  "metadata": {
+    "session_id": "sess_1796461772_807633_762",
+    "agent_type": "neovim-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "neovim-research-agent"],
+    "findings_count": 6
+  }
+}
