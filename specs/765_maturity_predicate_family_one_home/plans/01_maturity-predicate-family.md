@@ -263,36 +263,44 @@ edits rather than the stale deployed mirror.
 
 ---
 
-### Phase 2: Make the family section findable from every existing surface [NOT STARTED]
+### Phase 2: Make the family section findable from every existing surface [COMPLETED]
 
 **Goal**: Point the schema reference and all three implementations at the new section by name, so
 an agent reaching for a predicate meets the forbidden-substitution list without having to know
 the standards file exists.
 
 **Tasks**:
-- [ ] Re-read each target immediately before editing it (concurrent siblings share this tree).
-- [ ] In `agent-system/extensions/core/context/reference/state-management-schema.md`, amend the
+- [x] Re-read each target immediately before editing it (concurrent siblings share this tree).
+      *(completed: all five targets re-read fresh immediately before their edits; no drift from
+      authoring time found)*
+- [x] In `agent-system/extensions/core/context/reference/state-management-schema.md`, amend the
       `primary_goals` row (the cell carrying "Goal maturity is NEVER stored: it is derived at
       render time inside `roadmap-integration.sh`'s `MS_RENDER_JQ`...", present at authoring time)
       to cross-reference the new family section by name. Keep the field-level schema contract
       there — it must stay for schema purposes — and add a pointer rather than a second copy of
       the reasoning. If that cell has been reworded by implementation time, attach the pointer to
       whatever sentence now carries the derived-maturity statement rather than reconstructing the
-      old wording.
-- [ ] Add a one-line header cross-reference in each of the three implementations, naming the new
+      old wording. *(completed: cell unchanged from authoring time; pointer inserted right after
+      the "no `lib/milestone-maturity-lib.sh` call" sentence)*
+- [x] Add a one-line header cross-reference in each of the three implementations, naming the new
       section by its heading text, inside the existing comment header (comment regions only — no
       executable line changes):
       `agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh`,
       `agent-system/extensions/core/scripts/roadmap-integration.sh`,
       `agent-system/extensions/core/scripts/milestone-review-handoff.sh`. All three confirmed
-      present at authoring time.
-- [ ] Do not restate each predicate's reasoning in its header — the headers already carry it. The
+      present at authoring time. *(completed: all three headers carry the pointer; `git diff`
+      confirms every changed line in all three files begins with `#`, i.e. comment region only)*
+- [x] Do not restate each predicate's reasoning in its header — the headers already carry it. The
       added line points at the family surface for the *comparison* and the forbidden list only.
-- [ ] Reconcile the `line_count` moved by the `state-management-schema.md` edit, narrowed:
+      *(completed)*
+- [x] Reconcile the `line_count` moved by the `state-management-schema.md` edit, narrowed:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only
       reference/state-management-schema.md`. The three shell scripts are not indexed context
-      entries and move no count.
-- [ ] Confirm no task-number reference and no record-versioning language in any landed text.
+      entries and move no count. *(completed: the edit added text inside an existing table-row
+      line rather than adding new lines, so the file's line count stayed 854 before and after;
+      --write --only reported 0 changed, and --check confirms clean)*
+- [x] Confirm no task-number reference and no record-versioning language in any landed text.
+      *(completed)*
 
 **Timing**: 1 hour
 

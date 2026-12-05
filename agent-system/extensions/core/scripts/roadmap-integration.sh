@@ -4,6 +4,11 @@
 # Format spec: context/formats/roadmap-format.md (the generation contract this script
 # implements). Caller contract: context/patterns/roadmap-update.md.
 #
+# This script's goal_render derives rendered goal maturity ($mature) fresh on every render; see
+# context/standards/repo-level-declarations.md's "## The Milestone Maturity Predicate Family"
+# section for how that predicate compares to the other two maturity-shaped predicates over the
+# same roadmap_milestones ids, plus the forbidden substitutions between them.
+#
 # Usage:
 #   roadmap-integration.sh [--print]                 Emit the whole rendered file to stdout
 #                                                      (default)

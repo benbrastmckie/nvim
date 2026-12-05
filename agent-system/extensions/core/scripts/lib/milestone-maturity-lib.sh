@@ -40,7 +40,10 @@
 # `gate` field is semantically satisfied -- no stored verdict, no percentage, no score, and
 # nothing written back to state. See
 # context/standards/repo-level-declarations.md's maturity-predicate subsection for the
-# cross-reference to the closing convention this ruling is deliberately narrower than.
+# cross-reference to the closing convention this ruling is deliberately narrower than, and that
+# same file's "## The Milestone Maturity Predicate Family" section for how this predicate
+# compares to the other two maturity-shaped predicates over the same ids, plus the forbidden
+# substitutions between them.
 #
 #   milestone_maturity_candidate <state_file>
 #       Prints the `id` of the first `roadmap_milestones` entry in array ORDER whose

@@ -16,6 +16,11 @@
 # specs/decisions/branch-topology-and-landing-strategy.md, ruling R8, for the ruling this
 # implements, and rules/pr-prohibition.md for the prohibition it honors.
 #
+# GOAL_DERIVE_JQ's member review-readiness test below is a separate predicate from the other two
+# maturity-shaped predicates over the same roadmap_milestones ids; see
+# context/standards/repo-level-declarations.md's "## The Milestone Maturity Predicate Family"
+# section for the comparison table and the forbidden substitutions between them.
+#
 # THIS SCRIPT NEVER CALLS: git push, git-push-granted.sh, gh, glab, or /merge, and never writes
 # the push-grant store. Grepping this file for any of those (outside this header and this
 # assertion's own strings) should return nothing; the test suite asserts it.
