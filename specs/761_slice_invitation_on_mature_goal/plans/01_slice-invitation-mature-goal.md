@@ -246,33 +246,33 @@ mechanism (ii), invoking the source store's own edited copy directly.
 
 ---
 
-### Phase 2: Goal Review-Readiness Loop, Handoff Draft, and `PREPARED:` Line [NOT STARTED]
+### Phase 2: Goal Review-Readiness Loop, Handoff Draft, and `PREPARED:` Line [COMPLETED]
 
 **Goal**: the goal-grain prepare-and-invite behaviour itself — a second loop in the existing
 script, keyed to goal review-readiness, drafting `specs/goals/<gid>-review-handoff.md`, writing
 the monotonic `review` marker, and extending the parsed stdout contract additively.
 
 **Tasks**:
-- [ ] Add a goal derivation beside the existing `DERIVE_JQ` (one `jq` pass): per `primary_goals`
+- [x] Add a goal derivation beside the existing `DERIVE_JQ` (one `jq` pass): per `primary_goals` *(completed)*
       item, `select(type == "object")` and emit
       `{id, review_state, milestone_ids, members: [per resolved member {id, status, b, b_done, t_ids, review_state}]}`.
       Reuse `MILESTONE_MATURITY_JQ_DEFS`'s own done-ness definition so the goal loop and the
       milestone loop cannot diverge on what "done" means.
-- [ ] Add a second loop AFTER the existing milestone loop, with this guard ladder — each arm a
+- [x] Add a second loop AFTER the existing milestone loop, with this guard ladder — each arm a *(completed)*
       `continue`, mirroring the milestone loop's own ladder: (a) `milestone_ids` absent or empty
       -> skip (the vacuity guard; the live `G4` shape exercises it); (b) any id resolving to no
       `roadmap_milestones` entry -> skip with a named WARNING (consistent with 759's rule that a
       dangling id never counts); (c) any member not review-ready -> skip, where review-ready is
       `status == "closed" OR (b >= 1 AND b_done == b)`; (d) `review.state != "none"` -> skip
       (the monotonic once-only guard).
-- [ ] The `closed` disjunct in (c) is load-bearing, not a convenience: without it a goal with
+- [x] The `closed` disjunct in (c) is load-bearing, not a convenience: without it a goal with *(completed)*
       any already-closed member (live: `G1`, `G2`) could never be review-ready, because closing
       emptied that member's batches and `b >= 1` fails forever.
-- [ ] Resolve the integration branch with the EXISTING `resolve_integration_branch` over the
+- [x] Resolve the integration branch with the EXISTING `resolve_integration_branch` over the *(completed)*
       union of the live (non-empty) members' `t_ids`, keeping the existing
       unresolvable-branch WARNING-and-skip arm identical in shape.
-- [ ] Add `mkdir -p specs/goals` beside the existing `mkdir -p specs/milestones`.
-- [ ] Draft `specs/goals/<goal_id>-review-handoff.md` with: `## Tasks` (built with the existing
+- [x] Add `mkdir -p specs/goals` beside the existing `mkdir -p specs/milestones`. *(completed)*
+- [x] Draft `specs/goals/<goal_id>-review-handoff.md` with: `## Tasks` (built with the existing *(completed)*
       `task_review_line` over the union of live members' `t_ids`); `## Member Milestones` (a
       table of member id, review-ready reason — `closed` or `b_done/b` — and its own
       `review.state`); `## Already Prepared` (each member's
@@ -283,23 +283,23 @@ the monotonic `review` marker, and extending the parsed stdout contract additive
       commits and landing proofs); and `## Next Step` (the prepare-only statement, the `/slice`
       line, and one sentence stating that `/slice` resolves at milestone grain and has no
       goal-grain entry point).
-- [ ] Write the marker via `state-write.sh` with
+- [x] Write the marker via `state-write.sh` with *(completed)*
       `(.primary_goals[] | select(type == "object" and .id == $gid)).review = {"state": "prepared", "updated": $today}`.
       The `type == "object"` guard is required, not defensive: `primary_goals` legitimately holds
       bare strings and `select(.id == ...)` against a string aborts the jq program.
-- [ ] Emit `PREPARED: specs/goals/<gid>-review-handoff.md` on stdout in the existing
+- [x] Emit `PREPARED: specs/goals/<gid>-review-handoff.md` on stdout in the existing *(completed)*
       `PREPARED: ` form, ONLY after that write succeeds and ONLY on the non-`--dry-run` path,
       and extend the header's STDOUT CONTRACT block to document the goal line beside the
       milestone one. `orchestrate-conclusion-roadmap.sh`'s existing `grep '^PREPARED: '` then
       commits goal paths with **no change to that script**.
-- [ ] Add a `WHAT IT DOES, PER GOAL` section to the script header naming the trigger predicate
+- [x] Add a `WHAT IT DOES, PER GOAL` section to the script header naming the trigger predicate *(completed)*
       (goal review-readiness), stating that it is NOT the rendered maturity predicate, and giving
       the grounds: the roadmap closing convention empties a closed milestone's `batches` (live:
       all 8 closed milestones declare zero batches), so a handoff keyed to closed-based maturity
       could list no task at all. Keep every new comment that mentions a push-shaped command at
       **column 0** — the suite's Case 10 filter drops only column-0 comments, so an indented one
       inside a loop body would trip it.
-- [ ] Extend `make_fixture_repo` in `test-milestone-review-handoff.sh` to accept a
+- [x] Extend `make_fixture_repo` in `test-milestone-review-handoff.sh` to accept a *(completed)*
       `primary_goals` block, then add fixtures: (i) a goal whose every member is review-ready
       prepares exactly one `specs/goals/<gid>-review-handoff.md`, writes
       `review.state="prepared"` with no `ref` key, and emits one `PREPARED:` line for it;

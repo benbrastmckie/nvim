@@ -62,13 +62,47 @@
 # warning, never a fatal exit, so a caller invoking this non-fatally never needs special exit-
 # code handling beyond "did it run").
 #
+# WHAT IT DOES, PER GOAL
+# -----------------------
+# A goal in `primary_goals` is invited the same way, on its own separate trigger predicate: GOAL
+# REVIEW-READINESS, which is every member milestone named by `milestone_ids` being review-ready,
+# where a milestone is review-ready when its `progress.status` is "closed" OR it declares at
+# least one batch and every batch is done.
+#
+# THAT PREDICATE IS NOT THE GOAL MATURITY THE ROADMAP RENDERS, and must never be called
+# maturity. The grounds: the roadmap closing convention empties a closed milestone's `batches`
+# (every closed milestone in this repository's own state declares zero batches), so the rendered
+# maturity predicate, which counts done batches, reports nothing for a closed milestone. A
+# handoff keyed to it could list no task at all. The `closed` disjunct above is load-bearing for
+# the same reason, not a convenience: without it a goal with any already-closed member could
+# never become review-ready, because closing emptied that member's batches and the
+# "at least one batch" test fails forever.
+#
+# The goal's own `review` object is the monotonic once-only marker, exactly as a milestone's is.
+# It cannot be derived from the member milestones' own review states: a member may be prepared,
+# in_review or merged for its own milestone-grain invitation without the goal-grain one ever
+# having fired.
+#
+# A goal handoff COEXISTS with its member milestones' own handoffs and never replaces them --
+# each is the reviewable record of its own grain. What is bounded is what gets PRINTED: see
+# the one-printed-invitation-per-pass rule below.
+#
+# The handoff lands at specs/goals/<gid>-review-handoff.md, never
+# specs/milestones/<gid>-review-handoff.md: goal ids and milestone ids carry no cross-layer
+# uniqueness constraint, so a colliding id in the milestones directory would silently overwrite a
+# milestone's own handoff.
+#
 # STDOUT CONTRACT
 # ----------------
-# Every diagnostic above is written to STDERR; stdout carries only this one machine-readable
-# line per milestone actually prepared, and ONLY on the real (non-`--dry-run`) path, immediately
-# after that milestone's review.state="prepared" write succeeds:
+# Every diagnostic above is written to STDERR; stdout carries only these machine-readable
+# lines -- one per milestone, and one per goal, actually prepared, and ONLY on the real
+# (non-`--dry-run`) path, immediately after that entry's review state="prepared" write succeeds:
 #
 #   PREPARED: specs/milestones/<mid>-review-handoff.md
+#   PREPARED: specs/goals/<gid>-review-handoff.md
+#
+# The consumer's parse reads the `PREPARED: ` prefix alone and never the grain, so the goal line
+# is committed by that existing parse with no change to it.
 #
 # This is the free channel the writer this script's output currently has no commit site for
 # consumes: orchestrate-conclusion-roadmap.sh captures stdout separately from stderr, parses
@@ -158,6 +192,42 @@ if [ -z "$milestones_json" ] || [ "$milestones_json" = "null" ]; then
   exit 0
 fi
 
+# GOAL_DERIVE_JQ: the goal-grain companion to DERIVE_JQ above, calling the SAME
+# `milestone_maturity_done_open` done-ness definition so the two loops cannot diverge on what
+# "done" means. Per `primary_goals` OBJECT entry (a bare-string entry derives nothing and is
+# filtered out here) it emits the goal's id, its own review state, its declared milestone_ids,
+# and one `members` element per id that RESOLVES to a roadmap_milestones entry. An id resolving
+# to no entry contributes no member element, which is what makes a dangling id detectable as
+# `members | length` short of `milestone_ids | length` rather than silently counting.
+GOAL_DERIVE_JQ="${MILESTONE_MATURITY_JQ_DEFS}"'
+def terminal: ["completed","abandoned","expanded"];
+($arch[0] // {}) as $a
+| (.active_projects // []) as $ap
+| milestone_maturity_done_open($a; $ap; terminal) as $mm
+| $mm.done as $done
+| (.roadmap_milestones // []) as $ms
+| [ (.primary_goals // [])[]
+    | select(type == "object")
+    | . as $g
+    | { id: ($g.id | tostring),
+        review_state: ($g.review.state // "none"),
+        milestone_ids: [ ($g.milestone_ids // [])[] | tostring ],
+        members: [ ($g.milestone_ids // [])[]
+                   | tostring as $mid
+                   | ($ms[] | select((.id | tostring) == $mid)) as $m
+                   | [ ($m.batches // [])[] | (.task_ids // []) as $ids
+                       | { ids: $ids, open: [$ids[] | select(IN($done[]) | not)] } ] as $bs
+                   | { id: $mid,
+                       status: ($m.progress.status // "none"),
+                       b: ($bs | length),
+                       b_done: ([$bs[] | select((.open | length) == 0)] | length),
+                       t_ids: ([$bs[].ids[]] | unique),
+                       review_state: ($m.review.state // "none") } ] } ]
+'
+
+goals_json="$(jq -c --slurpfile arch "$archive_arg" "$GOAL_DERIVE_JQ" "$STATE_FILE" 2>/dev/null)"
+[ -n "$goals_json" ] && [ "$goals_json" != "null" ] || goals_json="[]"
+
 # proof_for_task <task_number> -- stdout: the newest landing proof recorded for the task across
 # every batch record listing it (compact JSON), or nothing.
 proof_for_task() {
@@ -230,6 +300,7 @@ task_review_line() {
 }
 
 mkdir -p specs/milestones
+mkdir -p specs/goals
 
 count="$(echo "$milestones_json" | jq 'length')"
 i=0
@@ -323,6 +394,153 @@ while [ "$i" -lt "$count" ]; do
   echo "MILESTONE REVIEW READY: milestone ${mid} -- all ${b} batch(es) done. Prepared, not pushed." >&2
   if [ -n "$shared_tasks" ]; then
     echo "NOTE: task(s) ${shared_tasks} share files with another writer; see ${summary_path}." >&2
+  fi
+  echo "Run the command below yourself when ready:" >&2
+  echo "  /slice" >&2
+  echo "This system will not run any of these on its own." >&2
+done
+
+# =====================================================================================
+# THE GOAL LOOP -- goal review-readiness, the second and separately named trigger predicate.
+# See "WHAT IT DOES, PER GOAL" in the header for the predicate and the grounds for its being a
+# second predicate rather than the rendered maturity one.
+# =====================================================================================
+goal_count="$(echo "$goals_json" | jq 'length')"
+gi=0
+while [ "$gi" -lt "$goal_count" ]; do
+  g="$(echo "$goals_json" | jq -c ".[$gi]")"
+  gi=$((gi + 1))
+  gid="$(echo "$g" | jq -r '.id')"
+  g_review_state="$(echo "$g" | jq -r '.review_state')"
+  declared_n="$(echo "$g" | jq -r '.milestone_ids | length')"
+  resolved_n="$(echo "$g" | jq -r '.members | length')"
+
+  # Guard (a) -- the vacuity guard: a goal naming no member asserts no review-readiness.
+  if [ "$declared_n" -eq 0 ]; then
+    continue
+  fi
+  # Guard (b) -- a declared member id that resolves to no roadmap_milestones entry never counts.
+  if [ "$resolved_n" -ne "$declared_n" ]; then
+    echo "WARNING: [milestone-review-handoff] goal ${gid} names ${declared_n} milestone id(s) but only ${resolved_n} resolve to a roadmap_milestones entry; a dangling id never counts, so preparing nothing for this goal." >&2
+    continue
+  fi
+  # Guard (c) -- every member must be review-ready: progress.status "closed", OR at least one
+  # batch with every batch done. The "closed" disjunct is load-bearing; see the header.
+  not_ready="$(echo "$g" | jq -r '[.members[] | select((.status == "closed") or (.b >= 1 and .b_done == .b) | not) | .id] | join(", ")')"
+  if [ -n "$not_ready" ]; then
+    continue
+  fi
+  # Guard (d) -- the monotonic once-only guard, the goal-grain twin of the milestone one.
+  if [ "$g_review_state" != "none" ]; then
+    continue
+  fi
+
+  mapfile -t g_task_ids < <(echo "$g" | jq -r '[.members[].t_ids[]] | unique | .[]')
+  g_integration_branch="$(resolve_integration_branch ${g_task_ids[@]+"${g_task_ids[@]}"})"
+  if [ -z "$g_integration_branch" ] \
+     || ! git rev-parse --verify --quiet "refs/heads/${g_integration_branch}^{commit}" >/dev/null; then
+    echo "WARNING: [milestone-review-handoff] goal ${gid} reports every member milestone review-ready but its integration branch cannot be resolved to a commit (resolved name: '${g_integration_branch:-none}'); preparing nothing for this goal." >&2
+    continue
+  fi
+
+  g_task_lines=""
+  g_shared_tasks=""
+  for task in ${g_task_ids[@]+"${g_task_ids[@]}"}; do
+    g_task_lines+="$(task_review_line "$task" "$g_integration_branch")"$'\n'
+    if [ -n "$(proof_for_task "$task" | jq -r '(.shared_paths // []) | join(",")' 2>/dev/null)" ]; then
+      g_shared_tasks="${g_shared_tasks:+${g_shared_tasks}, }${task}"
+    fi
+  done
+  [ -n "$g_task_lines" ] || g_task_lines="- No task is listed by any live member milestone: every member closed, and the roadmap closing convention emptied its batches. The member handoffs cited below are the record of that work."$'\n'
+
+  g_summary_path="specs/goals/${gid}-review-handoff.md"
+  {
+    echo "# Goal ${gid} Review Handoff"
+    echo ""
+    echo "Prepared $(common_timestamp_date) for review of \`${g_integration_branch}\`."
+    echo ""
+    echo "Every member milestone named by this goal is review-ready. This invitation is at GOAL"
+    echo "grain and coexists with each member's own milestone-grain handoff; it replaces none of"
+    echo "them."
+    echo ""
+    echo "## Tasks"
+    echo ""
+    printf '%s' "$g_task_lines"
+    echo ""
+    echo "## Member Milestones"
+    echo ""
+    echo "| Member | Review-ready because | Its own review state |"
+    echo "|---|---|---|"
+    echo "$g" | jq -r '.members[] | "| \(.id) | " + (if .status == "closed" then "progress.status is closed" else "\(.b_done)/\(.b) batch(es) done" end) + " | \(.review_state) |"'
+    echo ""
+    echo "## Already Prepared"
+    echo ""
+    while IFS=$'\t' read -r mem_id mem_status mem_rev; do
+      [ -n "$mem_id" ] || continue
+      mem_path="specs/milestones/${mem_id}-review-handoff.md"
+      if [ -f "$mem_path" ]; then
+        echo "- \`${mem_path}\` -- ${mem_id}'s own handoff, prepared earlier (its review state: ${mem_rev})."
+      elif [ "$mem_status" = "closed" ] && [ "$mem_rev" = "none" ]; then
+        echo "- ${mem_id}: CLOSED with review state \`none\` and no handoff file. Its work is neither"
+        echo "  listed above (closing emptied its batches) nor citable here. This gap is stated, not"
+        echo "  hidden: read ${mem_id}'s own roadmap entry for its scope."
+      else
+        echo "- ${mem_id}: no handoff file prepared (its review state: ${mem_rev})."
+      fi
+    done < <(echo "$g" | jq -r '.members[] | [.id, .status, .review_state] | @tsv')
+    echo ""
+    echo "## Review Unit"
+    echo ""
+    echo "\`${g_integration_branch}\` carries each task's phase commits as they were made, interleaved"
+    echo "with other tasks and with bookkeeping commits. It is not one commit per task. Each task's"
+    echo "reviewable unit is the commit list of its landing proof, recorded in the batch record"
+    echo "under \`specs/.orchestration/batch/\`."
+    if [ -n "$g_shared_tasks" ]; then
+      echo ""
+      echo "Task(s) ${g_shared_tasks} share one or more files with another writer between their first"
+      echo "and end commits (SHARED PATHS above). Their work in those files cannot be separated by"
+      echo "path: accept the co-landed lines, name them in the review, or review those tasks as one"
+      echo "unit."
+    fi
+    echo ""
+    echo "## Next Step"
+    echo ""
+    echo "This handoff was PREPARED only -- nothing was pushed and no PR/MR was opened."
+    echo ""
+    echo "Run the command below yourself when ready:"
+    echo ""
+    echo '```'
+    echo "/slice"
+    echo '```'
+    echo ""
+    echo "That command resolves candidates at MILESTONE grain and has no goal-grain entry point, so"
+    echo "it cuts a milestone-grain slice. This handoff is the consolidated goal-grain record of"
+    echo "what that work covers; it is not itself a goal-grain cut."
+  } > "$g_summary_path"
+
+  if [ "$dry_run" = "true" ]; then
+    echo "NOTE: [milestone-review-handoff] [dry-run] would write review state=prepared for goal ${gid}; would write ${g_summary_path}." >&2
+  else
+    today="$(common_timestamp_date)"
+    # The `type == "object"` guard is required, not defensive: primary_goals legitimately holds
+    # bare strings, and `select(.id == ...)` against a string aborts the whole jq program.
+    if bash "$STATE_WRITE" \
+      '(.primary_goals[] | select(type == "object" and .id == $gid)).review = {"state": "prepared", "updated": $today}' \
+      --session-id "$session_id" \
+      --arg gid "$gid" --arg today "$today" \
+      >/dev/null 2>&1; then
+      # STDOUT CONTRACT (see header): the goal-grain line, in the same form the milestone line
+      # uses, so the existing consumer parse commits it with no change.
+      echo "PREPARED: ${g_summary_path}"
+    else
+      echo "WARNING: [milestone-review-handoff] state-write.sh failed for goal ${gid}; review fields not persisted this invocation." >&2
+    fi
+  fi
+
+  echo "" >&2
+  echo "GOAL REVIEW READY: goal ${gid} -- every member milestone (${declared_n}) is review-ready. Prepared, not pushed." >&2
+  if [ -n "$g_shared_tasks" ]; then
+    echo "NOTE: task(s) ${g_shared_tasks} share files with another writer; see ${g_summary_path}." >&2
   fi
   echo "Run the command below yourself when ready:" >&2
   echo "  /slice" >&2

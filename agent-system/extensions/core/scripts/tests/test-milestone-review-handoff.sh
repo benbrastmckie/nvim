@@ -51,13 +51,18 @@ install_scripts() {
   chmod +x "$d"/.claude/scripts/*.sh
 }
 
-# make_fixture_repo <done:yes|no> [shared_paths_json] -- a sandbox on $BRANCH with one milestone
-# "M1" holding one batch of two tasks. The first task has two attributed commits, a completion
-# commit and a landing proof in a batch record; the second has one attributed commit, a
-# completion commit, a created time and no proof. "yes" marks both completed (b_done == b);
-# "no" leaves the first implementing. The first task's end commit is its second phase commit.
+# make_fixture_repo <done:yes|no> [shared_paths_json] [primary_goals_json] [extra_milestones_json]
+# -- a sandbox on $BRANCH with one milestone "M1" holding one batch of two tasks. The first task
+# has two attributed commits, a completion commit and a landing proof in a batch record; the
+# second has one attributed commit, a completion commit, a created time and no proof. "yes" marks
+# both completed (b_done == b); "no" leaves the first implementing. The first task's end commit is
+# its second phase commit.
+#
+# primary_goals_json, when given, is spliced in as the state's `primary_goals` array;
+# extra_milestones_json, when given, is appended to `roadmap_milestones` after M1. Together they
+# let a case pin a goal shape without a second fixture builder.
 make_fixture_repo() {
-  local done="$1" shared="${2:-[]}"
+  local done="$1" shared="${2:-[]}" goals="${3:-}" extra_ms="${4:-}"
   local d status_val c1 c2
   d="$(mktemp -d -p "$WORKDIR")"
   git -C "$d" init -q -b "$BRANCH"
@@ -84,6 +89,14 @@ make_fixture_repo() {
   ]
 }
 EOF
+  if [ -n "$goals" ]; then
+    jq --argjson g "$goals" '.primary_goals = $g' "$d/specs/state.json" > "$d/specs/state.json.new" \
+      && mv "$d/specs/state.json.new" "$d/specs/state.json"
+  fi
+  if [ -n "$extra_ms" ]; then
+    jq --argjson m "$extra_ms" '.roadmap_milestones += $m' "$d/specs/state.json" > "$d/specs/state.json.new" \
+      && mv "$d/specs/state.json.new" "$d/specs/state.json"
+  fi
   printf '.claude/\n' > "$d/.gitignore"
   echo "seed" > "$d/README.md"
   git -C "$d" add .gitignore README.md specs/state.json >/dev/null 2>&1
@@ -118,6 +131,8 @@ run_handoff() {
 }
 review_of() { jq -c '.roadmap_milestones[0].review' "$1/specs/state.json"; }
 summary_of() { cat "$1/specs/milestones/M1-review-handoff.md" 2>/dev/null; }
+goal_review_of() { jq -c --arg g "$2" '.primary_goals[] | select(type == "object" and .id == $g) | .review // {}' "$1/specs/state.json"; }
+goal_summary_of() { cat "$1/specs/goals/$2-review-handoff.md" 2>/dev/null; }
 
 # =====================================================================
 # Case 1: fires-once-on-transition -- a fully-done milestone transitions none -> prepared
@@ -371,6 +386,113 @@ if [ -z "$retired_hits" ]; then
 else
   common_test_fail "static check: found retired string(s): $retired_hits"
 fi
+
+# task-ref-ok:begin category 6-adjacent: the "931"/"932" fixture numbers below are the same
+# synthetic fixture data the cases above use.
+
+# =====================================================================
+# Case 12: goal review-readiness -- a goal whose every member is review-ready prepares exactly
+# one specs/goals/<gid>-review-handoff.md, writes its review state prepared with no ref key, and
+# emits one PREPARED: line for it.
+# =====================================================================
+goal_repo="$(make_fixture_repo "yes" '[]' '[{"id":"G1","title":"Fixture goal","aim":"Fixture aim","milestone_ids":["M1"],"review":{"state":"none"}}]')"
+run_handoff "$goal_repo"
+goal_output="$LAST_OUTPUT"
+goal_review="$(goal_review_of "$goal_repo" "G1")"
+goal_summary="$(goal_summary_of "$goal_repo" "G1")"
+goal_files="$(ls "$goal_repo/specs/goals" 2>/dev/null | tr '\n' ' ')"
+rm -rf "$goal_repo"
+if [ "$(echo "$goal_review" | jq -r '.state')" = "prepared" ] \
+   && [ "$(echo "$goal_review" | jq -r '.ref // "absent"')" = "absent" ] \
+   && [ "$goal_files" = "G1-review-handoff.md " ]; then
+  common_test_pass "goal: an all-members-review-ready goal prepares exactly one goal handoff and writes its review state prepared with no ref key"
+else
+  common_test_fail "goal: expected one G1 handoff and review state prepared with no ref -- got review=$goal_review files='$goal_files' output=$goal_output"
+fi
+if grep -qxF "PREPARED: specs/goals/G1-review-handoff.md" <<< "$goal_output"; then
+  common_test_pass "goal: the STDOUT CONTRACT emits PREPARED: specs/goals/G1-review-handoff.md"
+else
+  common_test_fail "goal: expected a PREPARED: specs/goals/G1-review-handoff.md line -- got: $goal_output"
+fi
+if grep -q "| M1 | 1/1 batch(es) done | none |" <<< "$goal_summary" \
+   && grep -q "coexists with each member" <<< "$goal_summary" \
+   && grep -q "no goal-grain entry point" <<< "$goal_summary"; then
+  common_test_pass "goal: the handoff carries the member table, the coexist statement and the /slice grain limit"
+else
+  common_test_fail "goal: expected the member table, coexist statement and grain limit -- got: $goal_summary"
+fi
+
+# =====================================================================
+# Case 13: the vacuity guard -- a goal declaring no milestone_ids prepares nothing.
+# =====================================================================
+vac_repo="$(make_fixture_repo "yes" '[]' '[{"id":"G4","title":"Vacuous goal","aim":"No members","review":{"state":"none"}}]')"
+run_handoff "$vac_repo"
+vac_code="$LAST_CODE"
+vac_state="$(goal_review_of "$vac_repo" "G4" | jq -r '.state')"
+vac_exists="no"
+[ -e "$vac_repo/specs/goals/G4-review-handoff.md" ] && vac_exists="yes"
+rm -rf "$vac_repo"
+if [ "$vac_code" -eq 0 ] && [ "$vac_state" = "none" ] && [ "$vac_exists" = "no" ]; then
+  common_test_pass "goal: a goal with no milestone_ids asserts no review-readiness and prepares nothing"
+else
+  common_test_fail "goal: expected code=0, review state none, no handoff -- got code=$vac_code state=$vac_state exists=$vac_exists"
+fi
+
+# =====================================================================
+# Case 14: a dangling member id prepares nothing and warns by name.
+# =====================================================================
+dangle_repo="$(make_fixture_repo "yes" '[]' '[{"id":"G2","title":"Dangling goal","aim":"One bad id","milestone_ids":["M1","MNOPE"],"review":{"state":"none"}}]')"
+run_handoff "$dangle_repo"
+dangle_state="$(goal_review_of "$dangle_repo" "G2" | jq -r '.state')"
+dangle_exists="no"
+[ -e "$dangle_repo/specs/goals/G2-review-handoff.md" ] && dangle_exists="yes"
+dangle_output="$LAST_OUTPUT"
+rm -rf "$dangle_repo"
+if [ "$dangle_state" = "none" ] && [ "$dangle_exists" = "no" ] \
+   && grep -q "WARNING:.*goal G2 names 2 milestone id(s) but only 1 resolve" <<< "$dangle_output"; then
+  common_test_pass "goal: a dangling member id never counts -- nothing prepared, a named warning fires"
+else
+  common_test_fail "goal: expected review state none, no handoff and a named warning -- got state=$dangle_state exists=$dangle_exists output=$dangle_output"
+fi
+
+# =====================================================================
+# Case 15: the monotonic once-only guard -- a goal already at prepared prepares nothing again.
+# =====================================================================
+once_repo="$(make_fixture_repo "yes" '[]' '[{"id":"G1","title":"Already prepared","aim":"Fixture aim","milestone_ids":["M1"],"review":{"state":"prepared","updated":"2020-01-01"}}]')"
+run_handoff "$once_repo"
+once_review="$(goal_review_of "$once_repo" "G1")"
+once_exists="no"
+[ -e "$once_repo/specs/goals/G1-review-handoff.md" ] && once_exists="yes"
+rm -rf "$once_repo"
+if [ "$(echo "$once_review" | jq -r '.updated')" = "2020-01-01" ] && [ "$once_exists" = "no" ]; then
+  common_test_pass "goal: a goal already at prepared is left untouched on a second pass (monotonic, fires at most once)"
+else
+  common_test_fail "goal: expected the existing prepared review untouched and no handoff -- got review=$once_review exists=$once_exists"
+fi
+
+# =====================================================================
+# Case 16: the `closed` disjunct -- a goal with one closed member whose batches were emptied by
+# the closing convention, plus one all-batches-done member, is review-ready and prepares.
+# =====================================================================
+closed_repo="$(make_fixture_repo "yes" '[]' \
+  '[{"id":"G3","title":"Mixed goal","aim":"Fixture aim","milestone_ids":["M1","M2"],"review":{"state":"none"}}]' \
+  '[{"id":"M2","title":"Closed member","progress":{"status":"closed"},"review":{"state":"none"},"batches":[]}]')"
+run_handoff "$closed_repo"
+closed_state="$(goal_review_of "$closed_repo" "G3" | jq -r '.state')"
+closed_summary="$(goal_summary_of "$closed_repo" "G3")"
+rm -rf "$closed_repo"
+if [ "$closed_state" = "prepared" ] \
+   && grep -q "| M2 | progress.status is closed | none |" <<< "$closed_summary"; then
+  common_test_pass "goal: the closed disjunct holds -- a closed member with emptied batches still counts as review-ready"
+else
+  common_test_fail "goal: expected review state prepared and the closed-reason row for M2 -- got state=$closed_state summary=$closed_summary"
+fi
+if grep -q "M2: CLOSED with review state .none. and no handoff file" <<< "$closed_summary"; then
+  common_test_pass "goal: the Already Prepared section states the unlistable-and-uncitable gap for a closed member with no handoff"
+else
+  common_test_fail "goal: expected the named gap line for M2 -- got: $closed_summary"
+fi
+# task-ref-ok:end
 
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
