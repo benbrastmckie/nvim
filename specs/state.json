@@ -7779,7 +7779,7 @@
     {
       "project_number": 763,
       "project_name": "sf1_agent_system_dashboard_in_neovim",
-      "status": "researching",
+      "status": "researched",
       "task_type": "neovim",
       "priority": "medium",
       "topic": "neovim",
@@ -7797,10 +7797,16 @@
         "lua/neotex/plugins/ai/sapience/init.lua"
       ],
       "created": "2026-12-05T08:10:49Z",
-      "last_updated": "2026-12-05T10:49:19Z",
-      "session_id": "sess_1796461772_807633_763",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-05T11:00:42Z",
+      "session_id": "sess_1796461772_807633",
+      "artifacts": [
+        {
+          "path": "specs/763_sf1_agent_system_dashboard_in_neovim/reports/01_sf1-agent-system-dashboard.md",
+          "type": "report",
+          "summary": "Research on the SF-1 agent system dashboard: settled the export-vs-state.json question against the SF-1 kernel source (no prepared export exists), measured the direct cross-repo read at 33-46 ms for 20 repositories, measured a far wider state.json schema variance than anticipated (structured goals present in only 1 of 20 repositories, title absent in the majority of task entries, milestone batch ids resolvable only via the sibling archive, 12-value status vocabulary), established the dependency-injection seam that satisfies both the directory's liftability constraint and the required spec scenarios, and verified both live <leader>ad registrations with their established comment style."
+        }
+      ],
+      "next_artifact_number": 2,
       "dependency_rationale": {
         "762": {
           "kind": "semantic",
