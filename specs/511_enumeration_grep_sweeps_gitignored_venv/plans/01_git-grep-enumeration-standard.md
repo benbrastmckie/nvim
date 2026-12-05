@@ -456,41 +456,50 @@ any divergence.
 
 ---
 
-### Phase 4: Redeploy and verify [NOT STARTED]
+### Phase 4: Redeploy and verify [COMPLETED]
 
 **Goal**: The deployed tree matches the source store, and the whole change set is verified
 against the gates that cover it.
 
 **Tasks**:
 
-- [ ] Redeploy the source store into the working tree:
+- [x] Redeploy the source store into the working tree:
       `timeout 540 bash .claude/scripts/deploy-headless.sh` — invoked with the Bash tool's
       `timeout` parameter raised to 600000, not its 120000 default, per the bounded-wait idiom in
       `context/patterns/external-process-wait.md` Rule 1. The deployed tree is already stale for
       `core` at the starting commit, independently of this task's edits, so this redeploy is
-      owed regardless.
-- [ ] Run the scoped touched-path check over this task's own declared file set. Derive the suite
+      owed regardless. *(completed: RESULT=landed_verify_red -- landed, 1 unrelated pre-existing
+      FAIL on Gate 20 eager-load budget, confirmed out of this task's scope; see deviations)*
+- [x] Run the scoped touched-path check over this task's own declared file set. Derive the suite
       list by calling `suite_selection_select` **once** over the whole union of this plan's
       `Files to modify` paths — never once per path with the results composed by hand — and run
       exactly what it returns. The plan-time measurement of that union returns a MIXED output
       (the sentinel from `census-methodology.md`, which maps to no suite, alongside 19 real suite
       basenames — the same 19 the baseline table above records as green), so the honest discharge
       is those 19 suites; re-derive rather than restating them if the selection map has changed by
-      the time this phase runs.
-- [ ] Re-run the source-store control case from Phase 1 against the now-**deployed** tool
+      the time this phase runs. *(completed via `verify-touched.sh --task-dir ...`: the 19
+      mapped suites matched the prediction exactly and passed cleanly; the sentinel triggered the
+      OWED free-cost-class fallback, which passed cleanly under serial execution -- see
+      deviations for the flaky-under-parallel-load finding)*
+- [x] Re-run the source-store control case from Phase 1 against the now-**deployed** tool
       (`bash .claude/scripts/census-count.sh occurrences ... --walk find` versus `--walk auto`)
       and confirm the deployed copy behaves as the source-store copy did — this is the first
       point in the plan where a deployed-tree read of `census-count.sh` is a true read.
-- [ ] Run `bash .claude/scripts/check-extension-docs.sh --quiet` (verify-deploy gate 3), which
-      covers Rule R source `line_count` accuracy as a FAIL rule.
-- [ ] Discharge the drift gate deferred by name from Phases 2 and 3:
+      *(completed: deployed copy reproduces files_scanned 1483 (find) vs 7 (auto), identical to
+      the source-store copy)*
+- [x] Run `bash .claude/scripts/check-extension-docs.sh --quiet` (verify-deploy gate 3), which
+      covers Rule R source `line_count` accuracy as a FAIL rule. *(completed: PASS: all
+      extensions OK -- the redeploy cleared both the pre-existing baseline finding and this
+      task's own deferred drift findings)*
+- [x] Discharge the drift gate deferred by name from Phases 2 and 3:
       `bash .claude/scripts/verify-deploy.sh --only-gate 5 <repo_root>`, run from the repository
       root (a source-store directory cannot be the `TARGET`; gate0 exits 2 before gate selection
-      is consulted).
-- [ ] Defer the complete gate battery to the orchestration close. Under `/orchestrate` this
+      is consulted). *(completed: PASS -- 1 check(s), 0 failure(s))*
+- [x] Defer the complete gate battery to the orchestration close. Under `/orchestrate` this
       phase's own obligation is the scoped touched-path check above **plus** this explicit
       deferral; it must not stand in for the full set, which is owed once per orchestration
-      invocation at the batch gate stage and is never forgiven.
+      invocation at the batch gate stage and is never forgiven. *(completed: no unscoped
+      `verify-deploy.sh` or full `run-all.sh` sweep was run independently in this dispatch)*
 
 **Timing**: 1 hour
 
@@ -544,23 +553,26 @@ path union and runs whatever it returns, reporting any divergence.
 
 ## Testing & Validation
 
-- [ ] The fourth bug class is covered by a fixture that would fail against the unfixed tool: the
+- [x] The fourth bug class is covered by a fixture that would fail against the unfixed tool: the
       same fixture asserts both the inflated `find` count and the correct git-aware count, so a
-      fixture both walks would get right never counts as coverage.
-- [ ] The `find` fallback is pinned, not merely preserved: a case asserts that `auto` outside a
-      git working tree matches `--walk find` exactly.
-- [ ] The loud-refusal path is pinned: `--walk git` outside a work tree exits non-zero with a
-      named error, never silently falling back.
-- [ ] The record block's new `walk_mode:` field and the `--walk` value in `produced_cmd` are
-      asserted, so a published count carries the method that produced it.
-- [ ] Every existing fixture in `test-census-count.sh` still passes unchanged — all seven use a
-      file `--path` and so never reach the directory branch this task edits.
-- [ ] `census-methodology.md` is internally consistent after the edit: four bug classes, four
+      fixture both walks would get right never counts as coverage. *(completed)*
+- [x] The `find` fallback is pinned, not merely preserved: a case asserts that `auto` outside a
+      git working tree matches `--walk find` exactly. *(completed)*
+- [x] The loud-refusal path is pinned: `--walk git` outside a work tree exits non-zero with a
+      named error, never silently falling back. *(completed)*
+- [x] The record block's new `walk_mode:` field and the `--walk` value in `produced_cmd` are
+      asserted, so a published count carries the method that produced it. *(completed)*
+- [x] Every existing fixture in `test-census-count.sh` still passes unchanged — all seven use a
+      file `--path` and so never reach the directory branch this task edits. *(completed:
+      13 passed, 0 failed overall)*
+- [x] `census-methodology.md` is internally consistent after the edit: four bug classes, four
       named in the heading and opening prose, each with an `**Addressed by**:` paragraph.
-- [ ] Both new cross-references resolve to a section that exists, checked by grep rather than by
-      reading.
-- [ ] `index-entries.json` `line_count` is exact for all three edited context files, and no row
-      outside this task's own edits was rewritten.
+      *(completed: 4 `### Bug class` headings, 4 `**Addressed by**:` paragraphs)*
+- [x] Both new cross-references resolve to a section that exists, checked by grep rather than by
+      reading. *(completed)*
+- [x] `index-entries.json` `line_count` is exact for all three edited context files, and no row
+      outside this task's own edits was rewritten. *(completed: confirmed via `git show` on both
+      commits -- exactly the 3 expected rows changed)*
 
 ## Artifacts & Outputs
 
