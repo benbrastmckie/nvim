@@ -1,10 +1,133 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 14,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/760_maturity_gate_evidence_check/summaries/01_gate-evidence-advisory-checker-summary.md",
+      "summary": "Implementation summary for the advisory gate-evidence checker: authored gate_evidence[] on both roadmap entry shapes, the library and CLI, the conclusion-stage wiring, the decision record, and the verification record including one pre-existing gate failure not attributable to this task."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Built an advisory gate-evidence checker across all six plan phases: gate_evidence[] declared on both roadmap entry shapes, gate-evidence-lib.sh holding the three-state verdict rule under a bounded probe posture, check-gate-evidence.sh as the advisory CLI with a --json stream, a third advisory block wired after the review-handoff block so the non-blocking guarantee is positional, and the evidence model recorded with all five rejected alternatives on their own merits. 74 new assertions across three suites, all passing; the deployed checker reports the predicted 25-entry all-cannot-determine census with met=0."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/agents/roadmap-agent.md",
+    "agent-system/extensions/core/context/formats/roadmap-entry-template.md",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/check-gate-evidence.sh",
+    "agent-system/extensions/core/scripts/lib/gate-evidence-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/test-check-gate-evidence.sh",
+    "agent-system/extensions/core/scripts/tests/test-gate-evidence-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "sync-manifest-scripts.sh enumerates on-disk scripts via `git ls-files`, not a filesystem walk. A newly created, still-untracked script is therefore invisible to it: `--check` reports exact parity and `--write` adds nothing, silently. Stage the new file (explicit `git add -- <path>`) BEFORE running either mode, or the provides.scripts row is never added and the gap surfaces only at a later deploy.",
+      "category": "CONFIG",
+      "source_artifact": "specs/760_maturity_gate_evidence_check/summaries/01_gate-evidence-advisory-checker-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "sync-manifest-scripts",
+        "git-ls-files",
+        "provides.scripts",
+        "untracked",
+        "manifest-parity"
+      ]
+    },
+    {
+      "content": "generate-context-line-counts.sh resolves its `--only` tokens against REPO_ROOT, not against the context directory. A context-relative token such as `formats/foo.md` exits 2 with \"does not resolve to any known index-entries.json entry\"; the correct form is the full source-store path, e.g. `agent-system/extensions/core/context/formats/foo.md`. Also: every file under `context/` carries an index row, including `context/schemas/*.json` -- not only markdown.",
+      "category": "CONFIG",
+      "source_artifact": "specs/760_maturity_gate_evidence_check/summaries/01_gate-evidence-advisory-checker-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "only-flag",
+        "index-entries",
+        "line_count",
+        "repo-root-relative"
+      ]
+    },
+    {
+      "content": "To prove a caller IGNORES a callee's exit code, the test must install a deliberately FAILING stub, not the real callee. An advisory script whose own contract is an unconditional `exit 0` can never distinguish \"the caller ignored this\" from \"it happened to be 0\". The same reasoning applies to any never-acted-on return value.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/760_maturity_gate_evidence_check/summaries/01_gate-evidence-advisory-checker-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "advisory-posture",
+        "failing-stub",
+        "exit-code",
+        "test-design",
+        "never-acted-on"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Roadmap gate verdicts",
+      "predicate": "evidence model is",
+      "value": "A gate verdict must rest on evidence co-located with the gate, never on member state. The decisive constraint is that the roadmap closing convention drops a closed milestone's completed member ids, so every member-derived signal (landing proof, summary existence, batch count) goes undecidable exactly when the entry becomes most complete. Co-located authored evidence is the only model that both survives closing and can produce a positive verdict at all, since gate predicates are semantic assertions about behaviour that nothing derivable from member state asserts.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+    },
+    {
+      "subject": "sync-manifest-scripts.sh on-disk enumeration",
+      "predicate": "measured behavior is",
+      "value": "It enumerates via `git ls-files`, not a filesystem walk, so an untracked new script is invisible: --check falsely reports exact parity rather than naming the gap. A plan that expects --check to name a newly created script as undeclared is wrong until that script is git-staged. Measured directly: 480-on-disk/480-declared/0-missing with two new untracked scripts present, then 482/480/2-missing immediately after staging them.",
+      "ko_type": "correction",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/sync-manifest-scripts.sh"
+    },
+    {
+      "subject": "run-all.sh (EXPECTED) failure tags",
+      "predicate": "non-obvious constraint is",
+      "value": "An (EXPECTED)/0-NEW tag asserts only that the suite basename matches a known-failures.txt row -- it does NOT assert that this run's failure has the registered cause. test-gate-cache-equivalence.sh is registered as load-sensitive/timeout-prone, but in this run it failed for an entirely different and attributable reason: its fixture does `git worktree add --detach HEAD` and then runs the shellcheck gate over that checkout, so findings committed to HEAD with their fix still uncommitted make it fail legitimately. After committing the fix it returned rc=0, 17/17. An EXPECTED tag can mask a real, fixable, newly-introduced cause.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/known-failures.txt:33"
+    },
+    {
+      "subject": "A non-blocking guarantee in a pipeline script",
+      "predicate": "design principle is",
+      "value": "Make it positional, not textual. Placing an advisory block AFTER the step that performs the write it must not gate means the decision is already made and committed by the time the advisory runs, so it cannot influence that decision even in principle -- a property a reader can verify by line number and a test can assert structurally, rather than a promise in a comment that a future refactor can silently violate.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh"
+    },
+    {
+      "subject": "The house test-suite pass()/fail() wrapper convention in core/scripts/tests",
+      "predicate": "correction is",
+      "value": "test-milestone-maturity-lib.sh's wrappers (`pass() { common_test_pass \"$1\"; PASSED=$((PASSED + 1)); }`) double-count: lib/common.sh's common_test_pass and common_test_fail already increment PASSED/FAILED themselves. Its reported \"Passed: N\" is exactly twice the assertions run. Exit status is unaffected because FAILED doubles identically, which is why it went unnoticed. Copying this convention verbatim propagates the inflation; the second increment should be dropped.",
+      "ko_type": "correction",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/lib/common.sh:244"
+    },
+    {
+      "subject": "Gate 20 orchestrator eager-load budget in this repository",
+      "predicate": "measured fact is",
+      "value": "The eager-load total stands at 75,013 B against a 72,700 B recorded baseline, a 2,313 B unowned overage that pre-dates and is independent of the gate-evidence work. The measured set is only the parent-chain CLAUDE.md, the repo CLAUDE.md, the predicted assembled .claude/CLAUDE.md, and nine eager rules files, so a task touching none of those contributes exactly 0 bytes and must not bump baseline_bytes to clear it. deploy-headless.sh therefore returns RESULT=landed_verify_red for any task in this window; the deploy itself still lands.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796461772_807633",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }

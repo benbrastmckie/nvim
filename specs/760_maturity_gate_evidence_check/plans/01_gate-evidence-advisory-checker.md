@@ -676,25 +676,25 @@ any divergence rather than restating these numbers.
 
 ## Testing & Validation
 
-- [ ] Every verdict branch is pinned by a fixture: `met`, `unmet`, and each of the three named
-      `cannot-determine` reasons (`no_gate`, `no_authored_evidence`, `malformed_evidence`).
-- [ ] The four fixtures the DONE WHEN names all exist: a met gate; an unmet gate on an
-      all-batches-done milestone; a gate naming no checkable condition; a goal with no milestones.
-- [ ] The two fixtures the corpus argues for exist: a closed milestone with zero batches but
+- [x] Every verdict branch is pinned by a fixture: `met`, `unmet`, and each of the three named
+      `cannot-determine` reasons (`no_gate`, `no_authored_evidence`, `malformed_evidence`). *(verified: fixtures 1, 2, 3, 4a and 7a cover met, unmet and all three named reasons)*
+- [x] The four fixtures the DONE WHEN names all exist: a met gate; an unmet gate on an
+      all-batches-done milestone; a gate naming no checkable condition; a goal with no milestones. *(verified)*
+- [x] The two fixtures the corpus argues for exist: a closed milestone with zero batches but
       authored evidence (returning a real verdict, which is what every rejected alternative could
-      not do); and a probe that times out, reporting a loud `unmet` naming exit 124.
-- [ ] A `cannot-determine` never renders as `met` in either the human report or the `--json` stream.
-- [ ] Every verdict line names the probe count it acted on, so a verdict resting on nothing is
-      visibly resting on nothing.
-- [ ] The advisory posture holds mechanically: the CLI exits 0 on findings; the conclusion script
+      not do); and a probe that times out, reporting a loud `unmet` naming exit 124. *(verified: fixtures 5 and 6; the timeout fixture asserts exit 124 and the bound by name)*
+- [x] A `cannot-determine` never renders as `met` in either the human report or the `--json` stream. *(verified in both modes: the library suite's structural sweep and the CLI suite's no-false-met group, which checks the human lines as well as the --json stream)*
+- [x] Every verdict line names the probe count it acted on, so a verdict resting on nothing is
+      visibly resting on nothing. *(verified: all 4 verdict lines in the CLI fixture name both counts; the undecided entry shows 0 probes)*
+- [x] The advisory posture holds mechanically: the CLI exits 0 on findings; the conclusion script
       exits 0 when the CLI reports findings; no `review.state` transition and no status write is
-      affected.
-- [ ] `--json` emits JSON and nothing else on stdout, with every human diagnostic on stderr.
-- [ ] Both coupled generated surfaces are green: `provides.scripts` parity (Rule Q) and source
-      `line_count` accuracy (Rule R).
-- [ ] `lint-unit-integration-boundary.sh` exits 0, confirming every new suite is classified.
-- [ ] No new prose under `agent-system/**` carries a task-number reference or record-versioning
-      phrasing.
+      affected. *(verified: CLI exits 0 on findings and on an empty corpus; case GE-B proves a checker exiting 3 still leaves the conclusion stage at exit 0)*
+- [x] `--json` emits JSON and nothing else on stdout, with every human diagnostic on stderr. *(verified: default-mode stdout is 0 bytes; --json stdout parses clean)*
+- [x] Both coupled generated surfaces are green: `provides.scripts` parity (Rule Q) and source
+      `line_count` accuracy (Rule R). *(verified post-deploy: both exit 0)*
+- [x] `lint-unit-integration-boundary.sh` exits 0, confirming every new suite is classified. *(verified: 0 violations across 199 discovered suites)*
+- [x] No new prose under `agent-system/**` carries a task-number reference or record-versioning
+      phrasing. *(verified: grepped per phase over that phase's own new + lines; clean every time)*
 
 ## Artifacts & Outputs
 
