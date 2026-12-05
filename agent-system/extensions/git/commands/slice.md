@@ -79,7 +79,6 @@ current_branch="$(git symbolic-ref -q --short HEAD 2>/dev/null || true)"
 state_file="specs/state.json"
 archive_file="specs/archive/state.json"
 [ -f "$archive_file" ] || archive_file="/dev/null"
-candidate="$(milestone_maturity_candidate "$state_file")"
 plan_dir="$(batch_admission_slice_plan_dir .)"
 ```
 
@@ -98,26 +97,88 @@ written to or read from, and it is used by both the `--plan` path and the no-fla
   (undeclared), this half stays fail-open: print one advisory line (`ADVISORY: integration_branch
   is not declared; the branch half of admission is not tested.`) and continue — matching the
   declaration's own documented undeclared-fallback guarantee.
-- **No candidate at all**: if `candidate` is empty (every `roadmap_milestones` entry is `closed`,
-  or no milestone layer exists), print one line — `No open milestone to resolve as the cut
-  candidate; nothing is ready to propose.` — and **STOP**.
-- **Maturity half**: otherwise, run `milestone_maturity_evaluate "$state_file" "$archive_file"
-  "$candidate"`.
-  - On `refuse`: print `$MILESTONE_MATURITY_MESSAGE` as the headline line (unchanged text), then
-    the per-member report from `milestone_maturity_member_report "$state_file" "$archive_file"
-    "$candidate"`, printing each returned line verbatim, then exactly one route line selected by
-    `$MILESTONE_MATURITY_CLAUSE`:
-    - `member_partial_or_blocked` — `route: decompose the obstructing member with /spawn before
-      retrying.`
-    - `member_not_done` — `route: continue that member's own lifecycle (research, plan, or
-      implement) before retrying.`
-    - `milestone_not_dispatched` or `no_declared_members` — `route: use /roadmap to dispatch or
-      populate this milestone before retrying.`
-    - `milestone_not_found` — `route: this names a data error in the state layer; resolve the
-      milestone id before retrying.`
+
+**Goal-grain branch, checked first.** Before resolving a milestone candidate, check the
+invocation's own free-text description (the text remaining after `--plan` token stripping, per
+"Argument parsing (before STEP 1)" above) for a whitespace-delimited token that resolves to a
+goal id. The token this step consumes here, if any, is spent: it never reaches STEP 2's own
+target-disambiguation free-text reading in the same invocation.
+
+```bash
+goal_layer_present="$(goal_maturity_candidate "$state_file")"
+goal_token=""
+if [ -n "$goal_layer_present" ]; then
+  goal_ids_json="$(jq -c '[(.primary_goals // [])[] | select(type == "object") | (.id | tostring)]' "$state_file" 2>/dev/null || echo '[]')"
+  milestone_ids_json="$(jq -c '[(.roadmap_milestones // [])[] | (.id | tostring)]' "$state_file" 2>/dev/null || echo '[]')"
+  for tok in $description; do
+    if jq -n -e --arg t "$tok" --argjson g "$goal_ids_json" --argjson m "$milestone_ids_json" \
+       '($g | index($t)) != null and ($m | index($t)) == null' >/dev/null 2>&1; then
+      goal_token="$tok"
+      break
+    fi
+  done
+fi
+```
+
+`goal_maturity_candidate` is used here only as a presence gate: it degrades to empty output
+whenever `primary_goals` carries no OBJECT entry (no goal layer at all, or every entry a bare
+string — see its own doc comment in `milestone-maturity-lib.sh`), which is exactly the condition
+under which no token could ever resolve to a real goal id. This is cheaper than running the
+membership scan unconditionally and matches the milestone branch's own pattern of computing a
+candidate before evaluating it. It never picks WHICH goal the token resolves to — that is still
+the explicit membership match below, never the candidate resolver's own first-entry selection.
+
+The match is explicit set membership against `primary_goals[].id` **and** `roadmap_milestones[].id`
+— **never** a `G`-vs-`M` prefix guess: both layers share one unconstrained
+`^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$` pattern, so only membership, not shape, can tell them apart.
+A token matching BOTH lists (an id colliding across layers) is ambiguous and is treated as no
+match by the snippet above (`$m | index($t)) == null` excludes it) — fall through to the
+milestone-grain path below exactly as if no token had matched; the collision case is defensive
+and needs no separate refusal message of its own.
+
+- **If `goal_token` is non-empty**: this invocation targets a goal. Run `goal_maturity_evaluate
+  "$state_file" "$archive_file" "$goal_token"`.
+  - On `refuse`: print `$GOAL_MATURITY_MESSAGE` as the headline line, then exactly one route line
+    selected by `$GOAL_MATURITY_CLAUSE`:
+    - `no_declared_members` or `milestone_id_unresolved` — `route: use /roadmap to populate or
+      correct this goal's milestone_ids before retrying.`
+    - `member_not_review_ready` — `route: continue that member milestone's own lifecycle
+      (research, plan, or implement) before retrying.`
+    - `goal_not_found` — `route: this names a data error in the state layer; resolve the goal id
+      before retrying.`
     Still **STOP** — no partial proposal, no continuation to STEP 2.
-  - On `ready`: print one resolution line — `milestone   <candidate> is ready to cut` — and
-    **IMMEDIATELY CONTINUE** into the rest of this step below.
+  - On `ready`: print one resolution line — `goal        <goal_token> is ready to cut` — record
+    `slice_grain="goal"` and `slice_target_id="$goal_token"` for STEP 4 to read, and
+    **IMMEDIATELY CONTINUE** into the shared work-ref/remote resolution below, **skipping** the
+    milestone-grain bullets immediately below.
+- **If `goal_token` is empty**: no goal id was named; proceed exactly as today, unaffected. Record
+  `slice_grain="milestone"` and resolve the milestone candidate:
+
+```bash
+candidate="$(milestone_maturity_candidate "$state_file")"
+```
+
+  - **No candidate at all**: if `candidate` is empty (every `roadmap_milestones` entry is
+    `closed`, or no milestone layer exists), print one line — `No open milestone to resolve as
+    the cut candidate; nothing is ready to propose.` — and **STOP**.
+  - **Maturity half**: otherwise, run `milestone_maturity_evaluate "$state_file" "$archive_file"
+    "$candidate"`.
+    - On `refuse`: print `$MILESTONE_MATURITY_MESSAGE` as the headline line (unchanged text),
+      then the per-member report from `milestone_maturity_member_report "$state_file"
+      "$archive_file" "$candidate"`, printing each returned line verbatim, then exactly one route
+      line selected by `$MILESTONE_MATURITY_CLAUSE`:
+      - `member_partial_or_blocked` — `route: decompose the obstructing member with /spawn before
+        retrying.`
+      - `member_not_done` — `route: continue that member's own lifecycle (research, plan, or
+        implement) before retrying.`
+      - `milestone_not_dispatched` or `no_declared_members` — `route: use /roadmap to dispatch or
+        populate this milestone before retrying.`
+      - `milestone_not_found` — `route: this names a data error in the state layer; resolve the
+        milestone id before retrying.`
+      Still **STOP** — no partial proposal, no continuation to STEP 2.
+    - On `ready`: print one resolution line — `milestone   <candidate> is ready to cut`, record
+      `slice_target_id="$candidate"`, and **IMMEDIATELY CONTINUE** into the rest of this step
+      below.
 
 ```bash
 work_ref="$(git branch --show-current)"
@@ -265,9 +326,11 @@ plan directory from the printed `defect` count the same way: it is never work at
 task.
 
 **EXECUTE NOW**: Draft a candidate series document (never the durable path yet — a throwaway
-file under your own scratch area, or piped on stdin to `check`) from the declared roadmap
-milestones, never from the diff or the directory structure of the changed paths:
+file under your own scratch area, or piped on stdin to `check`), never from the diff or the
+directory structure of the changed paths. The drafting source branches on `slice_grain`
+(STEP 1's own recorded value):
 
+**When `slice_grain == "milestone"`** (today's default, from the declared roadmap milestones):
 - Enumerate `roadmap_milestones` in array order (the declared series order), skipping every
   entry whose `progress.status` is `closed`. Starting at `candidate` (STEP 1's own already
   resolved value), include the contiguous run of entries
@@ -286,6 +349,32 @@ milestones, never from the diff or the directory structure of the changed paths:
 
 The grouping is declared by the milestone, not judged at draft time: no directory-structure
 heuristic, no `modified_files`-as-hint, and no regrouping by what "reviews well together".
+
+**When `slice_grain == "goal"`** (`slice_target_id` names the goal, resolved ready in STEP 1):
+- Resolve the goal's own declared `milestone_ids`, in **declared array order**, and call
+  `goal_maturity_member_groups "$state_file" "$archive_file" "$slice_target_id"`. Each returned
+  line is one compact JSON object, `{"members": [...], "paths": [...]}` — one line per group,
+  already ordered by each group's lowest member's declared position (STEP 1's own already-ready
+  verdict means every member is review-ready, so no further filtering is needed here, unlike the
+  milestone branch's `ready`-run scan above).
+- Declare exactly **one slice per returned group**: `id` and `title` derived from the group's
+  `members` (e.g. the joined member ids, or the first member's own title when a single-member
+  group), `paths` from the group's already-unioned, deduplicated `paths` array verbatim (this is
+  the goal-level `file_scope` union — MERGE, never order — ruled on in
+  `context/standards/repo-level-declarations.md`'s union/overlap subsection: an overlapping
+  path is never split across two slices, because `ss_check_assignment_and_globs`'s
+  `path_in_two_slices` refusal, slice-series.sh:381, exit 24, is independent of any `depends_on`
+  edge, so ordering could never have resolved it instead), and `depends_on` naming only the
+  **immediately preceding group's** slice in this series order (none for the first group). One
+  group yields a single slice — the common case, not a special case, exactly as a single
+  milestone does in the branch above.
+- Leave every other declared field (`over_bar_reason`, `state: "proposed"`, etc.) at its default,
+  exactly as the milestone branch does.
+
+The grouping is declared by `goal_maturity_member_groups`, not judged at draft time — the same
+"no directory-structure heuristic, no `modified_files`-as-hint, no regrouping by what reviews
+well together" rule the milestone branch states applies here unchanged; this branch supplies a
+different grouping INPUT, never a different grouping POLICY.
 
 **The diff is a defect detector, never a partition source.** Run
 `git diff --name-status <target> ${work_ref}` and compute every diff path matched by no included

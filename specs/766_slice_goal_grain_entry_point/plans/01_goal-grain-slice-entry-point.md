@@ -358,40 +358,44 @@ is purely additive (new function names, no existing signature changed).
 
 ---
 
-### Phase 3: Goal branches in `commands/slice.md` STEP 1 and STEP 4 [NOT STARTED]
+### Phase 3: Goal branches in `commands/slice.md` STEP 1 and STEP 4 [COMPLETED]
 
 **Goal**: A goal id named in `/slice`'s free-text description resolves goal-grain and drafts a
 slice or an ordered stack of slices, with every existing arm preserved.
 
 **Tasks**:
-- [ ] STEP 1 (candidate resolution, around lines 68-154): add a goal branch. Match an explicit id
+- [x] STEP 1 (candidate resolution, around lines 68-154): add a goal branch. Match an explicit id
       token in the free-text description against `primary_goals[].id` **and**
       `roadmap_milestones[].id` explicitly — never by `G`/`M` prefix assumption (both ids share one
       unconstrained `^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$` pattern; the current prefix convention is
       observational only). A token matching a goal id resolves goal-grain; **no id named reproduces
-      today's milestone auto-candidacy byte for byte.**
-- [ ] Give the goal branch the same printed shape the milestone branch has: source the lib, call
+      today's milestone auto-candidacy byte for byte.** *(completed)*
+- [x] Give the goal branch the same printed shape the milestone branch has: source the lib, call
       `goal_maturity_candidate` / `goal_maturity_evaluate`, print
       `$GOAL_MATURITY_MESSAGE` as the headline on `refuse`, then exactly one route line keyed by
       `$GOAL_MATURITY_CLAUSE` — `no_declared_members` and `milestone_id_unresolved` route to
       `/roadmap`; `member_not_review_ready` routes to continuing that member's own lifecycle;
       `goal_not_found` names a state-layer data error. STOP on `refuse`, with no partial proposal.
-      On `ready`, print one resolution line naming goal grain and continue.
-- [ ] Note in the branch that STEP 1 runs before STEP 2, so a token consumed here never reaches
-      STEP 2's own target-disambiguation free-text reading in the same invocation.
-- [ ] STEP 4 (around lines 267-299): add a goal-branch drafter. Resolve the goal's `milestone_ids`
+      On `ready`, print one resolution line naming goal grain and continue. *(completed:
+      goal_maturity_candidate used as a cheap presence gate before the explicit token-membership
+      match, which is the actual selector per the Decisions section)*
+- [x] Note in the branch that STEP 1 runs before STEP 2, so a token consumed here never reaches
+      STEP 2's own target-disambiguation free-text reading in the same invocation. *(completed)*
+- [x] STEP 4 (around lines 267-299): add a goal-branch drafter. Resolve the goal's `milestone_ids`
       in **declared order**, call `goal_maturity_member_groups`, and declare **one slice per
       returned group** (`id`/`title` derived from the group's members, `paths` from the group's
       unioned path list) with a single `depends_on` edge onto the immediately preceding group's
       slice (none for the first). One group yields a single slice — the common case, not a special
-      case.
-- [ ] Preserve **every** existing STEP 4 arm unchanged: the `<plan_dir>` plan-lookup branch and its
+      case. *(completed)*
+- [x] Preserve **every** existing STEP 4 arm unchanged: the `<plan_dir>` plan-lookup branch and its
       three outcomes, the `not_landing` declaration of `<plan_dir>/**`, the diff-as-defect-detector
       paragraph and the `specs/**` standing-holdback note, the `check` validation call, trigger (A)
       and trigger (B), and the adjust-bar/revise/approve/cancel loop. This phase is **additive**:
-      no existing arm is removed, reworded, or re-sequenced.
-- [ ] Confirm the builder's posture is untouched: no `__WHOLE_TREE__` declaration, no rebase, no
-      task creation, no dispatch. `/slice` remains user-only.
+      no existing arm is removed, reworded, or re-sequenced. *(completed: 109/109 test-slice-series.sh
+      cases pass unchanged, including the AskUserQuestion-count and dead-trigger guards)*
+- [x] Confirm the builder's posture is untouched: no `__WHOLE_TREE__` declaration, no rebase, no
+      task creation, no dispatch. `/slice` remains user-only. *(completed: grep -c __WHOLE_TREE__
+      is still 0)*
 
 **Timing**: 2 hours
 
