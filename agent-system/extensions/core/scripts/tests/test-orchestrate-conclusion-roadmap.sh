@@ -52,6 +52,10 @@ TASK_LOOKUP_SRC="$(resolve "lib/task-lookup-lib.sh" "lib/task-lookup-lib.sh")" |
 common_test_declare_subject "$TASK_LOOKUP_SRC"
 RUNTIME_PATTERNS_SRC="$(resolve "lib/runtime-file-patterns.sh" "lib/runtime-file-patterns.sh")" || exit 2
 common_test_declare_subject "$RUNTIME_PATTERNS_SRC"
+GATE_EVIDENCE_SRC="$(resolve "check-gate-evidence.sh" "check-gate-evidence.sh")" || exit 2
+common_test_declare_subject "$GATE_EVIDENCE_SRC"
+GATE_EVIDENCE_LIB_SRC="$(resolve "lib/gate-evidence-lib.sh" "lib/gate-evidence-lib.sh")" || exit 2
+common_test_declare_subject "$GATE_EVIDENCE_LIB_SRC"
 PREFLIGHT_SRC="$(resolve "lib/roadmap-preflight-lib.sh" "lib/roadmap-preflight-lib.sh")" || exit 2
 common_test_declare_subject "$PREFLIGHT_SRC"
 STATUSVOC_SRC="$(resolve "lib/status-vocabulary.sh" "lib/status-vocabulary.sh")" || exit 2
@@ -824,6 +828,148 @@ if jq -e '.roadmap_previous_batch.tasks | length == 1 and .[0].number == 980' \
   common_test_pass "Case PW-G: only the dispatched task (980) is a member; the refused candidate (981) is not"
 else
   common_test_fail "Case PW-G: expected only task 980 in the record, got: $(jq -c '.roadmap_previous_batch' "$SCRATCH_PWG/specs/state.json" 2>/dev/null)"
+fi
+
+# =====================================================================================
+# Case GE-A/B/C: the third advisory block -- the roadmap gate-evidence checker.
+#
+# The checker is copied in PER CASE rather than from build_sandbox, so every case above keeps
+# the behaviour it was written against (the block's own `[ -f ]` guard leaves it inert when the
+# script is absent, which Case GE-C asserts directly).
+#
+# Why GE-B installs a STUB that exits NONZERO: the real checker's exit status is unconditionally
+# 0, so running it could never distinguish "the conclusion script ignores this exit code" from
+# "this exit code happened to be 0". Only a deliberately failing stub makes the never-acted-on
+# assertion mean anything.
+# =====================================================================================
+install_gate_evidence_checker() {
+  # install_gate_evidence_checker <scratch> -- copies the real checker and its library in.
+  local scratch="$1"
+  cp "$GATE_EVIDENCE_SRC" "$scratch/.claude/scripts/check-gate-evidence.sh"
+  cp "$GATE_EVIDENCE_LIB_SRC" "$scratch/.claude/scripts/lib/gate-evidence-lib.sh"
+  chmod +x "$scratch/.claude/scripts/check-gate-evidence.sh"
+}
+
+common_test_info "Case GE-A: the gate-evidence advisory block runs and reports on stderr"
+SCRATCH_GEA="$(build_sandbox)"
+install_gate_evidence_checker "$SCRATCH_GEA"
+write_state "$SCRATCH_GEA" 931
+jq '.active_projects[0].status = "completed"
+    | .roadmap_milestones = [
+        {"id": "M1", "title": "Evidenced milestone", "aim": "a",
+         "gate": "The evidenced condition holds.",
+         "progress": {"status": "active"},
+         "batches": [{"task_ids": [931], "description": "fixture batch"}],
+         "gate_evidence": [{"clause": "the evidenced condition holds", "check_command": "true"}]},
+        {"id": "M2", "title": "Unmet milestone", "aim": "a",
+         "gate": "The unmet condition holds.",
+         "progress": {"status": "active"},
+         "batches": [],
+         "gate_evidence": [{"clause": "the unmet condition holds", "check_command": "exit 9"}]}
+      ]' \
+  "$SCRATCH_GEA/specs/state.json" > "$SCRATCH_GEA/specs/state.json.new" \
+  && mv "$SCRATCH_GEA/specs/state.json.new" "$SCRATCH_GEA/specs/state.json"
+write_generated_roadmap_stale "$SCRATCH_GEA"
+git -C "$SCRATCH_GEA" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_GEA" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[931]'
+run_sut "$SCRATCH_GEA" --session sess_caseGEA --state-file "$MT_STATE"
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case GE-A: SUT exits 0 with the gate-evidence block wired in"
+else
+  common_test_fail "Case GE-A: expected exit 0, got exit=$LAST_EXIT stderr=$LAST_STDERR"
+fi
+if grep -q "advisory gate-evidence check exit=.*(never acted on)" <<< "$LAST_STDERR"; then
+  common_test_pass "Case GE-A: the block prints its exit code with the (never acted on) suffix"
+else
+  common_test_fail "Case GE-A: expected the block's '(never acted on)' line. stderr=$LAST_STDERR"
+fi
+if grep -q "met=1 unmet=1 cannot_determine=0" <<< "$LAST_STDERR"; then
+  common_test_pass "Case GE-A: the checker's own summary line reaches stderr with real verdicts"
+else
+  common_test_fail "Case GE-A: expected a met=1 unmet=1 summary on stderr. stderr=$LAST_STDERR"
+fi
+if grep -q "^M2: unmet" <<< "$LAST_STDERR"; then
+  common_test_pass "Case GE-A: the unmet entry is named on stderr"
+else
+  common_test_fail "Case GE-A: expected M2's unmet line on stderr. stderr=$LAST_STDERR"
+fi
+# The stdout outcome contract must stay exactly what it was: the checker's output must never
+# leak into the parsed stdout block.
+if ! grep -q "met=\|unmet=\|gate-evidence" <<< "$LAST_STDOUT"; then
+  common_test_pass "Case GE-A: no gate-evidence output leaks into the parsed stdout outcome block"
+else
+  common_test_fail "Case GE-A: gate-evidence output polluted stdout: $LAST_STDOUT"
+fi
+if grep -q "^verdict: " <<< "$LAST_STDOUT"; then
+  common_test_pass "Case GE-A: the stdout outcome block still carries its verdict: line"
+else
+  common_test_fail "Case GE-A: the stdout outcome contract changed. stdout=$LAST_STDOUT"
+fi
+
+common_test_info "Case GE-B: a checker exiting nonzero does not fail the conclusion stage"
+SCRATCH_GEB="$(build_sandbox)"
+cat > "$SCRATCH_GEB/.claude/scripts/check-gate-evidence.sh" <<'STUB'
+#!/usr/bin/env bash
+# Deliberately failing stub: proves the conclusion script never acts on this exit code.
+echo "STUB-GATE-EVIDENCE: simulated internal failure" >&2
+exit 3
+STUB
+chmod +x "$SCRATCH_GEB/.claude/scripts/check-gate-evidence.sh"
+write_state "$SCRATCH_GEB" 932
+write_generated_roadmap_stale "$SCRATCH_GEB"
+git -C "$SCRATCH_GEB" add specs/ROADMAP.md
+git -C "$SCRATCH_GEB" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[932]'
+run_sut "$SCRATCH_GEB" --session sess_caseGEB --state-file "$MT_STATE"
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case GE-B: a checker exiting 3 still leaves the conclusion stage at exit 0"
+else
+  common_test_fail "Case GE-B: the checker's nonzero exit propagated -- got exit=$LAST_EXIT"
+fi
+if grep -q "advisory gate-evidence check exit=3 (never acted on)" <<< "$LAST_STDERR"; then
+  common_test_pass "Case GE-B: the nonzero exit code is reported verbatim and marked never acted on"
+else
+  common_test_fail "Case GE-B: expected 'exit=3 (never acted on)'. stderr=$LAST_STDERR"
+fi
+if grep -q "STUB-GATE-EVIDENCE: simulated internal failure" <<< "$LAST_STDERR" \
+   && ! grep -q "STUB-GATE-EVIDENCE" <<< "$LAST_STDOUT"; then
+  common_test_pass "Case GE-B: the failing checker's output lands on stderr only, never stdout"
+else
+  common_test_fail "Case GE-B: the stub's output was missing from stderr or leaked to stdout"
+fi
+
+common_test_info "Case GE-C: an absent checker leaves the block inert"
+SCRATCH_GEC="$(build_sandbox)"
+write_state "$SCRATCH_GEC" 933
+write_generated_roadmap_stale "$SCRATCH_GEC"
+git -C "$SCRATCH_GEC" add specs/ROADMAP.md
+git -C "$SCRATCH_GEC" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[933]'
+run_sut "$SCRATCH_GEC" --session sess_caseGEC --state-file "$MT_STATE"
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case GE-C: an absent checker leaves the conclusion stage at exit 0"
+else
+  common_test_fail "Case GE-C: expected exit 0 with no checker present, got exit=$LAST_EXIT"
+fi
+if ! grep -q "advisory gate-evidence check" <<< "$LAST_STDERR"; then
+  common_test_pass "Case GE-C: the block's [ -f ] guard keeps it silent when the checker is absent"
+else
+  common_test_fail "Case GE-C: the block ran with no checker on disk. stderr=$LAST_STDERR"
+fi
+
+# The non-blocking guarantee is POSITIONAL, so assert the order structurally rather than only
+# trusting the block's own comment: the gate-evidence block must sit after the
+# milestone-review-handoff block, which is what already wrote any review.state transition.
+GE_LINE="$(grep -n 'GATE_EVIDENCE_SCRIPT=' "$SUT" | head -1 | cut -d: -f1)"
+HO_LINE="$(grep -n 'HANDOFF_SCRIPT=' "$SUT" | head -1 | cut -d: -f1)"
+if [ -n "$GE_LINE" ] && [ -n "$HO_LINE" ] && [ "$GE_LINE" -gt "$HO_LINE" ]; then
+  common_test_pass "Case GE-D: the gate-evidence block sits after the milestone-review-handoff block (line $GE_LINE > $HO_LINE)"
+else
+  common_test_fail "Case GE-D: expected the gate-evidence block after the handoff block, got gate=$GE_LINE handoff=$HO_LINE"
 fi
 
 # ─── Live-tree isolation guard ───────────────────────────────────────────────────────────────

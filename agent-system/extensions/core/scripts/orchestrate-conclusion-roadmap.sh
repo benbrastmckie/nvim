@@ -394,6 +394,41 @@ if [ -f "$RESIDUE_SCRIPT" ]; then
   printf '%s\n' "$residue_output" >&2
 fi
 
+# ─── Third advisory: roadmap gate-evidence checker, every verdict ─────────────────────────────
+# Same "capture output, print to stderr, never act on the exit code" idiom as the two advisories
+# above. Reports, per goal and per milestone, whether that entry's `gate` prose is met by its own
+# authored `gate_evidence[]` -- the question derived batch done-ness cannot answer, since an entry
+# whose every batch is terminal can still carry a gate naming a condition no member established.
+#
+# THE PLACEMENT IS THE GUARANTEE, not the prose. This block sits AFTER the
+# milestone-review-handoff.sh block above, which is what already wrote any `review.state`
+# transition and prepared any handoff file. A verdict reported here therefore cannot gate that
+# transition or refuse a slice invitation even in principle: by the time this runs, the decision
+# it might otherwise have influenced has already been made and committed. That is structural, and
+# it is why this block is here rather than earlier.
+#
+# The advisory posture is deliberate and its reason is load-bearing: a false "gate unmet" on a
+# genuinely closed milestone would block the slice path that works today, which is a worse failure
+# than the one the check exists to surface. Whether this ever becomes blocking is a later,
+# separate decision this wiring does not pre-empt -- see
+# context/standards/repo-level-declarations.md for the decision record and the named promotion
+# criterion.
+#
+# NO validate-state.sh WIRING, deliberately: that script's --strict mode promotes a WARN into its
+# exit-blocking finding total, which would make this advisory surface exit-blocking in exactly the
+# mode most likely to run in CI -- the opposite of the posture above.
+#
+# Runs on every verdict, including the degrade arm: like the batch lint, it reads the authored
+# entries in specs/state.json rather than the rendered roadmap file, so it has the same input
+# either way.
+GATE_EVIDENCE_SCRIPT="${SCRIPT_DIR}/check-gate-evidence.sh"
+if [ -f "$GATE_EVIDENCE_SCRIPT" ]; then
+  gate_evidence_rc=0
+  gate_evidence_output="$(bash "$GATE_EVIDENCE_SCRIPT" --quiet 2>&1)" || gate_evidence_rc=$?
+  echo "[orchestrate-conclusion-roadmap] advisory gate-evidence check exit=${gate_evidence_rc} (never acted on)" >&2
+  printf '%s\n' "$gate_evidence_output" >&2
+fi
+
 # ─── Pending marker: this script's last action, skipped entirely under --dry-run ───────────────
 if [ "$dry_run" != "true" ]; then
   marker_path="$(runtime_conclusion_pending_marker_path "$SPECS_DIR" "$session_id")"

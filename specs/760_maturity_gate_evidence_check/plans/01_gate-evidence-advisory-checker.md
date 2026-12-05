@@ -436,32 +436,32 @@ adding anything.
 
 ---
 
-### Phase 4: Wire the third advisory block in `orchestrate-conclusion-roadmap.sh` [NOT STARTED]
+### Phase 4: Wire the third advisory block in `orchestrate-conclusion-roadmap.sh` [COMPLETED]
 
 **Goal**: The checker runs on every `/orchestrate` conclusion, after the `review.state` write, so
 its non-blocking guarantee is structural.
 
 **Tasks**:
 
-- [ ] Insert a third advisory block immediately after the existing `check-working-tree-residue.sh`
+- [x] Insert a third advisory block immediately after the existing `check-working-tree-residue.sh`
       block and before the pending-marker block, using that block's idiom verbatim: declare the
       script path, guard on `[ -f ... ]`, capture output with `2>&1`, print the exit code with the
-      `(never acted on)` suffix, print the captured output to stderr, act on nothing.
-- [ ] Write the block's comment in the established voice, stating that the placement **after** the
+      `(never acted on)` suffix, print the captured output to stderr, act on nothing. *(completed)*
+- [x] Write the block's comment in the established voice, stating that the placement **after** the
       `milestone-review-handoff.sh` block is what makes the non-blocking guarantee structural, and
       naming the promotion-to-blocking question as a later, separate decision this change does not
-      pre-empt.
-- [ ] Confirm by reading the file that the insertion point sits after the handoff block, not
-      before it -- the guarantee is positional, so this is a correctness check, not a style one.
-- [ ] Extend `scripts/tests/test-orchestrate-conclusion-roadmap.sh` with a case asserting the third
+      pre-empt. *(completed)*
+- [x] Confirm by reading the file that the insertion point sits after the handoff block, not
+      before it -- the guarantee is positional, so this is a correctness check, not a style one. *(completed: handoff 342 < residue 389 < gate-evidence 424 < pending marker 442; also asserted structurally by new case GE-D rather than left to a comment)*
+- [x] Extend `scripts/tests/test-orchestrate-conclusion-roadmap.sh` with a case asserting the third
       advisory block runs, that its exit code is never acted on (the conclusion script still exits
       0 when the checker reports findings), and that the block's output lands on stderr rather than
-      polluting the parsed stdout outcome contract.
-- [ ] Add no `validate-state.sh` wiring, and record in the block's comment why not: that script's
+      polluting the parsed stdout outcome contract. *(completed: cases GE-A/B/C/D, 15 assertions. GE-B installs a deliberately failing stub, because the real checker always exits 0 and so could never distinguish "ignored" from "happened to be 0")*
+- [x] Add no `validate-state.sh` wiring, and record in the block's comment why not: that script's
       `--strict` mode promotes a WARN to the exit-blocking total, which would make this advisory
-      surface exit-blocking in exactly the mode most likely to run in CI.
-- [ ] Register any new script path via `bash scripts/sync-manifest-scripts.sh --write` (expected to
-      be a no-op here, since this phase adds no new script file).
+      surface exit-blocking in exactly the mode most likely to run in CI. *(completed)*
+- [x] Register any new script path via `bash scripts/sync-manifest-scripts.sh --write` (expected to
+      be a no-op here, since this phase adds no new script file). *(completed: confirmed no-op, parity already exact)*
 
 **Timing**: 1 hour
 
