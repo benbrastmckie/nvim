@@ -1,7 +1,7 @@
 # Implementation Plan: Task #762
 
 - **Task**: 762 - Trustworthy repo registry for dashboard
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/762_trustworthy_repo_registry_for_dashboard/reports/01_registry-trust-mechanism.md
@@ -153,21 +153,21 @@ is declared blocked on this one. This plan makes no roadmap edit of any kind.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Scan-Based Tracked-Repo Enumeration [NOT STARTED]
+### Phase 1: Scan-Based Tracked-Repo Enumeration [COMPLETED]
 
 **Goal**: Add the dashboard's read path to `repo_registry.lua` as a new, additive function that
 derives membership from the filesystem at call time under three explicit predicates, touching no
 existing function's behavior.
 
 **Tasks**:
-- [ ] Re-read `lua/neotex/plugins/ai/shared/extensions/repo_registry.lua` immediately before
+- [x] Re-read `lua/neotex/plugins/ai/shared/extensions/repo_registry.lua` immediately before
       editing (a sibling task dispatches this same cycle; its `file_scope` does not include this
       file, but re-read rather than assume).
-- [ ] Re-enumerate the live population before writing any assertion or comment:
+- [x] Re-enumerate the live population before writing any assertion or comment:
       `find /home/benjamin/Projects /home/benjamin/.config/nvim -maxdepth 4 -name state.json -path "*/specs/state.json" | sort`.
       Record the count and the OpenCode subset found THIS run. Do not carry this plan's figures
       into code comments or tests.
-- [ ] Add two named constants with a comment deriving one from the other:
+- [x] Add two named constants with a comment deriving one from the other:
       `TRACKED_ROOT_MAX_DEPTH = 4` (matching the `find -maxdepth 4` semantics the population was
       measured under: a member is `<root>/specs/state.json`, `<root>/*/specs/state.json`, or
       `<root>/*/*/specs/state.json`, i.e. zero, one or two intermediate directories) and a
@@ -175,17 +175,17 @@ existing function's behavior.
       `{ vim.fn.resolve(vim.fn.stdpath("config")), vim.fn.resolve(vim.fn.expand("~/Projects")) }`.
       Compute roots in a function called at call time, never at module load, so a test
       redirecting the environment is picked up on a fresh call.
-- [ ] Add `M.is_tracked_repo(path)`: returns true iff `path .. "/specs/state.json"` is readable
+- [x] Add `M.is_tracked_repo(path)`: returns true iff `path .. "/specs/state.json"` is readable
       (`vim.fn.filereadable(...) == 1`). Exported, not local, so a test and the future dashboard
       can call the predicate directly. LuaDoc it with the reason
       `.claude-extensions.json` was rejected as the predicate (`Literature` and `protocol` are
       genuine task-tracked repositories without it).
-- [ ] Add `M.is_opencode_tree(path, root)`: returns true iff any `/`-delimited segment of
+- [x] Add `M.is_opencode_tree(path, root)`: returns true iff any `/`-delimited segment of
       `path` BELOW `root` matches `^%.opencode`. Reuse the existing `path_segments` local rather
       than adding a second segmentation idiom. LuaDoc both measured shapes it must cover
       (a nested `<repo>/.opencode/` tree and a root-level `.opencode_OLD/` tree) and state that
       a prefix match is deliberate, not sloppy.
-- [ ] Add `M.list_tracked_repos(opts)`, `opts` optional with `opts.roots` (array, default
+- [x] Add `M.list_tracked_repos(opts)`, `opts` optional with `opts.roots` (array, default
       `default_tracked_roots()`) and `opts.max_depth` (default `TRACKED_ROOT_MAX_DEPTH`).
       Implement a bounded walk over each root using `vim.fn.readdir` (which, unlike
       `vim.fn.glob`'s `*`, returns dotted entries — see this plan's Decisions): test the root
@@ -194,22 +194,26 @@ existing function's behavior.
       `M.is_opencode_tree` does not. Deduplicate by `vim.fn.resolve`d path so a symlink or a
       root nested under another root yields one row. Return a `project_dir`-sorted array of
       `{ project_dir = <resolved absolute path> }`.
-- [ ] Do NOT call `M.read`, `M.upsert`, or `write` from the new path, and do NOT use
+- [x] Do NOT call `M.read`, `M.upsert`, or `write` from the new path, and do NOT use
       `M.is_host_repo` as a filter — the host repo is a legitimate dashboard member and its
       exclusion from `M.upsert` exists only to stop `Global Update` recursing into itself.
-- [ ] Do NOT modify `M.upsert`, `M.list`, `M.read`, `write`, `M.is_host_repo`,
+- [x] Do NOT modify `M.upsert`, `M.list`, `M.read`, `write`, `M.is_host_repo`,
       `M.is_test_fixture`, or `M.prune_unreachable`, or the stored file's schema.
-- [ ] Extend the module header with a TWO-CONSUMER section stating in prose that `M.list()`
+- [x] Extend the module header with a TWO-CONSUMER section stating in prose that `M.list()`
       serves `Global Update` over "every repo an extension was ever loaded into" while
       `M.list_tracked_repos()` serves the dashboard over "every task-tracked Claude-Code repo
       under the declared roots", that the two populations are deliberately different and
       deliberately not reconciled, and that the second never reads or writes the stored file.
-- [ ] Confirm the two independent OpenCode discriminators agree on the live corpus (run once,
+- [x] Confirm the two independent OpenCode discriminators agree on the live corpus (run once,
       record the result in the phase's own verification output, add no code for it): for every
       path the fresh `find` returned, check whether the `^%.opencode` segment predicate and the
       `state.json`-key-shape discriminator (`_schema_version`/`schema_info` keys present)
-      partition the set identically.
-- [ ] Keep every added line within the 100-character limit, 2-space indent, `snake_case`,
+      partition the set identically. *(finding, no code change: they do NOT agree —
+      `/home/benjamin/Projects/OpenAgents/.opencode/specs/state.json` matches the `^%.opencode`
+      segment predicate but lacks both `_schema_version` and `schema_info` keys, unlike the
+      other three measured OpenCode trees. The implemented predicate is the segment match, which
+      correctly excludes all four; the key-shape discriminator alone would have missed one.)*
+- [x] Keep every added line within the 100-character limit, 2-space indent, `snake_case`,
       LuaDoc on each new public function, per `rules/neovim-lua.md`.
 
 **Timing**: 1 hour

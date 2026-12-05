@@ -44,6 +44,18 @@
 -- also removed, confirming the prune reaches dead real repos and not only fixtures. This
 -- invocation is run by an operator once, never scripted into an automatic startup path, and
 -- never touches a version-controlled file.
+--
+-- TWO-CONSUMER HEADER (decided and documented here): this module serves two deliberately
+-- different populations, never reconciled with each other. `M.list()` above answers "where has
+-- an extension ever been loaded" for `Global Update`'s own population -- accumulated from past
+-- `<leader>al` and `deploy-headless.sh` events, read from the stored JSON file at
+-- `registry_file`. `M.list_tracked_repos()` below answers a different question for a dashboard
+-- consumer -- "which task-tracked Claude-Code repositories exist under the declared roots right
+-- now" -- derived from the filesystem at call time, with no stored state of its own.
+-- `M.list_tracked_repos()` never reads or writes `registry_file`, and never calls `M.read`,
+-- `M.upsert`, or `M.is_host_repo`, so no write to the stored file -- including the historical
+-- test-fixture rows the TEST-FIXTURE REFUSAL predicate above exists to keep out of `M.list()`
+-- -- can affect what `M.list_tracked_repos()` returns.
 
 local M = {}
 
@@ -299,6 +311,152 @@ function M.prune_unreachable()
     write(registry)
   end
   return removed
+end
+
+-- DASHBOARD READ PATH (see TWO-CONSUMER HEADER above): `TRACKED_ROOT_MAX_DEPTH` through
+-- `M.list_tracked_repos` below derive membership from the filesystem at call time, never from
+-- `registry_file`, and are additive -- no function above this point is modified by any of it.
+
+--- Depth bound for `M.list_tracked_repos`'s walk, matching `find -maxdepth 4` semantics: a
+--- member is `<root>/specs/state.json`, `<root>/*/specs/state.json`, or
+--- `<root>/*/*/specs/state.json` -- zero, one, or two intermediate directories between a
+--- declared root and `specs/state.json`. A repository nested deeper than this is absent by
+--- design, not by accident.
+local TRACKED_ROOT_MAX_DEPTH = 4
+
+--- Default roots for `M.list_tracked_repos`, computed at CALL time (never cached at module
+--- load, unlike `data_dir`/`registry_file` above) so a test that redirects the environment
+--- before calling is picked up on a fresh call rather than a stale module-load-time value.
+--- @return table roots Array of resolved absolute root directories
+local function default_tracked_roots()
+  return {
+    vim.fn.resolve(vim.fn.stdpath("config")),
+    vim.fn.resolve(vim.fn.expand("~/Projects")),
+  }
+end
+
+--- Whether `path` is a task-tracked Claude-Code repository: true iff `path .. "/specs/
+--- state.json"` is readable. `.claude-extensions.json` presence was considered as an
+--- alternative discriminator and REJECTED -- `Literature` and `protocol` are genuine
+--- task-tracked repositories that carry no `.claude-extensions.json` at all, so that file's
+--- presence is not implied by, and must not stand in for, task-tracking.
+--- @param path string|nil Absolute candidate directory
+--- @return boolean
+function M.is_tracked_repo(path)
+  if not path or path == "" then
+    return false
+  end
+  return vim.fn.filereadable(path .. "/specs/state.json") == 1
+end
+
+--- Whether `path` sits under an OpenCode tree reached while walking `root`: true iff any
+--- `/`-delimited segment of `path` BELOW `root` matches the `^%.opencode` PREFIX (deliberate,
+--- not an exact `.opencode` segment match -- see plan Decisions). Covers both measured shapes:
+--- a nested `<repo>/.opencode/specs/state.json` tree, and a root-level
+--- `.opencode_OLD/specs/state.json` tree that has no exact `.opencode` segment at all.
+--- @param path string|nil Absolute candidate directory (must be `root` or nested under it)
+--- @param root string|nil Absolute root directory `path` was found under
+--- @return boolean
+function M.is_opencode_tree(path, root)
+  if not path or path == "" or not root or root == "" then
+    return false
+  end
+  local resolved_path = vim.fn.resolve(path)
+  local resolved_root = vim.fn.resolve(root)
+  local relative = resolved_path:sub(#resolved_root + 1)
+  for _, seg in ipairs(path_segments(relative)) do
+    if seg:match("^%.opencode") then
+      return true
+    end
+  end
+  return false
+end
+
+--- Every directory entry directly under `dir`, as absolute paths, using `vim.fn.readdir` --
+--- unlike `vim.fn.glob`'s default `*` expansion, `readdir` returns dotted entries, which is
+--- what makes the OpenCode exclusion above an explicit, pinnable predicate instead of an
+--- accident of `glob`'s dotfile-skipping behavior (see plan Decisions). Never raises: a
+--- non-directory or unreadable `dir` yields an empty array.
+--- @param dir string Absolute directory
+--- @return table entries Array of absolute child directory paths
+local function subdirs(dir)
+  if vim.fn.isdirectory(dir) ~= 1 then
+    return {}
+  end
+  local ok, names = pcall(vim.fn.readdir, dir)
+  if not ok or not names then
+    return {}
+  end
+  local entries = {}
+  for _, name in ipairs(names) do
+    local child = dir .. "/" .. name
+    if vim.fn.isdirectory(child) == 1 then
+      table.insert(entries, child)
+    end
+  end
+  return entries
+end
+
+--- Enumerate every task-tracked Claude-Code repository under the declared roots, derived from
+--- the filesystem at call time (see TWO-CONSUMER HEADER above and the DASHBOARD READ PATH
+--- section). Walks each root breadth-first up to `opts.max_depth` (default
+--- `TRACKED_ROOT_MAX_DEPTH`): the root itself, then each directory one level down, then each
+--- directory two levels down for the default depth, admitting a candidate only when
+--- `M.is_tracked_repo` holds and `M.is_opencode_tree` does not. There is no liveness cache and
+--- no staleness window -- a repository created or deleted since the last call is reflected on
+--- the very next one, because every call re-walks the filesystem rather than consulting any
+--- stored list. Deduplicates by `vim.fn.resolve`d path, so a symlink or a root nested under
+--- another root yields one row. Never reads or writes `registry_file`, and never calls
+--- `M.read`, `M.upsert`, or `M.is_host_repo` as a filter -- the host repo is a legitimate
+--- dashboard member here, unlike in `M.list()` (see HOST-REPO EXCLUSION above, which exists
+--- only to stop `Global Update` recursing into itself).
+--- @param opts table|nil { roots: table|nil Array of absolute root directories (default
+---   `default_tracked_roots()`), max_depth: number|nil (default `TRACKED_ROOT_MAX_DEPTH`) }
+--- @return table rows `project_dir`-sorted array of { project_dir = <resolved absolute path> }
+function M.list_tracked_repos(opts)
+  opts = opts or {}
+  local roots = opts.roots or default_tracked_roots()
+  local max_depth = opts.max_depth or TRACKED_ROOT_MAX_DEPTH
+  -- `max_depth` is in `find -maxdepth` units (see TRACKED_ROOT_MAX_DEPTH above): a
+  -- `specs/state.json` at the root itself is depth 2, so the walk's own intermediate-directory
+  -- level count is `max_depth - 2`.
+  local max_level = max_depth - 2
+
+  local seen = {}
+  local rows = {}
+
+  for _, root in ipairs(roots) do
+    local resolved_root = vim.fn.resolve(root)
+    local level_dirs = { resolved_root }
+    local level = 0
+    while true do
+      for _, candidate in ipairs(level_dirs) do
+        if M.is_tracked_repo(candidate) and not M.is_opencode_tree(candidate, resolved_root) then
+          local resolved_candidate = vim.fn.resolve(candidate)
+          if not seen[resolved_candidate] then
+            seen[resolved_candidate] = true
+            table.insert(rows, { project_dir = resolved_candidate })
+          end
+        end
+      end
+      if level >= max_level then
+        break
+      end
+      local next_level_dirs = {}
+      for _, candidate in ipairs(level_dirs) do
+        for _, child in ipairs(subdirs(candidate)) do
+          table.insert(next_level_dirs, child)
+        end
+      end
+      level_dirs = next_level_dirs
+      level = level + 1
+    end
+  end
+
+  table.sort(rows, function(a, b)
+    return a.project_dir < b.project_dir
+  end)
+  return rows
 end
 
 return M
