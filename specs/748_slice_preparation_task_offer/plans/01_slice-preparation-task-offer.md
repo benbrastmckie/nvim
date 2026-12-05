@@ -1,7 +1,7 @@
 # Implementation Plan: Task #748
 
 - **Task**: 748 - Offer to create a preparation task from /slice
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/748_slice_preparation_task_offer/reports/01_slice-preparation-task-offer.md
@@ -153,15 +153,16 @@ Phases within the same wave can execute in parallel. This plan is fully sequenti
 edit overlapping regions of one file in a defined order, Phase 4 asserts over the text Phases 1-3
 add, and Phase 5 redeploys everything.
 
-### Phase 1: Define "preparation required" and converge the fresh-draft refusal branch [NOT STARTED]
+### Phase 1: Define "preparation required" and converge the fresh-draft refusal branch [COMPLETED]
 
 **Goal**: STEP 4's validation block names the two trigger conditions mechanically, and a
 fresh-draft `check` refusal has a documented behavior for the first time.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/git/commands/slice.md` immediately before editing (a
+- [x] Re-read `agent-system/extensions/git/commands/slice.md` immediately before editing (a
   sibling may have changed it; none declares it, but the territory note requires the re-read).
-- [ ] In STEP 4's "If `check` refuses, the reason tells you what to fix" block, add a named
+  *(completed)*
+- [x] In STEP 4's "If `check` refuses, the reason tells you what to fix" block, add a named
   subsection defining **trigger (A)**: `check` refuses on the **fresh-draft** branch (the plan
   lookup matched zero documents). State the measured reachable refusal set — `24
   path_in_two_slices` and `25 glob_empty` restricted to a declared SLICE glob — and state why the
@@ -170,22 +171,24 @@ fresh-draft `check` refusal has a documented behavior for the first time.
   every unmatched diff path into `not_landing` before `check` is called; `26`/`27` are impossible
   by construction because the drafter declares at most one `depends_on` edge, to the immediately
   preceding slice. Reference `slice-series.sh`'s exit-code table and
-  `ss_check_assignment_and_globs` by name, never by line number.
-- [ ] State explicitly that both reachable codes are task-*declaration* data-quality problems
+  `ss_check_assignment_and_globs` by name, never by line number. *(completed)*
+- [x] State explicitly that both reachable codes are task-*declaration* data-quality problems
   (another task's recorded `file_scope` overlapping, or gone stale) — work `/slice` itself must
   not perform, which is why the remedy is an offered task rather than an in-command fix.
-- [ ] Add the fresh-draft refusal's behavior: print `check`'s own refusal verbatim, then enter the
+  *(completed)*
+- [x] Add the fresh-draft refusal's behavior: print `check`'s own refusal verbatim, then enter the
   SAME refusal-handling loop the plan-sourced `--plan`-present bullet already names (the
   adjust-bar / revise / approve / cancel loop, now five-armed after Phase 2), rather than a second
   prompt shape. Make the shared loop a named target both bullets point at, so neither branch
-  carries its own copy.
-- [ ] Leave the plan-sourced no-`--plan` "Stale plan: re-run /slice --plan" bullet and its STOP
+  carries its own copy. *(completed)*
+- [x] Leave the plan-sourced no-`--plan` "Stale plan: re-run /slice --plan" bullet and its STOP
   byte-for-byte unchanged, and say so inline so a later reader does not "unify" it too.
-- [ ] Define **trigger (B)** at the point the proposal table is printed: `check` SUCCEEDS and the
+  *(completed: original bullet text preserved verbatim, an appended parenthetical note added)*
+- [x] Define **trigger (B)** at the point the proposal table is printed: `check` SUCCEEDS and the
   drafting step's own `defect` count is nonzero. Pin `defect` as the size of the drafter's own
   unmatched-diff-path fold, excluding both the standing `specs/**` holdback and the
   `<plan_dir>/**` entry — i.e. the number the existing `defect` table line already prints, not a
-  new computation and not `check`'s `not_landing=` field.
+  new computation and not `check`'s `not_landing=` field. *(completed)*
 
 **Timing**: 1 hour
 

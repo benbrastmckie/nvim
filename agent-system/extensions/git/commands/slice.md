@@ -310,13 +310,43 @@ reason tells you what to fix before a table can even be shown:
   longer refuses here, it prints a `not_landing_degraded=` note and the run continues.
 - `depends_on_unknown` / `depends_on_cycle` — fix the declared edges.
 
+**Trigger (A): a refusing `check` on the fresh-draft branch** (STEP 4's plan lookup above found
+zero matching documents, so the candidate document was freshly drafted from `roadmap_milestones`
+rather than read from `<plan_dir>`). The reachable refusal set here is exactly `24
+path_in_two_slices` and slice-kind `25 glob_empty` (see `ss_check_assignment_and_globs` in
+`scripts/slice-series.sh`, and that script's own exit-code table, for the full semantics each
+code carries) — every other declared code is unreachable on this branch:
+- `20 target_unresolvable` / `21 work_ref_unresolvable` / `22 target_not_ancestor` are already
+  resolved at STEP 1 and STEP 2, before STEP 4 ever runs.
+- `23 path_unassigned` is pre-empted by this step's own defect-detector fold above: every diff
+  path matched by no included slice is declared into the candidate document's `not_landing` array
+  before `check` is ever called, so no path can reach `check` unassigned.
+- `26 depends_on_unknown` / `27 depends_on_cycle` are impossible by construction: the drafter
+  above declares at most one `depends_on` edge per slice, naming only the slice immediately
+  preceding it in series order.
+
+Both reachable codes are task-*declaration* data-quality problems, never something `/slice`
+itself should fix in place: `24` means another task's recorded `file_scope` overlaps a path this
+milestone's own member also claims, and `25` means a declared slice's milestone member
+`file_scope` has gone stale against the live diff. Resolving either means editing a task's own
+`file_scope` declaration — work outside this command's remit, which is why the remedy offered
+below (STEP 4's new "create prep task" arm) is a created task, never an in-command fix.
+
+**Behavior**: print `check`'s own refusal verbatim, then enter STEP 4's own response-handling
+loop below (the adjust-bar / revise / approve / cancel loop, five-armed once the arm below
+lands) — the SAME shared loop target the plan-sourced `--plan` branch's own refusal enters just
+below, never a second prompt shape built for this branch alone.
+
 **On the plan-source branch specifically** (STEP 4's plan lookup matched exactly one document): a
 refusal here is staleness, not a defect to regroup by hand. What happens next depends on whether
 this invocation itself carries `--plan`:
 - **No `--plan` on this invocation** (record item (d)): print `check`'s own refusal verbatim,
   then one line — `Stale plan: re-run /slice --plan to update it before continuing.` — and
   **STOP**. Never fall back to milestone-derivation here: that would silently discard the
-  operator's declared division, the exact defect this plan exists to close.
+  operator's declared division, the exact defect this plan exists to close. (This bullet and its
+  **STOP** stay exactly as recorded here — a plan-sourced refusal with no `--plan` is staleness
+  with its own named remedy, not entry into trigger (A)'s shared loop above; do not unify the
+  two.)
 - **`--plan` on this invocation** (a re-run, Decision D5): a refusing `check` is the reason the
   operator ran `--plan` — not a stop. Print the refusal, print the moved block exactly as
   specified below the proposal table, and offer the same adjust-bar / revise / approve / cancel
@@ -352,6 +382,15 @@ reported here even when `<standing_hits>` is `0`. State explicitly, once, beneat
 per-slice check ran; nothing here proves slice `b` builds or passes without slice `c`. STEP 5
 runs `slice-greenness.sh` after each build to answer that for the slice just built."
 **Nothing is written before approve.**
+
+**Trigger (B): a succeeding `check` whose `defect` count is nonzero.** `defect` is exactly the
+number the `defect` line above already prints — the size of the drafter's own unmatched-diff-path
+fold, excluding both the standing `specs/**` holdback (counted separately as `specs excluded`
+above) and the declared `<plan_dir>/**` `not_landing` entry (Decision D3, above) — never a new
+computation, and never `check`'s own `not_landing=` field, which additionally counts every
+declared `not_landing` glob hit, standing or otherwise. A nonzero `defect` here means real diff
+content is attributable to no task; trigger (B) is what offers a remedy for that below, rather
+than reporting only a printed number.
 
 **With `--plan` on this invocation and a plan already matched** (a re-run of an existing plan,
 Decision D5): print, immediately below the table and above the approve question, a moved block

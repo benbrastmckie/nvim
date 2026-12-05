@@ -47,7 +47,7 @@ next_project_number: 768
 498 [HOLD] — Replace the email preference harvest tally substrate
 747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
-748 [PLANNED] — Offer to create a preparation task from /slice
+748 [IMPLEMENTING] — Offer to create a preparation task from /slice
   └─ 750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
     └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
   └─ 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
@@ -651,7 +651,7 @@ NOTE FOR THE PLANNER: task 655 should gain a dependency edge onto THIS task rath
 ---
 
 ### 748. Offer to create a preparation task from /slice
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None

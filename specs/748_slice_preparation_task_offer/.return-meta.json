@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/748_slice_preparation_task_offer/plans/01_slice-preparation-task-offer.md",
-      "summary": "Five-phase, fully sequential plan adding a fifth 'create prep task' arm to /slice STEP 4's existing approve/adjust-bar/revise/cancel prompt, with two mechanically-defined trigger conditions, a state-write.sh creation path, and suite coverage."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 20,
   "metadata": {
-    "session_id": "sess_1796489902_466cdd_748",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 6.25,
-    "dependency_waves": [[1], [2], [3], [4], [5]]
-  },
-  "memory_candidates": [
-    {
-      "content": "suite_selection_select returns different output for the same touched path depending on WHICH copy of the byte-identical suite-selection-lib.sh is sourced. The library anchors suite discovery to _SSL_SELF_DIR, its own enclosing scripts root. The DEPLOYED copy (.claude/scripts/lib/) sees the whole merged, all-extensions tree; an extension's source-store copy (agent-system/extensions/<ext>/scripts/lib/) sees only that one extension's tests/. Measured: agent-system/extensions/git/commands/slice.md maps to test-slice-series.sh under the deployed library but returns the __FULL_SWEEP__ sentinel under core's source-store copy, with an empty diff between the two files. A plan-time Tier Justification measured with a source-store copy therefore records a FALSE sentinel claim; validate-artifact.sh uses the deployed library and will flag it. Always measure the selector with the deployed library. Second-order consequence: a markdown path that DOES map to a suite inherits the deploy-tree-first true-read obligation, so a pre-redeploy phase editing it must export CORE_TEST_SUBJECT_MODE=source-store.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/748_slice_preparation_task_offer/plans/01_slice-preparation-task-offer.md",
-      "confidence": 0.88,
-      "suggested_keywords": ["suite-selection", "tier-justification", "full-sweep-sentinel", "deployed-vs-source-store", "plan-authoring", "true-read"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 748 to execute the plan",
-  "dispatch_seq": 16
+    "session_id": "sess_1796489902_466cdd",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
