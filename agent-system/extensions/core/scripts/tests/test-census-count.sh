@@ -178,6 +178,79 @@ fi
 # task-ref-ok:end
 
 # =====================================================================
+# Bug class 4: a plain recursive `find` sweeps in gitignored/vendored content invisible to the
+# tracked corpus, inflating a directory --path count; `git ls-files --cached --others
+# --exclude-standard` excludes it while still counting an untracked-but-not-ignored new file.
+#
+# A `mktemp -d` workdir is OUTSIDE any git work tree, so this fixture `git init`s a throwaway
+# repository inside it first -- otherwise the git-aware walk would silently exercise the `find`
+# fallback instead of being exercised itself.
+#
+# Anti-vacuous-test guard: both the inflated `find` count and the correct `auto` (git-aware)
+# count are asserted on the SAME fixture (one tracked file, one untracked-not-ignored file, three
+# files inside a gitignored directory), per this suite's own header discipline.
+# =====================================================================
+
+mkdir -p "$WORKDIR/bug4/repo/vendored"
+git -C "$WORKDIR/bug4/repo" init -q
+git -C "$WORKDIR/bug4/repo" config user.email "test@example.com"
+git -C "$WORKDIR/bug4/repo" config user.name "Test"
+echo "vendored/" > "$WORKDIR/bug4/repo/.gitignore"
+echo "MARKERTEXT = 1" > "$WORKDIR/bug4/repo/tracked.py"
+echo "MARKERTEXT = 1" > "$WORKDIR/bug4/repo/untracked.py"
+echo "MARKERTEXT = 1" > "$WORKDIR/bug4/repo/vendored/a.py"
+echo "MARKERTEXT = 1" > "$WORKDIR/bug4/repo/vendored/b.py"
+echo "MARKERTEXT = 1" > "$WORKDIR/bug4/repo/vendored/c.py"
+git -C "$WORKDIR/bug4/repo" add tracked.py .gitignore
+
+find_out="$(bash "$TOOL" occurrences --pattern 'MARKERTEXT' --path "$WORKDIR/bug4/repo" --file-glob '*.py' --walk find)"
+auto_out="$(bash "$TOOL" occurrences --pattern 'MARKERTEXT' --path "$WORKDIR/bug4/repo" --file-glob '*.py' --walk auto)"
+
+find_scanned="$(get_field "$find_out" files_scanned)"
+auto_scanned="$(get_field "$auto_out" files_scanned)"
+find_naive="$(get_field "$find_out" naive_count)"
+auto_naive="$(get_field "$auto_out" naive_count)"
+
+if [ "$find_scanned" = "5" ] && [ "$auto_scanned" = "2" ] && [ "$find_naive" = "5" ] && [ "$auto_naive" = "2" ]; then
+  common_test_pass "bug class 4: --walk find scans all 5 files (inflated: sweeps the gitignored vendored/ directory) vs --walk auto scans 2 (correct: tracked.py + untracked-not-ignored untracked.py only), naive_count differing accordingly on the same fixture"
+else
+  common_test_fail "bug class 4: expected find_scanned=5 auto_scanned=2 find_naive=5 auto_naive=2, got find_scanned=$find_scanned auto_scanned=$auto_scanned find_naive=$find_naive auto_naive=$auto_naive"
+fi
+
+walk_mode_auto="$(get_field "$auto_out" walk_mode)"
+command_line_auto="$(get_field "$auto_out" command)"
+if [ "$walk_mode_auto" = "git" ] && echo "$command_line_auto" | grep -qF -- "--walk auto"; then
+  common_test_pass "bug class 4: auto walk's record block reports walk_mode=git (the walk that actually ran, not merely the requested value) and command: carries the requested --walk auto"
+else
+  common_test_fail "bug class 4: expected walk_mode=git and command containing '--walk auto', got walk_mode=$walk_mode_auto command=$command_line_auto"
+fi
+
+# --walk git outside a work tree refuses loudly (non-zero exit, named error) rather than
+# silently falling back to find.
+mkdir -p "$WORKDIR/bug4/nogit"
+echo "MARKERTEXT = 1" > "$WORKDIR/bug4/nogit/f.py"
+git_refusal_err="$(bash "$TOOL" occurrences --pattern 'MARKERTEXT' --path "$WORKDIR/bug4/nogit" --file-glob '*.py' --walk git 2>&1)"
+git_refusal_exit=$?
+if [ "$git_refusal_exit" -ne 0 ] && echo "$git_refusal_err" | grep -qiE "walk git.*work tree"; then
+  common_test_pass "bug class 4: --walk git outside a work tree refuses loudly (exit $git_refusal_exit) with a named error, never a silent fallback"
+else
+  common_test_fail "bug class 4: expected non-zero exit and a named 'work tree' error, got exit=$git_refusal_exit output=$git_refusal_err"
+fi
+
+# auto outside a work tree matches --walk find exactly (the fallback is pinned, not merely
+# preserved).
+auto_nogit_out="$(bash "$TOOL" occurrences --pattern 'MARKERTEXT' --path "$WORKDIR/bug4/nogit" --file-glob '*.py' --walk auto)"
+find_nogit_out="$(bash "$TOOL" occurrences --pattern 'MARKERTEXT' --path "$WORKDIR/bug4/nogit" --file-glob '*.py' --walk find)"
+auto_nogit_scanned="$(get_field "$auto_nogit_out" files_scanned)"
+find_nogit_scanned="$(get_field "$find_nogit_out" files_scanned)"
+auto_nogit_mode="$(get_field "$auto_nogit_out" walk_mode)"
+if [ "$auto_nogit_scanned" = "$find_nogit_scanned" ] && [ "$auto_nogit_mode" = "find" ]; then
+  common_test_pass "bug class 4: auto walk outside a work tree pins the find fallback exactly (files_scanned=$auto_nogit_scanned, walk_mode=find)"
+else
+  common_test_fail "bug class 4: expected auto_nogit_scanned == find_nogit_scanned with walk_mode=find, got auto_nogit_scanned=$auto_nogit_scanned find_nogit_scanned=$find_nogit_scanned auto_nogit_mode=$auto_nogit_mode"
+fi
+
+# =====================================================================
 # Cross-check fixtures: agreeing pair (MATCH, exit 0) and disagreeing pair (MISMATCH, exit != 0).
 # =====================================================================
 
@@ -211,6 +284,13 @@ if echo "$command_line" | grep -qF -- "--pattern 'MARKER_KEYWORD'" && echo "$com
   common_test_pass "record-block: emitted 'command:' line contains the verbatim --pattern and --path values"
 else
   common_test_fail "record-block: expected verbatim command string in output, got: $command_line"
+fi
+
+record_walk_mode="$(get_field "$record_out" walk_mode)"
+if [ -n "$record_walk_mode" ] && echo "$command_line" | grep -qF -- "--walk"; then
+  common_test_pass "record-block: emitted record carries a walk_mode: field ($record_walk_mode) and 'command:' carries the --walk value"
+else
+  common_test_fail "record-block: expected a non-empty walk_mode: field and '--walk' in command, got walk_mode='$record_walk_mode' command=$command_line"
 fi
 
 # =====================================================================

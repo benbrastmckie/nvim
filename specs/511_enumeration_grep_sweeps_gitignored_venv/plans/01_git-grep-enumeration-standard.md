@@ -1,7 +1,7 @@
 # Implementation Plan: Task #511
 
 - **Task**: 511 - Require git grep, not plain grep, for scope-hypothesis counts
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/511_enumeration_grep_sweeps_gitignored_venv/reports/01_git-grep-enumeration-standard.md
@@ -158,47 +158,52 @@ documentation creates (3 after 2), and the redeploy observes all three.
 
 ---
 
-### Phase 1: Make `occurrences --path <dir>` enumerate the repository, not the filesystem [NOT STARTED]
+### Phase 1: Make `occurrences --path <dir>` enumerate the repository, not the filesystem [COMPLETED]
 
 **Goal**: The reference tool stops committing the bug class the next phase documents, and its
 record block states which walk produced the number.
 
 **Tasks**:
 
-- [ ] Add a `--walk auto|git|find` option to `cmd_occurrences()`, defaulting to `auto`. Reject any
+- [x] Add a `--walk auto|git|find` option to `cmd_occurrences()`, defaulting to `auto`. Reject any
       other value with the same `exit 64` shape the existing `--comment-style` validation uses.
-- [ ] In the `[[ -d "$path" ]]` branch, resolve the walk mode before enumerating: under `auto`,
+      *(completed)*
+- [x] In the `[[ -d "$path" ]]` branch, resolve the walk mode before enumerating: under `auto`,
       use the git-aware walk when `git -C "$path" rev-parse --is-inside-work-tree` succeeds and
       fall back to `find` otherwise; under `git`, refuse with a named error rather than falling
-      back silently; under `find`, take the existing branch unchanged.
-- [ ] Implement the git-aware walk as
+      back silently; under `find`, take the existing branch unchanged. *(completed)*
+- [x] Implement the git-aware walk as
       `git -C "$path" ls-files -z --cached --others --exclude-standard`, prefixing each returned
       relative path with `$path/`. Use `--cached --others --exclude-standard` (not bare
       `ls-files`) so an untracked-but-not-ignored new file is still counted while everything
       `.gitignore` covers is excluded — the amendment recorded in Research Integration above.
-- [ ] Apply `--file-glob` to the git-aware walk by basename, matching `find -name` semantics, so
+      *(completed)*
+- [x] Apply `--file-glob` to the git-aware walk by basename, matching `find -name` semantics, so
       the two walks differ only in which files exist to them and not in how the glob is read.
       Keep the output NUL-delimited and `sort -z`-stable, as the `find` branch already is.
-- [ ] Emit a `walk_mode:` line in the `occurrences` record block (appended after the existing
+      *(completed)*
+- [x] Emit a `walk_mode:` line in the `occurrences` record block (appended after the existing
       fields, never inserted among them) and add `--walk <mode>` to the `produced_cmd` string, so
-      the published command reproduces the count exactly.
-- [ ] Update the script's own header `Usage:` block and the `occurrences:` option list to document
+      the published command reproduces the count exactly. *(completed)*
+- [x] Update the script's own header `Usage:` block and the `occurrences:` option list to document
       `--walk`, naming the gitignored-content-is-the-subject case as what `find` is for.
-- [ ] Add a new fixture group to `scripts/tests/test-census-count.sh` for the fourth bug class.
+      *(completed)*
+- [x] Add a new fixture group to `scripts/tests/test-census-count.sh` for the fourth bug class.
       Build a throwaway repository inside the suite's `mktemp -d` workdir (`git init`, a
       `.gitignore` naming a `vendored/` directory, one tracked matching file, one untracked
       not-ignored matching file, several matching files inside the ignored directory). Assert,
       on that one fixture: the `find` walk's `files_scanned` is the inflated number, the default
       `auto` walk's is the correct smaller number, and the two `naive_count` values differ
       accordingly — both numbers on the same fixture, per this suite's own anti-vacuous-test
-      guard.
-- [ ] Add two further cases to the same group: `--walk git` outside a work tree refuses loudly
+      guard. *(completed)*
+- [x] Add two further cases to the same group: `--walk git` outside a work tree refuses loudly
       with a non-zero exit rather than falling back; and the `auto` walk outside a work tree
-      produces the same result as `--walk find`, pinning the fallback.
-- [ ] Assert the record block carries `walk_mode:` and that `produced_cmd` contains the `--walk`
-      value, extending the existing record-block case rather than duplicating it.
-- [ ] Grep this phase's own new `+` lines for record-versioning phrasing (`no longer`,
-      `previously`, `formerly`, `supersedes`) and for task-number references.
+      produces the same result as `--walk find`, pinning the fallback. *(completed)*
+- [x] Assert the record block carries `walk_mode:` and that `produced_cmd` contains the `--walk`
+      value, extending the existing record-block case rather than duplicating it. *(completed)*
+- [x] Grep this phase's own new `+` lines for record-versioning phrasing (`no longer`,
+      `previously`, `formerly`, `supersedes`) and for task-number references. *(completed: no
+      matches found)*
 
 **Timing**: 2 hours
 

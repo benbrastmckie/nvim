@@ -33,20 +33,39 @@
 # Usage:
 #   census-count.sh occurrences --pattern <ERE> --path <file-or-dir>
 #                    [--comment-style hash|slash|dash|none] [--file-glob <glob>]
+#                    [--walk auto|git|find]
 #   census-count.sh membership --tree-cmd <cmd> --declared-cmd <cmd>
 #   census-count.sh cross-check --a-cmd <cmd> --b-cmd <cmd> [--a-label <label>] [--b-label <label>]
 #
 # occurrences:
 #   --pattern <ERE>        Extended regular expression passed to `grep -oE`. Required.
-#   --path <file-or-dir>   File or directory to scan. Required. Directories are scanned
-#                          recursively via `find <path> -type f -name <file-glob>`.
+#   --path <file-or-dir>   File or directory to scan. Required. A directory is enumerated per
+#                          --walk below; a single file is scanned directly regardless of --walk.
 #   --comment-style        One of: hash (# to end of line), slash (// to end of line, and
 #                          non-nested /* ... */ blocks), dash (-- to end of line), none (no
 #                          stripping at all -- the pre-stripped-input escape hatch for languages
 #                          needing nesting-aware handling, e.g. Lean's `/- -/` block comments;
 #                          see lean-sorry-census.sh for that case, which this tool deliberately
 #                          does not reimplement). Default: none.
-#   --file-glob <glob>     `find -name` glob used when --path is a directory. Default: "*".
+#   --file-glob <glob>     Basename glob applied to each enumerated file, under either walk.
+#                          Default: "*".
+#   --walk auto|git|find   How a *directory* --path is enumerated (see
+#                          context/standards/census-methodology.md's "Bug class 4" for why this
+#                          matters). Default: auto.
+#                            git  - `git -C <path> ls-files -z --cached --others
+#                                   --exclude-standard`: tracked files plus untracked-but-not-
+#                                   ignored files, excluding everything .gitignore covers. Refuses
+#                                   loudly (exit 64) if <path> is not inside a git work tree,
+#                                   rather than silently falling back.
+#                            find - `find <path> -type f -name <file-glob>`: a plain filesystem
+#                                   walk that sweeps in gitignored and vendored content. The
+#                                   deliberate escape hatch for the one case where that content
+#                                   IS the subject (e.g. confirming a provisioned runtime artifact
+#                                   exists on disk).
+#                            auto - git when <path> is inside a work tree, find otherwise.
+#                          The record block's `walk_mode:` field states which walk actually ran
+#                          (not merely which value was requested), so a published count is
+#                          attributable rather than inferred.
 #   Also masks double-quoted string-literal interiors (except under --comment-style none) so a
 #   keyword appearing only as string text is excluded from the real count the same way a
 #   commented-out keyword is.
@@ -78,6 +97,7 @@ usage() {
 Usage:
   census-count.sh occurrences --pattern <ERE> --path <file-or-dir>
                    [--comment-style hash|slash|dash|none] [--file-glob <glob>]
+                   [--walk auto|git|find]
   census-count.sh membership --tree-cmd <cmd> --declared-cmd <cmd>
   census-count.sh cross-check --a-cmd <cmd> --b-cmd <cmd> [--a-label <label>] [--b-label <label>]
 
@@ -157,13 +177,14 @@ PYEOF
 }
 
 cmd_occurrences() {
-  local pattern="" path="" comment_style="none" file_glob="*"
+  local pattern="" path="" comment_style="none" file_glob="*" walk="auto"
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --pattern) pattern="$2"; shift 2 ;;
       --path) path="$2"; shift 2 ;;
       --comment-style) comment_style="$2"; shift 2 ;;
       --file-glob) file_glob="$2"; shift 2 ;;
+      --walk) walk="$2"; shift 2 ;;
       *) echo "occurrences: unknown argument: $1" >&2; usage >&2; exit 64 ;;
     esac
   done
@@ -176,12 +197,52 @@ cmd_occurrences() {
     hash|slash|dash|none) ;;
     *) echo "occurrences: --comment-style must be one of hash|slash|dash|none" >&2; exit 64 ;;
   esac
+  case "$walk" in
+    auto|git|find) ;;
+    *) echo "occurrences: --walk must be one of auto|git|find" >&2; exit 64 ;;
+  esac
 
   local -a files=()
+  # walk_mode records which walk ACTUALLY ran, not merely which value was requested -- for a
+  # directory --path this is resolved below; for a file --path no walk resolution applies, so it
+  # stays as the literal --walk value (what was requested, there being nothing to resolve).
+  local walk_mode="$walk"
   if [[ -d "$path" ]]; then
-    while IFS= read -r -d '' f; do
-      files+=("$f")
-    done < <(find "$path" -type f -name "$file_glob" -print0 | sort -z)
+    case "$walk" in
+      auto)
+        if git -C "$path" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+          walk_mode="git"
+        else
+          walk_mode="find"
+        fi
+        ;;
+      git)
+        if ! git -C "$path" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+          echo "occurrences: --walk git requires --path to be inside a git work tree: $path" >&2
+          exit 64
+        fi
+        walk_mode="git"
+        ;;
+      find)
+        walk_mode="find"
+        ;;
+    esac
+
+    if [[ "$walk_mode" == "git" ]]; then
+      # Tracked files plus untracked-but-not-ignored files, excluding everything .gitignore
+      # covers -- strictly dominates bare `git ls-files` (see census-methodology.md bug class 4).
+      while IFS= read -r -d '' rel; do
+        local base="${rel##*/}"
+        # shellcheck disable=SC2053  # $file_glob is deliberately unquoted here -- it IS the
+        # glob pattern, matching find -name semantics on the git-aware walk.
+        [[ "$base" == $file_glob ]] || continue
+        files+=("${path}/${rel}")
+      done < <(git -C "$path" ls-files -z --cached --others --exclude-standard | sort -z)
+    else
+      while IFS= read -r -d '' f; do
+        files+=("$f")
+      done < <(find "$path" -type f -name "$file_glob" -print0 | sort -z)
+    fi
   elif [[ -f "$path" ]]; then
     files+=("$path")
   else
@@ -204,7 +265,7 @@ cmd_occurrences() {
 
   rm -rf "$workdir"
 
-  local produced_cmd="census-count.sh occurrences --pattern '${pattern}' --path '${path}' --comment-style ${comment_style} --file-glob '${file_glob}'"
+  local produced_cmd="census-count.sh occurrences --pattern '${pattern}' --path '${path}' --comment-style ${comment_style} --file-glob '${file_glob}' --walk ${walk}"
 
   echo "=== census-count occurrences record ==="
   echo "method: occurrences"
@@ -215,6 +276,7 @@ cmd_occurrences() {
   echo "naive_count: ${naive_total}"
   echo "real_count: ${real_total}"
   echo "command: ${produced_cmd}"
+  echo "walk_mode: ${walk_mode}"
   echo "=== end record ==="
 }
 

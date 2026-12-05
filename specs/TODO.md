@@ -85,7 +85,7 @@ next_project_number: 768
 
 ### Agent System
 
-511 [PLANNED] — Require git grep, not plain grep, for scope-hypothesis counts
+511 [IMPLEMENTING] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
@@ -4623,7 +4623,7 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 
 ### 511. Require git grep, not plain grep, for scope-hypothesis counts
 - **Effort**: small
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

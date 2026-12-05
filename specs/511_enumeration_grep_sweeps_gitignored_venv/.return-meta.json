@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/511_enumeration_grep_sweeps_gitignored_venv/plans/01_git-grep-enumeration-standard.md",
-      "summary": "4-phase plan: make census-count.sh occurrences git-aware on a directory --path, author bug class 4 in census-methodology.md, point plan-format.md and report-format.md at it, redeploy and verify."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 19,
   "metadata": {
-    "session_id": "sess_1796489902_466cdd_511",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 5,
-    "dependency_waves": 4
-  },
-  "memory_candidates": [
-    {
-      "content": "When enumerating a repository corpus to exclude gitignored/vendored content, `git ls-files --cached --others --exclude-standard -- <path>` strictly dominates bare `git ls-files`: it excludes everything .gitignore covers (the actual goal) while still including a new untracked-but-not-ignored file, so it closes the 'a plain find would have caught my uncommitted new file' risk instead of documenting it as accepted. A second, non-obvious consequence for test fixtures: a `mktemp -d` sandbox is OUTSIDE any git working tree, so a fixture meant to exercise a git-aware walk silently exercises the find fallback unless it `git init`s a throwaway repo inside the workdir first.",
-      "category": "PATTERN",
-      "source_artifact": "specs/511_enumeration_grep_sweeps_gitignored_venv/plans/01_git-grep-enumeration-standard.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["git-ls-files", "enumeration", "gitignore", "corpus-measurement", "fixture-sandbox", "census"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 511 to execute the plan",
-  "dispatch_seq": 15
+    "session_id": "sess_1796489902_466cdd",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
