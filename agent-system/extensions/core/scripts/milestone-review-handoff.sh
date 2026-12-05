@@ -649,9 +649,9 @@ while [ "$gi" -lt "$goal_count" ]; do
     echo "/slice"
     echo '```'
     echo ""
-    echo "That command resolves candidates at MILESTONE grain and has no goal-grain entry point, so"
-    echo "it cuts a milestone-grain slice. This handoff is the consolidated goal-grain record of"
-    echo "what that work covers; it is not itself a goal-grain cut."
+    echo "Running \`/slice ${gid}\` resolves this goal directly at goal grain: it drafts one"
+    echo "slice, or an ordered stack of slices merged wherever two members' file_scope sets"
+    echo "overlap, covering this goal's own declared members end to end."
   } > "$g_summary_path"
 
   # Record what this goal covers, for the one-printed-invitation-per-pass rule. Recorded on both

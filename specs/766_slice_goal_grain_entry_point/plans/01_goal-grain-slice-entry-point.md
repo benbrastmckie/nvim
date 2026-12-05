@@ -433,28 +433,29 @@ vocabulary.
 
 ---
 
-### Phase 4: Correct the goal handoff's `## Next Step` text and its coupled assertion [NOT STARTED]
+### Phase 4: Correct the goal handoff's `## Next Step` text and its coupled assertion [COMPLETED]
 
 **Goal**: The generator's printed invitation names the goal-grain capability that now exists, and
 the test that pinned the old claim pins the new one.
 
 **Tasks**:
-- [ ] Rewrite the `## Next Step` paragraph in `milestone-review-handoff.sh`'s goal-handoff heredoc
+- [x] Rewrite the `## Next Step` paragraph in `milestone-review-handoff.sh`'s goal-handoff heredoc
       (the three `echo` lines beginning at line 652, inside the block starting at line 642) to
       state that `/slice <gid>` resolves this goal directly at goal grain. **Only that paragraph**
       — the handoff's member table, the coexist statement, the PREPARED/dry-run lines and the
-      `goal_covered_member` recording are all unaffected and must stay byte-identical.
-- [ ] Keep the honest framing the existing text models: the handoff was PREPARED only, nothing was
+      `goal_covered_member` recording are all unaffected and must stay byte-identical. *(completed)*
+- [x] Keep the honest framing the existing text models: the handoff was PREPARED only, nothing was
       pushed, no PR/MR opened, and the operator runs the command themselves. Do not turn a
       corrected capability statement into an instruction to run anything automatically.
-- [ ] Update `test-milestone-review-handoff.sh:419`, whose
+      *(completed)*
+- [x] Update `test-milestone-review-handoff.sh:419`, whose
       `grep -q "no goal-grain entry point"` assertion pins the exact string being removed. Replace
       it with an assertion on the NEW text, and update the paired `common_test_pass` /
       `common_test_fail` message that currently says "the `/slice` grain limit" so it describes the
-      capability rather than the limit.
-- [ ] Confirm no OTHER occurrence of the old claim exists in the source store beyond these two
+      capability rather than the limit. *(completed)*
+- [x] Confirm no OTHER occurrence of the old claim exists in the source store beyond these two
       files (`specs/goals/G3-review-handoff.md` is a generated output, deliberately out of scope —
-      see Non-Goals).
+      see Non-Goals). *(completed: grep -rc across agent-system/ is 0)*
 
 **Timing**: 0.75 hours
 

@@ -416,10 +416,10 @@ else
 fi
 if grep -q "| M1 | 1/1 batch(es) done | none |" <<< "$goal_summary" \
    && grep -q "coexists with each member" <<< "$goal_summary" \
-   && grep -q "no goal-grain entry point" <<< "$goal_summary"; then
-  common_test_pass "goal: the handoff carries the member table, the coexist statement and the /slice grain limit"
+   && grep -q "resolves this goal directly at goal grain" <<< "$goal_summary"; then
+  common_test_pass "goal: the handoff carries the member table, the coexist statement and the /slice goal-grain capability statement"
 else
-  common_test_fail "goal: expected the member table, coexist statement and grain limit -- got: $goal_summary"
+  common_test_fail "goal: expected the member table, coexist statement and goal-grain capability statement -- got: $goal_summary"
 fi
 
 # =====================================================================
