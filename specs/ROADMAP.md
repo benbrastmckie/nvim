@@ -8,7 +8,7 @@
   - **Maturity**: 2/3 milestones closed, 0/8 tasks done
   - **Gate**: No lifecycle entry point except /orchestrate remains; a cycle delegates, reads back compact verdicts, and asks the user only when a decision is genuinely the user's; no dispatch strands or is paid for and returns nothing; and MAX_TASKS stays bounded at 8, enforced in commands/orchestrate.md.
 - **Counts and rosters are generated, never transcribed**: Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
-  - **Maturity**: 0/1 milestones closed, 0/6 tasks done
+  - **Maturity**: 0/1 milestones closed, 6/6 tasks done
   - **Gate**: Every count and roster a reader needs is produced by its own generator -- generate-task-order.sh --print, roadmap-integration.sh --regenerate, orchestrate-suggest-next-batch.sh --next-batch -- and read from the generated dashboard, with no transcribed figure standing in for one.
 - **Rank work by what a defect costs**: Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one.
 
@@ -17,7 +17,7 @@
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 6/11 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 0/8 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 2/7 | none |
-| [M23: The living model: goal maturity computed, checked, and shown in Neovim](#milestone-m23) | planned | 0/6 | none |
+| [M23: The living model: goal maturity computed, checked, and shown in Neovim](#milestone-m23) | planned | 6/6 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 4/14 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 0/3 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
@@ -42,12 +42,15 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-03T02:24:34Z -- session sess_1796256511_1b464e
+Recorded 2026-12-05T13:07:30Z -- session sess_1796461772_807633
 
 ```
-524 completed       Rule on a staged-vs-working-tree divergence signal for a pathspec commit, and...
-688 completed       dispatch_redeploy_clears_staleness_verdict
-717 completed       Audit and consolidate the agent system's git-management surfaces
+758 completed       SF-1 picker: choose release or dev when launching SF-1
+759 completed       Structured primary_goals with maturity derived from member milestones
+760 completed       A mechanical check that a goal or milestone gate is met by named evidence
+761 completed       Extend the review handoff from mature milestones to mature goals
+762 completed       A repo registry the app dashboard can walk
+763 completed       An SF-1 agent-system dashboard on leader-ad, discord commented out and kept
 ```
 
 ### Dispatch order
@@ -59,9 +62,9 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 502, 506, 511, 521, 529, 530, 533, 536, 544, 546, 550, 559, 583, 586, 593, 640, 671, 674, 679, 686, 718, 730, 745, 747, 748, 753, 754, 757, 758, 759, 762
-2. 523, 540, 542, 548, 566, 576, 594, 663, 719, 728, 731, 749, 750, 755, 756, 760, 763
-3. 552, 553, 595, 605, 720, 729, 752, 761
+1. 342, 384, 437, 439, 480, 498, 502, 506, 511, 521, 529, 530, 533, 536, 544, 546, 550, 559, 583, 586, 593, 640, 671, 674, 679, 686, 718, 730, 745, 747, 748, 753, 754, 757, 764
+2. 523, 540, 542, 548, 566, 576, 594, 663, 719, 728, 731, 749, 750, 755, 756
+3. 552, 553, 595, 605, 720, 729, 752
 4. 561, 596, 598, 670, 721
 5. 454, 655, 672, 722
 6. 641, 751
@@ -143,27 +146,13 @@ Make a green battery informative: clear the standing verify-deploy reds, settle 
 
 Make each repository's goals a living model rather than human-read prose: a goal carries a gate and member milestones with its maturity derived from them, a check tests that gate against named evidence, and the computed maturity feeds the slice invitation and a Neovim dashboard.
 
-- **Progress**: planned -- 0/2 batches, 0/6 tasks done -- Below the containment, bounded-wait and battery chains: one member repairs a false maturity verdict, the rest are new surface.
+- **Progress**: planned -- 2/2 batches, 6/6 tasks done -- Below the containment, bounded-wait and battery chains: one member repairs a false maturity verdict, the rest are new surface.
 - **Review**: none
 - **Gate**: A goal carries an id, a gate and member milestones, its maturity derived by the one existing done-ness rule; an advisory checker emits met, unmet or cannot-determine per entry against named evidence, never a silent pass; a maturing goal prepares one slice invitation carrying those verdicts without gating on it; and leader-ad opens a read-only dashboard over a registry returning only real repos.
 
-**Batch 1** -- Make goal maturity derivable, then testable against evidence, before anything acts on it
+**Batch 1** (done) -- Make goal maturity derivable, then testable against evidence, before anything acts on it
 
-```
-/orchestrate 759, 760, 761
-759 IN FLIGHT       Structured primary_goals with maturity derived from member milestones
-760 blocked:759     A mechanical check that a goal or milestone gate is met by named evidence
-761 blocked:759,760 Extend the review handoff from mature milestones to mature goals
-```
-
-**Batch 2** -- One territory on the SF-1 Neovim surface: a walkable registry, the dashboard, the launcher
-
-```
-/orchestrate 762, 763, 758
-758 IN FLIGHT       SF-1 picker: choose release or dev when launching SF-1
-762 IN FLIGHT       A repo registry the app dashboard can walk
-763 blocked:758,762 An SF-1 agent-system dashboard on leader-ad, discord commented out and kept
-```
+**Batch 2** (done) -- One territory on the SF-1 Neovim surface: a walkable registry, the dashboard, the launcher
 
 <a id="milestone-m7"></a>
 ## M7: Lean plan contracts, compliance checks and the build-guard replay hole
@@ -465,4 +454,5 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 753 ready           Make every batch-presenting surface agree with live admission, so a presented...
 754 ready           Extend the /please grant mechanism to authorize pull-request merges and four ...
 757 ready           fix_backlog_prompt_filter_arg_strlen
+764 ready           Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
 ```
