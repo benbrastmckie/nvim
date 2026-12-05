@@ -26,10 +26,12 @@ MCP-Hub integration plugin configuration (`mcp-hub`) with cross-platform compati
 Configuration for the Lectic plugin (`gleachkr/lectic`) for markdown editing and management. Handles markdown and lectic.markdown filetypes with dependency installation and runtime path configuration.
 
 ### sapience-plugin.lua
-lazy.nvim virtual plugin spec for sf1, the Sapience terminal chat client. Points `dir` at the
-sibling `sapience/` implementation directory, registers the `:Sf1` toggle command, and supplies
-the module's `on_open` hook, which hides a visible Claude Code or OpenCode window so sf1 takes
-the split rather than sharing the screen with a coding agent. See
+lazy.nvim virtual plugin spec for SF-1, the Sapience terminal surface. Points `dir` at the
+sibling `sapience/` implementation directory, registers the `:Sf1` toggle command and the
+`:Sf1Pick` variant picker, and supplies the module's `on_open` hook, which hides a visible
+Claude Code or OpenCode window so SF-1 takes the split rather than sharing the screen with a
+coding agent. Two variants are launchable through it, the release chat client and the dev TUI.
+See
 [sapience/](sapience/README.md) for the full module and configuration documentation.
 
 ### opencode.lua
@@ -149,7 +151,8 @@ ai.send_visual_to_claude_with_prompt() -- Visual selection with prompt
 - `<leader>al` - Load AI commands/agents picker
 - `<leader>ad` - Discord sessions
 - `<leader>ai` - OpenCode info (send diagnostics as context)
-- `<leader>as` - Toggle sf1 Sapience chat (hides a visible coding agent)
+- `<leader>as` - Toggle SF-1 Sapience chat; picks release/dev when neither is running
+- `<leader>aS` - SF-1 variant picker (release/dev), whatever is already running
 - `<leader>ay` - Toggle Claude yolo mode (skip permissions)
 
 **OpenCode Commands** (`<leader>ao` submenu):

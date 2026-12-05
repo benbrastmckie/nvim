@@ -396,15 +396,15 @@ covering check is the direct run `nvim --headless -c "lua assert(vim.fn.exists('
 
 ---
 
-### Phase 5: Documentation Sync and Acceptance Close [NOT STARTED]
+### Phase 5: Documentation Sync and Acceptance Close [COMPLETED]
 
 **Goal**: Every documentation surface describing the SF-1 launch matches the shipped behavior, and
 the acceptance criteria that cannot be checked headless are recorded as an explicit by-hand
 checklist.
 
 **Tasks**:
-- [ ] Re-read each file below immediately before editing.
-- [ ] Update `lua/neotex/plugins/ai/sapience/README.md`: add `dev.cmd` to the configuration table;
+- [x] Re-read each file below immediately before editing.
+- [x] Update `lua/neotex/plugins/ai/sapience/README.md`: add `dev.cmd` to the configuration table;
       document the two variants and how they differ (proxied and `--project`-scoped versus bare
       and working-directory-scoped, citing `sf1.ts`'s `process.cwd()` resolution); document the
       picker, the toggle-versus-picker rule, and `:Sf1Pick` / `<leader>aS` as the stated way back
@@ -413,22 +413,29 @@ checklist.
       stderr; extend the existing "Only `<C-h>` is taken from the REPL" note to say that the
       dev terminal instead takes the four OpenCode-style maps and leaves `<C-g>` unmapped; add the
       accepted `:lcd` nuance from Decision 3. Follow the existing heading structure; add no emoji.
-- [ ] Update `lua/neotex/plugins/ai/README.md` around its `<leader>as` line to describe the
+- [x] Update `lua/neotex/plugins/ai/README.md` around its `<leader>as` line to describe the
       toggle-or-picker behavior and name `<leader>aS`.
-- [ ] Update the `<leader>as` row of `docs/MAPPINGS.md` and add a `<leader>aS` row, matching the
+- [x] Update the `<leader>as` row of `docs/MAPPINGS.md` and add a `<leader>aS` row, matching the
       surrounding table format. `keymaps.lua`'s own header states the consistency obligation
       between the two files, so this is the same edit, not an extra scope.
-- [ ] Correct the two stale `<leader>as` descriptions in `docs/AI_TOOLING.md`, which label it the
+- [x] Correct the two stale `<leader>as` descriptions in `docs/AI_TOOLING.md`, which label it the
       AI tool picker — wrong both before and after this change — and add `<leader>aS`.
-- [ ] Reference no task number in any file under `lua/` or `docs/`; cite durable anchors
+- [x] Reference no task number in any file under `lua/` or `docs/`; cite durable anchors
       (filenames, headings, binding names) instead, per `no-task-references-in-deliverables.md`.
       State the current design only, with no supersession or draft-history language, per
       `no-record-versioning-in-deliverables.md`.
-- [ ] Record the by-hand acceptance checklist in the implementation summary, as items the agent
+- [x] Record the by-hand acceptance checklist in the implementation summary, as items the agent
       cannot discharge: the picker appears with neither variant running; each variant opens in the
       40 percent right sidebar; toggling hides and re-shows a live session without restarting it;
       `<C-h>` leaves either terminal to the left; and `<Esc>` behaves acceptably in the dev TUI
       (the one behavior Phase 3 flagged as unverifiable headless).
+- [x] Fold in the fifth surface the Scope Hypothesis grep turned up: the
+      `AI/ASSISTANT GLOBAL KEYBINDINGS` table in `lua/neotex/config/keymaps.lua` still described
+      `<leader>as` as the "AI tool session picker", the same staleness `docs/AI_TOOLING.md`
+      carried. Corrected to name the SF-1 toggle-or-picker behavior. *(deviation: altered -- the
+      Scope Hypothesis named four documentation files; the grep returned a fifth live surface,
+      folded in here exactly as that hypothesis directs. `lua/neotex/plugins/ai/claude/README.md`
+      was left alone as planned.)*
 
 **Timing**: 0.75 hours
 
@@ -465,6 +472,30 @@ browsing and belongs to a different, pre-existing staleness — leave it alone.
   deferral of the complete gate set to the orchestration close, which owes it once per
   invocation. This phase does not invoke the full battery independently. Run standalone with no
   orchestration close to defer to, the complete gate set runs directly instead.
+
+**Verification Notes (measured in this dispatch, not inherited)**:
+- `init_spec.lua`: Success 14 / Failed 0 / Errors 0. `keymaps_spec.lua`: Success 10 / Failed 0 /
+  Errors 0. Both absolute, as the criterion requires.
+- `nvim --headless -c "qa!"`: exit 0, no startup errors.
+- Command registration after `UIEnter`: `Sf1=2 Sf1Pick=2`.
+- `check-task-references.sh`: `PASS: 0 unexempted task-reference occurrences`, exit 0.
+- Scoped discharge: `verify-touched.sh --task-dir ...` over this phase's five touched paths
+  resolved 19 SELECT suites (17 passed) and fell `docs/MAPPINGS.md`, `docs/AI_TOOLING.md` and
+  `lua/neotex/config/keymaps.lua` to the OWED fallback set (102 free suites, 101 passed), with
+  the OWED classification recorded durably in this task's own `records/full-sweep-owed.jsonl`.
+  `test-check-record-versioning.sh` and `test-check-task-references.sh` both passed in the
+  SELECT set.
+- Two failing suites, both established foreign to this task rather than waived:
+  `test-gate-cache-equivalence.sh` (classified EXPECTED by the harness) and
+  `test-lint-agent-contracts.sh`. Neither greps any path this plan touched (measured: zero hits
+  for `lua/`, `sapience`, `which-key` in either suite). `test-lint-agent-contracts.sh`'s own
+  failing-assertion count moved from 1 to 23 between two runs in this one dispatch, during which
+  this task edited only four documentation files and one Lua header comment -- a count that moves
+  without its inputs being touched is a concurrent writer's, not this task's. Independently,
+  `test-stall-reprompt-wiring.sh` failed in the earlier run and passed in the later one with no
+  action taken here, confirming the shared tree changed under sibling hands mid-dispatch.
+- The complete gate set was DEFERRED to this /orchestrate invocation's once-per-batch close,
+  per the dispatch's Batch Gate Deferral directive, and was not independently run here.
 
 ---
 

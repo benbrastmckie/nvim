@@ -22,7 +22,8 @@ AI/ASSISTANT GLOBAL KEYBINDINGS                | DESCRIPTION
 ----------------------------------------------------------------------------------
 <C-CR>                                          | Unified AI tool picker
 <leader>al                                      | AI load commands/agents picker
-<leader>as                                      | AI tool session picker
+<leader>as                                      | SF-1 Sapience chat toggle (pickers when
+                                                | neither variant is running)
 <leader>aS                                      | SF-1 variant picker (release/dev)
 
 ----------------------------------------------------------------------------------
