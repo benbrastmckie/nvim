@@ -360,19 +360,29 @@ edit that must not have crossed out of its comment region.
 
 ---
 
-### Phase 3: Redeploy and close [NOT STARTED]
+### Phase 3: Redeploy and close [COMPLETED]
 
 **Goal**: Regenerate the deployed tree from the source store so the landed edits take effect and
 the deployed-vs-source drift gate can be asserted, then close out the task's own verification.
 
 **Tasks**:
-- [ ] Redeploy under the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`,
+- [x] Redeploy under the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`,
       invoked with the Bash tool's `timeout` parameter raised to 600000 (not its 120000ms
-      default), per `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Confirm the deployed copy of `repo-level-declarations.md` now carries the new section, and
+      default), per `context/patterns/external-process-wait.md` Rule 1. *(completed: deploy
+      landed; internal fast-gate pass reported RESULT=landed_verify_red with 2 of 42 checks
+      failed -- both diagnosed as pre-existing/unrelated to this task, see this phase's progress
+      file `verification_notes` for the full attribution)*
+- [x] Confirm the deployed copy of `repo-level-declarations.md` now carries the new section, and
       that the deployed `index-entries.json`-derived index reflects the refreshed entry.
-- [ ] Re-run gate 3 and gate 4 and compare against this plan's recorded baseline.
-- [ ] Spot-check that this task's own edits did not disturb the two existing predicate sections.
+      *(completed: deployed file is 833 lines with the new section at line 391; deployed
+      context/index.json entry carries line_count:833 and the refreshed summary/keywords)*
+- [x] Re-run gate 3 and gate 4 and compare against this plan's recorded baseline. *(completed:
+      gate 3 (doc-lint) now PASSES fully -- the one pre-existing drift issue cleared on redeploy,
+      exactly as this plan anticipated; gate 4 (task-reference lint) PASSES with zero findings,
+      matching the absolute baseline)*
+- [x] Spot-check that this task's own edits did not disturb the two existing predicate sections.
+      *(completed: both `## The Maturity Predicate` and `## The Goal Review-Readiness Predicate`
+      confirmed byte-identical to the pre-task commit, in both source store and deployed tree)*
 
 **Timing**: 0.5 hours
 
@@ -413,18 +423,21 @@ the deployed-vs-source drift gate can be asserted, then close out the task's own
 
 ## Testing & Validation
 
-- [ ] All three predicate implementations are behaviorally unchanged — `git diff` over the three
-      scripts shows comment-region edits only.
-- [ ] The comparison table names, per predicate: its rule, its home (file + function or jq
+- [x] All three predicate implementations are behaviorally unchanged — `git diff` over the three
+      scripts shows comment-region edits only. *(verified: cumulative `git diff` against the
+      starting commit shows every changed line in all three scripts begins with `#`)*
+- [x] The comparison table names, per predicate: its rule, its home (file + function or jq
       variable), its consumers, and one sentence on why it is not one of the others.
-- [ ] Predicate (2) has a dedicated writeup, which it lacked on every surface beforehand.
-- [ ] The forbidden-substitution list is explicit and covers all five items Phase 1 enumerates.
-- [ ] Each kept divergence carries its own measured justification, including the re-measured
+- [x] Predicate (2) has a dedicated writeup, which it lacked on every surface beforehand.
+- [x] The forbidden-substitution list is explicit and covers all five items Phase 1 enumerates.
+- [x] Each kept divergence carries its own measured justification, including the re-measured
       closed-milestone/zero-batches figure.
-- [ ] The three implementations and the schema reference all point at the family section by name.
-- [ ] No file landed under `agent-system/**` carries a task-number reference or
-      record-versioning language.
-- [ ] `agent-system/extensions/git/commands/slice.md` is unmodified by this task.
+- [x] The three implementations and the schema reference all point at the family section by name.
+- [x] No file landed under `agent-system/**` carries a task-number reference or
+      record-versioning language. *(verified: swept every file this task touched under
+      agent-system/, zero matches)*
+- [x] `agent-system/extensions/git/commands/slice.md` is unmodified by this task. *(verified:
+      `git diff` against the starting commit shows zero changes to that file)*
 
 ## Artifacts & Outputs
 
