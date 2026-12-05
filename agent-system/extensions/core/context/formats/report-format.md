@@ -286,6 +286,12 @@ than cosmetically different, for the same reason this section already records fo
 consistency (a semantic judgment, not an enumerable pattern). This is an authoring-side
 obligation honestly labelled as such, not a gap pretending to be covered.
 
+**The sibling failure, in the opposite direction.** This subsection governs *under*-counting from
+a missed site. `context/standards/census-methodology.md`'s bug class 4 governs the opposite
+failure, *over*-counting: an enumeration derived by a plain filesystem walk that sweeps in
+gitignored or vendored content invisible to the tracked corpus. Deriving an enumeration correctly
+in the first place is that document's concern, not restated here.
+
 **Worked check against both cited instances.** A research report's "Exact Edit Sites" section
 enumerated hand-typed count statements needing correction, built from the sweep patterns
 `seven|7 line|7 recorded|upward`; two live sites (a hyphenated form, and a bare-word ASCII

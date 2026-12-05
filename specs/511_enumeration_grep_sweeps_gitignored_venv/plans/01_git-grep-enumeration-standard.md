@@ -371,29 +371,31 @@ agent-system/extensions/core/index-entries.json`, and reports any divergence.
 
 ---
 
-### Phase 3: Point the two artifact-format documents at the rule [NOT STARTED]
+### Phase 3: Point the two artifact-format documents at the rule [COMPLETED]
 
 **Goal**: An author writing a Scope Hypothesis, or asserting an enumeration in a report, can
 reach the derivation rule from where they already are.
 
 **Tasks**:
 
-- [ ] Add one cross-reference to `context/formats/plan-format.md`'s
+- [x] Add one cross-reference to `context/formats/plan-format.md`'s
       `### Counts-are-hypotheses obligation` section: a Scope Hypothesis's confirmation command
       is itself an enumeration, and how to derive one correctly is governed by
       `context/standards/census-methodology.md`'s bug class 4. State it as a pointer, never a
       restatement — the anti-duplication posture that section's own neighbours already follow.
-- [ ] Add one cross-reference to `context/formats/report-format.md`'s
+      *(completed)*
+- [x] Add one cross-reference to `context/formats/report-format.md`'s
       `## Carried-Figure Discipline`, adjacent to its "Enumeration completeness" subsection,
       naming bug class 4 as the sibling failure: that subsection governs *under*-counting from a
       missed site, while bug class 4 governs *over*-counting from content outside the tracked
-      corpus. Again a pointer, not a restatement.
-- [ ] Check each insertion against the surrounding section's own voice and reference style before
-      writing, so neither reads as bolted on.
-- [ ] Regenerate `line_count` for both edited context files with the **narrowed** form only:
+      corpus. Again a pointer, not a restatement. *(completed)*
+- [x] Check each insertion against the surrounding section's own voice and reference style before
+      writing, so neither reads as bolted on. *(completed)*
+- [x] Regenerate `line_count` for both edited context files with the **narrowed** form only:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/formats/plan-format.md,agent-system/extensions/core/context/formats/report-format.md`.
-- [ ] Grep this phase's own new `+` lines for record-versioning phrasing and task-number
-      references.
+      *(completed)*
+- [x] Grep this phase's own new `+` lines for record-versioning phrasing and task-number
+      references. *(completed: no matches found)*
 
 **Timing**: 1 hour
 

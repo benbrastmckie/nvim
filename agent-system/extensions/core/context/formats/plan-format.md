@@ -704,6 +704,11 @@ The implementation-side gate that consumes this obligation (i.e., that mechanica
 confirmation happened) is a separate, out-of-scope concern for this document — this section
 defines the planner-side carrier field only.
 
+A Scope Hypothesis's own confirmation command is itself an enumeration, and deriving that
+enumeration correctly — preferring `git grep`/`git ls-files` over a plain filesystem walk, or an
+explicit prune of gitignored and vendored paths where neither fits — is governed by
+`context/standards/census-methodology.md`'s bug class 4, not restated here.
+
 **Carried figures are a different object from this obligation, and are at least as strict.** A
 count, citation, command output, or mechanical claim *carried into this plan from another
 record* (a research report, a prior plan version, another task's artifact, the task
