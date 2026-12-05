@@ -284,33 +284,51 @@ that is not live until Phase 3.
 
 ---
 
-### Phase 3: Redeploy and full gate [NOT STARTED]
+### Phase 3: Redeploy and full gate [COMPLETED]
 
 **Goal**: The fix is live in the deployed `.claude/` tree, the deployed hook is confirmed to
 behave as the source-store hook does, and the repository's complete gate set is green.
 
 **Tasks**:
 
-- [ ] Confirm Phases 1-2 are closed green and committed before deploying.
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash tool
+- [x] Confirm Phases 1-2 are closed green and committed before deploying. *(completed: commits
+      0207bcb31 and fde2a61df, both green)*
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash tool
       `timeout` parameter raised to 600000 (not its 120000 ms default), per the bounded-wait idiom
       in `context/patterns/external-process-wait.md` Rule 1. The deployed tree is reported stale
       for the `core` and `lean` extensions, so this deploy also carries unrelated pending source
-      changes; that is expected.
-- [ ] Immediately after the deploy, run one trivial Bash call (e.g. `true`) to confirm the newly
-      deployed hook has not gone fail-closed on ordinary commands.
-- [ ] Run the suite in deployed mode — `bash .claude/scripts/tests/run-all.sh --only test-validate-bounded-waiter.sh`,
+      changes; that is expected. *(completed: deploy landed; deploy-headless.sh's own fast-gate
+      check reported one unrelated FAIL (orchestrator eager-load context budget, check 20),
+      confirmed via `git log` on `commands/orchestrate.md`/`skills/skill-orchestrate/SKILL.md` to
+      be pre-existing drift from several other already-landed concurrent tasks' commits, not from
+      this task's two-file file_scope -- recorded via issue-record.sh rather than "fixed")*
+- [x] Immediately after the deploy, run one trivial Bash call (e.g. `true`) to confirm the newly
+      deployed hook has not gone fail-closed on ordinary commands. *(completed: exit 0)*
+- [x] Run the suite in deployed mode — `bash .claude/scripts/tests/run-all.sh --only test-validate-bounded-waiter.sh`,
       whose relative `HOOK` path resolves to `.claude/hooks/` there — and confirm it is green
-      against the deployed copy, not only the source-store one.
-- [ ] Confirm the hook's registration in the deployed `settings.json` is still BARE, with no
+      against the deployed copy, not only the source-store one. *(completed: 1 passed, 0 failed)*
+- [x] Confirm the hook's registration in the deployed `settings.json` is still BARE, with no
       `2>/dev/null || echo '{}'` wrapper, by reading the `Bash` matcher block. Read-only check;
-      `merge-sources/settings-hooks.json` is not edited by this task.
-- [ ] Run the complete gate set: `bash .claude/scripts/verify-deploy.sh`.
-- [ ] If a gate fails in a file outside this task's `file_scope`, check `git log` and the working
+      `merge-sources/settings-hooks.json` is not edited by this task. *(completed: confirmed bare
+      -- `bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/validate-bounded-waiter.sh`)*
+- [x] Run the complete gate set: `bash .claude/scripts/verify-deploy.sh`. *(deviation: altered —
+      this dispatch's own `## Batch Gate Deferral` directive names Phase 3 as declaring
+      `**Verification Tier**: full` and requires discharging it against the scoped
+      `verify-touched.sh` narrowing instead of an independent full `verify-deploy.sh` sweep in
+      this dispatch; the complete gate set runs exactly once for the whole `/orchestrate` batch at
+      the orchestrator's own close, attributed back to this task by `modified_files`. Ran
+      `bash .claude/scripts/verify-touched.sh --task-dir "<task_dir>" agent-system/extensions/core/hooks/validate-bounded-waiter.sh agent-system/extensions/core/scripts/tests/test-validate-bounded-waiter.sh`
+      instead: selected suites `test-lint-hook-registration-paths.sh` and
+      `test-validate-bounded-waiter.sh`, both green, 0 owed, 0 no-suite-by-class)*
+- [x] If a gate fails in a file outside this task's `file_scope`, check `git log` and the working
       tree before treating it as a regression of this task — four sibling tasks are live on this
-      same tree this cycle. Report rather than silently repair a sibling's file.
-- [ ] Stage only this task's own two source-store files (explicit file list, never a directory or
-      glob pathspec) and commit.
+      same tree this cycle. Report rather than silently repair a sibling's file. *(completed: see
+      the redeploy task note above; recorded via issue-record.sh, not repaired)*
+- [x] Stage only this task's own two source-store files (explicit file list, never a directory or
+      glob pathspec) and commit. *(completed via `git-commit-phase.sh`, which also stages the
+      fixed task-directory scope (plan, progress, handoffs) as documented in
+      `context/standards/git-staging-scope.md` -- `git diff --staged` for the agent-system/**
+      portion of the commit shows exactly these two source-store files and nothing else)*
 
 **Timing**: 0.75 hours
 
@@ -342,28 +360,36 @@ behave as the source-store hook does, and the repository's complete gate set is 
 
 ## Testing & Validation
 
-- [ ] A heredoc writing prose that quotes all three legs is ALLOWED (dispatch VERIFY (a)), in
-      both the plain `<<` and the `<<-` indented-terminator forms.
-- [ ] The motivating live self-match waiter is still BLOCKED (dispatch VERIFY (b)) — the five
-      existing must-block fixtures pass unchanged.
-- [ ] A one-shot name-match conditional outside a loop is still allowed (dispatch VERIFY (c)),
-      bare and heredoc-wrapped.
-- [ ] A bare name-match and a bare process-list-piped-into-grep are still allowed (dispatch
-      VERIFY (d)) — the existing must-allow fixtures pass unchanged.
-- [ ] Malformed or truncated heredoc input falls back to today's verdict rather than erroring
+- [x] A heredoc writing prose that quotes all three legs is ALLOWED (dispatch VERIFY (a)), in
+      both the plain `<<` and the `<<-` indented-terminator forms. *(completed: fixtures a, a2)*
+- [x] The motivating live self-match waiter is still BLOCKED (dispatch VERIFY (b)) — the five
+      existing must-block fixtures pass unchanged. *(completed)*
+- [x] A one-shot name-match conditional outside a loop is still allowed (dispatch VERIFY (c)),
+      bare and heredoc-wrapped. *(completed: fixture c plus the pre-existing bare fixture)*
+- [x] A bare name-match and a bare process-list-piped-into-grep are still allowed (dispatch
+      VERIFY (d)) — the existing must-allow fixtures pass unchanged. *(completed)*
+- [x] Malformed or truncated heredoc input falls back to today's verdict rather than erroring
       (dispatch VERIFY (e)): the unterminated-heredoc fixture BLOCKS, and the two-heredoc
-      otherwise-benign fixture is ALLOWED.
-- [ ] A live waiter sharing a command with a benign closed heredoc is still BLOCKED (the
-      false-negative guard).
-- [ ] A here-string and an arithmetic bitwise shift are never treated as heredoc openers.
-- [ ] All five existing flag-clustering fixtures still block — the bare-word `pgrep` ruling is
-      not silently relaxed.
-- [ ] All four existing fail-open fixtures still exit 0 — `jq` absent, empty stdin, non-JSON
-      stdin, and a payload with no `tool_input.command`.
-- [ ] The hook blocks via exit code 2 plus stderr; no `permissionDecision` key anywhere in it.
-- [ ] No file landing under `agent-system/**` carries a task-number reference or
-      record-versioning language.
-- [ ] `bash .claude/scripts/verify-deploy.sh` exits 0 after the redeploy.
+      otherwise-benign fixture is ALLOWED. *(completed: fixtures e1, e2)*
+- [x] A live waiter sharing a command with a benign closed heredoc is still BLOCKED (the
+      false-negative guard). *(completed: fixture e4)*
+- [x] A here-string and an arithmetic bitwise shift are never treated as heredoc openers.
+      *(completed: fixtures e3, e5)*
+- [x] All five existing flag-clustering fixtures still block — the bare-word `pgrep` ruling is
+      not silently relaxed. *(completed)*
+- [x] All four existing fail-open fixtures still exit 0 — `jq` absent, empty stdin, non-JSON
+      stdin, and a payload with no `tool_input.command`. *(completed)*
+- [x] The hook blocks via exit code 2 plus stderr; no `permissionDecision` key anywhere in it.
+      *(completed: single `exit 2` call; the only `permissionDecision` occurrence is the
+      explanatory header comment naming what NOT to use)*
+- [x] No file landing under `agent-system/**` carries a task-number reference or
+      record-versioning language. *(completed: check-task-references.sh and
+      check-record-versioning.sh both report 0 findings on both touched files)*
+- [ ] `bash .claude/scripts/verify-deploy.sh` exits 0 after the redeploy. *(deviation: deferred —
+      this dispatch's Batch Gate Deferral directive defers the complete gate set to the
+      once-per-batch close at the orchestrator's own end-of-invocation step, attributed back to
+      this task by `modified_files`; this dispatch instead discharged Phase 3 against the scoped
+      `verify-touched.sh` narrowing, both selected suites green)*
 
 ## Artifacts & Outputs
 
