@@ -1,45 +1,29 @@
 {
-  "status": "researched",
-  "task_number": 760,
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796461772_807633_760",
-  "dispatch_seq": 10,
-  "phase": "research",
-  "findings_count": 8,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/760_maturity_gate_evidence_check/reports/01_gate-evidence-check-model.md",
-      "summary": "Settles the gate-evidence model: an authored gate_evidence[] array of {clause, check_command} pairs on both roadmapMilestoneEntry and roadmapGoalEntry, executed under derived-artifact-probe-lib.sh's existing bounded-probe contract, emitting met/unmet/cannot-determine and wired as a third advisory block in orchestrate-conclusion-roadmap.sh after the review-handoff block. Keeps all five candidate alternatives on their own merits with measured rejection grounds."
+      "type": "plan",
+      "path": "specs/760_maturity_gate_evidence_check/plans/01_gate-evidence-advisory-checker.md",
+      "summary": "Six-phase plan for an advisory gate-evidence checker: declare gate_evidence[] on both roadmap entry shapes, build a shared library plus a check-*.sh CLI with --json, wire a third advisory block after the review-handoff block, record the evidence model with its five rejected alternatives, then redeploy and verify."
     }
   ],
-  "next_steps": "Run /orchestrate 760 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796461772_807633_760",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 7.5,
+    "dependency_waves": 5
+  },
   "memory_candidates": [
     {
-      "content": "The roadmap closing convention drops a closed milestone's member task ids: in this repository all 8 closed milestones carry batches=0 while all 13 non-closed milestones carry 1-3 batches. Any check over roadmap entries that derives a verdict from member tasks (landing proofs, summary-artifact existence, member status) is therefore vacuous for exactly the closed entries, and non-idempotent across an entry's own lifecycle: a verdict computed while members exist flips to cannot-determine the moment the milestone closes. milestone-maturity-lib.sh's header documents the same convention as the reason its maturity predicate needs a vacuity guard. Design evidence that lives on the roadmap entry itself, not on its members.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/760_maturity_gate_evidence_check/reports/01_gate-evidence-check-model.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["roadmap", "milestone", "closing-convention", "batches", "vacuity-guard", "idempotence"]
-    },
-    {
-      "content": "orchestrate-conclusion-roadmap.sh carries a reusable advisory-consumer idiom, already instantiated twice back-to-back (lint-roadmap-batch-proposals.sh and check-working-tree-residue.sh): capture the script's combined output into a variable, echo its exit code to stderr with an explicit '(never acted on)' label, print the output to stderr, and act on nothing. Both blocks sit AFTER the milestone-review-handoff.sh invocation that writes review.state, so an advisory check added in that position is structurally incapable of gating the none->prepared transition rather than merely promising not to. Adding a third advisory surface there needs no new mechanism.",
+      "content": "A test suite in this repo that resolves its subject via common_test_resolve_subject with mode 'deploy-tree-first' will exercise the STALE DEPLOYED copy when run before a redeploy, silently passing while never touching the source-store edit just made. This is the default mode (an unset CORE_TEST_SUBJECT_MODE means deploy-tree-first), and it is deliberate: the pre/post asymmetry is the Inter-Cycle Redeploy Checkpoint's divergence signal. The sanctioned override for a pre-redeploy true read is CORE_TEST_SUBJECT_MODE=source-store, one of exactly three recognized mode values; it overrides only the deploy-tree-first preference case and never a caller that hard-selected 'deployed' or 'source-store'. Any plan phase that edits a source-store script and verifies it with a deploy-tree-first suite before the plan's redeploy phase must declare this override, or its verification is vacuous.",
       "category": "PATTERN",
-      "source_artifact": "specs/760_maturity_gate_evidence_check/reports/01_gate-evidence-check-model.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["advisory-surface", "orchestrate-conclusion", "exit-code", "non-blocking", "wiring"]
-    },
-    {
-      "content": "validate-state.sh is the wrong home for a check that must never affect an exit code: its --strict mode promotes every WARN-level finding into the exit-blocking total, so a WARN added there becomes exit-blocking in exactly the mode most likely to run in CI. For a genuinely advisory check, use the core scripts/check-*.sh family instead (check-working-tree-residue.sh, check-record-versioning.sh, check-task-references.sh), whose documented posture is exit 0 on any successful run regardless of findings, with non-zero reserved strictly for the script's own failure.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/760_maturity_gate_evidence_check/reports/01_gate-evidence-check-model.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["validate-state", "strict-mode", "advisory", "check-scripts", "exit-posture"]
+      "source_artifact": "specs/760_maturity_gate_evidence_check/plans/01_gate-evidence-advisory-checker.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["true-read", "deploy-tree-first", "CORE_TEST_SUBJECT_MODE", "source-store", "pre-redeploy-verification", "plan-authoring"]
     }
   ],
-  "partial_progress": {
-    "stage": "complete",
-    "report_written": true
-  }
+  "dispatch_seq": 12
 }

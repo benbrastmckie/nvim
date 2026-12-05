@@ -7625,7 +7625,7 @@
     {
       "project_number": 760,
       "project_name": "maturity_gate_evidence_check",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -7635,20 +7635,39 @@
         759
       ],
       "file_scope": [
-        "agent-system/extensions/core/scripts/lint/lint-maturity-gate-evidence.sh",
-        "agent-system/extensions/core/scripts/lib/roadmap-preflight-lib.sh",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/agents/roadmap-agent.md",
+        "agent-system/extensions/core/context/formats/roadmap-entry-template.md",
         "agent-system/extensions/core/context/patterns/roadmap-update.md",
+        "agent-system/extensions/core/context/reference/state-management-schema.md",
+        "agent-system/extensions/core/context/schemas/state-schema.json",
         "agent-system/extensions/core/context/standards/repo-level-declarations.md",
-        "agent-system/extensions/core/scripts/tests/test-lint-maturity-gate-evidence.sh"
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/check-gate-evidence.sh",
+        "agent-system/extensions/core/scripts/lib/gate-evidence-lib.sh",
+        "agent-system/extensions/core/scripts/lib/roadmap-preflight-lib.sh",
+        "agent-system/extensions/core/scripts/lint/lint-maturity-gate-evidence.sh",
+        "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/test-check-gate-evidence.sh",
+        "agent-system/extensions/core/scripts/tests/test-gate-evidence-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-lint-maturity-gate-evidence.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh"
       ],
       "created": "2026-12-05T08:10:20Z",
-      "last_updated": "2026-12-05T11:00:27Z",
+      "last_updated": "2026-12-05T11:13:28Z",
       "session_id": "sess_1796461772_807633",
       "artifacts": [
         {
           "path": "specs/760_maturity_gate_evidence_check/reports/01_gate-evidence-check-model.md",
           "type": "report",
           "summary": "Settles the gate-evidence model: an authored gate_evidence[] array of {clause, check_command} pairs on both roadmapMilestoneEntry and roadmapGoalEntry, executed under derived-artifact-probe-lib.sh's existing bounded-probe contract, emitting met/unmet/cannot-determine and wired as a third advisory block in orchestrate-conclusion-roadmap.sh after the review-handoff block. Keeps all five candidate alternatives on their own merits with measured rejection grounds."
+        },
+        {
+          "path": "specs/760_maturity_gate_evidence_check/plans/01_gate-evidence-advisory-checker.md",
+          "type": "plan",
+          "summary": "Six-phase, 7.5-hour plan: schema field declaration, shared library plus six fixtures, advisory CLI with --json for the downstream slice-invitation task, third advisory block wired after the review-handoff block, the D1-D5 decision record with all five rejected alternatives, then redeploy and verify."
         }
       ],
       "next_artifact_number": 2,
@@ -7779,7 +7798,7 @@
     {
       "project_number": 763,
       "project_name": "sf1_agent_system_dashboard_in_neovim",
-      "status": "researched",
+      "status": "planning",
       "task_type": "neovim",
       "priority": "medium",
       "topic": "neovim",
@@ -7797,8 +7816,8 @@
         "lua/neotex/plugins/ai/sapience/init.lua"
       ],
       "created": "2026-12-05T08:10:49Z",
-      "last_updated": "2026-12-05T11:00:42Z",
-      "session_id": "sess_1796461772_807633",
+      "last_updated": "2026-12-05T11:01:14Z",
+      "session_id": "sess_1796461772_807633_763",
       "artifacts": [
         {
           "path": "specs/763_sf1_agent_system_dashboard_in_neovim/reports/01_sf1-agent-system-dashboard.md",

@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Authored a six-phase plan for the advisory gate-evidence checker, built on the research report's settled evidence model (an authored gate_evidence[] array of {clause, check_command} pairs on the roadmap entry, executed under derived-artifact-probe-lib.sh's bounded-probe posture). All four dispatch-flagged premise lines were re-validated against live state and hold: the source store resolves, roadmapGoalEntry carries exactly the id/title/aim/gate/milestone_ids shape with additionalProperties false on both entry shapes, and the corpus is still 25 entries / 24 gated / zero gate_evidence. Measured three gate baselines green at the starting commit (doc-lint, line_count accuracy, provides.scripts parity), so phase criteria are phrased absolutely rather than baseline-relative. Measured suite selection per declared path, which drove five phases from local to interface tier and revealed that Phase 4 needs CORE_TEST_SUBJECT_MODE=source-store as a declared true-read mechanism. Two coupled commit-blocking generated surfaces (manifest.json provides.scripts under Rule Q, index-entries.json line_count under Rule R, both FAIL rules) are declared and regenerated in the same phases that move them.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/760_maturity_gate_evidence_check/plans/01_gate-evidence-advisory-checker.md",
+      "summary": "Six-phase, 7.5-hour plan: schema field declaration, shared library plus six fixtures, advisory CLI with --json for the downstream slice-invitation task, third advisory block wired after the review-handoff block, the D1-D5 decision record with all five rejected alternatives, then redeploy and verify."
+    }
+  ],
+  "dispatch_seq": 12
+}
