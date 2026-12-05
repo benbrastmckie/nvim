@@ -95,9 +95,34 @@ measurement, not assumption:
 - **`review`**: the stored git review/approval state (`state`, `ref`, `request`, `updated`). Write
   it ONLY on an explicit instruction that states the new value; never infer it from branch names,
   commits or task statuses, and never fetch it.
-- **`primary_goals`** (each <= 500) and **`roadmap_context`** (`overview`, `rules`, `conventions`,
-  each item <= 300): revise when the instruction calls for it. An item that needs more than its
-  bound belongs in its own decision record, with a one-line pointer here.
+- **`primary_goals`**: each entry is EITHER a bare string (<= 500, the default; revise when the
+  instruction calls for it) OR a goal object carrying `id`, `title`, `aim`, optional `gate`, and
+  optional `milestone_ids[]`. A bare string remains a fully valid, permanent entry shape — never
+  rewrite one into an object without an explicit instruction to do so.
+  - **`id`**: 1-16 characters, `^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$`, unique across `primary_goals`
+    (e.g. `G1`, `G2`, ...). Pick a short, stable identifier the way a milestone `id` is picked.
+  - **`title`**: <= 80 characters, a short name for the goal — distinct from `aim`, never the
+    `aim` prose copied in (see `context/formats/roadmap-entry-template.md`'s Goal Entry Shape
+    worked examples for the compliant/non-compliant pair this rule is checked against).
+  - **`aim`**: <= 500 characters, the operator's own ranking and reasoning for this goal — the
+    same prose role a bare-string entry already holds, preserved verbatim when migrating one
+    into an object rather than paraphrased.
+  - **`gate`**: optional, <= 400 characters. States the criterion that marks the goal met — the
+    criterion itself, never a dated measurement against it (the same discipline as a milestone's
+    own `gate`).
+  - **`milestone_ids[]`**: optional, names member `roadmap_milestones[].id` values. This is a
+    membership JUDGMENT this agent owns — no mechanism derives it, and no script guesses it on
+    this agent's behalf (there is no existing signal from which membership could be inferred).
+    Absent or empty means the goal asserts no maturity at all, which is the correct choice when
+    membership is genuinely unclear: omitting a member under-reports maturity (fail-open), while
+    a wrong member can report a goal mature when it is not. Prefer under-claiming.
+  - **Maturity is NEVER stored and this agent never writes it.** `roadmap-integration.sh` derives
+    it at render time from the named milestones' own `progress.status == "closed"`. Writing a
+    maturity value, a percentage, or a verdict onto a goal object is out of scope for this agent
+    and would be read by nothing — the renderer recomputes it from `milestone_ids[]` every time.
+- **`roadmap_context`** (`overview`, `rules`, `conventions`, each item <= 300): revise when the
+  instruction calls for it. An item that needs more than its bound belongs in its own decision
+  record, with a one-line pointer here.
 
 ## Deciding Batches
 

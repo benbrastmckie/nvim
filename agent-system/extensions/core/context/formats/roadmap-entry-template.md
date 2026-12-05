@@ -77,6 +77,51 @@ of these facts should extend the lint's check, not this schema.
 A store that has not run `scripts/migrate-roadmap-to-milestones.sh` holds the same batch entry
 shape in a flat top-level `roadmap_batches` array; see `roadmap-format.md`'s Migration section.
 
+## Goal Entry Shape
+
+A `primary_goals` array entry is EITHER a bare string (<= 500 characters, rendered exactly as
+stored, deriving no maturity) OR a goal object:
+
+```json
+{
+  "id": "G1",
+  "title": "Ship the generated roadmap",
+  "aim": "The roadmap read by every task dispatch is generated from state, not hand-maintained, so judgment about order and batching lives in one place.",
+  "gate": "The generator and its fixtures are green from the deployed tree, and the live roadmap renders from state end to end.",
+  "milestone_ids": ["M2", "M23"]
+}
+```
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | string | Yes | 1-16 characters, `^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$`, unique across `primary_goals`. |
+| `title` | string | Yes | <= 80 characters. A short name for the goal, distinct from its `aim` paragraph. |
+| `aim` | string | Yes | <= 500 characters. The operator's own ranking and reasoning — the same prose a bare-string entry holds. A separate property definition from `roadmap_milestones[].aim`, not a `$ref` onto it: the bounds differ (500 here, 300 there). |
+| `gate` | string | No | <= 400 characters. The criterion that marks the goal met — the criterion itself, never a dated measurement against it. |
+| `milestone_ids` | array of strings | No | Names member `roadmap_milestones[].id` values. Absent or empty means the goal asserts no maturity (the vacuity guard); an id that resolves to no milestone never counts toward maturity. |
+
+**Maturity is derived, never stored.** `roadmap-integration.sh` computes it at render time from
+the named milestones' own `progress.status == "closed"`, reusing the same `$ms` array the
+milestone table is rendered from — see `roadmap-format.md`'s Part 1 for the rendered shape. A
+bare string remains a fully valid `primary_goals` entry indefinitely; nothing requires rewriting
+one into a goal object.
+
+### Worked Examples (goal)
+
+**Compliant** title (28 characters):
+
+> Ship the generated roadmap
+
+A short name for the goal, distinct from its `aim` paragraph, under the bound.
+
+**Non-compliant** title (109 characters):
+
+> The roadmap should be generated from state instead of hand-maintained so judgment about order and batching lives in one place
+
+Fails on two independent counts: it is 109 characters, over the 80-character bound, **and** it
+is the goal's `aim` prose copied into `title` rather than a short name — a reader cannot tell the
+two fields apart, exactly the failure mode this rule exists to catch.
+
 ## Rendered Shape
 
 An open milestone renders as a section; each batch with an open member renders as one line plus
@@ -113,9 +158,10 @@ characters on their own), so a whole-line bound would be unsatisfiable the momen
 more than a few members. Bounding `description` alone keeps the check meaningful regardless of
 batch size.
 
-The same discipline applies to every bounded field: `aim`, `gate`, `progress.note`, and each
-`primary_goals` and `roadmap_context` item is one statement. An item that needs more than its
-bound belongs in a decision record, with a one-line pointer in the field.
+The same discipline applies to every bounded field: `aim`, `gate`, `progress.note`, a goal
+object's own `title`/`aim`/`gate`, and each bare-string `primary_goals`/`roadmap_context` item —
+every one of these is one statement. An item that needs more than its bound belongs in a
+decision record, with a one-line pointer in the field.
 
 ### Worked Examples
 

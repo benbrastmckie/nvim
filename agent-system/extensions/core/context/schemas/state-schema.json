@@ -139,7 +139,7 @@
     },
     "primary_goals": {
       "type": "array",
-      "description": "Documented-optional. The repository's primary goals, rendered as the intro bullets of specs/ROADMAP.md by roadmap-integration.sh. When absent or empty the renderer falls back to active_goal. Maintained by the /roadmap command. Each entry is either a bare string (one bounded statement, rendered exactly as before and deriving no maturity) or a goal object (definitions.roadmapGoalEntry) carrying id/title/gate/milestone_ids plus the same prose as its aim field. Goal maturity is never stored: it is derived at render time from the member milestones named by milestone_ids, reusing roadmap_milestones[]'s own done-ness.",
+      "description": "Documented-optional. The repository's primary goals, rendered as the intro bullets of specs/ROADMAP.md by roadmap-integration.sh. When absent or empty the renderer falls back to active_goal. Maintained by the /roadmap command. Each entry is either a bare string (one bounded statement, rendered verbatim and deriving no maturity) or a goal object (definitions.roadmapGoalEntry) carrying id/title/gate/milestone_ids plus the same prose as its aim field. Goal maturity is never stored: it is derived at render time from the member milestones named by milestone_ids, reusing roadmap_milestones[]'s own done-ness.",
       "items": {
         "oneOf": [
           {

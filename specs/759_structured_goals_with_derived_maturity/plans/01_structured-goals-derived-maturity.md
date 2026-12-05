@@ -460,7 +460,7 @@ and add it only if the grep shows it absent.
 
 ---
 
-### Phase 4: Document the goal entry shape and its authoring rules [NOT STARTED]
+### Phase 4: Document the goal entry shape and its authoring rules [COMPLETED]
 
 **Goal**: the field reference, the generation contract, the entry template and `roadmap-agent`'s
 own authoring guidance all describe the landed behavior, so the next `/roadmap` pass can author a
@@ -468,31 +468,35 @@ goal object without reading the renderer.
 
 **Tasks**:
 
-- [ ] `context/reference/state-management-schema.md`: rewrite the `primary_goals` row to document
+- [x] `context/reference/state-management-schema.md`: rewrite the `primary_goals` row to document
       both item shapes, every goal-object field with its bound, the derived-at-render-time
       maturity rule, the D4 vacuity guard, the D5 dangling-id behavior, and the Check 13
       validation pointer — matching the depth and phrasing style of the adjacent
       `roadmap_milestones` row.
-- [ ] `context/formats/roadmap-format.md`: update the Part 1 source column to name the goal
+- [x] `context/formats/roadmap-format.md`: update the Part 1 source column to name the goal
       object beside `primary_goals`; update the intro bullet illustration (around lines 46-47) and
       the one-bullet-per-entry prose (around line 77) to show both the string form and the object
       form with its `**Maturity**` sub-bullet; add the goal-object field bounds to the field-bound
       table (around line 210) beside the existing `primary_goals[] | 500 characters per entry`
       row.
-- [ ] `context/formats/roadmap-entry-template.md`: add a goal-entry worked example pair
+- [x] `context/formats/roadmap-entry-template.md`: add a goal-entry worked example pair
       (compliant and non-compliant), mirroring the existing milestone/batch examples, and bring
       `title`/`gate`/`aim` under the Anti-Fluff Rule's "every bounded field is one statement"
       enumeration.
-- [ ] `agents/roadmap-agent.md`: replace the single `primary_goals` bullet (around line 98) with
+- [x] `agents/roadmap-agent.md`: replace the single `primary_goals` bullet (around line 98) with
       authoring guidance for the structured shape — how to choose `id` and `title`, that `gate`
       states the criterion and never a dated measurement against it, that `milestone_ids[]` is a
       membership judgment this agent owns and no mechanism derives, that maturity is never stored,
       and that a bare string remains valid and must not be rewritten into an object without an
       instruction to do so.
-- [ ] Check every edited file against `rules/no-task-references-in-deliverables.md` and
+- [x] Check every edited file against `rules/no-task-references-in-deliverables.md` and
       `rules/no-record-versioning-in-deliverables.md`: no task-number citation and no
       "previously"/"no longer"/"supersedes" framing anywhere under `agent-system/**`. State the
-      current design only.
+      current design only. *(deviation: altered -- gate 4 task-reference lint PASS; the
+      record-versioning scan caught two past-relative "as before" phrases this task had authored,
+      in the schema-doc row and in state-schema.json's own description, both corrected to
+      "verbatim"; index-entries.json line counts regenerated as the derived surface these doc
+      edits staled)*
 
 **Timing**: 1 hour
 
