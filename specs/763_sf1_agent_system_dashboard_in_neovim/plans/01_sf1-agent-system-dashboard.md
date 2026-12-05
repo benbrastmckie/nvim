@@ -1,7 +1,7 @@
 # Implementation Plan: Task #763
 
 - **Task**: 763 - SF-1 agent system dashboard in Neovim on `<leader>ad`
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.5 hours
 - **Dependencies**: None blocking (task 762 repo-registry read path and task 758 SF-1 variant picker both landed)
 - **Research Inputs**: specs/763_sf1_agent_system_dashboard_in_neovim/reports/01_sf1-agent-system-dashboard.md
@@ -161,7 +161,7 @@ could execute in parallel, but here each wave holds exactly one phase.
 
 ---
 
-### Phase 1: Data layer and pure renderer in `dashboard.lua` [NOT STARTED]
+### Phase 1: Data layer and pure renderer in `dashboard.lua` [COMPLETED]
 
 **Goal**: A new module exposing `M.collect(opts)` and `M.build_lines(model)` that turns injected
 data sources into a normalized per-repository model and then into a string array, with the three
@@ -169,36 +169,36 @@ required spec scenarios passing. No binding, command, or window work.
 
 **Tasks**:
 
-- [ ] Create `lua/neotex/plugins/ai/sapience/dashboard.lua` with a header stating: the module is a
+- [x] Create `lua/neotex/plugins/ai/sapience/dashboard.lua` with a header stating: the module is a
       reader that performs no write; its two data sources are injected so the directory keeps its
       zero-`neotex.*` liftability; and it is unrelated to the snacks startup dashboard at
       `lua/neotex/plugins/tools/snacks/dashboard.lua`.
-- [ ] Implement the injected-dependency contract with local defaults: `opts.list_repos()`
+- [x] Implement the injected-dependency contract with local defaults: `opts.list_repos()`
       returning `{ { project_dir = <abs path> }, ... }`, and `opts.read_state(project_dir)`
       returning a decoded table or `nil`. The in-module default `read_state` reads
       `<project_dir>/specs/state.json` and decodes with `vim.json.decode(raw, { luanil = { object = true } })`
       inside `pcall`, returning `nil` on unreadable or undecodable input. Do **not** pass
       `luanil.array`.
-- [ ] Implement `M.collect(opts)`: walk `list_repos()`, call `read_state()` per repository, and
+- [x] Implement `M.collect(opts)`: walk `list_repos()`, call `read_state()` per repository, and
       build a normalized model — a repository entry per returned `project_dir`, each carrying its
       goals, milestones, and tasks. A repository whose `read_state` returns `nil` becomes an entry
       flagged unreadable, not a dropped or erroring one.
-- [ ] Absorb every measured schema divergence in normalization, not in rendering: `type(x) == "table"`
+- [x] Absorb every measured schema divergence in normalization, not in rendering: `type(x) == "table"`
       guards on all four containers (`primary_goals`, `roadmap_milestones`, `active_projects`,
       `dependencies`); `title or project_name` as the task label with `project_number` available;
       goals admitted as either prose strings or structured objects
       (`id`/`title`/`aim`/`gate`/`milestone_ids`); milestone ids treated as arbitrary strings with
       no `M<digits>` assumption and no numeric sort; unknown status values passed through
       verbatim; absent `dependencies` and empty `dependencies` both normalizing to "no edges".
-- [ ] Nest milestones under goals only where `milestone_ids` links them (the structured shape);
+- [x] Nest milestones under goals only where `milestone_ids` links them (the structured shape);
       in the prose-goal and no-goal cases render goals as a flat list and milestones as a sibling
       list.
-- [ ] Implement `M.build_lines(model)` as a pure function returning a string array: a header per
+- [x] Implement `M.build_lines(model)` as a pure function returning a string array: a header per
       repository, then goals, then milestones, then tasks with status; each task's dependency
       edges as an inline suffix on its own line, never as separate lines. Render a goal's
       `maturity` when present and omit the line when absent. No `vim.api` call, no window, no
       filesystem access.
-- [ ] Create `lua/neotex/plugins/ai/sapience/dashboard_spec.lua` covering the three required
+- [x] Create `lua/neotex/plugins/ai/sapience/dashboard_spec.lua` covering the three required
       scenarios against injected data: a registry returning several repositories; one repository
       absent (`read_state` returns `nil` for one `project_dir`); and a repository holding no
       goals. Follow `init_spec.lua`'s established pattern (a `fresh_*` loader clearing
