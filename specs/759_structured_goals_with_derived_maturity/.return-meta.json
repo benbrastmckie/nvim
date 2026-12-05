@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/759_structured_goals_with_derived_maturity/plans/01_structured-goals-derived-maturity.md",
-      "summary": "6-phase plan (5 waves, 7 hours) adding a structured roadmapGoalEntry shape to primary_goals with maturity derived inside MS_RENDER_JQ, a WARN-only validator extension, docs, redeploy, and a live migration of this repo's four goals."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 8,
   "metadata": {
-    "session_id": "sess_1796461772_807633_759",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 7,
-    "dependency_waves": 5
-  },
-  "memory_candidates": [
-    {
-      "content": "validate-state.sh does NOT parse context/schemas/state-schema.json at runtime: its checks are hand-written mirrors of the schema (see its own comment at the KNOWN_TOP_LEVEL_FIELDS site, 'Mirrors context/schemas/state-schema.json's top-level additionalProperties: false. Hardcoded'). Any state-schema change therefore implies a separate, manual validate-state.sh change and vice versa; neither one validates or enforces the other. A plan that edits one and assumes the other follows will land a schema that permits a shape no validator checks, or a validator check with no schema backing, and no test will catch the divergence because no test compares the two.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/759_structured_goals_with_derived_maturity/plans/01_structured-goals-derived-maturity.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["validate-state", "state-schema", "schema-mirror", "hardcoded-check", "state.json"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 759 to execute the plan",
-  "dispatch_seq": 5
+    "session_id": "sess_1796461772_807633",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

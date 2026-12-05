@@ -1,7 +1,7 @@
 # Implementation Plan: Task #759
 
 - **Task**: 759 - Structured primary_goals with maturity derived from member milestones
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/759_structured_goals_with_derived_maturity/reports/01_structured-goals-derived-maturity.md
@@ -219,35 +219,38 @@ Phases within the same wave can execute in parallel. Phases 2 and 3 touch disjoi
 
 ---
 
-### Phase 1: Model the goal entry shape in the schema [NOT STARTED]
+### Phase 1: Model the goal entry shape in the schema [COMPLETED]
 
 **Goal**: `state-schema.json` describes a goal object and permits `primary_goals` to hold either
 shape, so later phases have one authoritative field reference to implement against.
 
 **Tasks**:
 
-- [ ] Add a `definitions.roadmapGoalEntry` object beside `roadmapMilestoneEntry`, with
-      `required: ["id", "title", "aim"]` and `additionalProperties: false`.
-- [ ] `id`: `type: string`, `pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$"` (the same pattern class
-      `roadmapMilestoneEntry.id` uses), described as unique across `primary_goals`.
-- [ ] `title`: `type: string`, `maxLength: 80`, matching the milestone title bound.
-- [ ] `aim`: `type: string`, `maxLength: 500` — its own property definition, NOT a `$ref` onto
+- [x] Add a `definitions.roadmapGoalEntry` object beside `roadmapMilestoneEntry`, with
+      `required: ["id", "title", "aim"]` and `additionalProperties: false`. *(completed)*
+- [x] `id`: `type: string`, `pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$"` (the same pattern class
+      `roadmapMilestoneEntry.id` uses), described as unique across `primary_goals`. *(completed)*
+- [x] `title`: `type: string`, `maxLength: 80`, matching the milestone title bound. *(completed)*
+- [x] `aim`: `type: string`, `maxLength: 500` — its own property definition, NOT a `$ref` onto
       `roadmapMilestoneEntry.aim`. The description must state that this field carries the
       operator's own ranking and reasoning and is the same prose a bare-string item holds.
-- [ ] `gate`: `type: string`, `maxLength: 400`, optional, described as the criterion that marks
+      *(completed)*
+- [x] `gate`: `type: string`, `maxLength: 400`, optional, described as the criterion that marks
       the goal met — the criterion itself, never a dated measurement against it (the same wording
-      `roadmapMilestoneEntry.gate` already uses).
-- [ ] `milestone_ids`: `type: array`, `items: {type: string}`, optional, described as naming
+      `roadmapMilestoneEntry.gate` already uses). *(completed)*
+- [x] `milestone_ids`: `type: array`, `items: {type: string}`, optional, described as naming
       member `roadmap_milestones[].id` values; absent or empty means the goal asserts no maturity
-      (D4), and an id that resolves to no milestone never counts as closed (D5).
-- [ ] Change `primary_goals.items` from `{"type": "string", "maxLength": 500}` to
+      (D4), and an id that resolves to no milestone never counts as closed (D5). *(completed)*
+- [x] Change `primary_goals.items` from `{"type": "string", "maxLength": 500}` to
       `{"oneOf": [{"type": "string", "maxLength": 500}, {"$ref": "#/definitions/roadmapGoalEntry"}]}`.
-- [ ] Rewrite the `primary_goals` description to state both accepted item shapes, that a string
+      *(completed)*
+- [x] Rewrite the `primary_goals` description to state both accepted item shapes, that a string
       item renders exactly as before and derives no maturity, and that goal maturity is derived at
-      render time from member milestones and is never stored.
-- [ ] Confirm no manifest change is needed: `manifest.json`'s `provides.context` declares the
+      render time from member milestones and is never stored. *(completed)*
+- [x] Confirm no manifest change is needed: `manifest.json`'s `provides.context` declares the
       `schemas` directory wholesale, this phase adds no new file, and `manifest.json` carries no
-      `line_count` field (measured: `grep -c line_count` = 0).
+      `line_count` field (measured: `grep -c line_count` = 0). *(completed: confirmed, grep -c
+      line_count returns 0)*
 
 **Timing**: 0.75 hours
 

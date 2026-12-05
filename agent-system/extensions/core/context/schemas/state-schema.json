@@ -139,10 +139,17 @@
     },
     "primary_goals": {
       "type": "array",
-      "description": "Documented-optional. The repository's primary goals, one bounded statement per entry, rendered as the intro bullets of specs/ROADMAP.md by roadmap-integration.sh. When absent or empty the renderer falls back to active_goal. Maintained by the /roadmap command.",
+      "description": "Documented-optional. The repository's primary goals, rendered as the intro bullets of specs/ROADMAP.md by roadmap-integration.sh. When absent or empty the renderer falls back to active_goal. Maintained by the /roadmap command. Each entry is either a bare string (one bounded statement, rendered exactly as before and deriving no maturity) or a goal object (definitions.roadmapGoalEntry) carrying id/title/gate/milestone_ids plus the same prose as its aim field. Goal maturity is never stored: it is derived at render time from the member milestones named by milestone_ids, reusing roadmap_milestones[]'s own done-ness.",
       "items": {
-        "type": "string",
-        "maxLength": 500
+        "oneOf": [
+          {
+            "type": "string",
+            "maxLength": 500
+          },
+          {
+            "$ref": "#/definitions/roadmapGoalEntry"
+          }
+        ]
       }
     },
     "roadmap_milestones": {
@@ -725,6 +732,44 @@
           "description": "Ordered batches of this milestone. Array position IS batch order.",
           "items": {
             "$ref": "#/definitions/roadmapBatchEntry"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "roadmapGoalEntry": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "aim"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$",
+          "description": "Short stable identifier (e.g. 'G1'), unique across primary_goals."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Short goal title."
+        },
+        "aim": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "The operator's own ranking and reasoning for this goal, preserved verbatim -- the same prose a bare-string primary_goals entry holds. A separate property from roadmapMilestoneEntry.aim (not a $ref onto it) because this bound is 500, not 300."
+        },
+        "gate": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional. The criterion that marks the goal met -- the criterion itself, never a dated measurement against it."
+        },
+        "milestone_ids": {
+          "type": "array",
+          "description": "Optional. Names member roadmap_milestones[].id values. Absent or empty means this goal asserts no maturity. An id that resolves to no roadmap_milestones[] entry never counts toward maturity.",
+          "items": {
+            "type": "string"
           }
         }
       },
