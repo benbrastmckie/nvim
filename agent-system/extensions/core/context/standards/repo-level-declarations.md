@@ -388,6 +388,66 @@ advisory, matching the guarantee above. This is a second, independent reader of 
 not a second declaration surface — the key, its shape and its orchestration-admission reader
 stay exactly as documented above.
 
+## The Milestone Maturity Predicate Family
+
+Three maturity-shaped predicates range over the same `roadmap_milestones[].id` values, each
+answering a different question for a different consumer. This section is an index: it names all
+three side by side in one table, gives the one predicate that otherwise lacks a dedicated
+writeup (predicate 2 below) its own paragraph, and lists the substitutions between them that are
+forbidden. The per-pair reasoning for predicates 1 and 3 already lives in the two sections that
+follow this one (`## The Maturity Predicate`, `## The Goal Review-Readiness Predicate`) and is
+not restated here.
+
+**Comparison table**
+
+| Predicate | Rule | Home | Consumer(s) | Why it is not one of the others |
+|-----------|------|------|-------------|----------------------------------|
+| 1. Milestone "ready to cut" | Dispatched (`progress.status` not `planned`) AND every declared member done AND no declared member `partial`/`blocked`. `closed` is deliberately never required. | `milestone_maturity_evaluate` in `scripts/lib/milestone-maturity-lib.sh` | `commands/slice.md` STEP 1 (candidate resolution) and STEP 4 (per-milestone drafting) | It is a single-milestone predicate with no aggregation semantics over a `milestone_ids` set, so it cannot answer either goal-grain question below — wrong arity, not wrong wording. |
+| 2. Rendered goal maturity | `$n > 0 and $c == $n`, where `$n` is the count of a goal's *declared* `milestone_ids` and `$c` is the count of those ids that both resolve to a `roadmap_milestones` entry AND carry `progress.status == "closed"`. A dangling (unresolvable) id counts in `$n`, never in `$c`. `$n == 0` omits the Maturity bullet entirely. | `goal_render`'s `$mature` binding inside `MS_RENDER_JQ`, in `scripts/roadmap-integration.sh` | `specs/ROADMAP.md` (rendered goal dashboard) | It is `closed`-based, computed fresh on every render and never stored; the review-readiness predicate below is deliberately NOT `closed`-based, for the reason its own row gives. |
+| 3. Goal review-readiness | Every member milestone is REVIEW-READY: `(.status == "closed") or (.b >= 1 and .b_done == .b)`, i.e. closed, or declaring at least one batch with every batch done by the shared done-ness rule. | `GOAL_DERIVE_JQ` and its goal-loop guard, in `scripts/milestone-review-handoff.sh` | The goal review handoff (`specs/goals/<gid>-review-handoff.md`) | Its `closed` disjunct alone would be vacuous for the handoff's own purpose: the roadmap closing convention empties a closed milestone's `batches`, so a closed-based test supplies no member to list, and the per-task landing-proof listing is the whole substance of this handoff. The non-`closed` disjunct is what lets an open-but-fully-done goal become review-ready at all. |
+
+**Predicate 2's own writeup.** Rendered goal maturity has no dedicated section elsewhere on any
+surface; the paragraph above is it. It is computed inside `roadmap-integration.sh`'s
+`goal_render` from the already-bound `$ms` array — no second jq invocation, no new library file
+— and `roadmap-agent.md` states explicitly that goal maturity is never stored: every reader sees
+it freshly derived at render time. `$n` counts the goal's *declared* `milestone_ids`, not the
+count that successfully resolves (`$rn` in the jq program), so a dangling id drags `$mature`
+toward false rather than being silently dropped from the denominator — a goal naming a
+now-missing milestone id can never render mature on that id's account.
+
+**The re-measured divergence this family's predicate 3 rests on.** Predicate 3's `closed`
+disjunct and its non-`closed` disjunct are each load-bearing for a reason stated in `## The Goal
+Review-Readiness Predicate` below, and that reasoning rests on a measured fact: every closed
+milestone in this repository's own `specs/state.json` declares zero batches. Re-measured at this
+section's own authoring time with
+`jq -c '[.roadmap_milestones[] | select(.progress.status=="closed") | {id, b: ((.batches // [])|length)}]' specs/state.json`,
+the result was `M8`, `M16`, `M6`, `M5`, `M10`, `M11`, `M15`, `M9` — eight closed milestones, all
+at `b: 0`. The divergence's grounds hold as measured, not merely as asserted.
+
+**Forbidden Substitutions**
+
+- **Never gate the goal review handoff on the `closed`-only rendered-maturity test (predicate
+  2).** It is vacuous for a goal whose members are open-but-fully-done — the exact case the
+  handoff exists to catch — and a closed member supplies no batches for the handoff to
+  enumerate. Using predicate 2 here would make the handoff fire only for goals it has nothing
+  left to say about.
+- **Never compute the roadmap's rendered maturity from goal review-readiness (predicate 3).** It
+  would render a goal mature while no member has actually closed, conflating "declared work is
+  done" with "the process around it is complete" — two different claims this family keeps apart
+  on purpose.
+- **Never substitute `milestone_maturity_evaluate` (predicate 1) for either goal-grain
+  predicate.** It has no aggregation semantics over a `milestone_ids` set at all — this is wrong
+  arity, not wrong wording, and no amount of wrapping it in a loop recovers the vacuity guards
+  the goal-grain predicates carry.
+- **Never "fix" the ready-to-cut predicate (predicate 1) by requiring `closed`.** It would be
+  false for exactly the milestones a cut targets — a milestone closes only after the merge a cut
+  precedes — and the member clause would go vacuously true once closing emptied the batches,
+  defeating the predicate's own vacuity guard.
+- **Never add a `milestone-maturity-lib.sh` call to the renderer's maturity derivation.** The
+  renderer already derives maturity from the already-bound `$ms` in one pass; a second
+  derivation would be a second, divergence-prone source of truth for a value the renderer
+  already computes correctly without it.
+
 ## The Maturity Predicate
 
 `/slice`'s admission check reads a second, separate signal before it reads `integration_branch`

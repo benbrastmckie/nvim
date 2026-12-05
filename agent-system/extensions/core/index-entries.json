@@ -4085,15 +4085,18 @@
       "path": "standards/repo-level-declarations.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "Repo-level hand-authored sibling keys in .claude-extensions.json: the derived_artifact_probes declaration, its fail-open guarantee, bounded execution, and why this is the first blocking staleness gate",
-      "line_count": 773,
+      "summary": "Repo-level hand-authored sibling keys in .claude-extensions.json: the derived_artifact_probes declaration, its fail-open guarantee, bounded execution, and why this is the first blocking staleness gate; also the milestone maturity predicate family (three predicates over roadmap_milestones ids), its comparison table, and the forbidden-substitution list between them",
+      "line_count": 833,
       "keywords": [
         "derived-artifact-probes",
         "staleness",
         "repo-level-declaration",
         "claude-extensions",
         "blocking-gate",
-        "fail-open"
+        "fail-open",
+        "maturity-predicate",
+        "predicate-family",
+        "forbidden-substitution"
       ],
       "topics": [
         "orchestration"

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #765
 
 - **Task**: 765 - Rule on the maturity predicate family and give it one documented home
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/765_maturity_predicate_family_one_home/reports/01_maturity-predicate-family.md
@@ -132,7 +132,7 @@ mid-phase.
 Phases within the same wave can execute in parallel. This plan is strictly sequential: Phase 2
 points at a section Phase 1 creates, and Phase 3 redeploys what both landed.
 
-### Phase 1: Rule on the family and author its one documented home [NOT STARTED]
+### Phase 1: Rule on the family and author its one documented home [COMPLETED]
 
 **Goal**: Confirm each predicate's rule, home, and consumer set against live code, then land the
 family section — comparison table, predicate (2)'s own writeup, and the forbidden-substitution
@@ -140,32 +140,38 @@ list — in `repo-level-declarations.md`, with the derived index entry reconcile
 phase.
 
 **Tasks**:
-- [ ] Confirm predicate (1) against live code: `milestone_maturity_evaluate` in
+- [x] Confirm predicate (1) against live code: `milestone_maturity_evaluate` in
       `agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh`. Confirm the rule is
       dispatched (`progress.status` not `planned`) AND every declared member done AND no member
-      `partial`/`blocked`, and that `closed` is deliberately absent.
-- [ ] Confirm predicate (1)'s consumer set by reading `agent-system/extensions/git/commands/slice.md`
+      `partial`/`blocked`, and that `closed` is deliberately absent. *(completed: verified against
+      live code lines 154-230)*
+- [x] Confirm predicate (1)'s consumer set by reading `agent-system/extensions/git/commands/slice.md`
       itself (STEP 1 and STEP 4), not the library's docstring. **Read only — do not edit that
-      file**; it is sibling 748's territory this cycle.
-- [ ] Confirm predicate (2) against live code: `goal_render` inside `MS_RENDER_JQ` in
+      file**; it is sibling 748's territory this cycle. *(completed: read-only, confirmed STEP 1
+      line ~82, STEP 4 line ~274; file left unmodified)*
+- [x] Confirm predicate (2) against live code: `goal_render` inside `MS_RENDER_JQ` in
       `agent-system/extensions/core/scripts/roadmap-integration.sh`. Confirm `$mature` is
       `$n > 0 and $c == $n`, that `$n` counts declared `milestone_ids` while `$c` counts only
       resolved-and-`closed` entries, and that `$n == 0` omits the Maturity bullet entirely.
-- [ ] Confirm predicate (3) against live code: `GOAL_DERIVE_JQ` and its goal-loop guard in
+      *(completed: verified against live code lines 234-275)*
+- [x] Confirm predicate (3) against live code: `GOAL_DERIVE_JQ` and its goal-loop guard in
       `agent-system/extensions/core/scripts/milestone-review-handoff.sh`. Confirm the member test
-      is `(.status == "closed") or (.b >= 1 and .b_done == .b)`.
-- [ ] Re-measure the closed-milestone/zero-batches fact that predicate (3)'s divergence rests on:
+      is `(.status == "closed") or (.b >= 1 and .b_done == .b)`. *(completed: verified at line 477)*
+- [x] Re-measure the closed-milestone/zero-batches fact that predicate (3)'s divergence rests on:
       `jq -c '[.roadmap_milestones[] | select(.progress.status=="closed") | {id, b: ((.batches // [])|length)}]' specs/state.json`.
       Record the measured result in the new section as the divergence's own justification. If the
       measurement no longer shows every closed milestone at zero batches, STOP and report — the
       kept divergence's stated grounds would no longer hold and the ruling needs revisiting.
-- [ ] Insert a new `## The Milestone Maturity Predicate Family` section immediately BEFORE the
+      *(completed: re-measured, same 8 milestones (M8,M16,M6,M5,M10,M11,M15,M9) all at b:0;
+      grounds confirmed to still hold)*
+- [x] Insert a new `## The Milestone Maturity Predicate Family` section immediately BEFORE the
       existing `## The Maturity Predicate` section, so a reader meets the family overview before
       the two existing deep-dives. Content: a short orienting paragraph; the comparison table
       (columns: Predicate / Rule / Home / Consumer(s) / Why it is not one of the others); a
       dedicated writeup for predicate (2), which has no section of its own on any surface today;
       the measured closed/zero-batches justification; and a **Forbidden Substitutions** list.
-- [ ] Write the Forbidden Substitutions list to cover at least these five, each stating the
+      *(completed)*
+- [x] Write the Forbidden Substitutions list to cover at least these five, each stating the
       consequence rather than only the prohibition: (a) never gate the goal review handoff on the
       `closed`-only rendered-maturity test — it is vacuous for a goal whose members are
       open-but-fully-done, the exact case the handoff exists to catch, and a closed member
@@ -178,18 +184,24 @@ phase.
       milestones a cut targets, and the member clause would go vacuously true once closing
       emptied the batches; (e) never add a `milestone-maturity-lib.sh` call to the renderer — it
       derives maturity from already-bound `$ms` in one pass, with no second derivation.
-- [ ] Keep the new section an index, not a third copy: defer predicate (1)'s and predicate (3)'s
+      *(completed: all five items (a)-(e) landed)*
+- [x] Keep the new section an index, not a third copy: defer predicate (1)'s and predicate (3)'s
       detailed per-pair reasoning to the existing `## The Maturity Predicate` and
-      `## The Goal Review-Readiness Predicate` sections by name.
-- [ ] Refresh the target file's own entry in `agent-system/extensions/core/index-entries.json`:
+      `## The Goal Review-Readiness Predicate` sections by name. *(completed)*
+- [x] Refresh the target file's own entry in `agent-system/extensions/core/index-entries.json`:
       extend `summary` so it names this family alongside the `derived_artifact_probes` content it
       currently describes alone, and add family keywords (e.g. `maturity-predicate`,
       `predicate-family`, `forbidden-substitution`). Leave `load_when` empty and `on_demand`
-      true — see Non-Goals.
-- [ ] Reconcile the moved `line_count` in the same phase, narrowed to avoid rewriting a count a
+      true — see Non-Goals. *(completed)*
+- [x] Reconcile the moved `line_count` in the same phase, narrowed to avoid rewriting a count a
       sibling moved: `bash .claude/scripts/generate-context-line-counts.sh --write --only
-      standards/repo-level-declarations.md`.
-- [ ] Confirm the landed text carries no task-number reference and no record-versioning language
+      standards/repo-level-declarations.md`. *(deviation: altered — the `--only` value had to be
+      the full repo-root-relative path
+      `agent-system/extensions/core/context/standards/repo-level-declarations.md`, not the bare
+      entry.path; the bare form is refused by the script's own resolution check against
+      `KNOWN_FULL_PATHS`. Ran successfully with the full path: line_count corrected 773 -> 833,
+      exactly 1 entry changed, `--check` now reports clean)*
+- [x] Confirm the landed text carries no task-number reference and no record-versioning language
       (`rules/no-task-references-in-deliverables.md`,
       `rules/no-record-versioning-in-deliverables.md`). The forbidden-substitution list states
       prohibitions on their own merits; it never attributes one to an earlier draft of the

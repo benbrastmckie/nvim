@@ -1,37 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/765_maturity_predicate_family_one_home/plans/01_maturity-predicate-family.md",
-      "summary": "3-phase plan implementing the ruling that all three maturity predicates stay: land the family comparison table and forbidden-substitution list on repo-level-declarations.md, cross-reference it from the schema reference and all three implementations, then redeploy."
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796489902_466cdd_765",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 3,
-    "dependency_waves": 3
+    "session_id": "sess_1796489902_466cdd",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "memory_candidates": [
-    {
-      "content": "Subject-resolution mode decides whether a pre-redeploy verification of an indexed context file's derived line_count is trustworthy. In this agent system, test-generate-context-line-counts.sh and test-index-entries-schema.sh both resolve their subject in source-store mode (common_test_resolve_subject ... \"source-store\"), so a line_count reconciled in the same phase as the prose edit that moved it is genuinely verifiable BEFORE the redeploy phase runs, using generate-context-line-counts.sh --write --only PATH (the narrowed form, which avoids rewriting a count a concurrent sibling moved). test-context-reachability.sh by contrast resolves deploy-tree-first. The practical consequence for plan authoring: a doc-only meta phase can discharge its coupled-generated-surface obligation in-phase rather than deferring it, while the deployed-vs-source drift gate (gate 3, input_corpus naming both @extensions and .claude) still must be deferred by name to the __WHOLE_TREE__ redeploy phase. Check the suite's own resolution mode rather than assuming a uniform deployed-tree read.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/765_maturity_predicate_family_one_home/plans/01_maturity-predicate-family.md",
-      "confidence": 0.7,
-      "suggested_keywords": [
-        "subject-resolution",
-        "source-store",
-        "line-count",
-        "coupled-generated-surface",
-        "pre-redeploy",
-        "plan-authoring"
-      ]
-    }
-  ],
-  "next_steps": "Run /orchestrate 765 to execute the plan",
-  "dispatch_seq": 17
+  "dispatch_seq": 21
 }
