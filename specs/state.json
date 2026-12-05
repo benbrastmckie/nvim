@@ -7701,7 +7701,7 @@
     {
       "project_number": 761,
       "project_name": "slice_invitation_on_mature_goal",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -7712,20 +7712,35 @@
         760
       ],
       "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/agents/roadmap-agent.md",
+        "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+        "agent-system/extensions/core/context/schemas/state-schema.json",
+        "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/context/standards/working-tree-residue-disposition.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/check-working-tree-residue.sh",
+        "agent-system/extensions/core/scripts/lib/gate-evidence-lib.sh",
         "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
         "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
-        "agent-system/extensions/core/context/contracts/conclusion-stage.md",
-        "agent-system/extensions/core/context/standards/working-tree-residue-disposition.md",
-        "agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh"
+        "agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+        "specs/761_slice_invitation_on_mature_goal/records/slice-goal-grain-followup.md"
       ],
       "created": "2026-12-05T08:10:31Z",
-      "last_updated": "2026-12-05T12:20:56Z",
+      "last_updated": "2026-12-05T12:37:08Z",
       "session_id": "sess_1796461772_807633",
       "artifacts": [
         {
           "path": "specs/761_slice_invitation_on_mature_goal/reports/01_slice-invitation-mature-goal.md",
           "type": "report",
           "summary": "Research settling the goal-handoff trigger predicate, the supersede-vs-coexist rule, the landing path, the goal review object, and how the gate verdict is carried without becoming a gate."
+        },
+        {
+          "path": "specs/761_slice_invitation_on_mature_goal/plans/01_slice-invitation-mature-goal.md",
+          "type": "plan",
+          "summary": "Six-phase implementation plan for the goal review-readiness slice invitation, with plan-time measured baselines and per-phase true-read declarations."
         }
       ],
       "next_artifact_number": 2,

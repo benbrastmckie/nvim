@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Authored a six-phase plan for the goal-grain slice invitation, keyed to a new and separately named goal review-readiness predicate rather than 759's rendered maturity (a closed milestone's batches are emptied, so a closed-based trigger could list no task). Phases: schema review property plus specs/goals residue classification; the goal loop, handoff draft and additive PREPARED line; advisory gate-verdict rendering placed structurally after the last continue; the one-printed-invitation-per-pass rule plus the conclusion-stage commit expectation; the written-down decision record; and the redeploy that discharges the deferred drift gates. Every gate the plan's criteria name was measured GREEN at starting commit d4fd31e9db10a07ee481144eb8550b565785e7b1, so criteria are absolute rather than baseline-relative; two gate collisions (verify-touched.sh resolving the deployed run-all first, and a blanket CORE_TEST_SUBJECT_MODE override breaking test-slice-greenness.sh) were measured and planned around. The plan validates with 0 warnings and harvests 13 file_scope paths including the __WHOLE_TREE__ sentinel.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/761_slice_invitation_on_mature_goal/plans/01_slice-invitation-mature-goal.md",
+      "summary": "Six-phase implementation plan for the goal review-readiness slice invitation, with plan-time measured baselines and per-phase true-read declarations."
+    }
+  ],
+  "dispatch_seq": 17
+}
