@@ -356,40 +356,40 @@ a missing hint never skips, duplicates, or reorders away a suite. No row is owed
 
 ---
 
-### Phase 3: `scripts/check-gate-evidence.sh` -- the advisory CLI [NOT STARTED]
+### Phase 3: `scripts/check-gate-evidence.sh` -- the advisory CLI [COMPLETED]
 
 **Goal**: A runnable advisory surface in core's `check-*.sh` family, with a human report on stderr
 and a machine-readable verdict stream on stdout.
 
 **Tasks**:
 
-- [ ] Create `scripts/check-gate-evidence.sh` beside the existing advisory family
+- [x] Create `scripts/check-gate-evidence.sh` beside the existing advisory family
       (`check-working-tree-residue.sh`, `check-record-versioning.sh`, `check-task-references.sh`),
-      sourcing `lib/gate-evidence-lib.sh` for all logic.
-- [ ] Copy that family's documented exit posture verbatim in intent: `exit 0` on any successful run
+      sourcing `lib/gate-evidence-lib.sh` for all logic. *(completed)*
+- [x] Copy that family's documented exit posture verbatim in intent: `exit 0` on any successful run
       **regardless of findings**; a non-zero exit reserved strictly for the script's own failure,
-      never for a finding about the corpus. State this in the header.
-- [ ] Human report: one line per entry naming the entry id, the verdict, the reason (on
+      never for a finding about the corpus. State this in the header. *(completed: single unconditional `exit 0` at the foot, stated in the header)*
+- [x] Human report: one line per entry naming the entry id, the verdict, the reason (on
       `cannot-determine`), the probe count acted on, and the failing clause label (on `unmet`).
       Print the clause-segment count beside the probe count as a disclosure, in the
-      `M5: met -- 3 probe(s) over ~9 clause segment(s)` shape.
-- [ ] Terminate on one summary line in the established shape, e.g.
-      `met=N unmet=N cannot_determine=N`, followed by `exit 0`.
-- [ ] Add `--json`: one object per entry on **stdout** with keys `id`, `kind`, `verdict`, `reason`,
+      `M5: met -- 3 probe(s) over ~9 clause segment(s)` shape. *(completed)*
+- [x] Terminate on one summary line in the established shape, e.g.
+      `met=N unmet=N cannot_determine=N`, followed by `exit 0`. *(completed)*
+- [x] Add `--json`: one object per entry on **stdout** with keys `id`, `kind`, `verdict`, `reason`,
       `probes_run`, `probes_failed`, `failing_clauses`, with every human diagnostic on stderr --
       the same stdout/stderr split `milestone-review-handoff.sh` already enforces for its parsed
-      `PREPARED:` contract.
-- [ ] Add `--quiet`, matching `check-working-tree-residue.sh`'s own flag so the advisory caller in
-      Phase 4 can use the same invocation idiom.
-- [ ] Add `--help` stating the advisory posture, the three verdicts, the named
+      `PREPARED:` contract. *(completed: stdout carries JSON only; every diagnostic is on stderr unconditionally, not only under --json)*
+- [x] Add `--quiet`, matching `check-working-tree-residue.sh`'s own flag so the advisory caller in
+      Phase 4 can use the same invocation idiom. *(completed)*
+- [x] Add `--help` stating the advisory posture, the three verdicts, the named
       `cannot-determine` reasons, and the expected all-`cannot-determine` census on a corpus with
-      no authored evidence -- so a first run is not misread as a broken checker.
-- [ ] Create `scripts/tests/test-check-gate-evidence.sh` asserting: `exit 0` on a corpus with
+      no authored evidence -- so a first run is not misread as a broken checker. *(completed)*
+- [x] Create `scripts/tests/test-check-gate-evidence.sh` asserting: `exit 0` on a corpus with
       findings; `exit 0` on an empty corpus; `--json` emits valid JSON on stdout with nothing but
       JSON on stdout; the summary line's counts match the per-entry lines; and a `cannot-determine`
-      entry never renders `met` in either output mode.
-- [ ] Add the new suite's classification row to `scripts/tests/suite-classification.data`.
-- [ ] Register both new scripts via `bash scripts/sync-manifest-scripts.sh --write`.
+      entry never renders `met` in either output mode. *(completed: 30 assertions, 0 failed)*
+- [x] Add the new suite's classification row to `scripts/tests/suite-classification.data`. *(completed: unit)*
+- [x] Register both new scripts via `bash scripts/sync-manifest-scripts.sh --write`. *(completed: staged first, since the enumeration is git ls-files-based)*
 
 **Timing**: 1.5 hours
 

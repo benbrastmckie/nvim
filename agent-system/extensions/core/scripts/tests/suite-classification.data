@@ -56,6 +56,7 @@ test-batch-admission-lib.sh	unit	-
 test-batch-gate-pending-marker.sh	integration	invokes:verify-deploy.sh,run-all.sh
 test-census-count.sh	unit	-
 test-central-log-lib.sh	unit	-
+test-check-gate-evidence.sh	unit	-
 test-check-record-versioning.sh	unit	-
 test-check-task-references.sh	integration	invokes:verify-deploy.sh
 test-check-working-tree-residue.sh	unit	-
