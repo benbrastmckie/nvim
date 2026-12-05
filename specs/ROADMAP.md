@@ -5,7 +5,7 @@
   - **Maturity**: 4/5 milestones closed, 6/11 tasks done
   - **Gate**: Every route from a work branch to review except /slice is deleted, the containment and commit-layer chain the open backlog waits behind is closed, and the residue deletion left -- skill-email-cleanup's Stage 7 harvest still reading a substrate the memory extension owned -- is gone.
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
-  - **Maturity**: 2/3 milestones closed, 0/8 tasks done
+  - **Maturity**: 2/3 milestones closed, 1/8 tasks done
   - **Gate**: No lifecycle entry point except /orchestrate remains; a cycle delegates, reads back compact verdicts, and asks the user only when a decision is genuinely the user's; no dispatch strands or is paid for and returns nothing; and MAX_TASKS stays bounded at 8, enforced in commands/orchestrate.md.
 - **Counts and rosters are generated, never transcribed**: Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
   - **Maturity**: 0/1 milestones closed, 6/6 tasks done
@@ -15,17 +15,17 @@
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 6/11 | none |
-| [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 0/8 | none |
-| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 2/7 | none |
-| [M23: The living model: goal maturity computed, checked, and shown in Neovim](#milestone-m23) | planned | 6/6 | none |
+| [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 1/8 | none |
+| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 3/7 | none |
+| [M23: The living model: goal maturity computed, checked, and shown in Neovim](#milestone-m23) | planned | 6/6 | prepared |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 4/14 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 0/3 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
-| [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 1/7 | none |
+| [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 2/7 | none |
 | [M14: Extension-owned gates and hooks: promote cslib, rule the books hook](#milestone-m14) | planned | 0/4 | none |
 | [M19: The extension loader trusts its project root](#milestone-m19) | planned | 0/2 | none |
 | [M21: Ground for the SF-1 comparison, and the port off Bash](#milestone-m21) | planned | 0/2 | none |
-| [M22: What /slice still owes its operator after the first real series](#milestone-m22) | planned | 0/4 | none |
+| [M22: What /slice still owes its operator after the first real series](#milestone-m22) | planned | 1/4 | none |
 | [M20: Literature retrieval reports what actually happened](#milestone-m20) | planned | 0/2 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | closed 2026-12-02 | - | prepared |
 | [M16: A gate or validator that refuses conforming work](#milestone-m16) | closed 2026-12-02 | - | prepared |
@@ -42,15 +42,16 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-05T13:07:30Z -- session sess_1796461772_807633
+Recorded 2026-12-05T22:23:50Z -- session sess_1796489902_466cdd
 
 ```
-758 completed       SF-1 picker: choose release or dev when launching SF-1
-759 completed       Structured primary_goals with maturity derived from member milestones
-760 completed       A mechanical check that a goal or milestone gate is met by named evidence
-761 completed       Extend the review handoff from mature milestones to mature goals
-762 completed       A repo registry the app dashboard can walk
-763 completed       An SF-1 agent-system dashboard on leader-ad, discord commented out and kept
+502 completed       Require research reports to enumerate generated doc-sync surfaces
+506 completed       Stop the bounded-waiter hook refusing a write whose prose documents the anti-...
+511 completed       Require git grep, not plain grep, for scope-hypothesis counts
+748 completed       Offer to create a preparation task from /slice
+765 completed       Rule on the maturity predicate family and give it one documented home
+766 completed       A goal-grain entry point for /slice, with the member file_scope union ruled on
+767 completed       Open /slice with a review-and-revise pass over the branch before any division
 ```
 
 ### Dispatch order
@@ -62,9 +63,9 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 502, 506, 511, 521, 529, 530, 533, 536, 544, 546, 550, 559, 583, 586, 593, 640, 671, 674, 679, 686, 718, 730, 745, 747, 748, 753, 754, 757, 764
-2. 523, 540, 542, 548, 566, 576, 594, 663, 719, 728, 731, 749, 750, 755, 756
-3. 552, 553, 595, 605, 720, 729, 752
+1. 342, 384, 437, 439, 480, 498, 521, 523, 529, 530, 533, 536, 544, 546, 550, 559, 583, 586, 593, 640, 671, 674, 679, 686, 718, 730, 745, 747, 750, 753, 754, 756, 757, 764
+2. 540, 542, 548, 566, 576, 594, 605, 663, 719, 728, 731, 749, 752, 755
+3. 552, 553, 595, 720, 729
 4. 561, 596, 598, 670, 721
 5. 454, 655, 672, 722
 6. 641, 751
@@ -101,22 +102,22 @@ Settle which paths a phase commit may drop and from which root, detect a phase t
 
 Make a bounded wait survive: stop the hook refusing a write that documents the anti-pattern it enforces, extend the lint past Rule 2 to the shape that stranded two dispatches, and propagate the amended contract to every agent that carries it.
 
-- **Progress**: active -- 0/1 batches, 0/8 tasks done -- 506 carries a plan and leads with 439; 454 follows 561 so the four bounded-build-waiter.md writers run as one sequence.
+- **Progress**: active -- 0/1 batches, 1/8 tasks done -- 506 carries a plan and leads with 439; 454 follows 561 so the four bounded-build-waiter.md writers run as one sequence.
 - **Review**: none
 - **Gate**: The bounded-waiter hook admits its own contract prose; the lint covers the backgrounded-and-blocked shape as well as Rule 2; the detach form launch-side PID-fidelity condition, the load-sized bound and the diagnostic-preserving capture are recorded; and the amended contract bullets reach every carrying agent with the lint checks reconciled.
 
-**Batch 1** -- The whole bounded-wait chain in one dispatch: the hook, the lint, then the propagation
+**Batch 1** -- The whole bounded-wait chain in one dispatch: the hook, the lint, then the propagation (1/8 done)
 
 ```
-/orchestrate 506, 542, 439, 552, 561, 454, 641, 642
+/orchestrate 542, 439, 552, 561, 454, 641, 642
 454 blocked:439,561 State the result-needed-this-turn criterion for choosing the foreground form,...
 542 blocked:439     Record the launch-side PID-fidelity condition on the bounded-waiter detach form
-552 blocked:506,542 Extend the bounded-waiter lint beyond Rule 2 to the backgrounded-and-blocked ...
+552 blocked:542     Extend the bounded-waiter lint beyond Rule 2 to the backgrounded-and-blocked ...
 561 blocked:552     Record the load-sized bound and the diagnostic-preserving output capture on t...
 641 blocked:454,561 Re-ground the documented foreground-wait cap and make the bounded-waiter idio...
 642 blocked:641     Re-propagate the amended bounded-wait contract bullets to the carrying agent ...
 439 ready           Rule on the propagation model for the bounded-wait agent contract
-506 ready           Stop the bounded-waiter hook refusing a write whose prose documents the anti-...
+506 done            Stop the bounded-waiter hook refusing a write whose prose documents the anti-...
 ```
 
 <a id="milestone-m12"></a>
@@ -124,19 +125,19 @@ Make a bounded wait survive: stop the hook refusing a write that documents the a
 
 Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
 
-- **Progress**: active -- 0/1 batches, 2/7 tasks done -- 586 is PARTIAL so this is underway; 605 follows 523. Narrowing is miscalibrated and no task is filed.
+- **Progress**: active -- 0/1 batches, 3/7 tasks done -- 586 is PARTIAL so this is underway; 605 follows 523. Narrowing is miscalibrated and no task is filed.
 - **Review**: none
 - **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a narrow edit resolves to a stated, materially smaller suite set.
 
-**Batch 1** -- The standing reds, the enforcement that silently never runs, and the battery own cost (2/7 done)
+**Batch 1** -- The standing reds, the enforcement that silently never runs, and the battery own cost (3/7 done)
 
 ```
-/orchestrate 511, 521, 586, 605, 523
+/orchestrate 521, 586, 605, 523
 521 PARTIAL         Fix the agent glob to match the -implement-agent.md variant
 586 PARTIAL         Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
-523 blocked:511     Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring m...
 605 blocked:523,586 Flag an advisory known-failures roster row whose named suite now passes
-511 ready           Require git grep, not plain grep, for scope-hypothesis counts
+523 ready           Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring m...
+511 done            Require git grep, not plain grep, for scope-hypothesis counts
 525 done            Repair the always-failing extensions-directory fallback in the task-type dete...
 631 done            Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundar...
 ```
@@ -147,7 +148,7 @@ Make a green battery informative: clear the standing verify-deploy reds, settle 
 Make each repository's goals a living model rather than human-read prose: a goal carries a gate and member milestones with its maturity derived from them, a check tests that gate against named evidence, and the computed maturity feeds the slice invitation and a Neovim dashboard.
 
 - **Progress**: planned -- 2/2 batches, 6/6 tasks done -- Below the containment, bounded-wait and battery chains: one member repairs a false maturity verdict, the rest are new surface.
-- **Review**: none
+- **Review**: prepared (updated 2026-12-05)
 - **Gate**: A goal carries an id, a gate and member milestones, its maturity derived by the one existing done-ness rule; an advisory checker emits met, unmet or cannot-determine per entry against named evidence, never a silent pass; a maturing goal prepares one slice invitation carrying those verdicts without gating on it; and leader-ad opens a read-only dashboard over a registry returning only real repos.
 
 **Batch 1** (done) -- Make goal maturity derivable, then testable against evidence, before anything acts on it
@@ -233,21 +234,21 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 
 Make the system self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and standards documents that conform to the rules they state.
 
-- **Progress**: planned -- 0/1 batches, 1/7 tasks done -- Five of six open members ready; 566 follows 480 in batch. 745 leads: two topics carry two thirds of the backlog with no dividing rule.
+- **Progress**: planned -- 0/1 batches, 2/7 tasks done -- Five of six open members ready; 566 follows 480 in batch. 745 leads: two topics carry two thirds of the backlog with no dividing rule.
 - **Review**: none
 - **Gate**: The agent-system / core-agent-system boundary carries a documented rule or is folded, with every record classified; a low-specificity shared path stops producing duplicate-of-open; stranded research is flagged; a research report names the doc-sync surfaces it stales; the cycle check --deep requirement is stated at every call site; and the census standard names the derived-percentage bug class.
 
-**Batch 1** -- Seven self-description defects: the topic rule, the false verdicts, then the doc conformance (1/7 done)
+**Batch 1** -- Seven self-description defects: the topic rule, the false verdicts, then the doc conformance (2/7 done)
 
 ```
-/orchestrate 745, 559, 480, 566, 502, 640
+/orchestrate 745, 559, 480, 566, 640
 566 blocked:480     Document that the validate-state.sh cycle check requires --deep at every call...
 480 ready           Advisory detector for research tasks stranded at RESEARCHED with artifacts bu...
-502 ready           Require research reports to enumerate generated doc-sync surfaces
 559 ready           Stop one low-specificity shared path from producing duplicate-of-open, and se...
 640 ready           Add a derived-percentage bug class to the census methodology standard
 745 ready           Rule on the agent-system / core-agent-system topic boundary and document it o...
 474 done            Repair the broken relative links in agent-frontmatter-standard.md
+502 done            Require research reports to enumerate generated doc-sync surfaces
 ```
 
 <a id="milestone-m14"></a>
@@ -315,17 +316,17 @@ No command until 655 lands -- blocked by an out-of-batch predecessor not in this
 
 Close what the first pushed series exposed: preparation offered instead of a refusal, a defined disposition for re-cutting a slice whose pull request is already open, and coherence recorded as the boundary criterion.
 
-- **Progress**: planned -- 0/2 batches, 0/4 tasks done -- 752 joins 748 and 750 on the slice-series territory. 749 waits on 747 in the milestone above, by an edge over specs/state.json alone.
+- **Progress**: planned -- 0/2 batches, 1/4 tasks done -- 752 joins 748 and 750 on the slice-series territory. 749 waits on 747 in the milestone above, by an edge over specs/state.json alone.
 - **Review**: none
 - **Gate**: /slice offers to create a preparation task from its existing sign-off prompt instead of stopping at a refusal; the disposition for re-cutting a slice already in state open is defined, implemented and covered by the suite; and the size bar is recorded as descriptive reporting subordinate to coherence.
 
-**Batch 1** -- The three slice-series defects on one territory: offer preparation, re-cut, series-order fallback
+**Batch 1** -- The three slice-series defects on one territory: offer preparation, re-cut, series-order fallback (1/3 done)
 
 ```
-/orchestrate 748, 750, 752
-750 blocked:748     Define re-cutting a slice that already has an open pull request
+/orchestrate 750, 752
 752 blocked:750     Give ss_cmd_next a series-order fallback when no slice id matches a milestone id
-748 ready           Offer to create a preparation task from /slice
+750 ready           Define re-cutting a slice that already has an open pull request
+748 done            Offer to create a preparation task from /slice
 ```
 
 **Batch 2** -- The coherence-criterion record alone: it waits on 747 in the milestone above
@@ -450,9 +451,9 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
 755 blocked:754     State merging explicitly in pr-prohibition.md instead of leaving it inferable...
-756 blocked:748     Report per-slice gate greenness at /slice proposal time, before any ref is built
 753 ready           Make every batch-presenting surface agree with live admission, so a presented...
 754 ready           Extend the /please grant mechanism to authorize pull-request merges and four ...
+756 ready           Report per-slice gate greenness at /slice proposal time, before any ref is built
 757 ready           fix_backlog_prompt_filter_arg_strlen
 764 ready           Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
 ```
