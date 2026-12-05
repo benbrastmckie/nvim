@@ -518,13 +518,13 @@ plan's edited handoff script rather than the stale deployed mirror.
 
 ---
 
-### Phase 5: Write Down the Predicate, the Printed-Invitation Rule, and the `/slice` Grain Limit [NOT STARTED]
+### Phase 5: Write Down the Predicate, the Printed-Invitation Rule, and the `/slice` Grain Limit [COMPLETED]
 
 **Goal**: make the two-predicate divergence legible as a decision rather than a bug, keep
 `/roadmap` from clobbering the new marker, and record the goal-grain `/slice` follow-up.
 
 **Tasks**:
-- [ ] Add a `## The Goal Review-Readiness Predicate` section to
+- [x] Add a `## The Goal Review-Readiness Predicate` section to *(completed)*
       `agent-system/extensions/core/context/standards/repo-level-declarations.md`, sited beside
       the existing `## The Maturity Predicate` (line 391) and `## The Gate-Evidence Check`
       (line 434), carrying: the predicate itself; why it is NOT the predicate the roadmap renders
@@ -540,12 +540,12 @@ plan's edited handoff script rather than the stale deployed mirror.
       why `specs/milestones/<goal_id>-...` was rejected (goal ids and milestone ids carry no
       cross-layer uniqueness constraint, so a collision would silently overwrite a milestone's
       handoff); and the carried verdicts' advisory posture with its structural enforcement.
-- [ ] State in the same section that `/slice` resolves only at milestone grain: `slice.md`
+- [x] State in the same section that `/slice` resolves only at milestone grain: `slice.md` *(completed)*
       STEP 1 resolves its candidate through `milestone_maturity_candidate` and STEP 4 drafts one
       slice per ready milestone, with no `primary_goals` read anywhere in the file — so a goal
       handoff's `/slice` line invites a milestone-grain cut. Name what a goal-grain path would
       need and that it lives in the git extension, not core.
-- [ ] Add a `review` bullet to `agent-system/extensions/core/agents/roadmap-agent.md`'s
+- [x] Add a `review` bullet to `agent-system/extensions/core/agents/roadmap-agent.md`'s *(completed)*
       `primary_goals` field list, which today enumerates `id`, `title`, `aim`, `gate`,
       `gate_evidence` and `milestone_ids` and not `review`. Mirror the milestone-side `review`
       rule already in that file: write it ONLY on an explicit instruction stating the new value,
@@ -553,16 +553,16 @@ plan's edited handoff script rather than the stale deployed mirror.
       `review` object when revising a goal entry rather than dropping it. Read that file's
       goal-authoring guidance first and confirm whether it rewrites goal objects wholesale; if it
       does, the preserve instruction is required rather than merely prudent.
-- [ ] Record the goal-grain `/slice` follow-up as a durable record at
+- [x] Record the goal-grain `/slice` follow-up as a durable record at *(completed)*
       `specs/761_slice_invitation_on_mature_goal/records/slice-goal-grain-followup.md` — the
       task's own `records/` directory, the sanctioned carrier for a route decision — naming what
       it would need (a `goal_maturity_*` sibling in `milestone-maturity-lib.sh`, goal branches in
       `slice.md` STEP 1 and STEP 4, and a goal-level `file_scope` union), that it belongs to the
       git extension, and the separate pre-existing `test-check-working-tree-residue.sh` exec-bit
       observation measured at plan time.
-- [ ] Reconcile `index-entries.json` line counts with
+- [x] Reconcile `index-entries.json` line counts with *(completed)*
       `bash .claude/scripts/generate-context-line-counts.sh --write`.
-- [ ] Grep this phase's new `+` lines for the `no longer`/`previously`/`formerly`/`used to`/
+- [x] Grep this phase's new `+` lines for the `no longer`/`previously`/`formerly`/`used to`/ *(completed)*
       `supersedes`/`withdrawn` family and for task-number references. This section's whole
       subject is a divergence between two predicates — exactly the text that attracts that
       phrasing — and both rules are advisory-only under `agent-system/**`. State each predicate on

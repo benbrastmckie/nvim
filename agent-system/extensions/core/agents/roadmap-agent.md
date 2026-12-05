@@ -121,7 +121,7 @@ measurement, not assumption:
   commits or task statuses, and never fetch it.
 - **`primary_goals`**: each entry is EITHER a bare string (<= 500, the default; revise when the
   instruction calls for it) OR a goal object carrying `id`, `title`, `aim`, optional `gate`,
-  optional `gate_evidence[]`, and optional `milestone_ids[]`. A bare string remains a fully valid, permanent entry shape — never
+  optional `gate_evidence[]`, optional `milestone_ids[]`, and optional `review`. A bare string remains a fully valid, permanent entry shape — never
   rewrite one into an object without an explicit instruction to do so.
   - **`id`**: 1-16 characters, `^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$`, unique across `primary_goals`
     (e.g. `G1`, `G2`, ...). Pick a short, stable identifier the way a milestone `id` is picked.
@@ -143,6 +143,18 @@ measurement, not assumption:
     Absent or empty means the goal asserts no maturity at all, which is the correct choice when
     membership is genuinely unclear: omitting a member under-reports maturity (fail-open), while
     a wrong member can report a goal mature when it is not. Prefer under-claiming.
+  - **`review`**: the stored review state for the goal's own review-readiness invitation
+    (`state`, optional `request`, optional `updated`; no ref property — no goal-level ref
+    exists). The same rule as the milestone field above applies: write it ONLY on an explicit
+    instruction that states the new value, never infer it from branch names, commits or task
+    statuses, and never fetch it. **PRESERVE an existing `review` object when revising a goal
+    entry** rather than dropping it. This is required, not merely prudent: the entry-writing path
+    is an arbitrary `state-write.sh` jq filter, so a wholesale goal-object assignment silently
+    discards the field, and the field is a MONOTONIC once-only marker —
+    `scripts/milestone-review-handoff.sh` acts only on its `none` -> `prepared` transition, so
+    dropping it re-arms an invitation the operator already received. See
+    `context/standards/repo-level-declarations.md`'s "The Goal Review-Readiness Predicate"
+    section.
   - **Maturity is NEVER stored and this agent never writes it.** `roadmap-integration.sh` derives
     it at render time from the named milestones' own `progress.status == "closed"`. Writing a
     maturity value, a percentage, or a verdict onto a goal object is out of scope for this agent

@@ -534,6 +534,82 @@ record does not pre-empt. What would have to hold first: a corpus with enough au
 instance of a `met`-eligible entry reporting `unmet` or `cannot-determine` for a reason traceable
 to the checker rather than to the declaration.
 
+## The Goal Review-Readiness Predicate
+
+A third predicate sits beside the two above, at goal grain. `scripts/milestone-review-handoff.sh`
+prepares a review invitation for a goal in `primary_goals` when every member milestone named by
+its `milestone_ids` is REVIEW-READY, where a milestone is review-ready when its
+`progress.status` is `closed` OR it declares at least one batch and every batch is done by the
+shared done-ness rule.
+
+**This is not the goal maturity the roadmap renders, and it must never be called maturity.** The
+renderer derives goal maturity from the member milestones' own `progress.status == "closed"`, and
+`roadmap-agent.md` states that maturity is never stored. The predicate here is a separate,
+separately named signal, and the divergence is a decision with grounds, not a defect awaiting
+unification:
+
+- The roadmap closing convention drops a closed milestone's completed members' batches. Every
+  closed milestone in this repository's own state consequently declares zero batches. A handoff
+  keyed to a closed-based predicate would therefore have no task to list at all — the same
+  vacuity argument the milestone-grain maturity predicate above already makes for its own
+  deliberate choice of "dispatched, with all declared work done" over "has closed".
+- The `closed` disjunct in the member test is load-bearing for the mirror-image reason: without
+  it, a goal with any already-closed member could never become review-ready, because closing
+  emptied that member's batches and the "at least one batch" test then fails forever.
+
+So the two predicates answer different questions over the same ids, and both answers are
+correct for their own question. Unifying them would break one of them.
+
+**Coexist, never replace.** A goal's handoff and each member milestone's own handoff are both
+kept: each is the reviewable record of its own grain, and the goal handoff cites each member's
+own file by path in its `## Already Prepared` section for work it cannot itself list.
+
+**One printed invitation per pass** is the rule that keeps one body of work from drawing several
+invitations. It is a rule about PRINTING and about nothing else: a milestone prepared in the same
+pass as a goal that names it keeps its drafted file, its own review-state write and its own
+`PREPARED:` stdout line, and loses only its printed invitation line, which is replaced by a
+pointer to the goal handoff carrying it. The milestone banners are buffered and flushed after the
+goal loop precisely so the suppression decision rests on what actually happened: a goal can still
+prepare nothing after its state-derived guards pass, when its integration branch does not
+resolve, which no pre-pass predicate over state alone can see.
+
+The rule is PER PASS and claims nothing more. An invitation printed by an earlier invocation
+cannot be un-printed. The goal handoff's `## Already Prepared` section is the mitigation, and it
+states its own worst case by name: a member that is closed with review state `none` and no
+handoff file on disk is neither listable (closing emptied its batches) nor citable, and that gap
+is printed as a named line rather than silently omitted.
+
+**The goal's own `review` object is the monotonic once-only marker**, exactly as a milestone's is,
+and the fact cannot be derived from the member milestones' review states: a member may be
+prepared, `in_review` or `merged` for its own milestone-grain invitation without the goal-grain
+one ever having fired. The object carries `state`, optional `request` and optional `updated`, and
+no ref property — no goal-level ref exists.
+
+**The landing path is `specs/goals/<gid>-review-handoff.md`.** `specs/milestones/<gid>-...` is
+rejected on one ground: goal ids and milestone ids carry no cross-layer uniqueness constraint, so
+a goal id colliding with a milestone id would silently overwrite that milestone's own handoff. A
+separate directory makes the collision structurally impossible rather than merely unlikely.
+
+**The carried gate verdicts are advisory, and the enforcement of that is structural.** The goal
+handoff renders the gate-evidence check's verdict for the goal and for each member milestone, so
+the operator reads "every batch is done, the gate reports unmet, here is the evidence" before
+running the invitation command. It refuses to prepare on no verdict. The verdict fetch is placed
+after the last skip arm in the goal loop, so no branch can consume a verdict, and the test suite
+asserts that placement statically rather than trusting prose. The cost is disclosed rather than
+optimized away: the conclusion stage already runs every addressable entry's probes once, and this
+adds one per goal plus one per member, each under the library's own bound. No shared verdict
+cache is introduced.
+
+**`/slice` resolves only at milestone grain.** `commands/slice.md`'s STEP 1 resolves its
+candidate through `milestone_maturity_candidate`, STEP 4 drafts one slice per ready milestone, and
+nothing in that file reads `primary_goals` anywhere. A goal handoff's invitation line therefore
+invites a milestone-grain cut, and the handoff says so in its own `## Next Step` section. A
+goal-grain path would need a `goal_maturity_*` sibling in `milestone-maturity-lib.sh`, goal
+branches in `slice.md`'s STEP 1 and STEP 4, and a goal-level `file_scope` union across every
+member's tasks. That command lives in the git extension, not in core, so it is named here as a
+route rather than built.
+
+
 ## The `worktree_isolation` Declaration
 
 ```json
