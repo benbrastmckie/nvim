@@ -7835,7 +7835,7 @@
       "gate": "The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; a phase closing without its own commit is detected against a named expected ref; a dispatch own redeploy no longer invalidates its completion; the git-management surfaces carry one consolidated contract; and generated paths are declared so a slice diff collapses them.",
       "progress": {
         "status": "active",
-        "note": "508 landed. The chain head 717, 688 then 524 runs now; the git-commit-scoped.sh tail follows it, both territory-coherent."
+        "note": "The whole head chain landed -- 501, 513, 717, 524, 688. Only the git-commit-scoped.sh tail is left, now closed with 536 ready."
       },
       "review": {
         "state": "none"
@@ -7868,7 +7868,7 @@
             655
           ],
           "description": "The chain tail on git-commit-scoped.sh: one territory, every blocker in batch 1 above",
-          "rationale": "Every member of this batch writes git-commit-scoped.sh or git-staging-scope.md, which is why 598 belongs here rather than in a tail batch of its own: its overlap with 536, 548, 553 and 655 on git-commit-scoped.sh was the single largest source of territory under-inclusion in the authored set. Three edges were added to order that territory: 598 depends on 553 (the refusal diagnostic names the cause before the remedy changes the guard), 655 depends on 598 (the generated-path declaration is the terminus and must read the final guard), and 655 depends on 688 (both write orchestrate-cycle-postflight.sh). KNOWN AND ACCEPTED COST of those edges: 655 now has nine open ancestors, so no dependency-closed batch containing it can fit under MAX_TASKS, and this batch is flagged by lint findings (g) and (h) with four out-of-batch predecessors -- 513, 524, 688, 717 -- every one of them in batch 1 above, which runs first. The previous arrangement bought a dependency-closed eight-member batch only by parking 598 and 688 in a batch that was itself unrunnable and separated from the territory they collide with. Prefer this: the blocker line is honest, the territory is ordered, and every M4 task is now scheduled."
+          "rationale": "Every member of this batch writes git-commit-scoped.sh or git-staging-scope.md, which is why 598 belongs here rather than in a tail batch of its own: its overlap with 536, 548, 553 and 655 on git-commit-scoped.sh was the single largest source of territory under-inclusion in the authored set. Three edges were added to order that territory: 598 depends on 553 (the refusal diagnostic names the cause before the remedy changes the guard), 655 depends on 598 (the generated-path declaration is the terminus and must read the final guard), and 655 depends on 688 (both write orchestrate-cycle-postflight.sh). The cost those edges carried is now discharged: 513, 524, 688 and 717 have all landed, so every out-of-batch predecessor of this batch is terminal, the batch is dependency-closed with 536 as its single ready head, and lint findings (g) and (h) no longer fire on it."
         }
       ]
     },
@@ -7927,6 +7927,39 @@
       ]
     },
     {
+      "id": "M23",
+      "title": "The living model: goal maturity computed, checked, and shown in Neovim",
+      "aim": "Make each repository's goals a living model rather than human-read prose: a goal carries a gate and member milestones with its maturity derived from them, a check tests that gate against named evidence, and the computed maturity feeds the slice invitation and a Neovim dashboard.",
+      "gate": "A goal carries an id, a gate and member milestones, its maturity derived by the one existing done-ness rule; an advisory checker emits met, unmet or cannot-determine per entry against named evidence, never a silent pass; a maturing goal prepares one slice invitation carrying those verdicts without gating on it; and leader-ad opens a read-only dashboard over a registry returning only real repos.",
+      "progress": {
+        "status": "planned",
+        "note": "Below the containment, bounded-wait and battery chains: one member repairs a false maturity verdict, the rest are new surface."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            759,
+            760,
+            761
+          ],
+          "description": "Make goal maturity derivable, then testable against evidence, before anything acts on it",
+          "rationale": "Three members, dependency-closed, one ready head 759, a strict chain wave dispatch serializes correctly. Ordered first in the milestone because its content is the rank-one defect here: milestone-review-handoff.sh already fires none -> prepared on a batch count alone, so the system can assert maturity its own gate prose does not support, and 760 is what makes that disagreement visible. 759 leads because both 760 and 761 need the goal shape (id/title/gate/milestone_ids) it establishes; 761 is kept in this batch rather than split out because it is the first consumer of both and the three write one derivation story -- roadmap-preflight-lib.sh is shared by 759 and 760, and 761 only reads their output. No --hard: neither state-checkable criterion applies (no formal-verification task_type, not literature-based implementation)."
+        },
+        {
+          "task_ids": [
+            762,
+            763,
+            758
+          ],
+          "description": "One territory on the SF-1 Neovim surface: a walkable registry, the dashboard, the launcher",
+          "rationale": "Three members, dependency-closed, two ready heads 762 and 758, with 763 behind 762 by edge inside the batch. 758 is co-batched rather than left in no batch because it shares three declared paths with 763 -- lua/neotex/plugins/ai/sapience/init.lua, that directory's README.md, and lua/neotex/plugins/editor/which-key.lua -- and 763 restructures the which-key block 758 rewrites. That was an unordered overlap on the Neovim SF-1 surface; co-batching turns it into an in-batch ordering constraint the admission layer self-clears, which is this repository's batching default (shared territory is a reason to batch, never to separate). No edge was authored for it: the overlap is territory, and 763's own record states it does not depend on 758 mechanically, so an invented edge would misrecord a serialization as a prerequisite. 762 leads on its own merits -- the registry is the dashboard's index and its re-measured population is wrong in four distinct ways, so the dashboard is unbuildable until it returns real repositories."
+        }
+      ]
+    },
+    {
       "id": "M7",
       "title": "Lean plan contracts, compliance checks and the build-guard replay hole",
       "aim": "Stop the compliance check failing on end-state deliverables it cannot yet see, close the build-guard stale-replay hole at both entry points, and make a Lean plan pinned Challenge block authorable and checkable at plan time.",
@@ -7960,7 +7993,7 @@
             399
           ],
           "description": "All remaining Challenge work in one dispatch: the plan-time rules, the fixture form, the facts",
-          "rationale": "Batches 2 and 3 merged. The split existed only because the chain head 593 waited on 588 in M16, which has landed, so separating them no longer buys a runnable command -- both halves render one now. Six open members under a single gate clause: the Challenge block precedence, snapshot and measurement rules (593, 594, 595, 596), its mechanically checkable fixture-dependent form (544), and the measured lean4 facts those rules are calibrated against (540). Eight task_ids, exactly MAX_TASKS, with 539 and 399 retained as done members so the count means something. Dependency-closed with three ready heads (540, 544, 593); 593 -> 594 -> 595 -> 596 is a strict chain wave dispatch serializes correctly, and 540 and 544 share no declared path with that chain or with each other, so the batch carries no unordered in-batch overlap."
+          "rationale": "Batches 2 and 3 merged. The split existed only because the chain head 593 waited on 588, which has landed, so separating them no longer buys a runnable command -- both halves render one now. Six open members under a single gate clause: the Challenge block precedence, snapshot and measurement rules (593, 594, 595, 596), its mechanically checkable fixture-dependent form (544), and the measured lean4 facts those rules are calibrated against (540). Eight task_ids, exactly MAX_TASKS, with 539 and 399 retained as done members so the count means something. 593 -> 594 -> 595 -> 596 is a strict chain wave dispatch serializes correctly, and 540 and 544 share no declared path with that chain or with each other, so the batch carries no unordered in-batch overlap. Two ready heads, 544 and 593. The batch is NOT dependency-closed: 540 waits on 536 in the commit-layer milestone, which is an ORDERING CONSTRAINT and not grounds to move 540 out of the gate clause its subject belongs to, so lint finding (h) is expected on 540 alone until 536 lands."
         }
       ]
     },
@@ -8018,7 +8051,7 @@
       "gate": "The agent-system / core-agent-system boundary carries a documented rule or is folded, with every record classified; a low-specificity shared path stops producing duplicate-of-open; stranded research is flagged; a research report names the doc-sync surfaces it stales; the cycle check --deep requirement is stated at every call site; and the census standard names the derived-percentage bug class.",
       "progress": {
         "status": "planned",
-        "note": "Six of seven ready; 566 follows 480 inside the batch. 745 leads: two topics carry two thirds of the backlog with no dividing rule."
+        "note": "Five of six open members ready; 566 follows 480 in batch. 745 leads: two topics carry two thirds of the backlog with no dividing rule."
       },
       "review": {
         "state": "none"
