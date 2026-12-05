@@ -1,18 +1,35 @@
 {
-  "status": "planned",
-  "task_number": 759,
-  "phase": "plan",
-  "session_id": "sess_1796461772_807633_759",
-  "dispatch_seq": 5,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 8,
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a 6-phase, 7-hour plan giving each primary_goals entry the milestone shape class (id, title, gate, milestone_ids[]) with the operator prose preserved verbatim as a 500-bound aim field, and deriving goal maturity inside roadmap-integration.sh's MS_RENDER_JQ over the already-bound $ms array with no second derivation. primary_goals stays one array whose item is a string-or-object union, so an unmigrated store renders and validates byte-identically. Phase order is schema, renderer+5 fixtures, validate-state Check 13 WARN-only sub-check+5 fixtures, docs, redeploy (__WHOLE_TREE__), then live migration of this repo's own four goals. Re-measured every dispatch premise: the 18-repository claim is false (5 stores carry a non-empty primary_goals) and the named test-roadmap-integration.sh does not exist (retargeted to test-roadmap-generation.sh).",
-  "blockers": [],
+  "summary": "All six plan phases are closed: Phases 1-4 [COMPLETED], Phases 5 and 6 [COMPLETED WITH EXCLUSIONS], each exclusion carrying a required #### Reasoned Exclusions record with measured evidence. A primary_goals entry now accepts either a bare string or a goal object (id/title/gate/milestone_ids plus the operator's prose preserved as aim), with maturity derived at render time from the member milestones' own already-bound done-ness inside MS_RENDER_JQ -- no second derivation. This repository's own four goals were migrated with prose byte-identical by cmp, and specs/ROADMAP.md renders their maturity. Verification was re-run in full by this dispatch rather than carried in: all 17 pinned suites PASS, verify-deploy gates 3/4/5 report 0 failures, validate-state.sh exits 0 with no primary_goals finding, and regeneration is idempotent.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/759_structured_goals_with_derived_maturity/plans/01_structured-goals-derived-maturity.md",
-      "summary": "6 phases, 5 waves, 7 hours: structured goal schema, MS_RENDER_JQ maturity derivation and rendering, WARN-only validator extension, docs, redeploy, live migration."
+      "type": "summary",
+      "path": "specs/759_structured_goals_with_derived_maturity/summaries/01_structured-goals-derived-maturity-summary.md",
+      "summary": "Implementation summary covering the schema union, renderer and fixtures, validator, docs, redeploy, and the live migration of this repository's four goals."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/759_structured_goals_with_derived_maturity/handoffs/phase-6-handoff-20261205T120500Z.md",
+      "summary": "Final phase handoff recording the migration's measured verification and the two reasoned exclusions."
     }
-  ]
+  ],
+  "blockers": [],
+  "modified_files": [
+    "agent-system/extensions/core/agents/roadmap-agent.md",
+    "agent-system/extensions/core/context/formats/roadmap-entry-template.md",
+    "agent-system/extensions/core/context/formats/roadmap-format.md",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/roadmap-integration.sh",
+    "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "specs/ROADMAP.md",
+    "specs/state.json"
+  ],
+  "notes": "Two conditions observed and attributed away from this task by measurement, neither blocking: (1) gate 20's orchestrator eager-load budget is red at 75013 B against a 72700 B baseline, but every eager-load input is byte-identical to this task's starting commit d0175d27e and none of this task's paths is in that set, so it was already red before the first edit; the baseline is a deliberate-review-only regression ceiling and was left unmoved. (2) test-git-commit-scoped.sh reported a NEW failure whose sole assertion is a fixture-containment self-check over specs/events.jsonl, which the concurrent sibling dispatches 758 and 762 append to continuously; a standalone re-run reproduced it with a different before/after hash pair, the signature of external appends rather than a regression. Source-store edits all landed BEFORE the final deploy-headless.sh run, and the deployed tree is current (gate 5 PASS), so the completion-deploy gate should not defer this task."
 }

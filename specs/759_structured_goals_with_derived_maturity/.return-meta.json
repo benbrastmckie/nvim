@@ -1,10 +1,117 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 8,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/759_structured_goals_with_derived_maturity/summaries/01_structured-goals-derived-maturity-summary.md",
+      "summary": "Implementation summary for structured primary_goals with maturity derived from member milestones: schema union, renderer, validator, docs, redeploy, and the live migration of this repository's own four goals."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Gave each primary_goals entry the structured shape a roadmap milestone already has (id/title/gate/milestone_ids) with the operator's prose preserved verbatim as aim, and derived goal maturity at render time from the member milestones' own already-bound done-ness inside roadmap-integration.sh's MS_RENDER_JQ, with no second derivation. primary_goals items accept either a bare string or a goal object, so an unmigrated repository is neither newly broken nor newly failed. Migrated this repository's own four goals byte-for-byte and regenerated specs/ROADMAP.md, which now renders their maturity."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/agents/roadmap-agent.md",
+    "agent-system/extensions/core/context/formats/roadmap-entry-template.md",
+    "agent-system/extensions/core/context/formats/roadmap-format.md",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/roadmap-integration.sh",
+    "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "specs/ROADMAP.md",
+    "specs/state.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "verify-touched.sh cannot narrow an edit to specs/state.json: that one path resolves to 94 suites, because specs/state.json is a declared input corpus member for nearly every orchestration suite. A dispatch directive that names verify-touched.sh as the narrowing form for a phase touching specs/state.json is therefore asking for roughly a full battery (about 20 minutes wall time), not a narrow run. It does not take specs/.gate-lock, so it will not stall siblings, but it must be run detached with a captured PID and polled.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/759_structured_goals_with_derived_maturity/summaries/01_structured-goals-derived-maturity-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["verify-touched", "state.json", "suite-narrowing", "verification-cost", "batch-orchestration"]
+    },
+    {
+      "content": "generate-context-line-counts.sh refuses to run from the agent-system source-store path, because '../..' resolves to a bogus repo root there. Run the DEPLOYED copy (.claude/scripts/generate-context-line-counts.sh --write); it correctly writes the SOURCE store's index-entries.json, so the source of truth is still what gets updated. Any edit changing a context file's line count stales index-entries.json and fails doc-lint Rule R until this is run (deploy-headless.sh also runs it automatically before every deploy).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/759_structured_goals_with_derived_maturity/summaries/01_structured-goals-derived-maturity-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["generate-context-line-counts", "index-entries", "doc-lint", "rule-R", "deployed-tree"]
+    },
+    {
+      "content": "verify-deploy.sh gate 3 (doc-lint) checks deployed-vs-source SCRIPT content parity in addition to its documentation rules, so it goes red on exactly the deploy-drift class that is usually reasoned about as gate 5's alone. A plan that defers gate 5 by name to a later redeploy phase, while asserting gate 3 as an absolute pass criterion for the phases before it, states two things that cannot both hold. Defer both gates to the redeploy phase, or expect gate 3 to be red until it runs.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/759_structured_goals_with_derived_maturity/summaries/01_structured-goals-derived-maturity-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-deploy", "gate-3", "gate-5", "deploy-drift", "plan-criteria"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "primary_goals schema shape",
+      "predicate": "decision is",
+      "value": "A primary_goals entry is a per-item union inside ONE array -- either a bare bounded string or a goal object (id/title/aim required, gate/milestone_ids optional) -- rather than a second top-level array key. No nesting level is added by the structured shape, so the roadmap_batches-to-roadmap_milestones two-key precedent does not apply; a second key would be pure cost. This keeps an unregenerated repository's rendering and validation byte-identical indefinitely.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/schemas/state-schema.json"
+    },
+    {
+      "subject": "milestone-maturity-lib.sh milestone_maturity_evaluate",
+      "predicate": "finding is",
+      "value": "This predicate is deliberately WEAKER than progress.status == 'closed' and must not be reused as a goal-maturity rule. Its own header states that requiring closed 'would make the predicate false for exactly the milestones a cut exists to act on' -- it answers 'is this milestone ready to be cut into a slice', not 'is it done'. Deriving goal maturity from it would report a goal mature while its member milestones were merely dispatched-and-done. The correct shared rule is roadmap_milestones[].progress.status == 'closed', read through MS_RENDER_JQ's already-bound $ms[].status.",
+      "ko_type": "constraint",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh"
+    },
+    {
+      "subject": "test-git-commit-scoped.sh fixture containment under concurrent batches",
+      "predicate": "finding is",
+      "value": "This suite's fixture-containment self-check hashes the repository's own live specs/events.jsonl before and after its AA8/AA9/AA10 cases and fails if it changed. Under multi-task /orchestrate batch orchestration on a shared working tree, sibling dispatches append to that log continuously, so the check fails spuriously for reasons unrelated to the committing task. The diagnostic signature is a DIFFERENT before/after hash pair on each run; a stable regression would reproduce the same pair.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh"
+    },
+    {
+      "subject": "orchestrator eager-load context budget gate",
+      "predicate": "measured fact is",
+      "value": "Measured in the nvim config repository on 2026-12-05: the eager-load total is 75013 B against a recorded 72700 B baseline, composed of parent_chain 2982 + predicted assembled .claude/CLAUDE.md 35101 + nine eager rules files 36930. None of those inputs is a context/ or agents/ file, so an edit under context/** or agents/** cannot move this number; only the repo CLAUDE.md, an extension's merge-sources/claudemd.md, the active extension set, or a rules/*.md file can. The baseline is documented as a regression ceiling re-derived only by deliberate review, not a rolling target.",
+      "ko_type": "measurement",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "harness Bash foreground call ceiling",
+      "predicate": "finding is",
+      "value": "The harness moves any single Bash call to the background after about 180 seconds of wall time REGARDLESS of the tool's own timeout parameter being raised to 600000. A bounded foreground wait longer than ~180s is therefore not achievable in one call, and an inner 'timeout 540' will be reported as exit 124 only after the call has already been detached. The working shape for a longer local verification is: launch detached capturing the PID, then poll kill -0 on that PID in sub-180s foreground calls until the writer exits, then read the log.",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": "specs/759_structured_goals_with_derived_maturity/progress/phase-6-progress.json"
+    },
+    {
+      "subject": "preserving operator prose across a schema migration",
+      "predicate": "decision is",
+      "value": "When a migration must preserve existing prose verbatim, reuse the file's OWN bytes for the preserved field rather than retyping the string into a new structure. Applied here as a targeted replacement of exactly the six-line primary_goals block, reusing each original JSON string literal: this avoids the whole-file jq reflow hazard identically to a hand Edit, while removing all transcription risk from the very criterion the phase exists to satisfy. cmp -s then confirmed byte-identity on the first attempt for prose up to 441 characters.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/state.json"
+    },
+    {
+      "subject": "goal maturity for a standing prioritisation rubric",
+      "predicate": "finding is",
+      "value": "Not every repository goal is a work programme with member milestones. A goal whose prose is a standing prioritisation rubric (here: 'Rank by what a defect costs...') has no milestone that completes it and no criterion that marks it met, so it correctly carries neither milestone_ids nor gate and renders with no maturity annotation at all. This is the vacuity guard working as intended on live data rather than a gap to be filled; forcing a gate onto such a goal would fabricate a completion criterion.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/ROADMAP.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796461772_807633",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }
