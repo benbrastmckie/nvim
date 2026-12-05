@@ -223,7 +223,7 @@ exactly that one suite.
 
 ---
 
-### Phase 2: Refusal-message hint on the conservative bail path [NOT STARTED]
+### Phase 2: Refusal-message hint on the conservative bail path [COMPLETED]
 
 **Goal**: When the conjunction still blocks AND the stripper took its `ambiguous` bail path (a
 heredoc-like construct was present but not confidently stripped), the stderr message adds one
@@ -232,22 +232,30 @@ redirected in one step instead of debugging the refusal.
 
 **Tasks**:
 
-- [ ] Re-read `hooks/validate-bounded-waiter.sh` immediately before editing.
-- [ ] Surface the stripper's `ambiguous` state to the caller (e.g. a sentinel first line on the
+- [x] Re-read `hooks/validate-bounded-waiter.sh` immediately before editing. *(completed)*
+- [x] Surface the stripper's `ambiguous` state to the caller (e.g. a sentinel first line on the
       stripper's stdout that the caller splits off, or a separate variable set by a second
       guarded awk pass). Whichever mechanism is chosen, it must preserve the fail-open posture:
       an unreadable or missing signal defaults to "not ambiguous" and simply omits the hint.
-- [ ] In the blocking branch, when `ambiguous` is set, append exactly one stderr line stating
+      *(completed: a literal `AMBIGUOUS:0`/`AMBIGUOUS:1` sentinel first line, split off via a
+      bash `case` on the captured `STRIP_OUTPUT`; an unrecognized/missing sentinel falls through
+      to `HEREDOC_AMBIGUOUS=0` and `TESTED_COMMAND="$COMMAND"`)*
+- [x] In the blocking branch, when `ambiguous` is set, append exactly one stderr line stating
       that a heredoc-like construct was detected but not confidently parsed, and that
       documentation content describing this shape should be authored with the Write or Edit tool
-      rather than a shell heredoc.
-- [ ] Note the hint's existence in the hook header's decision-record section added in Phase 1, as
-      the one retained part of the otherwise-rejected documentation-only option.
-- [ ] Extend fixture (e1) in `scripts/tests/test-validate-bounded-waiter.sh` to also assert the
+      rather than a shell heredoc. *(completed: three-line hint, gated on `HEREDOC_AMBIGUOUS -eq 1`)*
+- [x] Note the hint's existence in the hook header's decision-record section added in Phase 1, as
+      the one retained part of the otherwise-rejected documentation-only option. *(completed:
+      already stated in Phase 1's "Heredoc-body stripping: Option 1 adopted" section -- "It is
+      retained only as a stderr hint on the stripper's own bail path" -- confirmed accurate
+      post-implementation, no further edit needed)*
+- [x] Extend fixture (e1) in `scripts/tests/test-validate-bounded-waiter.sh` to also assert the
       hint text is present in stderr, and confirm that a blocked command with NO heredoc-like
       construct (e.g. the first must-block fixture) does NOT carry the hint — pinning that the
-      hint is scoped to the bail path, not emitted on every refusal.
-- [ ] Author both edits with Write/Edit, not a Bash heredoc.
+      hint is scoped to the bail path, not emitted on every refusal. *(completed: 2 new
+      assertions, both passing)*
+- [x] Author both edits with Write/Edit, not a Bash heredoc. *(completed: both files edited
+      exclusively with the Edit tool)*
 
 **Timing**: 0.5 hours
 

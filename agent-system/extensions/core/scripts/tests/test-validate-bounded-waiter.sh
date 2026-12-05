@@ -170,9 +170,29 @@ EOF"
 # (e1) fails open to the pre-stripping verdict, which for this input is still a block: the
 # heredoc never closes, so the stripper treats the whole command as ambiguous and tests the
 # ORIGINAL text, where the truncated body's three legs are plain, unstripped command text.
-assert_blocked "heredoc-aware (e1): unterminated heredoc whose truncated body carries all three legs" \
-"cat > /tmp/heredoc-aware-doc-e1.md <<'EOF'
+E1_CMD="cat > /tmp/heredoc-aware-doc-e1.md <<'EOF'
 until ! pgrep -f 'distsys/check.sh' >/dev/null 2>&1; do sleep 20; done"
+assert_blocked "heredoc-aware (e1): unterminated heredoc whose truncated body carries all three legs" \
+  "$E1_CMD"
+
+# (e1) also carries the ambiguous-bail Write/Edit hint in stderr: re-run it directly (rather than
+# through run_hook, to keep both the exit-code assertion above and this stderr assertion
+# independent of each other) and check the hint text.
+run_hook "$E1_CMD" >/dev/null
+if grep -q 'Write or Edit' "$WORKDIR/err"; then
+  common_test_pass "heredoc-aware (e1): bail-path hint present in stderr"
+else
+  common_test_fail "heredoc-aware (e1): expected the Write/Edit hint in stderr, found none"
+fi
+
+# A plain refusal with NO heredoc-like construct at all must NOT carry the hint -- it is scoped
+# to the stripper's own ambiguous bail path, never emitted on every refusal.
+run_hook "until ! pgrep -f 'distsys/check.sh' >/dev/null 2>&1; do sleep 20; done" >/dev/null
+if grep -q 'Write or Edit' "$WORKDIR/err"; then
+  common_test_fail "heredoc-aware: plain refusal (no heredoc) unexpectedly carries the Write/Edit hint"
+else
+  common_test_pass "heredoc-aware: plain refusal (no heredoc) carries no Write/Edit hint"
+fi
 
 assert_allowed "heredoc-aware (e2): two heredocs in one command is ambiguous, but the raw text is benign" \
 "cat > /tmp/heredoc-aware-doc-e2a.md <<'AAA'

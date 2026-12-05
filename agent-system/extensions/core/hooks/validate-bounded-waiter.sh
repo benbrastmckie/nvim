@@ -190,6 +190,9 @@ strip_heredoc_body() {
       sq = sprintf("%c", 39)
       dq = sprintf("%c", 34)
       bs = sprintf("%c", 92)
+      ambiguous = 0
+      heredoc_count = 0
+      in_body = 0
     }
     { orig[NR] = $0 }
     ambiguous { next }
@@ -240,6 +243,9 @@ strip_heredoc_body() {
     }
     END {
       if (in_body) { ambiguous = 1 }
+      # A sentinel first line ("AMBIGUOUS:0" or "AMBIGUOUS:1") lets the caller split the
+      # ambiguous signal off from the command text below it without a second awk pass.
+      print "AMBIGUOUS:" ambiguous
       if (ambiguous) {
         for (i = 1; i <= NR; i++) { print orig[i] }
       } else {
@@ -251,11 +257,27 @@ strip_heredoc_body() {
 
 # Guarded: a missing/failing awk, or any internal error inside the stripper, falls through to
 # testing the unstripped command below -- the exact pre-stripping verdict, never a propagated
-# nonzero exit under `set -euo pipefail`.
-TESTED_COMMAND="$COMMAND"
+# nonzero exit under `set -euo pipefail`. An unrecognized or missing sentinel (STRIP_OUTPUT does
+# not begin with exactly "AMBIGUOUS:0\n" or "AMBIGUOUS:1\n") defaults to "not ambiguous" and
+# falls back to the unstripped command -- the hint below is simply omitted, never fabricated from
+# an unreadable signal.
+STRIP_OUTPUT=""
 if command -v awk >/dev/null 2>&1; then
-  TESTED_COMMAND="$(printf '%s' "$COMMAND" | strip_heredoc_body)" || TESTED_COMMAND="$COMMAND"
+  STRIP_OUTPUT="$(printf '%s' "$COMMAND" | strip_heredoc_body)" || STRIP_OUTPUT=""
 fi
+
+HEREDOC_AMBIGUOUS=0
+TESTED_COMMAND="$COMMAND"
+case "$STRIP_OUTPUT" in
+  "AMBIGUOUS:0"$'\n'*)
+    HEREDOC_AMBIGUOUS=0
+    TESTED_COMMAND="${STRIP_OUTPUT#"AMBIGUOUS:0"$'\n'}"
+    ;;
+  "AMBIGUOUS:1"$'\n'*)
+    HEREDOC_AMBIGUOUS=1
+    TESTED_COMMAND="${STRIP_OUTPUT#"AMBIGUOUS:1"$'\n'}"
+    ;;
+esac
 
 # ─── The three-way conjunction ────────────────────────────────────────────────────────────────
 # (a) loop construct
@@ -290,6 +312,11 @@ if [ "$LOOP" -eq 1 ] && [ "$SLEEP" -eq 1 ] && [ "$NAME_MATCH" -eq 1 ]; then
   echo "Use the canonical PID-liveness idiom instead:" >&2
   echo "  cmd >log 2>&1 & pid=\$!" >&2
   echo "  timeout N bash -c 'while kill -0 \"\$1\" 2>/dev/null; do sleep 10; done' _ \"\$pid\"" >&2
+  if [ "$HEREDOC_AMBIGUOUS" -eq 1 ]; then
+    echo "Hint: a heredoc-like construct was detected in this command but not confidently parsed." >&2
+    echo "If this command is writing documentation that describes this shape, author it with the" >&2
+    echo "Write or Edit tool instead of a shell heredoc." >&2
+  fi
   exit 2
 fi
 
