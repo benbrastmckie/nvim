@@ -7982,7 +7982,11 @@
       "gate": "Every count and roster a reader needs is produced by its own generator -- generate-task-order.sh --print, roadmap-integration.sh --regenerate, orchestrate-suggest-next-batch.sh --next-batch -- and read from the generated dashboard, with no transcribed figure standing in for one.",
       "milestone_ids": [
         "M23"
-      ]
+      ],
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-05"
+      }
     },
     {
       "id": "G4",
@@ -8141,7 +8145,8 @@
         "note": "Below the containment, bounded-wait and battery chains: one member repairs a false maturity verdict, the rest are new surface."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-05"
       },
       "batches": [
         {
