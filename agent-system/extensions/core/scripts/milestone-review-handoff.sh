@@ -106,6 +106,25 @@
 # at most a handful in practice, each under the library's own 30-second per-probe bound. No
 # shared verdict cache is introduced; the duplication is stated here rather than hidden.
 #
+# ONE PRINTED INVITATION PER PASS
+# --------------------------------
+# A goal maturing means every member milestone already matured, so an unbounded pass would print
+# one invitation per member plus one for the goal -- several invitations for one body of work.
+# The rule bounds what is PRINTED and nothing else: a milestone prepared in this pass that is a
+# member of a goal prepared in this pass keeps its drafted file, its review-state write and its
+# stdout line, and loses only its own printed invitation line, which is replaced by a pointer to
+# the goal handoff carrying it.
+#
+# The milestone banners are therefore BUFFERED and flushed after the goal loop. A pre-pass
+# predicate over state alone cannot do this: the integration-branch guard can still make a goal
+# prepare nothing after its state-derived guards pass, so only what actually happened decides
+# suppression. Running the goal loop first was rejected for a separate reason -- the goal
+# handoff's `## Already Prepared` section must describe state as of its own write.
+#
+# An invitation printed by an EARLIER invocation cannot be un-printed; this rule is per-pass. The
+# goal handoff's `## Already Prepared` section is the mitigation, citing each member's own
+# handoff by path.
+#
 # STDOUT CONTRACT
 # ----------------
 # Every diagnostic above is written to STDERR; stdout carries only these machine-readable
@@ -322,6 +341,16 @@ task_review_line() {
 mkdir -p specs/milestones
 mkdir -p specs/goals
 
+# Buffers for the deferred milestone-banner flush (see the milestone loop's tail and the flush
+# block after the goal loop).
+declare -a prepared_milestone_order=()
+declare -A prepared_milestone_batches=()
+declare -A prepared_milestone_shared=()
+declare -A prepared_milestone_path=()
+# Goal coverage, filled by the goal loop: member milestone id -> the goal handoff path that
+# carries the invitation for it.
+declare -A goal_covered_member=()
+
 count="$(echo "$milestones_json" | jq 'length')"
 i=0
 while [ "$i" -lt "$count" ]; do
@@ -410,14 +439,13 @@ while [ "$i" -lt "$count" ]; do
     fi
   fi
 
-  echo "" >&2
-  echo "MILESTONE REVIEW READY: milestone ${mid} -- all ${b} batch(es) done. Prepared, not pushed." >&2
-  if [ -n "$shared_tasks" ]; then
-    echo "NOTE: task(s) ${shared_tasks} share files with another writer; see ${summary_path}." >&2
-  fi
-  echo "Run the command below yourself when ready:" >&2
-  echo "  /slice" >&2
-  echo "This system will not run any of these on its own." >&2
+  # The milestone banner is BUFFERED here rather than printed inline, and flushed after the goal
+  # loop below. See "ONE PRINTED INVITATION PER PASS" in the header for why the flush is deferred
+  # rather than decided by a pre-pass predicate.
+  prepared_milestone_order+=("$mid")
+  prepared_milestone_batches["$mid"]="$b"
+  prepared_milestone_shared["$mid"]="$shared_tasks"
+  prepared_milestone_path["$mid"]="$summary_path"
 done
 
 # =====================================================================================
@@ -621,6 +649,13 @@ while [ "$gi" -lt "$goal_count" ]; do
     echo "what that work covers; it is not itself a goal-grain cut."
   } > "$g_summary_path"
 
+  # Record what this goal covers, for the one-printed-invitation-per-pass rule. Recorded on both
+  # the real and the dry-run path, because the goal handoff file is written on both and the rule
+  # governs PRINTING, which happens on both.
+  while IFS= read -r cov_id; do
+    [ -n "$cov_id" ] && goal_covered_member["$cov_id"]="$g_summary_path"
+  done < <(echo "$g" | jq -r '.members[].id')
+
   if [ "$dry_run" = "true" ]; then
     echo "NOTE: [milestone-review-handoff] [dry-run] would write review state=prepared for goal ${gid}; would write ${g_summary_path}." >&2
   else
@@ -648,6 +683,35 @@ while [ "$gi" -lt "$goal_count" ]; do
   echo "Run the command below yourself when ready:" >&2
   echo "  /slice" >&2
   echo "This system will not run any of these on its own." >&2
+done
+# GOAL-LOOP-END-MARKER -- the gate-verdict non-gating region ends on this line. The suite locates
+# it by this exact token rather than by "the last `done` in the file", which the flush loop below
+# would otherwise displace.
+
+# ============================= DEFERRED MILESTONE-BANNER FLUSH =============================
+# ONE PRINTED INVITATION PER PASS. Every milestone prepared above still has its own drafted file,
+# its own review-state write and its own stdout line; what this block bounds is only what is
+# PRINTED. A milestone prepared in this pass that is a member of a goal prepared in this pass has
+# its invitation line replaced by a pointer to the goal handoff that carries the invitation, so
+# one body of work draws one invitation.
+for mid in ${prepared_milestone_order[@]+"${prepared_milestone_order[@]}"}; do
+  flush_b="${prepared_milestone_batches[$mid]}"
+  flush_shared="${prepared_milestone_shared[$mid]}"
+  flush_path="${prepared_milestone_path[$mid]}"
+  flush_goal="${goal_covered_member[$mid]:-}"
+
+  echo "" >&2
+  echo "MILESTONE REVIEW READY: milestone ${mid} -- all ${flush_b} batch(es) done. Prepared, not pushed." >&2
+  if [ -n "$flush_shared" ]; then
+    echo "NOTE: task(s) ${flush_shared} share files with another writer; see ${flush_path}." >&2
+  fi
+  if [ -n "$flush_goal" ]; then
+    echo "Its invitation is carried by the goal handoff ${flush_goal}, prepared in this same pass; see that file." >&2
+  else
+    echo "Run the command below yourself when ready:" >&2
+    echo "  /slice" >&2
+    echo "This system will not run any of these on its own." >&2
+  fi
 done
 
 exit 0

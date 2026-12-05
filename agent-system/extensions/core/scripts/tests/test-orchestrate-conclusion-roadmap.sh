@@ -578,6 +578,62 @@ else
 fi
 
 # =====================================================================================
+# Case H2: a MIXED pass -- one milestone and one goal both prepare in the same invocation. The
+# SUT's `PREPARED: ` parse reads the prefix alone and never the grain, so the second commit must
+# name BOTH prepared paths plus specs/state.json. Case H above is deliberately left as it stands:
+# its own fixture declares no primary_goals, so its exact-set expectation is still correct for
+# it, and this mixed-pass expectation belongs in its own case rather than as an edit to that one.
+# =====================================================================================
+common_test_info "Case H2: a mixed milestone+goal pass commits both prepared paths in the one second commit"
+SCRATCH_H2="$(build_sandbox)"
+write_state "$SCRATCH_H2" 909
+jq '.active_projects[0].status = "completed"
+    | .roadmap_milestones = [{"id": "M1", "title": "Fixture milestone", "progress": {"status": "active"}, "review": {"state": "none"}, "batches": [{"task_ids": [909], "description": "fixture batch"}]}]
+    | .primary_goals = [{"id": "GC", "title": "Fixture goal", "aim": "Fixture aim", "milestone_ids": ["M1"], "review": {"state": "none"}}]' \
+  "$SCRATCH_H2/specs/state.json" > "$SCRATCH_H2/specs/state.json.new" \
+  && mv "$SCRATCH_H2/specs/state.json.new" "$SCRATCH_H2/specs/state.json"
+write_generated_roadmap_stale "$SCRATCH_H2"
+git -C "$SCRATCH_H2" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_H2" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[909]'
+run_sut "$SCRATCH_H2" --session sess_caseH2 --state-file "$MT_STATE"
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case H2: SUT exits 0 on a mixed milestone+goal pass"
+else
+  common_test_fail "Case H2: expected exit 0, got exit=$LAST_EXIT stderr=$LAST_STDERR"
+fi
+if grep -q "GOAL REVIEW READY: goal GC" <<< "$LAST_STDERR" \
+   && grep -q "MILESTONE REVIEW READY: milestone M1" <<< "$LAST_STDERR"; then
+  common_test_pass "Case H2: both the goal and the milestone notices are printed"
+else
+  common_test_fail "Case H2: expected both a GOAL REVIEW READY and a MILESTONE REVIEW READY notice. stderr=$LAST_STDERR"
+fi
+caseH2_slice_n="$(grep -cE '^  */slice$' <<< "$LAST_STDERR")"
+if [ "$caseH2_slice_n" -eq 1 ]; then
+  common_test_pass "Case H2: exactly one invitation line is printed for the one body of work"
+else
+  common_test_fail "Case H2: expected exactly one /slice line, got $caseH2_slice_n. stderr=$LAST_STDERR"
+fi
+caseH2_commit="$(git -C "$SCRATCH_H2" log --format='%H' --grep='^orchestrate conclusion: milestone review handoff$' -1)"
+if [ -n "$caseH2_commit" ]; then
+  caseH2_files="$(git -C "$SCRATCH_H2" show --name-only --format= "$caseH2_commit" | grep -v '^$' | sort)"
+  caseH2_expected="$(printf '%s\n' "specs/goals/GC-review-handoff.md" "specs/milestones/M1-review-handoff.md" "specs/state.json" | sort)"
+  if [ "$caseH2_files" = "$caseH2_expected" ]; then
+    common_test_pass "Case H2: the second commit names both prepared paths plus specs/state.json -- the grain-blind PREPARED: parse needed no change"
+  else
+    common_test_fail "Case H2: expected both prepared paths plus specs/state.json, got: $caseH2_files"
+  fi
+else
+  common_test_fail "Case H2: expected a second commit 'orchestrate conclusion: milestone review handoff' -- none found in $(git -C "$SCRATCH_H2" log --format='%s')"
+fi
+if jq -e '(.primary_goals[0].review.state == "prepared") and (.roadmap_milestones[0].review.state == "prepared")' "$SCRATCH_H2/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "Case H2: both review states are written prepared -- suppression governs printing, never writing"
+else
+  common_test_fail "Case H2: expected both review states prepared: $(cat "$SCRATCH_H2/specs/state.json")"
+fi
+
+# =====================================================================================
 # Case H2: the no-milestone-prepared skip -- when no milestone's review transitions none ->
 # prepared this invocation (Case A/B's shape: no roadmap_milestones at all), the SECOND commit
 # never fires, since there is no PREPARED: line for it to parse.

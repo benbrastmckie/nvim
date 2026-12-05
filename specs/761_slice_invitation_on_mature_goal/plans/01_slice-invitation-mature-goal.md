@@ -444,37 +444,37 @@ for the slice suites.
 
 ---
 
-### Phase 4: One Printed Invitation Per Pass, and the Conclusion-Stage Commit Expectation [NOT STARTED]
+### Phase 4: One Printed Invitation Per Pass, and the Conclusion-Stage Commit Expectation [COMPLETED]
 
 **Goal**: prevent duplicate invitations for one body of work by a stated rule that governs what
 is PRINTED, never what is written, and update the one conclusion-stage test expectation a mixed
 pass breaks.
 
 **Tasks**:
-- [ ] Buffer the milestone loop's stderr banner (the `MILESTONE REVIEW READY` block, the
+- [x] Buffer the milestone loop's stderr banner (the `MILESTONE REVIEW READY` block, the *(completed)*
       shared-paths note, and the `/slice` line) instead of printing it inline, and flush it AFTER
       the goal loop. **This design is decided here, not left open**: a pure pre-pass predicate
       cannot see the integration-branch guard arm, which can still make a goal prepare nothing
       after its state-derived guards pass; and reordering the goal loop first would stop the goal
       handoff's `## Already Prepared` section from describing state as of its own write. Deferred
       flush decides suppression on what actually happened.
-- [ ] Suppress the `/slice` line — and only that line — of any milestone prepared in this pass
+- [x] Suppress the `/slice` line — and only that line — of any milestone prepared in this pass *(completed)*
       that is a member of a goal prepared in this pass, replacing it with one line naming the
       goal handoff path that carries the invitation. The milestone's `review.state` write, its
       drafted file, and its `PREPARED:` stdout line are all unaffected: the rule governs printing
       only.
-- [ ] Print the goal's own banner with the single `/slice` line.
-- [ ] Read `test-orchestrate-conclusion-roadmap.sh` Case H's exact-set assertion on the second
+- [x] Print the goal's own banner with the single `/slice` line. *(completed)*
+- [x] Read `test-orchestrate-conclusion-roadmap.sh` Case H's exact-set assertion on the second *(completed: the suite declares no `primary_goals` anywhere, so Case H was left byte-intact and the mixed-pass expectation landed as a new Case H2)*
       commit's paths and check first whether Case H's own fixture declares any `primary_goals`.
       If it does not, the existing exact-set expectation
       (`specs/milestones/M1-review-handoff.md` plus `specs/state.json`) is still correct for it,
       and the mixed-pass expectation belongs in a NEW case rather than an edit to Case H. If it
       does, extend the expectation to accept the goal path alongside.
-- [ ] Add a fixture asserting the common live case is unchanged: a milestone reaching
+- [x] Add a fixture asserting the common live case is unchanged: a milestone reaching *(completed)*
       `b_done == b` with no goal naming it emits its banner and its own `/slice` line exactly as
       before (12 of 21 live milestones are named by no goal, so this is the common path, not the
       exception).
-- [ ] Add a mixed-pass fixture: one milestone and one goal both prepare in the same invocation;
+- [x] Add a mixed-pass fixture: one milestone and one goal both prepare in the same invocation; *(completed)*
       exactly ONE `/slice` line appears on stderr; both files are written; both `PREPARED:` lines
       appear on stdout.
 

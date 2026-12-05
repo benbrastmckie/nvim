@@ -501,7 +501,7 @@ fi
 # failure this placement exists to prevent.
 # =====================================================================
 fetch_line="$(grep -n 'gate_entries="\$(gate_evidence_entries' "$HANDOFF" | head -1 | cut -d: -f1)"
-loop_end_line="$(grep -n '^done$' "$HANDOFF" | tail -1 | cut -d: -f1)"
+loop_end_line="$(grep -n 'GOAL-LOOP-END-MARKER' "$HANDOFF" | head -1 | cut -d: -f1)"
 if [ -n "$fetch_line" ] && [ -n "$loop_end_line" ] && [ "$loop_end_line" -gt "$fetch_line" ]; then
   branch_hits="$(sed -n "${fetch_line},${loop_end_line}p" "$HANDOFF" | grep -nE '\b(continue|return|exit)\b' || true)"
   if [ -z "$branch_hits" ]; then
@@ -510,7 +510,7 @@ if [ -n "$fetch_line" ] && [ -n "$loop_end_line" ] && [ "$loop_end_line" -gt "$f
     common_test_fail "static check: a skip-shaped token appears after the gate-verdict fetch, so a verdict could suppress a handoff: $branch_hits"
   fi
 else
-  common_test_fail "static check: could not locate the gate-verdict fetch and goal-loop end in $HANDOFF (fetch='$fetch_line' end='$loop_end_line')"
+  common_test_fail "static check: could not locate the gate-verdict fetch and the GOAL-LOOP-END-MARKER in $HANDOFF (fetch='$fetch_line' end='$loop_end_line')"
 fi
 
 # =====================================================================
@@ -559,6 +559,63 @@ if grep -q "| M1 | 1/1 batch(es) done | none | \`cannot-determine\` (no_gate) |"
   common_test_pass "gate verdict: the member table carries a per-member verdict column with its named reason"
 else
   common_test_fail "gate verdict: expected the member verdict column for M1 -- got: $cd_summary"
+fi
+
+# =====================================================================
+# Case 21: a milestone maturing alone, with no goal naming it, prints its banner and its own
+# invitation line exactly as before -- the common live path, not the exception.
+# =====================================================================
+alone_repo="$(make_fixture_repo "yes")"
+run_handoff "$alone_repo"
+alone_output="$LAST_OUTPUT"
+rm -rf "$alone_repo"
+alone_slice_n="$(grep -cE '^  /slice$' <<< "$alone_output")"
+if [ "$alone_slice_n" -eq 1 ] \
+   && grep -q "MILESTONE REVIEW READY: milestone M1" <<< "$alone_output" \
+   && grep -q "This system will not run any of these on its own." <<< "$alone_output" \
+   && ! grep -q "Its invitation is carried by the goal handoff" <<< "$alone_output"; then
+  common_test_pass "one invitation per pass: a milestone with no goal naming it prints its own banner and invitation line, unchanged"
+else
+  common_test_fail "one invitation per pass: expected one /slice line and no goal pointer -- got count=$alone_slice_n output=$alone_output"
+fi
+
+# =====================================================================
+# Case 22: a mixed pass -- one milestone and one goal both prepare in the same invocation.
+# Exactly ONE invitation line is printed; BOTH files are written and BOTH stdout lines appear.
+# The rule governs printing, never writing: that asymmetry is what this case pins.
+# =====================================================================
+mixed_repo="$(make_fixture_repo "yes" '[]' '[{"id":"GM","title":"Mixed goal","aim":"Fixture aim","milestone_ids":["M1"],"review":{"state":"none"}}]')"
+run_handoff "$mixed_repo"
+mixed_output="$LAST_OUTPUT"
+mixed_ms_state="$(review_of "$mixed_repo" | jq -r '.state')"
+mixed_goal_state="$(goal_review_of "$mixed_repo" "GM" | jq -r '.state')"
+mixed_ms_exists="no"; [ -s "$mixed_repo/specs/milestones/M1-review-handoff.md" ] && mixed_ms_exists="yes"
+mixed_goal_exists="no"; [ -s "$mixed_repo/specs/goals/GM-review-handoff.md" ] && mixed_goal_exists="yes"
+rm -rf "$mixed_repo"
+mixed_slice_n="$(grep -cE '^  /slice$' <<< "$mixed_output")"
+mixed_prepared_n="$(grep -cE '^PREPARED: ' <<< "$mixed_output")"
+if [ "$mixed_slice_n" -eq 1 ]; then
+  common_test_pass "mixed pass: exactly one invitation line is printed for one body of work"
+else
+  common_test_fail "mixed pass: expected exactly one /slice line, got $mixed_slice_n -- output=$mixed_output"
+fi
+if [ "$mixed_prepared_n" -eq 2 ] \
+   && grep -qxF "PREPARED: specs/milestones/M1-review-handoff.md" <<< "$mixed_output" \
+   && grep -qxF "PREPARED: specs/goals/GM-review-handoff.md" <<< "$mixed_output"; then
+  common_test_pass "mixed pass: both stdout PREPARED: lines appear -- the rule bounds printing, never writing"
+else
+  common_test_fail "mixed pass: expected two PREPARED: lines (milestone and goal), got $mixed_prepared_n -- output=$mixed_output"
+fi
+if [ "$mixed_ms_exists" = "yes" ] && [ "$mixed_goal_exists" = "yes" ] \
+   && [ "$mixed_ms_state" = "prepared" ] && [ "$mixed_goal_state" = "prepared" ]; then
+  common_test_pass "mixed pass: both files are written and both review states are prepared -- the milestone handoff is not suppressed, only its printed invitation"
+else
+  common_test_fail "mixed pass: expected both files written and both states prepared -- ms_exists=$mixed_ms_exists goal_exists=$mixed_goal_exists ms_state=$mixed_ms_state goal_state=$mixed_goal_state"
+fi
+if grep -q "Its invitation is carried by the goal handoff specs/goals/GM-review-handoff.md" <<< "$mixed_output"; then
+  common_test_pass "mixed pass: the suppressed milestone names the goal handoff that carries its invitation"
+else
+  common_test_fail "mixed pass: expected the milestone banner to point at the goal handoff -- got: $mixed_output"
 fi
 
 echo ""
