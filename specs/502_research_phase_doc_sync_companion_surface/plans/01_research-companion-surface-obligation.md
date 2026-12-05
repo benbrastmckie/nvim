@@ -319,28 +319,36 @@ delta rather than silently absorbed.
 
 ---
 
-### Phase 3: Redeploy and Close the Deferred Drift Gates [NOT STARTED]
+### Phase 3: Redeploy and Close the Deferred Drift Gates [COMPLETED]
 
 **Goal**: the deployed `.claude/**` tree carries the amended research contract, and gates 3 and 5
 — deferred by name from Phases 1 and 2 — are measured against their recorded baselines.
 
 **Tasks**:
 
-- [ ] Re-read `git status --short` and `git log --oneline -5` first. If a foreign commit, a
+- [x] Re-read `git status --short` and `git log --oneline -5` first. If a foreign commit, a
       foreign uncommitted modification, or a build this dispatch did not start is observed, STOP
       and report it rather than redeploying over it — three sibling tasks share this working tree
-      this cycle.
-- [ ] Redeploy with the bounded-wait idiom required for this command:
+      this cycle. *(completed: no foreign writer observed)*
+- [x] Redeploy with the bounded-wait idiom required for this command:
       `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash tool's
       `timeout` parameter raised to 600000 (NOT its 120000ms default), per
-      `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Confirm the deploy introduced no unexpected source-store modification of its own:
+      `context/patterns/external-process-wait.md` Rule 1. *(completed: RESULT=landed_verify_red
+      -- deploy landed; the only fast-gate FAIL was check 20 eager-load budget, confirmed
+      pre-existing and unrelated, see issue log)*
+- [x] Confirm the deploy introduced no unexpected source-store modification of its own:
       `git status --short` shows only paths this task authored, plus whatever
       `generate-context-line-counts.sh --write` legitimately corrected. Any `index-entries.json`
       hunk belonging to a sibling's context-doc edit is left uncommitted and reported, never
-      staged into this task's commit.
-- [ ] Measure gates 3 and 5 against their recorded baselines and record the verdicts.
-- [ ] Run the scoped touched-path check over this task's own touched paths.
+      staged into this task's commit. *(completed: git status --short unchanged across the
+      deploy -- it touches only the gitignored .claude/** tree)*
+- [x] Measure gates 3 and 5 against their recorded baselines and record the verdicts.
+      *(completed: both PASS, 0 findings -- strictly better than the baseline-relative
+      criterion of <=1 finding each)*
+- [x] Run the scoped touched-path check over this task's own touched paths. *(completed: 101
+      passed, 1 failed, 0 skipped of 102 -- the lone failure is the same pre-existing,
+      confirmed-unrelated test-lint-agent-contracts.sh drift already recorded against Phase 2;
+      see issue log)*
 
 **Timing**: 0.5 hours
 
