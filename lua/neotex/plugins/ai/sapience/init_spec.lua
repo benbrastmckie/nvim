@@ -168,4 +168,162 @@ describe("sapience.init", function()
       assert.equals("sf1 --project " .. vim.fn.shellescape(expected_project), seen_cmd)
     end)
   end)
+
+  describe("show_picker()", function()
+    it("offers exactly two items with the expected labels when neither variant exists", function()
+      local sapience = fresh_init()
+      sapience.setup({ project = false })
+
+      local backend = require("neotex.plugins.ai.sapience.terminal")
+      local orig_find = backend.find
+      backend.find = function()
+        return nil
+      end
+
+      -- Force the dev entry's availability deterministically, independent of
+      -- whether `sf1-dev` happens to be on PATH in the environment this spec
+      -- runs in.
+      local orig_executable = vim.fn.executable
+      vim.fn.executable = function(name)
+        if name == "sf1-dev" then
+          return 1
+        end
+        return orig_executable(name)
+      end
+
+      local orig_select = vim.ui.select
+      local seen_items = nil
+      vim.ui.select = function(items, _opts, _on_choice)
+        seen_items = items
+      end
+
+      sapience.show_picker()
+
+      vim.ui.select = orig_select
+      backend.find = orig_find
+      vim.fn.executable = orig_executable
+
+      assert.is_not_nil(seen_items)
+      assert.equals(2, #seen_items)
+      assert.equals("SF-1 release", seen_items[1].label)
+      assert.equals("SF-1 dev", seen_items[2].label)
+    end)
+
+    it("suffixes the dev label with the reason and refuses to spawn when sf1-dev is not executable", function()
+      local sapience = fresh_init()
+      sapience.setup({ project = false })
+
+      local backend = require("neotex.plugins.ai.sapience.terminal")
+      local orig_find = backend.find
+      backend.find = function()
+        return nil
+      end
+
+      local orig_executable = vim.fn.executable
+      vim.fn.executable = function(name)
+        if name == "sf1-dev" then
+          return 0
+        end
+        return orig_executable(name)
+      end
+
+      local orig_select = vim.ui.select
+      local seen_items = nil
+      local on_choice = nil
+      vim.ui.select = function(items, _opts, cb)
+        seen_items = items
+        on_choice = cb
+      end
+
+      local show_called, hide_called = false, false
+      local orig_show, orig_hide = backend.show, backend.hide
+      backend.show = function(...)
+        show_called = true
+        return orig_show(...)
+      end
+      backend.hide = function(...)
+        hide_called = true
+        return orig_hide(...)
+      end
+
+      sapience.show_picker()
+      assert.is_not_nil(seen_items)
+      assert.truthy(seen_items[2].label:match("unavailable"))
+      assert.truthy(seen_items[2].label:match("sf1%-dev"))
+
+      on_choice(seen_items[2])
+
+      vim.ui.select = orig_select
+      backend.find = orig_find
+      backend.show = orig_show
+      backend.hide = orig_hide
+      vim.fn.executable = orig_executable
+
+      assert.is_false(show_called)
+      assert.is_false(hide_called)
+    end)
+  end)
+
+  describe("toggle() smart resolution", function()
+    it("does not invoke vim.ui.select when exactly one variant already exists", function()
+      local sapience = fresh_init()
+      sapience.setup({ project = false, styling = { enabled = false, separator = "blank" } })
+
+      local backend = require("neotex.plugins.ai.sapience.terminal")
+      local orig_find = backend.find
+      backend.find = function(cmd)
+        if cmd == "sf1" then
+          return { buf = nil }
+        end
+        return nil
+      end
+      local orig_visible = backend.visible
+      backend.visible = function()
+        return false
+      end
+      local orig_show = backend.show
+      backend.show = function() end
+
+      local orig_select = vim.ui.select
+      local select_called = false
+      vim.ui.select = function()
+        select_called = true
+      end
+
+      sapience.toggle()
+
+      vim.ui.select = orig_select
+      backend.find = orig_find
+      backend.visible = orig_visible
+      backend.show = orig_show
+
+      assert.is_false(select_called)
+    end)
+
+    it("hides the sibling variant via backend.hide when opening one while the other is visible", function()
+      local sapience = fresh_init()
+      sapience.setup({ project = false })
+
+      local backend = require("neotex.plugins.ai.sapience.terminal")
+      local orig_visible = backend.visible
+      backend.visible = function(cmd)
+        return cmd == "sf1-dev"
+      end
+      local orig_show = backend.show
+      backend.show = function() end
+      local orig_hide = backend.hide
+      local hidden_cmd = nil
+      backend.hide = function(cmd)
+        hidden_cmd = cmd
+      end
+
+      sapience.open("release")
+
+      backend.visible = orig_visible
+      backend.show = orig_show
+      backend.hide = orig_hide
+
+      assert.equals("sf1-dev", hidden_cmd)
+    end)
+  end)
 end)

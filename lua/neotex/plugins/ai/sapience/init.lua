@@ -230,6 +230,22 @@ local function _shown(variant)
   return backend.visible(_command(variant))
 end
 
+--- Report whether the dev variant's executable is on PATH.
+---@return boolean available
+local function _dev_available()
+  return vim.fn.executable(config.dev.cmd) == 1
+end
+
+--- The other variant, for mutual-exclusion purposes.
+---@param variant "release"|"dev"
+---@return "release"|"dev" sibling
+local function _sibling(variant)
+  if variant == "dev" then
+    return "release"
+  end
+  return "dev"
+end
+
 --- Configure the sf1 integration. Safe to call with no arguments.
 ---@param opts SapienceConfig|table|nil
 function M.setup(opts)
@@ -276,6 +292,38 @@ local function _run_hook(name)
   end
 end
 
+--- Open (or re-focus) one variant's terminal window, enforcing mutual
+--- exclusion and the `on_open` hook.
+---
+--- Hides the sibling variant first (via the job-preserving `backend.hide`)
+--- if it is currently shown, then runs `on_open` only when this variant is
+--- not already visible, then shows it. This is the single code path that
+--- satisfies both "`on_open` applies to both variants" and "the two
+--- variants never share the sidebar at once".
+---@param variant "release"|"dev"
+local function _open_variant(variant)
+  local sibling = _sibling(variant)
+  if _shown(sibling) then
+    backend.hide(_command(sibling))
+  end
+  if not _shown(variant) then
+    _run_hook("on_open")
+  end
+  backend.show(_command(variant), config.position, config.size)
+end
+
+--- Toggle one variant's terminal window, going through the job-preserving
+--- hide path rather than a destructive close when it is already shown.
+---@param variant "release"|"dev"
+local function _toggle_variant(variant)
+  if _shown(variant) then
+    _run_hook("on_close")
+    backend.hide(_command(variant))
+  else
+    _open_variant(variant)
+  end
+end
+
 --- Report whether a variant's window is currently displayed.
 ---@param variant "release"|"dev"|nil Defaults to "release"
 ---@return boolean visible
@@ -283,15 +331,11 @@ function M.is_visible(variant)
   return backend.visible(_command(variant))
 end
 
---- Open (or re-focus) a variant's terminal window.
+--- Open (or re-focus) a variant's terminal window, enforcing mutual
+--- exclusion with its sibling (see `_open_variant`).
 ---@param variant "release"|"dev"|nil Defaults to "release"
 function M.open(variant)
-  local cmd = _command(variant)
-  local was_visible = backend.visible(cmd)
-  if not was_visible then
-    _run_hook("on_open")
-  end
-  backend.show(cmd, config.position, config.size)
+  _open_variant(variant or "release")
 end
 
 --- Close a variant's terminal window, if one is open.
@@ -305,16 +349,74 @@ function M.close(variant)
   end
 end
 
---- Toggle the sf1 terminal window's visibility.
-function M.toggle()
-  local cmd = _command()
-  local was_visible = backend.visible(cmd)
-  if was_visible then
-    _run_hook("on_close")
-  else
-    _run_hook("on_open")
+--- Show a picker between the two SF-1 variants, in the style of
+--- `ai-tool-picker.lua`'s stage one `vim.ui.select` picker.
+---
+--- When the dev variant is unavailable (`sf1-dev` not executable), its entry
+--- is kept rather than omitted, with the reason appended to its label;
+--- selecting it warns and returns without spawning anything.
+function M.show_picker()
+  local dev_ok = _dev_available()
+  local items = _variants()
+  for _, item in ipairs(items) do
+    if item.value == "dev" and not dev_ok then
+      item.label = item.label .. " (unavailable: " .. config.dev.cmd .. " is not executable)"
+    end
   end
-  backend.open(cmd, config.position, config.size)
+
+  vim.ui.select(items, {
+    prompt = "Select SF-1 variant:",
+    format_item = function(item)
+      return item.label
+    end,
+  }, function(choice)
+    if not choice then
+      return
+    end
+    if choice.value == "dev" and not dev_ok then
+      vim.notify(
+        "sf1: dev variant unavailable (" .. config.dev.cmd .. " is not executable)",
+        vim.log.levels.WARN
+      )
+      return
+    end
+    _open_variant(choice.value)
+  end)
+end
+
+--- Toggle SF-1 visibility, pickering only when which variant to act on is
+--- not already implied by what currently exists.
+---
+--- Resolution order: exactly one variant has an existing terminal -> toggle
+--- that one, no picker; neither variant has one -> show the picker; both
+--- exist and one is shown -> hide it (job-preserving); both exist and
+--- neither is shown -> show the picker so the user chooses which to
+--- re-show.
+function M.toggle()
+  local release_exists = _exists("release")
+  local dev_exists = _exists("dev")
+
+  if release_exists ~= dev_exists then
+    _toggle_variant(release_exists and "release" or "dev")
+    return
+  end
+
+  if not release_exists then
+    -- Neither variant has an existing terminal.
+    M.show_picker()
+    return
+  end
+
+  -- Both variants exist.
+  if _shown("release") then
+    _toggle_variant("release")
+    return
+  end
+  if _shown("dev") then
+    _toggle_variant("dev")
+    return
+  end
+  M.show_picker()
 end
 
 --- Change the sf1 window's position, re-placing a live window immediately

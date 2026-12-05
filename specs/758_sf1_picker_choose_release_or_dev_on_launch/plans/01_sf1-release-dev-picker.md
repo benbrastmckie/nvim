@@ -213,41 +213,41 @@ covered by the direct run `nvim --headless -c "lua require('plenary.test_harness
 
 ---
 
-### Phase 2: Picker, Smart Toggle, and Mutual Exclusion [NOT STARTED]
+### Phase 2: Picker, Smart Toggle, and Mutual Exclusion [COMPLETED]
 
 **Goal**: The launch entry point pickers when nothing is running, toggles a lone live variant
 without a picker, never lets both variants hold the sidebar, and explains a non-executable dev.
 
 **Tasks**:
-- [ ] Re-read `lua/neotex/plugins/ai/sapience/init.lua` immediately before editing.
-- [ ] Add module-local `_dev_available()` returning `vim.fn.executable(config.dev.cmd) == 1`.
-- [ ] Add module-local `_open_variant(variant)`: hide the sibling variant's window via the new
+- [x] Re-read `lua/neotex/plugins/ai/sapience/init.lua` immediately before editing.
+- [x] Add module-local `_dev_available()` returning `vim.fn.executable(config.dev.cmd) == 1`.
+- [x] Add module-local `_open_variant(variant)`: hide the sibling variant's window via the new
       `backend.hide` when `_shown(sibling)`; run the `on_open` hook when this variant is not
       already visible; then `backend.show(_command(variant), config.position, config.size)`. This
       is the single code path that satisfies both "`on_open` applies to both variants" and "the
       two variants never share the sidebar at once".
-- [ ] Add `M.show_picker()`: a `vim.ui.select` over `_variants()` with
+- [x] Add `M.show_picker()`: a `vim.ui.select` over `_variants()` with
       `prompt = "Select SF-1 variant:"` and a `format_item` returning each entry's label, in the
       shape of `ai-tool-picker.lua`'s stage one. When `_dev_available()` is false the dev entry's
       label is suffixed with the reason (`"SF-1 dev (unavailable: sf1-dev is not executable)"`)
       and selecting it emits that reason through `vim.notify` at `WARN` and returns without
       spawning. The entry is kept rather than omitted so the reason is discoverable.
-- [ ] Rewrite `M.toggle()` as the smart toggle, resolving in this order: exactly one variant has
+- [x] Rewrite `M.toggle()` as the smart toggle, resolving in this order: exactly one variant has
       an existing terminal, toggle that one with no picker; neither has one, call
       `M.show_picker()`; both exist and one is shown, hide the shown one; both exist and neither
       is shown, call `M.show_picker()` so the user chooses which to re-show. The toggle of a lone
       live variant must go through the job-preserving path, never through a destructive close.
-- [ ] Keep `M.open`/`M.close`/`M.is_visible`/`M.set_position` as the explicit per-variant API from
+- [x] Keep `M.open`/`M.close`/`M.is_visible`/`M.set_position` as the explicit per-variant API from
       Phase 1; route `M.open` through `_open_variant` so an explicit open also enforces mutual
       exclusion and the hook.
-- [ ] Extend `init_spec.lua`: with `backend.find` stubbed to report neither variant present,
+- [x] Extend `init_spec.lua`: with `backend.find` stubbed to report neither variant present,
       assert a stubbed `vim.ui.select` receives exactly two items whose labels are the two
       expected strings; with `vim.fn.executable` stubbed to 0 for the dev command, assert the dev
       item's label contains the reason text and that selecting it calls neither `backend.show`
       nor `backend.hide`; with exactly one variant stubbed present, assert `M.toggle()` does not
       invoke `vim.ui.select`; assert opening one variant while the other is stubbed visible calls
       `backend.hide` with the sibling's command string.
-- [ ] Confirm no new `neotex.*` require was introduced.
+- [x] Confirm no new `neotex.*` require was introduced.
 
 **Timing**: 1.5 hours
 
