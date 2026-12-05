@@ -370,7 +370,7 @@ deploy-consumer-tree gate subset `--only-gate 4` carries the lint half.
 
 ---
 
-### Phase 3: Record the Contract and Close Verification [NOT STARTED]
+### Phase 3: Record the Contract and Close Verification [IN PROGRESS]
 
 **Goal**: Write the registry contract into `lua/neotex/plugins/ai/shared/README.md` where a
 consumer that has not opened the Lua module can read it, then verify the whole deliverable
