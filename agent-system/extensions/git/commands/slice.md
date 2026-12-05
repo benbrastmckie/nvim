@@ -1,6 +1,6 @@
 ---
 description: Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only)
-allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), AskUserQuestion, Read, Write, Glob
+allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/state-write.sh:*), Bash(.claude/scripts/manage-topics.sh:*), Bash(.claude/scripts/audit-task-proposals.sh:*), AskUserQuestion, Read, Write, Glob
 argument-hint: "[--plan] [free-text description of what to slice]"
 model: sonnet
 ---
@@ -475,6 +475,96 @@ metadata beyond the milestone/task ids items 3 and 4 above name as data (per
 
 ---
 
+### STEP 4b: The preparation-task arm
+
+**EXECUTE NOW** (reached only when STEP 4's response handling above reached "create prep task"):
+
+1. **Assemble the proposal.** Compose a title summarizing the trigger and target (e.g. `Prepare
+   /slice <trigger kind> for <work_ref> -> <target>`) and the full description payload specified
+   above under "The created task's description payload". Derive this proposal's own
+   `file_scope` from the trigger: for trigger (A), the colliding/implicated paths named in
+   `check`'s own refusal message; for trigger (B), the full defect path list. A non-empty
+   `file_scope` here is what lets `audit-task-proposals.sh`'s specificity-and-dilution test
+   actually run, rather than failing closed the way an empty declared scope would.
+2. **Derive the slug** from the title using the same slug rules `/task` Step 5 uses (lowercase,
+   underscores, special characters stripped, max 50 characters). This is the one value both the
+   audit call's `--id` below and the write's `project_name` use, so the two agree and the
+   verdict has a covering entry.
+3. **Run the real audit**, creation-time call shape (a):
+   ```bash
+   bash .claude/scripts/audit-task-proposals.sh \
+     --title "$title" --description "$desc" \
+     --file-scope "$file_scope" --id "$slug" \
+     > /tmp/slice-prep-audit-<series_id>.json
+   ```
+   Capture the output to a file; that file is passed as `--audit-verdict` to the write below.
+4. **The conditional reconciliation gate**, by reference to `/task` Step 5.5's own behavior: when
+   the verdict set the audit call above returns is non-empty (a prompt-worthy verdict was
+   found), render the matched record(s) — naming the discharging artifact path for a
+   `covered-by-closed` verdict, never a bare archived number — and ask, via `AskUserQuestion`,
+   whether to create anyway, fold the finding into the matched record instead, or cancel; render
+   any `scope-blind` verdicts compactly, as a count, per `audit-task-proposals.sh`'s own stated
+   presentation expectation. When the verdict set is empty, skip this question entirely — the
+   genuinely-new case gains no extra friction.
+5. **Resolve topic and task_type**, per `context/patterns/topic-assignment-pattern.md`. Topic:
+   Mode-B inheritance from the implicated milestone's member task's own topic; when more than one
+   milestone is implicated, use the member task of whichever implicated milestone appears
+   earliest in `roadmap_milestones` array order. When that inherited value is empty, fall back to
+   Mode A's interactive picker (the mandatory-assignment universal fallback) — never leave the
+   created task topicless. `task_type` is fixed at `meta` regardless of what the implicated
+   milestone's own member task carries: the preparation work here is editing a `file_scope`
+   declaration or deciding a defect path's disposition, which is `meta`-shaped work independent
+   of the implicated domain.
+6. **Write the task**, one `state-write.sh` call under `--allocate-into`, recording the allocated
+   number in the same filter (the same `--allocate-into` call shape
+   `agent-system/extensions/core/scripts/test-state-write-concurrency.sh` cases 10-15 exercise —
+   `/slice` is this primitive's first production consumer):
+   ```bash
+   bash .claude/scripts/state-write.sh \
+     '.active_projects += [{
+        "project_number": $new_num,
+        "project_name": $slug,
+        "status": "not_started",
+        "task_type": "meta",
+        "topic": $topic,
+        "description": $desc,
+        "created": $ts,
+        "last_updated": $ts
+      }]' \
+     --allocate-into new_num \
+     --arg slug "<slug>" --arg topic "<topic>" --arg desc "<description payload>" \
+     --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+     --audit-verdict /tmp/slice-prep-audit-<series_id>.json \
+     --session-id "sess_slice_<series_id>" \
+     --regen-todo
+   ```
+   **The `--session-id` value deviates from `.claude/rules/git-workflow.md`'s
+   `sess_{timestamp}_{random}` convention on purpose**: `state-write.sh` requires only that
+   `--session-id` be non-empty (it is used solely for mutex-owner attribution), and a literal
+   composed from the series identity (`sess_slice_<series_id>`) needs no extra binary grant on
+   this command's deliberately narrow `allowed-tools` line.
+7. **Register the topic**, after the write above (`manage-topics.sh set` exits 4 against a task
+   not yet present in `active_projects`, so this must run after, never before or merged with, the
+   write):
+   ```bash
+   bash .claude/scripts/manage-topics.sh set "<allocated number>" "<topic>" \
+     2>/dev/null || echo "Warning: manage-topics.sh set failed for task <allocated number> (non-fatal)" >&2
+   ```
+   This non-fatal idiom matches `/review` Section 5 Step 4b's own call, not `/task` Create Mode's
+   hard-error posture — the created task row is never rolled back on a `manage-topics.sh` failure
+   either way.
+8. **Print and STOP**:
+   ```
+   prep task created   #<allocated number>: <title>
+   next: prepare it (research/plan/implement as its own task), then re-run /slice
+   ```
+   This arm writes no series document under `specs/.orchestration/slices/`, calls neither `next`
+   nor `build`, creates no refs, prints no `/please push` line, and never dispatches the task it
+   just created. The created task is an ordinary task: no `[HOLD]`, no dependency edge onto any
+   existing task, and no priority elevation above the default.
+
+---
+
 ### STEP 4a: The `--plan` terminal step
 
 **EXECUTE NOW** (reached only when this invocation carries `--plan` and STEP 4's response
@@ -862,7 +952,11 @@ skill-to-agent mapping, and no automated dispatch path names it. `scripts/slice-
 itself contains no push, checkout, merge, or forge invocation (its own suite asserts this
 statically) — every irreversible or outward-facing action in this whole mechanism (the push the
 operator types via `/please`, and the forge call in STEP 7) happens only on this command's own,
-user-typed invocation, never autonomously.
+user-typed invocation, never autonomously. STEP 4b's task-creation write is the same: it runs
+only inside this command's own user-typed invocation, writes one ordinary task row via
+`state-write.sh`, and never dispatches or schedules work on the task it creates — the created
+task follows the ordinary task lifecycle like any other, started by a separate, later invocation
+of some other command.
 
 ## Related Commands
 

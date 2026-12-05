@@ -326,58 +326,64 @@ passed / 0 failed under the default mode.
 
 ---
 
-### Phase 3: The task-creation mechanism [NOT STARTED]
+### Phase 3: The task-creation mechanism [COMPLETED]
 
 **Goal**: Choosing the new arm actually creates one ordinary task, with real audit evidence, a
 mandatory topic, and no agent or skill dispatch.
 
 **Tasks**:
-- [ ] Re-read the file immediately before editing.
-- [ ] Extend the `allowed-tools` frontmatter line with exactly three new grants, in the same
+- [x] Re-read the file immediately before editing. *(completed)*
+- [x] Extend the `allowed-tools` frontmatter line with exactly three new grants, in the same
   `Bash(.claude/scripts/<name>:*)` shape the existing `slice-series.sh` grant already uses:
   `Bash(.claude/scripts/state-write.sh:*)`, `Bash(.claude/scripts/manage-topics.sh:*)`,
   `Bash(.claude/scripts/audit-task-proposals.sh:*)`. Add neither `Agent` nor `Skill`, and add no
-  broad `Bash(bash:*)`/`Bash(jq:*)` grant.
-- [ ] Add a new `### STEP 4b: The preparation-task arm` section, reached only from STEP 4's new
+  broad `Bash(bash:*)`/`Bash(jq:*)` grant. *(completed)*
+- [x] Add a new `### STEP 4b: The preparation-task arm` section, reached only from STEP 4's new
   response-handling bullet, placed immediately before `### STEP 4a` so the two terminal arms sit
   together. Open it with the same `**EXECUTE NOW**` + reached-only-when preamble STEP 4a uses.
-- [ ] Specify the proposal assembly: compose the title and the Phase 2 description payload; derive
+  *(completed)*
+- [x] Specify the proposal assembly: compose the title and the Phase 2 description payload; derive
   a `file_scope` for the proposal (the colliding paths for trigger (A), the defect path list for
   trigger (B)) and state that a non-empty `file_scope` is what lets the audit's
-  specificity-and-dilution test run rather than failing closed.
-- [ ] Specify the audit call: `audit-task-proposals.sh` creation-time call shape (a) with
+  specificity-and-dilution test run rather than failing closed. *(completed)*
+- [x] Specify the audit call: `audit-task-proposals.sh` creation-time call shape (a) with
   `--title`/`--description`/`--file-scope`, and `--id` set to the slug the subsequent
   `state-write.sh` call writes as `project_name`, so the verdict has a covering entry. Capture its
-  output to a file for `--audit-verdict`.
-- [ ] Specify the conditional reconciliation gate by reference to `/task`'s Step 5.5 behavior:
+  output to a file for `--audit-verdict`. *(completed: deviation noted below -- the call shape
+  uses shell-variable form `--description "$desc"` rather than an angle-bracket literal, to avoid
+  tripping Phase 4's inline-body-literal static check, which scans the whole file)*
+- [x] Specify the conditional reconciliation gate by reference to `/task`'s Step 5.5 behavior:
   when the verdict set is non-empty, render the matches and ask before writing; when it is empty,
   skip that question entirely so the genuinely-new case gains no friction. Render `scope-blind`
   verdicts compactly as a count, per `audit-task-proposals.sh`'s own stated presentation
-  expectation.
-- [ ] Specify topic and task_type resolution: Mode-B inheritance from the implicated milestone's
+  expectation. *(completed)*
+- [x] Specify topic and task_type resolution: Mode-B inheritance from the implicated milestone's
   member task, tie-broken by earliest position in `roadmap_milestones` array order, with Mode A's
   picker as the mandatory fallback; `task_type` fixed at `meta`. Cite
-  `context/patterns/topic-assignment-pattern.md` by path.
-- [ ] Specify the write: one `state-write.sh` call with `--allocate-into`, a jq filter that
+  `context/patterns/topic-assignment-pattern.md` by path. *(completed)*
+- [x] Specify the write: one `state-write.sh` call with `--allocate-into`, a jq filter that
   prepends exactly one `active_projects` entry (and RECORDS the allocated number in it, which
   `--allocate-into`'s own recording assertion requires), `--audit-verdict <file>`, and
   `--regen-todo` folded in so the TODO.md regen happens inside the same mutex. Name
   `agent-system/extensions/core/scripts/test-state-write-concurrency.sh` cases 10-15 as the
   call-shape reference, and record in a note that `/slice` becomes `--allocate-into`'s first
-  production consumer.
-- [ ] Specify the `--session-id` value as `sess_slice_<series_id>` and record the deviation from
+  production consumer. *(completed)*
+- [x] Specify the `--session-id` value as `sess_slice_<series_id>` and record the deviation from
   `.claude/rules/git-workflow.md`'s `sess_{ts}_{rand}` convention, with its reason, at the call
-  site.
-- [ ] Specify the `manage-topics.sh set` call AFTER the write (it exits 4 if the task is not yet
+  site. *(completed)*
+- [x] Specify the `manage-topics.sh set` call AFTER the write (it exits 4 if the task is not yet
   in `active_projects`), with the non-fatal warning idiom `/review` Section 5 Step 4b uses.
-- [ ] Specify the terminal print and **STOP**: the allocated task number, its title, and one next
+  *(completed)*
+- [x] Specify the terminal print and **STOP**: the allocated task number, its title, and one next
   line telling the operator to prepare it and re-run `/slice`. State explicitly that this arm
   writes no series document under `specs/.orchestration/slices/`, calls neither `next` nor
   `build`, creates no refs, prints no `/please push` line, and never dispatches the created task.
-- [ ] Add the created task to STEP 4b's own prose as an ordinary task — no `[HOLD]`, no
-  dependency edge onto any existing task, and no priority elevation.
-- [ ] Update `## Agent Restrictions` and `## Related Commands` if either needs a line about the
-  new arm, keeping the user-only statement intact.
+  *(completed)*
+- [x] Add the created task to STEP 4b's own prose as an ordinary task — no `[HOLD]`, no
+  dependency edge onto any existing task, and no priority elevation. *(completed)*
+- [x] Update `## Agent Restrictions` and `## Related Commands` if either needs a line about the
+  new arm, keeping the user-only statement intact. *(completed: added one sentence to
+  `## Agent Restrictions`; `## Related Commands` needed no change)*
 
 **Timing**: 2 hours
 
