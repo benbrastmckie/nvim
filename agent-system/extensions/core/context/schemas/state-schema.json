@@ -823,6 +823,35 @@
             },
             "additionalProperties": false
           }
+        },
+        "review": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "description": "Optional. The monotonic once-only marker for the goal's review-readiness invitation, written by scripts/milestone-review-handoff.sh when the state transitions none -> prepared. It is a stored field for exactly the reason the fact cannot be derived from the member milestones' own review states: a member may be prepared, in_review or merged for its own milestone-grain invitation without the goal-grain one ever having fired. Carries no ref property: no goal-level ref exists, and the handoff script is asserted to contain no review.ref occurrence.",
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "none",
+                "prepared",
+                "in_review",
+                "changes_requested",
+                "approved",
+                "merged"
+              ]
+            },
+            "request": {
+              "type": "string",
+              "description": "Pull/merge request identifier or URL."
+            },
+            "updated": {
+              "type": "string",
+              "description": "Date (YYYY-MM-DD) the review state was last recorded; rendered beside the state so a stale value is visible."
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

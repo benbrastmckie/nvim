@@ -35,7 +35,7 @@ next_project_number: 765
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
-761 [PLANNED] — Extend the review handoff from mature milestones to mature goals
+761 [IMPLEMENTING] — Extend the review handoff from mature milestones to mature goals
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
@@ -217,7 +217,7 @@ DONE WHEN: the registry returns exactly the real repositories as settled by rese
 ---
 
 ### 761. Extend the review handoff from mature milestones to mature goals
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 759, Task 760

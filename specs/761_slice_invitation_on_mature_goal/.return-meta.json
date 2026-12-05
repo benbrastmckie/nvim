@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/761_slice_invitation_on_mature_goal/plans/01_slice-invitation-mature-goal.md",
-      "summary": "Six-phase plan extending milestone-review-handoff.sh with a goal review-readiness loop: schema/residue foundation, goal loop and handoff draft, advisory gate-verdict rendering, one-printed-invitation rule, decision record, redeploy."
-    }
-  ],
-  "next_steps": "Run /orchestrate 761 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 18,
   "metadata": {
-    "session_id": "sess_1796461772_807633_761",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 9,
-    "dependency_waves": 6
-  },
-  "memory_candidates": [
-    {
-      "content": "Pre-redeploy verification in this repo cannot use verify-touched.sh as a true read. Its own DUAL-MODE header resolves the DEPLOYED .claude/scripts/tests/run-all.sh before the agent-system/extensions/core source-store copy, so running it after a source-store edit executes the stale deployed suites. The working substitutes, measured: (1) invoke the source-store suite file directly when it resolves its subject as $SCRIPT_DIR/.. (test-milestone-review-handoff.sh does); (2) set CORE_TEST_SUBJECT_MODE=source-store when the suite resolves deploy-tree-first (test-orchestrate-conclusion-roadmap.sh does); (3) use the source-store run-all.sh --only form. Critically, the override must be scoped PER SUITE, never per phase: test-slice-greenness.sh (git extension) fails under it with 'deploy-root-guard.sh not found alongside resolved slice-greenness.sh' because that guard is a core script absent from the git extension's source store, while being green in default mode. Separately, run-all.sh SKIPS test-check-working-tree-residue.sh in both trees (no exec bit in either), so that suite must be invoked explicitly as 'bash <path>' to run at all.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/761_slice_invitation_on_mature_goal/plans/01_slice-invitation-mature-goal.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["verify-touched", "pre-redeploy", "source-store", "CORE_TEST_SUBJECT_MODE", "run-all", "true-read"]
-    }
-  ],
-  "dispatch_seq": 17
+    "session_id": "sess_1796461772_807633",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

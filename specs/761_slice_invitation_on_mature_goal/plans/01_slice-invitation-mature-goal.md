@@ -1,7 +1,7 @@
 # Implementation Plan: Task #761
 
 - **Task**: 761 - Slice invitation on a mature goal
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: 759 (structured goals with derived maturity, landed), 760 (maturity gate evidence check, landed)
 - **Research Inputs**: `specs/761_slice_invitation_on_mature_goal/reports/01_slice-invitation-mature-goal.md`
@@ -157,45 +157,45 @@ Phases within the same wave can execute in parallel. This plan is fully serial: 
 
 ---
 
-### Phase 1: Goal `review` Schema Property and `specs/goals/` Residue Classification [NOT STARTED]
+### Phase 1: Goal `review` Schema Property and `specs/goals/` Residue Classification [COMPLETED]
 
 **Goal**: make the state write Phase 2 performs schema-valid, and make the new handoff path a
 classified, committable durable artifact rather than unclassified residue noise at every
 conclusion stage.
 
 **Tasks**:
-- [ ] Add a `review` property to `definitions.roadmapGoalEntry` in
+- [x] Add a `review` property to `definitions.roadmapGoalEntry` in
       `agent-system/extensions/core/context/schemas/state-schema.json`, mirroring
       `roadmapMilestoneEntry.review`: `required: ["state"]`, the same six-value `state` enum
       (`none|prepared|in_review|changes_requested|approved|merged`), optional `request` and
       `updated`, `additionalProperties: false`. **Omit `ref`** — the handoff suite's Case 11
       static check forbids any `review.ref` occurrence in the script and no goal-level ref
-      exists.
-- [ ] Confirm `roadmapGoalEntry` still declares `additionalProperties: false` after the edit
-      (without it the new property is meaningless) and that the file parses.
-- [ ] In `agent-system/extensions/core/scripts/check-working-tree-residue.sh`: widen the Class B
+      exists. *(completed: required [state], six-value enum, no ref, additionalProperties false)*
+- [x] Confirm `roadmapGoalEntry` still declares `additionalProperties: false` after the edit
+      (without it the new property is meaningless) and that the file parses. *(completed: additionalProperties false confirmed, jq -e parses)*
+- [x] In `agent-system/extensions/core/scripts/check-working-tree-residue.sh`: widen the Class B
       path regex (currently `^specs/milestones/[^/]+-review-handoff\.md$`, line 146) to
       `^specs/(milestones|goals)/[^/]+-review-handoff\.md$`; add the whole-untracked-directory
       case for `specs/goals/` beside the `specs/milestones/` case (line 152); add `"goals"` to
       `DURABLE_TRACKED_SHAPES` (around line 269) with the same trailing-comment shape its
-      neighbours use; update the `class-b` description comment (line 31) to name both paths.
-- [ ] Add a Class Table row to
+      neighbours use; update the `class-b` description comment (line 31) to name both paths. *(completed: all four touchpoints widened)*
+- [x] Add a Class Table row to
       `agent-system/extensions/core/context/standards/orchestrator-runtime-files.md` for
       `specs/goals/{gid}-review-handoff.md`, mirroring the existing
       `specs/milestones/{mid}-review-handoff.md` row (line 77): same writer, same
       operator-consumes-directly reading, same never-cleaned lifetime, same durable-provenance
-      commit site.
-- [ ] Add the goal-path clause to
+      commit site. *(completed)*
+- [x] Add the goal-path clause to
       `agent-system/extensions/core/context/standards/working-tree-residue-disposition.md`'s
       Class B row (line 26), stating that the same disposition and the same second commit site
-      cover `specs/goals/<gid>-review-handoff.md`.
-- [ ] Reconcile `index-entries.json`'s `line_count` for the two edited `context/standards/**`
+      cover `specs/goals/<gid>-review-handoff.md`. *(completed)*
+- [x] Reconcile `index-entries.json`'s `line_count` for the two edited `context/standards/**`
       files by running `bash .claude/scripts/generate-context-line-counts.sh --write` (it writes
       to the source store and needs only the already-deployed `scripts/` tree, which this task
-      has not edited — so it is a true read even before the redeploy).
-- [ ] Grep this phase's new `+` lines for the `no longer`/`previously`/`formerly`/`used to`/
+      has not edited — so it is a true read even before the redeploy). *(completed: 2 changed, both this phase's standards files)*
+- [x] Grep this phase's new `+` lines for the `no longer`/`previously`/`formerly`/`used to`/
       `supersedes`/`withdrawn` phrasing family and for task-number references before committing.
-      Both rules are advisory prose under `agent-system/**` with no write-time hook.
+      Both rules are advisory prose under `agent-system/**` with no write-time hook. *(completed: no hits in either family)*
 
 **Timing**: 1.5 hours
 

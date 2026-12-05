@@ -1603,7 +1603,7 @@
       "domain": "core",
       "subdomain": "schemas",
       "summary": "Draft-07 JSON Schema for specs/state.json, and the single machine-readable anchor for the closed 13-value task-status enum",
-      "line_count": 863,
+      "line_count": 892,
       "keywords": [
         "state",
         "schema",
@@ -3363,7 +3363,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Runtime file inventory and cleanup contract for orchestrator-managed processes",
-      "line_count": 852,
+      "line_count": 853,
       "keywords": [
         "runtime-files",
         "cleanup",

@@ -28,8 +28,9 @@
 #   class-2                - an untracked task directory holding ONLY a bare .return-meta.json
 #                             (no plans/reports/summaries yet) -- the task-creation
 #                             commit-pathspec gap. A finding for the same reason as Class 1.
-#   class-b                - an untracked specs/milestones/<id>-review-handoff.md. A finding
-#                             for the same reason.
+#   class-b                - an untracked specs/milestones/<id>-review-handoff.md or
+#                             specs/goals/<gid>-review-handoff.md. A finding for the same
+#                             reason.
 #   in-flight               - any entry under a task directory whose own state.json status is
 #                             NOT terminal (completed/abandoned/expanded) -- a dispatch actively
 #                             working this cycle, never residue. NOT a finding.
@@ -143,13 +144,17 @@ classify_one() {
     return
   fi
 
-  if [[ "$path" =~ ^specs/milestones/[^/]+-review-handoff\.md$ ]]; then
+  if [[ "$path" =~ ^specs/(milestones|goals)/[^/]+-review-handoff\.md$ ]]; then
     bump "class-b (finding)"
     return
   fi
   # git reports a WHOLLY untracked directory as one line ending in "/" rather than listing its
   # files individually -- `specs/milestones/` itself when every file in it is new.
   if [[ "$raw_status" == "??" && "$path" == "specs/milestones/" ]]; then
+    bump "class-b (finding)"
+    return
+  fi
+  if [[ "$raw_status" == "??" && "$path" == "specs/goals/" ]]; then
     bump "class-b (finding)"
     return
   fi
@@ -267,6 +272,7 @@ declare -a DURABLE_TRACKED_SHAPES=(
   "handoffs"                   # context/formats/progress-file.md Directory Structure
   "records"                    # context/formats/progress-file.md Directory Structure; working-tree-residue-disposition.md Class D
   "milestones"                 # orchestrator-runtime-files.md Class Table (review-handoff row)
+  "goals"                      # orchestrator-runtime-files.md Class Table (goal review-handoff row)
   "books-evidence"             # orchestrator-runtime-files.md Class Table (runs.jsonl/observations.jsonl)
   "certificates"               # approvals extension's approval-artifact-convention.md
   "CHANGE_LOG.md"              # scripts/state-write.sh's durable specs-root changelog
