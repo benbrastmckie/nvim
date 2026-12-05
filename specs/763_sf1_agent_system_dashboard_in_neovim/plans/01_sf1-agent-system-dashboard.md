@@ -287,7 +287,7 @@ sixth divergence surfaces there, add its spec in this phase rather than deferrin
 
 ---
 
-### Phase 3: Window layer, collapse, and lazy archive resolution [NOT STARTED]
+### Phase 3: Window layer, collapse, and lazy archive resolution [COMPLETED]
 
 **Goal**: `M.open(opts)` presenting `build_lines` output in a read-only scratch float, with
 repository sections default-collapsed, the current working directory's repository expanded, and
@@ -295,22 +295,22 @@ milestone member ids resolved against the sibling archive only when a section is
 
 **Tasks**:
 
-- [ ] Implement `M.open(opts)` imitating — never requiring — the `himalaya/ui/float.lua`
+- [x] Implement `M.open(opts)` imitating — never requiring — the `himalaya/ui/float.lua`
       precedent: `nvim_create_buf(false, true)`, `buftype = "nofile"`, non-modifiable, rounded
       centred float, `q` and `<Esc>` to close. Use `vim.bo[buf]` and `vim.wo[win]` throughout;
       do **not** use the deprecated `nvim_buf_set_option` / `nvim_win_set_option` forms the
       precedent still uses, which `rules/neovim-lua.md` forbids.
-- [ ] Default-collapse each repository section and expand the one whose `project_dir` matches the
+- [x] Default-collapse each repository section and expand the one whose `project_dir` matches the *(deviation: altered — the opening view measures 159 lines, not the plan's estimated ~20, because the expanded repository is this one, the 74-task goal-bearing outlier; collapse still reduces 923 lines to 159)*
       current working directory, so the opening view is roughly 20 lines rather than 1800.
-- [ ] Add an expand/collapse affordance on the repository header line, re-rendering through
+- [x] Add an expand/collapse affordance on the repository header line, re-rendering through
       `build_lines` so the pure renderer stays the single source of layout.
-- [ ] On expand, lazily read that repository's sibling `specs/archive/state.json` to resolve
+- [x] On expand, lazily read that repository's sibling `specs/archive/state.json` to resolve
       milestone `task_ids` absent from `active_projects`, caching the result for the open window's
       lifetime. Never read it at open; an unresolved member keeps rendering as its bare id. Decode
       with the same `pcall` + `luanil.object` guard and treat an unreadable archive as "no
       resolution", never an error.
-- [ ] Keep every window call out of `build_lines` and `collect`, so the specs stay windowless.
-- [ ] Extend `dashboard_spec.lua` with what is testable without a window: that the collapsed model
+- [x] Keep every window call out of `build_lines` and `collect`, so the specs stay windowless.
+- [x] Extend `dashboard_spec.lua` with what is testable without a window: that the collapsed model
       produces fewer lines than the expanded one, and that archive resolution is driven by an
       injected reader so it can be exercised in memory.
 

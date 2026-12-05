@@ -567,9 +567,12 @@ describe("sapience.dashboard", function()
         "io.open",
         "os.remove",
         "os.rename",
-        "nvim_buf_set_lines",
+        -- Dispatch is forbidden too, not only filesystem mutation: the
+        -- dashboard must not run anything. Rendering into its own scratch
+        -- buffer is not a write in this sense and is therefore not listed.
         "system(",
         "jobstart",
+        "termopen",
       }) do
         assert.is_nil(
           source:find(forbidden, 1, true),
@@ -643,6 +646,238 @@ describe("sapience.dashboard", function()
       -- shorten arrays.
       assert.is_not_nil(source:find("object = true", 1, true))
       assert.is_nil(source:find("array = true", 1, true))
+    end)
+  end)
+
+  describe("collapse policy and the header line map", function()
+    local function three_repo_model(dashboard)
+      return dashboard.collect({
+        list_repos = repos("/r/one", "/r/two", "/r/three"),
+        read_state = state_source({
+          ["/r/one"] = {
+            primary_goals = { { id = "G1", title = "One goal", milestone_ids = { "M1" } } },
+            roadmap_milestones = { { id = "M1", title = "One milestone", batches = { { task_ids = { 1 } } } } },
+            active_projects = { { project_number = 1, title = "One task", status = "planned" } },
+          },
+          ["/r/two"] = {
+            primary_goals = { "Two prose goal" },
+            active_projects = { { project_number = 2, title = "Two task", status = "planned" } },
+          },
+          ["/r/three"] = {
+            active_projects = { { project_number = 3, title = "Three task", status = "planned" } },
+          },
+        }),
+      })
+    end
+
+    it("produces strictly fewer lines collapsed than expanded", function()
+      local dashboard = fresh_dashboard()
+      local model = three_repo_model(dashboard)
+
+      local expanded = dashboard.build_lines(model)
+      dashboard.apply_default_collapse(model, "/nowhere")
+      local collapsed = dashboard.build_lines(model)
+
+      assert.is_true(#collapsed < #expanded)
+      -- Every repository is still present as a header line.
+      assert.is_true(has_line(collapsed, "one"))
+      assert.is_true(has_line(collapsed, "two"))
+      assert.is_true(has_line(collapsed, "three"))
+      -- No body line survives a full collapse.
+      assert.is_false(has_line(collapsed, "One task"))
+      assert.is_false(has_line(collapsed, "Two prose goal"))
+      assert.is_true(has_line(expanded, "One task"))
+    end)
+
+    it("expands exactly the repository containing the working directory", function()
+      local dashboard = fresh_dashboard()
+      local model = three_repo_model(dashboard)
+
+      local index = dashboard.apply_default_collapse(model, "/r/two/lua/deep/inside")
+
+      assert.equals(2, index)
+      assert.is_true(model.repos[1].collapsed)
+      assert.is_false(model.repos[2].collapsed)
+      assert.is_true(model.repos[3].collapsed)
+
+      local lines = dashboard.build_lines(model)
+      assert.is_true(has_line(lines, "Two task"))
+      assert.is_false(has_line(lines, "One task"))
+    end)
+
+    it("collapses everything when the working directory matches no repository", function()
+      local dashboard = fresh_dashboard()
+      local model = three_repo_model(dashboard)
+
+      local index = dashboard.apply_default_collapse(model, "/somewhere/else")
+
+      assert.is_nil(index)
+      for _, repo in ipairs(model.repos) do
+        assert.is_true(repo.collapsed)
+      end
+    end)
+
+    it("does not match a sibling directory sharing a path prefix", function()
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/one"),
+        read_state = state_source({ ["/r/one"] = { active_projects = {} } }),
+      })
+
+      -- `/r/onetwo` must not match `/r/one`: the boundary is a path separator,
+      -- not a bare string prefix.
+      assert.is_nil(dashboard.apply_default_collapse(model, "/r/onetwo"))
+      assert.equals(1, dashboard.apply_default_collapse(model, "/r/one"))
+    end)
+
+    it("maps each header line to its repository index", function()
+      local dashboard = fresh_dashboard()
+      local model = three_repo_model(dashboard)
+      dashboard.apply_default_collapse(model, "/r/two")
+
+      local lines, header_lines = dashboard.build_lines(model)
+
+      local count = 0
+      for lnum, index in pairs(header_lines) do
+        count = count + 1
+        -- Every mapped line really is that repository's header line.
+        assert.is_true(lines[lnum]:find(model.repos[index].label, 1, true) ~= nil)
+      end
+      assert.equals(3, count)
+    end)
+  end)
+
+  describe("lazy archive resolution", function()
+    local function dangling_model(dashboard)
+      return dashboard.collect({
+        list_repos = repos("/r/arch"),
+        read_state = state_source({
+          ["/r/arch"] = {
+            primary_goals = { { id = "G1", title = "A goal", milestone_ids = { "M1" } } },
+            roadmap_milestones = {
+              { id = "M1", title = "Mixed members", batches = { { task_ids = { 11, 12 } } } },
+            },
+            active_projects = { { project_number = 11, title = "Live member", status = "planned" } },
+          },
+        }),
+      })
+    end
+
+    it("is not performed at collect time", function()
+      local dashboard = fresh_dashboard()
+      local model = dangling_model(dashboard)
+
+      -- The archive is the whole cost of the read path, so nothing may consult
+      -- it until a section is expanded.
+      assert.is_nil(model.repos[1].resolved_members)
+      local lines = dashboard.build_lines(model)
+      assert.is_true(has_line(lines, "#12"))
+      assert.is_false(has_line(lines, "Archived member"))
+    end)
+
+    it("resolves a dangling member through the injected archive reader", function()
+      local dashboard = fresh_dashboard()
+      local model = dangling_model(dashboard)
+      local calls = 0
+
+      dashboard.resolve_archive(model.repos[1], function(project_dir)
+        calls = calls + 1
+        assert.equals("/r/arch", project_dir)
+        return {
+          completed_projects = {
+            { project_number = 12, title = "Archived member", status = "completed" },
+          },
+        }
+      end)
+
+      assert.equals(1, calls)
+      local lines = dashboard.build_lines(model)
+      assert.is_true(has_line(lines, "Archived member"))
+      assert.is_true(has_line(lines, "completed"))
+    end)
+
+    it("caches the resolution for the caller's lifetime", function()
+      local dashboard = fresh_dashboard()
+      local model = dangling_model(dashboard)
+      local calls = 0
+      local reader = function()
+        calls = calls + 1
+        return { completed_projects = { { project_number = 12, title = "Archived member" } } }
+      end
+
+      dashboard.resolve_archive(model.repos[1], reader)
+      dashboard.resolve_archive(model.repos[1], reader)
+      dashboard.resolve_archive(model.repos[1], reader)
+
+      assert.equals(1, calls)
+    end)
+
+    it("does not touch the archive when nothing is unresolved", function()
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/clean"),
+        read_state = state_source({
+          ["/r/clean"] = {
+            roadmap_milestones = { { id = "M1", title = "All live", batches = { { task_ids = { 1 } } } } },
+            active_projects = { { project_number = 1, title = "Live", status = "planned" } },
+          },
+        }),
+      })
+      local calls = 0
+
+      dashboard.resolve_archive(model.repos[1], function()
+        calls = calls + 1
+        return {}
+      end)
+
+      assert.equals(0, calls)
+    end)
+
+    it("treats an unreadable archive as no resolution, never an error", function()
+      local dashboard = fresh_dashboard()
+      local model = dangling_model(dashboard)
+
+      dashboard.resolve_archive(model.repos[1], function()
+        return nil
+      end)
+      local lines = dashboard.build_lines(model)
+      assert.is_true(has_line(lines, "#12"))
+
+      -- A reader that throws is the same outcome.
+      local other = dangling_model(dashboard)
+      dashboard.resolve_archive(other.repos[1], function()
+        error("archive exploded")
+      end)
+      assert.is_true(has_line(dashboard.build_lines(other), "#12"))
+    end)
+
+    it("leaves a member the archive does not carry as its bare id", function()
+      local dashboard = fresh_dashboard()
+      local model = dangling_model(dashboard)
+
+      dashboard.resolve_archive(model.repos[1], function()
+        return { completed_projects = { { project_number = 999, title = "Someone else" } } }
+      end)
+
+      local lines = dashboard.build_lines(model)
+      assert.is_true(has_line(lines, "#12"))
+      assert.is_false(has_line(lines, "Someone else"))
+    end)
+
+    it("skips the archive entirely for an unreadable repository", function()
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/gone"),
+        read_state = state_source({}),
+      })
+      local calls = 0
+
+      dashboard.resolve_archive(model.repos[1], function()
+        calls = calls + 1
+        return {}
+      end)
+
+      assert.equals(0, calls)
     end)
   end)
 end)
