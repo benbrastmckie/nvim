@@ -1,18 +1,23 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Authored a 3-phase plan implementing the ruling that all three maturity-shaped predicates stay, each re-verified against live code during plan authoring rather than carried from the research report. Phase 1 lands the comparison table, predicate (2)'s missing writeup, and the explicit forbidden-substitution list in repo-level-declarations.md; Phase 2 points the schema reference and all three implementations at it; Phase 3 redeploys. Plan-time baselines were measured against starting commit b3ab2d2b4: all 9 phase-1 and all 18 phase-2 selected suites green, gate 4 PASS, and gate 3 FAIL with exactly one pre-existing deploy-staleness drift issue, so phases 1-2 defer gate 3 by name to Phase 3 rather than asserting it clean.",
+  "status": "implemented",
+  "phase": "implement",
+  "summary": "Implemented all three phases of the maturity-predicate-family plan: re-verified each of the three maturity-shaped predicates against live code, landed a comparison table plus predicate 2's first dedicated writeup plus a 5-item forbidden-substitution list on repo-level-declarations.md, cross-referenced it from the schema reference and all three implementations (comment-region edits only), and redeployed. During the Phase 3 redeploy, deploy-headless.sh's internal fast-gate pass reported 2 of 42 checks failed; both were diagnosed via scoped --only-gate probes and confirmed pre-existing/unrelated to this task (gate 20's eager-load regression predates this task; gate 8's test-lint-agent-contracts.sh failure was a transient flake under this session's concurrent multi-task-batch execution, 0/73 failed across 3 isolated sequential re-runs). The plan's own named gates (3 and 4) both passed cleanly.",
   "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/765_maturity_predicate_family_one_home/summaries/01_maturity-predicate-family-summary.md",
+      "summary": "Full implementation summary covering all three phases, verification results, the gate-20/gate-8 attribution, and the file_scope widening for .claude-extensions.json."
+    },
     {
       "type": "plan",
       "path": "specs/765_maturity_predicate_family_one_home/plans/01_maturity-predicate-family.md",
-      "summary": "3-phase documentation-consolidation plan: keep all three predicates, land the family comparison table plus forbidden-substitution list on repo-level-declarations.md, cross-reference from the schema and the three implementations, then redeploy."
+      "summary": "3-phase plan, all phases marked [COMPLETED], all checklist items checked off with completion/deviation annotations."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 3,
   "phases_total": 3,
   "blockers": [],
   "plan_markers_verified": true,
-  "next_action_hint": "Dispatch implement for task 765; Phase 1 is the sole wave-1 phase and has no dependencies.",
-  "dispatch_seq": 17
+  "next_action_hint": "Task 765 implementation is complete; ready for postflight completion transition.",
+  "dispatch_seq": 21
 }

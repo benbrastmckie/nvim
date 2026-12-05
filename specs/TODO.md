@@ -13,15 +13,14 @@ next_project_number: 768
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,750,753,754,756,757,764,765 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,663,719,728,731,749,752,755,766 | 439,480,523,530,533,536,583,586,593,718,730,747,750,754,765 | core-agent-system, extensions, neovim, ... |
-| 3 | 553,595,720,729,767 | 548,594,719,728,766 | extensions, neovim, agent-system |
-| 4 | 506,596,598,670,721 | 553,595,720,767 | core-agent-system, neovim, orchestrator, ... |
-| 5 | 552,655,672,722 | 506,542,598,670,721 | neovim, orchestrator, agent-system |
-| 6 | 561,751 | 552,655 | orchestrator, agent-system |
-| 7 | 454 | 561 | core-agent-system |
-| 8 | 641 | 454 | agent-system |
-| 9 | 642 | 641 | agent-system |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,750,753,754,756,757,764,766 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,663,719,728,731,749,752,755,767 | 439,480,523,530,533,536,583,586,593,718,730,747,750,754,766 | core-agent-system, extensions, neovim, ... |
+| 3 | 506,553,595,720,729 | 548,594,719,728,767 | core-agent-system, extensions, neovim, ... |
+| 4 | 552,596,598,670,721 | 506,542,553,595,720 | neovim, orchestrator, agent-system |
+| 5 | 561,655,672,722 | 552,598,670,721 | neovim, orchestrator, agent-system |
+| 6 | 454,751 | 561,655 | core-agent-system, orchestrator |
+| 7 | 641 | 454 | agent-system |
+| 8 | 642 | 641 | agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -50,9 +49,8 @@ next_project_number: 768
 750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
   └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
-765 [IMPLEMENTING] — Rule on the maturity predicate family and give it one...
-  └─ 766 [NOT STARTED] — A goal-grain entry point for /slice, with the member...
-    └─ 767 [NOT STARTED] — Open /slice with a review-and-revise pass over the branch...
+766 [NOT STARTED] — A goal-grain entry point for /slice, with the member...
+  └─ 767 [NOT STARTED] — Open /slice with a review-and-revise pass over the branch...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -165,12 +163,13 @@ SOURCE STORE IS THE EDIT TARGET: resolve the source_dir from <project-root>/.cla
 ---
 
 ### 765. Rule on the maturity predicate family and give it one documented home
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
 - **Research**: [765_maturity_predicate_family_one_home/reports/01_maturity-predicate-family.md]
 - **Plan**: [765_maturity_predicate_family_one_home/plans/01_maturity-predicate-family.md]
+- **Summary**: [765_maturity_predicate_family_one_home/summaries/01_maturity-predicate-family-summary.md]
 
 **Description**: GOAL. Three predicates now range over the same milestone ids, each with its own consumer, and no single surface states all three side by side. Rule on which (if any) can collapse, and give the family one documented home with a comparison table a future reader can check against the code. REDUCING COMPLEXITY IS THE POINT -- but a ruling of 'all three stay, now documented together' is an ACCEPTABLE AND POSSIBLY CORRECT OUTCOME, not a failure to converge. Do not force a unification the evidence does not support.
 

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #765
 
 - **Task**: 765 - Rule on the maturity predicate family and give it one documented home
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/765_maturity_predicate_family_one_home/reports/01_maturity-predicate-family.md

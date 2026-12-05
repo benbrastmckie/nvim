@@ -1,5 +1,116 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 21,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/765_maturity_predicate_family_one_home/summaries/01_maturity-predicate-family-summary.md",
+      "summary": "Full implementation summary: landed the milestone maturity predicate family comparison table, predicate 2's writeup, and the forbidden-substitution list on repo-level-declarations.md; cross-referenced from the schema reference and all three implementations; redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Ruled that all three maturity-shaped predicates over roadmap_milestones ids stay distinct (no unification warranted), re-verifying each against live code. Landed a comparison table, predicate 2's first dedicated writeup, and an explicit 5-item forbidden-substitution list on repo-level-declarations.md, cross-referenced from the schema reference and all three implementations (comment-only edits), then redeployed and confirmed the deployed tree, gate 3, and gate 4 all green."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+    "agent-system/extensions/core/scripts/roadmap-integration.sh",
+    "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "generate-context-line-counts.sh's --write --only flag requires the full repo-root-relative path (agent-system/extensions/<ext>/context/<entry.path>), not the bare index-entries.json entry.path value -- its own KNOWN_FULL_PATHS resolution check refuses the bare form with exit 2 ('does not resolve to any known index-entries.json entry'). When a plan or task text names the bare entry path for this flag, substitute the full path at implementation time.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/765_maturity_predicate_family_one_home/summaries/01_maturity-predicate-family-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "--only",
+        "index-entries",
+        "path-resolution",
+        "line-count"
+      ]
+    },
+    {
+      "content": "run-all.sh refuses (exit 3, DEFERRED) an unfiltered invocation while a batch-gate-pending marker is active under a multi-task /orchestrate batch, printing 'the complete gate set is already owed to that session's own once-per-invocation batch-gate stage'. This mechanically enforces the Batch Gate Deferral dispatch directive rather than relying on prose alone -- passing --only/--class/--tag/--cost-class bypasses the deferral as a sanctioned narrowed-tier run, which is the correct way to diagnose an unexpected deploy-time RED result without triggering a forbidden full sweep.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/765_maturity_predicate_family_one_home/summaries/01_maturity-predicate-family-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "run-all.sh",
+        "batch-gate-deferral",
+        "multi-task-batch",
+        "DEFERRED",
+        "--cost-class"
+      ]
+    },
+    {
+      "content": "A test suite showing a failure under one --jobs auto parallel run but passing cleanly across multiple immediate isolated sequential re-runs is strong evidence of a transient flake under concurrent-session contention, not a real regression -- especially when the touched files bear no plausible relationship to the suite's own subject matter. Confirm with at least 2-3 sequential re-runs before attributing a parallel-run failure to the current task's own edits.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/765_maturity_predicate_family_one_home/summaries/01_maturity-predicate-family-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "flaky-test",
+        "parallel-execution",
+        "attribution",
+        "concurrent-session",
+        "regression-diagnosis"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "generate-context-line-counts.sh --only path resolution",
+      "value": "Requires the full repo-root-relative path (agent-system/extensions/<ext>/context/<entry.path>), not the bare index-entries.json entry.path; the bare form is refused with exit 2, never silently accepted.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "run-all.sh batch-gate-pending deferral",
+      "value": "An unfiltered run-all.sh invocation is refused (exit 3, DEFERRED) while a batch-gate-pending marker is active under a multi-task /orchestrate batch; --only/--class/--tag/--cost-class bypasses the deferral as a sanctioned narrowed-tier run.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/run-all.sh"
+    },
+    {
+      "subject": "test-lint-agent-contracts.sh flakiness under concurrency",
+      "value": "Showed a false failure (8/73 sub-assertions) under one --jobs auto parallel run in a concurrent multi-task-batch session, but passed 73/73 across 3 immediate sequential re-runs -- confirmed a transient flake under concurrency, not a real regression, unrelated to any agent .md file edit.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh"
+    },
+    {
+      "subject": "milestone maturity predicate family ruling",
+      "value": "All three maturity-shaped predicates over roadmap_milestones ids (milestone 'ready to cut', rendered goal maturity, goal review-readiness) were kept distinct rather than unified: predicate 1 has no aggregation semantics over a milestone_ids set (wrong arity), and predicates 2/3 deliberately diverge on the closed disjunct because the roadmap closing convention empties a closed milestone's batches.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+    },
+    {
+      "subject": "closed-milestone zero-batches fact (re-measured)",
+      "value": "All 8 closed milestones in this repository's state (M8, M16, M6, M5, M10, M11, M15, M9) declare zero batches, re-measured live at implementation time and matching the plan's authoring-time measurement -- confirms the roadmap closing convention's effect and the grounds for the goal review-readiness predicate's non-closed-based member test.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/state.json"
+    },
+    {
+      "subject": "gate 3 doc-lint pre-existing drift clears on redeploy",
+      "value": "A deployed-vs-source content drift gate failure present before a task's edits cleared automatically once deploy-headless.sh regenerated the deployed tree, confirming the failure was deploy staleness rather than a real content issue -- consistent with the gate's own documented nature as a deployed-vs-source drift check.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": ".claude/scripts/check-extension-docs.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796489902_466cdd",
     "agent_type": "general-implementation-agent",
@@ -8,9 +119,10 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   },
-  "dispatch_seq": 21,
   "proposed_file_scope": [
     ".claude-extensions.json"
   ]
